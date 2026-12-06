@@ -68,7 +68,7 @@ class AppNavigator(initial: Route? = null) {
     /** Pages a Settings page opens from, so back from a deep link walks up the tree. */
     private fun settingsParents(route: Route): List<Route> = when (route) {
         Route.Settings -> emptyList()
-        Route.Passkeys -> listOf(Route.Settings, Route.Account)
+        Route.Passkeys, Route.Sessions -> listOf(Route.Settings, Route.Account())
         is Route.UserDetail -> listOf(Route.Settings, Route.Users)
         is Route.RoleDetail -> listOf(Route.Settings, Route.Users, Route.Roles)
         is Route.PermissionDetail -> listOf(Route.Settings, Route.Users, Route.Permissions)

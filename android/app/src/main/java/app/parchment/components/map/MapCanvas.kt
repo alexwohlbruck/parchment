@@ -38,6 +38,12 @@ import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
 import app.parchment.lib.map.camera.isTopDown
+import app.parchment.lib.map.camera.LOCATE_ZOOM
+import app.parchment.lib.map.camera.LocateFlySpeed
+import app.parchment.lib.map.camera.LocateMove
+import app.parchment.lib.map.camera.flyToDurationMs
+import app.parchment.lib.map.camera.locateMove
+import org.maplibre.android.gestures.RotateGestureDetector
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.lib.mapstyle.MapControls
@@ -67,7 +73,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
-private const val LOCATE_ZOOM = 15.0
+private const val SNAP_EASE_MS = 300
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -88,9 +94,12 @@ class MapCanvasStyle(
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
 
-/** The one handle the rest of the app has on the map engine. */
+/**
+ * The one handle the rest of the app has on the map engine. [initialCamera] is read once, when the
+ * engine is ready, so it can come from storage that loads after the first composition.
+ */
 @Stable
-class MapCanvasState(internal val initialCamera: MapCamera) {
+class MapCanvasState(internal val initialCamera: () -> MapCamera) {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
     internal var loadedStyle: LoadedStyle? by mutableStateOf(null)
@@ -98,6 +107,8 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 
     var bearing by mutableFloatStateOf(0f)
         internal set
+
+    val isStyleLoaded: Boolean get() = loadedStyle != null
 
     val isRotated: Boolean get() = abs(bearing) > 0.5f
 
@@ -126,6 +137,17 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
+
+    /** Called whenever the map comes to rest, with where it rests. */
+    var onCameraIdle: ((MapCamera) -> Unit)? = null
+
+    /** The bearing a user's rotation should settle on, given where it ended; null leaves it. */
+    var rotationSnap: ((bearing: Double, center: Coordinates) -> Double?)? = null
+
+    /** How Locate moves the camera to the user. */
+    var locateSpeed: LocateFlySpeed = LocateFlySpeed.Normal
+
+    private var snapPending = false
 
     /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */
     fun flyTo(center: Coordinates, zoom: Double) {
@@ -158,7 +180,22 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
         map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
     }
 
-    /** Requires location permission to have been granted. */
+    internal fun rotationEnded() {
+        snapPending = true
+    }
+
+    /** Runs once after a user's rotation settles (`snapRotation`), never after a programmatic move. */
+    internal fun settled(map: MapLibreMap) {
+        val camera = map.cameraPosition
+        val target = camera.target ?: return
+        onCameraIdle?.invoke(MapCamera(target.latitude, target.longitude, camera.zoom, camera.bearing, camera.tilt))
+        if (!snapPending) return
+        snapPending = false
+        val bearing = rotationSnap?.invoke(camera.bearing, Coordinates(target.latitude, target.longitude)) ?: return
+        map.easeCamera(CameraUpdateFactory.bearingTo(bearing), SNAP_EASE_MS)
+    }
+
+    /** Requires location permission to have been granted. Moves at [locateSpeed] (`locateMove`). */
     @SuppressLint("MissingPermission")
     fun followUserLocation(context: Context) {
         val map = map ?: return
@@ -169,10 +206,25 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
                 addOnCameraTrackingChangedListener(trackingListener)
             }
             isLocationComponentEnabled = true
-            cameraMode = CameraMode.TRACKING
-            zoomWhileTracking(LOCATE_ZOOM)
+            val location = lastKnownLocation
+            if (location == null) {
+                cameraMode = CameraMode.TRACKING
+                zoomWhileTracking(LOCATE_ZOOM)
+            } else {
+                setCameraMode(CameraMode.TRACKING, locateDurationMs(map, location.latitude, location.longitude), LOCATE_ZOOM, null, null, null)
+            }
         }
         isFollowingUser = true
+    }
+
+    private fun locateDurationMs(map: MapLibreMap, lat: Double, lng: Double): Long = when (val move = locateMove(locateSpeed, lat, lng)) {
+        is LocateMove.Jump -> 0
+        is LocateMove.Fly -> move.durationMs ?: run {
+            val camera = map.cameraPosition
+            val from = camera.target ?: return@run 0L
+            val (width, height) = size ?: return@run 0L
+            flyToDurationMs(from.latitude, from.longitude, camera.zoom, lat, lng, LOCATE_ZOOM, width, height).toLong()
+        }
     }
 
     /** Debug: animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame's pitch under `PitchCycle`. */
@@ -207,7 +259,7 @@ class MapCanvasState(internal val initialCamera: MapCamera) {
 }
 
 @Composable
-fun rememberMapCanvasState(initialCamera: MapCamera) = remember { MapCanvasState(initialCamera) }
+fun rememberMapCanvasState(initialCamera: () -> MapCamera) = remember { MapCanvasState(initialCamera) }
 
 /**
  * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
@@ -252,9 +304,10 @@ fun MapCanvas(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
             map.setMaxPitchPreference(MapCamera.MAX_PITCH)
-            map.cameraPosition = state.initialCamera.toCameraPosition()
+            val initial = state.initialCamera()
+            map.cameraPosition = initial.toCameraPosition()
             // CameraPosition.Builder clamps tilt to 60°; a tilt update takes the map's own maximum.
-            map.moveCamera(CameraUpdateFactory.tiltTo(state.initialCamera.pitch))
+            map.moveCamera(CameraUpdateFactory.tiltTo(initial.pitch))
             map.uiSettings.apply {
                 isCompassEnabled = false
                 isLogoEnabled = false
@@ -271,7 +324,15 @@ fun MapCanvas(
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
             }
-            map.addOnCameraIdleListener { state.isMoving = false }
+            map.addOnRotateListener(object : MapLibreMap.OnRotateListener {
+                override fun onRotateBegin(detector: RotateGestureDetector) = Unit
+                override fun onRotate(detector: RotateGestureDetector) = Unit
+                override fun onRotateEnd(detector: RotateGestureDetector) = state.rotationEnded()
+            })
+            map.addOnCameraIdleListener {
+                state.isMoving = false
+                state.settled(map)
+            }
             state.size = mapView.width.toDouble() to mapView.height.toDouble()
             mapView.addOnLayoutChangeListener { _, left, top, right, bottom, _, oldTop, _, oldBottom ->
                 state.size = (right - left).toDouble() to (bottom - top).toDouble()

@@ -388,6 +388,8 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **No success toast** for the name: the change is visible at once. The web's "Name updated" toast is dropped on both.
 - **Name editing** is a sheet (iOS) or dialog (Android) rather than inline fields, since two fields don't fit beside the avatar on a phone.
 - **Sessions on iOS** can also be swiped to sign out, as in iOS lists.
+- **Search rank 5 looks at the title only (Android).** Letters in order across the whole haystack match nearly everything: "voice" matches Units through "be**v**i**o**r metr**ic** imp**e**rial", which breaks acceptance check 2. Android applies rank 5 to the title, so "voice" and "radius" find nothing. iOS should do the same, and this section's rule 5 should say "title".
+- **Language on Android uses the platform `LocaleManager`, not `AppCompatDelegate`.** On Android 13+ `AppCompatDelegate.setApplicationLocales` finds the locale service through a registered `AppCompatActivity`, and `MainActivity` is a `ComponentActivity`, so the call silently does nothing. The app sets `LocaleManager.applicationLocales` directly and handles `locale|layoutDirection` itself, so it re-renders in place. Android 12 has no per-app language API, so the Language section is hidden there.
 
 ## Known gaps
 

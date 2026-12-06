@@ -6,7 +6,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.parchment.lib.AppInfo
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.ServerPreset
+import app.parchment.lib.geo.GriddedCity
+import app.parchment.lib.geo.parseGriddedCities
 import app.parchment.lib.platform.DeviceStore
+import app.parchment.lib.settings.SettingsIndex
+import app.parchment.lib.settings.SettingsIndexPage
 import app.parchment.lib.platform.KeystoreCipher
 import app.parchment.lib.platform.SharedPreferencesStorage
 import app.parchment.services.auth.AuthService
@@ -19,7 +23,10 @@ import app.parchment.services.map.LocalWebFileInterceptor
 import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
 import app.parchment.services.system.HealthService
+import app.parchment.services.user.UserService
+import app.parchment.stores.AppStore
 import app.parchment.stores.AuthStore
+import app.parchment.stores.DeviceIdStore
 import app.parchment.stores.LayerAppearanceStore
 import app.parchment.stores.LayersStore
 import app.parchment.stores.MapStore
@@ -45,9 +52,10 @@ class AppContainer(context: Context) {
         SharedPreferencesStorage(context.getSharedPreferences("sessions", Context.MODE_PRIVATE)),
         KeystoreCipher(),
     )
-    val api = ApiClient(AppInfo.defaultServer.url, deviceStore::token)
+    val api = ApiClient(AppInfo.defaultServer.url, AppInfo.userAgent, deviceStore::token)
     val healthService = HealthService(api)
     val authService = AuthService(api, PasskeyService())
+    val userService = UserService(api)
 
     private val http = OkHttpClient()
     val basemapStyleService = BasemapStyleService(
@@ -63,6 +71,16 @@ class AppContainer(context: Context) {
         }
         .build()
 
+    /** The web's settings tree, for the Settings root and its search. */
+    val settingsIndex: List<SettingsIndexPage> by lazy {
+        basemapStyleService.bundledDataFile("settings-index.json")?.let(SettingsIndex::parse).orEmpty()
+    }
+
+    /** Cities whose street grid the map's rotation snaps to. */
+    val griddedCities: List<GriddedCity> by lazy {
+        basemapStyleService.bundledDataFile("gridded-cities.json")?.let(::parseGriddedCities).orEmpty()
+    }
+
     val dayNightImages = DayNightImages(File(context.cacheDir, "daynight"))
 
     /** The map engine's client: web files the device has are answered locally. */
@@ -72,6 +90,8 @@ class AppContainer(context: Context) {
 
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
+    val appStore = AppStore(storage)
+    val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     val authStore = AuthStore(storage, serverStore, deviceStore, authService, api)
     val layersStore = LayersStore(storage, LayersService(api), authStore, serverStore)

@@ -65,6 +65,10 @@ class BasemapStyleService(
     val styleNames: Map<String, String>
         get() = cache.manifest()?.styleNames?.takeIf { it.isNotEmpty() } ?: bundledManifest.styleNames
 
+    /** A data file the export bundles beside the styles, such as `settings-index.json`; null when the bundle lacks it. */
+    fun bundledDataFile(name: String): String? =
+        bundledManifest.files[name]?.let { file -> bundle.find("$STYLES_PATH/$file") }?.open()?.use { it.reader().readText() }
+
     /** The style for [variant]; with [decks], its detail tiles ask for the bridge decks. */
     suspend fun load(variant: MapStyleVariant, server: String, projection: MapProjection, decks: Boolean = false): BasemapStyle =
         withContext(Dispatchers.IO) {

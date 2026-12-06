@@ -1,0 +1,104 @@
+package app.parchment.components.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import app.parchment.R
+
+/** A setting that turns on and off; tapping anywhere on the row flips it. */
+@Composable
+fun switchRow(
+    title: Int,
+    icon: Int,
+    checked: Boolean,
+    supporting: String? = null,
+    badge: (@Composable () -> Unit)? = null,
+    headlineAccessory: (@Composable () -> Unit)? = null,
+    onChange: (Boolean) -> Unit,
+) = SettingsRow(
+    headline = stringResource(title),
+    supporting = supporting,
+    badge = badge,
+    headlineAccessory = headlineAccessory,
+    leading = { SettingsIcon(painterResource(icon)) },
+    trailing = { Switch(checked = checked, onCheckedChange = null) },
+    onClick = { onChange(!checked) },
+)
+
+/** A row whose value opens an exposed dropdown menu of [options], `id to label`, the current one checked. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun menuRow(
+    title: Int,
+    icon: Int,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    supporting: String? = null,
+    headlineAccessory: (@Composable () -> Unit)? = null,
+    optionIcon: (@Composable (String) -> Unit)? = null,
+    initiallyExpanded: Boolean = false,
+): SettingsRow {
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
+    return SettingsRow(
+        headline = stringResource(title),
+        supporting = supporting,
+        headlineAccessory = headlineAccessory,
+        leading = { SettingsIcon(painterResource(icon)) },
+        onClick = { expanded = true },
+        trailing = {
+            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                Row(
+                    Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    optionIcon?.let { Box(Modifier.padding(end = 4.dp)) { it(selected) } }
+                    Text(
+                        options.find { it.first == selected }?.second.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    for ((id, label) in options) {
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            leadingIcon = optionIcon?.let { { it(id) } },
+                            trailingIcon = if (id == selected) {
+                                { Icon(painterResource(R.drawable.ic_check), contentDescription = null) }
+                            } else null,
+                            onClick = {
+                                expanded = false
+                                onSelect(id)
+                            },
+                            contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}

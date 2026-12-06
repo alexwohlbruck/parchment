@@ -46,6 +46,7 @@ import app.parchment.views.settings.pages.PermissionDetail
 import app.parchment.views.settings.pages.PermissionsPage
 import app.parchment.views.settings.pages.RoleDetail
 import app.parchment.views.settings.pages.RolesPage
+import app.parchment.views.settings.pages.SessionsPage
 import app.parchment.views.settings.pages.SystemIntegrationsPage
 import app.parchment.views.settings.pages.UserDetail
 import app.parchment.views.settings.pages.UsersPage
@@ -82,10 +83,11 @@ fun RouteContent(route: Route) {
         Route.RouteBuilder, is Route.RouteBuilderEdit -> RouteBuilder(route)
         is Route.RouteDetail -> RouteDetail(route)
         Route.Settings -> SettingsScreen(navigator::navigate, navigator::closeSettings)
-        Route.Account -> AccountPage(navigator::navigate, back)
+        is Route.Account -> AccountPage(route, navigator::navigate, back)
+        Route.Sessions -> SessionsPage(back)
         Route.Passkeys -> PasskeysPage(back)
-        Route.Behavior -> BehaviorPage(route, back)
-        Route.Appearance -> AppearancePage(back)
+        is Route.Behavior -> BehaviorPage(route, back)
+        is Route.Appearance -> AppearancePage(route, back)
         Route.Users -> UsersPage(navigator::navigate, back)
         is Route.UserDetail -> UserDetail(route, back)
         Route.Roles -> RolesPage(route, back)

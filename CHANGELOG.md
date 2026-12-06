@@ -9,6 +9,11 @@
 * Saved routes show their climbs, with length, grade and category, and a list of turns you can tap to see on the map.
 * A route's elevation chart is coloured by grade, shows its highest point, lowest point and steepest stretch, and how much of it is paved.
 * Moving along a route's elevation chart, with a mouse or a finger, shows that spot on the map.
+* On a canvas, click a mark on the map to select it, drag it to move it, and press Delete to remove it.
+* Click a feature on a canvas, in the editor or a shared link, to see its details.
+* Text and note tools for writing straight onto a canvas.
+* Open a canvas data layer as a table, search it, and pick a row to fly to that feature.
+* Set where a canvas opens from its menu. Without a saved view, a canvas opens fitted to what's on it.
 
 ### Changed
 
@@ -24,6 +29,7 @@
 * Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.
 * The map no longer keeps empty space for the sidebar after a screen that hides it.
 * Recently viewed places on the map switch to dark mode along with the rest of the map, instead of keeping a white outline on their names.
+* Dragging a mark's points to reshape it, and clicking a polygon's first point to close it, work again.
 
 ## [0.28.5] - 2026-12-05
 

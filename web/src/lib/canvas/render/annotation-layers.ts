@@ -15,6 +15,27 @@ import { annotationsCollection } from '@/lib/canvas/annotation-features'
 import { themeColorToHex } from '@/lib/color/theme-color'
 import { toLayer, type LayerPlan } from '@/lib/canvas/render/layer-plans'
 import { isAreaTool } from '@/lib/canvas/canvas-geo'
+import { isTextTool } from '@/lib/canvas/annotation-tools'
+
+const TEXT_TOOLS = ['literal', ['text', 'note']]
+
+/** The mark's own colour at a third strength. */
+const SELECTED_GLOW = [
+  'let',
+  'rgba',
+  ['to-rgba', ['to-color', ['get', 'color']]],
+  [
+    'rgba',
+    ['at', 0, ['var', 'rgba']],
+    ['at', 1, ['var', 'rgba']],
+    ['at', 2, ['var', 'rgba']],
+    0.35,
+  ],
+]
+
+/** Room between a plate's edge and its words, in pixels: top, right, bottom, left. */
+const TEXT_PLATE_PADDING = [3, 7, 3, 7]
+const NOTE_PADDING = [8, 10, 8, 10]
 
 /**
  * The bare glyph a `disc` pin wears, under the same image-id scheme saved
@@ -75,6 +96,10 @@ interface RunLayers {
   shapes: MarkerShape[]
   fill: boolean
   labels: boolean
+  /** Text marks drawn bare or with a halo, and those on a plate. */
+  texts: boolean
+  plates: boolean
+  notes: boolean
 }
 
 export function runLayers(annotations: CanvasAnnotation[]): RunLayers {
@@ -85,9 +110,19 @@ export function runLayers(annotations: CanvasAnnotation[]): RunLayers {
   const shapes = new Set<MarkerShape>()
   let fill = false
   let labels = false
+  let texts = false
+  let plates = false
+  let notes = false
 
   for (const annotation of annotations) {
     const style = annotationStyle(annotation)
+    if (isTextTool(annotation.tool)) {
+      if (!annotation.label) continue
+      if (annotation.tool === 'note') notes = true
+      else if (style.textBackground === 'plate') plates = true
+      else texts = true
+      continue
+    }
     if (annotation.tool === 'pin') {
       shapes.add(style.markerShape)
     } else {
@@ -101,7 +136,15 @@ export function runLayers(annotations: CanvasAnnotation[]): RunLayers {
     if (annotation.label && annotation.labelVisible !== false) labels = true
   }
 
-  return { strokes: [...strokes.values()], shapes: [...shapes], fill, labels }
+  return {
+    strokes: [...strokes.values()],
+    shapes: [...shapes],
+    fill,
+    labels,
+    texts,
+    plates,
+    notes,
+  }
 }
 
 /**
@@ -204,6 +247,7 @@ export function annotationRunPlan(
                 filter: [
                   'all',
                   ['==', ['geometry-type'], 'Point'],
+                  ['!=', ['get', 'tool'], 'text'],
                   ['to-boolean', ['get', 'selected']],
                 ],
                 paint: {
@@ -260,7 +304,11 @@ export function annotationRunPlan(
               {
                 type: 'symbol',
                 source: sourceId,
-                filter: ['!=', ['get', 'label'], ''],
+                filter: [
+                  'all',
+                  ['!=', ['get', 'label'], ''],
+                  ['!', ['in', ['get', 'tool'], TEXT_TOOLS]],
+                ],
                 layout: {
                   'text-field': ['get', 'label'],
                   'text-size': ['get', 'labelSize'],
@@ -304,6 +352,111 @@ export function annotationRunPlan(
             ),
           ]
         : []),
+      ...(needed.notes
+        ? [
+            toLayer(
+              id('-note-anchors'),
+              {
+                type: 'circle',
+                source: sourceId,
+                filter: ['==', ['get', 'tool'], 'note'],
+                paint: {
+                  'circle-color': ['get', 'color'],
+                  'circle-radius': 3.5,
+                  'circle-stroke-width': 1.5,
+                  'circle-stroke-color': '#ffffff',
+                },
+              },
+              true,
+            ),
+          ]
+        : []),
+      ...(needed.texts
+        ? [textLayer(id('-texts'), sourceId, 'bare')]
+        : []),
+      ...(needed.plates
+        ? [textLayer(id('-text-plates'), sourceId, 'plate')]
+        : []),
+      ...(needed.notes
+        ? [textLayer(id('-notes'), sourceId, 'note')]
+        : []),
     ],
   }
+}
+
+/**
+ * Words on the map: a text mark, bare or on a plate, or a sticky note.
+ *
+ * Plates are stretchable images fitted around the text, so a card grows with
+ * what is written on it. `icon-text-fit-padding` cannot be read from a
+ * feature, which is why each kind is its own layer.
+ */
+function textLayer(
+  layerId: string,
+  sourceId: string,
+  kind: 'bare' | 'plate' | 'note',
+) {
+  const plated = kind !== 'bare'
+  return toLayer(
+    layerId,
+    {
+      type: 'symbol',
+      source: sourceId,
+      filter: [
+        'all',
+        ['!=', ['get', 'label'], ''],
+        kind === 'note'
+          ? ['==', ['get', 'tool'], 'note']
+          : [
+              'all',
+              ['==', ['get', 'tool'], 'text'],
+              plated
+                ? ['!=', ['get', 'plateImage'], '']
+                : ['==', ['get', 'plateImage'], ''],
+            ],
+      ],
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-size': ['get', 'labelSize'],
+        'text-max-width': kind === 'note' ? 14 : 18,
+        'text-justify': kind === 'note' ? 'left' : 'center',
+        'text-line-height': 1.3,
+        // A note hangs above the point it is pinned to; text sits on it.
+        'text-anchor': kind === 'note' ? 'bottom-left' : 'center',
+        'text-offset': kind === 'note' ? [0.2, -0.9] : [0, 0],
+        'text-allow-overlap': true,
+        'text-ignore-placement': true,
+        ...(plated
+          ? {
+              'icon-image': ['get', 'plateImage'],
+              'icon-text-fit': 'both',
+              'icon-text-fit-padding':
+                kind === 'note' ? NOTE_PADDING : TEXT_PLATE_PADDING,
+              'icon-allow-overlap': true,
+              'icon-ignore-placement': true,
+              'icon-anchor': kind === 'note' ? 'bottom-left' : 'center',
+            }
+          : {}),
+      },
+      paint: {
+        'text-color': ['get', 'textColor'],
+        // A selected text mark glows with a wash of its own colour, since it
+        // has no joints to put handles on.
+        'text-halo-color': [
+          'case',
+          ['to-boolean', ['get', 'selected']],
+          SELECTED_GLOW,
+          ['get', 'haloColor'],
+        ],
+        'text-halo-width': [
+          'case',
+          ['to-boolean', ['get', 'selected']],
+          4,
+          ['get', 'haloWidth'],
+        ],
+        'text-halo-blur': ['case', ['to-boolean', ['get', 'selected']], 2, 0],
+      },
+    },
+    true,
+  )
 }

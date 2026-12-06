@@ -25,6 +25,7 @@ export type {
   AnnotationLabelPosition,
   AnnotationStrokeCap,
   AnnotationStrokeStyle,
+  AnnotationTextBackground,
   AnnotationTool,
   CanvasAnnotation,
   CanvasBody,
@@ -52,6 +53,7 @@ export {
   ANNOTATION_LABEL_POSITIONS,
   ANNOTATION_STROKE_CAPS,
   ANNOTATION_STROKE_STYLES,
+  ANNOTATION_TEXT_BACKGROUNDS,
   CANVAS_CLASS_METHODS,
   CANVAS_MAP_SETTING_KEYS,
 } from '@server/types/canvas.types'

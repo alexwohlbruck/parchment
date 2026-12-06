@@ -23,6 +23,7 @@ import {
   PencilIcon,
   PencilLineIcon,
   Trash2Icon,
+  TableIcon,
 } from 'lucide-vue-next'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useCollectionsStore } from '@/stores/library/collections.store'
@@ -53,6 +54,7 @@ const emit = defineEmits<{
   remove: []
   select: []
   rename: [name: string]
+  table: []
 }>()
 
 const { t } = useI18n()
@@ -129,6 +131,11 @@ const borrowed = computed(() => {
     missing: false,
   }
 })
+
+/** Inline data can be read as a table; a remote dataset isn't held here. */
+const hasTable = computed(
+  () => props.layer.kind === 'data' && props.layer.data.features.length > 0,
+)
 
 /** Style layers open the layer editor; data layers open their own settings. */
 const isEditable = computed(
@@ -240,6 +247,10 @@ const subtitle = computed(() => {
         <DropdownMenuItem v-if="isEditable" @click="emit('edit')">
           <PencilIcon class="size-3.5" />
           {{ t('canvases.layers.edit') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem v-if="hasTable" @click="emit('table')">
+          <TableIcon class="size-3.5" />
+          {{ t('canvases.table.open') }}
         </DropdownMenuItem>
         <DropdownMenuItem class="text-destructive" @click="emit('remove')">
           <Trash2Icon class="size-3.5" />

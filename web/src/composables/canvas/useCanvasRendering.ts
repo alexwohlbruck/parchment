@@ -75,6 +75,8 @@ import {
   type LayerPlan,
 } from '@/lib/canvas/render/layer-plans'
 import { annotationRunPlan } from '@/lib/canvas/render/annotation-layers'
+import { ensureTextPlates } from '@/lib/canvas/render/text-plates'
+import { annotationPlateSpecs } from '@/lib/canvas/annotation-text'
 
 export interface RenderableCanvas {
   id: string
@@ -366,6 +368,10 @@ export function useCanvasRendering(
     void ensureMarkerImages(
       strategy.mapInstance as never,
       annotationMarkerSpecs(annotations, themeColorToHex, themeStore.isDark),
+    )
+    ensureTextPlates(
+      strategy.mapInstance,
+      annotationPlateSpecs(annotations, themeColorToHex, themeStore.isDark),
     )
 
     return annotationRunPlan(annotations, {

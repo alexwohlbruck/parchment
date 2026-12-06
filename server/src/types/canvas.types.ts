@@ -228,6 +228,10 @@ export type AnnotationTool =
   | 'circle'
   | 'isochrone'
   | 'doodle'
+  /** A free-floating label: the words are the mark. */
+  | 'text'
+  /** A sticky note pinned to a point, holding several lines. */
+  | 'note'
 
 /**
  * Dash patterns a mark's outline can take.
@@ -259,6 +263,12 @@ export const ANNOTATION_LABEL_POSITIONS = [
 
 export type AnnotationLabelPosition =
   (typeof ANNOTATION_LABEL_POSITIONS)[number]
+
+/** What sits behind a text mark so it reads against the map. */
+export const ANNOTATION_TEXT_BACKGROUNDS = ['none', 'halo', 'plate'] as const
+
+export type AnnotationTextBackground =
+  (typeof ANNOTATION_TEXT_BACKGROUNDS)[number]
 
 export interface CanvasAnnotation {
   id: string
@@ -293,6 +303,7 @@ export interface CanvasAnnotation {
     mode: string
     minutes: number
   }
+  /** Text and notes: the words themselves, which also name them in the list. */
   label?: string
   /**
    * Where the label sits relative to the mark. Naming a shape and placing
@@ -327,6 +338,8 @@ export interface CanvasAnnotation {
    */
   markerShape?: MarkerShape
   labelSize?: number
+  /** Text only. Defaults to a halo. */
+  textBackground?: AnnotationTextBackground
   /**
    * Pin only: the glyph drawn in the marker. A lucide icon name, or absent
    * for a plain dot.

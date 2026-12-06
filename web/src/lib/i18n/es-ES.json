@@ -4315,7 +4315,10 @@
       "gone": {
         "title": "Este enlace ya no funciona",
         "description": "Puede que se haya revocado, o que el lienzo se haya hecho privado."
-      }
+      },
+      "recenter": "Ver todo el lienzo",
+      "marks": "Marcas",
+      "layers": "Capas"
     },
     "toolbar": {
       "select": "Seleccionar",
@@ -4329,7 +4332,9 @@
         "route": "Ruta",
         "isochrone": "Tiempo de viaje",
         "doodle": "Dibujo",
-        "erase": "Borrar"
+        "erase": "Borrar",
+        "text": "Texto",
+        "note": "Nota"
       },
       "advanced": "Más herramientas",
       "undoEdit": "Deshacer",
@@ -4342,7 +4347,9 @@
         "isochrone": "Haz clic en un punto para ver hasta dónde llegas",
         "routingUnavailable": "El tiempo de viaje necesita una integración de rutas — configura una en Ajustes",
         "doodle": "Arrastra para dibujar a mano alzada",
-        "erase": "Haz clic en una marca para quitarla del lienzo"
+        "erase": "Haz clic en una marca para quitarla del lienzo",
+        "text": "Haz clic para colocar texto",
+        "note": "Haz clic para fijar una nota"
       }
     },
     "annotations": {
@@ -4392,7 +4399,18 @@
         "butt": "Planos",
         "square": "Cuadrados"
       },
-      "rename": "Renombrar marca"
+      "rename": "Renombrar marca",
+      "text": "Texto",
+      "textPlaceholder": "Escribe algo",
+      "notePlaceholder": "Escribe una nota",
+      "textSize": "Tamaño del texto",
+      "textBackground": "Fondo",
+      "textBackgrounds": {
+        "none": "Ninguno",
+        "halo": "Contorno",
+        "plate": "Tarjeta"
+      },
+      "editText": "Editar texto"
     },
     "sources": {
       "title": "Orígenes de datos",
@@ -4432,6 +4450,26 @@
       "delete": "Eliminar grupo"
     },
     "savedLocally": "Guardado en este dispositivo · se respaldará al reconectar",
+    "inspect": {
+      "noDetails": "No hay más detalles",
+      "close": "Cerrar",
+      "yes": "Sí",
+      "no": "No",
+      "place": "Lugar guardado"
+    },
+    "view": {
+      "set": "Fijar vista inicial",
+      "clear": "Restablecer vista inicial",
+      "saved": "El lienzo se abrirá aquí",
+      "cleared": "El lienzo se abrirá ajustado a su contenido"
+    },
+    "table": {
+      "open": "Ver como tabla",
+      "search": "Buscar valores",
+      "count": "{count} elemento | {count} elementos",
+      "matching": "{count} de {total}",
+      "empty": "Nada coincide"
+    },
     "legend": {
       "title": "Leyenda",
       "other": "Otros",

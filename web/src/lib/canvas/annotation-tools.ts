@@ -8,6 +8,9 @@ import {
 import { drawStylePatch, type DrawStyle } from '@/lib/canvas/canvas-draw-style'
 import { DEFAULT_ANNOTATION_COLOR } from '@/lib/canvas/annotation-style'
 
+/** Sticky notes default to a sticky-note yellow rather than the pin colour. */
+export const DEFAULT_NOTE_COLOR = 'citrine'
+
 /** How many clicks a tool needs before it can be committed. */
 export const TOOL_MINIMUM: Record<AnnotationTool, number> = {
   pin: 1,
@@ -21,6 +24,8 @@ export const TOOL_MINIMUM: Record<AnnotationTool, number> = {
   isochrone: 1,
   // A stroke, not a series of clicks — two points is the shortest mark.
   doodle: 2,
+  text: 1,
+  note: 1,
 }
 
 /**
@@ -40,7 +45,13 @@ export const TOOL_AUTOCOMPLETES: Record<AnnotationTool, boolean> = {
   isochrone: false,
   // Committed when the pointer lifts.
   doodle: false,
+  text: true,
+  note: true,
 }
+
+/** Marks that are words placed on the map rather than shapes drawn on it. */
+export const isTextTool = (tool: AnnotationTool) =>
+  tool === 'text' || tool === 'note'
 
 /** A fresh annotation from a tool and the positions clicked for it. */
 export function createAnnotation(
@@ -53,7 +64,7 @@ export function createAnnotation(
     id: newCanvasId('an'),
     tool,
     positions,
-    color: DEFAULT_ANNOTATION_COLOR,
+    color: tool === 'note' ? DEFAULT_NOTE_COLOR : DEFAULT_ANNOTATION_COLOR,
     // Whatever the toolbar was set to, minus anything this tool can't draw.
     ...drawStylePatch(tool, style),
     ...(tool === 'route' && routed ? { routed } : {}),

@@ -4,6 +4,7 @@ import SwiftUI
 /// The only view that knows which map engine draws the map.
 struct MapCanvas: UIViewRepresentable {
     var basemap: BasemapSelection
+    var terrain: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -20,11 +21,13 @@ struct MapCanvas: UIViewRepresentable {
         view.attributionButtonMargins = CGPoint(x: 16, y: MobileNavigation.peekHeight)
         context.coordinator.mapView = view
         context.coordinator.store.engine = context.coordinator
+        context.coordinator.setTerrain(terrain)
         context.coordinator.load(basemap)
         return view
     }
 
     func updateUIView(_ view: CanvasMapView, context: Context) {
+        context.coordinator.setTerrain(terrain)
         context.coordinator.load(basemap)
     }
 
@@ -38,6 +41,8 @@ struct MapCanvas: UIViewRepresentable {
         private var roofEdgeOpacity: Double?
         private var hasPlacedCamera = false
         private var isUpdatingProjection = false
+        private var isStyleLoaded = false
+        private var terrainOn = false
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -48,13 +53,16 @@ struct MapCanvas: UIViewRepresentable {
         func load(_ selection: BasemapSelection) {
             guard selection != basemap, let mapView, let style = styles.style(for: selection) else { return }
             basemap = selection
+            isStyleLoaded = false
             mapView.styleJSON = style
         }
 
         func jump(to camera: MapCamera) {
             guard let mapView else { return }
             let center = CLLocationCoordinate2D(latitude: camera.latitude, longitude: camera.longitude)
-            mapView.setCenter(center, zoomLevel: camera.zoom, direction: camera.bearing, animated: false)
+            // The engine leaves the heading unchanged for a negative direction.
+            let direction = (camera.bearing.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+            mapView.setCenter(center, zoomLevel: camera.zoom, direction: direction, animated: false)
             if camera.pitch != 0 { mapView.camera = mapView.camera.pitched(to: camera.pitch) }
         }
 
@@ -65,6 +73,7 @@ struct MapCanvas: UIViewRepresentable {
                 jump(to: store.initialCamera)
                 #if DEBUG
                 if LaunchOptions.pitchCycle { cyclePitch() }
+                if LaunchOptions.terrain == "cycle" { cycleTerrain() }
                 #endif
             }
             updateCameraProjection()
@@ -81,7 +90,28 @@ struct MapCanvas: UIViewRepresentable {
                 }
             }
         }
+
+        private func cycleTerrain() {
+            Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    self.setTerrain(!self.terrainOn)
+                }
+            }
+        }
         #endif
+
+        func setTerrain(_ on: Bool) {
+            guard on != terrainOn else { return }
+            terrainOn = on
+            applyTerrain()
+        }
+
+        /// A new style starts flat, so the terrain is applied after every load.
+        private func applyTerrain() {
+            guard isStyleLoaded, let mapView, let style = mapView.style, let controls = styles.terrainControls() else { return }
+            Terrain3d.apply(terrainOn, controls: controls, to: EngineTerrainMap(mapView: mapView, style: style))
+        }
 
         func resetNorth() {
             mapView?.resetNorth()
@@ -103,6 +133,8 @@ struct MapCanvas: UIViewRepresentable {
         /// A new style brings every layer back as exported, so the groups are applied again, as `map.service.ts` does.
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             roofEdgeOpacity = nil
+            isStyleLoaded = true
+            applyTerrain()
             updateCameraProjection()
             guard let groups = styles.layerGroups() else { return }
             let visibility = groups.visibility(
@@ -161,6 +193,42 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, didChange mode: MLNUserTrackingMode, animated: Bool) {
             store.isFollowingUser = mode != .none
         }
+    }
+}
+
+private final class EngineTerrainMap: TerrainMap {
+    let mapView: MLNMapView
+    let style: MLNStyle
+
+    init(mapView: MLNMapView, style: MLNStyle) {
+        self.mapView = mapView
+        self.style = style
+    }
+
+    func hasSource(_ id: String) -> Bool { style.source(withIdentifier: id) != nil }
+
+    func addSource(_ id: String, _ source: TerrainControls.Source) {
+        var options: [MLNTileSourceOption: Any] = [
+            .tileSize: source.tileSize,
+            .maximumZoomLevel: Int(source.maxzoom),
+            .demEncoding: (source.encoding == "terrarium" ? MLNDEMEncoding.terrarium : .mapbox).rawValue,
+        ]
+        if let attribution = source.attribution { options[.attributionHTMLString] = attribution }
+        style.addSource(MLNRasterDEMSource(identifier: id, tileURLTemplates: source.tiles, options: options))
+    }
+
+    func removeSource(_ id: String) {
+        guard let source = style.source(withIdentifier: id) else { return }
+        style.removeSource(source)
+    }
+
+    func setTerrain(_ terrain: TerrainControls.Terrain?) {
+        style.terrain = terrain.map { MLNTerrain(sourceIdentifier: $0.source, exaggeration: $0.exaggeration) }
+    }
+
+    var centerClampedToGround: Bool {
+        get { mapView.isCenterClampedToGround }
+        set { mapView.isCenterClampedToGround = newValue }
     }
 }
 

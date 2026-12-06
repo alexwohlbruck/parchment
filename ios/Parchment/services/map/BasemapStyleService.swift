@@ -44,6 +44,11 @@ final class BasemapStyleService {
         return try? JSONDecoder().decode(LayerGroups.self, from: data)
     }
 
+    func terrainControls() -> TerrainControls? {
+        guard let file = cache.file(\.controlsFile), let data = try? Data(contentsOf: file) else { return nil }
+        return try? TerrainControls.parse(controls: data)
+    }
+
     /// Checks the manifest and caches any changed files for this variant, for the next style load.
     func refresh(for selection: BasemapSelection) {
         guard refreshing == nil else { return }

@@ -290,6 +290,44 @@ Link rows truncate to one line. Only `http`, `https`, `tel` and `mailto` links o
 - Sources with no name are dropped and the rest de-duplicated by id. Separator: `, ` between names, and ` <place.sources.and> ` before the last.
 - Hidden when no source has a name.
 
+## Native design
+
+Clone the web's **content and behaviour**, not its look. Each app presents the place the way its platform's own maps app does: Apple Maps' place card on iOS, Google Maps' place sheet on Android. This section overrides the visual parts of *Panel* and *Components*; the data, order of information, copy keys and behaviour stay as specified.
+
+### iOS (Apple Maps place card)
+
+- **Type:** system text styles only, with Dynamic Type. The name is `.title2.bold()` (`.largeTitle`-sized at full height is fine), in the system font. **No serif.**
+- **Header:**
+  - The name, then one secondary line: category · distance (· price level), with no category icon tile.
+  - The open status follows on its own line in green or red with the closing or opening time, as Maps does.
+  - Rating as SF Symbol stars with the count.
+  - Close is the system close button in the sheet's toolbar (`Button(role: .close)`), not a custom circle.
+- **Actions:** one row of equal-width buttons, each an SF Symbol over a short label: **Directions** (prominent, `.glassProminent`), then Call, Website and Share when the place has them, then More (`ellipsis`). Use `.buttonStyle(.glass)`, as Maps' action row does. Up to five buttons; any that don't fit go into More.
+- **At a glance:** instead of web chips, a horizontal strip of columns separated by hairlines, as Maps shows Hours · Rating · Distance. Each column has a small caption header and a value. Amenity chips (Wi-Fi, restrooms, accessible) become rows in Details, not capsules.
+- **Photos:** a horizontally scrolling strip of large rounded rectangles (continuous corners) under the actions.
+- **Details:** an inset-grouped section titled "Details". Each row is a caption label above a value, as in Maps (Hours, Phone, Website, Address). Tappable values use the tint colour. Hours is a `DisclosureGroup`. Long-press uses `.contextMenu`.
+- **Sources:** a footnote at the bottom in secondary text.
+- HIG: [Maps](https://developer.apple.com/design/human-interface-guidelines/maps), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Typography](https://developer.apple.com/design/human-interface-guidelines/typography), [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables).
+
+### Android (Google Maps place sheet, Material 3 Expressive)
+
+- **Type:** the M3 type scale in the system font. The name is `headlineSmall`. **No serif.**
+- **Header:**
+  - The name, then the rating (★ number and count), then category · distance on one `bodyMedium` line in `onSurfaceVariant`, with no category icon tile.
+  - The open status follows in green or red with the time.
+  - Close is a standard `IconButton` (`close`) at the end of the title row, level with the name, not in its own row.
+- **Actions:** a horizontally scrolling row of pill buttons, each with a leading Material Symbol, as Google Maps has: **Directions** as a filled `Button`, then `FilledTonalButton`s for Call, Website and Share when the place has them, then More.
+- **Tabs (10b):** a `PrimaryTabRow` (Overview, Reviews, About) under the actions.
+- **Photos:** a `LazyRow` of rounded image cards.
+- **Details:** `ListItem` rows with a leading Material Symbol (`location_on`, `schedule`, `call`, `public`, `wifi`…), headline the value and supporting text the label where useful. Groups are separated by `HorizontalDivider`s, not outlined cards. Amenities are rows too.
+- **Density:** follows the parity rule: 48–56 dp rows.
+- M3: [Lists](https://m3.material.io/components/lists/overview), [Buttons](https://m3.material.io/components/buttons/overview), [Tabs](https://m3.material.io/components/tabs/overview), [Typography](https://m3.material.io/styles/typography/overview).
+
+### Both
+
+- The selected-place pin, outline, camera, loading and unavailable states stay as specified.
+- Where this section and *Components* disagree on looks, this section wins.
+
 ## Data
 
 ### Endpoints

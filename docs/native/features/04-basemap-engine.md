@@ -33,7 +33,7 @@ The fork's `FORK.md` feature table is the detailed record; this table tracks the
 | B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | done (`…-terrain.16`); terrain and shading pause on the globe |
 | B8 | Performance items, and label placement matched to the web | profile first | label placement done (`…-terrain.17`: line-label sizes at zoom 18, GL JS's perspective cut-off, per-tile vector cover under terrain with DEM tiles for far symbols); open: tile placement order, offset line-label collision along projected paths, variable tile zoom past 60° without terrain, and the performance items |
 | B9a | 3D bridge decks and tunnel cuts: plan in [04b-decks-tunnels](04b-decks-tunnels.md) | terrain, B5 | P0–P4 done (`…-terrain.13`); P5–P9 open |
-| B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
+| B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | objects done (`…-terrain.18`: furniture, trees, planting and woods, lines, sports props, shadow casting); open: landmarks, plant growth animation, lamp light pools, standing on decks and landmark lawns, vehicle puck, indoor terrain |
 
 ## App notes
 

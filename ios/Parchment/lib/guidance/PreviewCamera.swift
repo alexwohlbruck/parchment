@@ -30,4 +30,14 @@ nonisolated enum PreviewCamera {
             bearing: RouteLine.drawnLine(route).smoothedBearing(at: max(0, s - approachMeters), window: approachMeters)
         )
     }
+
+    /// A flat, north-up frame that holds `bounds` in a `width` × `height` window starting `top` points down.
+    static func fitting(_ bounds: MapBounds, width: Double, height: Double, top: Double, margin: Double = 32) -> CameraFrame {
+        let center = Coordinates(lat: (bounds.north + bounds.south) / 2, lng: (bounds.east + bounds.west) / 2)
+        let tall = (bounds.north - bounds.south) * GeoLine.metersPerDegree
+        let wide = (bounds.east - bounds.west) * GeoLine.metersPerDegree * cos(center.lat * .pi / 180)
+        let zoom = min(CameraFraming.zoomForGroundSpan(meters: max(tall, 50), pixels: height - 2 * margin, lat: center.lat, pitch: 0),
+                       CameraFraming.zoomForGroundSpan(meters: max(wide, 50), pixels: width - 2 * margin, lat: center.lat, pitch: 0))
+        return CameraFrame(center: center, zoom: min(zoom, 17), pitch: 0, bearing: 0, topInset: top, nextFrameSec: 1)
+    }
 }

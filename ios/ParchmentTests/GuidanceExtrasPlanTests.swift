@@ -446,3 +446,75 @@ struct OfferCountdownTests {
         #expect(countdown.remaining(at: start + 31) == 9)
     }
 }
+
+struct AddedStopTests {
+    private let stop = AddedStop(label: "Cafe", location: Coordinates(lat: 1, lng: 2))
+    private let door = AddedStop(label: "Bakery", location: Coordinates(lat: 2, lng: 2))
+    private let lot = AddedStop(label: "Deck", location: Coordinates(lat: 1, lng: 1))
+
+    private func ended(_ s: TimelineSegment, _ end: AddedStop) -> TimelineSegment {
+        var s = s
+        s.end = end.end
+        return s
+    }
+
+    private func line(_ points: [Coordinates]) -> [String: JSONValue] {
+        ["geometry": .array(points.map { .object(["lat": .number($0.lat), "lng": .number($0.lng)]) })]
+    }
+
+    @Test func endsThisLegAtTheStopAndCarriesTheRestOn() throws {
+        let segments = [ended(F.segment("driving"), AddedStop(label: "Home", location: Coordinates(lat: 0, lng: 0))),
+                        ended(F.segment("walking"), door)]
+        let split = try #require(Reroute.splitAtStop(segments, index: 0, toStop: line([]), fromStop: line([stop.location]), stop: stop))
+        #expect(split.leg.count == 1)
+        #expect(split.leg[0].end == stop.end)
+        #expect(split.continuation.map(\.mode) == ["driving", "walking"])
+        #expect(split.continuation[0].end?["label"]?.stringValue == "Home")
+        #expect(split.continuation[0].geometry == [stop.location])
+    }
+
+    @Test func endsADriveToTheDoorAtTheLotAndWalksOn() {
+        var drive = ended(F.segment("driving", legIndex: 1), door)
+        drive.raw["drivingSide"] = .string("left")
+        let result = Reroute.parkAndWalk([drive], index: 0, toLot: line([Coordinates(lat: 0, lng: 0), lot.location]),
+                                         walk: line([lot.location, door.location]), lot: lot)
+        #expect(result.map(\.mode) == ["driving", "walking"])
+        #expect(result[0].end == lot.end)
+        #expect(result[1].legIndex == 1)
+        #expect(result[1].end == door.end)
+        #expect(result[1].geometry == [lot.location, door.location])
+        #expect(result[1].raw["drivingSide"] == nil)
+    }
+
+    @Test func replacesTheWalkFromALotTheLegAlreadyParksAt() {
+        let leg = [ended(F.segment("driving"), AddedStop(label: "Far lot", location: lot.location)), ended(F.segment("walking"), door),
+                   F.segment("transit")]
+        let result = Reroute.parkAndWalk(leg, index: 0, toLot: line([]), walk: line([lot.location, door.location]), lot: lot)
+        #expect(result.map(\.mode) == ["driving", "walking", "transit"])
+        #expect(result[1].end == door.end)
+    }
+}
+
+struct RouteAheadTests {
+    @Test func startsAtTheTravellerAndRunsToTheEnd() {
+        let route = NavRoute([NavSegmentInput(mode: "driving", geometry: F.polyline([(0, 1000), (90, 1000)]))])
+        let ahead = route.ahead(of: 500)
+        #expect(Geodesy.distanceMeters(ahead[0], route.point(at: 500)) < 0.5)
+        #expect(ahead.last == route.points.last)
+    }
+
+    @Test func thinsLongRoutesToThePointBudget() {
+        let dense = NavRoute([NavSegmentInput(mode: "driving", geometry: F.polyline(Array(repeating: (0, 5), count: 2000)))])
+        let ahead = dense.ahead(of: 0, maxPoints: 500)
+        #expect(ahead.count <= 500)
+        #expect(ahead.last == dense.points.last)
+    }
+
+    @Test func framesFoundPlacesInTheWindowLeft() {
+        let bounds = MapBounds(north: 35.23, south: 35.22, east: -80.84, west: -80.85)
+        let frame = PreviewCamera.fitting(bounds, width: 400, height: 200, top: 250)
+        #expect(Geodesy.distanceMeters(frame.center, Coordinates(lat: 35.225, lng: -80.845)) < 0.01)
+        let span = (bounds.north - bounds.south) * GeoLine.metersPerDegree
+        #expect(CameraFraming.metersPerPixel(zoom: frame.zoom, lat: 35.225) * (200 - 64) >= span * 0.99)
+    }
+}

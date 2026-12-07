@@ -410,7 +410,7 @@ struct MapCanvas: UIViewRepresentable {
             guard isStyleLoaded, let style = mapView?.style else { return }
             if isGuidanceDecluttered {
                 for case let layer as MLNSymbolStyleLayer in style.layers
-                where layer.isVisible && !layer.identifier.hasPrefix("guidance")
+                where layer.isVisible && !layer.identifier.hasPrefix("guidance") && !layer.identifier.hasPrefix("search-results")
                     && !Self.guidanceKeptSourceLayers.contains(layer.sourceLayerIdentifier ?? "") {
                     layer.isVisible = false
                     if !guidanceHidden.contains(layer.identifier) { guidanceHidden.append(layer.identifier) }
@@ -524,6 +524,7 @@ struct MapCanvas: UIViewRepresentable {
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
             }
             if let id = searchResults.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                if isGuidanceDecluttered { return GuidanceResultsStore.shared.pick(id) }
                 return store.onSearchResultTap?(id) ?? ()
             }
             if let id = savedPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {

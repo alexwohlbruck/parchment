@@ -38,4 +38,43 @@ nonisolated enum Reroute {
         if fresh["geometry"]?.arrayValue != nil { merged.geometry = TripResponse.coordinates(fresh["geometry"]) }
         return merged
     }
+
+    /// A stop added mid-segment: this leg now ends there, and the rest of the segment follows as the next.
+    static func splitAtStop(_ segments: [TimelineSegment], index: Int, toStop: [String: JSONValue], fromStop: [String: JSONValue],
+                            stop: AddedStop) -> (leg: [TimelineSegment], continuation: [TimelineSegment])? {
+        guard segments.indices.contains(index) else { return nil }
+        var leg = merge(segments[index], toStop)
+        leg.end = stop.end
+        return ([leg], [merge(segments[index], fromStop)] + segments[(index + 1)...])
+    }
+
+    /// The ride at `index` now ends at `lot`, and a walk takes over to where the leg was headed.
+    static func parkAndWalk(_ segments: [TimelineSegment], index: Int, toLot: [String: JSONValue], walk: [String: JSONValue],
+                            lot: AddedStop) -> [TimelineSegment] {
+        guard segments.indices.contains(index) else { return segments }
+        let ride = segments[index]
+        let next = segments.indices.contains(index + 1) ? segments[index + 1] : nil
+        let walksOn = next?.mode == "walking"
+        var parked = merge(ride, toLot)
+        parked.end = lot.end
+        let base = walksOn ? next! : TimelineSegment(id: ride.id + "-walk", legIndex: ride.legIndex, mode: "walking", vehicleType: "foot",
+                                                      startTime: ride.endTime, endTime: ride.endTime, duration: 0, distance: 0,
+                                                      end: ride.end, raw: ride.end.map { ["end": $0] } ?? [:])
+        var walking = merge(base, walk)
+        walking.mode = "walking"
+        walking.vehicleType = "foot"
+        return [parked, walking] + segments[(index + (walksOn ? 2 : 1))...]
+    }
+}
+
+/// A place joined to the route mid-trip.
+nonisolated struct AddedStop: Equatable, Sendable {
+    var label: String?
+    var location: Coordinates
+
+    var end: JSONValue {
+        var end: [String: JSONValue] = ["location": .object(["lat": .number(location.lat), "lng": .number(location.lng)])]
+        if let label { end["label"] = .string(label) }
+        return .object(end)
+    }
 }

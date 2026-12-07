@@ -34,7 +34,8 @@ struct GuidanceSheet: View {
             .toolbarVisibility(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { panel in
                 switch panel {
-                case "routes": GuidanceRoutes(alternatives: AlternativeRoutesStore.shared) { path = [] }
+                case "routes": GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: closePanel)
+                case "search": AheadSearch(store: store, onFound: frameResults, onDone: closePanel).onDisappear { camera.resume() }
                 default: GuidanceSteps(store: store)
                 }
             }
@@ -45,9 +46,10 @@ struct GuidanceSheet: View {
         .task {
             let parts = (LaunchOptions.expand ?? "").split(separator: ",")
             try? await Task.sleep(for: .seconds(4))
-            if parts.contains("menu") || parts.contains("steps") || parts.contains("routes") { detent = .medium }
+            if parts.contains("menu") || parts.contains("steps") || parts.contains("routes") || parts.contains("search") { detent = .medium }
             if parts.contains("steps") { path = ["steps"] }
             if parts.contains("routes") { path = ["routes"] }
+            if parts.contains("search") { path = ["search"] }
         }
         #endif
         .presentationBackgroundInteraction(.enabled)
@@ -59,6 +61,9 @@ struct GuidanceSheet: View {
     private var options: some View {
                 Section {
                     if canReroute {
+                        NavigationLink(value: "search") {
+                            Label("guidance.menu.searchAlongRoute", systemImage: "magnifyingglass")
+                        }
                         NavigationLink(value: "routes") {
                             Label("guidance.menu.routes", systemImage: "arrow.triangle.branch")
                         }
@@ -92,6 +97,21 @@ struct GuidanceSheet: View {
                     }
                 }
                 .pickerStyle(.menu)
+    }
+
+    private func closePanel() {
+        path = []
+        detent = .height(GuidanceSheet.peek)
+    }
+
+    /// Frames what a panel found and the traveller, until the panel closes.
+    private func frameResults() {
+        guard let bounds = GuidanceResultsStore.shared.bounds(around: store.puck?.position) else { return }
+        camera.release()
+        let screen = UIScreen.main.bounds.size
+        let top = 250.0, bottom = screen.height * 0.55
+        MapStore.shared.engine?.setGuidanceCamera(PreviewCamera.fitting(bounds, width: screen.width, height: screen.height - top - bottom, top: top),
+                                                  bottomInset: bottom, duration: 0.6)
     }
 
     private var canReroute: Bool {

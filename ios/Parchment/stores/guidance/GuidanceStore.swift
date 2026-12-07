@@ -49,7 +49,12 @@ final class GuidanceStore {
         guard let session, let puck, puck.snapped, status == .navigating else { return nil }
         return Hazards.upcomingHazard(session.route, s: puck.s, speed: puck.speed)
     }
-    var nextLeg: Int? { session.flatMap { LegNavigation.nextNavigableLeg($0.trip, after: $0.legIndex) } }
+    var nextLeg: Int? {
+        guard let session else { return nil }
+        return continuation != nil ? session.legIndex : LegNavigation.nextNavigableLeg(session.trip, after: session.legIndex)
+    }
+    /// The rest of the leg after a stop added mid-trip, followed once the stop is reached.
+    private(set) var continuation: [TimelineSegment]?
 
     /// What the puck is drawn as for the mode underway.
     func vehicle(allow3d: Bool) -> VehicleChoice {
@@ -146,6 +151,7 @@ final class GuidanceStore {
         arrivedAt = nil
         lanePlans = [:]
         laneTries = [:]
+        continuation = nil
         lastFix = nil
         joined = false
         isOffRoute = false
@@ -161,6 +167,10 @@ final class GuidanceStore {
     /// Moves on to the next leg after arriving at a stop.
     func continueToNextLeg() {
         guard let session, let next = nextLeg else { return }
+        if let rest = continuation {
+            continuation = nil
+            return follow(rest, in: session)
+        }
         start(trip: session.trip, legIndex: next)
     }
 
@@ -318,14 +328,68 @@ final class GuidanceStore {
     }
 
     private func splice(_ fresh: [String: JSONValue], at segmentIndex: Int, into session: Session) {
+        reshape(Reroute.splice(session.segments, replaced: segmentIndex, fresh: fresh), in: session)
+    }
+
+    /// Guides along `segments` in place of the leg's, keeping the session.
+    private func reshape(_ segments: [TimelineSegment], in session: Session) {
         var current = session
-        current.segments = Reroute.splice(current.segments, replaced: segmentIndex, fresh: fresh)
-        current.route = NavRoute(current.segments.map(NavSegmentInput.init))
+        current.segments = segments
+        current.route = NavRoute(segments.map(NavSegmentInput.init))
+        current.destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue } ?? session.destination
         self.session = current
         setLanes(from: current.route)
         engine?.setRoute(current.route)
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
         GuidanceSnapshot.write(current)
+    }
+
+    /// Picks up the rest of the leg after a stop: guidance from the stop on, as a fresh stretch.
+    private func follow(_ segments: [TimelineSegment], in session: Session) {
+        endTimer?.cancel()
+        status = .navigating
+        arrivedAt = nil
+        handoff = nil
+        settledHandoffs = []
+        reshape(segments, in: session)
+        if let current = self.session { voice?.started(current) }
+    }
+
+    /// Heads to `stop` first; the rest of the leg becomes the next leg.
+    func addStop(_ stop: AddedStop) async -> Bool {
+        guard let session, let puck, let index = session.route.segment(at: puck.s)?.index, session.segments.indices.contains(index),
+              let end = session.segments[index].geometry.last, Reroute.canReroute(session.segments[index].mode)
+        else { return false }
+        let mode = session.segments[index].mode
+        let origin = Reroute.puckOrigin(puck)
+        let preferences = routingPreferences(for: mode)
+        async let toStop = reroutes.reroute(position: origin.position, heading: origin.heading, speed: origin.speed,
+                                            destination: stop.location, mode: mode, preferences: preferences)
+        async let fromStop = reroutes.reroute(position: stop.location, heading: nil, speed: nil, destination: end, mode: mode,
+                                              preferences: preferences)
+        guard let to = try? await toStop, let from = try? await fromStop, self.session?.startedAt == session.startedAt,
+              let current = self.session, let split = Reroute.splitAtStop(current.segments, index: index, toStop: to, fromStop: from, stop: stop)
+        else { return false }
+        continuation = split.continuation + (continuation ?? [])
+        reshape(split.leg, in: current)
+        return true
+    }
+
+    /// Ends the current ride at `lot` and walks the rest of the way.
+    func parkAt(_ lot: AddedStop) async -> Bool {
+        guard let session, let puck, let index = session.route.segment(at: puck.s)?.index,
+              let target = Parking.destination(session.segments, index: index)
+        else { return false }
+        let origin = Reroute.puckOrigin(puck)
+        let rideMode = target.vehicle.parking.rideMode
+        async let toLot = reroutes.reroute(position: origin.position, heading: origin.heading, speed: origin.speed,
+                                           destination: lot.location, mode: rideMode, preferences: routingPreferences(for: rideMode))
+        async let walk = reroutes.reroute(position: lot.location, heading: nil, speed: nil, destination: target.location, mode: "walking",
+                                          preferences: routingPreferences(for: "walking"))
+        guard let ride = try? await toLot, let onFoot = try? await walk, let current = self.session, current.startedAt == session.startedAt
+        else { return false }
+        reshape(Reroute.parkAndWalk(current.segments, index: index, toLot: ride, walk: onFoot, lot: lot), in: current)
+        return true
     }
 
     private static var home: Coordinates? {

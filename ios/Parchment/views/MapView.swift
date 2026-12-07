@@ -19,7 +19,7 @@ struct MapView: View {
 
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState, accent: accent,
-                  searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
+                  searchResults: GuidanceStore.shared.isActive ? GuidanceResultsStore.shared.places : search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],

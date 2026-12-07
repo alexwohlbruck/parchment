@@ -339,6 +339,15 @@ nonisolated extension NavRoute {
 }
 
 nonisolated extension MeasuredPolyline {
+    /// The line still ahead of `s`, thinned to at most `maxPoints`, starting where the traveller is.
+    func ahead(of s: Double, maxPoints: Int = 500) -> [Coordinates] {
+        let rest = Array(points.dropFirst(segmentIndex(at: s) + 1))
+        let stride = max(1, Int((Double(rest.count) / Double(maxPoints - 2)).rounded(.up)))
+        var thinned = rest.enumerated().filter { $0.offset % stride == 0 }.map(\.element)
+        if let last = points.last, thinned.last != last { thinned.append(last) }
+        return [point(at: s)] + thinned
+    }
+
     /// Index of the polyline segment [i, i+1] containing distance `s`.
     func segmentIndex(at s: Double) -> Int {
         let c = cumulative

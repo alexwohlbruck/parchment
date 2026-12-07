@@ -49,8 +49,12 @@ fun runDestination(calls: List<TripStopTime>, stops: List<RouteDetailStop>): Str
     return stops.firstOrNull { it.stopId == last.stopId || (last.parentStation != null && it.parentStation == last.parentStation) }?.stopName
 }
 
-/** Whether the stop at [index] is behind the followed run: before its first timed call, or past its time. */
-fun isPassed(index: Int, stops: List<RouteDetailStop>, times: Map<String, Instant>, now: Instant): Boolean {
+/**
+ * Whether the stop at [index] is behind the followed run: before its first timed call, or past its time. A selected
+ * vehicle at fractional stop index [selectedAt] decides instead.
+ */
+fun isPassed(index: Int, stops: List<RouteDetailStop>, times: Map<String, Instant>, now: Instant, selectedAt: Double? = null): Boolean {
+    if (selectedAt != null) return index < selectedAt
     if (times.isEmpty()) return false
     val firstTimed = stops.indexOfFirst { timeAt(it, times) != null }
     if (index < firstTimed) return true

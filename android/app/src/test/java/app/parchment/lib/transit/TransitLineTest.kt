@@ -57,6 +57,13 @@ class TransitLineTest {
     }
 
     @Test
+    fun `a selected vehicle mutes the stops behind it, whatever the timetable says`() {
+        val now = Instant.parse("2026-12-07T10:02:00Z")
+        assertTrue(isPassed(2, stops, emptyMap(), now, selectedAt = 2.4))
+        assertFalse(isPassed(3, stops, emptyMap(), now, selectedAt = 2.4))
+    }
+
+    @Test
     fun `unknown boards don't dim a line`() {
         assertTrue(isRunningAt("R", "s", emptySet(), emptyMap()))
         assertFalse(isRunningAt("R", "s", setOf("s"), mapOf("s" to setOf("Q"))))

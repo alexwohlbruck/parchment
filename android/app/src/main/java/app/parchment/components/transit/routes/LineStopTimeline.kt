@@ -112,8 +112,9 @@ private fun StopRow(
     val stops = timeline.stops
     val last = stops.lastIndex
     val terminus = index == 0 || index == last
-    val passed = isPassed(index, stops, timeline.times, timeline.now)
-    val before = index > 0 && isPassed(index - 1, stops, timeline.times, timeline.now)
+    val selectedAt = timeline.vehicles.firstOrNull { it.id == timeline.selectedVehicle }?.position
+    val passed = isPassed(index, stops, timeline.times, timeline.now, selectedAt)
+    val before = index > 0 && isPassed(index - 1, stops, timeline.times, timeline.now, selectedAt)
     val time = timeAt(stop, timeline.times)
     val lineColor = rememberLineColor(timeline.line.routeColor)
     val muted = MaterialTheme.colorScheme.outlineVariant

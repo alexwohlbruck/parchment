@@ -140,6 +140,7 @@ import app.parchment.lib.time.formatDurationParts
 import app.parchment.lib.units.formatDistance
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
+import app.parchment.components.transit.vehicles.TripVehicles
 import app.parchment.router.Route
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.place.colorFor
@@ -368,6 +369,7 @@ fun TripDetail(route: Route.Trip) {
 
     val liveSlots = trip?.let { rememberTripLiveSlots(it, transit, advice, now, store.advicePrefs, clock, scope) }
     val guidanceStarter = rememberGuidanceStarter()
+    TripVehicles(trip?.segments, canvas)
     LazyColumn(Modifier.fillMaxSize().tripContainer(route.id), state = listState) {
         when {
             trip != null -> {

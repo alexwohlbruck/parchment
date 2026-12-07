@@ -1,0 +1,109 @@
+package app.parchment.components.guidance
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.R
+import app.parchment.components.directions.ManeuverIcon
+import app.parchment.components.map.GuidanceDrawing
+import app.parchment.components.map.MapCanvasState
+import app.parchment.lib.guidance.drawnPoint
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.place.getPlaceRoute
+import app.parchment.router.AppNavigator
+import app.parchment.router.Route
+import app.parchment.stores.UnitSystem
+import kotlin.math.floor
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Guidance at app level: the route line and puck on whatever map is showing, the return bar away from `/navigate`
+ * (`GuidanceReturnBar`, `BackgroundGuidance`), the notification's way back in, and what an ended session shows.
+ */
+@Composable
+fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
+    val container = LocalAppContainer.current
+    val store = container.guidanceStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val opens by container.guidanceOpenRequests.collectAsStateWithLifecycle()
+    val top = navigator.backStack.last()
+    val travelled = state.progress?.puck?.s?.let(::floor) ?: 0.0
+    LaunchedEffect(state.route, travelled) {
+        val route = state.route
+        if (route != null) canvas.guidance = GuidanceDrawing(route, travelled)
+        else if (top != Route.RoutePreview) canvas.guidance = null
+    }
+    LaunchedEffect(state.progress, top) {
+        if (top == Route.Guidance) return@LaunchedEffect
+        val route = state.route ?: return@LaunchedEffect
+        val puck = state.progress?.puck ?: return@LaunchedEffect
+        val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
+        canvas.showGuidancePuck?.invoke(shown.lat, shown.lng, puck.bearing)
+    }
+    LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
+    LaunchedEffect(store) {
+        store.ended.collect { ended ->
+            val id = ((ended.destination?.get("place") as? JsonObject)?.get("id") as? JsonPrimitive)?.content
+            if (!ended.arrived || id == null) return@collect
+            if (navigator.current == Route.Guidance) navigator.replace(getPlaceRoute(id)) else navigator.navigate(getPlaceRoute(id))
+        }
+    }
+}
+
+/** A capsule over the map while guidance runs elsewhere: the next turn or the status, and a way back. */
+@Composable
+fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val state by container.guidanceStore.state.collectAsStateWithLifecycle()
+    val units by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val t = rememberTranslate()
+    val top = navigator.backStack.last()
+    if (!state.isActive || top == Route.Guidance || top == Route.RoutePreview) return
+    val content = bannerContent(state, units == UnitSystem.Metric, t)
+    val label = t("guidance.resume")
+    Surface(
+        modifier.fillMaxWidth().height(56.dp).clickable { navigator.navigate(Route.Guidance) }.semantics { contentDescription = label },
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shadowElevation = 6.dp,
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            when (content) {
+                is BannerContent.Maneuver -> {
+                    ManeuverIcon(content.kind, Modifier.size(28.dp), exit = content.exit)
+                    Text("${content.value} ${content.unit}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                    Text(content.road, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+                is BannerContent.Headline -> Text(content.text, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+                is BannerContent.TurnAround -> Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                BannerContent.Waiting -> Text(t("guidance.waitingForLocation"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        }
+    }
+}

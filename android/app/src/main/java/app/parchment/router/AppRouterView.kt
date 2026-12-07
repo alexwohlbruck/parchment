@@ -5,6 +5,11 @@ import app.parchment.components.ui.rememberSharedAxisX
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.unit.dp
+import app.parchment.components.guidance.GuidanceReturnBar
+import app.parchment.components.guidance.GuidanceSession
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -66,6 +71,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         LocalLaunchOptions provides launch,
     ) {
         DirectionsSession(mapCanvasState, navigator)
+        GuidanceSession(mapCanvasState, navigator)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
@@ -83,6 +89,8 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         AnimatedContent(page, transitionSpec = { axis.between(ahead = targetState != null) }, label = "page") { shown ->
             shown?.let { RouteContent(it) }
         }
+
+        GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 16.dp, end = 72.dp, top = 8.dp))
 
         BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1) { navigator.back() }
 

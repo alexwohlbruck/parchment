@@ -1,6 +1,9 @@
 package app.parchment
 
+import android.content.Intent
 import android.os.Bundle
+import app.parchment.services.guidance.GuidanceNotification
+import kotlinx.coroutines.flow.update
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
@@ -20,15 +23,27 @@ class MainActivity : ComponentActivity() {
             container.applyDebugLaunch(realtimeLog, throwingHandler, debugMutations)
             if (debugMutations) enqueueLabel?.let(container::enqueueDebugEcho)
         }
+        launch.simulateGuidance?.let(container::simulateGuidance)
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
+        openGuidanceFrom(intent)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 App(launch)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openGuidanceFrom(intent)
+    }
+
+    private fun openGuidanceFrom(intent: Intent?) {
+        if (intent?.getBooleanExtra(GuidanceNotification.EXTRA_OPEN_GUIDANCE, false) != true) return
+        (application as ParchmentApp).container.guidanceOpenRequests.update { it + 1 }
     }
 
     // Keeps the splash up until preferences load, so a dark-mode user never sees a light frame.

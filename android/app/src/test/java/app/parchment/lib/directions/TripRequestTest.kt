@@ -5,8 +5,11 @@ import app.parchment.services.directions.planCacheKey
 import app.parchment.types.Coordinates
 import app.parchment.types.TripsResponse
 import app.parchment.types.Waypoint
+import app.parchment.types.WaypointTimeConstraint
+import app.parchment.types.WaypointTimeMode
 import java.time.Instant
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -102,5 +105,21 @@ class TripRequestTest {
         assertEquals(JsonArray(listOf(JsonPrimitive("ferry"))), request["excludedModes"])
         assertEquals(JsonArray(emptyList()), request["availableVehicles"])
         assertEquals(buildJsonObject { put("avoidHills", true) }, request["routingPreferences"] as JsonObject)
+    }
+
+    @Test
+    fun `sends each stop's time and stay, and the vehicle held between legs`() {
+        val stay = WaypointTimeConstraint(WaypointTimeMode.DepartAfter, "T1", dwellTime = 30)
+        val deadline = WaypointTimeConstraint(WaypointTimeMode.ArriveBy, "T2")
+        val request = tripRequest(
+            listOf(at(1.0, 2.0), at(3.0, 4.0).copy(timeConstraint = stay), at(5.0, 6.0).copy(timeConstraint = deadline)),
+            inputs.copy(heldVehicle = JsonNull),
+        )
+        val (_, via, destination) = request["waypoints"]!!.jsonArray.map { it.jsonObject }
+        assertEquals("T1", via["departAfter"]!!.jsonPrimitive.content)
+        assertEquals(30, via["dwellTime"]!!.jsonPrimitive.content.toInt())
+        assertEquals("T2", destination["arriveBy"]!!.jsonPrimitive.content)
+        assertEquals(JsonNull, request["heldVehicle"])
+        assertFalse("heldVehicle" in tripRequest(listOf(at(1.0, 2.0), at(3.0, 4.0)), inputs))
     }
 }

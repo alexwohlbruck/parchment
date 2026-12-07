@@ -70,6 +70,7 @@ data class AutocompleteResult(
     val brand: BrandSearchMeta? = null,
     val transitLine: TransitLineRef? = null,
     val transitStop: JsonElement? = null,
+    val arrivalPresetId: String? = null,
 ) {
     /** [transitStop] as Portolan's stop index keys it. */
     val transitStopRef: TransitStopRef?

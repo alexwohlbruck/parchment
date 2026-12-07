@@ -21,8 +21,13 @@ object SelectedMode {
     val SELECTABLE = listOf(MULTI, WALKING, DRIVING, BIKING, TRANSIT)
 }
 
-/** A stop: where it is and, when known, the place there. */
-data class Waypoint(val point: Coordinates? = null, val place: Place? = null)
+/** A stop: where it is, when known the place there, and any time the rider set on it. */
+data class Waypoint(val point: Coordinates? = null, val place: Place? = null, val timeConstraint: WaypointTimeConstraint? = null)
+
+enum class WaypointTimeMode(val id: String) { DepartAfter("departAfter"), ArriveBy("arriveBy") }
+
+/** Leave after or arrive by [time] (ISO 8601, absent when only a stay is asked), and minutes to stay. */
+data class WaypointTimeConstraint(val mode: WaypointTimeMode, val time: String? = null, val dwellTime: Int? = null)
 
 data class CurrencyAmount(val amount: Double, val currency: String)
 

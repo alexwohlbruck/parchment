@@ -3,6 +3,7 @@ package app.parchment.lib.directions
 import app.parchment.lib.search.getSearchResultName
 import app.parchment.types.Waypoint
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -38,6 +39,10 @@ data class TripRequestInputs(
     /** Heading and speed at the origin, sent when the trip starts from the current location. */
     val originMotion: StartMotion? = null,
     val requestId: String,
+    /** The rider's located vehicles (`locatedVehicles`), or none when known vehicle locations are off. */
+    val availableVehicles: List<JsonObject> = emptyList(),
+    /** Left out on a trip's first leg; on later legs what the rider still holds, or JsonNull. */
+    val heldVehicle: JsonElement? = null,
 )
 
 /** The address line the router snaps onto, so a building is reached from its own street. */
@@ -56,7 +61,10 @@ fun tripRequest(waypoints: List<Waypoint>, inputs: TripRequestInputs): JsonObjec
                 put("type", if (i == 0) "origin" else if (i == waypoints.lastIndex) "destination" else "via")
                 put("label", wp.place?.let(::getSearchResultName).orEmpty())
                 waypointAddress(wp)?.let { put("address", it) }
-                if (i == waypoints.lastIndex && i > 0) inputs.arriveBy?.let { put("arriveBy", it) }
+                val timed = constraintRequestFields(wp.timeConstraint)
+                timed.departAfter?.let { put("departAfter", it) }
+                (timed.arriveBy ?: inputs.arriveBy?.takeIf { i == waypoints.lastIndex && i > 0 })?.let { put("arriveBy", it) }
+                timed.dwellTime?.let { put("dwellTime", it) }
                 if (i == 0 && wp.isCurrentLocation) inputs.originMotion?.let { motion ->
                     motion.heading?.let { put("heading", it) }
                     motion.speed?.let { put("speed", it) }
@@ -67,9 +75,10 @@ fun tripRequest(waypoints: List<Waypoint>, inputs: TripRequestInputs): JsonObjec
     put("selectedMode", inputs.selectedMode)
     if (inputs.sort != DEFAULT_TRIP_SORT) put("sortPreference", inputs.sort)
     put("excludedModes", JsonArray(inputs.excludedModes.map(::JsonPrimitive)))
-    put("availableVehicles", JsonArray(emptyList()))
+    put("availableVehicles", JsonArray(inputs.availableVehicles))
     put("routingPreferences", inputs.routingPreferences)
     inputs.departureTime?.let { put("preferredDepartureTime", it) }
+    inputs.heldVehicle?.let { put("heldVehicle", it) }
     put("requestId", inputs.requestId)
 }
 

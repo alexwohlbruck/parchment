@@ -61,6 +61,7 @@ struct GuidanceView: View {
         .onChange(of: store.isActive) { _, active in if !active { leave() } }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
         .task(id: camera.state) { await follow() }
+        .task { await drawVehicle() }
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
@@ -99,6 +100,22 @@ struct GuidanceView: View {
         }
     }
 
+    /// Poses the 3D vehicle each frame while the mode's indicator is a model.
+    private func drawVehicle() async {
+        defer { map.engine?.setVehiclePuck(nil) }
+        while !Task.isCancelled {
+            let budget = camera.budget
+            let choice = store.vehicle(allow3d: budget.allow3d)
+            if let model = choice.indicator.model, scenePhase == .active, let puck = store.framePuck() {
+                map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing, lift: 0))
+                try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))
+            } else {
+                if choice.indicator.model == nil { map.engine?.setVehiclePuck(nil) }
+                try? await Task.sleep(for: .seconds(0.25))
+            }
+        }
+    }
+
     private func showOverview() {
         guard let route = store.session?.route, let bounds = PreviewCamera.overview(route) else { return }
         map.engine?.fitGuidance(bounds, top: bannerBottom, bottom: GuidanceSheet.peek, pitch: 0, bearing: 0, duration: 0.9)
@@ -122,6 +139,13 @@ struct GuidanceView: View {
         camera.resume()
         #if DEBUG
         if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
+        for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("vehicle:") {
+            let fields = part.dropFirst(8).split(separator: "/")
+            guard let indicator = fields.first.flatMap({ VehicleIndicator(rawValue: String($0)) }) else { continue }
+            let mode = VehicleIndicators.puckMode(store.session?.mode ?? "driving")
+            GuidanceSettingsStore.shared.guidance.vehicle = VehicleIndicators.withVehicle(
+                GuidanceSettingsStore.shared.guidance.vehicle, mode: mode, indicator: indicator, color: fields.dropFirst().first.map { "#\($0)" })
+        }
         if (LaunchOptions.expand ?? "").contains("away") {
             Task {
                 try? await Task.sleep(for: .seconds(8))

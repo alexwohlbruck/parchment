@@ -413,10 +413,19 @@ struct GuidancePreferencesTests {
     }
 
     @Test func keepsStoredKeysItDoesNotReadWhenSaved() {
-        let vehicle = JSONValue.object(["driving": .object(["indicator": .string("suv")])])
-        let prefs = GuidancePreferences.merge(.object(["vehicle": vehicle, "adaptiveSpeech": .bool(false)]))
+        let future = JSONValue.object(["enabled": .bool(true)])
+        let prefs = GuidancePreferences.merge(.object(["futureKey": future, "adaptiveSpeech": .bool(false)]))
         #expect(!prefs.adaptiveSpeech)
-        #expect(prefs.json["vehicle"] == vehicle)
+        #expect(prefs.json["futureKey"] == future)
+        #expect(GuidancePreferences.merge(prefs.json) == prefs)
+    }
+
+    @Test func readsEachModesVehicleFillingTheRestWithDefaults() {
+        let vehicle = JSONValue.object(["driving": .object(["indicator": .string("suv")]), "cycling": .object(["color": .string("#e5383b")])])
+        let prefs = GuidancePreferences.merge(.object(["vehicle": vehicle]))
+        #expect(prefs.vehicle[.driving] == VehicleChoice(indicator: .suv, color: VehicleIndicators.defaultColor))
+        #expect(prefs.vehicle[.cycling] == VehicleChoice(indicator: .arrow, color: "#e5383b"))
+        #expect(prefs.vehicle[.walking] == VehicleIndicators.defaultPreferences[.walking])
         #expect(GuidancePreferences.merge(prefs.json) == prefs)
     }
 

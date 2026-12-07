@@ -39,6 +39,16 @@ final class GuidanceStore {
     var isSignalLost: Bool { puck?.estimated == true }
     var nextLeg: Int? { session.flatMap { LegNavigation.nextNavigableLeg($0.trip, after: $0.legIndex) } }
 
+    /// What the puck is drawn as for the mode underway.
+    func vehicle(allow3d: Bool) -> VehicleChoice {
+        let mode = session.map { session in puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode } ?? "walking"
+        return VehicleIndicators.drawnVehicle(VehicleIndicators.choice(GuidanceSettingsStore.shared.guidance.vehicle, travelMode: mode),
+                                              allow3d: allow3d)
+    }
+
+    /// The puck for a frame drawn between ticks.
+    func framePuck() -> PuckState? { engine?.sample(clock) }
+
     /// Announcements, sound and speech hook in here once per tick and on events.
     @ObservationIgnored var voice: GuidanceVoice? = GuidanceVoiceController.shared
 

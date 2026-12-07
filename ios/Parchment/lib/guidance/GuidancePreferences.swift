@@ -25,7 +25,8 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     var autoSwitchDocks = true
     var speedDisplay = SpeedDisplay.both
     var adaptiveSpeech = true
-    /// Stored keys this port doesn't read yet (the vehicle marker), kept so saving doesn't drop them.
+    var vehicle = VehicleIndicators.defaultPreferences
+    /// Stored keys this port doesn't read yet, kept so saving doesn't drop them.
     var unread: [String: JSONValue] = [:]
 
     static let defaults = GuidancePreferences()
@@ -33,13 +34,18 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
     static func merge(_ stored: JSONValue?) -> GuidancePreferences {
         var prefs = GuidancePreferences()
         guard let root = stored?.objectValue else { return prefs }
-        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech"]
+        let known: Set<String> = ["cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle"]
         if let mode = root["cameraMode"]?.stringValue.flatMap(CameraMode.init(rawValue:)) { prefs.cameraMode = mode }
         if let mode = root["bearingMode"]?.stringValue.flatMap(BearingMode.init(rawValue:)) { prefs.bearingMode = mode }
         if let sound = root["sound"]?.objectValue { prefs.sound = canonicalSound(sound) }
         if let value = root["autoSwitchDocks"]?.boolValue { prefs.autoSwitchDocks = value }
         if let display = root["speedDisplay"]?.stringValue.flatMap(SpeedDisplay.init(rawValue:)) { prefs.speedDisplay = display }
         if let value = root["adaptiveSpeech"]?.boolValue { prefs.adaptiveSpeech = value }
+        for (key, value) in root["vehicle"]?.objectValue ?? [:] {
+            guard let mode = PuckMode(rawValue: key), let stored = value.objectValue else { continue }
+            let indicator = stored["indicator"]?.stringValue.flatMap(VehicleIndicator.init(rawValue:))
+            prefs.vehicle = VehicleIndicators.withVehicle(prefs.vehicle, mode: mode, indicator: indicator, color: stored["color"]?.stringValue)
+        }
         prefs.unread = root.filter { !known.contains($0.key) }
         return prefs
     }
@@ -61,6 +67,9 @@ nonisolated struct GuidancePreferences: Equatable, Sendable {
             "autoSwitchDocks": .bool(autoSwitchDocks),
             "speedDisplay": .string(speedDisplay.rawValue),
             "adaptiveSpeech": .bool(adaptiveSpeech),
+            "vehicle": .object(Dictionary(uniqueKeysWithValues: vehicle.map {
+                ($0.key.rawValue, JSONValue.object(["indicator": .string($0.value.indicator.rawValue), "color": .string($0.value.color)]))
+            })),
         ]) { _, new in new })
     }
 

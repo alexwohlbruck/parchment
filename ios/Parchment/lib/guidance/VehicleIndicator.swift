@@ -16,6 +16,15 @@ nonisolated enum PuckMode: String, CaseIterable, Codable, Equatable, Sendable {
     case walking, cycling, driving
 }
 
+nonisolated struct VehiclePose: Equatable, Sendable {
+    var model: VehicleModel
+    var color: String
+    var position: Coordinates
+    var bearing: Double
+    /// Metres above the ground, on a bridge deck.
+    var lift: Double
+}
+
 nonisolated struct VehicleChoice: Codable, Equatable, Sendable {
     var indicator: VehicleIndicator
     var color: String

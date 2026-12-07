@@ -358,6 +358,22 @@ struct MapCanvas: UIViewRepresentable {
             }
         }
 
+        func setVehiclePuck(_ pose: VehiclePose?) {
+            guard let mapView else { return }
+            if mapView.showsUserLocation != (pose == nil) { mapView.showsUserLocation = pose == nil }
+            guard let pose else {
+                if mapView.vehiclePuck != nil { mapView.vehiclePuck = nil }
+                return
+            }
+            let color = CSSColor(pose.color) ?? CSSColor(red: 0, green: 0.48, blue: 1)
+            let puck = MLNVehiclePuck(model: pose.model.mln,
+                                      color: UIColor(red: color.red, green: color.green, blue: color.blue, alpha: 1),
+                                      coordinate: CLLocationCoordinate2D(latitude: pose.position.lat, longitude: pose.position.lng),
+                                      direction: pose.bearing)
+            puck.lift = pose.lift
+            mapView.vehiclePuck = puck
+        }
+
         func resetNorth() {
             mapView?.resetNorth()
         }
@@ -918,6 +934,17 @@ final class CanvasMapView: MLNMapView {
         guard bounds.size != lastSize else { return }
         lastSize = bounds.size
         onResize?()
+    }
+}
+
+private extension VehicleModel {
+    var mln: MLNVehicleModel {
+        switch self {
+        case .hatchback: .hatchback
+        case .suv: .SUV
+        case .pickup: .pickup
+        case .bike: .bike
+        }
     }
 }
 

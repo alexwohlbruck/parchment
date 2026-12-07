@@ -156,4 +156,23 @@ nonisolated final class SavingScreenshots: XCTestCase {
         dateNight.tap()
         sleep(3)
     }
+
+    /// The dashboard's Recents card: swipe to remove, the context menu, then opening a recent (it zooms from its glyph).
+    @MainActor func testDashboardRecents() throws {
+        let appearance = ProcessInfo.processInfo.environment["APPEARANCE"] ?? "light"
+        let app = launch(["-sheet", "full"])
+        let row = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Cafe Mogador'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.press(forDuration: 1.2)
+        try capture("\(appearance)-dashboard-recents-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).tap()
+        sleep(1)
+        row.swipeLeft()
+        try capture("\(appearance)-dashboard-recents-swipe")
+        app.staticTexts["Navigation"].tap()
+        sleep(1)
+        row.tap()
+        sleep(3)
+        try capture("\(appearance)-dashboard-recent-opened")
+    }
 }

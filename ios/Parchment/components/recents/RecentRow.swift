@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A recent as a compact place row: its look, its title, the subtitle and when, and a remove button.
+/// A recent as Apple Maps lists them: a round glyph, the title, and the subtitle and when on one line. Swipe or hold
+/// to remove it.
 struct RecentRow: View {
     let item: RecentItem
     var showsTime = true
@@ -14,39 +15,37 @@ struct RecentRow: View {
     private let palette = CategoryPaletteStore.shared
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button(action: onOpen) {
-                HStack(spacing: 12) {
-                    icon
-                        .overlay(alignment: .topTrailing) {
-                            if !badges.isEmpty { IconBadges(looks: badges).offset(x: 6, y: -4) }
-                        }
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: item.label).font(.body.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
-                        if let subtitle = subtitle?.nilIfEmpty {
-                            Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                        }
+        Button(action: onOpen) {
+            HStack(spacing: 12) {
+                icon
+                    .sheetZoomSource(Self.zoomID(item))
+                    .overlay(alignment: .topTrailing) {
+                        if !badges.isEmpty { IconBadges(looks: badges).offset(x: 6, y: -4) }
                     }
-                    Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: item.label).font(.body).foregroundStyle(.primary)
+                    if let subtitle = subtitle?.nilIfEmpty {
+                        Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary)
+                            .contentTransition(.numericText())
+                    }
                 }
-                .frame(minHeight: 44)
-                .contentShape(.rect)
+                .lineLimit(1)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.plain)
-            Button(action: onRemove) {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 20))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("recents.remove"))
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("general.open", systemImage: "arrow.up.right", action: onOpen)
+            Button("general.remove", systemImage: "trash", role: .destructive, action: onRemove)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button("recents.remove", systemImage: "trash", role: .destructive, action: onRemove)
+            Button("general.remove", systemImage: "trash", role: .destructive, action: onRemove)
         }
     }
+
+    static func zoomID(_ item: RecentItem) -> String { "recent:\(item.id)" }
 
     private var subtitle: String? {
         let relative = { (date: Date) in date.formatted(Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide).locale(locale)) }
@@ -66,15 +65,16 @@ struct RecentRow: View {
                 Text(verbatim: bullet.label)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(bullet.textColor.flatMap(Self.color) ?? .white)
-                    .frame(minWidth: 32, minHeight: 32)
-                    .background(bullet.color.flatMap(Self.color) ?? .gray, in: .rect(cornerRadius: 6, style: .continuous))
+                    .padding(.horizontal, 6)
+                    .frame(minWidth: ItemIcon.Size.sm.tile, minHeight: ItemIcon.Size.sm.tile)
+                    .background(bullet.color.flatMap(Self.color) ?? .gray, in: .capsule)
             } else {
-                ItemIcon(entry.icon ?? "MapPin", iconPack: entry.iconPack ?? .lucide, size: .sm, variant: .ghost,
-                         customColor: palette.color(entry.category ?? "default", dark: colorScheme == .dark))
+                ItemIcon(entry.icon ?? "MapPin", iconPack: entry.iconPack ?? .lucide, size: .sm,
+                         customColor: palette.color(entry.category ?? "default", dark: colorScheme == .dark), shape: .circle)
             }
         case .search(let entry):
-            ItemIcon(searchIcon(entry), iconPack: entry.iconPack ?? .lucide, size: .sm, variant: .ghost,
-                     customColor: palette.color(entry.iconCategory ?? "default", dark: colorScheme == .dark),
+            ItemIcon(searchIcon(entry), iconPack: entry.iconPack ?? .lucide, size: .sm,
+                     customColor: palette.color(entry.iconCategory ?? "default", dark: colorScheme == .dark), shape: .circle,
                      imageURL: entry.kind == .brand ? entry.brandLogoUrl.flatMap(URL.init(string:)) : nil)
         }
     }

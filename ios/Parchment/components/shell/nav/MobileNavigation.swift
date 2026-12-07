@@ -23,6 +23,7 @@ struct MobileNavigation: View {
     @Binding var detent: PresentationDetent
     /// Where the dashboard was before a content view sent it down to peek.
     @State private var restingDetent: PresentationDetent?
+    @Namespace private var zoom
 
     private let router = Router.shared
 
@@ -33,6 +34,7 @@ struct MobileNavigation: View {
             onSearchFocus: { detent = .large },
             onLibraryBottom: { DashboardHalfDetent.libraryBottom = $0 }
         )
+        .environment(\.sheetZoomNamespace, zoom)
         .presentationDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)
         .presentationBackgroundInteraction(.enabled(upThrough: .half))
@@ -40,6 +42,7 @@ struct MobileNavigation: View {
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
             ContentSheet()
+                .sheetZoomTransition(in: zoom)
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
@@ -47,12 +50,18 @@ struct MobileNavigation: View {
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
-                detent = .peek
+                Task { await collapseUnderContent() }
             } else if let restingDetent {
                 detent = restingDetent
                 self.restingDetent = nil
             }
         }
+    }
+
+    /// A zoom needs its source on screen until the content sheet has grown out of it.
+    private func collapseUnderContent() async {
+        if SheetZoom.shared.sourceID != nil { try? await Task.sleep(for: .milliseconds(600)) }
+        if router.isContentOpen { detent = .peek }
     }
 
     private var contentPresented: Binding<Bool> {

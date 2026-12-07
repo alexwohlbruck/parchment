@@ -14,10 +14,14 @@ struct DashboardHome: View {
     @FocusState private var searchFocused: Bool
 
     private static let sectionsTop: CGFloat = 12
-    /// `RECENTS_PAGE_SIZE`.
+    private static let sectionSpacing: CGFloat = 24
+    /// How many recents show before See all, as Apple Maps.
+    private static let recentsPreview = 5
+    /// `RECENTS_PAGE_SIZE`, once See all is tapped.
     private static let recentsPage = 10
 
-    @State private var recentsShown = DashboardHome.recentsPage
+    @State private var recentsShown = DashboardHome.recentsPreview
+    @State private var recentsExpanded = false
     private let recentsStore = RecentsStore.shared
 
     private let router = Router.shared
@@ -65,7 +69,7 @@ struct DashboardHome: View {
         List {
             VStack(alignment: .leading, spacing: 8) {
                 section("library.title", tiles: libraryTiles)
-                FrequentPlacesRow().padding(.horizontal, -MobileNavigation.inset)
+                FrequentPlacesRow(inset: MobileNavigation.inset).padding(.horizontal, -MobileNavigation.inset)
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
@@ -74,12 +78,12 @@ struct DashboardHome: View {
             .dashboardRow(top: Self.sectionsTop)
             section("navigation.title", tiles: navigationTiles)
                 .opacity(isCollapsed || isHalf ? 0 : 1)
-                .dashboardRow(top: 24)
+                .dashboardRow(top: Self.sectionSpacing)
             recents
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .environment(\.defaultMinListRowHeight, 44)
+        .environment(\.defaultMinListRowHeight, 0)
         .animation(.easeOut(duration: 0.2), value: isCollapsed)
         .animation(.easeOut(duration: 0.2), value: isHalf)
         .scrollBounceBehavior(.basedOnSize)
@@ -146,7 +150,6 @@ struct DashboardHome: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("general.close"))
             } else {
-                RecoveryWordsHint(size: MobileNavigation.searchHeight)
                 AccountMenu(size: MobileNavigation.searchHeight)
             }
         }
@@ -175,27 +178,66 @@ struct DashboardHome: View {
         }
     }
 
-    /// Hidden when there are none, as on the web. Ten at a time, the next ten as the list nears its end.
+    /// Hidden when there are none, as on the web. The first five in a card, all of them ten at a time after See all.
     @ViewBuilder
     private var recents: some View {
         let items = RecentItem.merged(searches: recentsStore.searches.entries, places: recentsStore.places.entries)
         if !items.isEmpty {
-            Section {
-                ForEach(items.prefix(recentsShown)) { item in
-                    RecentRow(item: item, onOpen: { RecentOpener.open(item) }, onRemove: { recentsStore.forget(item.identity) })
+            let shown = Array(items.prefix(recentsShown))
+            Group {
+                HStack(alignment: .firstTextBaseline) {
+                    SectionHeader(title: "general.recents")
+                    if !recentsExpanded, items.count > shown.count {
+                        Button("general.seeAll") {
+                            recentsExpanded = true
+                            recentsShown = Self.recentsPage
+                        }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
+                    }
+                }
+                .padding(.bottom, 8)
+                .dashboardRow(top: Self.sectionSpacing)
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
+                    RecentRow(item: item, onOpen: {
+                        SheetZoom.shared.sourceID = RecentRow.zoomID(item)
+                        RecentOpener.open(item)
+                    }, onRemove: {
+                        withAnimation { recentsStore.forget(item.identity) }
+                    })
+                        .padding(.horizontal, Self.cardPadding)
+                        .padding(.vertical, 11)
+                        .overlay(alignment: .bottom) {
+                            if index < shown.count - 1 { Divider().padding(.leading, Self.cardPadding + ItemIcon.Size.sm.tile + 12) }
+                        }
                         .listRowInsets(EdgeInsets(top: 0, leading: MobileNavigation.inset, bottom: 0, trailing: MobileNavigation.inset))
-                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(cardSegment(first: index == 0, last: index == shown.count - 1).opacity(isCollapsed || isHalf ? 0 : 1))
                         .onAppear {
-                            if item.id == items.prefix(recentsShown).last?.id, recentsShown < items.count { recentsShown += Self.recentsPage }
+                            if recentsExpanded, item.id == shown.last?.id, recentsShown < items.count { recentsShown += Self.recentsPage }
                         }
                 }
-            } header: {
-                SectionHeader(title: "general.recents")
-                    .padding(.top, 16)
             }
             .opacity(isCollapsed || isHalf ? 0 : 1)
-            .listSectionSeparator(.hidden)
+            .onChange(of: isHalf) { _, half in
+                guard half else { return }
+                recentsExpanded = false
+                recentsShown = Self.recentsPreview
+            }
         }
+    }
+
+    private static let cardPadding: CGFloat = 12
+    private static let cardRadius: CGFloat = 16
+
+    /// One row's slice of the inset card, so the rows stay list rows that swipe.
+    private func cardSegment(first: Bool, last: Bool) -> some View {
+        let top = first ? Self.cardRadius : 0
+        let bottom = last ? Self.cardRadius : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom,
+                                      topTrailingRadius: top, style: .continuous)
+            .fill(.fill.quaternary)
+            .padding(.horizontal, MobileNavigation.inset)
     }
 }
 

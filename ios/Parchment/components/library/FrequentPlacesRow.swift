@@ -1,83 +1,80 @@
 import SwiftUI
 
-/// `FrequentPlacesRow.vue`: one tile per frequent, then an add tile that collapses to a button once there are two.
+/// `FrequentPlacesRow.vue` as Apple Maps' Favorites: a round button per frequent with its name below, then Add.
+/// Open, change and remove sit in the context menu.
 struct FrequentPlacesRow: View {
+    /// The leading edge the circles line up with.
+    var inset: CGFloat = 16
+
     @State private var setting: FrequentType?
 
     private let bookmarks = BookmarksStore.shared
     private let saved = SavedPlaceActions()
 
+    private static let itemWidth: CGFloat = 64
+
+    /// Keeps its height while bookmarks load, so the dashboard's half height measured around it stays put.
     var body: some View {
-        if bookmarks.hasLoaded {
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 8) {
+                if bookmarks.hasLoaded {
                     ForEach(bookmarks.frequents) { tile($0) }
                     addTile
+                } else {
+                    addTile.hidden()
                 }
-                .padding(.horizontal, 16)
             }
-            .scrollIndicators(.hidden)
-            .sheet(item: $setting) { SetFrequentSheet(type: $0) }
+            .padding(.horizontal, inset - (Self.itemWidth - ItemIcon.Size.lg.tile) / 2)
         }
+        .scrollIndicators(.hidden)
+        .sheet(item: $setting) { SetFrequentSheet(type: $0) }
     }
 
     private func tile(_ bookmark: Bookmark) -> some View {
         let meta = Frequents.chipMeta(bookmark)
         let title = meta.labelKey.map { String(localized: String.LocalizationValue($0)) } ?? meta.title ?? ""
-        let subtitle = bookmark.frequentType == .custom ? bookmark.address : bookmark.address?.nilIfEmpty ?? bookmark.name
         return Button { open(bookmark) } label: {
-            HStack(spacing: 10) {
-                ItemIcon(look: meta.look, size: .xs, variant: .ghost)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: title).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
-                    if let subtitle = subtitle?.nilIfEmpty {
-                        Text(verbatim: subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 0)
-                Menu { menu(bookmark, title: title) } label: {
-                    Image(systemName: "ellipsis").font(.footnote).foregroundStyle(.secondary).frame(width: 24, height: 32)
-                }
-                .accessibilityLabel(Text("general.more"))
+            item(Text(verbatim: title)) {
+                ItemIcon(look: meta.look, size: .lg, shape: .circle)
+                    .sheetZoomSource(Self.zoomID(bookmark))
             }
-            .padding(.leading, 10)
-            .padding(.trailing, 4)
-            .frame(width: 176, height: 52, alignment: .leading)
-            .background(.fill.quaternary, in: .rect(cornerRadius: 14, style: .continuous))
-            .contentShape(.rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
-        .contextMenu { menu(bookmark, title: title) }
-    }
-
-    @ViewBuilder
-    private func menu(_ bookmark: Bookmark, title: String) -> some View {
-        Section(title) {
+        .contextMenu {
             Button("general.open", systemImage: "arrow.up.right") { open(bookmark) }
+            if let type = bookmark.frequentType, type != .custom {
+                Button("general.edit", systemImage: "pencil") { setting = type }
+            }
             Button("general.remove", systemImage: "trash", role: .destructive) { Task { await saved.clearFrequent(bookmark) } }
         }
+        .accessibilityLabel(Text(verbatim: title))
     }
 
-    @ViewBuilder
     private var addTile: some View {
-        let compact = bookmarks.frequents.count >= 2
         Menu {
             ForEach(FrequentType.allCases, id: \.self) { type in
                 Button(LocalizedStringKey(Frequents.meta(type).labelKey), systemImage: Self.symbol(type)) { setting = type }
             }
         } label: {
-            if compact {
-                Image(systemName: "plus").font(.footnote.weight(.semibold)).frame(width: 36, height: 36)
-                    .background(.fill.quaternary, in: .circle)
-            } else {
-                Label("dashboard.yourPlaces.add", systemImage: "plus")
-                    .font(.subheadline.weight(.medium))
-                    .frame(width: 176, height: 52)
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3])).foregroundStyle(.tertiary))
+            item(Text("general.add")) {
+                Image(systemName: "plus")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .frame(width: ItemIcon.Size.lg.tile, height: ItemIcon.Size.lg.tile)
+                    .background(.fill.tertiary, in: .circle)
             }
         }
-        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
         .accessibilityLabel(Text("dashboard.yourPlaces.add"))
+    }
+
+    private func item(_ title: Text, @ViewBuilder glyph: () -> some View) -> some View {
+        VStack(spacing: 6) {
+            glyph()
+            title.font(.footnote.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
+        }
+        .frame(width: Self.itemWidth)
+        .contentShape(.rect)
     }
 
     static func symbol(_ type: FrequentType) -> String {
@@ -89,9 +86,12 @@ struct FrequentPlacesRow: View {
         }
     }
 
+    private static func zoomID(_ bookmark: Bookmark) -> String { "frequent:\(bookmark.id)" }
+
     /// Until Directions lands, a tile opens its place.
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
+        SheetZoom.shared.sourceID = Self.zoomID(bookmark)
         PlaceService.shared.open(place, route: route)
     }
 }

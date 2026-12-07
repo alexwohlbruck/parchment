@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
+import app.parchment.lib.guidance.SimulationScript
 import app.parchment.router.LaunchOptions
 
 class MainActivity : ComponentActivity() {
@@ -23,7 +24,7 @@ class MainActivity : ComponentActivity() {
             container.applyDebugLaunch(realtimeLog, throwingHandler, debugMutations)
             if (debugMutations) enqueueLabel?.let(container::enqueueDebugEcho)
         }
-        launch.simulateGuidance?.let(container::simulateGuidance)
+        launch.simulateGuidance?.let { container.simulateGuidance(it, launch.simulationScript?.let(SimulationScript::parse)) }
         launch.transitScenario?.let(container::stageTransit)
         if (launch.richGuidance) container.forceRichGuidance = true
         if (launch.fillDock) container.fillWatchedDock()

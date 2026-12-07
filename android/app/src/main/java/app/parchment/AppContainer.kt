@@ -140,6 +140,7 @@ import app.parchment.services.guidance.FillingDockSource
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
+import app.parchment.lib.guidance.SimulationScript
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
@@ -341,8 +342,8 @@ class AppContainer(context: Context) {
     val dockWatch = DockWatchSession(scope, guidanceStore, source = { dockSource }, premium = premiumNavigation)
 
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
-    fun simulateGuidance(speedMps: Double) {
-        guidanceDevice.simulation = SimulatedLocation(scope, speedMps) { guidanceStore.state.value.route?.points }
+    fun simulateGuidance(speedMps: Double, script: SimulationScript? = null) {
+        guidanceDevice.simulation = SimulatedLocation(scope, speedMps, script) { guidanceStore.state.value.route?.points }
     }
 
     /** Debug builds: stages [kind]'s transit state on the next guided trip, as `--es transit-scenario` asks. */

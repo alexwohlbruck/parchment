@@ -106,6 +106,8 @@ data class LaunchOptions(
     val settingsPreview: SettingsPreview? = null,
     /** Guidance drives its route at this many metres a second instead of following the device. */
     val simulateGuidance: Double? = null,
+    /** `--es simulate-script pause:15-35,deviate:50-70,end:90`: when the simulator stops, leaves the route or arrives. */
+    val simulationScript: String? = null,
     /** `--es transit-scenario missed|station|vehicle|itinerary` stages a transit state for screenshots. */
     val transitScenario: TransitScenarioKind? = null,
     /** `--ez rich-guidance true`: guidance gives premium's rich guidance without the permission. */
@@ -165,6 +167,7 @@ data class LaunchOptions(
                 settingsSearch = intent.getStringExtra("settings-search"),
                 settingsPreview = SettingsPreview.entries.find { it.routeName == intent.getStringExtra("preview") },
                 simulateGuidance = intent.getStringExtra("simulate")?.toDoubleOrNull(),
+                simulationScript = intent.getStringExtra("simulate-script"),
                 transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
                 richGuidance = intent.getBooleanExtra("rich-guidance", false),
                 fillDock = intent.getStringExtra("dock-scenario") == "fill",

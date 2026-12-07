@@ -153,9 +153,10 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 
 ### iOS
 
-- **Dashboard rows:** in the dashboard's existing `List` section, 44 pt rows, with the remove button as a trailing borderless `xmark.circle.fill`. A trailing swipe also removes. HIG: [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables).
+- **Dashboard rows:** Apple Maps' Recents card. List rows whose backgrounds join into one 16 pt rounded card at the sheet's 12 pt inset. Each row has a 32 pt solid circular `ItemIcon` (`sm`), the title in `.body` and the second line in `.subheadline` secondary, one line each, 11 pt above and below. Separators are inset to the text. A trailing swipe (`general.remove`) and the context menu (Open, Remove) remove a row. There's no remove button. HIG: [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables).
 - **Relative time:** `Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide)`.
-- **Paging:** `onAppear` of the last visible row reveals the next 10.
+- **Paging:** the card shows 5, with **See all** (`general.seeAll`) trailing the header when there are more. After that, `onAppear` of the last visible row reveals the next 10. Back at half height, the card returns to 5.
+- **Motion (00c):** opening a recent zooms the content sheet out of the row's glyph (`.navigationTransition(.zoom)`), unless Reduce Motion is on. Removing a row uses the list's own delete animation. The relative time changes with `.contentTransition(.numericText())`.
 - **Saving in the background:** flush pending saves in a `scenePhase == .background` task with `beginBackgroundTask`.
 
 ### Android
@@ -195,12 +196,15 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 
 ## Platform differences
 
-- **Swipe to remove (both):** recents rows can also be swiped away, the platforms' list idiom. The X stays.
+- **Swipe to remove (both):** recents rows can also be swiped away, the platforms' list idiom. On Android the X stays.
+- **No X (iOS):** dashboard and search recents remove by swipe or the context menu, as in Apple Maps, so rows carry no trailing button. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
+- **Recents card (iOS):** the dashboard shows 5 recents in an inset card and then **See all**, as Apple Maps does. The web lists 10 and pages on scroll; the app pages the same way once See all is tapped.
 - **Local copy (both):** kept in app-private storage with file protection; the web keeps it in plain `localStorage`.
 - **Background flush (both):** pending saves are flushed when the app goes to the background; the web flushes on the next change or before unload.
 - **No save before the merge (iOS):** a list recorded before the server's copy has loaded (offline, or the identity not ready here) is merged first and only then saved, so it never replaces entries other devices saved. The web saves its local list as it stands. When the identity is restored on this device, the lists load and anything waiting is sent.
 - **No realtime owner (iOS):** personal blobs have no event in 13a's catalogue, so recents load once per account per launch, as the spec says, and there is no `RecentsRealtime`.
-- **Dashboard list (iOS):** the dashboard became one plain `List`, so recents rows get the system swipe; the tile grids sit in list rows without separators.
+- **Dashboard list (iOS):** the dashboard is one plain `List`, so recents rows get the system swipe and context menu. The tile grids sit in list rows without separators, 24 pt apart, with every header, tile and card at the sheet's 12 pt inset.
+- **Zoom into the place (iOS):** opening a recent or a frequent zooms the content sheet out of its glyph (00c). The dashboard waits until the zoom has run (0.6 s) before collapsing to peek, so the glyph stays on screen while the sheet grows out of it.
 - **Transit lines (iOS):** `transitRouteToRecentPlace` isn't ported yet; the app has no transit route type to build one from. Entries the web recorded still show with their bullet.
 
 ## Open questions

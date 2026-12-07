@@ -345,6 +345,8 @@ A small prompt in the dashboard's top bar, beside the account button, titled `se
 
 Both values are per device until 11b can carry `app.security`.
 
+**iOS:** instead of a separate key button, the reminder badges the account button with a small red dot on the edge of its circle. It also leads the account menu with `hint.title`, which opens the words, and `hint.later`. This keeps the header to a search field and one circle, follows the iOS badge convention, and leaves the field its full width.
+
 ## Settings → Account
 
 Two sections below Passkeys, as on the web (`IdentitySettings.vue`). Out of sync puts a warning above both.

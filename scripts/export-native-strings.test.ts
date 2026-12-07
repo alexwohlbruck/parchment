@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { androidCollisions, androidName, escapeAndroid, flatten, locales, renderStringsXml } from './export-native-strings'
+import { androidCollisions, androidName, escapeAndroid, flatten, hardCodedText, locales, renderStringsXml } from './export-native-strings'
 
 test('flattens nested keys and reports values that are not strings', () => {
   const errors: string[] = []
@@ -30,4 +30,9 @@ test('marks values with percent signs as unformatted', () => {
 test('qualifies locales by region only when a language ships twice', () => {
   expect(locales(['en-US', 'es-ES']).map(l => [l.ios, l.androidQualifier])).toEqual([['en', 'en'], ['es', 'es']])
   expect(locales(['en-US', 'en-GB']).map(l => [l.ios, l.androidQualifier])).toEqual([['en-US', 'b+en+US'], ['en-GB', 'b+en+GB']])
+})
+
+test('flags Text literals with words but not templates or symbols', () => {
+  const source = `Text("Item icons") Text("\${count}") Text("$count") Text("·") Text("\${t("a")} · $n") Text( "Hi \${name}")`
+  expect(hardCodedText(source)).toEqual(['Item icons', 'Hi ${name}'])
 })

@@ -1,6 +1,7 @@
 // Writes the native apps' string resources from the web's i18n JSON (docs/native/features/00b-i18n.md). Run from the repo root:
 //   bun scripts/export-native-strings.ts [--platform ios|android] [--out <dir>] [--check]
-// --out writes the same repo-relative paths under <dir>. --check exports to a temp dir and fails if any output differs.
+// --out writes the same repo-relative paths under <dir>. --check exports to a temp dir and fails if any output differs,
+// or if Android UI code outside debug sources passes a natural-language literal to Text().
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -9,6 +10,7 @@ const root = join(import.meta.dir, '..')
 const i18nDir = join(root, 'web/src/lib/i18n')
 const IOS_CATALOG = 'ios/Parchment/Localizable.xcstrings'
 const ANDROID_RES = 'android/app/src/main/res'
+const ANDROID_SOURCES = 'android/app/src/main/java'
 
 export type Messages = Record<string, string>
 
@@ -96,6 +98,29 @@ export function renderLocaleConfig(all: Locale[]): string {
     '</locale-config>',
     '',
   ].join('\n')
+}
+
+const TEXT_LITERAL = /\bText\(\s*"((?:[^"\\]|\\.)*)"/g
+
+/** `Text("…")` calls whose literal has words once its `$…` templates are removed. */
+export function hardCodedText(source: string): string[] {
+  return [...source.matchAll(TEXT_LITERAL)]
+    .map(match => match[1])
+    .filter(literal => /\p{L}{2,}/u.test(literal.replace(/\$\{[^}]*\}|\$\w+/g, '')))
+}
+
+function kotlinFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return entry.name === 'debug' ? [] : kotlinFiles(path)
+    return entry.name.endsWith('.kt') ? [path] : []
+  })
+}
+
+function androidHardCodedText(): string[] {
+  return kotlinFiles(join(root, ANDROID_SOURCES)).flatMap(file =>
+    hardCodedText(readFileSync(file, 'utf8')).map(literal => `${file.slice(root.length + 1)}: Text("${literal}")`),
+  )
 }
 
 function fallbackLocale(): string {
@@ -199,6 +224,11 @@ function main() {
     const stale = diff(result.files, out)
     if (stale.length) {
       console.error(`Native strings are out of date; run bun scripts/export-native-strings.ts\n${stale.join('\n')}`)
+      process.exit(1)
+    }
+    const literals = platform === 'ios' ? [] : androidHardCodedText()
+    if (literals.length) {
+      console.error(`Hard-coded UI text; add it to the web i18n JSON and use stringResource() or t():\n${literals.join('\n')}`)
       process.exit(1)
     }
     console.log(`Native strings match the web (${result.keyCount} keys)`)

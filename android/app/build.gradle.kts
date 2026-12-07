@@ -204,6 +204,12 @@ val exportNativeStrings = tasks.register<ExportNativeStrings>("exportNativeStrin
     )
 }
 tasks.named("preBuild") { dependsOn(exportNativeStrings) }
+val checkNativeStrings = tasks.register<Exec>("checkNativeStrings") {
+    description = "Fails when the string resources differ from a fresh export or UI code hard-codes text."
+    workingDir = repo.asFile
+    commandLine(Bun.executable(), "scripts/export-native-strings.ts", "--platform", "android", "--check")
+}
+tasks.named("check") { dependsOn(checkNativeStrings) }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")

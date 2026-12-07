@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct ParchmentApp: App {
     init() {
-        PreferencesStore.shared.follow(AuthStore.shared)
+        AuthBootstrap.shared.install()
     }
 
     var body: some Scene {

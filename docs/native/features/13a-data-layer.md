@@ -903,6 +903,9 @@ Debug launch arguments, the same on both platforms:
 - **Android 15 cuts a background app's network about 5 s after it leaves the foreground** (the background firewall chain), so the socket usually drops before the 20 s suspend. The fixture then logs a disconnect instead of the 1000 "background" close, and a return after that point reconnects with catch-up even within 20 s. A socket that closes while the app is in the background counts as suspended: Android schedules no reconnects until `ON_START`, instead of minting tickets that can't get through.
 - **Android creates each database from this spec's SQL before Room opens it.** Room then checks its entities against the file and runs later migrations. This keeps the `CHECK` constraint and the partial `mutations_key` index, which Room's own `CREATE` statements can't express.
 - **Android debug extras:** `--ez realtime-log true`, `--ez realtime-throwing-handler true`, `--ez debug-mutations true`. With `debug-mutations`, `--es debug-enqueue <label>` queues one `debug:echo` once the account opens, for the queue checks. `--realtime-log` also logs connectivity changes.
+- **iOS realtime handlers throw (iOS):** handlers are `(JSONValue) throws -> Void`, not non-throwing closures, so a failing owner can be logged and skipped as *Dispatch* and the isolation check require. Async work is still a `Task` the handler owns.
+- **`--debug-enqueue <n>` (iOS):** with `--debug-mutations`, queues `n` `debug:echo` writes labelled "Fixture Bakery n" when the account opens, so the queue checks can be driven without UI.
+- **Subscription and roles cache (iOS):** sign-out clears `parchment-subscription` and `parchment-roles`, but the app doesn't fetch either yet, so there's nothing to cache until Billing and the roles UI land.
 
 ## Known gaps
 

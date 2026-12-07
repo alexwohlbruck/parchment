@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Settings that follow the account: units, theme, map, the home sheet and layer appearances, as the web's
-/// `app-preferences.store.ts` and `account-preferences.ts`.
+/// Settings that follow the account: units, theme, map, the home sheet, layer appearances and whether the recovery
+/// words are saved or their reminder snoozed, as the web's `app-preferences.store.ts` and `account-preferences.ts`.
 @MainActor
 final class PreferencesStore {
     static let shared = PreferencesStore()
@@ -11,16 +11,18 @@ final class PreferencesStore {
     private let map: MapSettingsStore
     private let app: AppStore
     private let appearances: LayerAppearanceStore
+    private let identity: IdentityStore
     private let service: PreferencesService
     private(set) var sync: AccountSync!
 
     init(theme: ThemeStore = .shared, map: MapSettingsStore = .shared, app: AppStore = .shared,
-         appearances: LayerAppearanceStore = .shared, deviceOnly: DeviceOnlyStore = .shared,
+         appearances: LayerAppearanceStore = .shared, identity: IdentityStore = .shared, deviceOnly: DeviceOnlyStore = .shared,
          service: PreferencesService = PreferencesService(), debounce: Duration = AccountSync.saveDebounce) {
         self.theme = theme
         self.map = map
         self.app = app
         self.appearances = appearances
+        self.identity = identity
         self.service = service
         sync = AccountSync(sources: sources(), deviceOnly: deviceOnly, debounce: debounce) { [service] sections in
             try await service.save(Self.body(sections))
@@ -35,10 +37,18 @@ final class PreferencesStore {
         }
     }
 
-    /// Takes the account's preferences, at launch, after sign-in and on returning to the foreground.
+    /// Takes the account's preferences: at launch, after sign-in, after the socket reopens, and on returning to the
+    /// foreground in case it hasn't.
     func refresh() async {
         guard let preferences = await service.fetch() else { return }
         adopt(preferences)
+    }
+
+    /// Another device saved (`preferences:updated`); this launch's own saves come back with its origin and are skipped.
+    func adoptPushed(_ payload: JSONValue) {
+        guard var fields = payload.objectValue, fields["origin"]?.stringValue != PreferencesService.origin else { return }
+        fields["origin"] = nil
+        adopt(.object(fields))
     }
 
     func adopt(_ preferences: JSONValue) {
@@ -50,6 +60,7 @@ final class PreferencesStore {
             adoptMap(SettingValidators.pickValid(Validators.map(), values[Path.map]))
             adoptGeneral(SettingValidators.pickValid(Validators.general, values[Path.general]))
             if let chosen = values[Path.layerAppearances]?.objectValue { appearances.adopt(chosen) }
+            identity.adoptSecurity(values[Path.security])
         }
     }
 
@@ -65,6 +76,7 @@ final class PreferencesStore {
         static let map = "app.map"
         static let general = "app.general"
         static let layerAppearances = "app.layerAppearances"
+        static let security = "app.security"
     }
 
     /// Each section as this device would send it: the account's copy with the fields this app owns replaced, so
@@ -76,6 +88,7 @@ final class PreferencesStore {
             Path.map: { [weak self] in self?.owned(Path.map, self?.mapFields ?? [:]) },
             Path.general: { [weak self] in self?.owned(Path.general, ["homeSheetStart": .string(self?.app.homeSheetStart.rawValue ?? "")]) },
             Path.layerAppearances: { [appearances] in .object(appearances.chosen.mapValues(JSONValue.string)) },
+            Path.security: { [identity] in identity.securitySection },
         ]
     }
 
@@ -132,7 +145,7 @@ final class PreferencesStore {
     static func sections(_ preferences: JSONValue) -> [String: JSONValue] {
         var sections: [String: JSONValue] = [:]
         sections[Path.unitSystem] = preferences["unitSystem"]
-        for path in [Path.theme, Path.map, Path.general, Path.layerAppearances] {
+        for path in [Path.theme, Path.map, Path.general, Path.layerAppearances, Path.security] {
             sections[path] = preferences["app"]?[String(path.dropFirst("app.".count))]
         }
         return sections

@@ -38,4 +38,16 @@ final class CategoriesService {
         if let data = try? JSONEncoder().encode(stored) { defaults.set(data, forKey: Self.key(language)) }
         return categories
     }
+
+    /// Place type names by map icon (`GET /search/categories/place-types`), cached per server and locale for a day.
+    func placeTypeLabels(locale: String, server: URL, api: ApiClient = .shared,
+                         documents: ServerDocumentCache = .shared) async -> [String: String]? {
+        nonisolated struct Response: Codable, Sendable { var labels: [String: String] }
+        let key = "parchment-place-types-\(locale)"
+        let cached = await documents.read(Response.self, server: server, key: key)
+        if let cached, !cached.isStale { return cached.value.labels }
+        guard let fresh: Response = try? await api.get("search/categories/place-types", server: server) else { return cached?.value.labels }
+        await documents.write(fresh, server: server, key: key)
+        return fresh.labels
+    }
 }

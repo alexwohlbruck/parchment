@@ -122,6 +122,7 @@ struct PlacePanel: View {
             DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
             if !place.reviews.isEmpty { ReviewsSection(place: place) }
             PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: openRelated)
+            PlaceCollections(place: place)
             BrandSeeAllChip(place: place)
             NearbyCategories(place: place)
         }

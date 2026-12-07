@@ -28,6 +28,14 @@ enum LaunchOptions {
     static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
     /// Shows the layer selector rows the app can't draw yet.
     static var allLayers: Bool { UserDefaults.standard.bool(forKey: "all-layers") }
+    /// Prints the realtime socket's state changes and frames.
+    static var realtimeLog: Bool { UserDefaults.standard.bool(forKey: "realtime-log") }
+    /// Registers a realtime owner that throws, for the isolation check.
+    static var realtimeThrowingHandler: Bool { UserDefaults.standard.bool(forKey: "realtime-throwing-handler") }
+    /// Registers the `debug:echo` queued write.
+    static var debugMutations: Bool { UserDefaults.standard.bool(forKey: "debug-mutations") }
+    /// Queues this many `debug:echo` writes when the account opens.
+    static var debugEnqueue: Int { UserDefaults.standard.integer(forKey: "debug-enqueue") }
     /// Fixes the clock the sun's shadows follow, as an ISO 8601 date and time, e.g. `2026-06-15T14:00:00-04:00`.
     static var time: Date? { UserDefaults.standard.string(forKey: "time").flatMap { try? Date($0, strategy: .iso8601) } }
     /// Fixes the map time at `day,minutes`, Monday being day 0.

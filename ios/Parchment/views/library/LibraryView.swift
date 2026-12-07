@@ -1,22 +1,45 @@
 import SwiftUI
 
-/// The library's tabs. Switching tab swaps the route rather than stacking it, as tabs do.
+/// `Library.vue`: the five tabs with their counts, the active tab's list, and the Archived footer. Without
+/// `library:read` it shows the upgrade message instead.
 struct LibraryView: View {
     let tab: LibraryKind
     let route: AppRoute
 
     private let router = Router.shared
+    private let auth = AuthStore.shared
+    private let collections = CollectionsStore.shared
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                tabs
+        Group {
+            if canRead {
                 content
-                    .padding(.horizontal, 20)
+            } else {
+                upgrade
             }
-            .padding(.vertical, 8)
         }
         .navigationTitle("library.title")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if canRead { tabs.padding(.bottom, 8) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if canRead, archivedCount > 0 { archivedFooter }
+        }
+    }
+
+    private var canRead: Bool {
+        auth.permissions.isEmpty || auth.hasPermission(.only(.libraryRead))
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch tab {
+        case .collections: CollectionsView()
+        case .routes: ScrollView { RoutesView(route: route).padding(.horizontal, 20) }
+        case .trips: ScrollView { TripsView(route: route).padding(.horizontal, 20) }
+        case .layers: ScrollView { LayersView(route: route).padding(.horizontal, 20) }
+        case .canvases: ScrollView { CanvasesView(route: route).padding(.horizontal, 20) }
+        }
     }
 
     /// Five tabs don't fit a segmented control on a phone, so they scroll like the web's tab strip.
@@ -27,15 +50,23 @@ struct LibraryView: View {
                     tabButton(kind)
                 }
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
         }
         .scrollIndicators(.hidden)
     }
 
     @ViewBuilder
     private func tabButton(_ kind: LibraryKind) -> some View {
-        let button = Button(kind.tabTitle) { router.replace(with: .library(tab: kind)) }
-            .buttonBorderShape(.capsule)
+        let count = count(kind)
+        let button = Button { router.replace(with: .library(tab: kind)) } label: {
+            HStack(spacing: 6) {
+                Text(kind.tabTitle)
+                if count > 0 {
+                    Text(verbatim: "\(count)").monospacedDigit().opacity(0.7)
+                }
+            }
+        }
+        .buttonBorderShape(.capsule)
         if kind == tab {
             button.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
         } else {
@@ -43,19 +74,44 @@ struct LibraryView: View {
         }
     }
 
-    @ViewBuilder
-    private var content: some View {
-        switch tab {
-        case .collections: CollectionsView(route: route)
-        case .routes: RoutesView(route: route)
-        case .trips: TripsView(route: route)
-        case .layers: LayersView(route: route)
-        case .canvases: CanvasesView(route: route)
+    /// Unarchived items only; the other tabs fill theirs in 13e and 13f.
+    private func count(_ kind: LibraryKind) -> Int {
+        switch kind {
+        case .collections: collections.unarchived.count
+        case .routes, .trips, .layers, .canvases: 0
         }
+    }
+
+    private var archivedCount: Int {
+        switch tab {
+        case .collections: collections.archived.count
+        case .routes, .trips, .layers, .canvases: 0
+        }
+    }
+
+    private var archivedFooter: some View {
+        Button { router.push(.libraryArchive(kind: tab)) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "archivebox")
+                Text("library.archived")
+                Text(verbatim: "\(archivedCount)").monospacedDigit()
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .background(.bar)
+    }
+
+    private var upgrade: some View {
+        let tier = String(localized: "settings.billing.plan.basic")
+        return ContentUnavailableView(t("subscription.upgradeBanner.title", ["tier": tier]), systemImage: "sparkles",
+                                      description: Text(t("subscription.upgradeBanner.description", ["tier": tier])))
     }
 }
 
-private extension LibraryKind {
+extension LibraryKind {
     var tabTitle: LocalizedStringKey {
         switch self {
         case .collections: "palette.commands.goto.pages.collections"

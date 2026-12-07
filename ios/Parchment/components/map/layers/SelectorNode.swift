@@ -44,6 +44,15 @@ enum SelectorNodes {
                 onToggle: { settings.labels = $0 }
             ),
         ]
+        if AuthStore.shared.isSignedIn {
+            nodes.append(SelectorNode(
+                id: RecentsStore.layerId,
+                name: String(localized: "layers.selector.recentPlaces"),
+                icon: "History",
+                visible: layers.overrideVisibility(RecentsStore.layerId) ?? true,
+                onToggle: { layers.setOverrideVisibility(RecentsStore.layerId, $0) }
+            ))
+        }
 
         let library = layers.library
         let tree = library.groupTree

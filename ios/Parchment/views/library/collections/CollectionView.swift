@@ -1,10 +1,235 @@
 import SwiftUI
 
+/// `Collection.vue`: a collection's header, its archived banner or locked notice, and its places with a search,
+/// sort and type filter. The map draws its markers while it's open and fits them once.
 struct CollectionView: View {
-    let route: AppRoute
+    let id: String
+
+    @State private var query = ""
+    @State private var sort = LibrarySort.State()
+    @State private var actions = CollectionActions()
+    @State private var loaded = false
+    @State private var restoring = false
+    @State private var fitted = false
+    @State private var editing: Bookmark?
+    @State private var filing: Bookmark?
+
+    private let store = CollectionsStore.shared
+    private let bookmarks = BookmarksStore.shared
+    private let points = PrivatePointsStore.shared
+    private let categories = CategoryStore.shared
+    private let router = Router.shared
+    private let banners = BannerStore.shared
 
     var body: some View {
-        PlaceholderPage(route: route)
-            .navigationTitle(String(localized: "library.entities.collections.title.singular").capitalizedFirst)
+        List {
+            if let collection {
+                Section { header(collection) }
+                    .listSectionSeparator(.hidden)
+                if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
+                if collection.locked {
+                    CollectionLockedNotice { restoring = true }
+                        .listRowSeparator(.hidden)
+                } else {
+                    if facets.count >= 2 {
+                        PlaceTypeFilterBar(facets: facets, selected: typeFilter)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                    }
+                    ForEach(rows) { bookmark in
+                        BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
+                            if !collection.isPrivate {
+                                Button("general.edit", systemImage: "pencil") { editing = bookmark }
+                                Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
+                            }
+                            if collection.canWrite { removeButton(bookmark, collection) }
+                        }
+                    }
+                }
+            } else if !loaded {
+                HStack { Spacer(); ProgressView("library.loading.collection"); Spacer() }
+                    .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .overlay { emptyState }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.bookmarks"))
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
+                if let collection {
+                    Menu {
+                        CollectionMenuItems(collection: collection, actions: actions)
+                    } label: {
+                        Label("general.more", systemImage: "ellipsis")
+                    }
+                }
+            }
+        }
+        .collectionActions(actions)
+        .sheet(isPresented: $restoring) { RecoveryWordsSheet(mode: .restore) }
+        .sheet(item: $editing) { BookmarkForm(bookmark: $0) }
+        .sheet(item: $filing) { CollectionPicker(target: SavedPlaceActions.Target(bookmark: $0), showsFrequents: false) }
+        .task(id: "\(id)|\(AccountScope.shared.current?.accountId ?? "")") { await load() }
+        .onChange(of: collection?.locked) { _, locked in
+            if locked == false, let collection { Task { await points.load(collection) } }
+        }
+        .onChange(of: rows.map(\.id)) { _, _ in fitOnce() }
+        .onAppear {
+            actions.onDeleted = { _ in router.replace(with: .library(tab: .collections)) }
+        }
+        .onDisappear {
+            if store.openCollectionId == id {
+                store.openCollectionId = nil
+                store.openTypeFilter = []
+            }
+        }
+    }
+
+    private var collection: Collection? { store.collection(id) }
+
+    private var typeFilter: Binding<Set<String>> {
+        Binding(get: { store.openTypeFilter }, set: { store.openTypeFilter = $0 })
+    }
+
+    /// Shareable places from the bookmark list; a private collection's from its opened points.
+    private var places: [Bookmark] {
+        guard let collection else { return [] }
+        if collection.isPrivate {
+            return (points.points[id] ?? []).map { $0.asBookmark(ownerUserId: collection.userId ?? "") }
+        }
+        return bookmarks.inCollection(id)
+    }
+
+    private var facets: [PlaceTypeFilter.Facet] {
+        PlaceTypeFilter.facets(places, labels: categories.placeTypeLabels)
+    }
+
+    private var rows: [Bookmark] {
+        let filtered = PlaceTypeFilter.filter(places, selected: store.openTypeFilter).filter { bookmark in
+            let type = bookmark.frequentType.map { String(localized: String.LocalizationValue(Frequents.meta($0).labelKey)) }
+            return LibrarySearch.matches(query, fields: [bookmark.name, type, bookmark.address])
+        }
+        return LibrarySort.sorted(filtered, by: sort) { ($0.name, $0.createdAt, $0.updatedAt) }
+    }
+
+    private func badges(_ bookmark: Bookmark) -> [IconLook] {
+        CollectionDisplay.savedPlaceBadges(collectionIds: bookmark.collectionIds, frequentType: bookmark.frequentType,
+                                           collections: store.byId, except: id)
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if let collection, !collection.locked, rows.isEmpty, loaded {
+            if !query.isEmpty {
+                LibraryEmptyState(kind: .noMatch { query = "" }, singular: "", plural: String(localized: "library.entities.bookmarks.title.plural"))
+            } else if places.isEmpty {
+                ContentUnavailableView(String(localized: "library.empty.collectionBookmarks"), systemImage: "bookmark")
+            }
+        }
+    }
+
+    private func header(_ collection: Collection) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ItemIcon(look: CollectionDisplay.icon(collection), size: .sm)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(verbatim: CollectionDisplay.title(collection))
+                        .font(.headline)
+                        .lineLimit(1)
+                    if collection.isPrivate && !collection.locked {
+                        Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary)
+                    }
+                }
+                if let description = collection.description?.nilIfEmpty, !collection.locked {
+                    Text(verbatim: description)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func archivedBanner(_ collection: Collection) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "archivebox").foregroundStyle(.secondary)
+            Text("library.collections.archivedNotice").font(.subheadline)
+            Spacer(minLength: 0)
+            Button("general.unarchive") { actions.setArchived(collection, false) }
+                .buttonStyle(.borderless)
+                .font(.subheadline.weight(.medium))
+        }
+        .padding(12)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 12, style: .continuous))
+    }
+
+    private func removeButton(_ bookmark: Bookmark, _ collection: Collection) -> some View {
+        Button("library.actions.removeFromCollection", systemImage: "folder.badge.minus", role: .destructive) {
+            remove(bookmark, from: collection)
+        }
+    }
+
+    private func remove(_ bookmark: Bookmark, from collection: Collection) {
+        let name = bookmark.name
+        let collectionName = CollectionDisplay.title(collection)
+        Task {
+            do {
+                if collection.isPrivate {
+                    guard let point = points.points[collection.id]?.first(where: { $0.id == bookmark.id }) else { return }
+                    try await points.remove(point)
+                    banners.undoable(t("history.removedFrom", ["name": name, "collection": collectionName]),
+                                     undone: t("history.putBackIn", ["name": name, "collection": collectionName])) {
+                        _ = try await points.add(point.point, to: collection)
+                    }
+                } else {
+                    try await bookmarks.remove(bookmark, from: collection.id)
+                    banners.undoable(t("history.removedFrom", ["name": name, "collection": collectionName]),
+                                     undone: t("history.putBackIn", ["name": name, "collection": collectionName])) {
+                        try await bookmarks.restore(SavedState(bookmark: bookmark, collectionIds: bookmark.collectionIds),
+                                                    currentId: bookmarks.bookmark(bookmark.id)?.id)
+                    }
+                }
+            } catch {
+                banners.error(String(localized: "services.bookmarks.removeFromCollectionError"))
+            }
+        }
+    }
+
+    private func open(_ bookmark: Bookmark) {
+        guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
+        PlaceService.shared.open(place, route: route)
+    }
+
+    /// Unlike the web, the page reloads when its id changes.
+    private func load() async {
+        loaded = false
+        fitted = false
+        store.openCollectionId = id
+        store.openTypeFilter = []
+        Task { await categories.loadPlaceTypes() }
+        switch await store.fetch(id) {
+        case .found(let collection, let places):
+            loaded = true
+            for place in places { bookmarks.applyFetched(place, in: collection.id) }
+            await points.load(collection)
+            fitOnce()
+        case .notFound:
+            loaded = true
+            router.replace(with: .library(tab: .collections))
+            banners.error(String(localized: "services.collections.fetchOneError"))
+        case .unavailable:
+            loaded = store.collection(id) != nil
+            if let collection = store.collection(id) { await points.load(collection) }
+            fitOnce()
+        }
+    }
+
+    /// Fits every place once, as soon as any are known.
+    private func fitOnce() {
+        guard !fitted, loaded else { return }
+        let coordinates = places.compactMap(\.coordinates)
+        guard !coordinates.isEmpty else { return }
+        fitted = true
+        MapStore.shared.fit(coordinates, maxZoom: 15)
     }
 }

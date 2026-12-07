@@ -345,6 +345,8 @@ A small prompt in the dashboard's top bar, beside the account button, titled `se
 
 Both values follow the account through 11b's `app.security`.
 
+**iOS:** instead of a separate key button, the reminder badges the account button with a small red dot on the edge of its circle. It also leads the account menu with `hint.title`, which opens the words, and `hint.later`. This keeps the header to a search field and one circle, follows the iOS badge convention, and leaves the field its full width.
+
 ## Settings → Account
 
 Two sections below Passkeys, as on the web (`IdentitySettings.vue`). Out of sync puts a warning above both.
@@ -558,6 +560,10 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
 - **Android verifies a slot with the open account's user id,** which `GET auth/sessions/current` returned when the account opened. It doesn't fetch the session again at unlock.
 - **Android debug flag:** `--ez allow-screenshots true` drops `FLAG_SECURE` from the words screens so their screenshots can be taken.
 - **Android reminder is icon-only:** a key with a primary badge dot (the web's collapsed `RecoveryWordsHint`) in a 48 dp target, labelled with `hint.title`, so the dashboard search field keeps its placeholder on one line. Long press offers `hint.later`. M3: [Badges](https://m3.material.io/components/badges/overview), [Icon buttons](https://m3.material.io/components/icon-buttons/overview).
+- **Copying the words (iOS):** iOS has no "sensitive" clip flag, so the copy is marked `localOnly`: it stays off Universal Clipboard and other devices.
+- **Restore without slots (iOS):** when the account has no passkey slots, the Restore sheet opens straight on the words step rather than showing an empty choice.
+- **iOS storage keys match Android's.** The last identity response is the account `documents` row `identity`; "words saved for" and "remind after" (epoch ms) are the `settings` rows `app.security.recoveryWordsSavedFor` and `app.security.recoveryWordsRemindAfter`. 11b syncs both through `app.security`, sending "remind after" as an ISO string as the web does.
+- **iOS also verifies a slot with the open account's user id,** not a second `GET auth/sessions/current`.
 
 ## Known gaps
 

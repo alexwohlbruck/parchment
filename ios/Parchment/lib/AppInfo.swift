@@ -3,7 +3,7 @@ import UIKit
 enum AppInfo {
     static let name = "Parchment Maps"
     static let nameShort = "Parchment"
-    static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+    nonisolated static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
     /// `Parchment/<version> (iOS <os version>; <model>)`, which the web names "iOS · Parchment".
     static let userAgent = "\(nameShort)/\(version) (iOS \(UIDevice.current.systemVersion); \(modelIdentifier))"

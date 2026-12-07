@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Maps' action row: equal-width glass buttons, each a symbol over a short label. Directions leads, then Call and
-/// Website when the place has them, Share and More, as `PlaceActions.vue` offers them. Save waits for Library.
+/// Website when the place has them, Save, Share and More, as `PlaceActions.vue` offers them.
 struct PlaceActions: View {
     let place: Place
     let route: AppRoute
@@ -47,6 +47,10 @@ struct PlaceActions: View {
                 }
             }
 
+            if !place.externalIds.isEmpty, canSave {
+                SaveButton(place: place)
+            }
+
             ShareLink(item: shareURL, subject: Text(verbatim: place.name?.value ?? ""),
                       preview: SharePreview(place.name?.value ?? shareURL.absoluteString)) {
                 ActionLabel(title: "general.share", systemImage: "square.and.arrow.up")
@@ -73,6 +77,11 @@ struct PlaceActions: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var canSave: Bool {
+        let auth = AuthStore.shared
+        return auth.permissions.isEmpty || auth.hasPermission(.only(.libraryWrite))
     }
 
     private var shareURL: URL {

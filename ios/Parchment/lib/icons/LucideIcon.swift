@@ -13,6 +13,9 @@ nonisolated enum LucideIcon {
         return table
     }()
 
+    /// Every glyph the font has, for the icon picker.
+    static var allNames: [String] { codepoints.keys.sorted() }
+
     /// `TrainFront`, `TrainFrontIcon` and `LucideTrainFront` name the same glyph.
     static func normalizedName(_ name: String) -> String {
         var key = Substring(name)

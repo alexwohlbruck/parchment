@@ -25,7 +25,7 @@ struct MapRouteView: View {
         case .note(let id): NoteDetailView(id: id, route: route)
         case .library(let tab): LibraryView(tab: tab, route: route)
         case .libraryArchive(let kind): ArchiveView(kind: kind, route: route)
-        case .collection: CollectionView(route: route)
+        case .collection(let id): CollectionView(id: id)
         case .layerEditorNew, .layerEditor: LayerEditorView(route: route)
         case .canvasEditor: CanvasEditorView(route: route)
         case .canvasPublic: PublicCanvasView(route: route)

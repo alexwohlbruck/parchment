@@ -25,6 +25,8 @@ struct AccountPage: View {
                 .id("passkeys")
             }
 
+            IdentitySettings()
+
             Section {
                 Button("palette.commands.signOut.name", role: .destructive) {
                     confirmingSignOut = true

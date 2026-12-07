@@ -100,6 +100,9 @@ private extension Router {
         "appearance": "/settings/appearance",
         "account": "/settings/account",
         "passkeys": "/settings/account#passkeys",
+        "identity-setup": "/settings/account",
+        "identity-restore": "/settings/account",
+        "identity-words": "/settings/account",
     ]
 }
 #endif

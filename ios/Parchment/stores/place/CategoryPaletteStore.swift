@@ -1,7 +1,8 @@
+import Foundation
 import Observation
 
 /// The colour of each place category, as `category-palette.store.ts`: the stored palette, else the
-/// built-in one, refreshed in the background once a week.
+/// built-in one, refreshed in the background once it is a day old.
 @Observable
 final class CategoryPaletteStore {
     static let shared = CategoryPaletteStore()
@@ -21,13 +22,13 @@ final class CategoryPaletteStore {
 
     private(set) var palette: [String: PlaceCategoryDefinition]
     @ObservationIgnored private let service: CategoryPaletteService
-    @ObservationIgnored private var isStale: Bool
+    @ObservationIgnored private let server: () -> URL
+    @ObservationIgnored private var loaded: (server: URL, isStale: Bool)?
 
-    init(service: CategoryPaletteService = CategoryPaletteService()) {
+    init(service: CategoryPaletteService = CategoryPaletteService(), server: @escaping () -> URL = { ServerStore.shared.selected }) {
         self.service = service
-        let cached = service.cached()
-        palette = Self.index(cached?.palette ?? Self.fallback)
-        isStale = cached?.isStale ?? true
+        self.server = server
+        palette = Self.index(Self.fallback)
     }
 
     /// The CSS colour for a category; an unknown one uses `default`.
@@ -36,10 +37,17 @@ final class CategoryPaletteStore {
         return dark ? entry.colors.dark : entry.colors.light
     }
 
+    /// Paints the selected server's cached palette, then refetches it if it's stale (`loadPalette`).
     func refreshIfStale() async {
-        guard isStale, let fresh = try? await service.fetch() else { return }
+        let server = server()
+        if loaded?.server != server {
+            let cached = await service.cached(server: server)
+            palette = Self.index(cached?.value ?? Self.fallback)
+            loaded = (server, cached?.isStale ?? true)
+        }
+        guard loaded?.isStale == true, let fresh = try? await service.fetch(server: server), self.server() == server else { return }
         palette = Self.index(fresh)
-        isStale = false
+        loaded = (server, false)
     }
 
     private static func index(_ palette: [PlaceCategoryDefinition]) -> [String: PlaceCategoryDefinition] {

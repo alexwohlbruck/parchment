@@ -45,3 +45,25 @@ extension PaletteHue {
         return UIColor(hex: argb & 0xFFFFFF)
     }
 }
+
+extension ThemeColor {
+    /// A stored colour as a literal for map paint: a theme name's 500 shade, or the literal itself (`themeColorToHex`).
+    static func hex(_ color: String?, fallback: String = "#F43F5E") -> String {
+        guard let color, !color.isEmpty else { return fallback }
+        if color.hasPrefix("#") || color.contains("(") { return color }
+        if color == "primary" {
+            return Theme.primaryUIColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).hexString
+        }
+        guard let hue = ThemeColor(rawValue: color)?.hue else { return fallback }
+        return hue.shade(500).hexString
+    }
+}
+
+extension UIColor {
+    /// `#RRGGBB`, as the map's paint takes it.
+    var hexString: String {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return String(format: "#%02X%02X%02X", Int((red * 255).rounded()), Int((green * 255).rounded()), Int((blue * 255).rounded()))
+    }
+}

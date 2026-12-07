@@ -21,18 +21,23 @@ final class AuthStore {
     @ObservationIgnored private let api: ApiClient
     @ObservationIgnored private let service: AuthService
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let userCache: UserCacheService
+    @ObservationIgnored var onPasskeySignIn: ((PrfAssertion) -> Void)?
 
     init(
         server: URL = ServerStore.shared.selected,
-        storage: SessionStorage = KeychainSessionStorage(),
+        storage: SessionStorage = SecureSessionStorage(),
         api: ApiClient = .shared,
-        defaults: UserDefaults = .standard
+        defaults: UserDefaults = .standard,
+        scope: AccountScope = .shared,
+        realtime: RealtimeService = .shared
     ) {
         self.server = server
         self.storage = storage
         self.api = api
         service = AuthService(api: api)
         self.defaults = defaults
+        userCache = UserCacheService(api: api, storage: storage, scope: scope, realtime: realtime, defaults: defaults)
         api.onUnauthorized = { [weak self] server in self?.unauthorized(by: server) }
         restore(for: server)
 
@@ -62,8 +67,10 @@ final class AuthStore {
     /// Only the server's verdict ends a session, so an offline launch keeps you signed in.
     func refresh() async {
         guard isSignedIn else { return }
+        let server = server
         do {
             guard let user = try await service.currentUser() else { return end() }
+            guard server == self.server, isSignedIn else { return }
             setUser(user)
             onUser?(user)
             setPermissions(try await service.permissions())
@@ -84,13 +91,18 @@ final class AuthStore {
         begin(try await service.signIn(email: email, code: code))
     }
 
+    /// The assertion goes on to unlock the identity (`autoUnlockAfterSignIn`), in the same tap when it
+    /// carried a PRF output.
     func signInWithPasskey(using authorization: PasskeyAuthorization, autoFill: Bool = false) async throws {
-        begin(try await service.signInWithPasskey(using: authorization, autoFill: autoFill))
+        let (session, assertion) = try await service.signInWithPasskey(using: authorization, autoFill: autoFill)
+        begin(session)
+        onPasskeySignIn?(assertion)
     }
 
     func signOut() async {
-        try? await service.signOut()
-        end()
+        let server = server
+        await userCache.signOut(server: server, userId: me?.id)
+        if server == self.server { forget() }
     }
 
     /// Ends the session here without asking the server, for a session already signed out there.
@@ -122,11 +134,13 @@ final class AuthStore {
         Task { if let ids = try? await service.permissions() { setPermissions(ids) } }
     }
 
+    /// The server's verdict: the session is already gone there.
     private func end() {
-        storage.setToken(nil, for: server)
-        api.setSessionToken(nil, for: server)
-        cachedUser = nil
-        cachedPermissions = []
+        userCache.clear(server: server, userId: me?.id)
+        forget()
+    }
+
+    private func forget() {
         permissions = []
         me = nil
         picture = nil
@@ -134,6 +148,7 @@ final class AuthStore {
         onUser?(nil)
     }
 
+    /// A 401 from any other server changes nothing.
     private func unauthorized(by server: URL) {
         guard server == self.server, isSignedIn else { return }
         end()

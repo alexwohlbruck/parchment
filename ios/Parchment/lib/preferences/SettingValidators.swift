@@ -19,15 +19,3 @@ nonisolated enum SettingValidators {
         return object.filter { key, value in validators[key]?(value) ?? false }
     }
 }
-
-extension JSONValue {
-    nonisolated var boolValue: Bool? {
-        if case .bool(let value) = self { value } else { nil }
-    }
-
-    nonisolated var stringArrayValue: [String]? {
-        guard case .array(let items) = self else { return nil }
-        let strings = items.compactMap(\.stringValue)
-        return strings.count == items.count ? strings : nil
-    }
-}

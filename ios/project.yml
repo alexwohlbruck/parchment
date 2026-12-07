@@ -6,6 +6,11 @@ options:
   createIntermediateGroups: true
   developmentLanguage: en
 
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.12.0
+
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -24,6 +29,7 @@ targets:
         excludes:
           - Info.plist
     dependencies:
+      - package: GRDB
       # The fork's prebuilt engine; see ~/Documents/code/maplibre-native/FORK.md.
       - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
         embed: true

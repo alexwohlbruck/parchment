@@ -225,7 +225,7 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Save button:** a `.bordered` capsule icon button like Share, with SF Symbols `bookmark` / `bookmark.fill`. The single-collection badge is an `ItemIcon` `.xxs` overlay; the count is a small capsule. HIG: [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons).
 - **Picker:** a `.sheet` with `.presentationDetents([.medium, .large])` and a `NavigationStack`, Done as the confirmation toolbar item. The quick-set row is three `.bordered` buttons, the active one `.borderedProminent`. Collections are a `List` with `.searchable`, rows toggling a checkmark. Tapping triggers `sensoryFeedback(.selection)`. HIG: [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets).
 - **Saved in:** a flow of capsule buttons (the `Layout` from 10).
-- **Frequents row:** a horizontal `ScrollView` of rounded tiles, each with a `Menu` on long press and a small ellipsis button. The add tile uses a dashed `strokeBorder`.
+- **Frequents row:** Apple Maps' Favorites. A horizontal `ScrollView` of 48 pt solid circular `ItemIcon`s (`lg`), each with its title in `.footnote` below, then a grey **Add** circle (`general.add`) whose `Menu` lists Home, Work, School and Custom. Each frequent's actions are in its context menu: Open, Edit (sets a new place for Home, Work or School) and Remove. The circles line up with the tiles above.
 - **Set frequent:** a `.sheet` at `.large` with `.searchable` in a `NavigationStack`, the list of results below; Custom adds a `TextField` section above.
 - **Edit bookmark:** a `Form` sheet with a `Picker` for Frequent including a "Not a frequent" option.
 
@@ -274,6 +274,11 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Quick-set (Android):** three `OutlinedButton`s, the active one with a primary outline on `primaryContainer`, since a segmented row can't be left with nothing selected.
 - **Picker taps (Android):** the check flips on tap and falls back if the request fails, with a selection haptic; one tap runs at a time.
 - **Set frequent results (Android):** each result's icon takes its category's colour from the palette when the result carries none.
+- **Save button (iOS):** a button in the place's glass action row, symbol over its label (Save or Saved), like Call, Website and Share beside it, rather than a lone bordered icon button. The badge sits on the symbol.
+- **Saved state (iOS):** once the bookmark list has loaded, the place's collections come from its bookmark there, so a change made on this device or pushed over realtime shows at once; `collectionIds` from `/places/details` is used only until the list loads.
+- **Frequents row (iOS):** round glyph buttons named underneath, as Apple Maps' Favorites, instead of 176 pt tiles with an address. There's no address to truncate and no More button. Open, Edit and Remove are in the long-press context menu. Add is always a circle; the web shows a dashed tile while there are fewer than 2 frequents. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
+- **Edit a frequent (iOS):** the context menu's Edit opens *Set frequent* for that type, which the web reaches only through Add.
+- **Set frequent and Edit bookmark (iOS):** Cancel is the system's close button in the sheet's toolbar.
 
 ## Open questions
 

@@ -10,7 +10,9 @@ struct AuthStoreTests {
     private func store(storage: MemorySessionStorage, server: URL, reply: @escaping (URLRequest) -> StubServer.Reply) -> (AuthStore, ApiClient) {
         let (api, _) = StubServer.client(answering: reply)
         api.baseURL = server
-        return (AuthStore(server: server, storage: storage, api: api, defaults: ephemeralDefaults()), api)
+        let scope = AccountScope(paths: temporaryPaths(), secure: MemorySecureStore())
+        let realtime = RealtimeService(mintTicket: { _ in "t" }, isOffline: { true })
+        return (AuthStore(server: server, storage: storage, api: api, defaults: ephemeralDefaults(), scope: scope, realtime: realtime), api)
     }
 
     @Test func keepsASeparateSessionPerServer() async throws {

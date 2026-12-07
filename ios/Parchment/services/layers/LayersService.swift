@@ -9,52 +9,53 @@ nonisolated struct LayerSources: Codable, Equatable, Sendable {
     var state: [DefaultStateRow]
 }
 
-/// Fetches the default layer templates and the user's state for them, and keeps the last copy on disk.
+/// Fetches the default layer templates, the configured integrations and the user's state for them. The
+/// first two are public, so they're cached per server on the device; the state belongs to the account.
 final class LayersService {
     static let shared = LayersService()
 
+    enum Key {
+        static let templates = "layers:defaults"
+        static let configuredIntegrations = "integrations:configured"
+        static let defaultState = "layers:default-state"
+    }
+
     private let api: ApiClient
-    private let cacheFile: URL
+    private let documents: ServerDocumentCache
 
-    init(
-        api: ApiClient = .shared,
-        cacheFile: URL = .applicationSupportDirectory.appending(path: "layers/sources.json")
-    ) {
+    init(api: ApiClient = .shared, documents: ServerDocumentCache = .shared) {
         self.api = api
-        self.cacheFile = cacheFile
+        self.documents = documents
     }
 
-    /// In `App.vue`'s order: the integrations, then the layers. The first two are public; signed out the
-    /// defaults hold only the imagery templates, and there is no state.
-    func fetch(server: URL, signedIn: Bool) async throws -> LayerSources {
-        let integrations: [ConfiguredIntegration] = try await api.get("integrations/configured", server: server)
-        async let templates: DefaultTemplates = api.get("library/layers/defaults", server: server)
-        let state: [DefaultStateRow] = signedIn ? try await api.get("library/layers/default-state", server: server) : []
-        let sources = LayerSources(
-            server: server,
-            configuredIntegrations: integrations.map(\.integrationId),
-            templates: try await templates,
-            state: state
-        )
-        try? save(sources)
-        return sources
-    }
-
-    /// The cached copy, only for the server it came from: the templates' tile URLs name it.
-    func cached(server: URL) -> LayerSources? {
-        guard let data = try? Data(contentsOf: cacheFile),
-              let sources = try? JSONDecoder().decode(LayerSources.self, from: data),
-              sources.server == server
+    /// Refetched at every launch, so these never go stale by age.
+    func cachedPublic(server: URL) async -> (configuredIntegrations: [String], templates: DefaultTemplates)? {
+        guard let templates = await documents.read(DefaultTemplates.self, server: server, key: Key.templates, maxAge: nil),
+              let configured = await documents.read([String].self, server: server, key: Key.configuredIntegrations, maxAge: nil)
         else { return nil }
-        return sources
+        return (configured.value, templates.value)
     }
 
-    func clearCache() {
-        try? FileManager.default.removeItem(at: cacheFile)
+    func cachedState(_ account: AccountSession) async -> [DefaultStateRow]? {
+        try? await account.database.document(Key.defaultState, as: [DefaultStateRow].self)
     }
 
-    private func save(_ sources: LayerSources) throws {
-        try FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(sources).write(to: cacheFile, options: .atomic)
+    func fetchConfiguredIntegrations(server: URL) async throws -> [String] {
+        let integrations: [ConfiguredIntegration] = try await api.get("integrations/configured", server: server)
+        let ids = integrations.map(\.integrationId)
+        await documents.write(ids, server: server, key: Key.configuredIntegrations)
+        return ids
+    }
+
+    func fetchTemplates(server: URL) async throws -> DefaultTemplates {
+        let templates: DefaultTemplates = try await api.get("library/layers/defaults", server: server)
+        await documents.write(templates, server: server, key: Key.templates)
+        return templates
+    }
+
+    func fetchState(_ account: AccountSession) async throws -> [DefaultStateRow] {
+        let state: [DefaultStateRow] = try await api.get("library/layers/default-state", server: account.server)
+        try? await account.database.setDocument(Key.defaultState, state)
+        return state
     }
 }

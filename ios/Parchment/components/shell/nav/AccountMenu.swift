@@ -1,16 +1,25 @@
 import SwiftUI
 
-/// The account button and its menu, as `AccountDropdown.vue` on the web.
+/// The account button and its menu, as `AccountDropdown.vue` on the web. A due recovery words reminder
+/// (`RecoveryWordsHint.vue`) badges the button and leads the menu.
 struct AccountMenu: View {
     var size: CGFloat = 40
 
     @State private var confirmingSignOut = false
+    @State private var showingWords = false
 
     private let auth = AuthStore.shared
+    private let identity = IdentityStore.shared
     private let router = Router.shared
 
     var body: some View {
         Menu {
+            if identity.isReminderDue {
+                Section {
+                    Button("settings.identity.recoveryKey.hint.title", systemImage: "key.fill") { showingWords = true }
+                    Button("settings.identity.recoveryKey.hint.later", systemImage: "clock") { identity.snoozeReminder() }
+                }
+            }
             if let me = auth.me {
                 Section {
                     Button { router.push(.settings) } label: {
@@ -32,10 +41,27 @@ struct AccountMenu: View {
             }
         } label: {
             avatar(size: size)
+                .overlay(alignment: .topTrailing) {
+                    if identity.isReminderDue { badge }
+                }
         }
         .menuOrder(.fixed)
         .accessibilityLabel(Text("settings.account.title"))
+        .accessibilityValue(identity.isReminderDue ? Text("settings.identity.recoveryKey.hint.title") : Text(verbatim: ""))
         .signOutConfirmation(isPresented: $confirmingSignOut)
+        .sheet(isPresented: $showingWords) { RecoveryWordsSheet(mode: .view) }
+    }
+
+    /// Sits on the circle's edge at 45°, ringed in the sheet's background so it reads as a badge, not a stray dot.
+    private var badge: some View {
+        let diameter = max(10, size * 0.24)
+        let inset = size / 2 * (1 - 1 / 2.squareRoot()) - diameter / 2
+        return Circle()
+            .fill(.red)
+            .frame(width: diameter, height: diameter)
+            .padding(2)
+            .background(.background, in: .circle)
+            .offset(x: -inset + 2, y: inset - 2)
     }
 
     @ViewBuilder

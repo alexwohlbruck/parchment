@@ -397,6 +397,12 @@ Tab labels come from `palette.commands.goto.pages.{collections,routes,trips,laye
 - **Not found vs. offline (Android):** only a 404 or 403 leaves the page with `services.collections.fetchOneError`. A cold launch waits for the account to open before fetching, and an offline fetch paints the cached row and places.
 - **Archived footer (Android):** a `TextButton` under a divider at the foot of the Library sheet's content, so it's in view at full height and below the fold at half.
 - **Chrome glyphs (Android):** sort, filter, archive and unarchive use the web's Lucide glyphs (`ArrowUpDown`, `ListFilter`, `Archive`, `ArchiveRestore`) where the app has no Material symbol for them yet.
+- **Search (iOS):** every word of the query, folded for case and accents, has to appear in one of the listed fields. The web's fuzzy matcher also forgives typos, so a misspelt query can match there and not here.
+- **Long press (iOS):** a collection row and a place row also open their menu as a context menu, beside the More button. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
+- **Banner above the sheets (iOS):** the Undo banner sits in its own pass-through window over every sheet, so a confirmation raised inside the content sheet or the create sheet stays visible. It stays 4 seconds when it has an action, 2.5 otherwise.
+- **Collection page title (iOS):** the header row carries the name, so the page sets no navigation title of its own and the sheet's toolbar holds only Sort, More and Close.
+- **Icon search (iOS):** matches icon names only; the web also matches Lucide's alias tags (`home` finds `House`).
+- **Not found vs. offline (iOS):** only a 404 leaves the page with `services.collections.fetchOneError`. Opening a collection offline, or before the account has opened, paints its cached row and places instead of redirecting.
 
 ## Open questions
 

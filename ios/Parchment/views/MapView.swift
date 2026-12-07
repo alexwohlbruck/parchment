@@ -13,10 +13,14 @@ struct MapView: View {
     private let layers = LayersStore.shared
     private let mapTime = MapTimeStore.shared
     private let search = SearchStore.shared
+    private let saved = SavedPlacesStore()
+    private let collections = CollectionsStore.shared
 
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent,
-                  searchResults: search.showsOnMap ? search.filteredResults : [])
+                  searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
+                  collectionMarkers: saved.openMarkers,
+                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil))
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -29,10 +33,18 @@ struct MapView: View {
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }
+            .onAppear {
+                map.onSavedPlaceTap = { [saved] in saved.open(id: $0) }
+                map.onRecentPlaceTap = { id in
+                    if let entry = RecentsStore.shared.places.entries.last(where: { $0.id == id }) { RecentOpener.open(.place(entry)) }
+                }
+            }
+            .task(id: saved.visiblePrivate.map(\.id)) {
+                for collection in saved.visiblePrivate { await PrivatePointsStore.shared.load(collection) }
+            }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
             }
-            .task(id: servers.selected) { await layers.load(server: servers.selected, signedIn: AuthStore.shared.isSignedIn) }
             .task(id: mapTime.isActive && mapTime.isLive) {
                 guard mapTime.isActive && mapTime.isLive else { return }
                 while !Task.isCancelled {
@@ -73,7 +85,7 @@ struct MapView: View {
 
     private var layerState: MapLayerState {
         MapLayerState(
-            labels: settings.labelGroups.merging(["poi": settings.poiLabels && !search.showsOnMap]) { $1 },
+            labels: settings.labelGroups.merging(["poi": settings.poiLabels && !search.showsOnMap && collections.openCollectionId == nil]) { $1 },
             basemapGroups: LayerGroups.defaultBasemapGroups.merging(layers.library.basemapGroups) { $1 },
             indoor: settings.indoorMaps,
             buildings3d: settings.buildings3d,

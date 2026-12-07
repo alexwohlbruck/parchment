@@ -1,8 +1,12 @@
 import Foundation
 
-enum ApiError: Error, Equatable {
+nonisolated enum ApiError: Error, Equatable {
     case status(Int, message: String?)
     case emptyResponse
+    /// No response came back, or a read was held back while offline. The code is the transport's, if any.
+    case network(NetworkErrorKind, URLError.Code?)
+
+    static let offline = ApiError.network(.offline, nil)
 
     var statusCode: Int? {
         if case .status(let code, _) = self { code } else { nil }
@@ -12,6 +16,28 @@ enum ApiError: Error, Equatable {
     var message: String? {
         if case .status(_, let message) = self { message } else { nil }
     }
+
+    var kind: NetworkErrorKind {
+        switch self {
+        case .status(let code, _): .ofStatus(code)
+        case .emptyResponse: .unknown
+        case .network(let kind, _): kind
+        }
+    }
+}
+
+/// What the connectivity layer learns from each request to the selected server, and whether reads may go out.
+protocol NetworkReachability: AnyObject {
+    var isOffline: Bool { get }
+    var pathSatisfied: Bool { get }
+    func reportReachable()
+    func reportUnreachable()
+}
+
+/// A response's status and body, for callers that tell 200 from 204.
+nonisolated struct ApiResponse: Sendable {
+    var status: Int
+    var data: Data?
 }
 
 /// The one HTTP client for our server. `ServerStore` points it at the selected server.
@@ -24,6 +50,9 @@ final class ApiClient {
 
     /// Called with the server that answered 401.
     var onUnauthorized: ((URL) -> Void)?
+
+    /// Set by the connectivity service. Without one, the client never treats itself as offline.
+    weak var reachability: NetworkReachability?
 
     private let session: URLSession
     private let decoder = JSONDecoder()
@@ -52,48 +81,67 @@ final class ApiClient {
     }
 
     func get<Response: Decodable>(_ path: String, query: [String: String] = [:], server: URL? = nil,
-                                  timeout: TimeInterval? = nil) async throws -> Response {
-        try decode(await send("GET", path, query: query, server: server, timeout: timeout))
+                                  timeout: TimeInterval? = nil, allowOffline: Bool = false) async throws -> Response {
+        try decode(await send("GET", path, query: query, server: server, timeout: timeout, allowOffline: allowOffline).data)
     }
 
     /// The raw body, for a caller that needs more than `Decodable` keeps, such as key order.
     func getData(_ path: String, query: [String: String] = [:]) async throws -> Data {
-        guard let data = try await send("GET", path, query: query) else { throw ApiError.emptyResponse }
+        guard let data = try await send("GET", path, query: query).data else { throw ApiError.emptyResponse }
         return data
     }
 
     /// For endpoints that answer 204 when there is nothing to return.
-    func getIfPresent<Response: Decodable>(_ path: String) async throws -> Response? {
-        guard let data = try await send("GET", path) else { return nil }
+    func getIfPresent<Response: Decodable>(_ path: String, server: URL? = nil) async throws -> Response? {
+        guard let data = try await send("GET", path, server: server).data else { return nil }
         return try decoder.decode(Response.self, from: data)
     }
 
-    func post<Response: Decodable>(_ path: String, body: some Encodable) async throws -> Response {
-        try decode(await send("POST", path, body: try encoder.encode(body)))
+    func post<Response: Decodable>(_ path: String, body: some Encodable, server: URL? = nil) async throws -> Response {
+        try decode(await send("POST", path, body: try encoder.encode(body), server: server).data)
     }
 
-    func post<Response: Decodable>(_ path: String) async throws -> Response {
-        try decode(await send("POST", path))
+    func post<Response: Decodable>(_ path: String, server: URL? = nil) async throws -> Response {
+        try decode(await send("POST", path, server: server).data)
     }
 
-    func post(_ path: String, body: some Encodable) async throws {
-        _ = try await send("POST", path, body: try encoder.encode(body))
+    @discardableResult
+    func post(_ path: String, body: some Encodable, server: URL? = nil) async throws -> ApiResponse {
+        try await send("POST", path, body: try encoder.encode(body), server: server)
     }
 
-    func delete(_ path: String) async throws {
-        _ = try await send("DELETE", path)
+    @discardableResult
+    func post(_ path: String, server: URL? = nil) async throws -> ApiResponse {
+        try await send("POST", path, server: server)
     }
 
-    func delete(_ path: String, body: some Encodable) async throws {
-        _ = try await send("DELETE", path, body: try encoder.encode(body))
+    func put<Response: Decodable>(_ path: String, body: some Encodable, server: URL? = nil) async throws -> Response {
+        try decode(await send("PUT", path, body: try encoder.encode(body), server: server).data)
     }
 
-    func patch(_ path: String, body: some Encodable) async throws {
-        _ = try await send("PATCH", path, body: try encoder.encode(body))
+    @discardableResult
+    func put(_ path: String, body: some Encodable, server: URL? = nil) async throws -> ApiResponse {
+        try await send("PUT", path, body: try encoder.encode(body), server: server)
     }
 
-    func put<Response: Decodable>(_ path: String, body: some Encodable) async throws -> Response {
-        try decode(await send("PUT", path, body: try encoder.encode(body)))
+    func patch<Response: Decodable>(_ path: String, body: some Encodable, server: URL? = nil) async throws -> Response {
+        try decode(await send("PATCH", path, body: try encoder.encode(body), server: server).data)
+    }
+
+    @discardableResult
+    func patch(_ path: String, body: some Encodable, server: URL? = nil) async throws -> ApiResponse {
+        try await send("PATCH", path, body: try encoder.encode(body), server: server)
+    }
+
+    @discardableResult
+    func delete(_ path: String, server: URL? = nil) async throws -> ApiResponse {
+        try await send("DELETE", path, server: server)
+    }
+
+    /// `DELETE /library/bookmarks/:id { collectionIds }` carries a body.
+    @discardableResult
+    func delete(_ path: String, body: some Encodable, server: URL? = nil) async throws -> ApiResponse {
+        try await send("DELETE", path, body: try encoder.encode(body), server: server)
     }
 
     /// One file as `multipart/form-data`.
@@ -105,7 +153,7 @@ final class ApiClient {
         body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(file)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
-        return try decode(await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)"))
+        return try decode(await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)").data)
     }
 
     private func decode<Response: Decodable>(_ data: Data?) throws -> Response {
@@ -113,7 +161,7 @@ final class ApiClient {
         return try decoder.decode(Response.self, from: data)
     }
 
-    /// Returns nil for an empty body.
+    /// Reads fail at once while offline, unless `allowOffline`; writes go out anyway, and the queue decides.
     private func send(
         _ method: String,
         _ path: String,
@@ -121,9 +169,12 @@ final class ApiClient {
         body: Data? = nil,
         contentType: String = "application/json",
         server: URL? = nil,
-        timeout: TimeInterval? = nil
-    ) async throws -> Data? {
+        timeout: TimeInterval? = nil,
+        allowOffline: Bool = false
+    ) async throws -> ApiResponse {
         let server = server ?? baseURL
+        if method == "GET", !allowOffline, reachability?.isOffline == true { throw ApiError.offline }
+
         var url = server.appending(path: path)
         if !query.isEmpty {
             url.append(queryItems: query.keys.sorted().map { URLQueryItem(name: $0, value: query[$0]) })
@@ -145,8 +196,15 @@ final class ApiClient {
         }
         if let timeout { request.timeoutInterval = timeout }
 
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse else { return data }
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw noResponse(error, server: server)
+        }
+        guard let http = response as? HTTPURLResponse else { return ApiResponse(status: 200, data: data) }
+        if server == baseURL { reachability?.reportReachable() }
         storeCookies(from: http, url: url, server: server)
 
         guard (200..<300).contains(http.statusCode) else {
@@ -154,7 +212,15 @@ final class ApiClient {
             let message = try? decoder.decode(ErrorBody.self, from: data).message
             throw ApiError.status(http.statusCode, message: message)
         }
-        return data.isEmpty ? nil : data
+        return ApiResponse(status: http.statusCode, data: data.isEmpty ? nil : data)
+    }
+
+    /// Stamps the failure with its kind, and tells connectivity when the selected server didn't answer.
+    private func noResponse(_ error: Error, server: URL) -> Error {
+        let kind = NetworkErrorKind.classify(error, pathSatisfied: reachability?.pathSatisfied ?? true)
+        if server == baseURL, kind == .unreachable || kind == .timeout { reachability?.reportUnreachable() }
+        if kind == .cancelled, error is CancellationError { return error }
+        return ApiError.network(kind, (error as? URLError)?.code)
     }
 
     /// Keeps short-lived cookies such as the WebAuthn challenge. The session itself travels as a bearer token.

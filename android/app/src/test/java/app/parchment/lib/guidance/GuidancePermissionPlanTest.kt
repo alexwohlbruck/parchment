@@ -1,6 +1,5 @@
 package app.parchment.lib.guidance
 
-import app.parchment.lib.guidance.GuidancePermissionStep.Explainer
 import app.parchment.lib.guidance.GuidancePermissionStep.Location
 import app.parchment.lib.guidance.GuidancePermissionStep.Notifications
 import app.parchment.lib.guidance.GuidancePermissionStep.Precise
@@ -9,40 +8,30 @@ import org.junit.Test
 
 class GuidancePermissionPlanTest {
     @Test
-    fun `a fresh install explains, then asks for location and notifications`() {
-        assertEquals(listOf(Explainer, Location, Notifications), guidancePermissionSteps(LocationGrant.Undecided, true, false, explainerSeen = false))
+    fun `a fresh install goes straight to the system's location and notification prompts`() {
+        assertEquals(listOf(Location, Notifications), guidancePermissionSteps(LocationGrant.Undecided, true, false))
     }
 
     @Test
-    fun `the explainer shows once`() {
-        assertEquals(listOf(Location), guidancePermissionSteps(LocationGrant.Undecided, true, true, explainerSeen = true))
-    }
-
-    @Test
-    fun `nothing undecided after the first start skips the flow`() {
-        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, true, explainerSeen = true))
-        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, null, explainerSeen = true))
-    }
-
-    @Test
-    fun `the first start explains even with everything granted`() {
-        assertEquals(listOf(Explainer), guidancePermissionSteps(LocationGrant.Precise, true, null, explainerSeen = false))
+    fun `nothing undecided skips the flow`() {
+        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, true))
+        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, null))
     }
 
     @Test
     fun `an approximate grant asks again for precise`() {
-        assertEquals(listOf(Precise), guidancePermissionSteps(LocationGrant.Approximate, true, true, explainerSeen = true))
+        assertEquals(listOf(Precise), guidancePermissionSteps(LocationGrant.Approximate, true, true))
     }
 
     @Test
     fun `a denial the system won't ask again goes straight to the outcome`() {
-        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Denied, false, true, explainerSeen = true))
+        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Denied, false, true))
         assertEquals(GuidancePermissionOutcome.Denied, guidancePermissionOutcome(LocationGrant.Denied))
     }
 
     @Test
     fun `a later start asks only for what is still undecided`() {
-        assertEquals(listOf(Notifications), guidancePermissionSteps(LocationGrant.Precise, true, false, explainerSeen = true))
+        assertEquals(listOf(Notifications), guidancePermissionSteps(LocationGrant.Precise, true, false))
     }
 
     @Test

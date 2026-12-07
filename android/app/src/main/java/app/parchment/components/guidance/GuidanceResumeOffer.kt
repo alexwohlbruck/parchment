@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.i18n.rememberTranslate
 
 /** After the process was cut short mid-leg: a capsule offering to continue guidance, swiped away to discard. */
@@ -42,7 +43,6 @@ fun GuidanceResumeOffer(modifier: Modifier = Modifier) {
     val guidance by container.guidanceStore.state.collectAsStateWithLifecycle()
     var snapshot by remember { mutableStateOf(container.resumableGuidance()) }
     val starter = rememberGuidanceStarter()
-    GuidancePermissionSheet(starter)
 
     val dismiss = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismiss.currentValue) {
@@ -60,9 +60,10 @@ fun GuidanceResumeOffer(modifier: Modifier = Modifier) {
         exit = slideOutVertically { -it } + fadeOut(),
     ) {
         val offer = snapshot ?: return@AnimatedVisibility
+        val block = starter.blocked
         SwipeToDismissBox(state = dismiss, backgroundContent = {}) {
             Surface(
-                onClick = { starter.start(offer.trip, offer.legIndex, offer.segments) },
+                onClick = { if (block != null) starter.openSettings() else starter.start(offer.trip, offer.legIndex, offer.segments) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.primary,
@@ -70,9 +71,14 @@ fun GuidanceResumeOffer(modifier: Modifier = Modifier) {
                 shadowElevation = 6.dp,
             ) {
                 Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(painterResource(R.drawable.ic_navigation), contentDescription = null, modifier = Modifier.size(24.dp))
+                    if (block != null) LucideIcon("MapPinOff", 24.dp)
+                    else Icon(painterResource(R.drawable.ic_navigation), contentDescription = null, modifier = Modifier.size(24.dp))
                     Text(
-                        t("guidance.background.resume", mapOf("place" to (offer.destinationLabel ?: t("guidance.arrival.destination")))),
+                        when (block) {
+                            null -> t("guidance.background.resume", mapOf("place" to (offer.destinationLabel ?: t("guidance.arrival.destination"))))
+                            GuidanceBlock.Denied -> t("guidance.background.permission.deniedTitle")
+                            GuidanceBlock.Approximate -> t("guidance.background.permission.preciseTitle")
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

@@ -5,16 +5,12 @@ package app.parchment.lib.guidance
 
 enum class LocationGrant { Undecided, Denied, Approximate, Precise }
 
-enum class GuidancePermissionStep { Explainer, Location, Precise, Notifications }
+enum class GuidancePermissionStep { Location, Precise, Notifications }
 
 enum class GuidancePermissionOutcome { Start, Denied, Approximate }
 
-/**
- * The explainer leads the first Start of every install, whatever is granted. [canAsk] is false once the system won't
- * show the location prompt again; [notifications] is null where none is needed.
- */
-fun guidancePermissionSteps(grant: LocationGrant, canAsk: Boolean, notifications: Boolean?, explainerSeen: Boolean): List<GuidancePermissionStep> = buildList {
-    if (!explainerSeen) add(GuidancePermissionStep.Explainer)
+/** [canAsk] is false once the system won't show the location prompt again; [notifications] is null where none is needed. */
+fun guidancePermissionSteps(grant: LocationGrant, canAsk: Boolean, notifications: Boolean?): List<GuidancePermissionStep> = buildList {
     when (grant) {
         LocationGrant.Undecided -> add(GuidancePermissionStep.Location)
         LocationGrant.Denied -> if (canAsk) add(GuidancePermissionStep.Location)

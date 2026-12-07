@@ -113,7 +113,8 @@ import app.parchment.lib.directions.currentLocationWaypoint
 import app.parchment.lib.directions.getTimezoneWarning
 import app.parchment.lib.directions.isCurrentLocation
 import app.parchment.components.guidance.FreeRoamButton
-import app.parchment.components.guidance.GuidancePermissionSheet
+import app.parchment.components.guidance.GuidanceBlockedRow
+import app.parchment.components.guidance.GuidanceStarter
 import app.parchment.components.guidance.rememberGuidanceStarter
 import app.parchment.lib.guidance.FreeMode
 import app.parchment.lib.guidance.freeRoamMode
@@ -292,7 +293,6 @@ fun Directions(route: Route.Directions) {
 
     val stops = rememberStopTimes(store, state, use24Hour, t)
     val starter = rememberGuidanceStarter()
-    GuidancePermissionSheet(starter)
     val freeRoam = remember(state.waypoints, state.selectedMode) { freeRoamMode(state.waypoints, state.selectedMode) }
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         item(key = "heading") {
@@ -387,7 +387,7 @@ fun Directions(route: Route.Directions) {
                     onLeaveNow = { store.leaveNow(waiting) },
                     onSetTime = { stopTimeIndex = state.waypoints.indexOf(state.filledStops[waiting]) },
                 )
-            } else results(state, store::plan, layout, pan, view, grouped, statuses, tip, ::openTrip, freeRoam, starter::roam)
+            } else results(state, store::plan, layout, pan, view, grouped, statuses, tip, ::openTrip, freeRoam, starter)
         }
         item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
@@ -427,7 +427,7 @@ private fun LazyListScope.results(
     tip: Pair<String, String>?,
     onOpen: (TripOption) -> Unit,
     freeRoam: FreeMode?,
-    onFreeRoam: (FreeMode) -> Unit,
+    starter: GuidanceStarter,
 ) {
     val destination = state.waypoints.lastOrNull()?.place?.timezone
     val warning = destination?.let { getTimezoneWarning(ZoneId.systemDefault().id, it) }
@@ -446,7 +446,10 @@ private fun LazyListScope.results(
         }
         trips != null && state.tripsFilteredOut -> item(key = "no-trips") { Notice("directions.noTrips") }
         freeRoam != null -> item(key = "free-roam") {
-            Box(Modifier.fillParentMaxHeight(0.3f).fillMaxWidth(), contentAlignment = Alignment.Center) { FreeRoamButton(freeRoam, onClick = { onFreeRoam(freeRoam) }) }
+            Column(Modifier.fillParentMaxHeight(0.3f).fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                FreeRoamButton(freeRoam, onClick = { starter.roam(freeRoam) })
+                GuidanceBlockedRow(starter, Modifier.padding(horizontal = 16.dp))
+            }
         }
         state.offline && state.hasFilledStop -> item(key = "offline") {
             val t = rememberTranslate()

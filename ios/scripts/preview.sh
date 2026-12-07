@@ -130,6 +130,7 @@ xcodebuild build \
   -destination "generic/platform=iOS Simulator" \
   -derivedDataPath "$DERIVED" \
   -skipMacroValidation \
+  ${XCODE_JOBS:+-jobs $XCODE_JOBS} \
   ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=NO \
   -quiet
 echo "$engine_fingerprint" > build/.engine-fingerprint

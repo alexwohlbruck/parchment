@@ -201,6 +201,7 @@
     <string name="settings_mapSettings_configuration_title">Map configuration</string>
     <string name="settings_mapSettings_configuration_3dBuildings">3D buildings</string>
     <string name="settings_mapSettings_configuration_3dObjects">3D trees and street furniture</string>
+    <string name="settings_mapSettings_configuration_season_toggle">Seasonal colors</string>
     <string name="settings_mapSettings_configuration_3dTerrain">3D terrain</string>
     <string name="settings_mapSettings_configuration_hdRoads">Lanes and crosswalks</string>
     <string name="settings_mapSettings_configuration_experimental">Experimental</string>

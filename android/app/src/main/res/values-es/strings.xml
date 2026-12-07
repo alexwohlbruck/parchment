@@ -186,6 +186,7 @@
     <string name="settings_mapSettings_configuration_title">Configuración del mapa</string>
     <string name="settings_mapSettings_configuration_3dBuildings">Edificios 3D</string>
     <string name="settings_mapSettings_configuration_3dObjects">Objetos 3D</string>
+    <string name="settings_mapSettings_configuration_season_toggle">Colores de temporada</string>
     <string name="settings_mapSettings_configuration_3dTerrain">Terreno 3D</string>
     <string name="settings_mapSettings_configuration_hdRoads">Carreteras HD</string>
     <string name="settings_mapSettings_configuration_experimental">Experimental</string>

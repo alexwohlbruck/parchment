@@ -33,6 +33,7 @@ import app.parchment.stores.MapSettings
 import app.parchment.stores.StartupLocation
 import app.parchment.lib.map.decksWanted
 import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
+import app.parchment.lib.mapglobe.globeSkySettings
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.router.AppRouterView
 import app.parchment.router.LaunchOptions
@@ -77,13 +78,14 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
     val terrain3d = terrain3d(launch.terrain)
+    val objects3d = settings.objects3d && !launch.objectsOff
     val imagery = remember(settings.satelliteImagery, library) {
         resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false))
     }
     val basemap = drawnBasemap(settings.storedBasemap, imagery)
     val source = rememberMapStyleSource(
         settings, dark, basemap, imagery, library,
-        decks = decksWanted(terrain3d, settings.objects3d, basemap == Basemap.Standard),
+        decks = decksWanted(terrain3d, objects3d, basemap == Basemap.Standard),
     )
     // The basemap's own POIs stand down while search results or a collection show (`effectivePoiLabels`); the setting never changes.
     val openCollection by container.collectionsStore.openId.collectAsStateWithLifecycle()
@@ -91,13 +93,20 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val visibility = remember(source, settings, library, poisStandDown) {
         source?.let { layerVisibility(it, settings.copy(poiLabels = settings.poiLabels && !poisStandDown), library) }.orEmpty()
     }
+    val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {
-        DayNightState(library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true, mapTime.toInstant().toEpochMilli(), container.dayNightImages)
+        DayNightState(dayNightOn, mapTime.toInstant().toEpochMilli(), container.dayNightImages)
+    }
+    val liveTime by container.mapTimeStore.isLive.collectAsStateWithLifecycle()
+    val globeSky = source?.canvas?.takeIf { it.globe }?.let { canvas ->
+        val fixedTime = mapTime.toInstant().toEpochMilli().takeUnless { liveTime }
+        globeSkySettings(basemap, canvas.mapStyle, dayNightOn, fixedTime, canvas.controls.globeSky)
     }
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
-            mapCanvasState, source?.canvas, terrain3d, settings.objects3d, settings.buildings3d,
-            visibility, dayNight, Modifier.fillMaxSize(),
+            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d,
+            visibility, dayNight, globeSky, Modifier.fillMaxSize(),
+            seasons = settings.seasons,
             shadows = settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
         )

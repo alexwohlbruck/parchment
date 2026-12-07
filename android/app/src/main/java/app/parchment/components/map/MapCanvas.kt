@@ -45,6 +45,7 @@ import app.parchment.lib.map.TerrainMap
 import app.parchment.lib.map.setMap3dTerrain
 import app.parchment.lib.map.camera.BUILDING_ROOF_EDGE_LAYER
 import app.parchment.lib.map.camera.ORTHO_FOV
+import app.parchment.lib.map.camera.globeRendersAt
 import app.parchment.lib.map.camera.isTopDown
 import app.parchment.lib.map.camera.LOCATE_ZOOM
 import app.parchment.lib.map.camera.LocateFlySpeed
@@ -54,6 +55,10 @@ import app.parchment.lib.map.camera.locateMove
 import org.maplibre.android.gestures.RotateGestureDetector
 import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
+import app.parchment.LocalAppContainer
+import app.parchment.lib.mapglobe.GlobeSkySettings
+import app.parchment.lib.mapobjects.objectSettings
+import app.parchment.lib.mapobjects.objectsShown
 import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.TerrainSource
 import app.parchment.lib.mapstyle.TerrainSpec
@@ -65,6 +70,9 @@ import org.maplibre.android.location.LocationComponentActivationOptions
 import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.DeckOptions
+import org.maplibre.android.maps.GlobeSkyOptions
+import org.maplibre.android.maps.ObjectOptions
+import java.time.LocalDate
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.NearFarZ
@@ -89,7 +97,7 @@ private const val SNAP_EASE_MS = 300
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
  * into at the horizon. [hdRoads] and [deckPieces] are what it was built with: lane-level roads, and detail
  * tiles that carry the bridge decks. [standard] is false for the Hybrid and Aerial basemaps.
- * [dayNightDrawnAt] is the moment its day/night image shows, when it draws one.
+ * [dayNightDrawnAt] is the moment its day/night image shows, when it draws one. [globe] is its projection.
  */
 class MapCanvasStyle(
     val json: String,
@@ -102,6 +110,7 @@ class MapCanvasStyle(
     val clickableLayers: List<String> = emptyList(),
     val flavor: String = "light",
     val mapStyle: String = "",
+    val globe: Boolean = false,
 )
 
 internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
@@ -171,10 +180,12 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Re-frames the open place, as opening it did. */
     var returnToSelection: (() -> Unit)? by mutableStateOf(null)
 
-    /** Where [point] is on the map view, in pixels. */
+    /** Where [point] is on the map view, in pixels; null while it's behind the globe. */
     fun screenLocation(point: Coordinates): Pair<Float, Float>? {
         val map = map ?: return null
-        val screen = map.projection.toScreenLocation(LatLng(point.lat, point.lng))
+        val latLng = LatLng(point.lat, point.lng)
+        if (map.projection.isLocationOccluded(latLng)) return null
+        val screen = map.projection.toScreenLocation(latLng)
         return screen.x to screen.y
     }
 
@@ -349,7 +360,8 @@ fun rememberMapCanvasState(initialCamera: () -> MapCamera) = remember { MapCanva
 
 /**
  * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
- * every load; [dayNight] is the day/night overlay's state while the style draws one.
+ * every load; [dayNight] is the day/night overlay's state while the style draws one. [globeSky] is the sky around
+ * the globe, null on a flat map. [seasons] turns the 3D objects' plants with the year.
  */
 @Composable
 fun MapCanvas(
@@ -360,7 +372,9 @@ fun MapCanvas(
     buildings3d: Boolean,
     layerVisibility: Map<String, Boolean>,
     dayNight: DayNightState?,
+    globeSky: GlobeSkySettings?,
     modifier: Modifier = Modifier,
+    seasons: Boolean = true,
     shadows: ShadowMode = ShadowMode.DEFAULT,
     now: () -> Long = System::currentTimeMillis,
 ) {
@@ -469,7 +483,7 @@ fun MapCanvas(
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
             map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
             loaded.applyLayerVisibility(currentVisibility)
-            state.planView?.styleLoaded()
+            state.planView?.styleLoaded(style.globe)
             state.loadedStyle = LoadedStyle(loaded, style)
         }
     }
@@ -481,6 +495,32 @@ fun MapCanvas(
         setMap3dTerrain(EngineTerrainMap(map, loaded.style), source.controls.terrain3d, terrain3d)
         map.setDecks(deckPlan(source.controls, source.deckPieces, terrain3d, objects3d, source.hdRoads)?.toDeckOptions())
         map.setTunnels(tunnelPlan(source.controls, terrain3d, objects3d, source.standard)?.toTunnelOptions())
+    }
+
+    val assets = LocalAppContainer.current.mapEngineAssets
+    LaunchedEffect(state.loadedStyle, objects3d, seasons) {
+        val loaded = state.loadedStyle ?: return@LaunchedEffect
+        val map = state.map ?: return@LaunchedEffect
+        val models = if (objectsShown(objects3d, loaded.source.standard)) assets.modelPack() else null
+        if (models == null) {
+            if (map.objects != null) map.setObjects(null)
+            return@LaunchedEffect
+        }
+        val target = map.cameraPosition.target
+        val settings = objectSettings(loaded.source.flavor == "dark", seasons, LocalDate.now(), target?.latitude ?: 0.0)
+        map.setObjects(ObjectOptions(models).withDark(settings.dark).withSeasons(settings.seasons, settings.year).withOpacity(settings.opacity))
+    }
+
+    val wantsGlobeSky = globeSky != null
+    LaunchedEffect(state.map, wantsGlobeSky) {
+        val map = state.map ?: return@LaunchedEffect
+        if (wantsGlobeSky) assets.handGlobeSkyImages(map)
+    }
+
+    LaunchedEffect(state.loadedStyle, globeSky) {
+        val map = state.map ?: return@LaunchedEffect
+        if (state.loadedStyle == null) return@LaunchedEffect
+        map.setGlobeSky(globeSky?.let { GlobeSkyOptions(it.satellite, it.hidden, it.lighting, false, it.timeMillis) })
     }
 
     LaunchedEffect(state.loadedStyle, layerVisibility) {
@@ -520,9 +560,10 @@ fun MapCanvas(
     AndroidView(factory = { mapView }, modifier = modifier)
 }
 
-/** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on, the default otherwise. */
+/** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on a flat map, the default otherwise. */
 internal class PlanViewProjection(private val map: MapLibreMap, private val view: MapView) {
     private val defaultFov = map.fieldOfView
+    private var globe = false
     private var lastRoofEdgeOpacity = -1.0
     private var updating = false
     private var stale = false
@@ -545,8 +586,7 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
     }
 
     private fun applyCamera() {
-        // Native has no globe render path yet, so only pitch decides.
-        val topDown = isTopDown(map.cameraPosition.tilt, globeRendering = false)
+        val topDown = isTopDown(map.cameraPosition.tilt, globeRendersAt(globe, map.cameraPosition.zoom))
         updateRoofEdge()
         val wanted = if (topDown) ORTHO_FOV else defaultFov
         if (abs(map.fieldOfView - wanted) >= 0.001) map.fieldOfView = wanted
@@ -555,7 +595,8 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
         map.setNearFarZ(planes?.let { NearFarZ(it.nearZ, it.farZ) })
     }
 
-    fun styleLoaded() {
+    fun styleLoaded(globe: Boolean) {
+        this.globe = globe
         lastRoofEdgeOpacity = -1.0
         update()
     }

@@ -91,9 +91,9 @@ val DAYNIGHT_COORDINATES = listOf(
 
 /**
  * The overlay as a style layer with its own image source at [imageUrl], drawn like the web's
- * `daynight-layer.service`. The apps have no globe sky yet, so the raster shows from z0.
+ * `daynight-layer.service`. On the [globe] the sky lights the dark side at low zooms instead.
  */
-fun dayNightOverlay(imageUrl: String): JsonObject = buildJsonObject {
+fun dayNightOverlay(imageUrl: String, globe: Boolean): JsonObject = buildJsonObject {
     put("id", DAYNIGHT_LAYER_ID)
     put("type", "raster")
     putJsonObject("source") {
@@ -110,7 +110,7 @@ fun dayNightOverlay(imageUrl: String): JsonObject = buildJsonObject {
             add("interpolate")
             addJsonArray { add("linear") }
             addJsonArray { add("zoom") }
-            for ((zoom, opacity) in dayNightOpacity(globe = false)) {
+            for ((zoom, opacity) in dayNightOpacity(globe)) {
                 add(zoom)
                 add(opacity)
             }

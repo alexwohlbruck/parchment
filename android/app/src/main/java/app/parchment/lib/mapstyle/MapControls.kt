@@ -24,6 +24,7 @@ data class MapControls(
     val shadowModes: Map<String, ShadowModeShading> = emptyMap(),
     val layerAppearances: LayerAppearanceCatalog = LayerAppearanceCatalog(),
     val temporalLayers: List<TemporalLayer> = emptyList(),
+    val globeSky: GlobeSkyControls = GlobeSkyControls(),
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -31,6 +32,10 @@ data class MapControls(
         fun parse(text: String): MapControls = json.decodeFromString(text)
     }
 }
+
+/** The map styles whose globe floats on the page rather than in space; empty in an export that predates them. */
+@Serializable
+data class GlobeSkyControls(val hiddenStyles: List<String> = emptyList())
 
 /** The raster-dem source behind 3D terrain and the terrain that reads it, as `lib/map-style/terrain.ts` describes them. */
 @Serializable

@@ -29,6 +29,8 @@ data class MapSettings(
     val terrain3d: Boolean = true,
     val buildings3d: Boolean = true,
     val objects3d: Boolean = true,
+    /** The 3D objects' plants turn with the year. */
+    val seasons: Boolean = true,
     val satelliteImagery: List<String> = DEFAULT_IMAGERY_STACK,
     val shadows: String = ShadowMode.DEFAULT.id,
     val northUpSnap: Boolean = true,

@@ -23,6 +23,7 @@ import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
 import app.parchment.lib.mapdaynight.dayNightOverlay
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
+import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.groupedLayerVisibility
 import app.parchment.stores.MapSettings
 import java.time.LocalDate
@@ -69,12 +70,13 @@ fun rememberMapStyleSource(
         container.mapTimeStore.useTemporalLayers(style.controls.temporalLayers)
 
         val drawn = currentLibrary.overlayLayers()
+        val globe = settings.mapProjection == MapProjection.Globe
         val dayNightAt = container.mapTimeStore.time.value.toInstant().toEpochMilli()
             .takeIf { drawn.any { it.id == DAYNIGHT_TEMPLATE_ID } }
         val composed = withContext(Dispatchers.Default) {
             val overlays = drawn.mapNotNull { layer ->
                 if (layer.id == DAYNIGHT_TEMPLATE_ID) {
-                    layer.id to dayNightOverlay(withContext(Dispatchers.IO) { container.dayNightImages.write(dayNightAt!!) })
+                    layer.id to dayNightOverlay(withContext(Dispatchers.IO) { container.dayNightImages.write(dayNightAt!!) }, globe)
                 } else {
                     style.overlays[layer.id]?.let { layer.id to resolveOverlay(it, server) }
                 }
@@ -100,6 +102,7 @@ fun rememberMapStyleSource(
                 clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
                 flavor = variant.flavor,
                 mapStyle = variant.mapStyle,
+                globe = globe,
             ),
             layerGroups = style.layerGroups,
             overlayLayerIds = composed.second,

@@ -93,6 +93,9 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                     switchRow(R.string.settings_mapSettings_configuration_3dObjects, R.drawable.ic_park, settings.objects3d) { on ->
                         mapStore.update { it.copy(objects3d = on) }
                     },
+                    switchRow(R.string.settings_mapSettings_configuration_season_toggle, R.drawable.ic_eco, settings.seasons) { on ->
+                        mapStore.update { it.copy(seasons = on) }
+                    },
                     menuRow(
                         R.string.settings_mapSettings_configuration_shadows_title, R.drawable.ic_light_mode,
                         options = ShadowMode.entries.map { it.id to stringResource(it.label) },

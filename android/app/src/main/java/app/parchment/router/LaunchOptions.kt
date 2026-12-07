@@ -67,7 +67,7 @@ private val ROUTE_SHORTHANDS = mapOf(
 /**
  * Where a debug launch opens, from `--es url <path>` (any web path), `--es route <name>`,
  * `--es sheet peek|half|full`, `--es session-token <token>`, `--es server <url>` and
- * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true` and `--es terrain off|cycle`, and the
+ * `--es camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]`, `--ez pitch-cycle true`, `--es terrain off|cycle` and `--es objects off`, and the
  * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
  * `map-time <day>,<minutes>` and `basemap`, `accent <id>`, `time <ISO instant>` for the sun, `search <query>` typed into the
  * search field, `settings-search <query>` and `preview <SettingsPreview>`. Besides `settings`,
@@ -86,6 +86,8 @@ data class LaunchOptions(
     val camera: MapCamera? = null,
     val pitchCycle: Boolean = false,
     val terrain: TerrainPreview? = null,
+    /** `--es objects off` opens with 3D objects off. */
+    val objectsOff: Boolean = false,
     val layers: LayersPreview = LayersPreview(),
     val accent: AccentChoice? = null,
     val dataLayer: DataLayerDebug = DataLayerDebug(),
@@ -138,6 +140,7 @@ data class LaunchOptions(
                     "cycle" -> TerrainPreview.Cycle
                     else -> null
                 },
+                objectsOff = intent.getStringExtra("objects") == "off",
                 layers = layersPreview(intent),
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
                 dataLayer = DataLayerDebug(

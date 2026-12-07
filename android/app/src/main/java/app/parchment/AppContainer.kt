@@ -50,6 +50,7 @@ import app.parchment.services.map.BasemapStyleService
 import app.parchment.services.map.BundledWebFiles
 import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
+import app.parchment.services.map.MapEngineAssets
 import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
 import app.parchment.services.place.WhatFreeWordsService
@@ -187,6 +188,8 @@ class AppContainer(context: Context) {
     }
 
     val dayNightImages = DayNightImages(File(context.cacheDir, "daynight"))
+
+    val mapEngineAssets = MapEngineAssets(context.assets)
 
     /** The map engine's client: web files the device has are answered locally. */
     val mapHttpClient: OkHttpClient = http.newBuilder()

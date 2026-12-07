@@ -4,7 +4,7 @@
 #   scripts/preview.sh [--screenshot <path>] [--appearance dark|light]
 #                      [--url <web-path>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--signed-out] [--server <url>]
-#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle] [--terrain off|cycle]
+#                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle] [--terrain off|cycle] [--objects off]
 #                      [--layers map|collections|canvases[:full]] [--expand <groupId>[,…]] [--all-layers]
 #                      [--layer-on <groupId>[,…]] [--layer-appearance <groupId>=<id>] [--map-time <day>,<minutes>]
 #                      [--basemap standard|hybrid|satellite] [--accent <id>|wallpaper] [--time <ISO instant>] [--search <query>]
@@ -17,7 +17,7 @@
 # signed-in screens; --signed-out clears the app's data first. --server selects a server
 # (and is the one --session-token signs in to). --camera opens the map there. --pitch-cycle
 # animates the pitch 0 → 30 → 0 every 3 seconds, logging each frame under `PitchCycle`. --terrain
-# off opens with 3D terrain off; cycle turns it off and on every 4 seconds. --layers opens the layers sheet on a
+# off opens with 3D terrain off; cycle turns it off and on every 4 seconds. --objects off opens with 3D objects off. --layers opens the layers sheet on a
 # tab (at full height with :full), --expand expands its rows and --all-layers shows the rows the app can't draw
 # yet; --layer-on, --layer-appearance, --map-time (Monday-first day 0–6) and --basemap set layer state as taps
 # would. --accent picks the app's accent colour. --time fixes the moment the buildings' sun and moon are for. --search
@@ -57,6 +57,7 @@ while [[ $# -gt 0 ]]; do
     --camera) EXTRAS+=(--es camera "$2"); shift 2 ;;
     --pitch-cycle) EXTRAS+=(--ez pitch-cycle true); shift ;;
     --terrain) EXTRAS+=(--es terrain "$2"); shift 2 ;;
+    --objects) EXTRAS+=(--es objects "$2"); shift 2 ;;
     --layers) EXTRAS+=(--es layers "$2"); shift 2 ;;
     --expand) EXTRAS+=(--es expand "$2"); shift 2 ;;
     --all-layers) EXTRAS+=(--ez all-layers true); shift ;;

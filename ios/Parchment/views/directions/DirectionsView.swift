@@ -14,7 +14,10 @@ struct DirectionsView: View {
     @State private var awaitingLocation: Int?
     @State private var navigationInset: CGFloat = 0
     @State private var stopsHeight: CGFloat = 0
+    @State private var lastQuietPlan = Date.distantPast
+    @State private var lastMissedReplan = Date.distantPast
     @Environment(\.locale) private var locale
+    @Environment(\.scenePhase) private var scenePhase
 
     private let store = DirectionsStore.shared
     private let location = LocationService.shared
@@ -128,10 +131,20 @@ struct DirectionsView: View {
         if store.loading {
             DirectionsLoading().transition(.opacity)
         } else if let response = store.trips, !response.trips.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                if let warning = timezoneWarning { timezoneNotice(warning) }
-                TripResults(response: response, view: store.tripView, grouped: store.groupTrips, onOpen: open)
-                    .id(response.trips.map(\.id))
+            SwiftUI.TimelineView(.periodic(from: .now, by: TripListAdvice.tick)) { context in
+                let raw = TripListAdvice.raw(response.trips, prefs: store.transitPrefs, now: context.date)
+                VStack(alignment: .leading, spacing: 8) {
+                    if let warning = timezoneWarning { timezoneNotice(warning) }
+                    if let crossover = TripAdvice.crossover(response.trips, now: context.date.timeIntervalSince1970 * 1000) {
+                        CrossoverTip(text: TripAdviceStatus.crossoverText(crossover), iconMode: crossover.iconMode)
+                            .padding(.horizontal, Self.inset)
+                    }
+                    TripResults(response: response, view: store.tripView, grouped: store.groupTrips,
+                                advice: TripListAdvice.statuses(raw, now: context.date), onOpen: open)
+                        .id(response.trips.map(\.id))
+                }
+                .onChange(of: context.date) { _, now in keepFresh(response.trips, raw: raw, now: now) }
+                .onChange(of: response.trips.map(\.id)) { lastQuietPlan = .now }
             }
             .transition(.opacity)
         } else if store.offline && store.hasFilledStop {
@@ -145,6 +158,26 @@ struct DirectionsView: View {
         } else if store.trips != nil && store.hasFilledStop {
             emptyMessage("directions.noRoutes")
         }
+    }
+
+    /// A leave-now list on top and in the foreground drops missed trips at once and re-plans quietly: every 20 s while a
+    /// row asks to act, else every 60 s, and straight after a miss at most every 10 s.
+    private func keepFresh(_ trips: [TripOption], raw: [String: TripAdvice.Advice], now: Date) {
+        guard store.departureTime == nil, scenePhase == .active, Router.shared.contentStack.last == route else { return }
+        let missed = TripListAdvice.missed(raw, count: trips.count)
+        if !missed.isEmpty {
+            store.removeTrips(missed)
+            if now.timeIntervalSince(lastMissedReplan) >= TripListAdvice.missedReplanGap {
+                lastMissedReplan = now
+                lastQuietPlan = now
+                store.refresh()
+            }
+            return
+        }
+        if lastQuietPlan == .distantPast { lastQuietPlan = now }
+        guard now.timeIntervalSince(lastQuietPlan) >= TripListAdvice.rescanInterval(raw, trips: trips, now: now) else { return }
+        lastQuietPlan = now
+        store.refresh()
     }
 
     private func emptyMessage(_ key: LocalizedStringKey) -> some View {

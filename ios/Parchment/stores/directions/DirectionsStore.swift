@@ -508,4 +508,36 @@ final class DirectionsStore {
     func showOpenedTrip(_ trip: TripOption?) {
         openedTrip = trip
     }
+
+    // MARK: Live transit (14c)
+
+    /// Puts a trip moved onto another run in place of the one with its id, in the list and as the opened trip.
+    func replaceTrip(_ trip: TripOption) {
+        if let index = trips?.trips.firstIndex(where: { $0.id == trip.id }) { trips?.trips[index] = trip }
+        if openedTrip?.id == trip.id { openedTrip = trip }
+    }
+
+    /// Drops trips the rider can no longer catch from the list.
+    func removeTrips(_ ids: Set<String>) {
+        guard var list = trips else { return }
+        list.trips.removeAll { ids.contains($0.id) }
+        trips = list
+    }
+
+    /// The rider's arrive-early margin, from the transit slice itself.
+    var transitBufferMinutes: Double {
+        routing.mode[SelectedMode.transit]?["transitBufferMinutes"]?.numberValue ?? TripAdvice.defaultBufferMinutes
+    }
+
+    /// `runPaceFactor`: how much faster than walking the rider can run, or nil when they shouldn't be asked to.
+    var runPace: Double? {
+        let walking = routing.mode[SelectedMode.walking] ?? [:], transit = routing.mode[SelectedMode.transit] ?? [:]
+        if walking["wheelchairAccessible"]?.boolValue == true || transit["wheelchairAccessible"]?.boolValue == true { return nil }
+        if (walking["walkingSpeed"]?.numberValue ?? 5.1) < 5.1 { return nil }
+        return TripAdvice.runPaceFactor
+    }
+
+    var transitPrefs: TripTransitModel.Prefs {
+        TripTransitModel.Prefs(bufferMinutes: transitBufferMinutes, runPace: runPace, departureTime: departureTime)
+    }
 }

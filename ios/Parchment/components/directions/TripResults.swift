@@ -6,6 +6,8 @@ struct TripResults: View {
     let response: TripsResponse
     let view: TripView
     let grouped: Bool
+    /// Each trip's advice line, by id (14c).
+    var advice: [String: TripAdviceStatus.Status] = [:]
     let onOpen: (TripOption) -> Void
 
     @State private var viewport: CGFloat = 0
@@ -50,7 +52,7 @@ struct TripResults: View {
                 if !section.key.isEmpty { header(section.key) }
                 ForEach(Array(section.trips.enumerated()), id: \.element.id) { index, trip in
                     Button { onOpen(trip) } label: {
-                        TripListRow(trip: trip, showsType: section.key.isEmpty)
+                        TripListRow(trip: trip, showsType: section.key.isEmpty, advice: advice[trip.id])
                     }
                     .buttonStyle(PressedRowStyle())
                     .tripEntrance(index: index)
@@ -136,9 +138,12 @@ struct TripResults: View {
             VStack(alignment: .leading, spacing: 4) {
                 TripBar(trip: trip, start: CGFloat(scale.x(trip.startTime)), end: CGFloat(scale.x(trip.endTime)))
                     .frame(width: content)
-                TripMeta(trip: trip, showsType: showsType)
-                    .frame(width: barWidth, alignment: .leading)
-                    .offset(x: scrollX)
+                VStack(alignment: .leading, spacing: 2) {
+                    TripMeta(trip: trip, showsType: showsType)
+                    if let status = advice[trip.id] { AdviceStatusLine(status: status).font(.footnote) }
+                }
+                .frame(width: barWidth, alignment: .leading)
+                .offset(x: scrollX)
             }
         }
         .padding(.vertical, 12)
@@ -151,6 +156,7 @@ struct TripResults: View {
 struct TripListRow: View {
     let trip: TripOption
     var showsType = true
+    var advice: TripAdviceStatus.Status?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -164,6 +170,7 @@ struct TripListRow: View {
             }
             TripLegChips(chips: TripChips.chips(trip.chipSegments))
             TripMeta(trip: trip, showsDistance: true, showsType: showsType)
+            if let advice { AdviceStatusLine(status: advice).font(.subheadline) }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

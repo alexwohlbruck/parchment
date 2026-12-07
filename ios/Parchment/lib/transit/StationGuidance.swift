@@ -1,0 +1,244 @@
+import Foundation
+
+/// The station guidance Barrelman attaches to transit legs (`station-guidance.types.ts`), and the web's
+/// `lib/transit/station/*` reading of it: transfers, entrances and exits, where to board, and walks inside stations.
+nonisolated enum StationGuidance {
+    struct Step: Decodable, Equatable, Sendable {
+        var type: String
+        var instruction: String
+        var duration: Double
+        var levelChange: Double?
+        var landmark: String?
+    }
+
+    struct Walk: Decodable, Equatable, Sendable {
+        var estimate: Bool
+        var seconds: Double
+        var geometry: [[Double]]
+        var vertexLevels: [Double?]
+        var steps: [Step]
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            estimate = c.lenient(Bool.self, .estimate) ?? true
+            seconds = c.lenient(Double.self, .seconds) ?? 0
+            geometry = c.lenient(Geometry.self, .geometry)?.coordinates ?? []
+            vertexLevels = c.lenient([Double?].self, .vertexLevels) ?? []
+            steps = c.lenientArray(Step.self, .steps)
+        }
+
+        private struct Geometry: Decodable { var coordinates: [[Double]] }
+        private enum CodingKeys: CodingKey { case estimate, seconds, geometry, vertexLevels, steps }
+
+        /// An estimate is a time between two ends only: nothing to draw or narrate.
+        var isWalked: Bool { !estimate && geometry.count >= 2 }
+    }
+
+    struct Access: Decodable, Equatable, Sendable { var walk: Walk? }
+
+    struct Transfer: Decodable, Equatable, Sendable {
+        var `class`: String
+        var surfaces: Bool?
+        var reentryFree: Bool?
+        var seconds: Double?
+        var source: String?
+        var walk: Walk?
+    }
+
+    struct BoardingPosition: Decodable, Equatable, Sendable {
+        var section: String
+        var fraction: Double
+        var savesSeconds: Double
+        var toward: String
+        var landmark: String?
+        var platformWalkSeconds: Double?
+    }
+
+    /// A walking segment's station entrance or exit (`segment.stationEntrance`).
+    struct Entrance: Decodable, Equatable, Sendable {
+        var role: String?
+        var name: String?
+        var ref: String?
+        var cornerLabel: String?
+        var description: String?
+        var accessType: String?
+    }
+
+    /// What one segment carries.
+    struct Segment: Equatable, Sendable {
+        var mode: String
+        var routeType: String?
+        var lineName: String?
+        var headsign: String?
+        var directionLabel: String?
+        var transfer: Transfer?
+        var entrance: Access?
+        var exit: Access?
+        var boardingPosition: BoardingPosition?
+        var stationEntrance: Entrance?
+
+        init(_ segment: TimelineSegment) {
+            let td = segment.transitDetails
+            mode = segment.mode
+            routeType = segment.routeType
+            lineName = segment.lineName
+            headsign = segment.headsign
+            directionLabel = segment.directionLabel
+            transfer = td?["transfer"]?.decode(Transfer.self)
+            entrance = td?["entrance"]?.decode(Access.self)
+            exit = td?["exit"]?.decode(Access.self)
+            boardingPosition = td?["boardingPosition"]?.decode(BoardingPosition.self)
+            stationEntrance = segment.raw["stationEntrance"]?.decode(Entrance.self)
+        }
+
+        init(mode: String, routeType: String? = nil, lineName: String? = nil, transfer: Transfer? = nil, entrance: Access? = nil,
+             exit: Access? = nil, boardingPosition: BoardingPosition? = nil) {
+            self.mode = mode
+            self.routeType = routeType
+            self.lineName = lineName
+            self.transfer = transfer
+            self.entrance = entrance
+            self.exit = exit
+            self.boardingPosition = boardingPosition
+        }
+    }
+
+    enum WalkKind: String, Sendable { case access, transfer, egress }
+
+    struct PlacedWalk: Equatable, Sendable {
+        var kind: WalkKind
+        var walk: Walk
+        var ride: Int
+    }
+
+    private static let stationRouteTypes: Set<String> = ["subway", "rail", "monorail", "funicular", "1", "2", "7", "12"]
+    private static func isRide(_ s: Segment?) -> Bool { s?.mode == "transit" }
+    private static func inStation(_ s: Segment?) -> Bool { isRide(s) && (s?.routeType.map(stationRouteTypes.contains) ?? true) }
+    private static func at(_ segments: [Segment], _ i: Int) -> Segment? { segments.indices.contains(i) ? segments[i] : nil }
+
+    /// How the rider changes onto the ride at `index`, or onto the ride after the walk at `index`.
+    static func transfer(_ segments: [Segment], at index: Int) -> Transfer? {
+        let (from, to) = isRide(at(segments, index)) ? (at(segments, index - 1), at(segments, index)) : (at(segments, index - 1), at(segments, index + 1))
+        return inStation(from) && inStation(to) ? to?.transfer : nil
+    }
+
+    static func walks(_ segments: [Segment]) -> [PlacedWalk] {
+        segments.enumerated().flatMap { ride, s -> [PlacedWalk] in
+            guard isRide(s) else { return [] }
+            return [s.entrance?.walk.map { PlacedWalk(kind: .access, walk: $0, ride: ride) },
+                    s.transfer?.walk.map { PlacedWalk(kind: .transfer, walk: $0, ride: ride) },
+                    s.exit?.walk.map { PlacedWalk(kind: .egress, walk: $0, ride: ride) }].compactMap { $0 }
+        }
+    }
+
+    /// The walks belonging with segment `index`: the exit before a street walk, the entrance after it, or the change.
+    static func walks(_ segments: [Segment], at index: Int) -> [PlacedWalk] {
+        let previous = isRide(at(segments, index - 1)), next = isRide(at(segments, index + 1))
+        let ride = isRide(at(segments, index))
+        return walks(segments).filter { placed in
+            if ride { return placed.kind == .transfer && placed.ride == index && previous }
+            if placed.kind == .transfer { return placed.ride == index + 1 && previous }
+            if previous && next { return false }
+            return (placed.kind == .egress && placed.ride == index - 1) || (placed.kind == .access && placed.ride == index + 1)
+        }
+    }
+
+    /// Where a walk into a ride should end on the platform; none for an exit.
+    static func platformSpot(_ segments: [Segment], kind: WalkKind, ride: Int) -> String? {
+        kind == .egress ? nil : (at(segments, ride)?.boardingPosition?.section ?? "middle")
+    }
+
+    /// A step's text, the closing walk along the boarding platform aimed at the spot to board.
+    static func stepText(_ steps: [Step], _ i: Int, spot: String?) -> String {
+        var closing = steps.count - 1
+        while closing > 0, steps[closing].type == "board" { closing -= 1 }
+        if let spot, i == closing, i > 0, steps[i].type == "platform" { return t("directions.station.platformWalk.\(spot)") }
+        return steps[i].instruction
+    }
+
+    static func levelChangeText(_ change: Double?) -> String? {
+        guard let change, change != 0 else { return nil }
+        let n = Int(abs(change))
+        return t(change > 0 ? "directions.station.levelUp" : "directions.station.levelDown", ["n": n], count: n)
+    }
+
+    /// What the station's signs point to, for a walk without steps.
+    static func signText(_ segments: [Segment], _ placed: PlacedWalk) -> String? {
+        guard let ride = at(segments, placed.ride) else { return nil }
+        if placed.kind == .egress { return t("directions.station.signs.exit") }
+        if placed.kind == .transfer, ride.transfer?.class == "same_platform" { return nil }
+        guard let line = ride.lineName else { return nil }
+        let toward = ride.directionLabel?.nilIfEmpty ?? ride.headsign?.nilIfEmpty
+        return toward.map { t("directions.station.signs.platform", ["line": line, "toward": $0]) } ?? t("directions.station.signs.line", ["line": line])
+    }
+
+    /// `transferSummary`: the change's kind word and its parts after it.
+    static func transferParts(_ transfer: Transfer) -> (kind: String, parts: [String]) {
+        let kinds = ["same_platform": "crossPlatform", "in_station": "inStation", "in_system_passage": "passageway", "out_of_system": "reenter"]
+        let kind = kinds[transfer.class] ?? "inStation"
+        let guessed = transfer.source == "estimated" || transfer.source == "straight_line"
+        var parts: [String] = []
+        if kind != "crossPlatform", let seconds = transfer.seconds { parts.append((guessed ? "≈ " : "") + DurationFormat.short(seconds)) }
+        if transfer.surfaces == true { parts.append(t("directions.station.viaStreet")) }
+        if kind == "reenter" {
+            parts.append(t(transfer.reentryFree == true ? "directions.station.reentryFree"
+                           : transfer.reentryFree == false ? "directions.station.reentryPaid" : "directions.station.reentryUnknown"))
+        }
+        return (t("directions.station.transfer.\(kind)"), parts)
+    }
+
+    /// `entrancePhrase`.
+    static func entrancePhrase(_ entrance: Entrance?) -> String? {
+        guard let entrance else { return nil }
+        let exit = entrance.role == "exit"
+        if let place = entrance.name?.nilIfEmpty ?? entrance.ref?.nilIfEmpty ?? entrance.cornerLabel?.nilIfEmpty {
+            return t(exit ? "directions.entrance.exitAt" : "directions.entrance.enterAt", ["place": place])
+        }
+        if !exit, let description = entrance.description?.nilIfEmpty { return t("directions.entrance.enterToward", ["description": description]) }
+        return nil
+    }
+
+    /// The boarding hint's headline and detail.
+    static func boardingText(_ position: BoardingPosition, waitSeconds: Double? = nil) -> (headline: String, detail: String) {
+        let section = t("directions.station.section.\(position.section)")
+        let headline = waitSeconds.map {
+            t("directions.station.waitWalk", ["duration": DurationFormat.long(Double(max(1, Int($0 / 60))) * 60), "section": section])
+        } ?? t("directions.station.boardToward", ["section": section])
+        if let name = position.landmark?.components(separatedBy: " · ").first?.replacing(#/^the /#, with: "").trimmingCharacters(in: .whitespaces).nilIfEmpty {
+            return (headline, t("directions.station.for.\(position.toward)", ["name": name]))
+        }
+        let saves = position.savesSeconds
+        return (headline, t("directions.station.saves", ["duration": saves >= 60 ? DurationFormat.long(saves) : DurationFormat.short(saves)]))
+    }
+
+    /// The car to ride in of five, counted from the back.
+    static func car(_ position: BoardingPosition, cars: Int = 5) -> Int { min(cars - 1, Int(position.fraction * Double(cars))) }
+
+    /// Street walks between rides that a drawn station walk stands for.
+    static func replacedTransferWalks(_ segments: [Segment]) -> Set<Int> {
+        Set(segments.indices.filter { i in
+            segments[i].mode == "walking" && isRide(at(segments, i - 1)) && transfer(segments, at: i)?.walk?.isWalked == true
+        })
+    }
+
+    /// Each drawable walk split where it changes level, `[lng, lat]` runs with their level.
+    static func walkRuns(_ segments: [Segment]) -> [(kind: WalkKind, level: Double?, coordinates: [[Double]])] {
+        walks(segments).filter(\.walk.isWalked).flatMap { placed in
+            levelRuns(placed.walk).map { (placed.kind, $0.level, $0.coordinates) }
+        }
+    }
+
+    static func levelRuns(_ walk: Walk) -> [(level: Double?, coordinates: [[Double]])] {
+        var runs: [(level: Double?, coordinates: [[Double]])] = []
+        for (i, point) in walk.geometry.enumerated() {
+            let level = walk.vertexLevels.indices.contains(i) ? walk.vertexLevels[i] : nil
+            if let last = runs.last, last.level == level {
+                runs[runs.count - 1].coordinates.append(point)
+                continue
+            }
+            if !runs.isEmpty { runs[runs.count - 1].coordinates.append(point) }
+            runs.append((level, [point]))
+        }
+        return runs.filter { $0.coordinates.count >= 2 }
+    }
+}

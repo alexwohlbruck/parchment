@@ -499,6 +499,7 @@
     <string name="directions__duration__hours">h</string>
     <string name="directions__duration__hoursLong">h</string>
     <string name="directions__duration__minutes">min</string>
+    <string name="directions__duration__seconds">s</string>
     <string name="directions__fare__estimate">≈ {price}</string>
     <string name="directions__fare__perMinute">{unlock} + {price}/min</string>
     <string name="directions__fare__unlock">{price} de desbloqueo</string>

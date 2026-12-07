@@ -40,4 +40,13 @@ nonisolated enum DurationFormat {
         let minutes = total % 60
         return minutes > 0 ? "\(total / 60) \(units.hoursLong) \(minutes) \(units.minutes)" : "\(total / 60) \(units.hoursLong)"
     }
+
+    /// `45 s` / `2 min` / `2 min 10 s`, for walks inside stations (`formatDurationShort`).
+    static func short(_ seconds: Double, units: DurationUnits = .localized) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        let minutes = total / 60, secs = total % 60
+        let s = t("directions.duration.seconds")
+        if minutes == 0 { return "\(secs) \(s)" }
+        return secs > 0 ? "\(minutes) \(units.minutes) \(secs) \(s)" : "\(minutes) \(units.minutes)"
+    }
 }

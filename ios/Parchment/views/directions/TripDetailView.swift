@@ -2,7 +2,8 @@ import SwiftUI
 
 /// `TripDetail.vue` as planned (14b), presented as Maps' route details: the hero pinned under the sheet's bar with Share
 /// and Save beside Close, then the strip and the timeline. Finds the trip in the list, a saved copy (`st`), a snapshot
-/// (`pt`) or a re-plan matching `sig`. Live transit is 14c's; Start and Preview are 14e's.
+/// (`pt`) or a re-plan matching `sig`. Transit trips run live (14c): advice, a board per ride and moving onto another run.
+/// Start and Preview are 14e's.
 struct TripDetailView: View {
     let route: AppRoute
 
@@ -16,6 +17,8 @@ struct TripDetailView: View {
     @State private var saving = false
     @State private var heroHeight: CGFloat = 0
     @State private var navigationInset: CGFloat = 0
+    @State private var transit = TripTransitModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     private let store = DirectionsStore.shared
     private let savedTrips = SavedTripsStore.shared
@@ -74,6 +77,7 @@ struct TripDetailView: View {
         .task(id: canSave) { if canSave { await savedTrips.refresh() } }
         .task(id: trip.map { savedKey($0) }) { if let trip { await prepareLink(trip) } }
         .onChange(of: trip?.id, initial: true) { _, _ in showTrip() }
+        .task(id: liveKey(trip)) { await runLive() }
         .onChange(of: drawing(trip, details: details), initial: true) { _, drawing in store.tripPageDrawing = drawing }
         .onChange(of: redirects) { _, redirect in if redirect { Router.shared.replace(with: .directions(query)) } }
         .onDisappear(perform: leave)
@@ -123,6 +127,31 @@ struct TripDetailView: View {
         let stack = Router.shared.contentStack
         guard !stack.contains(route), !stack.contains(where: { if case .directions = $0 { true } else { false } }) else { return }
         store.clearTrip()
+    }
+
+    // MARK: Live transit
+
+    private var prefs: TripTransitModel.Prefs { store.transitPrefs }
+
+    /// Restarts the board loop for a new trip, when it moves onto another run, and on returning to the app.
+    private func liveKey(_ trip: TripOption?) -> String? {
+        guard let trip, trip.segments.contains(where: { $0.mode == "transit" }), scenePhase == .active else { return nil }
+        return "\(trip.id)|\(trip.startTime.timeIntervalSince1970)"
+    }
+
+    /// Boards every 30 s while the page shows and the app is in front; the web refreshes a hidden tab too.
+    private func runLive() async {
+        guard let trip else { return }
+        transit.reset(for: trip)
+        transit.onChange = { moved in
+            store.replaceTrip(moved)
+            if stored?.id == moved.id { stored = moved }
+        }
+        while !Task.isCancelled {
+            guard let current = self.trip else { return }
+            await transit.load(current, prefs: prefs, now: .now)
+            try? await Task.sleep(for: .seconds(30))
+        }
     }
 
     // MARK: Map
@@ -230,7 +259,25 @@ struct TripDetailView: View {
     // MARK: Layout
 
     private func hero(_ trip: TripOption) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        SwiftUI.TimelineView(.periodic(from: .now, by: TripListAdvice.tick)) { context in
+            heroContent(trip, now: context.date)
+                .task(id: context.date) {
+                    await transit.tick(trip, prefs: prefs, now: context.date, start: store.trips?.waypoints.first?.coordinate)
+                }
+        }
+        .background(Color(.systemBackground))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+            heroHeight = $0
+            updatePeek()
+        }
+    }
+
+    private func heroContent(_ trip: TripOption, now: Date) -> some View {
+        let nowMs = now.timeIntervalSince1970 * 1000
+        let advice = transit.advice(trip, prefs: prefs, now: nowMs)
+        let status = advice.flatMap { TripAdviceStatus.status($0, now: nowMs, surface: .header) }
+        let tracking = transit.tracking(trip, advice: advice)
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 DurationText(seconds: trip.totalDuration, valueFont: .system(size: 36, weight: .bold), unitFont: .system(size: 22, weight: .semibold))
                     .foregroundStyle(.primary)
@@ -238,20 +285,41 @@ struct TripDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            Text(verbatim: ([TripDisplay.timeRange(trip.startTime, trip.endTime)]
-                    + [trip.cost.map { TripDisplay.currency($0.amount, code: $0.currency) }].compactMap { $0 }).joined(separator: " · "))
+            timesLine(trip, tracking: tracking)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
+                .contentTransition(.numericText())
+            if let status { AdviceStatusLine(status: status).font(.subheadline).padding(.top, 6) }
+            if let note = transit.switchedNote {
+                Label(note, systemImage: "arrow.triangle.2.circlepath")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                    .padding(.top, 8)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
-        .background(Color(.systemBackground))
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-            heroHeight = $0
-            updatePeek()
+        .animation(.smooth, value: transit.switchedNote)
+    }
+
+    /// Leave – arrive, then where the boarded run's times come from, then the fare.
+    private func timesLine(_ trip: TripOption, tracking: TripTransitModel.Tracking?) -> Text {
+        var text = Text(verbatim: TripDisplay.timeRange(trip.startTime, trip.endTime))
+        switch tracking {
+        case .scheduled: text = text + Text(verbatim: " · " + t("directions.advice.status.scheduled"))
+        case .mayNotRun:
+            text = text + Text(verbatim: " · ") + Text(verbatim: t("directions.advice.status.mayNotRun"))
+                .foregroundStyle(TripAdviceStatus.Tone.doubt.color ?? .orange)
+        default: break
         }
+        if let cost = trip.cost { text = text + Text(verbatim: " · " + TripDisplay.currency(cost.amount, code: cost.currency)) }
+        return text
     }
 
     private func content(_ trip: TripOption, details: [LegDetail]) -> some View {
@@ -275,12 +343,26 @@ struct TripDetailView: View {
                 onToggleLeg: { i in if openLegs.contains(i) { openLegs.remove(i) } else { openLegs.insert(i) } },
                 highlighted: highlighted,
                 onHighlight: { highlighted = $0 },
-                premium: auth.hasPermission(.only(.premiumNavigation))
+                premium: auth.hasPermission(.only(.premiumNavigation)),
+                live: liveContext(trip)
             ))
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 24)
+    }
+
+    private func liveContext(_ trip: TripOption) -> TripLiveContext {
+        let now = Date.now
+        let nowMs = now.timeIntervalSince1970 * 1000
+        let reach = transit.advice(trip, prefs: prefs, now: nowMs).map { TripAdviceStatus.reach($0.state) }
+        return TripLiveContext(
+            now: now,
+            cards: { transit.cards(trip, $0, prefs: prefs, now: nowMs, adviceReach: reach) },
+            alerts: { transit.legAlerts($0, now: now) },
+            busy: transit.rebooking,
+            onChoose: { index, ms in Task { await transit.pick(trip, index, ms) } }
+        )
     }
 
     private var skeleton: some View {

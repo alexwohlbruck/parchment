@@ -175,6 +175,33 @@ nonisolated enum TransitAlerts {
         }
     }
 
+    /// `splitFeedId`: a planner id's feed and the feed-local part.
+    static func splitFeedId(_ id: String) -> (feedId: String, localId: String) {
+        guard let sep = id.firstIndex(of: "_") else { return ("", id) }
+        return (String(id[..<sep]), String(id[id.index(after: sep)...]))
+    }
+
+    /// `alertQueryForSegment`: a ride in the terms the alert feed is keyed by, interchangeable lines included.
+    static func legQuery(_ segment: TimelineSegment) -> AlertQuery? {
+        let td = segment.transitDetails
+        guard let routeId = td?["route"]?["id"]?.stringValue else { return nil }
+        let (feedId, localId) = splitFeedId(routeId)
+        guard !feedId.isEmpty else { return nil }
+        let local = { (id: String?) in id.map { splitFeedId($0).localId } }
+        let unique = { (ids: [String]) in ids.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } } }
+        let routes = [localId] + (td?["routeOptions"]?.arrayValue ?? []).compactMap { local($0["id"]?.stringValue) }
+        let stops = ([td?["departureStop"]?["id"]?.stringValue] + (td?["stops"]?.arrayValue ?? []).map { $0["id"]?.stringValue }
+            + [td?["arrivalStop"]?["id"]?.stringValue]).compactMap(local)
+        return AlertQuery(feedId: feedId, routeIds: unique(routes), stopIds: unique(stops),
+                          tripIds: [local(td?["trip"]?["id"]?.stringValue)].compactMap { $0 })
+    }
+
+    /// `withRouteDetours`: a leg's alerts, then the line's detours not already among them.
+    static func withRouteDetours(_ leg: [ServiceAlert], _ route: [ServiceAlert]) -> [ServiceAlert] {
+        let seen = Set(leg.map(\.id))
+        return leg + route.filter { $0.effect == "DETOUR" && !seen.contains($0.id) }
+    }
+
     /// When an alert bites, in a chip's few words: the end of what's in effect only when within the hour; for
     /// scheduled work the start time today, "Tomorrow", a weekday within the week, else month and day.
     static func when(_ alert: ServiceAlert, now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String? {

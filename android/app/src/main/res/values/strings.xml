@@ -499,6 +499,7 @@
     <string name="directions__duration__hours">h</string>
     <string name="directions__duration__hoursLong">hr</string>
     <string name="directions__duration__minutes">min</string>
+    <string name="directions__duration__seconds">s</string>
     <string name="directions__entrance__enterAt">Enter at {place}</string>
     <string name="directions__entrance__enterToward">Enter · {description}</string>
     <string name="directions__entrance__exitAt">Exit at {place}</string>

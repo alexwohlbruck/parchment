@@ -109,7 +109,9 @@ final class TripLayers {
         drawnTripId = trip?.id
         guard let trip else { return }
         let group = "trip-\(trip.id)"
-        for (i, segment) in trip.segments.enumerated() where segment.geometry.count >= 2 {
+        let guidance = trip.segments.map(StationGuidance.Segment.init)
+        let replaced = StationGuidance.replacedTransferWalks(guidance)
+        for (i, segment) in trip.segments.enumerated() where segment.geometry.count >= 2 && !replaced.contains(i) {
             let source = addLine("\(group)-segment-\(i)", segment.geometry, in: style)
             line("\(group)-segment-case-layer-\(i)", source, color: TravelModeColors.segmentCaseColor(mode: segment.mode, lineColor: segment.lineColor),
                  width: 8, in: style)
@@ -121,6 +123,39 @@ final class TripLayers {
             let source = addLine("\(group)-connector-\(i)", [from, to], in: style)
             line("\(group)-connector-case-layer-\(i)", source, color: "#654f2c", width: 6, dashed: true, in: style)
             line("\(group)-connector-layer-\(i)", source, color: "#a18559", width: 4, dashed: true, in: style)
+        }
+        drawStationWalks(StationGuidance.walkRuns(guidance), group: group, in: style)
+    }
+
+    /// Walks inside stations, dashed in the walking colours over everything (`trip-group.ts`); one per level.
+    private func drawStationWalks(_ runs: [(kind: StationGuidance.WalkKind, level: Double?, coordinates: [[Double]])], group: String,
+                                  in style: MLNStyle) {
+        guard !runs.isEmpty else { return }
+        let features = runs.map { run -> MLNPolylineFeature in
+            var coordinates = run.coordinates.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+            let feature = MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
+            var attributes: [String: Any] = ["kind": run.kind.rawValue]
+            if let level = run.level { attributes["level"] = level }
+            feature.attributes = attributes
+            return feature
+        }
+        let id = "\(group)-station-walks"
+        let source = MLNShapeSource(identifier: id, shape: MLNShapeCollectionFeature(shapes: features))
+        style.addSource(source)
+        sourceIds.append(id)
+        let walking = { (css: String) in UIColor(css: CSSColor(css) ?? CSSColor("#888888")!) }
+        let casing = MLNLineStyleLayer(identifier: "\(group)-station-walk-case", source: source)
+        casing.lineColor = NSExpression(forConstantValue: walking(TravelModeColors.caseColor("walking")))
+        casing.lineWidth = NSExpression(forConstantValue: 6)
+        casing.lineOpacity = NSExpression(forConstantValue: 0.35)
+        casing.lineCap = NSExpression(forConstantValue: "butt")
+        let main = MLNLineStyleLayer(identifier: "\(group)-station-walk", source: source)
+        main.lineColor = NSExpression(forConstantValue: walking(TravelModeColors.color("walking")))
+        main.lineWidth = NSExpression(forConstantValue: 4)
+        main.lineDashPattern = NSExpression(forConstantValue: [1.4, 1])
+        for layer in [casing, main] {
+            style.addLayer(layer)
+            layerIds.append(layer.identifier)
         }
     }
 

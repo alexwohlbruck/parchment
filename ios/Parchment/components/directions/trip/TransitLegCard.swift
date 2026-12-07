@@ -6,6 +6,9 @@ struct TransitLegCard: View {
     let segment: TimelineSegment
     let detail: LegDetail
     let railAbove: Color?
+    var index = 0
+    var boarding: StationGuidance.BoardingPosition?
+    var live: TripLiveContext?
 
     @State private var showsStops = false
 
@@ -18,11 +21,15 @@ struct TransitLegCard: View {
                 .frame(width: TripRail.width)
             VStack(alignment: .leading, spacing: 10) {
                 header
-                stopRow(detail.departureStop, action: t("directions.leg.getOn"), time: detail.departureStop?.departureTime ?? segment.startTime)
+                stopRow(detail.departureStop, action: t("directions.leg.getOn"), time: detail.departureStop?.departureTime ?? segment.startTime,
+                        hint: boarding)
+                liveParts
                 between
                 stopRow(detail.arrivalStop, action: t("directions.leg.getOff"), time: detail.arrivalStop?.arrivalTime ?? segment.endTime)
                 footer
-                ForEach(Array(detail.alerts.enumerated()), id: \.offset) { _, alert in AlertRow(alert: alert) }
+                if legAlerts.isEmpty {
+                    ForEach(Array(detail.alerts.enumerated()), id: \.offset) { _, alert in AlertRow(alert: alert) }
+                }
             }
             .padding(.bottom, 16)
         }
@@ -33,6 +40,7 @@ struct TransitLegCard: View {
     private var node: some View {
         if shortLine, let line = segment.lineName {
             RouteBullet(label: line, color: segment.lineColor, textColor: segment.lineTextColor, shape: segment.lineShape, size: .md)
+                .fixedSize()
                 .frame(width: 28, height: 28)
         } else {
             SegmentIcon(segment: segment)
@@ -58,6 +66,10 @@ struct TransitLegCard: View {
                 if let label = direction.label {
                     Text(verbatim: label).font(.body.weight(.semibold)).lineLimit(2)
                 }
+                if segment.transitDetails?["realTimeData"]?.boolValue == true {
+                    Spacer(minLength: 4)
+                    RealtimeMark(delay: segment.transitDetails?["delay"]?.numberValue)
+                }
             }
             let second = [direction.toward.map { t("directions.toward", ["headsign": $0]) },
                           detail.tripShortName.map { t("directions.trainNumber", ["number": $0]) }].compactMap { $0 }
@@ -68,16 +80,34 @@ struct TransitLegCard: View {
     }
 
     @ViewBuilder
-    private func stopRow(_ stop: TransitStop?, action: String, time: Date) -> some View {
+    private func stopRow(_ stop: TransitStop?, action: String, time: Date, hint: StationGuidance.BoardingPosition? = nil) -> some View {
         if let stop {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: stop.name).font(.subheadline.weight(.semibold))
                     let platform = stop.platformCode.map { " · " + t("directions.leg.platform", ["code": $0]) } ?? ""
                     Text(verbatim: action + platform).font(.footnote).foregroundStyle(.secondary)
+                    if let hint { BoardingHint(position: hint, color: segment.lineColor).padding(.top, 3) }
                 }
                 Spacer(minLength: 8)
                 Text(verbatim: TripDisplay.clock(time)).font(.footnote.weight(.medium)).monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+        }
+    }
+
+    private var legAlerts: [ServiceAlert] { live.map { $0.alerts(index) } ?? [] }
+
+    /// The feed's alerts on this ride, and its departure board when there's more than one run.
+    @ViewBuilder
+    private var liveParts: some View {
+        if let live {
+            if !legAlerts.isEmpty {
+                ServiceAlerts(inEffect: legAlerts, upcoming: [], now: live.now)
+            }
+            let cards = live.cards(index)
+            if cards.count > 1 {
+                DepartureBoardView(cards: cards, leg: DepartureBoard.Leg(segment), busy: live.busy) { live.onChoose(index, $0) }
             }
         }
     }

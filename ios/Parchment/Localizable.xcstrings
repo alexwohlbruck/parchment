@@ -8484,6 +8484,23 @@
         }
       }
     },
+    "directions.duration.seconds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "s"
+          }
+        }
+      }
+    },
     "directions.entrance.enterAt": {
       "extractionState": "manual",
       "localizations": {

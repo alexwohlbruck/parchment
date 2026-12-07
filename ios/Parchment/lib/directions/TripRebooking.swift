@@ -1,0 +1,113 @@
+import Foundation
+
+/// The web's `lib/directions/trip-rebooking.ts`: a trip moved onto another run by schedule arithmetic, no re-plan. Unlike
+/// the web it works on a copy (*Open questions* 2). Times are epoch milliseconds.
+nonisolated enum TripRebooking {
+    /// The next run of segment `index`'s line at or after `min`.
+    typealias NextDeparture = (_ index: Int, _ min: Double) async -> Double?
+
+    /// The trip with segment `index` on the run leaving at `departure`; nil when nothing changes or it can't be boarded.
+    static func change(_ trip: TripOption, segment index: Int, to departure: Double, next: NextDeparture) async -> TripOption? {
+        var segments = trip.segments
+        let delta = departure - ms(segments[index].startTime)
+        guard abs(delta) >= 1000 else { return nil }
+        if !segments[..<index].contains(where: { $0.mode == "transit" }) {
+            for i in 0..<index { segments[i].shift(by: delta) }
+        } else if index > 0, segments[index - 1].mode == "walking" {
+            let wait = (segments[index - 1].waitSeconds ?? 0) + delta / 1000
+            guard wait >= 0 else { return nil }
+            segments[index - 1].retime(start: segments[index - 1].startTime, end: date(ms(segments[index - 1].endTime) + delta),
+                                       duration: segments[index - 1].duration + delta / 1000, wait: wait)
+        } else if delta < 0 {
+            return nil
+        }
+        segments[index].shift(by: delta)
+        segments = await cascade(segments, after: index, next: next)
+        return rolledUp(trip, segments)
+    }
+
+    /// Re-times every segment after `index` from where it ends: walks restart, rides take their line's earliest catchable run.
+    static func cascade(_ input: [TimelineSegment], after index: Int, next: NextDeparture) async -> [TimelineSegment] {
+        var segments = input
+        var cursor = ms(segments[index].endTime)
+        for i in segments.indices where i > index {
+            let segment = segments[i]
+            if segment.mode != "transit" {
+                let moving = max(0, (segment.duration - (segment.waitSeconds ?? 0)) * 1000)
+                segments[i].retime(start: date(cursor), end: date(cursor + moving), duration: moving / 1000, wait: nil)
+                cursor += moving
+            } else {
+                let planned = ms(segment.startTime)
+                let departure = await next(i, cursor) ?? (cursor > planned ? cursor : planned)
+                let prev = segments[i - 1]
+                if prev.mode != "transit", departure > ms(prev.endTime) {
+                    let wait = departure - ms(prev.endTime)
+                    segments[i - 1].retime(start: prev.startTime, end: date(departure), duration: prev.duration + wait / 1000, wait: wait / 1000)
+                }
+                segments[i].shift(by: departure - planned)
+                cursor = ms(segments[i].endTime)
+            }
+        }
+        return segments
+    }
+
+    private static func rolledUp(_ trip: TripOption, _ segments: [TimelineSegment]) -> TripOption {
+        var trip = trip
+        trip.segments = segments
+        if let first = segments.first, let last = segments.last {
+            trip.startTime = first.startTime
+            trip.endTime = last.endTime
+            trip.totalDuration = last.endTime.timeIntervalSince(first.startTime)
+        }
+        return trip
+    }
+
+    private static func ms(_ date: Date) -> Double { date.timeIntervalSince1970 * 1000 }
+    private static func date(_ ms: Double) -> Date { Date(timeIntervalSince1970: ms / 1000) }
+}
+
+extension TimelineSegment {
+    /// Moves the segment and every call it lists by `ms`.
+    nonisolated mutating func shift(by ms: Double) {
+        let seconds = ms / 1000
+        startTime += seconds
+        endTime += seconds
+        transitDetails = transitDetails.map { Self.shiftingCalls($0, by: seconds) }
+        syncRaw()
+    }
+
+    /// Sets the segment's times; `wait` is the platform wait folded into its end.
+    nonisolated mutating func retime(start: Date, end: Date, duration: Double, wait: Double?) {
+        startTime = start
+        endTime = end
+        self.duration = duration
+        waitSeconds = wait
+        syncRaw()
+    }
+
+    /// Keeps the planner object the snapshot stores in step with the fields.
+    private nonisolated mutating func syncRaw() {
+        raw["startTime"] = .string(ISODate.format(startTime))
+        raw["endTime"] = .string(ISODate.format(endTime))
+        raw["duration"] = .number(duration)
+        raw["waitSeconds"] = waitSeconds.map(JSONValue.number) ?? .null
+        if let transitDetails, case .object(var details)? = raw["details"] {
+            details["transitDetails"] = transitDetails
+            raw["details"] = .object(details)
+        }
+    }
+
+    private nonisolated static func shiftingCalls(_ details: JSONValue, by seconds: Double) -> JSONValue {
+        guard case .object(var fields) = details else { return details }
+        let shiftStop = { (stop: JSONValue) -> JSONValue in
+            guard case .object(var s) = stop else { return stop }
+            for key in ["arrivalTime", "departureTime"] {
+                if let at = s[key]?.stringValue.flatMap(ISODate.parse) { s[key] = .string(ISODate.format(at + seconds)) }
+            }
+            return .object(s)
+        }
+        for key in ["departureStop", "arrivalStop"] { if let stop = fields[key] { fields[key] = shiftStop(stop) } }
+        if case .array(let stops)? = fields["stops"] { fields["stops"] = .array(stops.map(shiftStop)) }
+        return .object(fields)
+    }
+}

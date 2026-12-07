@@ -32,6 +32,17 @@ struct TripTimelineContext {
     var highlighted: InstructionKey?
     var onHighlight: (InstructionKey?) -> Void
     var premium: Bool
+    /// Live transit on the trip page (14c); nil draws the trip as planned.
+    var live: TripLiveContext?
+}
+
+/// What the timeline shows of live transit: each ride's board and alerts, and how to move the trip onto another run.
+struct TripLiveContext {
+    var now: Date
+    var cards: (Int) -> [(DepartureBoard.Option, DepartureBoard.Card)]
+    var alerts: (Int) -> [ServiceAlert]
+    var busy: Bool
+    var onChoose: (Int, Double) -> Void
 }
 
 /// `TripTimeline.vue` as planned: the stops, pickups and place stops on a rail coloured by each leg, and a card per leg.
@@ -42,15 +53,21 @@ struct TripTimelineView: View {
     let context: TripTimelineContext
 
     var body: some View {
+        let guidance = trip.segments.map(StationGuidance.Segment.init)
+        let tight = TripAdvice.tightChanges(trip.segments.enumerated().map { i, s in
+            TripAdvice.ChangeSegment(mode: s.mode, startTime: s.startTime, endTime: s.endTime, duration: s.duration,
+                                     waitSeconds: s.waitSeconds, stopName: details[i].departureStop?.name)
+        })
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                row(entry, at: index)
+                row(entry, at: index, guidance: guidance, tight: tight)
             }
         }
     }
 
     @ViewBuilder
-    private func row(_ entry: TimelineEntry<TimelineStop>, at index: Int) -> some View {
+    private func row(_ entry: TimelineEntry<TimelineStop>, at index: Int, guidance: [StationGuidance.Segment],
+                     tight: [Int: TripAdvice.Tight]) -> some View {
         let above = index > 0 ? TripRail.color(entries, at: index, below: false, segments: trip.segments) : nil
         let below = index < entries.count - 1 ? TripRail.color(entries, at: index, below: true, segments: trip.segments) : nil
         switch entry {
@@ -66,11 +83,35 @@ struct TripTimelineView: View {
         case .segment(let i):
             let segment = trip.segments[i]
             if segment.mode == "transit", segment.lineName?.isEmpty == false {
-                TransitLegCard(segment: segment, detail: details[i], railAbove: above)
+                VStack(alignment: .leading, spacing: 0) {
+                    changeAdvice(tight[i], guidance: guidance, index: i, rail: above)
+                    TransitLegCard(segment: segment, detail: details[i], railAbove: above, index: i,
+                                   boarding: guidance[i].boardingPosition, live: context.live)
+                }
             } else {
                 LegCard(segment: segment, index: i, detail: details[i], title: legTitle(at: index), context: context, railAbove: above,
-                        arrival: arrival(after: i))
+                        arrival: arrival(after: i), guidance: guidance)
             }
+        }
+    }
+
+    /// Above a ride: too little time to change, and how to make the change through the station.
+    @ViewBuilder
+    private func changeAdvice(_ tight: TripAdvice.Tight?, guidance: [StationGuidance.Segment], index: Int, rail: Color?) -> some View {
+        let rows = StationGuidanceRows(segments: guidance, index: index)
+        if tight != nil || StationGuidance.transfer(guidance, at: index) != nil || !StationGuidance.walks(guidance, at: index).isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                if let tight {
+                    Label(t("directions.advice.tightChangeHere", ["minutes": tight.minutes]), systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(TripAdviceStatus.Tone.hurry.color ?? .orange)
+                }
+                rows
+            }
+            .padding(.leading, TripRail.width + 10)
+            .padding(.bottom, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(alignment: .leading) { RailBackground(above: rail, below: rail, nodeY: 0) }
         }
     }
 

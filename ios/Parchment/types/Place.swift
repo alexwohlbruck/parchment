@@ -295,7 +295,7 @@ nonisolated struct Place: Codable, Sendable, Equatable {
 }
 
 /// Decodes to nil instead of failing, so one bad element doesn't sink its collection.
-private nonisolated struct LenientElement<Wrapped: Decodable>: Decodable {
+nonisolated struct LenientElement<Wrapped: Decodable>: Decodable {
     let value: Wrapped?
 
     init(from decoder: Decoder) throws {

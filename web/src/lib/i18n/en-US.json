@@ -1460,7 +1460,8 @@
       "minutes": "min",
       "hours": "h",
       "hourMinutes": "m",
-      "hoursLong": "hr"
+      "hoursLong": "hr",
+      "seconds": "s"
     }
   },
   "library": {

@@ -1428,7 +1428,8 @@
       "minutes": "min",
       "hours": "h",
       "hourMinutes": "min",
-      "hoursLong": "h"
+      "hoursLong": "h",
+      "seconds": "s"
     },
     "findingTrips": "Buscando viajes…",
     "noTrips": "No se encontraron viajes",

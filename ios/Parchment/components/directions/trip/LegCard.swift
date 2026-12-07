@@ -12,6 +12,8 @@ struct LegCard: View {
     let railAbove: Color?
     /// A walk to a transit stop ends at the stop rather than at an arrival.
     var arrival: String?
+    /// The trip's station guidance, for the entrance and walks through a station this walk leads to or from.
+    var guidance: [StationGuidance.Segment] = []
 
     @State private var showsTurns = Self.launchShowsTurns
     @Environment(\.locale) private var locale
@@ -38,6 +40,7 @@ struct LegCard: View {
                 .frame(width: TripRail.width)
             VStack(alignment: .leading, spacing: 8) {
                 header
+                stationRows
                 if TripDisplay.waitMinutes(segment.waitSeconds) > 0 {
                     Label(t("directions.leg.wait", ["minutes": TripDisplay.waitMinutes(segment.waitSeconds)]), systemImage: "clock")
                         .font(.subheadline)
@@ -51,6 +54,19 @@ struct LegCard: View {
             .padding(.bottom, 16)
         }
         .background(alignment: .leading) { RailBackground(above: railAbove, below: TripRail.color(of: segment), nodeY: 16) }
+    }
+
+    /// `entrancePhrase` and the station walks belonging with this walk.
+    @ViewBuilder
+    private var stationRows: some View {
+        let entrance = guidance.indices.contains(index) ? guidance[index].stationEntrance : nil
+        if let phrase = StationGuidance.entrancePhrase(entrance) {
+            Label(phrase, systemImage: entrance?.accessType == "elevator" ? "figure.roll"
+                  : entrance?.role == "exit" ? "rectangle.portrait.and.arrow.right" : "arrow.right.to.line")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        if !guidance.isEmpty { StationGuidanceRows(segments: guidance, index: index) }
     }
 
     private func distance(_ meters: Double) -> String {

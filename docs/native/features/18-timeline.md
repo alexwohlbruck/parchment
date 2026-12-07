@@ -7,7 +7,7 @@ Timeline shows where the user has been: the places they stopped, how they travel
 | **18** | this file | The Timeline view: range, presets, daily distance chart, totals, the day-by-day list of stops and trips, and the day drawn on the map |
 | 18b | [18b-place-visits](18b-place-visits.md) | "You've visited 12 times" on a place, and its Visits tab (deferred by [10](10-place.md)) |
 | 18c | [18c-history](18c-history.md) | The rest of the web's history store: Redo, the undo stack and the hardware-keyboard shortcuts |
-| — | *Native recording*, below | Not specced. A product and privacy decision first. |
+| 18d | [18d-location-recording](18d-location-recording.md) | Native only: the phone records stays and routes in the background and uploads them to the user's Dawarich, using Always location |
 
 Needs [13](13-library.md) (the seed and the personal key, to open the tracker's config), [13a](13a-data-layer.md) (configured integrations) and the travel-mode colours and icons from [14](14-directions.md). This phase clones:
 
@@ -42,7 +42,7 @@ Needs [13](13-library.md) (the seed and the personal key, to open the tracker's 
 | Connecting, editing or disconnecting Dawarich (`/settings/integrations?capability=locationHistory`) | Integrations settings | The apps' Integrations page is a placeholder. The no-tracker state's button still goes there. Until it lands, a user connects Dawarich on the web. |
 | The integration health badge in Settings and `integration:degraded` / `:recovered` events | Integrations settings | 13a left those events to it. This phase only keeps the degraded flag Timeline itself reads. |
 | The upgrade button on the no-access state | Billing | As 13b: the message without a purchase button |
-| Recording location on the device | A decision (below) | The web doesn't record. Nothing in this spec asks for background location. |
+| Recording location on the device | 18d | The web doesn't record. This phase asks for no background location; 18d's shared flow asks for Always when recording or sharing is turned on. |
 | Desktop navigation entry and the command palette's Timeline command | Not planned | Desktop only (`DesktopNavigation.vue`, `navigation-commands.ts`) |
 | Other trackers (OwnTracks, Home Assistant, Google Takeout import) | Server | None exists on the server; `location-history.service.ts` asks Dawarich only. A new provider needs no app change as long as it keeps the wire format. |
 
@@ -65,7 +65,7 @@ Needs [13](13-library.md) (the seed and the personal key, to open the tracker's 
 | Travel-mode colours and icons | `lib/directions/TravelMode.swift`, `TravelModeIcons.swift` | `lib/directions/TravelMode.kt` |
 | Trip line on the map | not yet (14) | `components/map/TripLayer.kt` |
 | Duration formatting | `lib/directions/DurationFormat.swift` (parts, long) | the same in `lib/directions` |
-| Location permission | When In Use only (`NSLocationWhenInUseUsageDescription`) | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| Location permission | When In Use (`NSLocationWhenInUseUsageDescription`); Always comes with 18d | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`; background location comes with 18d |
 
 **New in both apps:** the location-history types, service and store; opening the Dawarich config; the Timeline view and its components; the timeline map layers; `?day=` on the route; ports of `timeline-range` and `timeline-days` with their tests; `formatDurationCompact`.
 
@@ -264,31 +264,19 @@ Present it the way Google Maps Timeline does: the date across the top with arrow
 - **Empty, error, no tracker, no access:** a centred icon, `titleMedium` and `bodyMedium` text, with a `FilledTonalButton` for Settings or a `Button` for Configure.
 - **Colour (00c):** every colour from the theme except the travel-mode colours, which are data. **Motion:** range changes animate rows with `animateItem()`; screen moves are the sheet's shared axis; predictive back pops the view.
 
-## Native recording (a separate decision)
+## Native recording (decided, see 18d)
 
-The apps could record history themselves, which the web can't. This spec doesn't include it. Before anyone builds it, these have to be decided:
+The apps record history themselves, which the web can't. That's [18d](18d-location-recording.md), which settles the open questions this section used to list:
 
-**What it would take**
+| Question | Decided in 18d |
+|---|---|
+| Where do the points go? | Straight from the phone to the user's own Dawarich (`POST /api/v1/overland/batches`), so Parchment's server never holds history. An end-to-end encrypted Parchment store is specified as a later option. |
+| Opt-in surface | Settings → Behavior → Location history, plus a "Record on this phone" entry in Timeline's menu when a tracker is active |
+| Shared permission | One flow for recording and friends' sharing (20e), asking for Always once, with one explainer |
+| Battery and accuracy | Two levels, Places and routes (default) and Places only, with automatic fallback under Low Power Mode, Battery saver and low battery |
+| Web parity | Native only, with an explicit exception in `parity.md` |
 
-| | iOS | Android |
-|---|---|---|
-| Visits | `CLLocationManager.startMonitoringVisits()`: arrival and departure at places, the system's own "Significant Locations" signal. Low power. | No direct equivalent. Activity Recognition transitions (`STILL` / `IN_VEHICLE` / `WALKING`) plus a fused fix at each transition. |
-| Paths | `startMonitoringSignificantLocationChanges()` (about 500 m, wakes the app), or `CLLocationUpdate.liveUpdates()` with a `CLBackgroundActivitySession` for detailed tracks | `FusedLocationProviderClient.requestLocationUpdates` with a `PendingIntent` at balanced power; `WorkManager` alone can't do it (15-minute floor), so detailed tracks need a foreground service of type `location` with a persistent notification |
-| Permission | **Always** (`NSLocationAlwaysAndWhenInUseUsageDescription`), asked after When In Use; the user can grant "Allow Once" or downgrade at any time, and iOS reminds them periodically that the app uses location in the background | `ACCESS_BACKGROUND_LOCATION`, asked separately in system Settings after fine location (Android 11+); `ACTIVITY_RECOGNITION` for transitions |
-| Store review | App Review 5.1.1 / 5.1.5: background location must be clearly needed and explained | Play's background-location declaration, with a video of the feature and the prominent in-app disclosure before the prompt |
-
-**Open product questions**
-
-1. **Where do the points go?**
-   - **Straight to the user's Dawarich**, from the device, using the token the app already opens (Dawarich accepts points through its API and OwnTracks/Overland-compatible endpoints). Parchment's server never sees them. It needs no server work, but only helps users who self-host Dawarich.
-   - **A new Parchment store**, end-to-end encrypted like the library. That's a new server module, storage costs, and its own stop/trip detection (Dawarich does that today). It's also what a user without a tracker would need.
-   - Either one makes Parchment a tracker as well as a viewer. That changes its privacy story, which today is "we never hold your location history".
-2. **Opt-in surface.** Where is it turned on (Timeline's no-tracker state, Settings → Location), and what does the in-app disclosure say? It needs new web strings.
-3. **Shared permission.** Friends' live location sharing (`location-broadcast`) would want the same Always permission. Decide both together so users are asked once, with one reason.
-4. **Battery and accuracy.** Pick visits only (cheap, coarse) or full tracks (accurate, costly). Battery saver (11) would have to throttle it.
-5. **Web parity.** The web can't record. Recording would be a native-only feature, the first one the parity rule doesn't cover. It needs an explicit exception in `parity.md`.
-
-Until decided, the apps ask for When In Use only, as today.
+Timeline itself still reads only: nothing in this phase asks for background location.
 
 ## Dependencies (outside the apps)
 

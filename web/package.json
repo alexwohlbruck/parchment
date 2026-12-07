@@ -87,7 +87,7 @@
     "mangrove-reviews": "^0.8.1",
     "mapbox-gl": "^3.27.0",
     "mapillary-js": "^4.1.2",
-    "maplibre-gl": "github:alexwohlbruck/maplibre-gl-js#v6.20.0-transit.1-terrain.7",
+    "maplibre-gl": "github:alexwohlbruck/maplibre-gl-js#v6.21.0-transit.1-terrain.1",
     "mitt": "^3.0.1",
     "modern-screenshot": "^4.7.0",
     "mousetrap": "^1.6.5",

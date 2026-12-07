@@ -391,6 +391,12 @@ Tab labels come from `palette.commands.goto.pages.{collections,routes,trips,laye
 - **Swipe actions (iOS):** Archive and Delete are also trailing swipe actions, as iOS lists expect. Android keeps them in the menu.
 - **Undo (both):** a banner (iOS) or snackbar (Android) with Undo replaces the web's history toast.
 - **Collection page reloads when its id changes** (both). The web keeps the first id (see *Open questions*).
+- **Compact rows (Android):** collection and place rows use the `ListItem` slots and type roles at the web's density, 48 dp for one line and only as tall as the text for two, because `ListItem`'s two-line minimum is 72 dp (parity.md step 4). M3: [Lists](https://m3.material.io/components/lists/overview).
+- **Undo snackbar (Android):** View and Undo share the snackbar's action slot, View first. It stays 6 seconds with an action and 4 without, and errors use the error-container colours. M3: [Snackbar](https://m3.material.io/components/snackbar/overview).
+- **Icon picker (Android):** a page pushed inside the full-screen create dialog, with the theme colours in a row over Lucide and Maki tabs. Its search matches icon names only; the web also matches Lucide's alias tags.
+- **Not found vs. offline (Android):** only a 404 or 403 leaves the page with `services.collections.fetchOneError`. A cold launch waits for the account to open before fetching, and an offline fetch paints the cached row and places.
+- **Archived footer (Android):** a `TextButton` under a divider at the foot of the Library sheet's content, so it's in view at full height and below the fold at half.
+- **Chrome glyphs (Android):** sort, filter, archive and unarchive use the web's Lucide glyphs (`ArrowUpDown`, `ListFilter`, `Archive`, `ArchiveRestore`) where the app has no Material symbol for them yet.
 
 ## Open questions
 

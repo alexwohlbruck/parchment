@@ -2077,6 +2077,7 @@
       "markVerified": "Mark as verified",
       "verified": "Verified",
       "keysTrusted": "Keys trusted",
+      "trustFailed": "Couldn't trust the new keys",
       "loadFailed": "Couldn't load this friend"
     },
     "sharing": {
@@ -2093,6 +2094,13 @@
       "untilTomorrow": "Until tomorrow, {time}",
       "untilTurnedOff": "Until you turn it off",
       "change": "Change how long"
+    },
+    "pins": {
+      "unreadableTitle": "We couldn't check your friends' keys",
+      "unreadableDescription": "Your saved keys for friends won't open on this device, so nothing is shared until they're checked. Unlock with your current keys and try again.",
+      "reset": "Start over",
+      "resetTitle": "Start over with friends' keys?",
+      "resetDescription": "Parchment will forget the keys it saved and trust the ones your friends have now. Compare safety numbers afterwards to be sure."
     }
   },
   "dashboard": {

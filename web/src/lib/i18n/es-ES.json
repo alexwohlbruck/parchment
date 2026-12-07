@@ -2048,6 +2048,7 @@
       "markVerified": "Marcar como verificado",
       "verified": "Verificado",
       "keysTrusted": "Claves de confianza",
+      "trustFailed": "No se pudieron aceptar las claves nuevas",
       "loadFailed": "No se pudo cargar este amigo"
     },
     "sharing": {
@@ -2064,6 +2065,13 @@
       "untilTomorrow": "Hasta mañana a las {time}",
       "untilTurnedOff": "Hasta que lo desactives",
       "change": "Cambiar duración"
+    },
+    "pins": {
+      "unreadableTitle": "No pudimos comprobar las claves de tus amigos",
+      "unreadableDescription": "Las claves guardadas de tus amigos no se abren en este dispositivo, así que no se comparte nada hasta comprobarlas. Desbloquea con tus claves actuales y vuelve a intentarlo.",
+      "reset": "Empezar de nuevo",
+      "resetTitle": "¿Empezar de nuevo con las claves de tus amigos?",
+      "resetDescription": "Parchment olvidará las claves guardadas y confiará en las que tus amigos tienen ahora. Después compara los números de seguridad para estar seguro."
     }
   },
   "dashboard": {

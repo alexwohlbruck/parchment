@@ -30,6 +30,7 @@ import { formatClock } from '@/lib/directions/trip-display'
 import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
 import LocationShareToggle from '@/components/friends/LocationShareToggle.vue'
 import UserAvatar from '@/components/identity/UserAvatar.vue'
+import FriendKeysUnreadableAlert from '@/components/friends/FriendKeysUnreadableAlert.vue'
 import { friendDisplayName } from '@/lib/identity/display-name'
 import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
@@ -146,6 +147,7 @@ const pin = computed(() =>
   friend.value ? pinsStore.statusFor(friend.value.friendHandle) : undefined,
 )
 const keysChanged = computed(() => pin.value?.status === 'mismatch')
+const keysUnreadable = computed(() => pin.value?.status === 'unreadable')
 const safetyNumber = computed(() => {
   const mine = signingPublicKey.value
   const theirs = friend.value?.friendSigningKey
@@ -173,7 +175,7 @@ async function trustNewKeys() {
     await locationBroadcast.refreshAndBroadcast()
     await friendLocations.fetchLocations()
   } catch (error) {
-    appService.toast.error(t('friends.detail.syncFailed'), { cause: error })
+    appService.toast.error(t('friends.detail.trustFailed'), { cause: error })
   }
 }
 
@@ -354,6 +356,8 @@ watch([isLoading, friend], ([loading, f]) => {
       </div>
     </div>
 
+    <FriendKeysUnreadableAlert class="mb-4" />
+
     <div
       v-if="keysChanged"
       class="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2.5"
@@ -478,7 +482,7 @@ watch([isLoading, friend], ([loading, f]) => {
             <KeyIcon class="size-3.5 text-muted-foreground" />
             <p class="font-medium text-sm">{{ t('friends.detail.security') }}</p>
           </div>
-          <div v-if="safetyNumber && !keysChanged" class="space-y-1">
+          <div v-if="safetyNumber && !keysChanged && !keysUnreadable" class="space-y-1">
             <p class="text-[10px] text-muted-foreground">{{ t('friends.detail.safetyNumber') }}</p>
             <p class="font-mono text-sm tabular-nums">{{ safetyNumber }}</p>
             <p class="text-[10px] text-muted-foreground">

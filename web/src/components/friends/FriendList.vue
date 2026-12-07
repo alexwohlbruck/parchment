@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
@@ -14,6 +15,7 @@ import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { appEventBus } from '@/lib/event-bus'
 import FriendCard from './FriendCard.vue'
+import FriendKeysUnreadableAlert from './FriendKeysUnreadableAlert.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { UserPlus, Users, Shield } from 'lucide-vue-next'
@@ -23,6 +25,7 @@ import { TransitionFade } from '@morev/vue-transitions'
 const { t } = useI18n()
 
 const friendsStore = useFriendsStore()
+const pinsStore = useFriendKeyPinsStore()
 const { removeFriend } = useRemoveFriend()
 const identityStore = useIdentityStore()
 const locationService = useLocationService()
@@ -49,6 +52,7 @@ watch(
   friends,
   async newFriends => {
     if (newFriends.length > 0 && isSetupComplete.value) {
+      void pinsStore.checkAll(newFriends)
       await loadLocationConfigs()
     }
   },
@@ -171,6 +175,8 @@ onUnmounted(() => {
          tab already labels this section. The Add-Friend action sits as
          a compact right-aligned button with the count beside it. -->
     <template v-else>
+      <FriendKeysUnreadableAlert />
+
       <div class="flex flex-col gap-2">
         <FriendCard
           v-for="friend in friends"

@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.color.parseCssColor
+import app.parchment.lib.directions.formatCost
 import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.directions.getTripTypeIcon
 import app.parchment.lib.directions.tripType
@@ -28,20 +29,12 @@ import app.parchment.lib.directions.typeSegments
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.units.formatDistance
 import app.parchment.stores.UnitSystem
-import app.parchment.types.CurrencyAmount
 import app.parchment.types.TripOption
-import java.text.NumberFormat
-import java.util.Currency
 
 private val PURE_TRANSIT = setOf("transit", "transitWalking")
 
 /** A data colour (mode, line or category CSS hex) as a Compose colour. */
 internal fun cssColor(css: String): Color = parseCssColor(css)?.let(::Color) ?: Color.Unspecified
-
-/** The trip's cost in its own currency and the device's locale. */
-fun formatCost(cost: CurrencyAmount): String = NumberFormat.getCurrencyInstance().apply {
-    runCatching { currency = Currency.getInstance(cost.currency) }
-}.format(cost.amount)
 
 /**
  * The web's `TripMeta`: under a trip, its direction ("toward …") or type in semibold after the type icon, then the type

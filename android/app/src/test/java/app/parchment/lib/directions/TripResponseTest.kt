@@ -103,4 +103,27 @@ class TripResponseTest {
         assertEquals(1, response.trips.size)
         assertNull(response.trips.single().cost)
     }
+
+    @Test
+    fun `reads back a stored trip, from this app or in the web's shape`() {
+        val ride = segment(""","mode":"transit","details":{"transitDetails":{"shortName":"M22","headsign":"Lower East Side","route":{"type":"bus"},"stops":[{"name":"a"},{"name":"b"},{"name":"c"}]}}""")
+            .replaceFirst("\"mode\":\"driving\",", "")
+        val trip = mapCandidate(candidate(listOf(ride)), 0)
+        val back = tripOptionFromJson(trip.toJson())!!
+        assertEquals(trip.copy(segments = back.segments), back)
+        assertEquals("M22", back.segments.single().lineName)
+        assertEquals(listOf("b"), legDetail(back.segments.single()).intermediateStops.map { it.name })
+
+        val web = json(
+            """{"id":"w-0","summary":{"totalDuration":60,"totalDistance":80},"startTime":"2026-10-25T12:00:00.000Z","endTime":"2026-10-25T12:01:00.000Z",
+                "rank":1,"cost":{"total":{"amount":1.5,"currency":"EUR"}},"segments":[{"id":"segment-0","mode":"transit","legIndex":0,
+                "startTime":"2026-10-25T12:00:00.000Z","endTime":"2026-10-25T12:01:00.000Z","duration":60,"distance":80,"lineName":"Q",
+                "transitDetails":{"shortName":"Q","departureStop":{"name":"Canal St","platformCode":"2"}}}]}""",
+        )
+        val read = tripOptionFromJson(web)!!
+        assertEquals(60.0, read.totalDuration, 0.0)
+        assertEquals("EUR", read.cost?.currency)
+        assertEquals("Q", read.segments.single().lineName)
+        assertEquals(TransitStop("Canal St", "2"), legDetail(read.segments.single()).departureStop)
+    }
 }

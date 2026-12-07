@@ -142,3 +142,48 @@ fun tripsResponse(data: JsonObject, waypoints: List<Waypoint>, now: Instant = In
     )
 }
 
+
+/**
+ * A trip stored in the web's `TripOption` shape, as a snapshot or a saved trip holds it, read back as the trip the UI shows.
+ * Its segments already carry their transit details on top; a copy written by this app keeps the planner's `details` too.
+ */
+fun tripOptionFromJson(trip: JsonObject, now: Instant = Instant.now()): TripOption? {
+    val id = trip.str("id") ?: return null
+    val start = trip.str("startTime")?.let { runCatching { Instant.parse(it) }.getOrNull() } ?: return null
+    val segments = trip.list("segments").mapIndexed { i, seg ->
+        val details = seg.obj("details") ?: JsonObject(
+            listOfNotNull(
+                seg.obj("transitDetails")?.let { "transitDetails" to it },
+                seg.obj("sharedMobilityDetails")?.let { "sharedMobilityDetails" to it },
+            ).toMap(),
+        )
+        val mapped = mapSegment(JsonObject(seg + ("details" to details)), seg.str("id") ?: "segment-$i", seg.num("legIndex")?.toInt() ?: 0, now)
+        if (mapped.transitDetails != null) mapped else mapped.copy(
+            lineName = seg.str("lineName"),
+            lineColor = seg.str("lineColor"),
+            lineTextColor = seg.str("lineTextColor"),
+            headsign = seg.str("headsign"),
+            directionLabel = seg.str("directionLabel"),
+            routeType = seg.str("routeType"),
+        )
+    }
+    val summary = trip.obj("summary")
+    val cost = trip.obj("cost")?.obj("total")
+    val rank = trip.num("rank")?.toInt() ?: 1
+    return TripOption(
+        id = id,
+        mode = canonicalMode(trip.str("mode") ?: segments.firstOrNull()?.mode ?: "walking"),
+        vehicleType = trip.str("vehicleType") ?: "walking",
+        totalDuration = summary?.num("totalDuration") ?: trip.num("totalDuration") ?: 0.0,
+        totalDistance = summary?.num("totalDistance") ?: trip.num("totalDistance") ?: 0.0,
+        segments = segments,
+        startTime = start,
+        endTime = instant(trip.str("endTime"), start),
+        isRecommended = (trip["isRecommended"] as? JsonPrimitive)?.content == "true",
+        rank = rank,
+        cost = cost?.num("amount")?.takeIf { it != 0.0 }?.let { CurrencyAmount(it, cost.str("currency") ?: "USD") },
+        co2Emissions = trip.num("co2Emissions"),
+        departureProfile = trip["departureProfile"]?.takeUnless { it is JsonNull },
+        vehicleInHand = trip["vehicleInHand"]?.takeUnless { it is JsonNull },
+    )
+}

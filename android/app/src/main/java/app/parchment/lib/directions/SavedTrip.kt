@@ -75,3 +75,17 @@ private fun JsonObject.strings(key: String): List<String> = when (val value = th
 }
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+/** The trip's share and save title: "From to To", else "To To", else Untitled (`tripName`). */
+fun tripTitle(request: JsonObject, t: app.parchment.lib.i18n.Translate): String {
+    val (from, to) = tripEndpoints(request)
+    return when {
+        !from.isNullOrEmpty() && !to.isNullOrEmpty() -> t("library.trips.fromTo", mapOf("from" to from, "to" to to))
+        !to.isNullOrEmpty() -> t("library.trips.to", mapOf("place" to to))
+        else -> t("library.entities.trips.untitled")
+    }
+}
+
+/** A stored trip's [savedTripKey], or null when its trip can't be read. */
+fun savedTripKey(body: SavedTripBody): String? =
+    tripOptionFromJson(body.trip)?.let { savedTripKey(body.request, it.signatureSegments(), body.startTime) }

@@ -74,3 +74,27 @@ fun TripOption.toJson(): JsonObject = buildJsonObject {
     co2Emissions?.let { put("co2Emissions", it) }
     put("departureProfile", departureProfile ?: JsonNull)
 }
+
+/** The trip's segments as the strip lays them out, with each leg's elevations, hazards and edges. */
+fun TripOption.stripSegments(): List<StripSegment> = segments.map { seg ->
+    val detail = legDetail(seg)
+    StripSegment(
+        mode = seg.mode,
+        startTime = seg.startTime,
+        endTime = seg.endTime,
+        duration = seg.duration,
+        waitSeconds = seg.waitSeconds,
+        distance = seg.distance,
+        lineColor = seg.lineColor,
+        geometry = seg.geometry.mapIndexed { i, p -> StripPoint(p.lat, p.lng, detail.elevations.getOrNull(i)) },
+        totalElevationGain = detail.totalElevationGain,
+        hazards = detail.hazards,
+        edgeSegments = detail.edges,
+    )
+}
+
+/** The trip's segments as its timeline reads them. */
+fun TripOption.timelineLegs(): List<TimelineLeg> = segments.map { seg ->
+    val detail = legDetail(seg)
+    TimelineLeg(seg.mode, seg.legIndex, seg.ownership, detail.vehicleName, detail.startLabel, seg.startTime, detail.end, seg.endTime, seg.sharedVehicleType)
+}

@@ -28,6 +28,7 @@ import app.parchment.lib.imagery.availableImagery
 import app.parchment.lib.imagery.drawnBasemap
 import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
+import app.parchment.lib.guidance.withGuidanceFixtures
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
@@ -45,7 +46,9 @@ import app.parchment.views.auth.SigninScreen
 import app.parchment.views.debug.ItemIconGallery
 import app.parchment.views.debug.RouteBulletGallery
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Every route needs a session, so signed out the sign-in screen stands in for the whole shell. */
@@ -97,9 +100,12 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
     val openCollection by container.collectionsStore.openId.collectAsStateWithLifecycle()
     val quiet = mapCanvasState.quietBasemap
     val poisStandDown = !mapCanvasState.searchResults.isNullOrEmpty() || openCollection != null || quiet
-    val visibility = remember(source, settings, library, poisStandDown, quiet) {
+    val guidanceStore = container.guidanceStore
+    val isGuiding by remember { guidanceStore.state.map { it.route != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+    val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep) {
         val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
-        source?.let { layerVisibility(it, shown, library) }.orEmpty()
+        withGuidanceFixtures(source?.let { layerVisibility(it, shown, library) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {

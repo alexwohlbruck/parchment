@@ -1,7 +1,7 @@
 // Writes the native apps' string resources from the web's i18n JSON (docs/native/features/00b-i18n.md). Run from the repo root:
 //   bun scripts/export-native-strings.ts [--platform ios|android] [--out <dir>] [--check]
 // --out writes the same repo-relative paths under <dir>. --check exports to a temp dir and fails if any output differs,
-// or if Android UI code outside debug sources passes a natural-language literal to Text().
+// or if UI code outside debug sources passes a natural-language literal to Text().
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -9,8 +9,10 @@ import { dirname, join } from 'node:path'
 const root = join(import.meta.dir, '..')
 const i18nDir = join(root, 'web/src/lib/i18n')
 const IOS_CATALOG = 'ios/Parchment/Localizable.xcstrings'
+const IOS_PROJECT = 'ios/project.yml'
 const ANDROID_RES = 'android/app/src/main/res'
 const ANDROID_SOURCES = 'android/app/src/main/java'
+const IOS_SOURCES = 'ios/Parchment'
 
 export type Messages = Record<string, string>
 
@@ -78,6 +80,13 @@ export function renderXcstrings(base: Locale, all: Locale[], messages: Record<st
   return `${JSON.stringify({ sourceLanguage: base.ios, strings, version: '1.0' }, null, 2)}\n`
 }
 
+const BUNDLE_LOCALIZATIONS = /^(\s*CFBundleLocalizations:).*$/m
+
+export function withBundleLocalizations(projectYml: string, all: Locale[]): string {
+  if (!BUNDLE_LOCALIZATIONS.test(projectYml)) throw new Error(`${IOS_PROJECT} has no CFBundleLocalizations line`)
+  return projectYml.replace(BUNDLE_LOCALIZATIONS, `$1 [${all.map(locale => locale.ios).join(', ')}]`)
+}
+
 export function renderStringsXml(keys: string[], values: Messages, isBase: boolean): string {
   const lines = keys
     .filter(key => values[key] !== undefined)
@@ -109,18 +118,54 @@ export function hardCodedText(source: string): string[] {
     .filter(literal => /\p{L}{2,}/u.test(literal.replace(/\$\{[^}]*\}|\$\w+/g, '')))
 }
 
-function kotlinFiles(dir: string): string[] {
+const SWIFT_TEXT_LITERAL = /\bText\(\s*(verbatim:\s*)?"((?:[^"\\\n]|\\.)*)"/g
+const WEB_KEY = /^[a-z][\w-]*(\.[\w:-]+)+$/
+
+function withoutSwiftInterpolations(literal: string): string {
+  let out = ''
+  for (let i = 0; i < literal.length; i++) {
+    if (literal[i] === '\\' && literal[i + 1] === '(') {
+      let depth = 0
+      for (i++; i < literal.length; i++) {
+        if (literal[i] === '(') depth++
+        else if (literal[i] === ')' && --depth === 0) break
+      }
+    } else out += literal[i]
+  }
+  return out
+}
+
+/** SwiftUI `Text("…")` calls that show words rather than a web key: free text, a key with interpolations, or `verbatim:`. */
+export function hardCodedSwiftText(source: string): string[] {
+  return [...source.matchAll(SWIFT_TEXT_LITERAL)]
+    .filter(([, verbatim, literal]) => {
+      const text = withoutSwiftInterpolations(literal)
+      if (!/\p{L}{2,}/u.test(text)) return false
+      return Boolean(verbatim) || text !== literal || !WEB_KEY.test(text)
+    })
+    .map(([match]) => match.slice(match.indexOf('(') + 1).trim())
+}
+
+function sourceFiles(dir: string, extension: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) return entry.name === 'debug' ? [] : kotlinFiles(path)
-    return entry.name.endsWith('.kt') ? [path] : []
+    if (entry.isDirectory()) return entry.name === 'debug' ? [] : sourceFiles(path, extension)
+    return entry.name.endsWith(extension) ? [path] : []
   })
 }
 
-function androidHardCodedText(): string[] {
-  return kotlinFiles(join(root, ANDROID_SOURCES)).flatMap(file =>
-    hardCodedText(readFileSync(file, 'utf8')).map(literal => `${file.slice(root.length + 1)}: Text("${literal}")`),
-  )
+function hardCodedUiText(platforms: Platform[]): string[] {
+  const scans: [Platform, string, string, (source: string) => string[], (literal: string) => string][] = [
+    ['android', ANDROID_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
+    ['ios', IOS_SOURCES, '.swift', hardCodedSwiftText, call => `Text(${call})`],
+  ]
+  return scans
+    .filter(([platform]) => platforms.includes(platform))
+    .flatMap(([, dir, extension, scan, show]) =>
+      sourceFiles(join(root, dir), extension).flatMap(file =>
+        scan(readFileSync(file, 'utf8')).map(literal => `${file.slice(root.length + 1)}: ${show(literal)}`),
+      ),
+    )
 }
 
 function fallbackLocale(): string {
@@ -133,7 +178,6 @@ function fallbackLocale(): string {
 interface Export {
   files: Record<string, string>
   keyCount: number
-  iosLocalizations: string[]
   warnings: string[]
 }
 
@@ -170,7 +214,10 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   const all = locales([baseTag, ...tags.filter(tag => tag !== baseTag)])
   const base = all[0]
   const files: Record<string, string> = {}
-  if (platforms.includes('ios')) files[IOS_CATALOG] = renderXcstrings(base, all, messages)
+  if (platforms.includes('ios')) {
+    files[IOS_CATALOG] = renderXcstrings(base, all, messages)
+    files[IOS_PROJECT] = withBundleLocalizations(readFileSync(join(root, IOS_PROJECT), 'utf8'), all)
+  }
   if (platforms.includes('android')) {
     for (const locale of all) {
       const dir = locale === base ? 'values' : `values-${locale.androidQualifier}`
@@ -179,7 +226,7 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
     files[`${ANDROID_RES}/xml/locales_config.xml`] = renderLocaleConfig(all)
   }
 
-  return { files, keyCount: baseKeys.length, iosLocalizations: all.map(locale => locale.ios), warnings }
+  return { files, keyCount: baseKeys.length, warnings }
 }
 
 function write(files: Record<string, string>, dir: string) {
@@ -217,7 +264,8 @@ function main() {
   const platformIndex = args.indexOf('--platform')
   const platform = platformIndex >= 0 ? args[platformIndex + 1] : undefined
   if (platform !== undefined && !PLATFORMS.includes(platform as Platform)) throw new Error(`--platform must be one of ${PLATFORMS.join(', ')}`)
-  const result = buildExport(platform ? [platform as Platform] : PLATFORMS)
+  const platforms = platform ? [platform as Platform] : PLATFORMS
+  const result = buildExport(platforms)
   for (const warning of result.warnings) console.warn(`warning: ${warning}`)
 
   if (args.includes('--check')) {
@@ -226,9 +274,9 @@ function main() {
       console.error(`Native strings are out of date; run bun scripts/export-native-strings.ts\n${stale.join('\n')}`)
       process.exit(1)
     }
-    const literals = platform === 'ios' ? [] : androidHardCodedText()
+    const literals = hardCodedUiText(platforms)
     if (literals.length) {
-      console.error(`Hard-coded UI text; add it to the web i18n JSON and use stringResource() or t():\n${literals.join('\n')}`)
+      console.error(`Hard-coded UI text; add it to the web i18n JSON and use the key (stringResource() on Android) or t():\n${literals.join('\n')}`)
       process.exit(1)
     }
     console.log(`Native strings match the web (${result.keyCount} keys)`)
@@ -238,7 +286,6 @@ function main() {
   write(result.files, out)
   console.log(`Exported ${result.keyCount} keys to ${out}`)
   for (const path of Object.keys(result.files)) console.log(`  ${path}`)
-  if (result.files[IOS_CATALOG]) console.log(`CFBundleLocalizations: ${JSON.stringify(result.iosLocalizations)}`)
 }
 
 if (import.meta.main) main()

@@ -140,14 +140,14 @@ nonisolated enum PlaceHours {
         case .open:
             return OpeningStatusText(
                 text: String(localized: "place.hours.openNow", locale: locale),
-                detail: String(localized: "place.hours.closesAt \(time(status.closesAt ?? "00:00"))", locale: locale)
+                detail: t("place.hours.closesAt", ["time": time(status.closesAt ?? "00:00")])
             )
         case .opensLater:
             let opens = time(status.opensAt ?? "00:00")
             guard let day = status.opensDay else {
-                return OpeningStatusText(text: String(localized: "place.hours.opensAt \(opens)", locale: locale))
+                return OpeningStatusText(text: t("place.hours.opensAt", ["time": opens]))
             }
-            return OpeningStatusText(text: String(localized: "place.hours.opensDay \(dayName(day, locale: locale)) \(opens)", locale: locale))
+            return OpeningStatusText(text: t("place.hours.opensDay", ["day": dayName(day, locale: locale), "time": opens]))
         case .closed:
             return OpeningStatusText(text: String(localized: "place.hours.closed", locale: locale))
         }

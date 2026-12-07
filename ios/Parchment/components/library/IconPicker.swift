@@ -26,8 +26,8 @@ struct IconPicker: View {
                 if showsColors { colors }
                 if !lucideOnly {
                     Picker("general.icon", selection: $pack) {
-                        Text(verbatim: "Lucide").tag(IconPack.lucide)
-                        Text(verbatim: "Maki").tag(IconPack.maki)
+                        Text("iconPicker.tabs.lucide").tag(IconPack.lucide)
+                        Text("iconPicker.tabs.maki").tag(IconPack.maki)
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 16)

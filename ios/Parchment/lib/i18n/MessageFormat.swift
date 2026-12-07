@@ -1,7 +1,7 @@
 import Foundation
 
 /// vue-i18n 9's message syntax and default plural rule, so a web string formats the same in the app.
-enum MessageFormat {
+nonisolated enum MessageFormat {
     static func format(
         _ source: String,
         named: [String: Any] = [:],

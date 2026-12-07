@@ -76,9 +76,11 @@
     <string name="auth__passkey__restoringDescription">Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.</string>
     <string name="auth__passkey__restoringTitle">Restaurando tus datos…</string>
     <string name="auth__passkey__signInFailed">No se pudo iniciar sesión con tu clave de acceso</string>
+    <string name="auth__passkey__unsupported">Las claves de acceso aún no funcionan aquí</string>
     <string name="auth__server__addCustom">Añadir servidor personalizado...</string>
     <string name="auth__server__addDescription">Introduce la dirección de tu servidor de Parchment</string>
     <string name="auth__server__addTitle">Añadir un servidor</string>
+    <string name="auth__server__cannotDeleteMain">No se puede quitar el servidor principal</string>
     <string name="auth__server__invalidProtocol">Empieza por http:// o https://</string>
     <string name="auth__server__invalidUrl">Introduce una URL válida</string>
     <string name="auth__server__remove">Quitar {name}</string>
@@ -1648,6 +1650,7 @@
     <string name="layers__actions__deleteLayer">Eliminar Capa</string>
     <string name="layers__actions__editGroup">Editar Grupo</string>
     <string name="layers__actions__editLayer">Editar Capa</string>
+    <string name="layers__actions__moveToGroup">Mover a un grupo</string>
     <string name="layers__actions__new">Nuevo</string>
     <string name="layers__actions__newGroup">Nuevo Grupo</string>
     <string name="layers__actions__newLayer">Nueva Capa</string>
@@ -3165,6 +3168,7 @@
     <string name="settings__auth__sessions__signOutOthersSuccess">Sesión cerrada en otros dispositivos.</string>
     <string name="settings__auth__sessions__signOutOthersTitle">¿Cerrar sesión en otros dispositivos?</string>
     <string name="settings__auth__sessions__signOutThisSession">Cerrar esta sesión</string>
+    <string name="settings__auth__sessions__signedIn">Sesión iniciada el {date}</string>
     <string name="settings__auth__sessions__thisBrowser">este navegador</string>
     <string name="settings__auth__sessions__thisDevice">Este dispositivo</string>
     <string name="settings__auth__sessions__thisDeviceFallback">este dispositivo</string>
@@ -3590,7 +3594,9 @@
     <string name="settings__navigation__tripPreference__rankByDescription">Salvo que elijas otro en el planificador</string>
     <string name="settings__navigation__tripPreference__title">Orden de viajes</string>
     <string name="settings__openHotkeyDescription">Abrir la página de configuración</string>
+    <string name="settings__permissions__title">Permisos</string>
     <string name="settings__role_detail__title">Rol</string>
+    <string name="settings__roles__title">Roles</string>
     <string name="settings__search__clear">Limpiar búsqueda</string>
     <string name="settings__search__noResults">Sin resultados</string>
     <string name="settings__search__placeholder">Buscar configuración…</string>
@@ -3599,6 +3605,7 @@
     <string name="settings__sync__title">Dónde se guarda este ajuste</string>
     <string name="settings__system_integrations__title">Integraciones del sistema</string>
     <string name="settings__title">Configuración</string>
+    <string name="settings__user_detail__title">Usuario</string>
     <string name="settings__users__permissions__title">Permisos</string>
     <string name="settings__users__roles__title">Roles</string>
     <string name="settings__users__title">Usuarios y Roles</string>

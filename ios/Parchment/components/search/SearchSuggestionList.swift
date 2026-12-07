@@ -112,7 +112,7 @@ struct SearchSuggestionList: View {
     private func plainRow(_ result: AutocompleteResult) -> some View {
         let subtitle: String? = switch SearchSuggestions.secondLine(result) {
         case .text(let text): text
-        case .locations(let count): String(localized: "palette.commands.search.brand.locationsCount \(Int(count).formatted(.number.locale(locale)))")
+        case .locations(let count): t("palette.commands.search.brand.locationsCount", ["count": Int(count).formatted(.number.locale(locale))])
         case .seeAllLocations: String(localized: "palette.commands.search.brand.seeAll")
         case nil: nil
         }

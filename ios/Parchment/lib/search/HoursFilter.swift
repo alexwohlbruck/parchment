@@ -45,13 +45,13 @@ nonisolated enum HoursFilter: Hashable, Sendable {
         case .now:
             return String(localized: "search.hours.openNow", locale: locale)
         case .at(let time, nil):
-            return String(localized: "search.hours.at \(clock(time))", locale: locale)
+            return t("search.hours.at", ["time": clock(time)])
         case .until(let time, nil):
-            return String(localized: "search.hours.until \(clock(time))", locale: locale)
+            return t("search.hours.until", ["time": clock(time)])
         case .at(let time, let day?):
-            return String(localized: "search.hours.dayAt \(Self.weekdayLabel(day, locale: locale)) \(clock(time))", locale: locale)
+            return t("search.hours.dayAt", ["day": Self.weekdayLabel(day, locale: locale), "time": clock(time)])
         case .until(let time, let day?):
-            return String(localized: "search.hours.dayUntil \(Self.weekdayLabel(day, locale: locale)) \(clock(time))", locale: locale)
+            return t("search.hours.dayUntil", ["day": Self.weekdayLabel(day, locale: locale), "time": clock(time)])
         }
     }
 

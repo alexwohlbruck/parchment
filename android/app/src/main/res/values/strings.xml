@@ -1696,6 +1696,7 @@
     <string name="layers__actions__deleteLayer">Delete layer</string>
     <string name="layers__actions__editGroup">Edit group</string>
     <string name="layers__actions__editLayer">Edit layer</string>
+    <string name="layers__actions__moveToGroup">Move to group</string>
     <string name="layers__actions__new">New</string>
     <string name="layers__actions__newGroup">New group</string>
     <string name="layers__actions__newLayer">New layer</string>
@@ -3237,6 +3238,7 @@
     <string name="settings__auth__sessions__signOutOthersSuccess">Signed out of other devices.</string>
     <string name="settings__auth__sessions__signOutOthersTitle">Sign out other devices?</string>
     <string name="settings__auth__sessions__signOutThisSession">Sign out this session</string>
+    <string name="settings__auth__sessions__signedIn">Signed in {date}</string>
     <string name="settings__auth__sessions__thisBrowser">this browser</string>
     <string name="settings__auth__sessions__thisDevice">This device</string>
     <string name="settings__auth__sessions__thisDeviceFallback">this device</string>

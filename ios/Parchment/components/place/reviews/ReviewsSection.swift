@@ -41,7 +41,7 @@ struct ReviewsSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     StarRating(rating: rating)
                     if let count = place.ratings?.reviewCount?.value, count > 0 {
-                        Text("place.reviews.ratings \(Int(count))")
+                        Text(verbatim: t("place.reviews.ratings", count: Int(count)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

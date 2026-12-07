@@ -286,7 +286,7 @@ private struct RestoreWordsStep: View {
     static func message(_ outcome: IdentityStore.ImportOutcome) -> String {
         switch outcome {
         case .restored: ""
-        case .problem(.unknownWord(let word)): String(localized: "settings.identity.recoveryKey.import.unknownWord \(word)")
+        case .problem(.unknownWord(let word)): t("settings.identity.recoveryKey.import.unknownWord", ["word": word])
         case .problem(.wordCount): String(localized: "settings.identity.recoveryKey.import.wordCount")
         case .problem(.checksum): String(localized: "settings.identity.recoveryKey.import.wrongOrder")
         case .problem(.oldKey): String(localized: "settings.identity.recoveryKey.import.oldKey")

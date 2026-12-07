@@ -78,7 +78,7 @@ struct RecoveryWordCheck: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             HStack(spacing: 4) {
-                Text("settings.identity.recoveryKey.check.wordLabel \(String(position + 1))")
+                Text(verbatim: t("settings.identity.recoveryKey.check.wordLabel", ["number": position + 1]))
                 if passed { Image(systemName: "checkmark").foregroundStyle(.green) }
             }
             .font(.footnote)

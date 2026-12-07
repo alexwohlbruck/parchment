@@ -105,9 +105,9 @@ struct SettingsView: View {
         return HStack(spacing: 14) {
             Avatar(image: auth.picture, initials: me?.initials ?? "", size: 48)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: me?.name ?? "Ferdinand Magellan")
+                (me.map { Text(verbatim: $0.name) } ?? Text.skeleton(words: 2))
                     .font(.headline)
-                Text(verbatim: me?.email ?? "magellan@parchment.app")
+                (me.map { Text(verbatim: $0.email) } ?? Text.skeleton(words: 2))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }

@@ -10,7 +10,7 @@
 #                      [--map-time <day>,<minutes>] [--accent <accent>] [--settings-search <query>]
 #                      [--avatar-crop <image path>]
 #                      [--realtime-log] [--realtime-throwing-handler] [--debug-mutations] [--debug-enqueue <n>]
-#                      [--device <name>] [--wait <seconds>]
+#                      [--language <code>] [--device <name>] [--wait <seconds>]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope). --route and --sheet
 # open a debug route (e.g. signin-code, passkeys) or sheet height, for screenshots.
@@ -25,7 +25,7 @@
 # --avatar-crop opens Account's photo cropper on that image. --realtime-log prints the socket's state
 # and frames, --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations
 # registers the debug:echo queued write and --debug-enqueue queues that many of them when the account
-# opens. --wait is how long to let the map load before a screenshot (default 4).
+# opens. --language launches in that language (e.g. es). --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -67,9 +67,10 @@ while [[ $# -gt 0 ]]; do
     --realtime-throwing-handler) LAUNCH_ARGS+=(-realtime-throwing-handler YES); shift ;;
     --debug-mutations) LAUNCH_ARGS+=(-debug-mutations YES); shift ;;
     --debug-enqueue) LAUNCH_ARGS+=(-debug-enqueue "$2"); shift 2 ;;
+    --language) LAUNCH_ARGS+=(-AppleLanguages "($2)"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

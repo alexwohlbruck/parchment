@@ -42,7 +42,7 @@ struct PlaceGlance: View {
         }
         if let rating = place.ratings?.rating.value {
             let count = Int(place.ratings?.reviewCount?.value ?? 0)
-            let caption = count > 0 ? Text("place.reviews.ratings \(count)") : Text("place.reviews.title")
+            let caption = count > 0 ? Text(verbatim: t("place.reviews.ratings", count: count)) : Text("place.reviews.title")
             let value = Text(Image(systemName: "star.fill")).foregroundStyle(.orange)
                 + Text(verbatim: " " + (rating * 5).formatted(.number.precision(.fractionLength(1)).locale(locale)))
             columns.append(Column(id: "rating", caption: caption, value: value))

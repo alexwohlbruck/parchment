@@ -1,15 +1,15 @@
 import Foundation
 
 /// The key's text in the app's language, formatted as the web's `t()`. Falls back to the development language, then to the key.
-func t(_ key: String, _ args: [String: Any] = [:], count: Int? = nil) -> String {
+nonisolated func t(_ key: String, _ args: [String: Any] = [:], count: Int? = nil) -> String {
     I18n.translate(key, named: args, count: count)
 }
 
-func t(_ key: String, _ list: [Any], count: Int? = nil) -> String {
+nonisolated func t(_ key: String, _ list: [Any], count: Int? = nil) -> String {
     I18n.translate(key, list: list, count: count)
 }
 
-enum I18n {
+nonisolated enum I18n {
     private static let fallbackBundle = Bundle.main.developmentLocalization
         .flatMap { Bundle.main.path(forResource: $0, ofType: "lproj") }
         .flatMap(Bundle.init(path:))

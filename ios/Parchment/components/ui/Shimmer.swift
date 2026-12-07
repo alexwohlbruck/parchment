@@ -7,6 +7,13 @@ extension View {
     }
 }
 
+extension Text {
+    /// Filler for a redacted loading placeholder, about `words` words wide.
+    static func skeleton(words: Int) -> Text {
+        Text(verbatim: Array(repeating: "000000", count: words).joined(separator: " "))
+    }
+}
+
 private struct Shimmer: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase: CGFloat = -1

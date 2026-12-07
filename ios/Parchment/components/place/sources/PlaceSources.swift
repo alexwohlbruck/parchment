@@ -44,7 +44,7 @@ struct PlaceSources: View {
             names += name
         }
         let marker = "\u{FFFC}"
-        let template = AttributedString(String(localized: "place.sources.dataFrom \(marker)"))
+        let template = AttributedString(t("place.sources.dataFrom", ["sources": marker]))
         guard let range = template.range(of: marker) else { return names }
         var result = template
         result.replaceSubrange(range, with: names)

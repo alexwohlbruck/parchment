@@ -142,7 +142,7 @@ struct SearchView: View {
     private var subtitle: Text {
         if isCurrent, store.isRefreshing { return Text("search.results.updating") }
         if case .brand = kind, isCurrent, let count = store.brand?.locationCount {
-            return Text("place.brand.locationsCount \(Int(count).formatted(.number.locale(locale)))")
+            return Text(verbatim: t("place.brand.locationsCount", ["count": Int(count).formatted(.number.locale(locale))]))
         }
         return Text(verbatim: "")
     }

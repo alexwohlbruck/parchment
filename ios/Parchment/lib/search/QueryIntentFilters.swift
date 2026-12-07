@@ -28,10 +28,10 @@ nonisolated enum QueryIntentFilters {
             parts.append(String(localized: "palette.commands.search.browse.openNow", locale: locale))
         }
         if let until = intent.openUntil {
-            parts.append(String(localized: "palette.commands.search.browse.openUntil \(clock(until))", locale: locale))
+            parts.append(t("palette.commands.search.browse.openUntil", ["time": clock(until)]))
         }
         if let at = intent.openAt {
-            parts.append(String(localized: "palette.commands.search.browse.openAt \(clock(at))", locale: locale))
+            parts.append(t("palette.commands.search.browse.openAt", ["time": clock(at)]))
         }
         return parts.joined(separator: " · ")
     }

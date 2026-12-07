@@ -95,7 +95,7 @@ struct SignInForm: View {
 
             Divider().padding(.leading, 16)
 
-            TextField(text: $email, prompt: Text(verbatim: "magellan@parchment.app")) {
+            TextField(text: $email, prompt: Text(verbatim: t("auth.signIn.emailPlaceholder"))) {
                 Text("auth.signIn.email")
             }
                 .textContentType(.username)

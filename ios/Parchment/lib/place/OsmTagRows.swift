@@ -65,7 +65,7 @@ nonisolated enum OsmTagRows {
             return (parts.joined(separator: ", "), nil)
         }
         if key == "maxspeed", value.wholeMatch(of: /\d+/) != nil {
-            return (String(localized: "place.osmTags.speedLimit \(value)"), nil)
+            return (t("place.osmTags.speedLimit", ["value": value]), nil)
         }
         let text: String = switch value {
         case "yes": String(localized: "general.yes")

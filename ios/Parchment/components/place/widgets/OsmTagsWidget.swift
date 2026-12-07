@@ -39,7 +39,7 @@ struct OsmTagsWidget: View {
             if let link = row.link {
                 openInApp(link)
             } else {
-                copyText(row.rawValue, String(localized: "place.osmTags.copiedMessage \(row.label)"))
+                copyText(row.rawValue, t("place.osmTags.copiedMessage", ["label": row.label]))
             }
         } label: {
             VStack(alignment: .leading, spacing: 2) {

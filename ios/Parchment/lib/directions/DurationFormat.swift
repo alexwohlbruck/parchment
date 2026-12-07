@@ -12,7 +12,7 @@ nonisolated struct DurationUnits: Equatable, Sendable {
     static let english = DurationUnits(minutes: "min", hours: "h", hourMinutes: "m", hoursLong: "hr")
 
     static var localized: DurationUnits {
-        func unit(_ key: String) -> String { Translate.translate("directions.duration.\(key)") }
+        func unit(_ key: String) -> String { t("directions.duration.\(key)") }
         return DurationUnits(minutes: unit("minutes"), hours: unit("hours"), hourMinutes: unit("hourMinutes"), hoursLong: unit("hoursLong"))
     }
 }

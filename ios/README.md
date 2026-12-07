@@ -6,7 +6,7 @@ Native SwiftUI app (Swift 6, iOS 26). The web app in `web/src` is the reference 
 
 Requires Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and Bun. The `.xcodeproj` is generated from `project.yml` and not committed.
 
-The map engine is our MapLibre Native fork, prebuilt: `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`, so check the fork out next to this repo and build its `dist-parchment` first. A pre-build step, `scripts/bundle-basemap.sh`, runs `bun run export:styles` in `web/` when the export is missing or older than its sources, then copies the styles, the Latin glyph ranges of the fonts they name and the globe relief into the app under `basemap/`.
+The map engine is our MapLibre Native fork, prebuilt: `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`, so check the fork out next to this repo and build its `dist-parchment` first. Pre-build steps export the strings (see below) and, in `scripts/bundle-basemap.sh`, runs `bun run export:styles` in `web/` when the export is missing or older than its sources, then copies the styles, the Latin glyph ranges of the fonts they name and the globe relief into the app under `basemap/`.
 
 ```sh
 scripts/preview.sh                                   # build, install, launch in the iPhone 17 Pro simulator
@@ -30,7 +30,7 @@ Run the unit tests with `xcodebuild test -project Parchment.xcodeproj -scheme Pa
 
 Debug builds talk to `http://localhost:5000` by default and release builds to `https://api.parchment.app`. Switch servers on the sign-in screen. Each server keeps its own session in the Keychain.
 
-Strings live in `Parchment/Localizable.xcstrings` (English and Spanish), keyed by the web's `lib/i18n` keys.
+Strings come from the web's `web/src/lib/i18n/*.json`. `Parchment/Localizable.xcstrings` is generated from them by a pre-build step (`scripts/export-strings.sh`), so never edit it by hand; add strings to the web JSON. Strings with arguments or a count go through `t()` ([00b](../docs/native/features/00b-i18n.md)).
 
 ## Layout
 

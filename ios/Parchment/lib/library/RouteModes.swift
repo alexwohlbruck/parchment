@@ -13,7 +13,7 @@ nonisolated enum RouteModes {
     }
 
     /// The mode word, translated (`directions.modes.*`); the web shows the raw English word.
-    static func label(_ mode: String) -> String { Translate.translate("directions.modes.\(mode)") }
+    static func label(_ mode: String) -> String { t("directions.modes.\(mode)") }
 
     /// The directions mode a route plans in (`backendMode`).
     static func directionsMode(_ mode: String) -> String { mode == cycling ? "biking" : mode }

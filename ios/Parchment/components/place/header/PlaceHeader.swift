@@ -86,7 +86,7 @@ struct PlaceHeader: View {
                     .foregroundStyle(.secondary))
                     .font(.subheadline)
                 if !permanentlyClosed, let notice = PlaceHours.timezoneDifference(place.timezone, locale: locale) {
-                    Text("place.hours.localTimeNotice \(notice.localTime) \(notice.label)")
+                    Text(verbatim: t("place.hours.localTimeNotice", ["time": notice.localTime, "zone": notice.label]))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

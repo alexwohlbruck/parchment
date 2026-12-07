@@ -34,6 +34,9 @@ targets:
       - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
         embed: true
     preBuildScripts:
+      - name: Export strings
+        script: exec "$SRCROOT/scripts/export-strings.sh"
+        basedOnDependencyAnalysis: false
       - name: Bundle basemap styles
         script: exec "$SRCROOT/scripts/bundle-basemap.sh"
         basedOnDependencyAnalysis: false
@@ -48,6 +51,8 @@ targets:
         CFBundleDisplayName: Parchment
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Written by scripts/export-native-strings.ts from the web's locales.
+        CFBundleLocalizations: [en, es]
         UILaunchScreen: {}
         UIAppFonts:
           - lucide.ttf

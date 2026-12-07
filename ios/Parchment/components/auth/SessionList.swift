@@ -58,7 +58,7 @@ struct SessionList: View {
             ProgressView().frame(maxWidth: .infinity)
         case .failed:
             HStack {
-                Label("server.status.unreachable", systemImage: "wifi.exclamationmark")
+                Label("auth.server.status.unreachable", systemImage: "wifi.exclamationmark")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("offline.sync.retryAction") { Task { await load() } }
@@ -92,7 +92,7 @@ struct SessionList: View {
     /// "This device · Signed in Nov 17, 2026", as iOS lists an account's devices.
     private func details(of session: SessionSummary) -> Text {
         let signedIn = session.created.map {
-            Text("settings.auth.sessions.columns.signedIn \($0.formatted(date: .abbreviated, time: .omitted))")
+            Text(verbatim: t("settings.auth.sessions.signedIn", ["date": $0.formatted(date: .abbreviated, time: .omitted)]))
         }
         guard session.current else { return signedIn ?? Text(verbatim: "") }
         let thisDevice = Text("settings.auth.sessions.thisDevice")
@@ -110,13 +110,13 @@ struct SessionList: View {
     private var signOutTitle: Text {
         guard let session = pendingSignOut, !session.current else { return Text("settings.auth.sessions.deleteCurrentTitle") }
         let (browser, os) = names(of: session)
-        return Text("settings.auth.sessions.deleteOtherTitle \(browser) \(os)")
+        return Text(verbatim: t("settings.auth.sessions.deleteOtherTitle", ["browser": browser, "osName": os]))
     }
 
     private var signOutMessage: Text {
         guard let session = pendingSignOut, !session.current else { return Text("settings.auth.sessions.deleteCurrentDescription") }
         let (browser, os) = names(of: session)
-        return Text("settings.auth.sessions.deleteOtherDescription \(browser) \(os)")
+        return Text(verbatim: t("settings.auth.sessions.deleteOtherDescription", ["browser": browser, "osName": os]))
     }
 
     private func names(of session: SessionSummary) -> (browser: String, os: String) {

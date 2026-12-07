@@ -6,6 +6,6 @@ struct NoteDetailView: View {
 
     var body: some View {
         PlaceholderPage(route: route)
-            .navigationTitle("notes.noteTitle \(id)")
+            .navigationTitle(t("notes.noteTitle", ["id": id]))
     }
 }

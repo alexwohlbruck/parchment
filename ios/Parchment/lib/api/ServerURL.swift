@@ -13,6 +13,9 @@ enum ServerURLError: Error, Equatable {
 }
 
 enum ServerURL {
+    /// The address field's placeholder: the server's name inside the dev Docker network.
+    static let example = "http://parchment-server:5000"
+
     /// A server address as typed, or nil when it isn't an http(s) URL with a host.
     nonisolated static func parse(_ text: String) -> URL? {
         try? validate(text).get()

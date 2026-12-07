@@ -38,7 +38,7 @@ struct BasemapPicker: View {
         }
         .buttonStyle(.plain)
         .disabled(basemap != .standard && !imageryAvailable)
-        .accessibilityLabel(Text("layers.selector.switchBasemap \(basemap.name)"))
+        .accessibilityLabel(Text(verbatim: t("layers.selector.switchBasemap", ["name": basemap.name])))
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

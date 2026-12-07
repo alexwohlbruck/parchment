@@ -66,7 +66,7 @@ struct PasskeyList: View {
             ProgressView().frame(maxWidth: .infinity)
         case .failed:
             HStack {
-                Label("server.status.unreachable", systemImage: "wifi.exclamationmark")
+                Label("auth.server.status.unreachable", systemImage: "wifi.exclamationmark")
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button("offline.sync.retryAction") { Task { await load() } }
@@ -124,7 +124,7 @@ struct PasskeyList: View {
     private func details(for passkey: Passkey) -> String {
         var parts = [String(localized: passkey.backedUp ? "settings.auth.passkeys.columns.synced" : "settings.auth.passkeys.notSynced")]
         if let created = passkey.created {
-            parts.append(String(localized: "settings.auth.passkeys.added \(created.formatted(date: .abbreviated, time: .omitted))"))
+            parts.append(t("settings.auth.passkeys.added", ["date": created.formatted(date: .abbreviated, time: .omitted)]))
         }
         return parts.joined(separator: " · ")
     }

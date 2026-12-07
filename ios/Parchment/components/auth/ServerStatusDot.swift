@@ -20,9 +20,9 @@ struct ServerStatusDot: View {
 
     private var label: LocalizedStringKey {
         switch status {
-        case nil, .checking: "server.status.checking"
-        case .reachable: "server.status.connected"
-        case .unreachable: "server.status.unreachable"
+        case nil, .checking: "auth.server.status.checking"
+        case .reachable: "auth.server.status.connected"
+        case .unreachable: "auth.server.status.unreachable"
         }
     }
 }

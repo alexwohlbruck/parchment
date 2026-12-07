@@ -26,7 +26,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 |---|---|---|---|---|
 | 0 | App shell | [00-shell](features/00-shell.md) | done | done |
 | 1 | Auth | [01-auth](features/01-auth.md) | done | done |
-| 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | next | next |
+| 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | done | next |
 | 0c | Motion and dynamic colour | [00c-motion-and-color](features/00c-motion-and-color.md) | next | next |
 | 2 | App layout skeleton | [02-layout](features/02-layout.md) | done | done |
 | 3 | Basemap, phase A | [03-basemap](features/03-basemap.md) | done | done |

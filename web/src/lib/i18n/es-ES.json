@@ -3652,7 +3652,8 @@
         "signOutOthersTitle": "¿Cerrar sesión en otros dispositivos?",
         "signOutOthersDescription": "Seguirás con la sesión iniciada aquí. Recomendado si un dispositivo se perdió o fue robado.",
         "signOutOthersSuccess": "Sesión cerrada en otros dispositivos.",
-        "signOutOthersFailed": "No se pudo cerrar sesión en otros dispositivos."
+        "signOutOthersFailed": "No se pudo cerrar sesión en otros dispositivos.",
+        "signedIn": "Sesión iniciada el {date}"
       },
       "scopes": {
         "places:read": {
@@ -4302,6 +4303,15 @@
       "buildingShading": {
         "title": "Iluminación de edificios"
       }
+    },
+    "user-detail": {
+      "title": "Usuario"
+    },
+    "roles": {
+      "title": "Roles"
+    },
+    "permissions": {
+      "title": "Permisos"
     }
   },
   "notes": {
@@ -4420,14 +4430,16 @@
       "addTitle": "Añadir un servidor",
       "addDescription": "Introduce la dirección de tu servidor de Parchment",
       "invalidUrl": "Introduce una URL válida",
-      "invalidProtocol": "Empieza por http:// o https://"
+      "invalidProtocol": "Empieza por http:// o https://",
+      "cannotDeleteMain": "No se puede quitar el servidor principal"
     },
     "passkey": {
       "restoringTitle": "Restaurando tus datos…",
       "restoringDescription": "Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.",
       "restoredSuccess": "Tus datos están listos.",
       "restoreFailed": "No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado.",
-      "signInFailed": "No se pudo iniciar sesión con tu clave de acceso"
+      "signInFailed": "No se pudo iniciar sesión con tu clave de acceso",
+      "unsupported": "Las claves de acceso aún no funcionan aquí"
     }
   },
   "subscription": {

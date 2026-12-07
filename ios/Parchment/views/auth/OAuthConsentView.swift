@@ -5,6 +5,6 @@ struct OAuthConsentView: View {
     let route: AppRoute
 
     var body: some View {
-        PagePlaceholder(title: String(localized: "oauthConsent.title \(query["client_id"] ?? AppInfo.nameShort)"), route: route)
+        PagePlaceholder(title: t("oauthConsent.title", ["name": query["client_id"] ?? AppInfo.nameShort]), route: route)
     }
 }

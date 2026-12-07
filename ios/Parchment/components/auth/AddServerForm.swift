@@ -10,7 +10,7 @@ struct AddServerForm: View {
     var body: some View {
         Form {
             Section {
-                TextField(text: $address, prompt: Text(verbatim: "http://parchment-server:5000")) {
+                TextField(text: $address, prompt: Text(verbatim: ServerURL.example)) {
                     Text("auth.signIn.server")
                 }
                     .keyboardType(.URL)

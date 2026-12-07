@@ -112,10 +112,10 @@ struct HoursFilterSheet: View {
     private var outcome: String {
         let preview = store.previewHours(draft.serialized)
         let open = preview.matches > 0
-            ? String(localized: "search.hours.preview.open \(preview.matches.formatted(.number.locale(locale)))")
+            ? t("search.hours.preview.open", ["count": preview.matches.formatted(.number.locale(locale))])
             : String(localized: "search.hours.preview.none")
         guard preview.unlisted > 0 else { return open }
-        return open + " · " + String(localized: "search.hours.preview.noHours \(preview.unlisted.formatted(.number.locale(locale)))")
+        return open + " · " + t("search.hours.preview.noHours", ["count": preview.unlisted.formatted(.number.locale(locale))])
     }
 
     // MARK: Draft

@@ -35,7 +35,7 @@ struct OtpForm: View {
                 }
 
             VStack(spacing: 4) {
-                Text("auth.otp.description \(email)")
+                Text(verbatim: t("auth.otp.description", ["email": email]))
                 Button(resending ? "auth.otp.resending" : "auth.otp.resend", action: resend)
                     .fontWeight(.medium)
                     .disabled(resending || resendCooldown != nil)

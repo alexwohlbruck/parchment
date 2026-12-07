@@ -27,7 +27,7 @@ struct PlaceGallery: View {
                         }
                         .buttonStyle(PressScaleStyle())
                         .matchedTransitionSource(id: index, in: zoom)
-                        .accessibilityLabel(Text("place.gallery.viewPhoto \(String(index + 1)) \(String(photos.count))"))
+                        .accessibilityLabel(Text(verbatim: t("place.gallery.viewPhoto", ["n": index + 1, "total": photos.count])))
                         .accessibilityHint(Text(photos[index].alt ?? place.name?.value ?? ""))
                         .id(index)
                     }

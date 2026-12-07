@@ -18,7 +18,7 @@ struct RelatedPlacesInfo {
     var heading: String {
         switch data.strategy {
         case .children:
-            placeName.map { String(localized: "place.related.insideName \($0)") } ?? String(localized: "place.related.insideThisPlace")
+            placeName.map { t("place.related.insideName", ["name": $0]) } ?? String(localized: "place.related.insideThisPlace")
         case .parent: String(localized: "place.related.locatedIn")
         case .admin: String(localized: "place.related.partOf")
         }

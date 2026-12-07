@@ -217,8 +217,8 @@ struct PlacePanel: View {
                 .fill(Color(.secondarySystemFill))
                 .frame(height: 192)
             Group {
-                Text(String(repeating: "Placeholder text line ", count: 9)).lineLimit(3)
-                Text(String(repeating: "Placeholder ", count: 7)).font(.subheadline).lineLimit(2)
+                Text.skeleton(words: 27).lineLimit(3)
+                Text.skeleton(words: 7).font(.subheadline).lineLimit(2)
             }
             .padding(.horizontal, Self.inset)
         }

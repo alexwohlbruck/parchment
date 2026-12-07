@@ -18,7 +18,7 @@ struct BrandSeeAllChip: View {
                     HStack(spacing: 12) {
                         ItemIcon("Store", size: .sm, variant: .solid, shape: .circle,
                                  imageURL: brand.logoUrl.flatMap(URL.init(string:)))
-                        Text("place.brand.seeAll \(brand.name)").foregroundStyle(.tint)
+                        Text(verbatim: t("place.brand.seeAll", ["name": brand.name])).foregroundStyle(.tint)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }

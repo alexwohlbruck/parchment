@@ -50,8 +50,8 @@ struct RelatedPlacesTab: View {
         HStack(spacing: 12) {
             Circle().fill(Color(.secondarySystemFill)).frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Placeholder name").font(.body.weight(.semibold))
-                Text(verbatim: "Placeholder detail line").font(.subheadline)
+                Text.skeleton(words: 2).font(.body.weight(.semibold))
+                Text.skeleton(words: 3).font(.subheadline)
             }
             Spacer(minLength: 0)
         }

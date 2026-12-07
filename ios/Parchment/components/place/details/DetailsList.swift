@@ -73,7 +73,7 @@ struct DetailsList: View {
     }
 
     private func copyActions(_ value: String, label: String.LocalizationValue, at point: Coordinates? = nil) -> DetailActions {
-        DetailActions(copyValue: value, copyMessage: String(localized: "place.osmTags.copiedMessage \(String(localized: label))"),
+        DetailActions(copyValue: value, copyMessage: t("place.osmTags.copiedMessage", ["label": String(localized: label)]),
                       osmURL: DetailActions.osm(osmURL, at: point))
     }
 
@@ -144,7 +144,7 @@ struct DetailsList: View {
         if hours.isPermanentlyClosed { return String(localized: "place.hours.permanentlyClosed") }
         if hours.isTemporarilyClosed {
             guard let date = hours.nextOpenDate.flatMap(Self.parseDate) else { return String(localized: "place.hours.temporarilyClosed") }
-            return String(localized: "place.hours.temporarilyClosedUntil \(date.formatted(date: .numeric, time: .omitted))")
+            return t("place.hours.temporarilyClosedUntil", ["date": date.formatted(date: .numeric, time: .omitted)])
         }
         if hours.isOpen24_7 { return String(localized: "place.hours.open247") }
         return raw.split(separator: ";", omittingEmptySubsequences: false).joined(separator: "\n")
@@ -243,7 +243,7 @@ private struct WeekHours: View {
                 .foregroundStyle(day == today ? .primary : .secondary)
             }
             if let notice = PlaceHours.timezoneDifference(timezone, locale: locale) {
-                Text("place.hours.localTimeNotice \(notice.localTime) \(notice.label)")
+                Text(verbatim: t("place.hours.localTimeNotice", ["time": notice.localTime, "zone": notice.label]))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.top, 8)
@@ -281,7 +281,7 @@ private struct WifiRow: View {
                 Text(name).font(.caption).foregroundStyle(.secondary).frame(width: 96, alignment: .leading).lineLimit(1)
                 Text(value).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
                 Button {
-                    copyText(value, String(localized: "place.osmTags.copiedMessage \(name)"))
+                    copyText(value, t("place.osmTags.copiedMessage", ["label": name]))
                 } label: {
                     Image(systemName: "doc.on.doc").font(.footnote)
                 }

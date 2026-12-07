@@ -137,11 +137,11 @@ struct HoursFilterTests {
     @Test func labels() {
         #expect(HoursFilter.now.label(locale: english) == String(localized: "search.hours.openNow", locale: english))
         #expect(HoursFilter.until(time: "22:00", day: nil).label(locale: english)
-            == String(localized: "search.hours.until \(clock("22:00"))", locale: english))
+            == t("search.hours.until", ["time": clock("22:00")]))
         #expect(HoursFilter.at(time: "06:30", day: nil).label(locale: english)
-            == String(localized: "search.hours.at \(clock("06:30"))", locale: english))
+            == t("search.hours.at", ["time": clock("06:30")]))
         #expect(HoursFilter.at(time: "09:00", day: 6).label(locale: english)
-            == String(localized: "search.hours.dayAt \("Sat") \(clock("09:00"))", locale: english))
+            == t("search.hours.dayAt", ["day": "Sat", "time": clock("09:00")]))
         let fridayMidnight = plain(HoursFilter.until(time: "00:00", day: 5).label(locale: english))
         #expect(fridayMidnight.contains("Fri") && fridayMidnight.contains("12 AM"))
         #expect(plain(clock("06:30")) == "6:30 AM")
@@ -458,7 +458,7 @@ struct QueryIntentFiltersTests {
         let until = QueryIntent(intent: .browse, category: cafe, openUntil: "22:00")
         let time = TimeFormat.clock("22:00", omitZeroMinutes: true, locale: english)
         #expect(QueryIntentFilters.browseTitle(for: until, locale: english)
-            == "Cafe · " + String(localized: "palette.commands.search.browse.openUntil \(time)", locale: english))
+            == "Cafe · " + t("palette.commands.search.browse.openUntil", ["time": time]))
 
         #expect(QueryIntentFilters.browseTitle(for: QueryIntent(intent: .browse), locale: english) == nil)
         #expect(QueryIntentFilters.browseTitle(for: QueryIntent(intent: .lookup, category: cafe), locale: english) == nil)

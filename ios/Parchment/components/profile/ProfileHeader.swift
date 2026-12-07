@@ -10,7 +10,7 @@ struct ProfileHeader: View {
             name
                 .font(.title2.weight(.semibold))
                 .padding(.top, 4)
-            Text(verbatim: auth.me?.email ?? "magellan@parchment.app")
+            auth.me.map { Text(verbatim: $0.email) } ?? Text.skeleton(words: 2)
                 .foregroundStyle(.secondary)
         }
         .redacted(reason: auth.me == nil ? .placeholder : [])
@@ -20,7 +20,7 @@ struct ProfileHeader: View {
     }
 
     private var name: Text {
-        guard let me = auth.me else { return Text(verbatim: "Ferdinand Magellan") }
+        guard let me = auth.me else { return Text.skeleton(words: 2) }
         let joined = "\(me.firstName ?? "") \(me.lastName ?? "")".trimmingCharacters(in: .whitespaces)
         return joined.isEmpty ? Text("settings.account.user.setName") : Text(verbatim: joined)
     }

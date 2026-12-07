@@ -1,5 +1,15 @@
 import { expect, test } from 'bun:test'
-import { androidCollisions, androidName, escapeAndroid, flatten, hardCodedText, locales, renderStringsXml } from './export-native-strings'
+import {
+  androidCollisions,
+  androidName,
+  escapeAndroid,
+  flatten,
+  hardCodedSwiftText,
+  hardCodedText,
+  locales,
+  renderStringsXml,
+  withBundleLocalizations,
+} from './export-native-strings'
 
 test('flattens nested keys and reports values that are not strings', () => {
   const errors: string[] = []
@@ -35,4 +45,15 @@ test('qualifies locales by region only when a language ships twice', () => {
 test('flags Text literals with words but not templates or symbols', () => {
   const source = `Text("Item icons") Text("\${count}") Text("$count") Text("·") Text("\${t("a")} · $n") Text( "Hi \${name}")`
   expect(hardCodedText(source)).toEqual(['Item icons', 'Hi ${name}'])
+})
+
+test('flags SwiftUI Text that shows words instead of a web key', () => {
+  const source = String.raw`Text("place.title") Text("\(count)") Text("·") Text("\(a) · \(b)") Text("Hello") Text("auth.otp.description \(email)") Text(verbatim: "Maki") Text(verbatim: name) Text("settings.auth.scopes.places:read.title")`
+  expect(hardCodedSwiftText(source)).toEqual(['"Hello"', '"auth.otp.description \\(email)"', 'verbatim: "Maki"'])
+})
+
+test('writes the web locales into the iOS project', () => {
+  const all = locales(['en-US', 'es-ES', 'fr-FR'])
+  expect(withBundleLocalizations('info:\n  CFBundleLocalizations: [en]\n  UILaunchScreen: {}\n', all)).toBe('info:\n  CFBundleLocalizations: [en, es, fr]\n  UILaunchScreen: {}\n')
+  expect(() => withBundleLocalizations('info: {}\n', all)).toThrow()
 })

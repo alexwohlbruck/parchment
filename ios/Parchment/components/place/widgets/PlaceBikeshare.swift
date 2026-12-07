@@ -58,9 +58,8 @@ struct PlaceBikeshare: View {
         return stats
     }
 
-    /// The count's caption, singular only for one, as the web's two-form `Bike | Bikes` picks.
     private static func caption(_ name: String, count: Int) -> String {
-        Bundle.main.localizedString(forKey: "place.bikeshare.\(name).\(count == 1 ? "one" : "other")", value: nil, table: nil)
+        t("place.bikeshare.\(name)", count: count)
     }
 
     private var warning: LocalizedStringKey? {
@@ -94,7 +93,7 @@ struct PlaceBikeshare: View {
                         }
                         if let reported {
                             if warning != nil { dot }
-                            Text("place.bikeshare.updated \(TimeAgo.format(reported, now: context.date))")
+                            Text(verbatim: t("place.bikeshare.updated", ["time": TimeAgo.format(reported, now: context.date)]))
                         }
                         if let network {
                             if warning != nil || reported != nil { dot }

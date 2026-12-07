@@ -60,7 +60,7 @@ struct ServerPicker: View {
                 } label: {
                     Label("general.remove", systemImage: "trash")
                 }
-                .accessibilityLabel(Text("auth.server.remove \(ServerURL.display(server))"))
+                .accessibilityLabel(Text(verbatim: t("auth.server.remove", ["name": ServerURL.display(server)])))
             }
         }
     }

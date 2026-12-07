@@ -3714,7 +3714,8 @@
         "signOutOthersTitle": "Sign out other devices?",
         "signOutOthersDescription": "You'll stay signed in here. Recommended if a device was lost or stolen.",
         "signOutOthersSuccess": "Signed out of other devices.",
-        "signOutOthersFailed": "Couldn't sign out other devices."
+        "signOutOthersFailed": "Couldn't sign out other devices.",
+        "signedIn": "Signed in {date}"
       },
       "scopes": {
         "places:read": {

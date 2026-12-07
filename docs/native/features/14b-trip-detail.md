@@ -300,6 +300,7 @@ Same stops as 14. Open each from the list, or with `--url` and the `pt` recorded
 - **Leaving for Directions (Android):** the "list moved on" redirect and Plan again replace the trip page rather than push, so Back doesn't return to a trip that is gone.
 - **Framing (Android):** opening the page frames the trip above the sheet with 14's framing when it doesn't already fill the view.
 - **Colour by (Android):** Color by is a text button opening a `DropdownMenu` with a check on the current option. M3: [Menus](https://m3.material.io/components/menus/overview).
+- **Framing (iOS):** as Android's, opening the page frames the trip above the sheet with 14's framing when it doesn't already fill the view.
 
 ## Open questions
 

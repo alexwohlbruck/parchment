@@ -108,6 +108,7 @@ struct TripDetailView: View {
     private func showTrip() {
         guard let trip else { return }
         if trip == stored { store.showOpenedTrip(trip) } else { store.selectTrip(trip.id) }
+        frame(trip)
         if colorBy.map({ !TripStrip.profiles(stripSegments(trip)).contains($0) }) == true { colorBy = nil }
     }
 
@@ -125,6 +126,14 @@ struct TripDetailView: View {
     }
 
     // MARK: Map
+
+    /// Fits the trip and its stops above the sheet, unless the map already shows them well (14's framing).
+    private func frame(_ trip: TripOption) {
+        guard let bounds = TripBounds.bounds(lines: trip.segments.map(\.geometry), stops: store.filledStops.compactMap(\.point)) else { return }
+        let cover = min(map.contentSheetCover, map.screenHeight / 2)
+        guard !TripBounds.fillsView(bounds, view: map.engine?.visibleBounds(sheetCover: cover)) else { return }
+        map.engine?.frame(.fit(bounds, maxZoom: 19, duration: 1), sheetCover: cover)
+    }
 
     private func stripSegments(_ trip: TripOption) -> [StripSegment] {
         trip.segments.map { $0.stripSegment(LegDetail($0)) }

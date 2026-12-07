@@ -275,16 +275,22 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Places the camera at once, the puck at [focalY] pixels from the top of the map view (`frameCamera`'s focal point). */
     fun placeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double) {
-        val map = map ?: return
-        val height = size?.second ?: return
+        val position = focalPosition(center, zoom, pitch, bearing, focalY) ?: return
+        map?.moveCamera(CameraUpdateFactory.newCameraPosition(position))
+    }
+
+    /** As [placeGuidanceCamera], eased over [durationMs]. */
+    fun easeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double, durationMs: Int) {
+        val position = focalPosition(center, zoom, pitch, bearing, focalY) ?: return
+        map?.easeCamera(CameraUpdateFactory.newCameraPosition(position), durationMs)
+    }
+
+    private fun focalPosition(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double): CameraPosition? {
+        val height = size?.second ?: return null
         val top = maxOf(0.0, 2 * focalY - height)
         val bottom = maxOf(0.0, height - 2 * focalY)
-        map.moveCamera(
-            CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing)
-                    .padding(0.0, top, 0.0, bottom).build(),
-            ),
-        )
+        return CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing)
+            .padding(0.0, top, 0.0, bottom).build()
     }
 
     /** Flies to [center] with the given framing over [durationMs]. */

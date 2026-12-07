@@ -48,7 +48,14 @@ import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.GuidanceBanner
 import app.parchment.components.guidance.GuidanceCameraDriver
 import app.parchment.components.guidance.GuidanceMapButtons
+import app.parchment.components.guidance.GuidanceExtrasMenu
 import app.parchment.components.guidance.GuidanceMenu
+import app.parchment.components.guidance.ParkingOfferSlot
+import app.parchment.components.guidance.panels.AheadSearch
+import app.parchment.components.guidance.panels.GuidancePanelSwitch
+import app.parchment.components.guidance.panels.ParkingPanel
+import app.parchment.components.guidance.panels.rideParkingDestination
+import app.parchment.components.guidance.rememberGuidanceExtras
 import app.parchment.components.guidance.GuidanceNoticeChip
 import app.parchment.components.guidance.GuidanceSteps
 import app.parchment.components.guidance.GuidanceSummary
@@ -68,12 +75,10 @@ import app.parchment.components.guidance.rememberAlternativeRoutes
 import app.parchment.components.guidance.SpeedPanel
 import app.parchment.components.guidance.RoutesPanel
 import app.parchment.components.guidance.VehiclePickerSheet
-import app.parchment.components.ui.rememberSharedAxisX
 import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.guidance.withVehicle
 import app.parchment.lib.guidance.puckMode
 import app.parchment.services.guidance.canReroute
-import androidx.compose.animation.AnimatedContent
 import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
 import app.parchment.components.guidance.rememberPowerBudget
@@ -93,7 +98,7 @@ import app.parchment.stores.guidance.GuidanceStatus
 import java.time.Instant
 import kotlinx.coroutines.launch
 
-private enum class Panel { None, Menu, Steps, Routes }
+private enum class Panel(val depth: Int) { None(0), Menu(0), Steps(1), Search(1), Parking(1), Routes(1) }
 
 /** Room under the puck for the road-name pill above the sheet. */
 private val ROAD_PILL_ROOM = 56.dp
@@ -146,13 +151,12 @@ fun Guidance(route: Route) {
     val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
     val sheetTop = runCatching { sheet.bottomSheetState.requireOffset() }.getOrDefault(0f)
     BackHandler(panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded) {
-        if (panel == Panel.Steps || panel == Panel.Routes) panel = Panel.Menu
+        if (panel.depth > 0) panel = Panel.Menu
         else {
             panel = Panel.None
             scope.launch { sheet.bottomSheetState.partialExpand() }
         }
     }
-    val axis = rememberSharedAxisX()
     var pickingMarker by remember { mutableStateOf(false) }
     if (pickingMarker) VehiclePickerSheet(
         mode = puckMode(state.travelMode),
@@ -171,6 +175,11 @@ fun Guidance(route: Route) {
     val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
     val sound = prefs.soundMode(travelMode)
     val banner = bannerContent(state, metric, t)
+    val extras = rememberGuidanceExtras(store, canvas, camera) { bannerBottom..(sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) }
+    fun closePanel() {
+        panel = Panel.None
+        scope.launch { sheet.bottomSheetState.partialExpand() }
+    }
 
     if (state.isActive) GuidanceCameraDriver(
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
@@ -207,29 +216,30 @@ fun Guidance(route: Route) {
                     }
                 }
                 if (panel == Panel.Menu) LiveTripTimeline(state)
-                AnimatedContent(panel, transitionSpec = { axis.between(ahead = targetState.ordinal > initialState.ordinal) }, label = "guidance-panel") { shown ->
-                    when (shown) {
-                        Panel.Steps -> GuidanceSteps(
-                            steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
-                            distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
-                            text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
-                            onBack = { panel = Panel.Menu },
-                        )
-                        Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
-                        else -> GuidanceMenu(
-                            cameraMode = prefs.cameraMode,
-                            bearingMode = prefs.bearingMode,
-                            sound = sound,
-                            marker = vehicleChoice(prefs.vehicle, travelMode),
-                            onRoutes = { panel = Panel.Routes }.takeIf { canReroute(travelMode) },
-                            onSteps = { panel = Panel.Steps },
-                            onMarker = { pickingMarker = true },
-                            onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
-                            onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
-                            onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
-                        )
-                    }
-                }
+                GuidancePanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
+                    Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                    Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                    Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
+                    Panel.Steps -> GuidanceSteps(
+                        steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
+                        distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
+                        text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
+                        onBack = { panel = Panel.Menu },
+                    )
+                    else -> GuidanceMenu(
+                        cameraMode = prefs.cameraMode,
+                        bearingMode = prefs.bearingMode,
+                        sound = sound,
+                        marker = vehicleChoice(prefs.vehicle, travelMode),
+                        onRoutes = { panel = Panel.Routes }.takeIf { canReroute(travelMode) },
+                        onSteps = { panel = Panel.Steps },
+                        onMarker = { pickingMarker = true },
+                        onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
+                        onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
+                        onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
+                        extraRows = { GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking }) },
+                    )
+                } }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         },
@@ -259,6 +269,10 @@ fun Guidance(route: Route) {
                 if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
                 else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
                 TransitOffers(alternatives)
+                ParkingOfferSlot(extras, state, hidden = alternatives.offer != null || transit.itinerary != null || panel == Panel.Parking) {
+                    panel = Panel.Parking
+                    scope.launch { sheet.bottomSheetState.expand() }
+                }
                 if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }

@@ -15,8 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -26,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -37,10 +34,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.parchment.R
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.map.controls.COMPASS_NORTH
 import app.parchment.components.map.controls.CompassNeedle
+import app.parchment.components.guidance.panels.GuidanceMenuRow
+import app.parchment.components.guidance.panels.GuidancePanelHeader
 import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.guidance.BearingMode
@@ -154,32 +152,19 @@ fun GuidanceMenu(
     onCameraMode: (CameraMode) -> Unit,
     onBearingMode: (BearingMode) -> Unit,
     onSound: (SoundMode) -> Unit,
+    extraRows: @Composable () -> Unit = {},
 ) {
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         HorizontalDivider()
-        onRoutes?.let { MenuRow(t("guidance.menu.routes"), { LucideIcon("Route", 20.dp) }, onClick = it) }
-        MenuRow(t("guidance.menu.steps"), { LucideIcon("ListOrdered", 20.dp) }, onClick = onSteps)
-        MenuRow(t("guidance.vehicle.title"), { VehicleSwatch(marker) }, t("guidance.vehicle.indicators.${marker.indicator.id}"), onMarker)
+        extraRows()
+        onRoutes?.let { GuidanceMenuRow(t("guidance.menu.routes"), { LucideIcon("Route", 20.dp) }, onClick = it) }
+        GuidanceMenuRow(t("guidance.menu.steps"), { LucideIcon("ListOrdered", 20.dp) }, onClick = onSteps)
+        GuidanceMenuRow(t("guidance.vehicle.title"), { VehicleSwatch(marker) }, t("guidance.vehicle.indicators.${marker.indicator.id}"), onMarker)
         HorizontalDivider()
         Choice(t("guidance.settings.cameraMode"), CameraMode.entries, cameraMode, { t("guidance.camera.modes.${it.id}") }, onCameraMode)
         Choice(t("guidance.settings.bearingMode"), BearingMode.entries, bearingMode, { t("guidance.camera.bearing.${it.id}") }, onBearingMode)
         Choice(t("guidance.sound.title"), SoundMode.entries, sound, { t("guidance.sound.${it.id}") }, onSound)
-    }
-}
-
-/** A 48 dp row of the guidance menu that opens a panel or a picker. */
-@Composable
-fun MenuRow(label: String, leading: @Composable () -> Unit, value: String? = null, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { leading() }
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -202,10 +187,7 @@ private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) 
 fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (NavStep) -> String, onBack: () -> Unit) {
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-        Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = t("guidance.menu.back")) }
-            Text(t("guidance.menu.steps"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-        }
+        GuidancePanelHeader(t("guidance.menu.steps"), onBack)
         steps.forEach { step ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 6.dp),

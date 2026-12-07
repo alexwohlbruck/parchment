@@ -6,7 +6,6 @@ import app.parchment.components.library.bookmarks.PlaceSaveButton
 
 import app.parchment.components.library.bookmarks.PlaceCollections
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -21,7 +20,6 @@ import app.parchment.components.ui.LocalTabShift
 import app.parchment.components.ui.rememberTabShift
 import app.parchment.components.ui.tabShift
 import androidx.compose.material3.Tab
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -226,7 +224,7 @@ fun PlacePanel(
                     if (loading) {
                         section("loading") { LoadingSkeleton() }
                     } else {
-                        if (tabs.size > 1) stickyHeader(key = TAB_BAR_KEY) { TabBar(tabs, active, list, actions.onSelectTab) }
+                        if (tabs.size > 1) stickyHeader(key = TAB_BAR_KEY) { TabBar(tabs, active, actions.onSelectTab) }
                         val photos = galleryPhotos(place)
                         if (photos.isNotEmpty()) section("gallery") { PlaceGallery(photos, place.name?.value.orEmpty()) }
                         when {
@@ -317,20 +315,12 @@ private fun DividedSection(content: @Composable () -> Unit) {
 }
 
 /**
- * Material's scrollable primary tabs, which keep the selected tab centred. The bar pins under the sheet's top as
- * the panel scrolls, and only then fades in an opaque container behind it.
+ * Material's scrollable primary tabs, which keep the selected tab centred. The bar pins under the sheet's top as the
+ * panel scrolls, on the sheet's own opaque surface so rows never show through it.
  */
 @Composable
-private fun TabBar(tabs: List<PlaceTab>, active: String, list: LazyListState, onSelect: (String) -> Unit) {
-    val pinned by remember(list) {
-        derivedStateOf {
-            val bar = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == TAB_BAR_KEY }
-            bar != null && list.firstVisibleItemIndex >= bar.index
-        }
-    }
-    val surface = MaterialTheme.colorScheme.surfaceContainerLow
-    val container by animateColorAsState(if (pinned) surface else surface.copy(alpha = 0f), tween(200), label = "tab bar")
-    Box(Modifier.padding(top = 4.dp).background(container)) {
+private fun TabBar(tabs: List<PlaceTab>, active: String, onSelect: (String) -> Unit) {
+    Box(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow).padding(top = 4.dp)) {
         PrimaryScrollableTabRow(
             selectedTabIndex = tabs.indexOfFirst { it.id == active }.coerceAtLeast(0),
             containerColor = Color.Transparent,

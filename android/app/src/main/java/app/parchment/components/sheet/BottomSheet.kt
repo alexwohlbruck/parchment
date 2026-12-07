@@ -205,36 +205,34 @@ fun BottomSheet(
     }
 }
 
-/** Drags inside the sheet's scrolling content move the sheet first, then scroll once it is full. */
+/**
+ * Scrolling inside a sheet moves the sheet first: scrolling up grows it to its full detent before the content scrolls,
+ * and scrolling down from the top of the content shrinks it. An upward flick always settles at full; a downward one
+ * settles where its speed carries the sheet.
+ */
 private class SheetNestedScrollConnection(
     private val state: AnchoredDraggableState<SheetDetent>,
     private val flingBehavior: FlingBehavior,
 ) : NestedScrollConnection {
+    private val expanded get() = state.requireOffset() <= state.anchors.minPosition()
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val delta = available.y
-        return if (delta < 0 && source == NestedScrollSource.UserInput) {
-            Offset(0f, state.dispatchRawDelta(delta))
-        } else {
-            Offset.Zero
-        }
+        return if (delta < 0 && source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(delta)) else Offset.Zero
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
         if (source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(available.y)) else Offset.Zero
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        val velocity = available.y
-        val atTop = state.requireOffset() <= state.anchors.minPosition()
-        return if (velocity < 0 && !atTop) {
-            fling(velocity)
-            available
-        } else {
-            Velocity.Zero
-        }
+        if (available.y >= 0 || expanded) return Velocity.Zero
+        state.animateTo(SheetDetent.Full)
+        return available
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        fling(available.y)
+        if (state.anchors.closestAnchor(state.requireOffset())?.let { state.anchors.positionOf(it) } == state.requireOffset()) return Velocity.Zero
+        if (available.y < 0) state.animateTo(SheetDetent.Full) else fling(available.y)
         return available
     }
 

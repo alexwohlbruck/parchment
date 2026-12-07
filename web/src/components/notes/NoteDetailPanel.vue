@@ -86,7 +86,7 @@ function handleReopen() {
               class="size-7 rounded-full flex items-center justify-center"
               :style="{ backgroundColor: 'hsl(var(--primary))' }"
             >
-              <MessageSquareIcon class="size-3.5 text-white" />
+              <MessageSquareIcon class="size-3.5 text-primary-foreground" />
             </div>
             <CheckCircleIcon
               v-if="noteStatus === 'closed'"

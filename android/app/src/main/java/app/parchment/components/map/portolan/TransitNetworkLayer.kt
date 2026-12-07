@@ -19,6 +19,7 @@ import app.parchment.lib.transit.portolan.MERGED_TIERS
 import app.parchment.lib.transit.portolan.MergedTier
 import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.transit.portolan.ServiceHour
+import app.parchment.lib.transit.portolan.SymbolDedup
 import app.parchment.lib.transit.portolan.SymbolProps
 import app.parchment.lib.transit.portolan.Viewport
 import app.parchment.lib.transit.portolan.actsFilter
@@ -55,8 +56,8 @@ import org.maplibre.geojson.Point
 // The web's portolan-transit.service.ts for the whole network (15e): mounting, ribbons, ghosts, station symbols,
 // filters, theme and station taps. Isolation and trip legs are 15g; bullets on the ribbons are 15f.
 
-/** What the network is filtered to: the classes switched off and the hour judged, or null for every service. */
-data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?)
+/** What the network is filtered to: the classes switched off and the hour judged, or null for every service; bullets fade by [fadeAt]. */
+data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?, val fadeAt: ServiceHour? = at)
 
 private const val TAP_BOX_DP = 44f
 private val SYMBOL_LAYERS = arrayOf("stations", "markers")
@@ -259,7 +260,7 @@ private fun MountedNetwork.applyFilters(filters: NetworkFilters) {
 /** `hydrateSymbols`: every mounted source's stations and markers, filtered and prepared, into one source. */
 /** True when what the map shows changed. */
 private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImages, rows: (String) -> Int): Boolean {
-    val seen = HashSet<String>()
+    val seen = SymbolDedup()
     val symbols = mutableListOf<Pair<Point, SymbolProps>>()
     for (feed in mounted) {
         val source = style.getSourceAs<VectorSource>("portolan-tiles-$feed") ?: continue
@@ -267,12 +268,12 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
             for (feature in source.querySourceFeatures(arrayOf(layer), null)) {
                 val point = feature.geometry() as? Point ?: continue
                 val props = feature.properties()?.entrySet()?.associate { (k, v) -> k to v.toKotlin() }.orEmpty() + ("_feed" to feed)
-                val key = "$layer|${point.longitude()},${point.latitude()}|${props["name"] ?: ""}|${props["routes"] ?: ""}"
-                if (seen.add(key)) symbols += point to props
+                val identity = "$layer|${props["name"] ?: ""}|${props["routes"] ?: ""}"
+                if (seen.add(identity, point.longitude(), point.latitude())) symbols += point to props
             }
         }
     }
-    val shown = shownSymbols(symbols, filters.at, filters.classesOff, rows)
+    val shown = shownSymbols(symbols, filters.at, filters.classesOff, rows, filters.fadeAt)
     val fingerprint = shown.fold(shown.size) { h, (point, p) ->
         31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0)
     }

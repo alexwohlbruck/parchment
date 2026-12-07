@@ -27,8 +27,8 @@ fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, naviga
     val fullService = remember(chosen) { container.layerAppearanceStore.appearanceOf(TRANSIT_GROUP_ID)?.id == "full-service" }
     val classesOff = classVisibilityFor(TransitClassGroup.entries.associateWith { overrides[it.rowId] ?: true })
         .filterValues { !it }.keys
-    val at = if (fullService) null else ServiceHour(time.dayOfWeek.value - 1, time.hour)
-    TransitNetworkEffect(state, layers, enabled, NetworkFilters(classesOff, at)) { path ->
+    val hour = ServiceHour(time.dayOfWeek.value - 1, time.hour)
+    TransitNetworkEffect(state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour)) { path ->
         navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG))
     }
 }

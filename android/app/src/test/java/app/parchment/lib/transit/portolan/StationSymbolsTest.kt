@@ -45,6 +45,13 @@ class StationSymbolsTest {
     }
 
     @Test
+    fun `keeps every station under Full service but still fades what isn't running now`() {
+        val night = station("Night", "C", mapOf("acts" to asleep))
+        val shown = shownSymbols(listOf(1 to night), null, emptySet(), rows, fadeAt = ServiceHour(0, 3))
+        assertEquals("row-blt-2850AD--C~", shown.single().second["brow"])
+    }
+
+    @Test
     fun `a class switched off takes its stations and their bullets`() {
         val bus = station("Stop", "M15", mapOf("modes" to "bus"))
         assertEquals(emptyList<String>(), shownSymbols(listOf(1 to bus), null, setOf("bus"), rows).map { it.second["name"] })
@@ -64,5 +71,14 @@ class StationSymbolsTest {
         assertEquals(1, estRows("Unbreakablename") { 3000.0 })
         assertEquals(2, estRows("Long Name Here") { 1500.0 })
         assertEquals(1, estRows("Just Over") { 1100.0 })
+    }
+
+    @Test
+    fun `folds a symbol's copies from cached zoom levels, not its neighbours`() {
+        val seen = SymbolDedup()
+        assertTrue(seen.add("markers|Times Sq-42 St|S", -73.98637533, 40.75634358))
+        assertFalse(seen.add("markers|Times Sq-42 St|S", -73.98636996, 40.75633850))
+        assertTrue(seen.add("markers|Times Sq-42 St|7", -73.98636996, 40.75633850))
+        assertTrue(seen.add("markers|Times Sq-42 St|S", -73.98710489, 40.75527081))
     }
 }

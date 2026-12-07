@@ -1,5 +1,6 @@
 package app.parchment.lib.transit.portolan
 
+import kotlin.math.abs
 import kotlin.math.ceil
 
 // Station symbols of the web's lib/transit/portolan/station-symbols.ts and expressions.ts, network view only:
@@ -97,9 +98,32 @@ fun prepareSymbol(p: SymbolProps, at: ServiceHour?, classesOff: Set<String>, row
 private fun compact(n: Double) = if (n == Math.floor(n) && !n.isInfinite()) n.toLong().toString() else n.toString()
 
 /** `shownSymbols` for the whole network: the stations still running a shown class, their bullets prepared, each kept with its [T]. */
-fun <T> shownSymbols(symbols: List<Pair<T, SymbolProps>>, at: ServiceHour?, classesOff: Set<String>, rows: (String) -> Int): List<Pair<T, SymbolProps>> {
+/** Bullets fade by [fadeAt] even when [at] is null, as the web judges them by now under Full service. */
+fun <T> shownSymbols(
+    symbols: List<Pair<T, SymbolProps>>,
+    at: ServiceHour?,
+    classesOff: Set<String>,
+    rows: (String) -> Int,
+    fadeAt: ServiceHour? = at,
+): List<Pair<T, SymbolProps>> {
     val filtered = at != null || classesOff.isNotEmpty()
-    return symbols.filter { !filtered || stationVisible(it.second, at, classesOff) }.map { (key, p) -> key to prepareSymbol(p, at, classesOff, rows) }
+    return symbols.filter { !filtered || stationVisible(it.second, at, classesOff) }.map { (key, p) -> key to prepareSymbol(p, fadeAt, classesOff, rows) }
+}
+
+/**
+ * `symbolKey` dedup across cached zoom levels. Native's `querySourceFeatures` returns the parent zoom's tiles too,
+ * and each zoom quantises a symbol's point differently, so copies land up to a metre apart rather than on it.
+ */
+class SymbolDedup(private val toleranceDeg: Double = 2e-5) {
+    private val seen = HashMap<String, MutableList<DoubleArray>>()
+
+    /** False when the same symbol was already added within the tolerance. */
+    fun add(identity: String, lng: Double, lat: Double): Boolean {
+        val points = seen.getOrPut(identity) { mutableListOf() }
+        if (points.any { abs(it[0] - lng) < toleranceDeg && abs(it[1] - lat) < toleranceDeg }) return false
+        points += doubleArrayOf(lng, lat)
+        return true
+    }
 }
 
 /** `stopTargetFor` as a path: the OSM station, else its first Transitland stop, always as the whole complex. */

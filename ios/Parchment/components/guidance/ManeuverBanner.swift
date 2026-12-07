@@ -90,8 +90,12 @@ struct ManeuverBanner: View {
                             Text(LocalizedStringKey(String("guidance.units.\(distance.unit.rawValue)"))).font(.system(size: 24, weight: .semibold))
                         }
                     }
-                    if let road = GuidanceText.road(GuidanceDisplay.stepRoad(session.route, next, store.puck?.s ?? 0)) {
+                    let rich = store.nextInstruction
+                    if let road = rich.map({ InstructionText.bannerTitle($0) }) ?? GuidanceText.road(GuidanceDisplay.stepRoad(session.route, next, store.puck?.s ?? 0)) {
                         Text(verbatim: road).font(.system(size: 22, weight: .semibold)).lineLimit(2).opacity(0.92)
+                    }
+                    if let cue = rich.flatMap({ InstructionText.bannerCue($0) }) {
+                        Text(verbatim: cue).font(.body).lineLimit(1).opacity(0.75)
                     }
                 }
                 Spacer(minLength: 0)

@@ -18,6 +18,10 @@ final class GuidanceStore {
         var startedAt: Date
         /// The destination's name, for the arrival panel and the lock screen.
         var destination: String?
+        /// Premium's richer banner, steps and speech, read once when the leg starts.
+        var richGuidance = false
+        /// The leg ends at the traveller's saved home.
+        var headingHome = false
 
         var mode: String { TravelMode.canonical(segments.first?.mode ?? "walking") }
         var durations: [Double] { segments.map(\.duration) }
@@ -104,7 +108,9 @@ final class GuidanceStore {
         guard !segments.isEmpty else { return }
         let route = NavRoute(segments.map(NavSegmentInput.init))
         let destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue }
-        let next = Session(trip: trip, legIndex: legIndex, segments: segments, route: route, startedAt: .now, destination: destination)
+        let next = Session(trip: trip, legIndex: legIndex, segments: segments, route: route, startedAt: .now, destination: destination,
+                           richGuidance: AuthStore.shared.hasPermission(.only(.premiumNavigation)),
+                           headingHome: GuidanceDisplay.endsAtHome(route.points.last, home: Self.home))
         session = next
         setLanes(from: route)
         engine = GuidanceEngine(route)
@@ -320,6 +326,16 @@ final class GuidanceStore {
         engine?.setRoute(current.route)
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
         GuidanceSnapshot.write(current)
+    }
+
+    private static var home: Coordinates? {
+        BookmarksStore.shared.bookmarks.first { $0.frequentType == .home }.flatMap { b in b.lat.flatMap { lat in b.lng.map { Coordinates(lat: lat, lng: $0) } } }
+    }
+
+    /// The next maneuver as rich guidance describes it, for premium travellers.
+    var nextInstruction: RichInstruction? {
+        guard let session, session.richGuidance, let puck, let next = summary?.next else { return nil }
+        return RichInstructions.instruction(session.route, next, InstructionContext(from: puck.s, speed: puck.speed, lanes: lanePlans[next.index]))
     }
 
     // MARK: Lanes

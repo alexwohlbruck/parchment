@@ -100,7 +100,7 @@ struct GuidanceSteps: View {
                     HStack(spacing: 12) {
                         ManeuverIconView(kind: step.instruction.kind, exit: step.instruction.exitNumber, size: 28)
                             .foregroundStyle(.primary)
-                        Text(verbatim: InstructionText.stepText(step.instruction)).lineLimit(2)
+                        Text(verbatim: InstructionText.listedStepText(session.route, step, rich: session.richGuidance)).lineLimit(2)
                         Spacer(minLength: 8)
                         Text(verbatim: DistanceFormat.format(meters: step.startDistance - s, units: app.unitSystem))
                             .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()

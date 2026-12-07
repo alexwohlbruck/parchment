@@ -129,8 +129,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
+import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.RerouteService
+import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.place.ArrivalPointsService
 import app.parchment.stores.guidance.GuidanceSnapshot
@@ -304,6 +306,14 @@ class AppContainer(context: Context) {
     val speechService = SpeechService(context, api, scope)
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, RerouteService(api), appStore)
     val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)
+
+    /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
+    fun simulateGuidance(speedMps: Double) {
+        guidanceDevice.simulation = SimulatedLocation(scope, speedMps) { guidanceStore.state.value.route?.points }
+    }
+
+    /** Counts taps on the guidance notification, which open `/navigate`. */
+    val guidanceOpenRequests = MutableStateFlow(0)
     val routePreviewStore = RoutePreviewStore()
     val guidancePermissionStore = GuidancePermissionStore(storage)
 

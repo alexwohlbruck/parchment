@@ -8,7 +8,7 @@ nonisolated enum LocationGrant: Equatable, Sendable {
 }
 
 nonisolated enum GuidancePermissionStep: Equatable, Sendable {
-    /// Once per install, before the first system prompt it precedes.
+    /// Once per install, on the first Start, whatever the grant.
     case explainer
     case requestLocation
     case requestPrecise
@@ -23,13 +23,12 @@ nonisolated enum GuidancePermissionOutcome: Equatable, Sendable {
 nonisolated enum GuidancePermissionPlan {
     /// The steps to run before Start, in order.
     static func steps(grant: LocationGrant, precise: Bool, explainerSeen: Bool) -> [GuidancePermissionStep] {
-        var steps: [GuidancePermissionStep] = []
+        var steps: [GuidancePermissionStep] = explainerSeen ? [] : [.explainer]
         switch grant {
-        case .denied: return []
-        case .undecided: steps = [.requestLocation, .requestPrecise]
-        case .whenInUse, .always: if !precise { steps = [.requestPrecise] }
+        case .denied: break
+        case .undecided: steps += [.requestLocation, .requestPrecise]
+        case .whenInUse, .always: if !precise { steps.append(.requestPrecise) }
         }
-        if steps.contains(.requestLocation), !explainerSeen { steps.insert(.explainer, at: 0) }
         return steps
     }
 

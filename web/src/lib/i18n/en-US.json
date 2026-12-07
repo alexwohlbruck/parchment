@@ -2970,7 +2970,10 @@
     "background": {
       "permission": {
         "title": "Directions that keep going",
-        "body": "Parchment uses your location while you navigate, even with the screen off or another app open. It stops when you end the trip.",
+        "body": "Parchment keeps guiding you with the screen locked or another app open, and stops when you end the trip.",
+        "liveActivity": "The next turn stays on your Lock Screen",
+        "indicator": "A blue indicator at the top shows Parchment is using your location",
+        "notification": "A notification shows the next turn",
         "continue": "Continue",
         "deniedTitle": "Location is off for Parchment",
         "deniedBody": "Turn on location in Settings to get turn-by-turn directions. You can still preview the route.",

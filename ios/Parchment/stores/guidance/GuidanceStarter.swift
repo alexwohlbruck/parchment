@@ -25,6 +25,8 @@ final class GuidanceStarter {
         self.defaults = defaults
     }
 
+    var isLocationDenied: Bool { grant == .denied }
+
     private var grant: LocationGrant {
         switch guidance.location.authorization {
         case .notDetermined: .undecided
@@ -43,7 +45,7 @@ final class GuidanceStarter {
             switch step {
             case .explainer:
                 defaults.set(true, forKey: Self.explainerSeenKey)
-                guard await askExplainer() else { return false }
+                guard await askExplainer(), grant != .denied else { return false }
             case .requestLocation:
                 _ = await location.requestWhenInUse()
             case .requestPrecise:
@@ -71,7 +73,7 @@ final class GuidanceStarter {
         }
     }
 
-    /// The explainer's Continue, or its dismissal, which cancels Start.
+    /// The explainer's Continue, or its dismissal or Open Settings, which cancel Start.
     func answerExplainer(_ proceed: Bool) {
         let answer = explainerAnswer
         explainerAnswer = nil

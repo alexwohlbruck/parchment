@@ -8627,6 +8627,12 @@
             "state": "translated",
             "value": "Go to {place}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a {place}"
+          }
         }
       }
     },
@@ -9471,6 +9477,12 @@
             "state": "translated",
             "value": "Leaving now"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salgo ahora"
+          }
         }
       }
     },
@@ -9481,6 +9493,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Then on to {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después, a {place}"
           }
         }
       }
@@ -9493,6 +9511,12 @@
             "state": "translated",
             "value": "Plan it"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificar"
+          }
         }
       }
     },
@@ -9503,6 +9527,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planning…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificando…"
           }
         }
       }
@@ -9515,6 +9545,12 @@
             "state": "translated",
             "value": "Set a time"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar una hora"
+          }
         }
       }
     },
@@ -9525,6 +9561,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The best way on depends on when you go."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mejor forma de seguir depende de cuándo salgas."
           }
         }
       }
@@ -9537,6 +9579,12 @@
             "state": "translated",
             "value": "Leave {place} when you're ready"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal de {place} cuando estés listo"
+          }
         }
       }
     },
@@ -9547,6 +9595,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "When you're ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando estés listo"
           }
         }
       }
@@ -12398,6 +12452,12 @@
             "state": "translated",
             "value": "Any time"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier hora"
+          }
         }
       }
     },
@@ -12408,6 +12468,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time for {place}: {time}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora para {place}: {time}"
           }
         }
       }
@@ -12420,6 +12486,12 @@
             "state": "translated",
             "value": "Set a time for {place}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar una hora para {place}"
+          }
         }
       }
     },
@@ -12430,6 +12502,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrive"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegada"
           }
         }
       }
@@ -12475,6 +12553,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You'll get here at {time}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llegarás a las {time}"
           }
         }
       }
@@ -12537,6 +12621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Leave"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salida"
           }
         }
       }
@@ -12651,6 +12741,12 @@
             "state": "translated",
             "value": "Time here"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo aquí"
+          }
         }
       }
     },
@@ -12661,6 +12757,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This stop"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta parada"
           }
         }
       }
@@ -17952,6 +18054,12 @@
             "state": "translated",
             "value": "Continue"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
         }
       }
     },
@@ -18131,13 +18239,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parchment uses your location while you navigate, even with the screen off or another app open. It stops when you end the trip."
+            "value": "Parchment keeps guiding you with the screen locked or another app open, and stops when you end the trip."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parchment usa tu ubicación mientras navegas, incluso con la pantalla apagada u otra app abierta. Se detiene cuando terminas el viaje."
+            "value": "Parchment te sigue guiando con la pantalla bloqueada u otra app abierta, y se detiene cuando terminas el viaje."
           }
         }
       }
@@ -18189,6 +18297,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "La ubicación está desactivada para Parchment"
+          }
+        }
+      }
+    },
+    "guidance.background.permission.indicator": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A blue indicator at the top shows Parchment is using your location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un indicador azul arriba muestra que Parchment usa tu ubicación"
+          }
+        }
+      }
+    },
+    "guidance.background.permission.liveActivity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next turn stays on your Lock Screen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El próximo giro se queda en la pantalla de bloqueo"
+          }
+        }
+      }
+    },
+    "guidance.background.permission.notification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A notification shows the next turn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una notificación muestra el próximo giro"
           }
         }
       }

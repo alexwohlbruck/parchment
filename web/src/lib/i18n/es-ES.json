@@ -2965,7 +2965,10 @@
     "background": {
       "permission": {
         "title": "Indicaciones que no se detienen",
-        "body": "Parchment usa tu ubicación mientras navegas, incluso con la pantalla apagada u otra app abierta. Se detiene cuando terminas el viaje.",
+        "body": "Parchment te sigue guiando con la pantalla bloqueada u otra app abierta, y se detiene cuando terminas el viaje.",
+        "liveActivity": "El próximo giro se queda en la pantalla de bloqueo",
+        "indicator": "Un indicador azul arriba muestra que Parchment usa tu ubicación",
+        "notification": "Una notificación muestra el próximo giro",
         "continue": "Continuar",
         "deniedTitle": "La ubicación está desactivada para Parchment",
         "deniedBody": "Activa la ubicación en Ajustes para recibir indicaciones paso a paso. Aún puedes ver la ruta.",

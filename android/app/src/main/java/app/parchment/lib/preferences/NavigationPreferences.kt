@@ -4,8 +4,9 @@ import app.parchment.types.SelectedMode
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
-// The routing defaults from the web's lib/preferences/navigation-preferences.ts. Keys left undefined there are left out here.
+// The routing defaults and speech preferences from the web's lib/preferences/navigation-preferences.ts. Keys left undefined there are left out here.
 
 val ROUTING_MODES = listOf(SelectedMode.WALKING, SelectedMode.BIKING, SelectedMode.TRANSIT, SelectedMode.DRIVING)
 
@@ -61,3 +62,29 @@ fun RoutingPreferenceSlices.forMode(selectedMode: String): JsonObject {
 
 /** Each estimable mode's preferences, merged over the general ones (`useEstimatePreferences`). */
 fun RoutingPreferenceSlices.forEstimates(modes: List<String>): JsonObject = JsonObject(modes.associateWith { forMode(it) })
+
+data class SpeechPreferences(
+    val rate: Double = 1.0,
+    /** Voice id per locale; absent or empty picks automatically. */
+    val voices: Map<String, String> = emptyMap(),
+) {
+    fun voice(locale: String): String? = voices[locale]?.takeIf { it.isNotEmpty() }
+
+    fun toJson(): JsonObject = JsonObject(
+        mapOf("rate" to JsonPrimitive(rate), "voices" to JsonObject(voices.mapValues { JsonPrimitive(it.value) })),
+    )
+
+    companion object {
+        /** `mergeSpeechPreferences`: stored values over the defaults. */
+        fun merge(stored: JsonElement?): SpeechPreferences {
+            val root = stored as? JsonObject ?: return SpeechPreferences()
+            val defaults = SpeechPreferences()
+            return SpeechPreferences(
+                rate = (root["rate"] as? JsonPrimitive)?.takeUnless { it.isString }?.doubleOrNull ?: defaults.rate,
+                voices = (root["voices"] as? JsonObject)
+                    ?.mapNotNull { (locale, voice) -> (voice as? JsonPrimitive)?.takeIf { it.isString }?.let { locale to it.content } }
+                    ?.toMap() ?: defaults.voices,
+            )
+        }
+    }
+}

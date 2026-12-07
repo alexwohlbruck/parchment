@@ -99,8 +99,12 @@ private fun Style.addGuidanceRoute(route: NavRoute) {
 private fun widths(vararg stops: Pair<Double, Double>) =
     Expression.interpolate(Expression.exponential(1.5f), Expression.zoom(), *stops.map { (zoom, width) -> Expression.stop(zoom, width) }.toTypedArray())
 
+/** How strongly the route shows where buildings stand in front of it: half, so it reads through them. */
+private const val OCCLUDED_OPACITY = 0.5f
+
 private fun guidanceLine(id: String, width: Expression, offset: Expression?) = LineLayer(id, SOURCE).withProperties(
     PropertyFactory.lineWidth(width),
+    PropertyFactory.lineOcclusionOpacity(OCCLUDED_OPACITY),
     PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
     PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
     *listOfNotNull(offset?.let(PropertyFactory::lineOffset)).toTypedArray(),

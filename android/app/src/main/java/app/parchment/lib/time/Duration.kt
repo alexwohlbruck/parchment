@@ -23,3 +23,12 @@ fun formatDurationLong(seconds: Double, hr: String = "hr", min: String = "min"):
     val minutes = total % 60
     return if (minutes > 0) "${total / 60} $hr $minutes $min" else "${total / 60} $hr"
 }
+
+/** `45 s` / `2 min` / `2 min 10 s`, for walks inside stations (`formatDurationShort`). */
+fun formatDurationShort(seconds: Double, min: String = "min", s: String = "s"): String {
+    val total = maxOf(0, seconds.roundToInt())
+    val minutes = total / 60
+    val secs = total % 60
+    if (minutes == 0) return "$secs $s"
+    return if (secs > 0) "$minutes $min $secs $s" else "$minutes $min"
+}

@@ -61,6 +61,16 @@ fun departureReachability(departureMs: Double, now: Double, remainingWalkSec: Do
     return if (comfortable > 0 && lead < comfortable) Reach.Hurry else Reach.Ok
 }
 
+/** Spare time on the way to a stop under which the rider is told to hurry. */
+const val APPROACH_MARGIN_SEC = 120.0
+
+/** How a rider walking to a stop is doing against the departure, for guidance. */
+fun approachReach(departureMs: Double, now: Double, remainingWalkSec: Double, runFactor: Double? = null): Reach =
+    departureReachability(departureMs, now, remainingWalkSec, APPROACH_MARGIN_SEC, runFactor)
+
+/** Within this of the planned departure, a run is the planned one running early or late (the web's lib/transit/transit-run.ts). */
+const val SAME_RUN_MS = 45_000.0
+
 fun isOutOfReach(reach: Reach) = reach == Reach.Departed || reach == Reach.Unreachable
 
 /** Whether the rider looks to be on the run rather than to have missed it; no fix is never aboard. */

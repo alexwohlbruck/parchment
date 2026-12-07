@@ -68,7 +68,12 @@ struct ArrivalPanel: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 10) {
-                if store.nextLeg != nil {
+                if let mode = store.session?.roamMode {
+                    Button { store.startRoam(mode) } label: {
+                        Text(LocalizedStringKey(String("guidance.free.keepGoing.\(mode.rawValue)"))).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                } else if store.nextLeg != nil {
                     Button { store.continueToNextLeg() } label: { Text("guidance.arrival.continue").frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent)
                 }

@@ -518,3 +518,19 @@ struct RouteAheadTests {
         #expect(CameraFraming.metersPerPixel(zoom: frame.zoom, lat: 35.225) * (200 - 64) >= span * 0.99)
     }
 }
+
+struct FreeRoamTripTests {
+    @Test func turnsARerouteIntoAOneLegTripToThePlacePicked() {
+        let now = Date(timeIntervalSince1970: 1_000)
+        let fresh: [String: JSONValue] = ["duration": .number(300), "distance": .number(2400), "mode": .string("cycling"),
+                                          "geometry": .array([.object(["lat": .number(0), "lng": .number(0)]), .object(["lat": .number(0.01), "lng": .number(0)])])]
+        let stop = AddedStop(label: "Cafe", location: Coordinates(lat: 0.01, lng: 0))
+        let segment = FreeRoam.segment(fresh, mode: .driving, end: stop.end, now: now)
+        #expect(segment.mode == "driving")
+        #expect(segment.endTime == now.addingTimeInterval(300))
+        #expect(segment.end?["label"]?.stringValue == "Cafe")
+        let trip = FreeRoam.trip([segment], mode: .driving, now: now)
+        #expect(trip.totalDistance == 2400)
+        #expect(LegNavigation.segments(trip, legIndex: 0).count == 1)
+    }
+}

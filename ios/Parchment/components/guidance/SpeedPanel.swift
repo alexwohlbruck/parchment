@@ -10,8 +10,8 @@ struct SpeedPanel: View {
     private var metric: Bool { app.unitSystem == .metric }
 
     var body: some View {
-        if let summary = store.summary, let puck = store.puck, let session = store.session {
-            let profile = ModeProfile.of(GuidanceDisplay.travelMode(session.route, puck.s))
+        if let summary = store.summary, let puck = store.puck, let route = store.followed {
+            let profile = ModeProfile.of(GuidanceDisplay.travelMode(route, puck.s))
             let display = settings.guidance.speedDisplay
             let limit = summary.speedLimitKmh.flatMap { profile.speedLimit && display.showsLimit ? GuidanceDisplay.postedLimit(kmh: $0, metric: metric) : nil }
             let current = SpeedDisplay.displaySpeed(puck.speed, metric: metric)

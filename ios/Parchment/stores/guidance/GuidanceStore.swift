@@ -22,6 +22,8 @@ final class GuidanceStore {
         var richGuidance = false
         /// The leg ends at the traveller's saved home.
         var headingHome = false
+        /// Started from free roam, which arriving offers to go back to.
+        var roamMode: FreeMode?
 
         var mode: String { TravelMode.canonical(segments.first?.mode ?? "walking") }
         var durations: [Double] { segments.map(\.duration) }
@@ -40,14 +42,27 @@ final class GuidanceStore {
     /// Bumped when guidance ends on its own, so whoever shows it can leave.
     private(set) var endedOnItsOwn = 0
 
-    var isActive: Bool { session != nil }
-    var isWaitingForLocation: Bool { session != nil && puck == nil && status != .away }
+    /// Free roam: guidance with no destination, along the path ahead.
+    struct Roam: Equatable {
+        var mode: FreeMode
+        var horizon: NavRoute?
+        var startedAt: Date
+        var travelledMeters = 0.0
+    }
+
+    private(set) var roam: Roam?
+
+    var isActive: Bool { session != nil || roam != nil }
+    var isWaitingForLocation: Bool { isActive && puck == nil && status != .away }
+    /// The line the engine follows: the route, or in free roam the path ahead.
+    var followed: NavRoute? { session?.route ?? roam?.horizon }
+    var travelMode: String? { session?.mode ?? roam?.mode.rawValue }
     var isSignalLost: Bool { puck?.estimated == true }
 
     /// The next hazard worth a chip, while navigating on the route.
     var hazardAhead: (hazard: NavHazard, distance: Double)? {
-        guard let session, let puck, puck.snapped, status == .navigating else { return nil }
-        return Hazards.upcomingHazard(session.route, s: puck.s, speed: puck.speed)
+        guard let route = followed, let puck, puck.snapped, status == .navigating else { return nil }
+        return Hazards.upcomingHazard(route, s: puck.s, speed: puck.speed)
     }
     var nextLeg: Int? {
         guard let session else { return nil }
@@ -58,7 +73,7 @@ final class GuidanceStore {
 
     /// What the puck is drawn as for the mode underway.
     func vehicle(allow3d: Bool) -> VehicleChoice {
-        let mode = session.map { session in puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode } ?? "walking"
+        let mode = session.map { session in puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode } ?? travelMode ?? "walking"
         return VehicleIndicators.drawnVehicle(VehicleIndicators.choice(GuidanceSettingsStore.shared.guidance.vehicle, travelMode: mode),
                                               allow3d: allow3d)
     }
@@ -87,6 +102,11 @@ final class GuidanceStore {
     @ObservationIgnored private var foreground = true
     @ObservationIgnored private var locationOffSince: Date?
     @ObservationIgnored private var laneTries: [Int: Date] = [:]
+    @ObservationIgnored private var hazardWatch = HazardWatch()
+    @ObservationIgnored private var lastRoamPosition: Coordinates?
+    @ObservationIgnored private var horizonPending = false
+    @ObservationIgnored private var nextHorizonAt = Date.distantPast
+    @ObservationIgnored private let defaults = UserDefaults.standard
 
     /// Re-plans while off route, at most this often.
     static let rerouteGap: TimeInterval = 10
@@ -137,13 +157,14 @@ final class GuidanceStore {
         endTimer?.cancel()
         ticker = nil
         endTimer = nil
-        guard session != nil else { return }
+        guard isActive else { return }
         location.stop()
         background.stop()
         liveActivity.end(immediately: true)
         voice?.stopped()
         GuidanceSnapshot.clear()
         session = nil
+        roam = nil
         engine = nil
         puck = nil
         summary = nil
@@ -177,7 +198,7 @@ final class GuidanceStore {
     /// The app came to the front or went to the back: the ticker runs at 250 ms to feed the drawn frame, else at 1 s.
     func setForeground(_ isForeground: Bool) {
         foreground = isForeground
-        guard session != nil else { return }
+        guard isActive else { return }
         startTicker()
         if isForeground { tick() }
     }
@@ -196,13 +217,14 @@ final class GuidanceStore {
     // MARK: Fixes
 
     private func receive(_ location: CLLocation) {
-        guard let engine, session != nil else { return }
+        guard isActive else { return }
         let fix = Fix(t: location.timestamp.timeIntervalSince1970,
                       position: Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude),
                       accuracy: location.horizontalAccuracy,
                       speed: location.speed >= 0 ? location.speed : nil,
                       heading: location.course >= 0 ? location.course : nil)
         lastFix = fix
+        guard let engine else { return extendHorizon() }
         if !joined { join(fix) }
         engine.pushFix(fix, now: clock)
         if isLocationOff {
@@ -226,7 +248,7 @@ final class GuidanceStore {
     }
 
     private func authorizationChanged(_ status: CLAuthorizationStatus) {
-        guard session != nil else { return }
+        guard isActive else { return }
         if status == .denied || status == .restricted {
             isLocationOff = true
             locationOffSince = locationOffSince ?? .now
@@ -238,6 +260,7 @@ final class GuidanceStore {
     // MARK: Progress
 
     private func tick() {
+        if roam != nil { return refreshRoam() }
         guard let session, let engine else { return }
         let now = clock
         let dt = lastTick.map { now - $0 } ?? 0
@@ -275,6 +298,7 @@ final class GuidanceStore {
 
     /// Updates the lock-screen card from the current progress.
     private func publish() {
+        if let roam { return publishRoam(roam) }
         guard let session else { return }
         liveActivity.update(GuidanceActivityContent.make(
             status: activityStatus, summary: summary, route: session.route, puck: puck,
@@ -422,6 +446,126 @@ final class GuidanceStore {
         return RichInstructions.instruction(session.route, next, InstructionContext(from: puck.s, speed: puck.speed, lanes: lanePlans[next.index]))
     }
 
+    // MARK: Free roam
+
+    /// The mode free roam offers, the last one picked.
+    var freeMode: FreeMode {
+        defaults.string(forKey: "free-roam-mode").flatMap(FreeRoam.freeMode(for:)) ?? .driving
+    }
+
+    /// Drops whatever guidance was following and roams free from here.
+    func startRoam(_ mode: FreeMode) {
+        stop(silently: true)
+        defaults.set(mode.rawValue, forKey: "free-roam-mode")
+        roam = Roam(mode: mode, startedAt: .now)
+        hazardWatch = HazardWatch()
+        lastRoamPosition = nil
+        nextHorizonAt = .distantPast
+        status = .navigating
+        location.start(mode: mode.rawValue)
+        background.start()
+        liveActivity.start(destination: t("guidance.free.title.\(mode.rawValue)"), mode: mode.rawValue)
+        startTicker()
+        extendHorizon()
+    }
+
+    func setFreeMode(_ mode: FreeMode) {
+        guard var current = roam, current.mode != mode else { return }
+        defaults.set(mode.rawValue, forKey: "free-roam-mode")
+        current.mode = mode
+        roam = current
+        location.start(mode: mode.rawValue)
+        nextHorizonAt = .distantPast
+        extendHorizon()
+    }
+
+    /// Turns free roam into guidance to `stop`.
+    func headTo(_ stop: AddedStop, placeId: String? = nil) async -> Bool {
+        guard let mode = roam?.mode, let from = roamOrigin(),
+              let fresh = try? await reroutes.reroute(position: from.position, heading: from.heading, speed: from.speed,
+                                                      destination: stop.location, mode: mode.rawValue,
+                                                      preferences: routingPreferences(for: mode.rawValue)),
+              roam != nil
+        else { return false }
+        var end = stop.end
+        if let placeId, case .object(var fields) = end {
+            fields["place"] = .object(["id": .string(placeId)])
+            end = .object(fields)
+        }
+        let fix = lastFix
+        start(trip: FreeRoam.trip([FreeRoam.segment(fresh, mode: mode, end: end)], mode: mode), legIndex: 0)
+        session?.roamMode = mode
+        if let fix { engine?.pushFix(fix, now: clock) }
+        return true
+    }
+
+    private func refreshRoam() {
+        guard var current = roam else { return }
+        let puck = engine?.sample(clock)
+        if FreeRoam.needsHorizon(current.horizon, puck: puck, mode: current.mode) { extendHorizon() }
+        guard let line = current.horizon, let puck else { return publish() }
+        self.puck = puck
+        summary = FreeRoam.roamProgress(line, puck: puck)
+        current.travelledMeters += FreeRoam.odometerAdvance(from: lastRoamPosition, position: puck.position, speed: puck.speed)
+        lastRoamPosition = puck.position
+        roam = current
+        if let ahead = hazardWatch.update(line, puck: puck) { voice?.announce(.hazard(ahead.hazard, distance: ahead.distance)) }
+        publish()
+    }
+
+    /// Where the path ahead starts: the puck once there is one, else the latest fix.
+    private func roamOrigin() -> (position: Coordinates, heading: Double?, speed: Double?)? {
+        if let puck = engine?.sample(clock) {
+            let origin = Reroute.puckOrigin(puck)
+            return (origin.position, origin.heading, origin.speed)
+        }
+        return lastFix.map { ($0.position, $0.heading, $0.speed) }
+    }
+
+    private static let horizonGap: TimeInterval = 3
+    private static let horizonRetry: TimeInterval = 10
+
+    /// Plans the path ahead toward a point straight on, or draws a straight line when there's no road to plan along.
+    private func extendHorizon() {
+        guard let mode = roam?.mode, !horizonPending, Date.now >= nextHorizonAt, let from = roamOrigin() else { return }
+        let heading = from.heading ?? 0
+        horizonPending = true
+        nextHorizonAt = .now.addingTimeInterval(Self.horizonGap)
+        Task { [weak self, reroutes] in
+            guard let self else { return }
+            var segment: NavSegmentInput?
+            do {
+                let fresh = try await reroutes.reroute(position: from.position, heading: from.heading, speed: from.speed,
+                                                       destination: FreeRoam.horizonTarget(from.position, heading: heading, mode: mode),
+                                                       mode: mode.rawValue, preferences: self.routingPreferences(for: mode.rawValue))
+                segment = fresh.map { FreeRoam.horizonSegment(NavSegmentInput(FreeRoam.segment($0, mode: mode)), mode: mode) }
+            } catch {
+                self.nextHorizonAt = .now.addingTimeInterval(Self.horizonRetry)
+            }
+            self.horizonPending = false
+            guard self.roam?.mode == mode else { return }
+            if segment == nil, self.roam?.horizon != nil { return }
+            let line = NavRoute([segment ?? FreeRoam.straightSegment(from.position, heading: heading, mode: mode)])
+            self.roam?.horizon = line
+            if let engine = self.engine {
+                engine.setRoute(line)
+            } else {
+                self.engine = GuidanceEngine(line)
+                if let fix = self.lastFix { self.engine?.pushFix(fix, now: self.clock) }
+            }
+            self.voice?.following(line)
+        }
+    }
+
+    private func publishRoam(_ roam: Roam) {
+        guard let line = roam.horizon else { return }
+        var content = GuidanceActivityContent.make(status: activityStatus, summary: summary, route: line, puck: puck, arrival: .now,
+                                                   muted: voice?.isMuted(roam.mode.rawValue) ?? false)
+        content.road = puck.flatMap { GuidanceText.road(GuidanceDisplay.roadLabel(line, $0.s)) }
+        content.remaining = DurationFormat.long(Date.now.timeIntervalSince(roam.startedAt))
+        liveActivity.update(content)
+    }
+
     // MARK: Lanes
 
     /// The next turn's lanes, once it's close enough to show (`InstructionCard.vue`).
@@ -514,5 +658,7 @@ protocol GuidanceVoice: AnyObject {
     func arrived()
     func handoff(_ handoff: Handoff)
     func announce(_ announcement: Announcement)
+    /// Free roam's path ahead, which has no prompts of its own.
+    func following(_ route: NavRoute)
     func isMuted(_ mode: String) -> Bool
 }

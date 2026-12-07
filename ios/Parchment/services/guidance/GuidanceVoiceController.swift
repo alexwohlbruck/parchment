@@ -73,6 +73,14 @@ final class GuidanceVoiceController: GuidanceVoice {
 
     func announce(_ announcement: Announcement) { say(announcement, puck: nil) }
 
+    func following(_ route: NavRoute) {
+        if announcer != nil || self.route == nil { speech.voice = settings.speech.voice(for: AppLanguage.current.rawValue) }
+        announcer = nil
+        premium = false
+        borders = []
+        self.route = route
+    }
+
     func isMuted(_ mode: String) -> Bool { settings.soundMode(mode) == .silent }
 
     private func say(_ announcement: Announcement, puck: PuckState?) {

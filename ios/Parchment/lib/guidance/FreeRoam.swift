@@ -6,6 +6,14 @@ import Foundation
 nonisolated enum FreeMode: String, CaseIterable, Equatable, Sendable {
     case driving, cycling, walking
 
+    var vehicleType: String {
+        switch self {
+        case .driving: "car"
+        case .cycling: "bicycle"
+        case .walking: "foot"
+        }
+    }
+
     /// How far ahead the path is planned, and how close to its end it is replanned, in metres.
     var horizon: (ahead: Double, refresh: Double) {
         switch self {
@@ -61,6 +69,23 @@ nonisolated enum FreeRoam {
             distanceToNext: nil,
             speedLimitKmh: puck.snapped ? horizon.edge(at: puck.s)?.speedLimit : nil
         )
+    }
+
+    /// A server segment (a reroute's) as a timeline segment of `mode`, ending at `end`.
+    static func segment(_ fresh: [String: JSONValue], mode: FreeMode, end: JSONValue? = nil, now: Date = .now) -> TimelineSegment {
+        let base = TimelineSegment(id: UUID().uuidString, legIndex: 0, mode: mode.rawValue, vehicleType: mode.vehicleType, startTime: now,
+                                   endTime: now, duration: 0, distance: 0, end: end, raw: end.map { ["end": $0] } ?? [:])
+        var merged = Reroute.merge(base, fresh)
+        merged.mode = mode.rawValue
+        merged.endTime = now.addingTimeInterval(merged.duration)
+        return merged
+    }
+
+    /// A one-leg trip around `segments`, for guiding to a place picked while roaming.
+    static func trip(_ segments: [TimelineSegment], mode: FreeMode, now: Date = .now) -> TripOption {
+        TripOption(id: "free-" + UUID().uuidString, mode: mode.rawValue, vehicleType: mode.vehicleType,
+                   totalDuration: segments.reduce(0) { $0 + $1.duration }, totalDistance: segments.reduce(0) { $0 + $1.distance },
+                   segments: segments, startTime: now, endTime: segments.last?.endTime ?? now, isRecommended: false, rank: 1)
     }
 
     /// Metres to add to the trip odometer for a move from `last` to the puck.

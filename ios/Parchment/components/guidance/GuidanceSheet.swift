@@ -18,6 +18,8 @@ struct GuidanceSheet: View {
                     Group {
                         if store.status == .arrived {
                             ArrivalPanel(store: store, onDone: onEnd)
+                        } else if store.roam != nil {
+                            FreeRoamSummary(store: store, onWhereTo: { panels.open(.destination) }, onEnd: onEnd)
                         } else {
                             GuidanceSummary(store: store, onEnd: onEnd)
                         }
@@ -37,6 +39,7 @@ struct GuidanceSheet: View {
                 case .routes: GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: panels.close)
                 case .search: AheadSearch(store: store, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
                 case .parking: ParkingPanel(parking: parking, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                case .destination: DestinationSearch(store: store, onDone: panels.close)
                 case .docks: DockPanel(docks: DockWatchStore.shared, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
                 default: GuidanceSteps(store: store)
                 }
@@ -60,6 +63,22 @@ struct GuidanceSheet: View {
 
     @ViewBuilder
     private var options: some View {
+                if let roam = store.roam {
+                    Section {
+                        NavigationLink(value: GuidancePanels.Panel.destination) {
+                            Label("guidance.menu.destination", systemImage: "mappin.and.ellipse")
+                        }
+                        NavigationLink(value: GuidancePanels.Panel.search) {
+                            Label("guidance.menu.alongTheWay", systemImage: "magnifyingglass")
+                        }
+                        Picker(selection: Binding(get: { roam.mode }, set: { store.setFreeMode($0) })) {
+                            ForEach(FreeMode.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.free.start.\($0.rawValue)"))).tag($0) }
+                        } label: {
+                            Label("guidance.free.mode", systemImage: roam.mode.symbol)
+                        }
+                        .pickerStyle(.menu)
+                    }
+                } else {
                 Section {
                     if canReroute {
                         NavigationLink(value: GuidancePanels.Panel.search) {
@@ -83,6 +102,7 @@ struct GuidanceSheet: View {
                         Label("guidance.menu.steps", systemImage: "list.bullet")
                     }
                 }
+                }
                 Section {
                     Picker(selection: Binding(get: { camera.mode }, set: {
                         camera.mode = $0
@@ -99,7 +119,7 @@ struct GuidanceSheet: View {
                     } label: {
                         Label("guidance.settings.bearingMode", systemImage: "safari")
                     }
-                    if let mode = store.session?.mode {
+                    if let mode = store.travelMode {
                         Picker(selection: Binding(get: { settings.soundMode(mode) }, set: { settings.guidance.setSoundMode($0, for: mode) })) {
                             ForEach(SoundMode.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.sound.\($0.rawValue)"))).tag($0) }
                         } label: {
@@ -121,6 +141,7 @@ struct GuidanceSheet: View {
     }
 
     private var canReroute: Bool {
+        guard store.roam == nil else { return false }
         guard let session = store.session else { return false }
         return Reroute.canReroute(store.puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode)
     }

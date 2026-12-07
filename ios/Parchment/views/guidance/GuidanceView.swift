@@ -24,8 +24,13 @@ struct GuidanceView: View {
         ZStack(alignment: .top) {
             Color.clear
             VStack(spacing: 8) {
-                ManeuverBanner(store: store, onPreviewRoute: previewRoute)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
+                    ManeuverBanner(store: store, onPreviewRoute: previewRoute)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                } else {
+                    Color.clear.frame(height: 1)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                }
                 if store.isSignalLost {
                     chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash")
                 } else if let ahead = store.hazardAhead {
@@ -57,7 +62,7 @@ struct GuidanceView: View {
                 .padding(.bottom, GuidanceSheet.peek + 16)
         }
         .overlay(alignment: .bottomTrailing) {
-            if let mode = store.session?.mode {
+            if let mode = store.travelMode {
                 GuidanceMapButtons(camera: camera, mode: mode)
                     .padding(.trailing, 16)
                     .padding(.bottom, GuidanceSheet.peek + 16)
@@ -104,8 +109,8 @@ struct GuidanceView: View {
     private static let bottomObstruction = GuidanceSheet.peek + 60
 
     private var roadName: String? {
-        guard let session = store.session, let s = store.puck?.s else { return nil }
-        return GuidanceText.road(GuidanceDisplay.roadLabel(session.route, s))
+        guard let route = store.followed, let s = store.puck?.s else { return nil }
+        return GuidanceText.road(GuidanceDisplay.roadLabel(route, s))
     }
 
     private func chip(_ key: LocalizedStringKey, systemImage: String) -> some View {
@@ -124,9 +129,9 @@ struct GuidanceView: View {
         if camera.state == .overview { return showOverview() }
         while !Task.isCancelled {
             var wait = 0.25
-            if let session = store.session, let puck = store.puck, scenePhase == .active {
+            if let route = store.followed, let puck = store.puck, scenePhase == .active {
                 let visible = VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
-                if let frame = camera.frame(route: session.route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
+                if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
                                             current: map.engine?.cameraState, t: Date().timeIntervalSince1970) {
                     map.engine?.setGuidanceCamera(frame, bottomInset: Self.bottomObstruction, duration: 0)
                     wait = max(frame.nextFrameSec, 1.0 / 60)
@@ -166,7 +171,7 @@ struct GuidanceView: View {
     }
 
     private func showOverview() {
-        guard let route = store.session?.route, let bounds = PreviewCamera.overview(route) else { return }
+        guard let route = store.followed, let bounds = PreviewCamera.overview(route) else { return }
         map.engine?.fitGuidance(bounds, top: bannerBottom, bottom: GuidanceSheet.peek, pitch: 0, bearing: 0, duration: 0.9)
     }
 
@@ -199,7 +204,7 @@ struct GuidanceView: View {
         for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("vehicle:") {
             let fields = part.dropFirst(8).split(separator: "/")
             guard let indicator = fields.first.flatMap({ VehicleIndicator(rawValue: String($0)) }) else { continue }
-            let mode = VehicleIndicators.puckMode(store.session?.mode ?? "driving")
+            let mode = VehicleIndicators.puckMode(store.travelMode ?? "driving")
             GuidanceSettingsStore.shared.guidance.vehicle = VehicleIndicators.withVehicle(
                 GuidanceSettingsStore.shared.guidance.vehicle, mode: mode, indicator: indicator, color: fields.dropFirst().first.map { "#\($0)" })
         }

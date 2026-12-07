@@ -19,14 +19,16 @@ struct AheadSearch: View {
     private let app = AppStore.shared
     private let markers = GuidanceResultsStore.shared
 
-    private var mode: String { store.puck.flatMap { store.session?.route.segment(at: $0.s)?.mode } ?? store.session?.mode ?? "driving" }
+    private var free: Bool { store.roam != nil }
+
+    private var mode: String { store.puck.flatMap { store.session?.route.segment(at: $0.s)?.mode } ?? store.travelMode ?? "driving" }
 
     var body: some View {
         List {
             Section {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("guidance.ahead.placeholder", text: $query)
+                    TextField(LocalizedStringKey(free ? "guidance.free.ahead.placeholder" : "guidance.ahead.placeholder"), text: $query)
                         .submitLabel(.search)
                         .onSubmit(submit)
                 }
@@ -56,7 +58,7 @@ struct AheadSearch: View {
         }
         .listSectionSpacing(.compact)
         .contentMargins(.top, 4, for: .scrollContent)
-        .navigationTitle("guidance.ahead.title")
+        .navigationTitle(LocalizedStringKey(free ? "guidance.free.ahead.title" : "guidance.ahead.title"))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             task?.cancel()
@@ -82,7 +84,7 @@ struct AheadSearch: View {
         case .failed:
             message("guidance.ahead.failed", systemImage: "exclamationmark.triangle")
         case .done where results.isEmpty:
-            message("guidance.ahead.empty", systemImage: "magnifyingglass")
+            message(LocalizedStringKey(free ? "guidance.free.ahead.empty" : "guidance.ahead.empty"), systemImage: "magnifyingglass")
         case .done:
             ForEach(results) { result in row(result) }
         }
@@ -101,7 +103,7 @@ struct AheadSearch: View {
             }
             Spacer(minLength: 8)
             Button { add(result) } label: {
-                if adding == result.id { ProgressView() } else { Text("guidance.ahead.add") }
+                if adding == result.id { ProgressView() } else { Text(LocalizedStringKey(free ? "guidance.free.go" : "guidance.ahead.add")) }
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
@@ -134,7 +136,7 @@ struct AheadSearch: View {
     }
 
     private func run(query: String? = nil, categories: [String]? = nil) {
-        guard let route = store.session?.route else { return }
+        guard let route = store.followed else { return }
         let ahead = route.ahead(of: store.puck?.s ?? 0)
         task?.cancel()
         phase = .loading
@@ -161,9 +163,10 @@ struct AheadSearch: View {
         guard adding == nil, let location = result.place.geometry?.value.center else { return }
         adding = result.id
         Task {
-            let added = await store.addStop(AddedStop(label: SearchResults.name(result.place), location: location))
+            let stop = AddedStop(label: SearchResults.name(result.place), location: location)
+            let added = free ? await store.headTo(stop, placeId: result.place.id) : await store.addStop(stop)
             adding = nil
-            if added { onDone() } else { BannerStore.shared.error(t("guidance.ahead.addFailed")) }
+            if added { onDone() } else { BannerStore.shared.error(t(free ? "guidance.free.goFailed" : "guidance.ahead.addFailed")) }
         }
     }
 }

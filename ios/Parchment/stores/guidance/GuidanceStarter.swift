@@ -39,6 +39,16 @@ final class GuidanceStarter {
     /// True when guidance started.
     @discardableResult
     func start(trip: TripOption, legIndex: Int) async -> Bool {
+        await start { guidance.start(trip: trip, legIndex: legIndex) }
+    }
+
+    /// Free roam from Directions, through the same permission flow.
+    @discardableResult
+    func roam(_ mode: FreeMode) async -> Bool {
+        await start { guidance.startRoam(mode) }
+    }
+
+    private func start(_ begin: () -> Void) async -> Bool {
         let location = guidance.location
         for step in GuidancePermissionPlan.steps(grant: grant, precise: location.accuracy == .fullAccuracy,
                                                  explainerSeen: defaults.bool(forKey: Self.explainerSeenKey)) {
@@ -61,7 +71,7 @@ final class GuidanceStarter {
             prompt = .precise
             return false
         case .start:
-            guidance.start(trip: trip, legIndex: legIndex)
+            begin()
             return true
         }
     }

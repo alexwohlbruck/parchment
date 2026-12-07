@@ -72,6 +72,9 @@ struct DirectionsView: View {
             navigationInset = $0
             updatePeek()
         }
+        .sheet(item: Binding(get: { GuidanceStarter.shared.prompt }, set: { GuidanceStarter.shared.prompt = $0 })) { prompt in
+            GuidancePermissionSheet(prompt: prompt, starter: GuidanceStarter.shared)
+        }
         .sheet(isPresented: $showsTime) {
             TripTimeSheet(departureTime: store.departureTime, arriveBy: store.arriveBy) { store.setTime(departureTime: $0, arriveBy: $1) }
         }
@@ -83,6 +86,8 @@ struct DirectionsView: View {
             try? await Task.sleep(for: .seconds(2))
             for part in (LaunchOptions.expand ?? "").split(separator: ",") {
                 if part == "preferences" { showsPreferences = true }
+                if part == "here" || part == "roam", let here = store.currentLocationStop() { store.setStop(0, here) }
+                if part == "roam", let mode = freeRoamMode, await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) }
                 if part.hasPrefix("time:"), let i = Int(part.dropFirst(5)) { timeStop = StopRef(id: i) }
                 if part.hasPrefix("focus:"), let i = Int(part.dropFirst(6)) { focus = i }
                 if part == "trip" {
@@ -177,6 +182,14 @@ struct DirectionsView: View {
 
     // MARK: Results
 
+    /// Free roam is offered while From is Current location and nothing else is set (`Directions.vue`).
+    private var freeRoamMode: FreeMode? {
+        guard let origin = store.waypoints.first, Waypoints.isCurrentLocation(origin),
+              !store.waypoints.dropFirst().contains(where: { $0.point != nil })
+        else { return nil }
+        return FreeRoam.freeMode(for: store.selectedMode == SelectedMode.multi ? "driving" : store.selectedMode)
+    }
+
     @ViewBuilder
     private var results: some View {
         if let waiting = waitingAt {
@@ -200,6 +213,18 @@ struct DirectionsView: View {
                 .onChange(of: response.trips.map(\.id)) { lastQuietPlan = .now }
             }
             .transition(.opacity)
+        } else if let mode = freeRoamMode {
+            Button {
+                Task { if await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) } }
+            } label: {
+                Label(LocalizedStringKey(String("guidance.free.withoutDestination.\(mode.rawValue)")), systemImage: mode.symbol)
+                    .font(.headline)
+                    .padding(.horizontal, 6)
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .frame(maxWidth: .infinity, minHeight: 120)
         } else if store.offline && store.hasFilledStop {
             ContentUnavailableView {
                 Label("offline.emptyState.title", systemImage: "wifi.slash")

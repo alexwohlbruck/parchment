@@ -37,6 +37,8 @@ import app.parchment.lib.directions.tripRequestId
 import app.parchment.lib.directions.tripRequestKey
 import app.parchment.lib.directions.tripSignature
 import app.parchment.lib.directions.tripsResponse
+import app.parchment.lib.directions.tripOptionFromJson
+import app.parchment.lib.directions.savedTripKey
 import app.parchment.lib.directions.withTravelTimes
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.getPlaceRoute
@@ -61,6 +63,7 @@ import app.parchment.types.TripsResponse
 import app.parchment.types.Waypoint
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +94,8 @@ data class DirectionsState(
     /** The planner found trips, but none fit the modes picked. */
     val tripsFilteredOut: Boolean = false,
     val selectedTripId: String? = null,
+    /** A trip the trip page opened from a stored copy rather than from [trips]. */
+    val openedTrip: TripOption? = null,
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val offline: Boolean = false,
@@ -104,6 +109,9 @@ data class DirectionsState(
     /** The trip drawn on the map: the chosen one, else the lead trip. */
     val chosenTrip: TripOption?
         get() = trips?.trips?.let { list -> list.firstOrNull { it.id == selectedTripId } ?: leadTrip(list) { it.isRecommended } }
+
+    /** What the map draws: a trip opened from a stored copy, else the chosen one. */
+    val drawnTrip: TripOption? get() = openedTrip ?: chosenTrip
 }
 
 /** Per-mode durations by `travelTimesKey`, from full plans and from the cheaper estimates; [pending] keys are being estimated. */
@@ -519,8 +527,46 @@ class DirectionsStore(
 
     // Opening a trip
 
+    /** Tokens by `savedTripKey`, so each trip is stored once however often it's opened or shared (`trip-snapshot.service`). */
+    private val snapshots = mutableMapOf<String, CompletableDeferred<String>>()
+
+    private fun snapshotKey(query: DirectionsQuery, sig: String, trip: TripOption) =
+        savedTripKey(JsonObject(snapshotRequest(query, sig)), trip.signatureSegments(), trip.startTime.toString())
+
     /** Stores the trip and returns its `pt` token, or null when that fails; the trip page still finds it by signature. */
-    suspend fun snapshot(query: DirectionsQuery, sig: String, trip: TripOption): String? = runCatching {
-        service.snapshot(snapshotRequest(query, sig), trip.toJson())
-    }.getOrNull()
+    suspend fun snapshot(query: DirectionsQuery, sig: String, trip: TripOption): String? {
+        val key = snapshotKey(query, sig, trip)
+        val pending = snapshots.getOrPut(key) {
+            CompletableDeferred<String>().also { result ->
+                scope.launch {
+                    runCatching { service.snapshot(snapshotRequest(query, sig), trip.toJson()) }.fold(result::complete, result::completeExceptionally)
+                }
+            }
+        }
+        return try {
+            pending.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            snapshots.remove(key)
+            null
+        }
+    }
+
+    /** Records a token already known to hold this trip, such as the one a link opened with. */
+    fun rememberSnapshot(query: DirectionsQuery, sig: String, trip: TripOption, pt: String) {
+        snapshots[snapshotKey(query, sig, trip)] = CompletableDeferred(pt)
+    }
+
+    /** The trip a `pt` token holds, or null when it's unknown, expired or unreadable. */
+    suspend fun openSnapshot(pt: String): TripOption? = try {
+        tripOptionFromJson(service.fetchSnapshot(pt))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /** Draws [trip], opened from a stored copy, in place of the chosen trip; null goes back to the chosen one. */
+    fun showOpenedTrip(trip: TripOption?) = _state.update { it.copy(openedTrip = trip) }
 }

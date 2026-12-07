@@ -9,6 +9,7 @@ import app.parchment.services.storage.AccountSession
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
 import app.parchment.types.SavedTrip
+import app.parchment.types.SavedTripBody
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,6 +81,30 @@ class SavedTripsStore(
             Log.w(TAG, "Couldn't rename trip $id", e)
             history.error(strings.t("library.trips.saveFailed"))
             false
+        }
+    }
+
+    /** Saves a trip from its page; undo deletes it again (`saveTrip`). */
+    suspend fun save(name: String, body: SavedTripBody): SavedTrip? {
+        val session = session ?: return null
+        return try {
+            val saved = service.save(session.server, session.account.userId, name, body)
+            upsert(saved)
+            history.record(
+                strings.t("history.saved", mapOf("name" to name)),
+                strings.t("history.deleted", mapOf("name" to name)),
+                undo = {
+                    service.delete(session.server, saved.id)
+                    remove(saved.id)
+                },
+            )
+            saved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't save trip", e)
+            history.error(strings.t("library.trips.saveFailed"))
+            null
         }
     }
 

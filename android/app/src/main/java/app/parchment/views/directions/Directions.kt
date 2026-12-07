@@ -35,8 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -55,6 +53,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.directions.DirectionsLoading
 import app.parchment.components.directions.DirectionsToolbar
+import app.parchment.components.directions.FrameTrip
 import app.parchment.components.directions.ModeToggles
 import app.parchment.components.directions.TimeAxis
 import app.parchment.components.directions.TimelineLayout
@@ -70,9 +69,7 @@ import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.currentLocationWaypoint
-import app.parchment.lib.directions.boundsFillView
 import app.parchment.lib.directions.getTimezoneWarning
-import app.parchment.lib.directions.tripsBounds
 import app.parchment.lib.directions.isCurrentLocation
 import app.parchment.lib.directions.tripSignature
 import app.parchment.lib.directions.signatureSegments
@@ -94,7 +91,6 @@ import app.parchment.views.map.LocalSheetPeek
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val PREMIUM_NAVIGATION = "premium:navigation"
@@ -358,24 +354,9 @@ private fun TimezoneNotice(offset: String) {
     }
 }
 
-/**
- * Frames the drawn trip and the stops above the sheet once a plan lands, unless the map already shows them filling half of
- * it (`showTrips`).
- */
+/** Frames the drawn trip and the stops above the sheet once a plan lands. */
 @Composable
 private fun FrameTrips(store: DirectionsStore) {
-    val canvas = LocalMapCanvasState.current
     val state by store.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.plannedAt) {
-        val s = store.state.value
-        val trip = s.chosenTrip ?: return@LaunchedEffect
-        val bounds = tripsBounds(trip.segments.map { it.geometry }, s.filledStops.mapNotNull { it.point }) ?: return@LaunchedEffect
-        snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
-        // Lets the map take the settled padding first: setting padding cancels a camera animation.
-        repeat(2) { withFrameNanos {} }
-        if (!boundsFillView(bounds, canvas.visibleBounds())) canvas.fitVisible(bounds, TRIP_FIT_MAX_ZOOM, TRIP_FIT_DURATION_MS)
-    }
+    FrameTrip(state.plannedAt, trip = { store.state.value.chosenTrip }, stops = { store.state.value.filledStops.mapNotNull { it.point } })
 }
-
-private const val TRIP_FIT_MAX_ZOOM = 19.0
-private const val TRIP_FIT_DURATION_MS = 1_000

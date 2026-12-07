@@ -148,7 +148,7 @@ fun TripScheduleRow(trip: TripOption, layout: TimelineLayout, scroll: ScrollStat
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val unitSystem by LocalAppContainer.current.appStore.unitSystem.collectAsStateWithLifecycle()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 12.dp)) {
+    Row(modifier.fillMaxWidth().tripContainer(trip.id).clickable(onClick = onOpen).padding(vertical = 12.dp)) {
         Column(Modifier.padding(start = SIDE).width(layout.columnWidth), horizontalAlignment = Alignment.End) {
             DurationLabel(trip.totalDuration, DURATION_STYLE.copy(color = MaterialTheme.colorScheme.onSurface), 11.sp)
             Text(formatClock(trip.endTime, use24Hour), style = SMALL_STYLE.copy(fontFeatureSettings = "tnum"), color = muted, textAlign = TextAlign.End)

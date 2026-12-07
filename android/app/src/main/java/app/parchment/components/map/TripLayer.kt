@@ -17,6 +17,11 @@ import app.parchment.lib.color.TintVariant
 import app.parchment.lib.color.getCustomColorTint
 import app.parchment.lib.directions.getSegmentCaseColor
 import app.parchment.lib.directions.getSegmentColor
+import app.parchment.lib.directions.GradientStop
+import app.parchment.lib.directions.RouteProfileType
+import app.parchment.lib.directions.legDetail
+import app.parchment.lib.directions.routeGradientStops
+import app.parchment.lib.geo.haversineMeters
 import app.parchment.lib.mapstyle.basemapPoiLook
 import app.parchment.lib.search.getSearchResultCategory
 import app.parchment.lib.search.getSearchResultIconName
@@ -24,30 +29,39 @@ import app.parchment.lib.search.getSearchResultIconPack
 import app.parchment.stores.place.colorFor
 import app.parchment.types.Coordinates
 import app.parchment.types.Place
+import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
-// The web's services/map/strategies/trip-group.ts (mode colours) and services/layers/markers/waypoints-layer.ts.
+// The web's services/map/strategies/trip-group.ts (mode colours, colour by), services/layers/markers/waypoints-layer.ts,
+// trip-stops-layer.ts and trip-instructions-layer.ts.
 
-/** A stop Directions marks: [plain] draws the hollow ring a From with no place of its own gets. */
-data class StopMark(val index: Int, val point: Coordinates, val place: Place?, val label: String, val plain: Boolean)
+/**
+ * A stop Directions marks: [plain] draws the hollow ring a From with no place of its own gets. A stop the plan made for
+ * the traveller, such as a bike rack, isn't [draggable].
+ */
+data class StopMark(val index: Int, val point: Coordinates, val place: Place?, val label: String, val plain: Boolean, val draggable: Boolean = true)
 
 data class DirectionsDrawing(val trip: TripOption?, val stops: List<StopMark>)
 
 private const val TRIP_PREFIX = "trip-"
+private const val INSTRUCTIONS_SOURCE = "directions-instructions-source-internal"
+private const val INSTRUCTIONS_LAYER = "directions-instructions-internal"
 private const val STOPS_SOURCE = "directions-waypoints-source-internal"
 private const val STOPS_LAYER = "directions-waypoints-internal"
 private const val PLAIN_IMAGE = "directions-waypoint-plain"
@@ -66,8 +80,25 @@ internal fun TripLayerEffect(state: MapCanvasState, mapView: MapView) {
     val drawing = state.directions
     val features = remember { StopFeatures() }
 
+    val profiles = remember { mutableMapOf<Int, RouteProfileType>() }
     LaunchedEffect(state.loadedStyle, drawing?.trip?.id) {
-        state.loadedStyle?.style?.showTrip(drawing?.trip)
+        val style = state.loadedStyle?.style ?: return@LaunchedEffect
+        style.showTrip(drawing?.trip)
+        profiles.clear()
+        style.showInstructionPoints(drawing?.trip, state.highlightedInstruction)
+    }
+    LaunchedEffect(state.loadedStyle, drawing?.trip?.id, state.tripProfiles) {
+        val style = state.loadedStyle?.style ?: return@LaunchedEffect
+        val trip = drawing?.trip ?: return@LaunchedEffect
+        trip.segments.indices.forEach { i ->
+            val profile = state.tripProfiles[i]
+            if (profiles[i] == profile) return@forEach
+            if (profile == null) profiles.remove(i) else profiles[i] = profile
+            style.setSegmentRouteProfile(trip, i, profile)
+        }
+    }
+    LaunchedEffect(state.loadedStyle, state.highlightedInstruction) {
+        state.loadedStyle?.style?.highlightInstructionPoint(state.highlightedInstruction)
     }
 
     LaunchedEffect(state.loadedStyle, drawing?.stops, palette, badges) {
@@ -103,6 +134,7 @@ internal fun TripLayerEffect(state: MapCanvasState, mapView: MapView) {
             }
             Feature.fromGeometry(Point.fromLngLat(stop.point.lng, stop.point.lat)).apply {
                 addNumberProperty("index", stop.index)
+                addBooleanProperty("drag", stop.draggable)
                 addStringProperty("image", image)
                 addStringProperty("ink", ink)
                 addStringProperty("name", stop.label)
@@ -150,7 +182,7 @@ private fun Style.showTrip(trip: TripOption?) {
     trip.segments.forEachIndexed { i, seg ->
         if (seg.geometry.size < 2) return@forEachIndexed
         val source = "$id-segment-$i"
-        addSource(GeoJsonSource(source, LineString.fromLngLats(seg.geometry.map { Point.fromLngLat(it.lng, it.lat) })))
+        addSource(segmentSource(source, seg, lineMetrics = false))
         addInSlot(routeLine("$id-segment-case-layer-$i", source, getSegmentCaseColor(seg.mode, seg.lineColor), 8f), "route")
         addInSlot(routeLine("$id-segment-layer-$i", source, getSegmentColor(seg.mode, seg.lineColor), 6f), "route")
     }
@@ -163,6 +195,100 @@ private fun Style.showTrip(trip: TripOption?) {
         addInSlot(routeLine("$id-connector-case-layer-$i", source, CONNECTOR_CASE, 6f, dashed = true), "route")
         addInSlot(routeLine("$id-connector-layer-$i", source, CONNECTOR, 4f, dashed = true), "route")
     }
+}
+
+private fun segmentSource(id: String, segment: TimelineSegment, lineMetrics: Boolean) = GeoJsonSource(
+    id,
+    LineString.fromLngLats(segment.geometry.map { Point.fromLngLat(it.lng, it.lat) }),
+    GeoJsonOptions().withLineMetrics(lineMetrics),
+)
+
+/**
+ * Rebuilds one segment coloured by [profile]: its source gains line metrics and both layers draw a `line-gradient` over
+ * `line-progress`, the case in the categories' case colours. Null rebuilds it flat (`setSegmentRouteProfile`).
+ */
+private fun Style.setSegmentRouteProfile(trip: TripOption, index: Int, profile: RouteProfileType?) {
+    val id = "$TRIP_PREFIX${trip.id}"
+    val source = "$id-segment-$index"
+    val mainId = "$id-segment-layer-$index"
+    val caseId = "$id-segment-case-layer-$index"
+    val ids = layers.map { it.id }
+    val above = ids.indexOf(mainId).takeIf { it >= 0 }?.let { ids.getOrNull(it + 1) } ?: return
+    val segment = trip.segments[index]
+    val edges = legDetail(segment).edges
+    val colored = profile != null && edges.isNotEmpty()
+    removeLayer(mainId)
+    removeLayer(caseId)
+    removeSource(source)
+    addSource(segmentSource(source, segment, lineMetrics = colored))
+    val caseColor = getSegmentCaseColor(segment.mode, segment.lineColor)
+    val mainColor = getSegmentColor(segment.mode, segment.lineColor)
+    val case = routeLine(caseId, source, caseColor, 8f)
+    val main = routeLine(mainId, source, mainColor, 6f)
+    if (colored) {
+        val total = segment.geometry.zipWithNext().sumOf { (a, b) -> haversineMeters(a.lat, a.lng, b.lat, b.lng) }
+        case.setProperties(PropertyFactory.lineGradient(gradient(routeGradientStops(edges, total, profile!!, caseColor, true))))
+        main.setProperties(PropertyFactory.lineGradient(gradient(routeGradientStops(edges, total, profile, mainColor, false))))
+    }
+    addLayerBelow(case, above)
+    addLayerBelow(main, above)
+}
+
+private fun gradient(stops: List<GradientStop>): Expression = Expression.interpolate(
+    Expression.linear(),
+    Expression.lineProgress(),
+    *stops.map { Expression.stop(it.fraction, Expression.color(android.graphics.Color.parseColor(it.color))) }.toTypedArray(),
+)
+
+/** Instruction points' border colour per mode (`trip-instructions-layer.ts`). */
+private val INSTRUCTION_COLORS = mapOf(
+    "walking" to "#0089e9",
+    "biking" to "#7ca06a",
+    "cycling" to "#7ca06a",
+    "driving" to "#7965f0",
+    "transit" to "#a18559",
+    "truck" to "#f86f3b",
+)
+
+/**
+ * A small white point at each instruction with a coordinate, ringed in its segment's mode colour, keyed by segment and
+ * instruction index so a pressed row grows its own point.
+ */
+private fun Style.showInstructionPoints(trip: TripOption?, highlight: Pair<Int, Int>?) {
+    removeLayer(INSTRUCTIONS_LAYER)
+    removeSource(INSTRUCTIONS_SOURCE)
+    trip ?: return
+    val features = trip.segments.flatMapIndexed { s, segment ->
+        legDetail(segment).instructions.mapIndexedNotNull { i, instruction ->
+            val at = instruction.coordinate ?: return@mapIndexedNotNull null
+            Feature.fromGeometry(Point.fromLngLat(at.lng, at.lat)).apply {
+                addStringProperty("key", "$s-$i")
+                addStringProperty("color", INSTRUCTION_COLORS[segment.mode] ?: INSTRUCTION_COLORS.getValue("walking"))
+            }
+        }
+    }
+    if (features.isEmpty()) return
+    addSource(GeoJsonSource(INSTRUCTIONS_SOURCE, FeatureCollection.fromFeatures(features)))
+    addInSlot(
+        CircleLayer(INSTRUCTIONS_LAYER, INSTRUCTIONS_SOURCE).withProperties(
+            PropertyFactory.circleColor("#ffffff"),
+            PropertyFactory.circleStrokeColor(Expression.get("color")),
+            PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP),
+        ),
+        "route",
+    )
+    highlightInstructionPoint(highlight)
+}
+
+/** 6 pt with a 1.5 pt ring, or 12 pt with a 2 pt ring for the highlighted point. */
+private fun Style.highlightInstructionPoint(highlight: Pair<Int, Int>?) {
+    val layer = getLayerAs<CircleLayer>(INSTRUCTIONS_LAYER) ?: return
+    val key = highlight?.let { (s, i) -> "$s-$i" }.orEmpty()
+    val lit = Expression.eq(Expression.get("key"), Expression.literal(key))
+    layer.setProperties(
+        PropertyFactory.circleRadius(Expression.switchCase(lit, Expression.literal(6f), Expression.literal(3f))),
+        PropertyFactory.circleStrokeWidth(Expression.switchCase(lit, Expression.literal(2f), Expression.literal(1.5f))),
+    )
 }
 
 private fun routeLine(id: String, source: String, color: String, width: Float, dashed: Boolean = false) = LineLayer(id, source).withProperties(
@@ -217,7 +343,8 @@ private fun StopDrag(state: MapCanvasState, mapView: MapView, features: StopFeat
 private fun MapLibreMap.stopAt(tap: PointF, density: Float): Int? {
     if (style?.getLayer(STOPS_LAYER) == null) return null
     val half = HIT_BOX_DP * density / 2
-    val feature = queryRenderedFeatures(RectF(tap.x - half, tap.y - half, tap.x + half, tap.y + half), STOPS_LAYER).firstOrNull() ?: return null
+    val feature = queryRenderedFeatures(RectF(tap.x - half, tap.y - half, tap.x + half, tap.y + half), STOPS_LAYER)
+        .firstOrNull { it.hasNonNullValueForProperty("drag") && it.getBooleanProperty("drag") } ?: return null
     return if (feature.hasNonNullValueForProperty("index")) feature.getNumberProperty("index").toInt() else null
 }
 

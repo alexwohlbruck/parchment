@@ -1,5 +1,6 @@
 package app.parchment.components.map
 
+import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -197,6 +198,12 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** The trip and stops Directions draws, or null when it draws none. */
     var directions by mutableStateOf<DirectionsDrawing?>(null)
+
+    /** How the trip page colours each segment of the drawn trip; a segment missing here draws in its mode or line colour. */
+    var tripProfiles by mutableStateOf<Map<Int, RouteProfileType>>(emptyMap())
+
+    /** The instruction, as segment and instruction index, whose point grows while its row is pressed. */
+    var highlightedInstruction by mutableStateOf<Pair<Int, Int>?>(null)
 
     /** A saved route's line, while its page is open. */
     var routeLine by mutableStateOf<RouteLineDrawing?>(null)

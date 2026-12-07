@@ -269,7 +269,8 @@ private fun sheetEntryKey(route: Route): Any = when (route) {
     is Route.SearchResults -> listOf("search", route.query, route.categoryId, route.brandKey)
     // Every change to the inputs rewrites the query in place.
     is Route.Directions -> "directions"
-    is Route.Trip -> listOf("trip", route.id)
+    // A signature match rewrites the trip's id in place.
+    is Route.Trip -> "trip"
     else -> route.toString()
 }
 

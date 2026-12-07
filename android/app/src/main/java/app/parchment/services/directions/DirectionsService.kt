@@ -54,6 +54,11 @@ class DirectionsService(private val api: ApiClient) {
         return api.post<SnapshotResponse>("/directions/snapshots", body.toString()).id
     }
 
+    /** `GET /directions/snapshots/:id`: the trip a `pt` token holds, in the web's `TripOption` shape. Throws when unknown or expired. */
+    suspend fun fetchSnapshot(pt: String): JsonObject =
+        api.get<JsonObject>("/directions/snapshots/${java.net.URLEncoder.encode(pt, "UTF-8")}")["trip"] as? JsonObject
+            ?: throw IllegalStateException("Snapshot $pt holds no trip")
+
     /** The place at a point, for naming a dropped or dragged stop. */
     suspend fun reverseGeocode(point: Coordinates): Place? =
         api.get<ReverseGeocodeResponse>("/geocoding/reverse?lat=${point.lat.plain()}&lng=${point.lng.plain()}&limit=1").results.firstOrNull()

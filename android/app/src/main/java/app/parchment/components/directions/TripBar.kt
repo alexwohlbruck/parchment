@@ -39,18 +39,22 @@ private val TICK_HEIGHT = 9.dp
 private val END_DOT = 10.dp
 private const val MIN_WAIT_SEC = 30.0
 
+/** The width of a stop's cap, the bar-size waypoint node. */
+private val CAP = 20.dp
+
 /**
  * The web's `TripBar`: a trip on its own slice of the shared time axis, [width] wide. Rides are capsules in the line or mode
  * colour with the line's bullet or the mode icon at their start; walks between rides are a minute-tick track, a folded wait
- * at a walk's end is dots, and the ends are a hollow start dot and a filled end dot.
+ * at a walk's end is dots, and the ends are a hollow start dot and a filled end dot. With [caps], each stop draws its own
+ * cap instead, the end ones centred in an [inset] kept clear of the rides.
  */
 @Composable
-fun TripBar(trip: TripOption, width: Dp, modifier: Modifier = Modifier) {
+fun TripBar(trip: TripOption, width: Dp, modifier: Modifier = Modifier, inset: Dp = 0.dp, caps: (@Composable (index: Int) -> Unit)? = null) {
     val segments = trip.segments
     val walkingOnly = segments.isNotEmpty() && segments.all { it.mode == "walking" }
     val startMs = trip.startTime.toEpochMilli()
     val endMs = max(trip.endTime.toEpochMilli(), startMs + 1)
-    val scale = remember(trip.id, width) { tripBarScale(trip.barSegments(), startMs, endMs, width.value.toDouble()) }
+    val scale = remember(trip.id, width, inset) { tripBarScale(trip.barSegments(), startMs, endMs, width.value.toDouble(), inset.value.toDouble()) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val outline = MaterialTheme.colorScheme.outline
     val primary = MaterialTheme.colorScheme.primary
@@ -77,6 +81,7 @@ fun TripBar(trip: TripOption, width: Dp, modifier: Modifier = Modifier) {
                     if (waitSec > 0) drawTicks(x(walkEnd), x(to), TICK_WIDTH.toPx(), mid, muted.copy(alpha = 0.6f), waitSec / 60)
                 }
             }
+            if (caps != null) return@Canvas
             val dot = END_DOT.toPx() / 2
             drawCircle(surface, dot, Offset(dot, mid))
             drawCircle(muted, dot - 1.dp.toPx(), Offset(dot, mid), style = Stroke(1.5.dp.toPx()))
@@ -92,7 +97,31 @@ fun TripBar(trip: TripOption, width: Dp, modifier: Modifier = Modifier) {
                 LucideIcon(getSegmentIcon(seg.mode, seg.routeType), 14.dp, badge, tint = cssColor(getTravelModeColor(seg.mode)))
             }
         }
+        if (caps != null) {
+            val positions = capPositions(trip, scale)
+            positions.forEachIndexed { i, x ->
+                val shift = when (i) {
+                    0 -> -inset.value / 2
+                    positions.lastIndex -> inset.value / 2
+                    else -> 0f
+                }
+                Box(Modifier.align(Alignment.CenterStart).offset(x = (x + shift).dp - CAP / 2)) { caps(i) }
+            }
+        }
     }
+}
+
+/** Where each stop sits on the bar: the start, then the end of every leg between stops. */
+private fun capPositions(trip: TripOption, scale: (Long) -> Double): List<Float> {
+    val segments = trip.segments
+    if (segments.isEmpty()) return emptyList()
+    val positions = mutableListOf(scale(segments.first().startTime.toEpochMilli()).toFloat())
+    segments.forEachIndexed { i, seg ->
+        if (segments.getOrNull(i + 1)?.legIndex == seg.legIndex) return@forEachIndexed
+        val from = seg.startTime.toEpochMilli()
+        positions += max(scale(from + (seg.duration * 1000).toLong()), scale(from) + MIN_RIDE.value).toFloat()
+    }
+    return positions
 }
 
 /** Rounded ticks of [height] across [from]–[to], one per minute, fewer when they would touch. */

@@ -45,6 +45,14 @@ struct TripLiveContext {
     var onChoose: (Int, Double) -> Void
 }
 
+/// Where each leg's card sits, by segment index, so guidance can place the traveller on the rail.
+struct TimelineSegmentBounds: PreferenceKey {
+    static let defaultValue: [Int: SwiftUI.Anchor<CGRect>] = [:]
+    static func reduce(value: inout [Int: SwiftUI.Anchor<CGRect>], nextValue: () -> [Int: SwiftUI.Anchor<CGRect>]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
 /// `TripTimeline.vue` as planned: the stops, pickups and place stops on a rail coloured by each leg, and a card per leg.
 struct TripTimelineView: View {
     let trip: TripOption
@@ -61,6 +69,9 @@ struct TripTimelineView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                 row(entry, at: index, guidance: guidance, tight: tight)
+                    .anchorPreference(key: TimelineSegmentBounds.self, value: .bounds) { bounds in
+                        if case .segment(let i) = entry { [i: bounds] } else { [:] }
+                    }
             }
         }
     }

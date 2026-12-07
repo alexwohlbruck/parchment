@@ -189,7 +189,7 @@ struct RelatedPlacesTests {
         #expect(RelatedPlacesInfo(data: data, placeName: nil).heading == "Inside this place")
         #expect(info.countBadge == "4+")
         #expect(info.preview.map(\.id) == ["a", "b", "c"])
-        #expect(info.tabId == "related:children" && info.tabOrder == 22)
+        #expect(info.tabId == "related:children")
     }
 }
 

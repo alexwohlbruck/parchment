@@ -148,9 +148,9 @@ final class SearchResultsService {
                 finish(places, bounds: bounds, refit: refit, kind: kind)
             } catch {
                 guard self.generation == generation, !Task.isCancelled else { return }
+                store.setResults([])
                 store.error = (error as? ApiError)?.message ?? String(localized: "search.error.description")
                 store.isOffline = PlaceService.isOffline(error)
-                store.setResults([])
                 store.hasFinished = true
             }
             if self.generation == generation {

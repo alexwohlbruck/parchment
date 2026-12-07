@@ -1,11 +1,8 @@
 package app.parchment.views.place
 
-import android.Manifest
 import android.content.ClipData
 import android.content.Context
-import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.widget.Toast
@@ -17,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.map.MapCanvasState
@@ -34,6 +30,7 @@ import app.parchment.lib.place.fitsBounds
 import app.parchment.lib.place.hasOutline
 import app.parchment.lib.place.placeZoom
 import app.parchment.lib.router.RoutePath
+import app.parchment.services.system.lastKnownLocation
 import app.parchment.stores.UnitSystem
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
@@ -173,19 +170,6 @@ private fun copy(context: Context, text: String, message: String) {
     clipboard.setPrimaryClip(ClipData.newPlainText(message, text))
     // Android 13 and later show their own confirmation.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-}
-
-/** The last fix the device already has, without asking for permission. */
-private fun lastKnownLocation(context: Context): Location? {
-    val granted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
-        .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
-    if (!granted) return null
-    val manager = context.getSystemService(LocationManager::class.java) ?: return null
-    return try {
-        manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }.maxByOrNull { it.time }
-    } catch (_: SecurityException) {
-        null
-    }
 }
 
 private fun Location.distanceTo(lat: Double, lng: Double): Double {

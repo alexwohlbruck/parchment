@@ -106,14 +106,17 @@ struct DetailsList: View {
         }
     }
 
+    /// The week's hours behind a disclosure, with today's as the value; the header already says whether it's open.
     @ViewBuilder
     private func hoursRow(_ hours: OpeningHours) -> some View {
         let status = PlaceHours.resolve(hours, timezone: place.timezone)
-        let title = status.map { PlaceHours.describe($0, locale: locale).line } ?? PlaceHours.formatRaw(hours)
-        let color = status.map { Self.statusColor($0.state) }
+        let showsWeek = !hours.regularHours.isEmpty && !hours.isPermanentlyClosed && !hours.isOpen24_7
+        let title = showsWeek ? WeekHours.span(hours, day: PlaceHours.localDayAndTime(timezone: place.timezone).day, locale: locale)
+            : status.map { PlaceHours.describe($0, locale: locale).line } ?? PlaceHours.formatRaw(hours)
+        let color: Color? = showsWeek ? nil : status.map { Self.statusColor($0.state) }
         let actions = DetailActions(copyValue: copyHours(hours).nilIfEmpty, copyMessage: String(localized: "place.details.hoursCopied"),
                                     osmURL: osmURL)
-        if !hours.regularHours.isEmpty && !hours.isPermanentlyClosed {
+        if showsWeek {
             DetailDisclosure(label: String(localized: "search.hours.label"), actions: actions, isExpanded: $isHoursExpanded) {
                 Text(title).foregroundStyle(color ?? .primary)
             } content: {
@@ -212,26 +215,31 @@ struct DetailsList: View {
     }
 }
 
-/// Sunday to Saturday, today in medium weight, then the time zone notice.
+/// Sunday to Saturday, today in semibold, then the time zone notice.
 private struct WeekHours: View {
     let hours: OpeningHours
     let timezone: String?
+
+    /// Only the first span per day, as on the web (see Open questions).
+    static func span(_ hours: OpeningHours, day: Int, locale: Locale) -> String {
+        hours.regularHours.first { $0.day == day }
+            .map { "\(TimeFormat.clock($0.open, locale: locale)) – \(TimeFormat.clock($0.close, locale: locale))" }
+            ?? String(localized: "place.hours.closed")
+    }
 
     @Environment(\.locale) private var locale
 
     var body: some View {
         let today = PlaceHours.localDayAndTime(timezone: timezone).day
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(0..<7, id: \.self) { day in
-                // Only the first span per day, as on the web (see Open questions).
-                let slot = hours.regularHours.first { $0.day == day }
                 HStack {
                     Text(PlaceHours.dayName(day, locale: locale))
                     Spacer()
-                    Text(slot.map { "\(TimeFormat.clock($0.open, locale: locale)) – \(TimeFormat.clock($0.close, locale: locale))" }
-                        ?? String(localized: "place.hours.closed"))
+                    Text(Self.span(hours, day: day, locale: locale))
                 }
-                .fontWeight(day == today ? .medium : .regular)
+                .font(.subheadline)
+                .fontWeight(day == today ? .semibold : .regular)
                 .foregroundStyle(day == today ? .primary : .secondary)
             }
             if let notice = PlaceHours.timezoneDifference(timezone, locale: locale) {
@@ -261,7 +269,6 @@ private struct WifiRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(minHeight: 44)
         .contentShape(.rect)
         .detailActions(actions)
     }

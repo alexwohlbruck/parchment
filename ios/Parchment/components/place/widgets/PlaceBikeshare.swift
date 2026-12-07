@@ -34,7 +34,6 @@ struct PlaceBikeshare: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            .padding(.vertical, 6)
             .animation(.smooth, value: status)
             footer
         }

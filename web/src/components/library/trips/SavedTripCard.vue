@@ -99,7 +99,7 @@ async function rename() {
             {{ t(trip.archivedAt ? 'general.unarchive' : 'general.archive') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem class="text-destructive" @click="savedTripsService.deleteTrip(trip.id)">
+          <DropdownMenuItem class="text-destructive" @click="savedTripsService.confirmAndDeleteTrip(trip.id)">
             <Trash2Icon class="size-4" /> {{ t('general.delete') }}
           </DropdownMenuItem>
         </DropdownMenuContent>

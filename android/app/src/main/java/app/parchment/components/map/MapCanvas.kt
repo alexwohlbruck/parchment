@@ -151,9 +151,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var cameraMoves by mutableIntStateOf(0)
         internal set
 
-    /** True when the move that last started was the user's own gesture, not the app's. */
+    /** True when the move that last came to rest included the user's own gesture, not only the app's. */
     var lastMoveByUser = false
         internal set
+    internal var gestureSinceIdle = false
 
     /** Counts the times the camera came to rest. */
     var cameraIdles by mutableIntStateOf(0)
@@ -397,7 +398,8 @@ fun MapCanvas(
             }
             map.addOnCameraMoveStartedListener { reason ->
                 state.isMoving = true
-                state.lastMoveByUser = reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE
+                // A gesture's fling starts again as an animation, so a gesture anywhere in the move counts.
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.gestureSinceIdle = true
             }
             map.addOnMapClickListener { latLng ->
                 val screen = map.projection.toScreenLocation(latLng)
@@ -426,6 +428,8 @@ fun MapCanvas(
             map.addOnCameraIdleListener {
                 state.isMoving = false
                 state.cameraMoves++
+                state.lastMoveByUser = state.gestureSinceIdle
+                state.gestureSinceIdle = false
                 state.cameraIdles++
                 state.settled(map)
             }

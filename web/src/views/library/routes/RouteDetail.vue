@@ -83,6 +83,7 @@ const stats = computed(
 )
 
 const isPrivate = computed(() => route.value?.scheme === 'user-e2ee')
+const isUnreadable = computed(() => isPrivate.value && !route.value?.body)
 
 function frameRoute() {
   const geom = route.value?.body?.geometry
@@ -158,7 +159,7 @@ function exportGpx() {
 }
 
 async function remove() {
-  const ok = await routesService.deleteRoute(props.id)
+  const ok = await routesService.confirmAndDeleteRoute(props.id)
   if (ok) back()
 }
 </script>
@@ -188,8 +189,11 @@ async function remove() {
         {{ route.description }}
       </p>
 
-      <!-- Stats -->
-      <div class="rounded-lg border p-3 mb-3">
+      <p v-if="isUnreadable" class="text-sm text-muted-foreground mb-3">
+        {{ t('library.routeDetail.unreadable') }}
+      </p>
+
+      <div v-else class="rounded-lg border p-3 mb-3">
         <StatRow :lead="formatDistance(stats.distance)" :items="statItems" />
         <RouteInsights
           v-if="route.body && route.body.geometry.length > 1"

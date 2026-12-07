@@ -537,7 +537,8 @@
         "description": "Cerrar sesión de tu cuenta",
         "keywords": "logout salir cuenta usuario",
         "confirmTitle": "¿Cerrar sesión?",
-        "confirmDescription": "Asegúrate de haber guardado tus palabras de recuperación — las necesitarás, o una clave de acceso, para volver a iniciar sesión."
+        "confirmDescription": "Asegúrate de haber guardado tus palabras de recuperación — las necesitarás, o una clave de acceso, para volver a iniciar sesión.",
+        "confirmUnsynced": "Los cambios que hiciste sin conexión no se han sincronizado y se perderán. Guarda tus palabras de recuperación o una clave de acceso para volver a iniciar sesión."
       },
       "ask": {
         "name": "Preguntar",

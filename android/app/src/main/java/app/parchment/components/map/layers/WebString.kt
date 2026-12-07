@@ -33,6 +33,9 @@ fun Context.webStringOrNull(key: String): String? {
 
 @SuppressLint("DiscouragedApi")
 fun Context.webString(key: String, args: Map<String, String> = emptyMap()): String {
+    // Generated-style resources (`.` → `__`) keep the web's `{name}` placeholders, filled here until `t()` lands.
+    val raw = resources.getIdentifier(key.replace(".", "__"), "string", packageName)
+    if (raw != 0) return args.entries.fold(getString(raw)) { text, (name, value) -> text.replace("{$name}", value) }
     val id = resources.getIdentifier(key.replace('.', '_'), "string", packageName)
     if (id == 0) return key
     val order = PLACEHOLDER_ORDER[key] ?: args.keys.toList()

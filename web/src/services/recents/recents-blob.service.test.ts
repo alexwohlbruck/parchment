@@ -6,6 +6,7 @@
  * encryption path itself is covered in crypto-envelope.test.ts.
  */
 
+import 'fake-indexeddb/auto'
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
 import { createRecentsStore } from './recents-blob.service'
 import { loadBlob } from '@/services/identity/personal-blob.service'
@@ -37,6 +38,10 @@ function makeStore(maxEntries = 100) {
 }
 
 const loadBlobMock = vi.mocked(loadBlob)
+
+async function waitForSealedMirror() {
+  await vi.waitFor(() => expect(localStorage.getItem('recents-test-kind')).toMatch(/^sealed:v1:/))
+}
 
 beforeEach(() => {
   savedBlobs = {}
@@ -241,6 +246,7 @@ describe('recents blob debounced flush', () => {
     const store = makeStore()
     await store.hydrate('u1')
     store.record({ query: 'ramen', at: 1 }, 'u1')
+    await waitForSealedMirror()
 
     // A new instance on the same device, now offline: the blob load fails
     // with a retriable network error.
@@ -254,10 +260,28 @@ describe('recents blob debounced flush', () => {
     expect(entries.map(e => e.query)).toEqual(['ramen'])
   })
 
+  test('the mirror is sealed, and a plaintext one is sealed in place', async () => {
+    localStorage.setItem(
+      'recents-test-kind',
+      JSON.stringify({ userId: 'u1', entries: [{ query: 'pharmacy', at: 1 }] }),
+    )
+    loadBlobMock.mockRejectedValueOnce(
+      Object.assign(new Error('Network Error'), { networkErrorKind: 'offline' }),
+    )
+
+    const entries = await makeStore().hydrate('u1')
+
+    expect(entries.map(e => e.query)).toEqual(['pharmacy'])
+    const raw = localStorage.getItem('recents-test-kind')
+    expect(raw).toMatch(/^sealed:v1:/)
+    expect(raw).not.toContain('pharmacy')
+  })
+
   test('does not mirror one user\'s entries onto another', async () => {
     const store = makeStore()
     await store.hydrate('u1')
     store.record({ query: 'ramen', at: 1 }, 'u1')
+    await waitForSealedMirror()
 
     const other = makeStore()
     const networkError = Object.assign(new Error('Network Error'), {

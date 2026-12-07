@@ -80,6 +80,10 @@ sealed interface Route {
         val brandName: String? = null,
         val lat: String? = null,
         val lng: String? = null,
+        /** The `sort` param, unless Best match. */
+        val sort: String? = null,
+        /** The `f.<id>` params, keyed with their prefix. */
+        val filters: kotlin.collections.Map<String, String> = emptyMap(),
     ) : Route { override val name = AppRoute.SEARCH_RESULTS }
     data class Ask(
         val question: String? = null,

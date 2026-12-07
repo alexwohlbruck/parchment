@@ -348,7 +348,7 @@ Exact spacing for both apps. These override any spacing implied elsewhere; scree
 | Photos | 120 pt tall, 12 pt continuous corners, 8 pt apart |
 | Directions | `.glassProminent` tinted with the accent; label and symbol in the accent's `primaryForeground`, so it never reads as disabled in dark mode |
 | Secondary actions | `.glass`; symbol in the accent, label in `.primary` |
-| Related groups (10b) | no tab bar on iOS. Each group is a section with a header and "See All", which pushes the full paged list; `?tab=<id>` pushes that list |
+| Tabs (10b) | a native segmented control (`Picker` with `.segmented`) under the actions: Overview, Reviews, About. Related groups are sections inside Overview with a header and "See All", which pushes the full paged list; `?tab=<id>` selects the segment or pushes that list |
 | Sheet background | the standard sheet background or a thick material, so the map doesn't show through behind text |
 
 **Android** (4 dp grid, M3 and Google Maps):

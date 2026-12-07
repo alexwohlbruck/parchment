@@ -14,10 +14,14 @@ import androidx.compose.ui.focus.FocusRequester
 import app.parchment.LocalAppContainer
 import app.parchment.lib.search.SuggestionSection
 import app.parchment.lib.search.buildSearchSuggestions
+import app.parchment.lib.search.browseSuggestion
+import app.parchment.lib.place.formatClockTime
+import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.lib.search.emptySuggestions
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates
 import java.io.IOException
+import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -55,6 +59,7 @@ data class SuggestionsState(val sections: List<SuggestionSection>, val loading: 
 fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
     val service = LocalAppContainer.current.searchService
     val canvas = LocalMapCanvasState.current
+    val t = rememberTranslate()
     var state by remember { mutableStateOf(SuggestionsState(emptySuggestions())) }
     LaunchedEffect(session) {
         snapshotFlow { session.query.text.toString().trim() }.collectLatest { query ->
@@ -69,8 +74,12 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
                     state = state.copy(loading = true)
                 }
                 val sections = try {
-                    buildSearchSuggestions(service.autocomplete(session.query.text.toString(), canvas.center() ?: Coordinates(0.0, 0.0)).results)
+                    val response = service.autocomplete(session.query.text.toString(), canvas.center() ?: Coordinates(0.0, 0.0))
+                    listOfNotNull(browseSuggestion(response.intent, t) { formatClockTime(it, omitZeroMinutes = true) }) +
+                        buildSearchSuggestions(response.results)
                 } catch (_: IOException) {
+                    emptyList()
+                } catch (_: SerializationException) {
                     emptyList()
                 }
                 spinner.cancel()

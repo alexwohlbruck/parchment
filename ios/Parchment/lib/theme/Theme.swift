@@ -5,6 +5,9 @@ enum Theme {
     static var primaryUIColor: UIColor { ThemeStore.shared.accentColor.primaryUIColor }
 
     static var primary: Color { Color(uiColor: primaryUIColor) }
+
+    /// Text and symbols on an accent fill.
+    static var primaryForeground: Color { Color(uiColor: ThemeStore.shared.accentColor.primaryForegroundUIColor) }
 }
 
 extension AccentColor {
@@ -17,6 +20,12 @@ extension AccentColor {
         let light = UIColor(hex: light.primary & 0xFFFFFF)
         let dark = UIColor(hex: dark.primary & 0xFFFFFF)
         // SwiftUI resolves dynamic colours off the main thread too.
+        return UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? dark : light }
+    }
+
+    var primaryForegroundUIColor: UIColor {
+        let light = UIColor(hex: light.primaryForeground & 0xFFFFFF)
+        let dark = UIColor(hex: dark.primaryForeground & 0xFFFFFF)
         return UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? dark : light }
     }
 

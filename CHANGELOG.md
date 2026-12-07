@@ -31,6 +31,7 @@
 * Your sessions list shows sessions from the Parchment app as "iOS · Parchment" or "Android · Parchment".
 * Your name, its edit button and Sign out on the Account page are now in your language.
 * Directions, trip details and departure times are now in Spanish when that's your language.
+* Deleting a route or a saved trip now asks you first.
 
 ### Fixed
 
@@ -46,6 +47,11 @@
 * Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
 * Trips now say "1 stop" and "1 turn" instead of "1 stops" and "All 1 turns".
 * Library routes, canvases, layer groups and recovery messages now appear in Spanish when the app is in Spanish.
+* Signing out now removes your saved places, routes and other account data from the browser, so the next person to sign in never sees them.
+* Signing out warns you first when changes you made offline haven't synced yet.
+* Your routes, canvases, recent searches and unsynced offline changes are now encrypted in your browser, and can't be read once you sign out.
+* A private route that can't be opened on this device now says so, instead of showing empty stats.
+* Text on buttons is easier to read with lighter accent colours such as Teal, Sky and Coral, which now use dark text where white was too faint.
 
 ## [0.28.5] - 2026-12-05
 

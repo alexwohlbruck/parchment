@@ -28,6 +28,7 @@ fun rememberSearchRoutes(): SearchRoutes {
             suggestion = { suggestion ->
                 when (val target = suggestion.target) {
                     is SuggestionTarget.Brand -> createBrandResultsRoute(target.brandKey, target.name)
+                    is SuggestionTarget.Browse -> target.route
                     is SuggestionTarget.TransitStop -> getTransitStopRoute(target.name, target.lat, target.lng)
                     is SuggestionTarget.Place -> {
                         container.placeStore.seed(autocompleteResultToPlace(target.result))

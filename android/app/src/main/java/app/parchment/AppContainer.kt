@@ -72,6 +72,9 @@ import app.parchment.services.place.PlaceTypesService
 import app.parchment.stores.place.PlaceStore
 import app.parchment.stores.search.SearchStore
 import app.parchment.services.search.SearchService
+import app.parchment.services.system.lastKnownLocation
+import app.parchment.components.map.layers.webString
+import app.parchment.types.Coordinates
 import app.parchment.stores.preferences.AppPreferences
 import app.parchment.stores.preferences.DeviceOnlyStore
 import app.parchment.stores.preferences.PreferencesRealtime
@@ -235,7 +238,12 @@ class AppContainer(context: Context) {
     val whatFreeWords = WhatFreeWordsService(context.assets)
     val searchService = SearchService(api)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
-    val searchStore = SearchStore(scope, searchService).also { search ->
+    val searchStore = SearchStore(
+        scope,
+        searchService,
+        t = { key, args -> context.webString(key, args) },
+        userLocation = { lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) } },
+    ).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
     }
     private val preferencesService = PreferencesService(api)

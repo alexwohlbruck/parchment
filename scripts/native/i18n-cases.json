@@ -1,0 +1,495 @@
+{
+  "vueI18n": "9.14.5",
+  "fallbackLocale": "en-US",
+  "messages": {
+    "en-US": {
+      "general.cancel": "Cancel",
+      "general.save": "Save",
+      "__fixture.lowercase": "keep going",
+      "layers.store.layers": "1 layer | {count} layers",
+      "auth.passkey.signInFailed": "Couldn't sign in with your passkey"
+    },
+    "es-ES": {
+      "general.cancel": "Cancelar",
+      "general.save": "Guardar",
+      "layers.store.layers": "1 capa | {count} capas"
+    }
+  },
+  "cases": [
+    {
+      "locale": "en-US",
+      "key": "general.cancel",
+      "value": "Cancel",
+      "expected": "Cancel"
+    },
+    {
+      "locale": "es-ES",
+      "key": "general.cancel",
+      "value": "Cancelar",
+      "expected": "Cancelar"
+    },
+    {
+      "locale": "es-ES",
+      "key": "auth.passkey.signInFailed",
+      "value": "Couldn't sign in with your passkey",
+      "expected": "Couldn't sign in with your passkey"
+    },
+    {
+      "locale": "en-US",
+      "key": "general.cancel",
+      "value": "Cancel",
+      "count": 3,
+      "expected": "Cancel"
+    },
+    {
+      "locale": "en-US",
+      "key": "notes.noteTitle",
+      "value": "Note #{id}",
+      "named": {
+        "id": 42
+      },
+      "expected": "Note #42"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.delete.title",
+      "value": "Delete \"{name}\"?",
+      "named": {
+        "name": "Bike lanes"
+      },
+      "expected": "Delete \"Bike lanes\"?"
+    },
+    {
+      "locale": "es-ES",
+      "key": "layers.delete.title",
+      "value": "¿Eliminar «{name}»?",
+      "named": {
+        "name": "Carriles bici"
+      },
+      "expected": "¿Eliminar «Carriles bici»?"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.delete.title",
+      "value": "Delete \"{name}\"?",
+      "expected": "Delete \"\"?"
+    },
+    {
+      "locale": "en-US",
+      "key": "directions.leg.comfortable",
+      "value": "{pct}% comfortable",
+      "named": {
+        "pct": 80
+      },
+      "expected": "80% comfortable"
+    },
+    {
+      "locale": "es-ES",
+      "key": "directions.leg.comfortable",
+      "value": "{pct}% cómodo",
+      "named": {
+        "pct": 12.5
+      },
+      "expected": "12.5% cómodo"
+    },
+    {
+      "locale": "en-US",
+      "key": "directions.colorBy.pair",
+      "value": "{first} & {second}",
+      "named": {
+        "first": "Speed",
+        "second": "Grade"
+      },
+      "expected": "Speed & Grade"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.configuration.fields.tileUrlPlaceholder",
+      "value": "Tile URL {0}",
+      "list": [
+        2
+      ],
+      "expected": "Tile URL 2"
+    },
+    {
+      "locale": "es-ES",
+      "key": "layers.configuration.fields.tileUrlPlaceholder",
+      "value": "URL de tesela {0}",
+      "list": [
+        3
+      ],
+      "expected": "URL de tesela 3"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.editor.errors.tileTemplate",
+      "value": "Tile URLs need {'{z}'}, {'{x}'} and {'{y}'} placeholders.",
+      "expected": "Tile URLs need {z}, {x} and {y} placeholders."
+    },
+    {
+      "locale": "es-ES",
+      "key": "layers.editor.errors.tileTemplate",
+      "value": "Las URLs de teselas necesitan {'{z}'}, {'{x}'} e {'{y}'}.",
+      "expected": "Las URLs de teselas necesitan {z}, {x} e {y}."
+    },
+    {
+      "locale": "en-US",
+      "key": "friends.addDialog.formatHint",
+      "value": "Format: username{'@'}server.domain",
+      "expected": "Format: username@server.domain"
+    },
+    {
+      "locale": "en-US",
+      "key": "auth.signIn.emailPlaceholder",
+      "value": "magellan{'@'}parchment.app",
+      "expected": "magellan@parchment.app"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.store.layers",
+      "value": "1 layer | {count} layers",
+      "count": 0,
+      "expected": "0 layers"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.store.layers",
+      "value": "1 layer | {count} layers",
+      "count": 1,
+      "expected": "1 layer"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.store.layers",
+      "value": "1 layer | {count} layers",
+      "count": 2,
+      "expected": "2 layers"
+    },
+    {
+      "locale": "es-ES",
+      "key": "layers.store.layers",
+      "value": "1 capa | {count} capas",
+      "count": 5,
+      "expected": "5 capas"
+    },
+    {
+      "locale": "en-US",
+      "key": "layers.store.layers",
+      "value": "1 layer | {count} layers",
+      "expected": "1 layer"
+    },
+    {
+      "locale": "en-US",
+      "key": "directions.station.steps",
+      "value": "{n} step | {n} steps",
+      "named": {
+        "n": 4
+      },
+      "count": 4,
+      "expected": "4 steps"
+    },
+    {
+      "locale": "en-US",
+      "key": "directions.station.steps",
+      "value": "{n} step | {n} steps",
+      "count": 1,
+      "expected": "1 step"
+    },
+    {
+      "locale": "es-ES",
+      "key": "directions.station.steps",
+      "value": "{n} paso | {n} pasos",
+      "count": 12,
+      "expected": "12 pasos"
+    },
+    {
+      "locale": "en-US",
+      "key": "place.reviews.ratings",
+      "value": "{count} rating | {count} ratings",
+      "named": {
+        "count": "1,204"
+      },
+      "count": 1204,
+      "expected": "1,204 ratings"
+    },
+    {
+      "locale": "en-US",
+      "key": "place.bikeshare.bikes",
+      "value": "Bike | Bikes",
+      "count": 1,
+      "expected": "Bike"
+    },
+    {
+      "locale": "es-ES",
+      "key": "place.bikeshare.ebikes",
+      "value": "Bici eléctrica | Bicis eléctricas",
+      "count": 3,
+      "expected": "Bicis eléctricas"
+    },
+    {
+      "locale": "en-US",
+      "key": "settings.integrations.degraded.bannerTitle",
+      "value": "{names} isn't responding | Some integrations aren't responding: {names}",
+      "named": {
+        "names": "Valhalla"
+      },
+      "count": 1,
+      "expected": "Valhalla isn't responding"
+    },
+    {
+      "locale": "en-US",
+      "key": "settings.integrations.degraded.bannerTitle",
+      "value": "{names} isn't responding | Some integrations aren't responding: {names}",
+      "named": {
+        "names": "Valhalla, Pelias"
+      },
+      "count": 2,
+      "expected": "Some integrations aren't responding: Valhalla, Pelias"
+    },
+    {
+      "locale": "en-US",
+      "key": "canvases.layerCount",
+      "value": "No layers | 1 layer | {count} layers",
+      "count": 0,
+      "expected": "No layers"
+    },
+    {
+      "locale": "en-US",
+      "key": "canvases.layerCount",
+      "value": "No layers | 1 layer | {count} layers",
+      "count": 1,
+      "expected": "1 layer"
+    },
+    {
+      "locale": "en-US",
+      "key": "canvases.layerCount",
+      "value": "No layers | 1 layer | {count} layers",
+      "count": 7,
+      "expected": "7 layers"
+    },
+    {
+      "locale": "es-ES",
+      "key": "canvases.layerCount",
+      "value": "Sin capas | 1 capa | {count} capas",
+      "count": 0,
+      "expected": "Sin capas"
+    },
+    {
+      "locale": "en-US",
+      "key": "canvases.layerCount",
+      "value": "No layers | 1 layer | {count} layers",
+      "expected": "1 layer"
+    },
+    {
+      "locale": "en-US",
+      "key": "settings.ask.history.clear.description",
+      "value": "None saved | 1 saved | {count} saved",
+      "count": 2,
+      "expected": "2 saved"
+    },
+    {
+      "locale": "en-US",
+      "key": "libraryImport.notes.submit",
+      "value": "Leave notes | Leave 1 note | Leave {count} notes",
+      "named": {
+        "count": 0
+      },
+      "count": 0,
+      "expected": "Leave notes"
+    },
+    {
+      "locale": "es-ES",
+      "key": "libraryImport.notes.submit",
+      "value": "Dejar notas | Dejar 1 nota | Dejar {count} notas",
+      "named": {
+        "count": 3
+      },
+      "count": 3,
+      "expected": "Dejar 3 notas"
+    },
+    {
+      "locale": "en-US",
+      "key": "quickEdit.brand.addsTags",
+      "value": "Fills in {count} detail | Fills in {count} detail | Fills in {count} details",
+      "count": 1,
+      "expected": "Fills in 1 detail"
+    },
+    {
+      "locale": "en-US",
+      "key": "libraryImport.done.places",
+      "value": "Imported 1 place | Imported {count} places",
+      "named": {
+        "count": 3
+      },
+      "expected": "Imported 3 places"
+    },
+    {
+      "locale": "en-US",
+      "key": "timeline.placeCount",
+      "value": "{n} place | {n} places",
+      "named": {
+        "n": 1
+      },
+      "expected": "1 place"
+    },
+    {
+      "locale": "en-US",
+      "key": "timeline.placeCount",
+      "value": "{n} place | {n} places",
+      "named": {
+        "n": "several"
+      },
+      "count": 6,
+      "expected": "several places"
+    },
+    {
+      "locale": "en-US",
+      "key": "offlineMaps.region.saving",
+      "value": "Saving · {percent}%",
+      "named": {
+        "percent": 45
+      },
+      "expected": "Saving · 45%"
+    },
+    {
+      "locale": "es-ES",
+      "key": "offlineMaps.region.failed",
+      "value": "No se pudo guardar 1 parte | No se pudieron guardar {count} partes",
+      "count": 2,
+      "expected": "No se pudieron guardar 2 partes"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linked",
+      "value": "@:general.cancel or @:general.save",
+      "expected": "Cancel or Save"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linkedModifiers",
+      "value": "@.upper:general.cancel and @.lower:general.save and @.capitalize:__fixture.lowercase",
+      "expected": "CANCEL and save and Keep going"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linkedNamed",
+      "value": "@:{target} now",
+      "named": {
+        "target": "general.save"
+      },
+      "expected": "Save now"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linkedPlural",
+      "value": "@:layers.store.layers ready",
+      "count": 4,
+      "expected": "4 layers ready"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linkedMissing",
+      "value": "Go @:__fixture.nothing",
+      "expected": "Go "
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.linkedTrailingDot",
+      "value": "Tap @:general.cancel.",
+      "expected": "Tap "
+    },
+    {
+      "locale": "es-ES",
+      "key": "__fixture.linked",
+      "value": "@:general.cancel o @:general.save",
+      "expected": "Cancelar o Guardar"
+    },
+    {
+      "locale": "es-ES",
+      "key": "__fixture.linkedFallback",
+      "value": "Error: @:auth.passkey.signInFailed",
+      "expected": "Error: "
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.modulo",
+      "value": "At %{percent} now",
+      "named": {
+        "percent": 30
+      },
+      "expected": "At 30 now"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.looseAt",
+      "value": "user@server",
+      "expected": "user@server"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.looseBrace",
+      "value": "a}b",
+      "expected": "a}b"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.spacedPlaceholder",
+      "value": "Hi { name }!",
+      "named": {
+        "name": "Ana"
+      },
+      "expected": "Hi Ana!"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.spacedPipes",
+      "value": " one  |  {count} more ",
+      "count": 1,
+      "expected": " one"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.spacedPipes",
+      "value": " one  |  {count} more ",
+      "count": 9,
+      "expected": "9 more "
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.pipesNoSpaces",
+      "value": "one|many",
+      "count": 2,
+      "expected": "many"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.fourForms",
+      "value": "none | one | two | {n} many",
+      "count": 2,
+      "expected": "two"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.fourForms",
+      "value": "none | one | two | {n} many",
+      "count": 5,
+      "expected": "two"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.escapes",
+      "value": "{'\\u0041'} and {'it\\'s'} and {'\\\\'}",
+      "expected": "A and it's and \\"
+    },
+    {
+      "locale": "en-US",
+      "key": "__fixture.listAndNamed",
+      "value": "{0} by {name}",
+      "list": [
+        "Map"
+      ],
+      "count": 0,
+      "expected": "Map by "
+    }
+  ]
+}

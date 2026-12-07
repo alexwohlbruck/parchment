@@ -28,6 +28,7 @@ It clones:
 8. The guidance route line, with the travelled part greyed and the 3D deck overlay (04b P7).
 9. Leaving guidance running while you look at other screens (the return bar).
 10. Settings → Navigation's Turn-by-turn and Voice sections.
+11. **Background guidance** (native only, see *Background guidance*): guidance keeps tracking, rerouting, speaking and arriving with the screen off or another app open, with the next turn on the lock screen (Live Activity and Dynamic Island on iOS, a navigation notification on Android).
 
 **Deferred:**
 
@@ -37,20 +38,21 @@ It clones:
 | Transit legs, station steps, missed vehicle | 14g |
 | Rich (premium) banner, cue, steps and voice text, and border announcements | 14f |
 | Tile prefetch along the route | Offline maps (the apps' tile cache is the engine's) |
+| CarPlay and Android Auto | 14h, a later phase built on this phase's background session. Not specified yet. |
 
-## Not in scope: platform capabilities the web lacks
+## Beyond the web: platform capabilities
 
-The web runs guidance in a browser tab (and its Tauri shell). It has **none** of these; each is a separate decision, listed under *Open questions*:
+The web runs guidance in a browser tab (and its Tauri shell). The apps go further, on purpose:
 
-| Capability | What the web does instead |
-|---|---|
-| Guidance with the screen off or the app in the background | A screen wake lock (`navigator.wakeLock`, re-acquired on visibility change). In a hidden tab, rendering stops, the 250 ms progress timer and the location watch are throttled by the browser, and nothing is spoken reliably. |
-| Background location permission ("Always" / `ACCESS_BACKGROUND_LOCATION`), a foreground service, Live Activities / ongoing notification | None |
-| CarPlay / Android Auto | None |
-| Lock-screen or Dynamic Island turn card | None |
-| Audio focus and ducking other audio | Plays through Web Audio, doesn't duck |
+| Capability | Web | Apps (this phase) |
+|---|---|---|
+| Guidance with the screen off or another app open | A screen wake lock (`navigator.wakeLock`, re-acquired on visibility change). In a hidden tab, rendering stops, the 250 ms progress timer and the location watch are throttled, and nothing is spoken reliably. | Keeps guiding: location, matching, rerouting, voice and arrival all continue. See *Background guidance*. |
+| Location permission | Browser geolocation | When In Use (iOS) / `ACCESS_FINE_LOCATION` (Android), extended to the background only while guidance runs. No "Always", no `ACCESS_BACKGROUND_LOCATION`. |
+| Lock-screen turn card | None | Live Activity and Dynamic Island (iOS); navigation notification, promoted to a Live Update on Android 16 |
+| Audio focus and ducking | Web Audio, doesn't duck | Voice-prompt audio session / transient-may-duck focus |
+| CarPlay / Android Auto | None | 14h |
 
-**In this phase** the apps match the web: guidance runs while the app is in the foreground, the screen is kept on (`isIdleTimerDisabled` / `FLAG_KEEP_SCREEN_ON`), and location uses when-in-use permission. Speech uses the platform's voice-prompt audio session so it ducks music (that's how the platform plays speech at all, not a new feature).
+The screen still stays on while the guidance view is visible (`isIdleTimerDisabled` / `FLAG_KEEP_SCREEN_ON`); locking the phone or switching apps no longer stops anything.
 
 ## Starting
 
@@ -59,7 +61,7 @@ The web runs guidance in a browser tab (and its Tauri shell). It has **none** of
 - **Which leg:** `nextNavigableLeg(trip, completedLegs)` (`lib/guidance/leg-navigation.ts`): the first leg with more than one geometry point, or a zero-distance walk between two transit legs, not yet completed. No navigable leg → no button.
 - **Eligibility** (`lib/guidance/start-eligibility.ts`, `useStartEligibility`, re-checked every 15 s): `unknown` with no fix, a fix older than 2 min, or no geometry; `navigate` when the fix is within any segment's corridor (walking 75 m, cycling 100 m, driving 150 m, transit 150 m, plus the accuracy capped at 100 m); else `preview`.
 - **Button:** `preview` → **Preview** (map icon, `guidance.preview.action`). Otherwise **Start** (navigation icon): `directions.goTo` ("Go to {place}") when the leg's end stop has a name, else `guidance.start`.
-- **Start:** request motion and compass access where the platform asks, prime speech, then `guidance.start(trip, leg)` and push `/navigate`.
+- **Start:** run the permission flow (*Background guidance → Asking for permission*), prime speech, then `guidance.start(trip, leg)`, which also starts the background session, and push `/navigate`.
 
 Basic guidance and voice are **not** premium. `premium:navigation` gates only the rich text and border announcements (14f), dock watch (14f) and hazard counts (14b).
 
@@ -140,7 +142,9 @@ Bottom-right, vertical:
 
 ## Engine
 
-Port `lib/guidance/guidance-engine.ts` and everything it uses as framework-free code in `lib/guidance/` on each platform, with every `*.test.ts` and the fixtures in `web/src/test/fixtures/guidance` (recorded GPX drives, walks and rides). The test suites are the spec for this section; below is what each piece does and the constants that matter.
+Port `lib/guidance/guidance-engine.ts` and everything it uses as framework-free code in `lib/guidance/` on each platform, with every `*.test.ts`, the route fixtures in `web/src/test/fixtures/guidance/nav-routes.ts`, and the simulated fixes the tests build with `web/src/dev/gpx-simulator` (`route-drive.ts` drives a route the way a car, bike or walker would; `fix-model.ts` adds phone-like noise, latency and dropouts). The test suites are the spec for this section; below is what each piece does and the constants that matter.
+
+The engine and the guidance store live at app scope (the iOS app's store graph, an application-scoped store on Android), never inside the guidance view, because in the background no view exists.
 
 ### Location (`position-source.ts`)
 
@@ -243,6 +247,129 @@ Creating it hides 14's trip lines.
 - **Driving with no lane line:** `line-offset` of half a lane (1.8 m) to the driving side.
 - **3D decks** (04b P7): when decks are on, hand the route to the engine (`setDeckRoute` with the segment colours as route and casing, `setDeckRouteTravelled` with the snapped distance, `onDeckRouteLaid` with the laid spans). Hide the flat line along the laid spans with transparent `step` stops so it isn't drawn twice.
 
+## Background guidance
+
+Native only; the web has no equivalent. Guidance keeps working when the phone is locked or another app is in front, as a navigation app is expected to. The web's `BackgroundGuidance.vue` / `useBackgroundGuidance.ts` are something else (the return bar's map drawing); name the OS-level piece `GuidanceBackgroundSession` on both platforms to keep them apart.
+
+### Principle
+
+Background mode is **one session tied to active guidance**: it starts in the Start tap, while the app is visible, and ends when guidance ends. It never starts from the background and never outlives guidance. Both platforms need it started in the foreground anyway: iOS only extends a When In Use grant into the background for a session begun while the app was in use, and Android 12+ forbids starting a foreground service from the background.
+
+### Starts and stops
+
+| Event | Background session |
+|---|---|
+| Start / Go to (`guidance.start`) | Starts, after the permission flow succeeds |
+| Route preview (`/navigate/preview`) | Never starts one |
+| Leaving `/navigate` for another screen (return bar) | Keeps running |
+| Locking the phone, switching apps | Keeps running |
+| End, Done, the 8 s auto-end after the final arrival, Away → Preview route | Stops |
+| Arrived at a leg with a next leg, waiting for Continue | Keeps running for up to 15 min, then guidance ends (a native constant: the web's tab simply stays open) |
+| Location turned off or permission lost mid-route | See *Losing permission mid-route* |
+
+Starting and stopping go through one idempotent pair, `GuidanceBackgroundSession.start(session)` / `.stop()`, called only from the guidance store's `start` and `stop`.
+
+### What keeps running and what doesn't
+
+| Keeps running in the background | Stops in the background |
+|---|---|
+| Location at the mode's accuracy (below) | Map rendering: MapLibre pauses with the app (rendering in the background isn't allowed on iOS; Android's `MapView` stops with the activity) |
+| Matching, off-route, dead reckoning, arrival detection | Camera springs, route-line repaints, the 3D deck overlay |
+| Rerouting (`POST /directions/reroute`) and segment handoffs, spoken | Compass and the gyro-driven facing (display only); the accelerometer drops to the rate still detection needs, the pedometer stays on for walking |
+| Voice prompts, server voice with the device fallback | Haptics |
+| The Live Activity / notification, updated from progress | The 15 s start-eligibility check |
+| The 8 s auto-end after the final arrival | |
+
+In the background, the engine steps on each fix and on a 1 s ticker instead of the 250 ms poll (which exists to feed the drawn frame).
+
+### Location and battery
+
+Distance filter none in every mode: dead reckoning declares the signal lost after max(5 s, 2.5 × the fix interval), so a filter that withholds fixes while stopped would read as a tunnel. Battery is managed through accuracy and interval instead:
+
+| Mode | iOS `desiredAccuracy` / `activityType` | Android priority / interval |
+|---|---|---|
+| Driving | `kCLLocationAccuracyBestForNavigation` / `.automotiveNavigation` | `PRIORITY_HIGH_ACCURACY` / `gps-cadence` (1 s, 3 s cruising) |
+| Cycling | `kCLLocationAccuracyBest` / `.fitness` | `PRIORITY_HIGH_ACCURACY` / 1 s |
+| Walking | `kCLLocationAccuracyBest` / `.fitness` | `PRIORITY_HIGH_ACCURACY` / 1 s in the foreground, 2 s in the background |
+
+Core Location has no interval, so walking stays at 1 Hz on iOS. Low Power Mode and Battery Saver don't stop guidance; they only feed `power-budget` (rendering), as in the foreground. Most of the saving in the background comes from not rendering.
+
+### Asking for permission
+
+One flow, run from the Start tap, and only for the steps that are still undecided. No step asks for "Always" or background location.
+
+1. **Explainer sheet**, once per install, before the first system prompt it precedes: title `guidance.background.permission.title`, body `.body`, one primary button `.continue`. It can be swiped away, which cancels Start; it has no "Not now" button. Skipped entirely when nothing is undecided.
+2. **Location:** iOS `requestWhenInUseAuthorization()`; Android `ACCESS_FINE_LOCATION` with `ACCESS_COARSE_LOCATION` in one `RequestMultiplePermissions`.
+3. **Precise location**, when the grant is approximate: iOS `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Guidance")`; Android asks for `ACCESS_FINE_LOCATION` again, which the system shows as an upgrade to precise.
+4. **Notifications**, Android 13+ only: `POST_NOTIFICATIONS`. iOS Live Activities need no notification permission.
+5. **Motion:** iOS's motion prompt on first `CMMotionActivityManager` / `CMPedometer` use; Android `ACTIVITY_RECOGNITION` (*Dependencies* 3).
+
+Outcomes:
+
+- **Location denied:** Start doesn't happen. A sheet `guidance.background.permission.deniedTitle` / `.deniedBody` with `guidance.background.openSettings` (iOS `UIApplication.openSettingsURLString`; Android `ACTION_APPLICATION_DETAILS_SETTINGS`). Preview still works.
+- **Still approximate:** Start doesn't happen; `guidance.background.permission.preciseTitle` / `.preciseBody` with Open settings. Kilometre-wide fixes can't be matched to a road.
+- **Notifications denied (Android):** guidance starts; a one-time notice `guidance.background.permission.notificationsOff`. The service still runs; its notification lives only in the task manager.
+- **Motion denied:** guidance starts; dead reckoning falls back to the coast speed, as it does on devices without the sensors.
+- **"Allow Once" (iOS) / "Only this time" (Android)** covers the whole guidance session: iOS counts a running background location session as in use, and Android keeps a one-time grant while a foreground service started from a visible activity runs.
+
+### Losing permission mid-route
+
+| Change | iOS | Android |
+|---|---|---|
+| Location set to Never / permission revoked | `locationManagerDidChangeAuthorization` fires; location stops. Guidance pauses with the banner headline `guidance.background.locationOff` + `.locationOffHint` and Open settings; the Live Activity shows the same. Re-granted within 30 min, it resumes through `joinPlan`; otherwise guidance ends. | The system kills the process (revoking any runtime permission does). The service and its notification go with it; next launch offers to resume (*Termination and relaunch*), re-running the permission flow. |
+| Precise turned off | Fixes go coarse; fix gating treats them as nudges and the signal-lost chip shows. On return to the foreground, ask for temporary full accuracy again. | As revoked (process killed). |
+| Location turned off system-wide | As Never. | `LocationAvailability.isLocationAvailable` false and `PROVIDERS_CHANGED_ACTION`: the same Location off pause as iOS; the service stays, its notification says Location off; ends after 30 min. |
+| Notifications revoked (Android) | — | Process killed, as above. |
+| Live Activities turned off (iOS) | The activity ends; guidance continues. | — |
+
+### Returning to the app
+
+On `scenePhase == .active` / `Lifecycle.Event.ON_START`:
+
+1. Read the store's current progress (the engine never stopped) and **jump** the camera to the following frame without animation, so it doesn't fly from where you were when you left.
+2. Repaint the route line's travelled gradient and the deck overlay once, then resume per-frame drawing and the 250 ms poll.
+3. Drop queued prompts older than their age (`speech-delivery.ts` already does).
+4. If guidance ended while away (auto-end after arrival, or 15 min at a leg end), show what End would have shown: the destination's place page, or the trip page.
+5. If precision or permission changed, run the matching step of the permission flow.
+
+### iOS
+
+- **Background mode:** `UIBackgroundModes` `location` and `audio` in `project.yml`. Location stays **When In Use**: during guidance only, set `allowsBackgroundLocationUpdates = true` and `pausesLocationUpdatesAutomatically = false` on the guidance service's `CLLocationManager`, and back to `false` / default on stop. [Handling location updates in the background](https://developer.apple.com/documentation/corelocation/handling-location-updates-in-the-background), [`allowsBackgroundLocationUpdates`](https://developer.apple.com/documentation/corelocation/cllocationmanager/allowsbackgroundlocationupdates), [`UIBackgroundModes`](https://developer.apple.com/documentation/bundleresources/information-property-list/uibackgroundmodes).
+- **Sessions:** at start, hold a [`CLServiceSession(authorization: .whenInUse, fullAccuracyPurposeKey: "Guidance")`](https://developer.apple.com/documentation/corelocation/clservicesession) and a [`CLBackgroundActivitySession`](https://developer.apple.com/documentation/corelocation/clbackgroundactivitysession); `invalidate()` both on stop. The background activity session is what shows the **blue location indicator** in the status bar while the app is out of the foreground; for a When In Use app it can't be hidden, and shouldn't be. Tapping it returns to the app.
+- **Why not "Always":** nothing in 14e–14g needs location before guidance starts or after it ends; every location use here sits inside a session the user started on screen. "Always" would only be needed for location that begins in the background: geofenced reminders ("Leave now"), resuming guidance silently after a force quit, or sharing your location with friends while the app is closed (the web's Friends feature). Each of those is a separate decision with its own spec, not this one.
+- **Speech:** the session in *Components* (`.playback`, mode `.voicePrompt`, options `.duckOthers, .interruptSpokenAudioAndMixWithOthers`): music ducks, spoken audio (podcasts, audiobooks) pauses. Activate it just before each prompt and `setActive(false, options: .notifyOthersOnDeactivation)` after, so other audio comes back between prompts. `AVSpeechSynthesizer.usesApplicationAudioSession = true`. The `audio` mode is needed because activating a session from the background fails without it; never play silence to stay alive. Skip activation entirely in Silent. On `AVAudioSession.interruptionNotification` (a call), don't play; queued prompts age out. [`voicePrompt`](https://developer.apple.com/documentation/avfaudio/avaudiosession/mode-swift.struct/voiceprompt), [`interruptSpokenAudioAndMixWithOthers`](https://developer.apple.com/documentation/avfaudio/avaudiosession/categoryoptions-swift.struct/interruptspokenaudioandmixwithothers).
+- **Live Activity** (ActivityKit, updated locally, no push): a widget extension target `ParchmentWidgets` with an `ActivityConfiguration`, `NSSupportsLiveActivities = YES` on the app. [Displaying live data with Live Activities](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities), HIG: [Live Activities](https://developer.apple.com/design/human-interface-guidelines/live-activities).
+  - **Attributes** `GuidanceActivityAttributes` (shared by both targets): destination name, travel mode. **Content state:** maneuver icon id (kind, modifier, roundabout exit), distance to it in metres, road, status (`navigating | rerouting | offRoute | away | signalLost | locationOff | arrived`), arrival `Date`, remaining distance. Well under the 4 KB limit. The widget formats with the shared `bannerDistance` and the shared string catalogue, so its text matches the banner.
+  - **Lock screen:** maneuver icon, distance large, road under it; arrival time and remaining time on the trailing side (`guidance.background.eta`). A non-navigating status replaces the maneuver with the banner's headline (`guidance.banner.*`, `guidance.background.locationOff`).
+  - **Dynamic Island:** compact leading the maneuver icon, compact trailing the distance; minimal the maneuver icon; expanded adds the road (centre), the arrival time (trailing) and two buttons (bottom).
+  - **Buttons:** End (`guidance.exitShort`) and Mute / Unmute (`guidance.background.mute` / `.unmute`, toggling this mode's sound between Silent and its previous value), as `Button(intent:)` with `LiveActivityIntent`s that run in the app's process. Tapping elsewhere opens `/navigate` (`widgetURL`).
+  - **Updates:** `activity.update(ActivityContent(state:staleDate:))` only when the rendered content changes (a new maneuver, the distance crossing a `bannerDistance` step, a status change, the arrival minute), at most once a second, and at least every 60 s with `staleDate` 2 min ahead. A stale activity reads `guidance.background.stale`.
+  - **End:** End → `end(dismissalPolicy: .immediate)`; final arrival → an Arrived state, `.after(.now + 120 s)`. If `ActivityAuthorizationInfo().areActivitiesEnabled` is false, guidance runs without one.
+- **Termination and relaunch:**
+  - A **guidance snapshot** (trip, leg, completed legs, the current route with spliced reroutes, sound mode, start time, Live Activity id) is written to the app's storage on start, reroute and leg change, and deleted on stop.
+  - **Force quit** (swiped away in the app switcher): Core Location, audio and the app stop; this can't be prevented and isn't worked around. The Live Activity remains until it goes stale, then reads `guidance.background.stale`. On the next launch, end any activity not matching a live session (`Activity<GuidanceActivityAttributes>.activities`), and if the snapshot is under 30 min old and not arrived, show a return-bar-style offer `guidance.background.resume` ("Continue to {place}"), tap to resume through `joinPlan`, swipe to discard.
+  - **System termination** while the background activity session was held: Core Location may relaunch the app in the background. In `application(_:didFinishLaunchingWithOptions:)`, before returning, recreate both sessions and the location updates, restore guidance from the snapshot silently and reattach the Live Activity by id. If the app isn't relaunched, the next launch offers to resume as above.
+
+### Android
+
+- **Foreground service** `GuidanceService` with `android:foregroundServiceType="location"`, started in the Start tap with `startForegroundService` and promoted at once with `ServiceCompat.startForeground(…, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)`; `stopForeground(STOP_FOREGROUND_REMOVE)` and `stopSelf()` on stop. Manifest: `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` (required since targeting 14). The service only keeps the app-scoped engine alive and owns the notification; it holds no guidance logic. [Foreground service types: location](https://developer.android.com/develop/background-work/services/fgs/service-types).
+- **No `mediaPlayback` type.** FGS types gate restricted APIs and declare purpose; a process already in the foreground-service state can play speech without one, and Play requires every declared type to be justified in the Play Console. Playing navigation prompts is part of the location service's purpose.
+- **No `ACCESS_BACKGROUND_LOCATION`.** A location-type service started while the activity is visible keeps the while-in-use grant for as long as it runs; background location is for access with no foreground service (geofencing, workers). Requesting it would add a second, separate Settings trip for the user and needs a Play policy declaration it wouldn't qualify for. [Request location permissions](https://developer.android.com/develop/sensors-and-location/location/permissions), [Play: location permissions](https://support.google.com/googleplay/android-developer/answer/9799150).
+- **Starting from the background is forbidden** (Android 12+, [restrictions](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)), and Android 14+ throws `SecurityException` from `startForeground` with type `location` when the permission isn't held. Android 15 removed the `SYSTEM_ALERT_WINDOW` loophole and blocks some types from `BOOT_COMPLETED` ([Android 15 behaviour changes](https://developer.android.com/about/versions/15/behavior-changes-15)). None of these bite as long as the service starts only in the Start tap. Catch `ForegroundServiceStartNotAllowedException` and `SecurityException` anyway: guidance then runs foreground-only, with a chip `guidance.background.unavailable`.
+- **Service lifetime:** `START_NOT_STICKY` (a sticky restart would come from the background, where a while-in-use grant gives no location), and `android:stopWithTask="false"` so swiping the app out of Recents keeps guiding; the notification's End stops it. If the process dies anyway, the next launch offers to resume from the same guidance snapshot as iOS (30 min, `guidance.background.resume`).
+- **Notification:** channel `guidance` (`guidance.background.channel.name` / `.description`), `IMPORTANCE_LOW`, no sound; `setOngoing(true)`, `setOnlyAlertOnce(true)`, `setCategory(CATEGORY_NAVIGATION)`, `setVisibility(VISIBILITY_PUBLIC)` so it shows on the lock screen.
+  - **Content,** mirroring the banner: large icon the maneuver glyph rendered to a bitmap; title the distance (`bannerDistance` + `guidance.units.*`); text the road; sub-text `guidance.background.eta` and the remaining time. Statuses replace title and text with the banner's headline and hint.
+  - **Actions:** End (`guidance.exitShort`) and Mute / Unmute (`guidance.background.mute` / `.unmute`), as `PendingIntent`s (`FLAG_IMMUTABLE`) to the service; tapping the body opens `/navigate`.
+  - **Android 16:** promote it to a **Live Update**: `setRequestPromotedOngoing(true)` with `POST_PROMOTED_NOTIFICATIONS` in the manifest, `Notification.ProgressStyle` with progress as travelled over total distance and points at leg and segment changes, and `setShortCriticalText` with the distance for the status-bar chip. Falls back to the plain notification when `canPostPromotedNotifications()` is false. [Live Updates](https://developer.android.com/develop/ui/views/notifications/live-update).
+  - **Updates** on the same rule as iOS (on change, at most once a second), well under the system's per-app notification rate limit. On Android 14+ the user can swipe it away; the service keeps running and the next update re-posts it.
+- **Speech:** `AudioFocusRequest` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` and `AudioAttributes` `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE` / `CONTENT_TYPE_SPEECH`, requested before each prompt and abandoned after; the system ducks other audio. `TextToSpeech.setAudioAttributes` with the same attributes. A failed focus request (a call) skips the prompt; it ages out of the queue. [Audio focus](https://developer.android.com/media/optimize/audio-focus).
+- **Doze and battery optimisation:** a process in the foreground-service state keeps network access and sensor events under Doze and App Standby, and a moving phone doesn't enter deep Doze. Don't use `AlarmManager` or WorkManager for guidance timing, don't take a wake lock (fixes wake the CPU; the 1 s ticker is best-effort), and don't ask for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (the service is the sanctioned route). When `PowerManager.getLocationPowerSaveMode()` turns GPS off with the screen off, show `guidance.background.batterySaver` once per session. Some OEM battery managers still kill foreground services; that's a device-checklist item, not something to work around. [Doze and App Standby](https://developer.android.com/training/monitoring-device-state/doze-standby).
+- **Play Console:** declare the `location` foreground service type with its user-facing reason and a short video of guidance with the screen off ([foreground service requirements](https://support.google.com/googleplay/android-developer/answer/13392821)).
+
+### Later: CarPlay and Android Auto (14h)
+
+14h builds the car screens on this session: the same app-scoped engine, the same background location and audio session, and on iOS 26 the same Live Activity, which the system also shows in CarPlay. Not specified here.
+
 ## Data
 
 | Call | Auth | Used for |
@@ -252,9 +379,13 @@ Creating it hides 14's trip lines.
 | `GET /speech` | Signed in | Voice catalogue |
 | `GET` / `PUT /users/me/preferences` | Signed in | `navigation.guidance` and `.speech` (11b) |
 
+Background guidance adds no server calls: the Live Activity and the notification are updated locally, never by push.
+
 ## Copy
 
 `guidance.*` has 622 keys; this phase uses: `guidance.start`, `.exit`, `.exitShort`, `.waitingForLocation`, `.resume`, `.signalLost`, `guidance.banner.*`, `guidance.arrival.*`, `guidance.menu.{title, back, close, show, hide, steps}`, `guidance.sound.*`, `guidance.camera.*`, `guidance.units.*`, `guidance.preview.*`, `guidance.handoff.*`, `guidance.settings.*`, `guidance.voice.*` (spoken phrases, 89 keys), and `directions.goTo`. All exist in both locales; port the spoken phrase builder (`phrases.ts`) so the apps assemble prompts from the same keys.
+
+Background guidance also uses `guidance.background.*` and `systemPermissions.*`, which don't exist yet (*Dependencies* 6).
 
 ## Components
 
@@ -262,24 +393,41 @@ Creating it hides 14's trip lines.
 
 - **Immersive layout:** the map fills the screen; the banner and summary are glass cards (`.glassEffect(.regular, in: .rect(cornerRadius:))`), the map buttons a `GlassEffectContainer` column. The summary sheet is a `.sheet` with `.presentationDetents([.height(120), .medium])`, `.interactiveDismissDisabled()`, `.presentationBackgroundInteraction(.enabled)`. HIG: [Maps](https://developer.apple.com/design/human-interface-guidelines/maps), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials).
 - **Location:** a `CLLocationManager` (or `CLLocationUpdate.liveUpdates(.automotiveNavigation / .fitness / .otherNavigation)`) owned by the guidance service, distinct from the map's puck; `CMMotionManager` for device motion, `CMPedometer`, `CMAltimeter` for pressure.
-- **Speech:** `AVAudioSession` category `.playback`, mode `.voicePrompt`, options `.duckOthers, .interruptSpokenAudioAndMixWithOthers`; server audio through `AVAudioPlayer`, fallback `AVSpeechSynthesizer`. Haptics with `UIImpactFeedbackGenerator` on urgent prompts.
-- **Screen:** `UIApplication.shared.isIdleTimerDisabled = true` while guidance is active.
+- **Speech:** `AVAudioSession` category `.playback`, mode `.voicePrompt`, options `.duckOthers, .interruptSpokenAudioAndMixWithOthers`, active only around each prompt; server audio through `AVAudioPlayer`, fallback `AVSpeechSynthesizer`. Haptics with `UIImpactFeedbackGenerator` on urgent prompts, in the foreground only.
+- **Screen:** `UIApplication.shared.isIdleTimerDisabled = true` while the guidance view is visible; locking the phone hands over to the background session.
+- **Background:** `GuidanceBackgroundSession` (`CLServiceSession`, `CLBackgroundActivitySession`, background updates on), `GuidanceLiveActivity` (requests, updates and ends the activity), and the `ParchmentWidgets` extension with `GuidanceLiveActivityWidget`. See *Background guidance → iOS*.
 - **Return bar:** a glass capsule over the map, above the dashboard sheet.
 
 ### Android
 
 - **Immersive layout:** `Surface` cards with tonal elevation for the banner and summary, M3 Expressive [FAB menu](https://m3.material.io/components/fab-menu/overview)-sized icon buttons for the map controls, and a `BottomSheetScaffold` with `sheetPeekHeight = 120.dp`, `skipHiddenState`. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview).
 - **Location:** `FusedLocationProviderClient.requestLocationUpdates` with `Priority.PRIORITY_HIGH_ACCURACY` and the cadence as the interval; `SensorManager` rotation vector and step detector; pressure sensor when present.
-- **Speech:** `AudioFocusRequest` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` and `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`; server audio through `MediaPlayer`/ExoPlayer; fallback `TextToSpeech`. Haptics through `HapticFeedbackConstants` on urgent prompts.
-- **Screen:** `FLAG_KEEP_SCREEN_ON` on the window while active.
+- **Speech:** `AudioFocusRequest` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` and `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, held only around each prompt; server audio through `MediaPlayer`/ExoPlayer; fallback `TextToSpeech`. Haptics through `HapticFeedbackConstants` on urgent prompts, in the foreground only.
+- **Screen:** `FLAG_KEEP_SCREEN_ON` on the window while the guidance view is visible.
+- **Background:** `GuidanceService` (the location foreground service) and `GuidanceNotification` (builds the navigation notification and its Live Update form). See *Background guidance → Android*.
 
 ## Dependencies
 
 1. **04b P7** (engine route overlay: `setDeckRoute`, `setDeckRouteTravelled`, laid-route events) for the deck overlay. **Not done yet** in the native fork; until it lands, the flat line draws everywhere.
 2. **`line-rounded-corner-distance`, `line-gradient`, `line-offset`** in the native fork: done (FORK.md). `line-elevation-profile` is done on iOS only.
-3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new). Android `ACTIVITY_RECOGNITION` for the step detector (new, runtime permission).
+3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new, text from `systemPermissions.motion`). Android `ACTIVITY_RECOGNITION` for the step detector (new, runtime permission).
 4. **Web i18n:** `guidance.settings.speechFallback` says "browser"; add a device-voice string for the apps. Done: `guidance.settings.speechFallbackDevice` ("Uses your device's voice"); the web keeps `speechFallback`.
-5. **Fixtures:** the GPX and expected-progress fixtures in `web/src/test/fixtures/guidance` copied into each app's test resources by the export script.
+5. **Fixtures:** `nav-routes.ts` ported to each app's test resources by the export script. For simulator and emulator runs, the script also writes timestamped `.gpx` files from `route-drive.ts` + `fix-model.ts` for each fixture route (a drive, a walk, a ride, a wrong turn via `synthesizeDetour`, and a tunnel dropout), since none are committed on the web.
+6. **Web i18n for background guidance** (a later web change, per [00b](00b-i18n.md); the apps hard-code none of it). Add to `en-US.json` and `es-ES.json`:
+   - **iOS usage strings** (exported into a generated `InfoPlist.xcstrings`; the export script needs a key → `Info.plist` key map for this):
+     - `systemPermissions.location` → `NSLocationWhenInUseUsageDescription`. Replaces today's hard-coded "Parchment shows where you are on the map."; it must now also say guidance keeps using location with the screen off, since iOS shows this text in the prompt.
+     - `systemPermissions.preciseLocation.guidance` → `NSLocationTemporaryUsageDescriptionDictionary` › `Guidance`
+     - `systemPermissions.motion` → `NSMotionUsageDescription`
+   - **In-app:**
+     - `guidance.background.permission.{title, body, continue}`: the explainer
+     - `guidance.background.permission.{deniedTitle, deniedBody, preciseTitle, preciseBody, notificationsOff}`
+     - `guidance.background.openSettings`
+     - `guidance.background.{locationOff, locationOffHint}`: the banner and lock-screen status
+     - `guidance.background.{eta, stale, resume, unavailable, batterySaver}`
+     - `guidance.background.{mute, unmute}`: Live Activity and notification actions
+     - `guidance.background.channel.{name, description}`: the Android notification channel
+7. **iOS project:** `UIBackgroundModes` (`location`, `audio`), `NSSupportsLiveActivities`, the `ParchmentWidgets` widget extension target, and an app group only if the extension needs shared storage (local updates don't).
+8. **Android manifest:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`, `POST_PROMOTED_NOTIFICATIONS`, and the `GuidanceService` declaration with `foregroundServiceType="location"` and `stopWithTask="false"`.
 
 ## Acceptance checks
 
@@ -298,6 +446,35 @@ Use the dev simulator (debug builds, a `--simulate <fixture>` launch argument re
 11. **Walk → drive → walk** shows "Get in your car" then "Park" handoffs.
 12. **Unit tests** pass every ported `lib/guidance` suite listed above with the web's fixtures, and `bannerDistance`, `hasArrived`, `start-eligibility`, `leg-navigation`.
 
+### Background, on the simulator and emulator
+
+The in-app `--simulate` replay feeds the engine directly and bypasses the OS location pipeline, so these checks drive location from outside the app with the exported `.gpx` files (*Dependencies* 5): on iOS an Xcode scheme location (GPX) or `xcrun simctl location booted start --speed=<m/s> <waypoints>`; on Android the emulator's Extended controls → Location → Routes, playing the GPX at 1–4×.
+
+13. **Screen off.** Start the drive, lock the simulator (⌘L) / press the emulator's power button. Prompts keep speaking at the right distances, the wrong-turn GPX reroutes with one prompt, and arrival speaks and ends guidance 8 s later.
+14. **Other app.** Start, go Home, open Settings. Same as 13; on return the camera jumps to the current position with no fly-in and the travelled line is up to date.
+15. **Live Activity** (iPhone simulator with a Dynamic Island): the lock screen and the compact, minimal and expanded island show the next maneuver, distance and arrival time, matching the banner; Mute silences the next prompt; End ends guidance and the activity.
+16. **Notification** (emulator API 34 and 36): the guidance notification shows the maneuver icon, distance, road and arrival time; Mute and End work; on API 36 it's promoted with the status-bar chip. `adb shell dumpsys activity services app.parchment` shows the service with type `location` only while guidance runs.
+17. **Permission flow.** On a fresh install, Start shows the explainer, then the location prompt (and notifications on Android 13+), and guidance starts. Denying location shows the Open settings sheet and doesn't start; choosing approximate shows the precise sheet. A second Start shows no explainer.
+18. **No background permission asked.** The manifest has no `ACCESS_BACKGROUND_LOCATION` and `Info.plist` no `NSLocationAlwaysAndWhenInUseUsageDescription`; Settings shows the app's location as While using.
+19. **Doze** (emulator): during the drive with the screen off, `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`. Fixes keep arriving, prompts speak and a reroute succeeds over the network.
+20. **Revoked mid-route** (emulator): `adb shell pm revoke app.parchment android.permission.ACCESS_FINE_LOCATION` kills the process and removes the notification; relaunching within 30 min offers "Continue to {place}", which re-asks and resumes. Turning location off in quick settings shows Location off in the banner and notification instead.
+21. **Swipe from Recents** (emulator): guidance keeps speaking and the notification stays; End from the notification stops both.
+22. **Force quit** (iOS simulator): the Live Activity goes stale within 2 min and reads the stale copy; relaunching ends it and offers to resume.
+23. **Stop cleans up.** After End, Done or the auto-end: no location indicator, no activity or notification, no audio session or focus held, and `allowsBackgroundLocationUpdates` is false.
+
+### Background, on a device
+
+- [ ] A 20-minute drive with the phone locked in a mount: every turn spoken on time, reroutes work, arrival detected.
+- [ ] A walk with the phone in a pocket and a ride with it in a bag: prompts on time, no false signal-lost.
+- [ ] iOS: the blue location indicator shows while away from the app and disappears on End; tapping it returns to guidance.
+- [ ] Music (Apple Music / Spotify / YouTube Music) ducks for each prompt and recovers after; a podcast pauses and resumes.
+- [ ] Prompts over Bluetooth car audio and wired headphones.
+- [ ] A phone call during a prompt: nothing plays over the call; guidance continues after.
+- [ ] Low Power Mode / Battery Saver on: guidance still runs in the background. Android: with Battery Saver set to turn GPS off when the screen is off, the hint shows.
+- [ ] Battery: the ported battery run (`web/src/dev/battery`, 20 min) drains less with the screen off than with the guidance view on screen; record both in the ticket.
+- [ ] Android on a Samsung and a Pixel (OEM battery managers): the service survives 20 minutes screen-off.
+- [ ] iOS: turning location to Never in Settings mid-route shows Location off; turning it back on within 30 min resumes.
+
 ## Screenshots
 
 From the simulator at fixed points of the recorded fixtures (record the fix index at first build):
@@ -314,16 +491,25 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 | `light-guidance-steps` | steps panel |
 | `light-guidance-return-bar` | the return bar over a place page |
 | `light-route-preview-step` | preview on step 3 |
+| `light-guidance-permission` | the background explainer sheet |
+| `light-guidance-live-activity` | iOS lock screen, drive, 300 ft before a right turn |
+| `light-guidance-island-expanded` | iOS Dynamic Island expanded, same point |
+| `light-guidance-notification` | Android notification shade, same point (API 36: the Live Update) |
+| `light-guidance-location-off` | Location off banner |
 
 ## Platform differences
 
 - **Tablet layout (both):** the web picks its dash layout by window width; the apps by size class / window size class (regular width in landscape).
 - **Location puck (both):** until 14f, the platform's own course-mode puck, not the web's marker.
 - **Speech session (both):** prompts duck other audio through the platform's voice-prompt session; the web can't.
+- **Background guidance (both):** the apps keep guiding with the screen off; the web stops when its tab is hidden (*Background guidance*).
+- **Lock-screen card:** a Live Activity with Dynamic Island on iOS; a navigation notification on Android, promoted to a Live Update on Android 16. Both show the same content and offer End and Mute.
+- **The indicator users see:** iOS shows the blue location indicator only while the app is away from the foreground; Android shows the notification for the whole session, because a foreground service must have one.
+- **Swiping the app away:** iOS stops everything (the system's rule); Android keeps guiding until End. Both offer to resume for 30 min after guidance was cut short.
 
 ## Open questions
 
-1. **Background guidance.** The web keeps the screen on and stops working when hidden. A native navigation app is expected to keep guiding with the screen off. Proposal for a later phase (14h): background location ("When in use" plus `allowsBackgroundLocationUpdates` and the `location` background mode on iOS, which shows the blue indicator; a `foregroundServiceType="location"` service with an ongoing notification on Android), spoken prompts while locked, and optionally a Live Activity / ongoing notification with the next turn. Needs a decision before 14e ships, because it changes the permission prompts.
+1. **Background guidance.** Decided: guidance works in the background from 14e, under When In Use / while-in-use permission only, with a Live Activity on iOS and a navigation notification on Android. See *Background guidance*.
 2. **Sound mode keyed by raw mode.** `soundModeAt` reads `preferences.sound[modeAt(s)]` without canonicalising, so a `biking` segment ignores the cycling setting and writes `sound.biking`. The apps canonicalise; the web should too.
 3. **Preview has no Start.** The only way from preview to guidance is to close it and tap Start again; from guidance's Away state, Preview route stops guidance, so getting back means going back to the trip page.
 4. **Geolocation errors are swallowed.** A denied permission or a timeout leaves "Waiting for your location…" forever. The apps show the permission state and a Settings link; the web should too.
@@ -333,4 +519,4 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 8. **`dash` never passed** to `GuidanceEta` / `FreeRoamSummary`, so the web's dash layout never gets their larger sizes.
 9. **Duplicate 8 s auto-end** in `Guidance.vue` and `useBackgroundGuidance.ts`.
 10. **`line-rounded-corner-distance` on a LineString.** Both forks document it as rounding polygon rings; on the guidance route (a line) it likely does nothing. Confirm, and drop it or extend the fork.
-11. **CarPlay / Android Auto** aren't on the web. Out of scope unless decided otherwise; they'd need their own spec.
+11. **CarPlay / Android Auto** aren't on the web. Planned as 14h on top of the background session; it needs its own spec.

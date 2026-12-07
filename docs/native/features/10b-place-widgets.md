@@ -282,6 +282,8 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 - **Android: Overview sections are divided list groups, not cards.** OSM details are 48 dp label-and-value rows (40 % label column) under dividers; the related preview is a `LazyRow` of `OutlinedCard`s and its tab a list of rows with inset dividers ([Lists](https://m3.material.io/components/lists/overview), [Cards](https://m3.material.io/components/cards/overview)).
 - **Android: bike share uses Material Symbols and `displaySmall`** (`pedal_bike`, `electric_bolt`, `local_parking`) instead of Lucide glyphs and the display face, with no card around it.
 - **Android: review stars are whole** (`star` and its outline), since the web rounds the rating to whole stars and never draws a half.
+- **iOS: no tab bar.** An underline tab row is a Material and web pattern; Apple Maps stacks a place card's content. Overview's content is one page, Reviews is a section in it, and each related group is a section whose See all (`general.seeAll`) pushes the full, paged list as its own view (`placeRelated`). `?tab=related:<strategy>` pushes that list once it loads; `?tab=reviews` opens the card. The name stays pinned above the content behind the system's hard scroll edge, which replaces the pinned tab bar in `light-place-tab-pinned` ([Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views)).
+- **iOS: the place card is opaque.** It uses the system background instead of the default translucent sheet, so the map's colours don't show behind text ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 
 ## Open questions
 

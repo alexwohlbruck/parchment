@@ -5,6 +5,7 @@
  */
 import { defineStore } from 'pinia'
 import { shallowRef } from 'vue'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export interface SharedCollectionKey {
   key: Uint8Array
@@ -28,3 +29,8 @@ export const useCollectionKeysStore = defineStore('collection-keys', () => {
 
   return { get, set, clear }
 })
+
+export const collectionKeysAccountScope: AccountScope = {
+  storeId: useCollectionKeysStore.$id,
+  clear: () => useCollectionKeysStore().clear(),
+}

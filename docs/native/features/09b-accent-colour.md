@@ -36,7 +36,7 @@ On the web, Settings → Appearance → App theme → **Color** picks one of 18 
   - Keep the current `surfaceContainer*` ramp where it matches a token. Otherwise derive it, and say how under Platform differences.
 - **Item icons:** the `primary` theme colour (09a) follows the accent, including Wallpaper on Android.
 - **Not in scope:**
-  - The web's **Style** (Modern or Parchment UI theme), **Radius** and **Interface size** settings.
+  - The web's **Style** (Modern or Parchment UI theme), **Radius** and **Interface size** settings. These are web-only and won't be ported: the apps use each platform's own look.
   - Re-tinting map overlays that the export already painted with the default accent, such as street imagery. Note that as a known gap.
 
 ## Acceptance checks

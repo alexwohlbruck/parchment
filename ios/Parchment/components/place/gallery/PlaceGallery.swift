@@ -10,7 +10,7 @@ struct PlaceGallery: View {
     @State private var currentIndex = 0
     @State private var scrolledIndex: Int?
 
-    private static let height: CGFloat = 192
+    static let height: CGFloat = 120
 
     var body: some View {
         let photos = PlaceDetails.galleryPhotos(place)
@@ -67,25 +67,25 @@ private struct GalleryThumbnail: View {
                     .frame(width: placeholderWidth)
                     .shimmering()
             case .success(let image):
-                image.resizable().scaledToFill().frame(height: 192).fixedSize(horizontal: true, vertical: false)
+                image.resizable().scaledToFill().frame(height: PlaceGallery.height).fixedSize(horizontal: true, vertical: false)
             case .failure:
                 Text("place.gallery.failedToLoad")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 16)
-                    .frame(width: placeholderWidth, height: 192)
+                    .frame(width: placeholderWidth, height: PlaceGallery.height)
                     .background(Color(.secondarySystemFill))
             }
         }
-        .frame(height: 192)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .frame(height: PlaceGallery.height)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
     /// The photo's own aspect while it loads, when the source says it.
     private var placeholderWidth: CGFloat {
-        guard let width = photo.width, let height = photo.height, height > 0 else { return 192 * 4 / 3 }
-        return 192 * width / height
+        guard let width = photo.width, let height = photo.height, height > 0 else { return PlaceGallery.height * 4 / 3 }
+        return PlaceGallery.height * width / height
     }
 }
 

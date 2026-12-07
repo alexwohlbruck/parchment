@@ -64,7 +64,7 @@ html.dark {
   --input: 36 10% 16%;
 
   --primary: 36 50% 55%;
-  --primary-foreground: 36 60% 96%;
+  --primary-foreground: 36 30% 10%;
 
   --secondary: 36 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -128,7 +128,7 @@ html.dark {
   --input: 24 10% 16%;
 
   --primary: 24 55% 50%;
-  --primary-foreground: 24 60% 96%;
+  --primary-foreground: 24 30% 10%;
 
   --secondary: 24 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -161,7 +161,7 @@ html.dark {
   --input: 5 10% 88%;
 
   --primary: 0 72.2% 50.6%;
-  --primary-foreground: 0 85.7% 97.3%;
+  --primary-foreground: 0 85.7% 99%;
 
   --secondary: 5 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -194,7 +194,7 @@ html.dark {
   --input: 5 10% 16%;
 
   --primary: 0 72.2% 50.6%;
-  --primary-foreground: 0 85.7% 97.3%;
+  --primary-foreground: 0 85.7% 99%;
 
   --secondary: 5 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -225,7 +225,7 @@ html.dark {
   --input: 340 10% 88%;
 
   --primary: 330.4 81.2% 60.4%;
-  --primary-foreground: 355.7 100% 97.3%;
+  --primary-foreground: 330.4 30% 10%;
 
   --secondary: 340 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -258,7 +258,7 @@ html.dark {
   --input: 340 10% 16%;
 
   --primary: 329.4 86.3% 70.2%;
-  --primary-foreground: 355.7 100% 97.3%;
+  --primary-foreground: 329.4 30% 10%;
 
   --secondary: 340 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -289,7 +289,7 @@ html.dark {
   --input: 25 12% 88%;
 
   --primary: 24.6 95% 53.1%;
-  --primary-foreground: 60 9.1% 97.8%;
+  --primary-foreground: 24.6 30% 10%;
 
   --secondary: 25 16% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -322,7 +322,7 @@ html.dark {
   --input: 22 12% 16%;
 
   --primary: 20.5 90.2% 48.2%;
-  --primary-foreground: 60 9.1% 97.8%;
+  --primary-foreground: 20.5 30% 10%;
 
   --secondary: 22 14% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -353,7 +353,7 @@ html.dark {
   --input: 150 10% 88%;
 
   --primary: 158 38% 40%;
-  --primary-foreground: 0 0% 98%;
+  --primary-foreground: 158 30% 6%;
 
   --secondary: 150 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -481,7 +481,7 @@ html.dark {
   --input: 48 10% 88%;
 
   --primary: 45 80% 38%;
-  --primary-foreground: 48 95% 96%;
+  --primary-foreground: 45 30% 10%;
 
   --secondary: 48 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -611,7 +611,7 @@ html.dark {
   --input: 38 10% 88%;
 
   --primary: 38 80% 38%;
-  --primary-foreground: 38 95% 96%;
+  --primary-foreground: 38 30% 8%;
 
   --secondary: 38 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -675,7 +675,7 @@ html.dark {
   --input: 80 10% 88%;
 
   --primary: 84 70% 38%;
-  --primary-foreground: 84 80% 96%;
+  --primary-foreground: 84 30% 10%;
 
   --secondary: 80 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -739,7 +739,7 @@ html.dark {
   --input: 155 10% 88%;
 
   --primary: 160.1 84.1% 39.4%;
-  --primary-foreground: 355.7 100% 97.3%;
+  --primary-foreground: 160.1 30% 10%;
 
   --secondary: 155 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -803,7 +803,7 @@ html.dark {
   --input: 170 10% 88%;
 
   --primary: 172.5 66% 50.4%;
-  --primary-foreground: 210 40% 98%;
+  --primary-foreground: 172.5 30% 10%;
 
   --secondary: 170 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -867,7 +867,7 @@ html.dark {
   --input: 200 10% 88%;
 
   --primary: 198.4 93.2% 59.6%;
-  --primary-foreground: 210 40% 98%;
+  --primary-foreground: 198.4 30% 10%;
 
   --secondary: 200 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -931,7 +931,7 @@ html.dark {
   --input: 235 10% 88%;
 
   --primary: 239.4 83.5% 66.7%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 239.4 30% 3%;
 
   --secondary: 235 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -964,7 +964,7 @@ html.dark {
   --input: 235 10% 16%;
 
   --primary: 234.5 89.5% 73.9%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 234.5 30% 10%;
 
   --secondary: 235 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -995,7 +995,7 @@ html.dark {
   --input: 290 10% 88%;
 
   --primary: 292.2 84.1% 60.6%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 292.2 30% 10%;
 
   --secondary: 290 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -1028,7 +1028,7 @@ html.dark {
   --input: 290 10% 16%;
 
   --primary: 292 91.4% 72.5%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 292 30% 10%;
 
   --secondary: 290 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -1059,7 +1059,7 @@ html.dark {
   --input: 260 10% 88%;
 
   --primary: 270.7 91% 65.1%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 270.7 30% 10%;
 
   --secondary: 260 14% 94.5%;
   --secondary-foreground: 35 8% 12%;
@@ -1092,7 +1092,7 @@ html.dark {
   --input: 260 10% 16%;
 
   --primary: 270 95.2% 75.3%;
-  --primary-foreground: 210 20% 98%;
+  --primary-foreground: 270 30% 10%;
 
   --secondary: 260 12% 14%;
   --secondary-foreground: 40 8% 98%;
@@ -1123,7 +1123,7 @@ html.dark {
   --input: 95 10% 88%;
 
   --primary: 48 80% 38%;
-  --primary-foreground: 48 95% 96%;
+  --primary-foreground: 48 30% 10%;
 
   --secondary: 95 14% 94.5%;
   --secondary-foreground: 35 8% 12%;

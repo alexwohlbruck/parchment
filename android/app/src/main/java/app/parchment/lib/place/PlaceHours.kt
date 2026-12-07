@@ -188,3 +188,65 @@ private fun zoneOrNull(id: String) = try {
 } catch (_: DateTimeException) {
     null
 }
+
+/** Whether the place is open now; null without a schedule to check. */
+fun isPlaceOpenNow(hours: OpeningHours?, timezone: String?, now: Instant = Instant.now(), deviceZone: ZoneId = ZoneId.systemDefault()): Boolean? =
+    resolveOpeningStatus(hours, timezone, now, deviceZone)?.isOpen
+
+/** Closed for good or for now is false, open around the clock is true; null means there is no schedule, and absent means check the hours. */
+private fun fixedStatus(hours: OpeningHours?): Result<Boolean?>? = when {
+    hours == null -> Result.success(null)
+    hours.isPermanentlyClosed || hours.isTemporarilyClosed -> Result.success(false)
+    hours.isOpen24x7 -> Result.success(true)
+    hours.regularHours.isEmpty() -> Result.success(null)
+    else -> null
+}
+
+/** Whether the place is open when its clock reads [time] on [day] (0 = Sunday), or the next time it reads that when [day] is null. */
+fun isPlaceOpenAt(
+    hours: OpeningHours?,
+    time: String,
+    day: Int?,
+    timezone: String?,
+    now: Instant = Instant.now(),
+    deviceZone: ZoneId = ZoneId.systemDefault(),
+): Boolean? {
+    fixedStatus(hours)?.let { return it.getOrNull() }
+    val local = getLocalDayAndTime(timezone, now, deviceZone)
+    val onDay = day ?: if (toMinutes(time) >= toMinutes(local.time)) local.day else (local.day + 1) % 7
+    val at = (onDay * MINUTES_PER_DAY + toMinutes(time)) % MINUTES_PER_WEEK
+    return hours!!.regularHours.map(::toWeekSpan).any { forwardDistance(it.start, at) < it.duration }
+}
+
+/**
+ * Whether the place stays open until [time]. With no [day]: open now and staying open until the clock next reads it. With a
+ * [day] (0 = Sunday): hours starting that day run to [time] or later, a time before opening counting as past midnight.
+ */
+fun isPlaceOpenUntil(
+    hours: OpeningHours?,
+    time: String,
+    day: Int?,
+    timezone: String?,
+    now: Instant = Instant.now(),
+    deviceZone: ZoneId = ZoneId.systemDefault(),
+): Boolean? {
+    fixedStatus(hours)?.let { return it.getOrNull() }
+    val spans = hours!!.regularHours.map(::toWeekSpan)
+    val until = toMinutes(time)
+    if (day == null) {
+        val local = getLocalDayAndTime(timezone, now, deviceZone)
+        val nowMinutes = toMinutes(local.time)
+        val wait = (until - nowMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY
+        val nowInWeek = local.day * MINUTES_PER_DAY + nowMinutes
+        return spans.any { span ->
+            val elapsed = forwardDistance(span.start, nowInWeek)
+            elapsed < span.duration && wait <= span.duration - elapsed
+        }
+    }
+    return spans.any { span ->
+        if (span.start / MINUTES_PER_DAY != day) return@any false
+        val opens = span.start % MINUTES_PER_DAY
+        val sinceOpening = ((until - opens + MINUTES_PER_DAY) % MINUTES_PER_DAY).takeIf { it != 0 } ?: MINUTES_PER_DAY
+        sinceOpening <= span.duration
+    }
+}

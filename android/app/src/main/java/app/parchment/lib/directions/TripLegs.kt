@@ -23,7 +23,18 @@ data class RouteInstruction(
     val streetRef: String? = null,
     val modifier: String? = null,
     val exitNumber: Int? = null,
+    /** Seconds to the next instruction. */
+    val duration: Double = 0.0,
+    val heading: Double? = null,
+    /** `tag` or `geometry` when [streetName] is the street beside an unnamed sidewalk. */
+    val streetNameSource: String? = null,
+    val exitRef: String? = null,
+    val destination: String? = null,
+    val roadClass: String? = null,
 )
+
+/** A station entrance an edge starts at. */
+data class RouteEntrance(val name: String? = null, val ref: String? = null)
 
 data class RouteEdgeSegment(
     val startDistance: Double,
@@ -37,6 +48,31 @@ data class RouteEdgeSegment(
     val bikeSuitability: Double? = null,
     val bikeFacility: String? = null,
     val getOffBike: Boolean? = null,
+    val roadEnvironment: String? = null,
+    val roadAccess: String? = null,
+    val cyclewaySide: String? = null,
+    val averageSpeed: Double? = null,
+    /** km/h. */
+    val speedLimit: Double? = null,
+    val crossing: String? = null,
+    val crossingName: String? = null,
+    val crossingIsland: Boolean? = null,
+    val buttonOperated: Boolean? = null,
+    val crossingDiagonal: Boolean? = null,
+    val streetName: String? = null,
+    val streetNameSource: String? = null,
+    val overpass: String? = null,
+    val country: String? = null,
+    val state: String? = null,
+    val inPark: Boolean? = null,
+    val parkName: String? = null,
+    val plaza: Boolean? = null,
+    /** `building`, `arcade` or `indoor`. */
+    val passage: String? = null,
+    val entrance: RouteEntrance? = null,
+    val level: String? = null,
+    val conveying: Boolean? = null,
+    val elevator: Boolean? = null,
 )
 
 data class RouteHazard(
@@ -46,7 +82,29 @@ data class RouteHazard(
     val startDistance: Double,
     val endDistance: Double? = null,
     val coordinate: Coordinates? = null,
+    val variant: String? = null,
+    val premium: Boolean = false,
 )
+
+enum class DrivingSide(val id: String) {
+    Left("left"), Right("right");
+
+    companion object {
+        fun of(id: String?) = entries.firstOrNull { it.id == id }
+    }
+}
+
+/** [arrows] are `left`, `slight-left`, `through`, `slight-right`, `right` or `uturn`. */
+data class Lane(val arrows: List<String>, val valid: Boolean, val recommended: Boolean)
+
+/** The approach lanes at a maneuver, left to right as the driver sees them. */
+data class LanePlan(val lanes: List<Lane>)
+
+/** A lane plan for one of a segment's instructions. */
+data class InstructionLanePlan(val instruction: Int, val lanes: List<Lane>)
+
+/** A driven route drawn in its lanes; `measures[i]` is the distance along the segment's geometry that coordinate stands for. */
+data class LaneGeometry(val coordinates: List<Coordinates>, val measures: List<Double>)
 
 data class RentalPricing(val currency: String, val unlockPrice: Double, val perMinuteRate: Double, val estimatedCost: Double)
 
@@ -118,6 +176,12 @@ private fun instruction(o: JsonObject) = RouteInstruction(
     streetRef = o.str("streetRef"),
     modifier = o.str("modifier"),
     exitNumber = o.num("exitNumber")?.toInt(),
+    duration = o.num("duration") ?: 0.0,
+    heading = o.num("heading"),
+    streetNameSource = o.str("streetNameSource"),
+    exitRef = o.str("exitRef"),
+    destination = o.str("destination"),
+    roadClass = o.str("roadClass"),
 )
 
 private fun edge(o: JsonObject) = RouteEdgeSegment(
@@ -132,6 +196,29 @@ private fun edge(o: JsonObject) = RouteEdgeSegment(
     bikeSuitability = o.num("bikeSuitability"),
     bikeFacility = o.str("bikeFacility"),
     getOffBike = o.bool("getOffBike"),
+    roadEnvironment = o.str("roadEnvironment"),
+    roadAccess = o.str("roadAccess"),
+    cyclewaySide = o.str("cyclewaySide"),
+    averageSpeed = o.num("averageSpeed"),
+    speedLimit = o.num("speedLimit"),
+    crossing = o.str("crossing"),
+    crossingName = o.str("crossingName"),
+    crossingIsland = o.bool("crossingIsland"),
+    buttonOperated = o.bool("buttonOperated"),
+    crossingDiagonal = o.bool("crossingDiagonal"),
+    streetName = o.str("streetName"),
+    streetNameSource = o.str("streetNameSource"),
+    overpass = o.str("overpass"),
+    country = o.str("country"),
+    state = o.str("state"),
+    inPark = o.bool("inPark"),
+    parkName = o.str("parkName"),
+    plaza = o.bool("plaza"),
+    passage = o.str("passage"),
+    entrance = o.obj("entrance")?.let { RouteEntrance(it.str("name"), it.str("ref")) },
+    level = o.str("level"),
+    conveying = o.bool("conveying"),
+    elevator = o.bool("elevator"),
 )
 
 private fun hazard(o: JsonObject): RouteHazard? = RouteHazard(
@@ -140,6 +227,8 @@ private fun hazard(o: JsonObject): RouteHazard? = RouteHazard(
     startDistance = o.num("startDistance") ?: 0.0,
     endDistance = o.num("endDistance"),
     coordinate = point(o["coordinate"]),
+    variant = o.str("variant"),
+    premium = o.bool("premium") == true,
 )
 
 private fun shared(o: JsonObject): SharedMobility = SharedMobility(

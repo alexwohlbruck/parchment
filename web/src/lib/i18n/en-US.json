@@ -2966,6 +2966,32 @@
     "pick": {
       "minutes": "{n} min",
       "walk": "walk"
+    },
+    "background": {
+      "permission": {
+        "title": "Directions that keep going",
+        "body": "Parchment uses your location while you navigate, even with the screen off or another app open. It stops when you end the trip.",
+        "continue": "Continue",
+        "deniedTitle": "Location is off for Parchment",
+        "deniedBody": "Turn on location in Settings to get turn-by-turn directions. You can still preview the route.",
+        "preciseTitle": "Precise location is off",
+        "preciseBody": "Directions need your precise location to follow the road. Turn on Precise Location in Settings.",
+        "notificationsOff": "Notifications are off, so the next turn won't show on your lock screen."
+      },
+      "openSettings": "Open Settings",
+      "locationOff": "Location is off",
+      "locationOffHint": "Turn location back on to keep going",
+      "eta": "Arrive {time}",
+      "stale": "Open Parchment to update",
+      "resume": "Continue to {place}",
+      "unavailable": "Directions stop when you leave the app",
+      "batterySaver": "Battery Saver turns off location when the screen is off",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "channel": {
+        "name": "Directions",
+        "description": "The next turn while you navigate"
+      }
     }
   },
   "attribution": {
@@ -5389,5 +5415,12 @@
     "invalidTitle": "This sign-in link doesn't work",
     "invalidDescription": "Go back to the app and try connecting again.",
     "failed": "Couldn't connect the app"
+  },
+  "systemPermissions": {
+    "location": "Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.",
+    "preciseLocation": {
+      "guidance": "Turn-by-turn directions need your precise location to follow the road."
+    },
+    "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops."
   }
 }

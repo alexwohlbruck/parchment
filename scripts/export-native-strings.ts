@@ -10,6 +10,22 @@ const root = join(import.meta.dir, '..')
 const i18nDir = join(root, 'web/src/lib/i18n')
 const IOS_CATALOG = 'ios/Parchment/Localizable.xcstrings'
 const IOS_PROJECT = 'ios/project.yml'
+const IOS_INFO_PLIST_CATALOG = 'ios/Parchment/InfoPlist.xcstrings'
+
+/** Web keys behind iOS's Info.plist usage strings; a key inside a plist dictionary is localised by its own name. */
+export const INFO_PLIST_KEYS: Record<string, string> = {
+  'systemPermissions.location': 'NSLocationWhenInUseUsageDescription',
+  'systemPermissions.preciseLocation.guidance': 'Guidance',
+  'systemPermissions.motion': 'NSMotionUsageDescription',
+}
+
+/** The messages under their Info.plist names, for `InfoPlist.xcstrings`. */
+export function infoPlistMessages(messages: Record<string, Messages>): Record<string, Messages> {
+  return Object.fromEntries(Object.entries(messages).map(([tag, values]) => [
+    tag,
+    Object.fromEntries(Object.entries(INFO_PLIST_KEYS).filter(([key]) => key in values).map(([key, plist]) => [plist, values[key]])),
+  ]))
+}
 const ANDROID_RES = 'android/app/src/main/res'
 const ANDROID_SOURCES = 'android/app/src/main/java'
 const IOS_SOURCES = 'ios/Parchment'
@@ -216,6 +232,7 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   const files: Record<string, string> = {}
   if (platforms.includes('ios')) {
     files[IOS_CATALOG] = renderXcstrings(base, all, messages)
+    files[IOS_INFO_PLIST_CATALOG] = renderXcstrings(base, all, infoPlistMessages(messages))
     files[IOS_PROJECT] = withBundleLocalizations(readFileSync(join(root, IOS_PROJECT), 'utf8'), all)
   }
   if (platforms.includes('android')) {

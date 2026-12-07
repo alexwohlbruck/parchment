@@ -2941,6 +2941,32 @@
     "pick": {
       "minutes": "{n} min",
       "walk": "a pie"
+    },
+    "background": {
+      "permission": {
+        "title": "Indicaciones que no se detienen",
+        "body": "Parchment usa tu ubicación mientras navegas, incluso con la pantalla apagada u otra app abierta. Se detiene cuando terminas el viaje.",
+        "continue": "Continuar",
+        "deniedTitle": "La ubicación está desactivada para Parchment",
+        "deniedBody": "Activa la ubicación en Ajustes para recibir indicaciones paso a paso. Aún puedes ver la ruta.",
+        "preciseTitle": "La ubicación exacta está desactivada",
+        "preciseBody": "Las indicaciones necesitan tu ubicación exacta para seguir la calle. Activa Ubicación exacta en Ajustes.",
+        "notificationsOff": "Las notificaciones están desactivadas, así que el próximo giro no aparecerá en la pantalla de bloqueo."
+      },
+      "openSettings": "Abrir Ajustes",
+      "locationOff": "La ubicación está desactivada",
+      "locationOffHint": "Vuelve a activar la ubicación para continuar",
+      "eta": "Llegada {time}",
+      "stale": "Abre Parchment para actualizar",
+      "resume": "Continuar a {place}",
+      "unavailable": "Las indicaciones se detienen al salir de la app",
+      "batterySaver": "El ahorro de batería apaga la ubicación con la pantalla apagada",
+      "mute": "Silenciar",
+      "unmute": "Activar sonido",
+      "channel": {
+        "name": "Indicaciones",
+        "description": "El próximo giro mientras navegas"
+      }
     }
   },
   "attribution": {
@@ -5305,5 +5331,12 @@
     "invalidTitle": "Este enlace de inicio de sesión no funciona",
     "invalidDescription": "Vuelve a la app e intenta conectarla de nuevo.",
     "failed": "No se pudo conectar la app"
+  },
+  "systemPermissions": {
+    "location": "Parchment muestra dónde estás en el mapa y te sigue guiando con la pantalla apagada mientras navegas.",
+    "preciseLocation": {
+      "guidance": "Las indicaciones paso a paso necesitan tu ubicación exacta para seguir la calle."
+    },
+    "motion": "Parchment usa el movimiento para mantener tu posición estable en túneles y cuando se pierde la señal."
   }
 }

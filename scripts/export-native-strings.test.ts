@@ -8,6 +8,7 @@ import {
   hardCodedText,
   locales,
   renderStringsXml,
+  infoPlistMessages,
   withBundleLocalizations,
 } from './export-native-strings'
 
@@ -56,4 +57,11 @@ test('writes the web locales into the iOS project', () => {
   const all = locales(['en-US', 'es-ES', 'fr-FR'])
   expect(withBundleLocalizations('info:\n  CFBundleLocalizations: [en]\n  UILaunchScreen: {}\n', all)).toBe('info:\n  CFBundleLocalizations: [en, es, fr]\n  UILaunchScreen: {}\n')
   expect(() => withBundleLocalizations('info: {}\n', all)).toThrow()
+})
+
+test('renames the usage strings to their Info.plist keys and leaves everything else out', () => {
+  const out = infoPlistMessages({
+    'en-US': { 'systemPermissions.location': 'Where you are', 'systemPermissions.preciseLocation.guidance': 'Precise', 'general.done': 'Done' },
+  })
+  expect(out['en-US']).toEqual({ NSLocationWhenInUseUsageDescription: 'Where you are', Guidance: 'Precise' })
 })

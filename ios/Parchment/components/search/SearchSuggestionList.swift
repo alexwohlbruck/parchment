@@ -48,6 +48,7 @@ struct SearchSuggestionList: View {
                     } else if group.kind == .recents {
                         ForEach(group.items.compactMap(\.recent)) { item in
                             RecentRow(item: item, showsTime: false, badges: recentBadges(item), onOpen: {
+                                SheetZoom.shared.sourceID = RecentRow.zoomID(item)
                                 onOpen()
                                 RecentOpener.open(item, router: router)
                             }, onRemove: { RecentsStore.shared.forget(item.identity) })

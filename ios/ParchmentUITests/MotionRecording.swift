@@ -60,17 +60,38 @@ nonisolated final class MotionRecording: XCTestCase {
 
     /// A recent in the search list: the content sheet zooms out of its row, and the dashboard waits for it to finish.
     @MainActor func testRecentZoom() throws {
-        let app = launch()
+        var arguments: [String] = []
+        if let user = ProcessInfo.processInfo.environment["USER_JSON"], let server = ProcessInfo.processInfo.environment["SERVER"] {
+            arguments += ["-parchment-user:\(server)", "<\(Data(user.utf8).map { String(format: "%02x", $0) }.joined())>"]
+        }
+        let app = launch(arguments)
         let search = app.textFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 15))
         sleep(3)
         search.tap()
-        let recent = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Romare Bearden'")).firstMatch
+        let label = ProcessInfo.processInfo.environment["RECENT_LABEL"] ?? "Romare Bearden"
+        let recent = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
         XCTAssertTrue(recent.waitForExistence(timeout: 10))
         sleep(2)
         recent.tap()
         sleep(4)
         app.buttons["Close"].firstMatch.tap()
+        sleep(3)
+    }
+
+    /// A place pushed out of a collection's row and back: the sheet's back and close buttons stay put through the zoom.
+    @MainActor func testPopIntoRow() throws {
+        var arguments = ["-url", ProcessInfo.processInfo.environment["COLLECTION_URL"] ?? "/library/collections", "-sheet", "full"]
+        if let user = ProcessInfo.processInfo.environment["USER_JSON"], let server = ProcessInfo.processInfo.environment["SERVER"] {
+            arguments += ["-parchment-user:\(server)", "<\(Data(user.utf8).map { String(format: "%02x", $0) }.joined())>"]
+        }
+        let app = launch(arguments)
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Waterbean'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        sleep(2)
+        row.tap()
+        sleep(3)
+        app.buttons["Back"].firstMatch.tap()
         sleep(3)
     }
 }

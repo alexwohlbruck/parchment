@@ -10,6 +10,9 @@ struct DashboardHome: View {
 
     @State private var query = ""
     @State private var isSearching = false
+    /// Something was opened from the suggestions: search ends once the content sheet has presented, so the row it
+    /// zooms out of stays on screen through the zoom.
+    @State private var endsSearchOnOpen = false
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
 
@@ -47,7 +50,7 @@ struct DashboardHome: View {
             header
                 .padding(MobileNavigation.inset)
             if isSearching {
-                SearchSuggestionList(model: suggestions, onOpen: endSearch)
+                SearchSuggestionList(model: suggestions, onOpen: endSearchAfterOpening)
             } else {
                 home
             }
@@ -60,8 +63,9 @@ struct DashboardHome: View {
         }
         .onChange(of: query) { _, query in suggestions.update(query) }
         .onChange(of: isCollapsed) { _, collapsed in
-            if collapsed { endSearch() }
+            if collapsed && !endsSearchOnOpen { endSearch() }
         }
+
         .onAppear(perform: launchSearch)
     }
 
@@ -89,6 +93,15 @@ struct DashboardHome: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDisabled(isCollapsed)
         .task { await recentsStore.hydrate() }
+    }
+
+    private func endSearchAfterOpening() {
+        if router.isContentOpen { return endSearch() }
+        endsSearchOnOpen = true
+        SheetZoom.shared.afterPresenting {
+            endsSearchOnOpen = false
+            endSearch()
+        }
     }
 
     /// Leaving search clears the query and brings the dashboard back.

@@ -17,6 +17,19 @@ final class SheetZoom {
         pushSources[route] = id
     }
 
+    @ObservationIgnored private var afterPresenting: [() -> Void] = []
+
+    /// Runs `work` once the content sheet has finished presenting, when its source may leave the screen.
+    func afterPresenting(_ work: @escaping () -> Void) {
+        afterPresenting.append(work)
+    }
+
+    fileprivate func didPresent() {
+        let work = afterPresenting
+        afterPresenting = []
+        for item in work { item() }
+    }
+
     /// Forgets rows whose routes have left the stack.
     func keep(_ stack: [AppRoute]) {
         pushSources = pushSources.filter { stack.contains($0.key) }
@@ -89,7 +102,10 @@ private struct SheetZoomTransition: ViewModifier {
                 content
             }
         }
-        .background(PresentationObserver(onDidAppear: onPresented))
+        .background(PresentationObserver(onDidAppear: {
+            onPresented()
+            zoom.didPresent()
+        }))
         .onDisappear { zoom.sourceID = nil }
     }
 }

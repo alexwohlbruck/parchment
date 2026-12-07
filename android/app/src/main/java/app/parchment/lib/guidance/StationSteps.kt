@@ -5,6 +5,9 @@ import app.parchment.lib.directions.RouteInstruction
 // The web's lib/guidance/station-steps.ts. Steps the router doesn't make: into a station and out of it by an
 // entrance, and the escalators and elevators inside.
 
+/** Step types made here; standard guidance words them by type. */
+val STATION_STEP_TYPES = setOf("enterStation", "exitStation", "escalator", "elevator", "stairs")
+
 /** A step this soon after the point still reaches it. */
 private const val COVER_AFTER_METERS = 1.0
 

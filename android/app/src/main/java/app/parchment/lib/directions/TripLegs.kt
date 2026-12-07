@@ -148,6 +148,9 @@ data class LegDetail(
     val tripShortName: String? = null,
     val agencyName: String? = null,
     val alerts: List<TransitAlert> = emptyList(),
+    val drivingSide: DrivingSide? = null,
+    val laneGeometry: LaneGeometry? = null,
+    val lanePlan: List<InstructionLanePlan> = emptyList(),
 )
 
 private fun JsonObject.obj(key: String) = this[key] as? JsonObject
@@ -231,6 +234,24 @@ private fun hazard(o: JsonObject): RouteHazard? = RouteHazard(
     premium = o.bool("premium") == true,
 )
 
+private fun lane(o: JsonObject) = Lane(
+    arrows = (o["arrows"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content },
+    valid = o.bool("valid") == true,
+    recommended = o.bool("recommended") == true,
+)
+
+private fun lanePlan(o: JsonObject): InstructionLanePlan? =
+    InstructionLanePlan(o.num("instruction")?.toInt() ?: return null, o.objects("lanes").map(::lane))
+
+private fun laneGeometry(o: JsonObject): LaneGeometry {
+    val coordinates = (o["coordinates"] as? JsonArray).orEmpty().mapNotNull { pair ->
+        val lngLat = (pair as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull } ?: return@mapNotNull null
+        if (lngLat.size < 2) null else Coordinates(lngLat[1], lngLat[0])
+    }
+    val measures = (o["measures"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
+    return LaneGeometry(coordinates, measures)
+}
+
 private fun shared(o: JsonObject): SharedMobility = SharedMobility(
     provider = o.str("provider").orEmpty(),
     stationName = o.str("stationName"),
@@ -269,5 +290,8 @@ fun legDetail(segment: TimelineSegment): LegDetail {
         tripShortName = td?.obj("trip")?.str("shortName"),
         agencyName = td?.obj("route")?.obj("agency")?.str("name"),
         alerts = td?.objects("alerts").orEmpty().map { TransitAlert(it.str("severity"), it.str("headerText"), it.str("descriptionText")) },
+        drivingSide = DrivingSide.of(raw.str("drivingSide")),
+        laneGeometry = raw.obj("laneGeometry")?.let(::laneGeometry)?.takeIf { it.coordinates.size == it.measures.size },
+        lanePlan = raw.objects("lanePlan").mapNotNull(::lanePlan),
     )
 }

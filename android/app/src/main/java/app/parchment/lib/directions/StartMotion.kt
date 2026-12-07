@@ -9,6 +9,16 @@ import kotlin.math.roundToInt
 const val MIN_COURSE_SPEED = 1.0
 private const val MAX_COMPASS_ERROR = 30.0
 
+/** Above this a cyclist is riding with traffic and cannot simply turn round (server lib/directions/start-heading.ts). */
+const val HELD_CYCLING_SPEED = 4.0
+
+/** Whether the route must leave the way the traveller faces, rather than have them turn round. */
+fun holdsStartHeading(mode: String, speed: Double?): Boolean = when (mode) {
+    "driving" -> true
+    "cycling", "biking" -> (speed ?: 0.0) > HELD_CYCLING_SPEED
+    else -> false
+}
+
 data class HeadingSources(val course: Double?, val speed: Double?, val compass: Double?, val compassAccuracy: Double? = null)
 
 data class StartMotion(val heading: Int? = null, val speed: Double? = null)

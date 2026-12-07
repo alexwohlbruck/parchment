@@ -95,3 +95,4 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | | |
 | 23 | Platform integrations (native only; phases 23a–23f) | [23-platform-integrations](features/23-platform-integrations.md) | specced | specced |
 | 24 | Adaptive layouts, input and accessibility (phases 24a–24f in one spec) | [24-adaptive-input-accessibility](features/24-adaptive-input-accessibility.md) | 24a–24f specced | 24a–24f specced |
+| P | Map performance: profile build, frame-rate cap, measurements | [perf](features/perf.md) | frame cap and camera trims done; engine blockers open | profile build, frame cap and camera trims done; engine blockers open |

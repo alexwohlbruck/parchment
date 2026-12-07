@@ -1,0 +1,119 @@
+# Map performance
+
+The target is 60–120 fps with 3D on: a frame within 16.7 ms, or 8.3 ms on a 120 Hz screen. The engine should be able to go well past that, and the app then caps the frame rate to save power ([frame-rate cap](#frame-rate-cap)).
+
+## How it's measured
+
+- **Device:** Pixel 8 Pro (120 Hz, Mali-G715), Android beta, on charge, with 3D terrain, buildings and objects on and shadows set to always. The emulator's GPU is SwiftShader, so it's only used for main-thread and GL-call counts.
+- **Build:** the `profile` build type: R8, not debuggable, signed with the debug key, with Compose's baseline profiles installed by `profileinstaller`, and launch extras on. `-Pparchment.profileSuffix=.debug` installs it over `app.parchment.debug` and keeps its sign-in.
+- **Trace:** each case opens at a fixed `--es camera`, waits 16 s for tiles, then records a 10–20 s Perfetto trace (sched, gfx atrace) while `input swipe` pans back and forth.
+- **Frame time** is the gap between the engine's `eglSwapBuffers` calls while it is drawing. Gaps over 250 ms count as idle. **Jank** is the share of gaps over 16.7 ms.
+- **CPU ms per frame** is the render thread's scheduled time divided by its frames, so it is the uncapped cost. **GPU** is the mean `GPU completion` wait per frame. **PSS** is the total from `dumpsys meminfo` after the run.
+- **Not instrumented:** tiles in flight, and pinch, rotate and tilt gestures, because `adb input` has no multi-touch. Tilted cases open at a pitch through the launch camera instead.
+
+## Debug versus profile build (terrain.31, Charlotte z15, flat, panning)
+
+| Build | fps | p50 | p90 | p99 ms | Jank | Render CPU ms/frame | UI thread CPU |
+|---|---|---|---|---|---|---|---|
+| Debug APK, -Oz engine | 12 | 63 | 123 | 187 | 95% | 72 | 40% of a core |
+| Profile, -O2 engine | 17 | 50 | 93 | 196 | 69% | 49 | 38% of a core |
+| Profile, objects off | 82 | 8.1 | 13.6 | 78 | 7% | 9.5 | — |
+
+The debug build costs about a third of the frame time: CheckJNI, no R8, and the -Oz engine. Most of the remaining cost comes from the engine's 3D objects (see below). Idle: both builds draw 0–1 frames in 20 s at 1–2% CPU.
+
+## Zoom matrix (terrain.32, profile build, Charlotte, flat, panning)
+
+| Zoom | fps | p50 | p90 | p99 ms | Jank | Render CPU ms/frame | GPU ms | Render thread busy | PSS |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 (globe) | 33 | 22.1 | 28.9 | 46.3 | 90% | 12.2 | 12.2 | 40% | 540 MB |
+| 6 | 40 | 20.2 | 26.0 | 37.5 | 68% | 10.5 | 10.0 | 42% | 487 MB |
+| 9 | 88 | 8.3 | 11.5 | 16.7 | 1% | 6.6 | 4.6 | 57% | 360 MB |
+| 12 | 85 | 8.1 | 11.2 | 24.5 | 3% | 7.1 | 7.0 | 60% | 634 MB |
+| 14 | 64 | 8.0 | 15.1 | 97.7 | 8% | 9.3 | 7.0 | 60% | 1026 MB |
+| 15 | 20 | 18.1 | 75.5 | 145 | 52% | 33.8 | 10.9 | 69% | 1049 MB |
+| 16 | 8 | 95.5 | 139 | 168 | 100% | 96 | 12.8 | 75% | 865 MB |
+| 17 | 8 | 97.8 | 118 | 127 | 100% | 92 | 16.2 | 74% | 837 MB |
+| 18 | 7 | 119 | 151 | 164 | 100% | 115 | 17.5 | 76% | 997 MB |
+| 19 | 8 | 109 | 154 | 200 | 100% | 100 | 15.5 | 76% | 853 MB |
+
+terrain.31 matched this from z3 to z14 within noise (z14: 49 fps, 13.2 ms/frame).
+
+### Cost split at z17
+
+| z17, panning | fps | p50 ms | Render CPU ms/frame | PSS |
+|---|---|---|---|---|
+| 3D on | 8 | 97.8 | 92 | 837 MB |
+| Objects off | 14 | 55.4 | 55 | 681 MB |
+| Terrain off | 9 | 91.0 | 80 | 518 MB |
+| Objects and terrain off | 14 | 52.5 | 52 | 429 MB |
+
+## NYC stress test (terrain.32)
+
+| Case | Result |
+|---|---|
+| Midtown 40.754,-73.987, z17.5, bearing 30, pitch 70, panning | About 1 frame in 10–15 s, with the render thread at 84–98% and 1.9–2.1 GB PSS. Objects off: still frozen |
+| 2-minute idle at z17 | Not recorded: the phone left mid-run |
+| Lower Manhattan decks and Brooklyn z17–18 | Not recorded yet |
+
+## Where the time goes (simpleperf, symbolised)
+
+| Thread | Hot path | Share |
+|---|---|---|
+| Render, Charlotte z15 (terrain.31) | `RenderObjectLayer::place` → `objects::gatherSpecs` → `runPlanted` / `buildExclusions`, re-run every frame | 57% |
+| Render, Charlotte z17 (terrain.32) | Objects planting while the camera moves | 27% |
+| Render, Charlotte z17 (terrain.32) | `CrossTileSymbolIndex::addLayer` → `addBucket` | 22% |
+| Render, NYC Midtown (terrain.32) | `CrossTileSymbolIndex::addLayer` → `addBucket`, `findMatches`, `removeBucketCrossTileIDs` | 64% |
+| Render, all cases | scudo `malloc`/`free` and its lock | 15–35% |
+| UI, any pan | `Map::Impl::onUpdate` → `TunnelController::apply/mute` and `DecksController::sync*` → `Style::getLayer(id)` linear scans with string copies, on every camera update | 80% of UI-thread CPU, about 40% of a core |
+| Workers | `decodeBitmap` (BitmapFactory), about 10 ms each, around 40 a second while panning | 4 × 10–25% |
+
+The emulator's GL encoder showed about 1,000 `glGenVertexArrays` and 550 `glBufferData` calls a frame on terrain.31. terrain.32 brought a still frame down to about 150 VAOs.
+
+## What blocks the target
+
+**Engine (the fork):**
+1. Cross-tile symbol re-indexing on every frame. Buckets look re-created or re-numbered every frame, possibly by the UI-thread tunnel and deck syncs mutating layers. This freezes Midtown.
+2. Objects planting while the camera moves, which takes about 40 ms of the z17 frame.
+3. The UI-thread `TunnelController` and `DecksController` syncs on every `onUpdate`.
+4. Allocator churn on the render thread.
+5. Platform bitmap decoding on the workers.
+6. 0.85–2 GB PSS from z14 up.
+7. The globe at z3–6 runs at 20–22 ms a frame.
+
+**App:** nothing found that costs whole frames. The app-side fixes below remove per-frame JNI and recomposition, and the frame cap removes wasted frames.
+
+## App-side changes
+
+| Change | Platform | Effect |
+|---|---|---|
+| `profile` build type, `profileinstaller` | Android | Measures what users get. The debug APK costs about 30% more per frame |
+| The map's OkHttp client allows 20 calls per host instead of OkHttp's default 5 | Android | A screenful of tiles no longer queues 5 at a time per host |
+| The camera-move listener reads `cameraPosition` once per frame. `PlanViewProjection` caches the roof-edge layer and skips unchanged `setNearFarZ` | Android | Five JNI camera reads, a layer lookup and a near/far call fewer per frame |
+| The compass reads `isRotatedOrPitched` through `derivedStateOf` | Android | The compass no longer recomposes on every camera frame |
+| Bearing, pitch and near/far are written only when they change | iOS | Observation notifies on every write, so a pan no longer re-renders the compass each frame |
+| `CADisableMinimumFrameDurationOnPhone` | iOS | ProMotion iPhones can draw the map at 120 Hz instead of 60 |
+| [Frame-rate cap](#frame-rate-cap) | Both | No 120 Hz frames for the puck, vehicles or guidance |
+
+Idle on both platforms is already clean: a still map draws no frames (Pixel: 0–1 frames in 20 s at 1–2% CPU; iOS simulator: 0.1–1% CPU).
+
+## Frame-rate cap
+
+`mapFrameCap` (Android `lib/map/FrameCap.kt`) and `FrameCap.fps` (iOS `lib/map/FrameCap.swift`) choose the most frames a second the map may draw. Android applies the result with `MapView.setMaximumFps`, whose fork pacer holds early frames rather than sleeping the render thread. iOS applies it with `MLNMapView.preferredFramesPerSecond`, where 0 means the display's rate.
+
+| State | Cap |
+|---|---|
+| Finger on the map, including its fling | The display's rate (120) |
+| Camera flight, or any programmatic move outside guidance | The display's rate |
+| Guidance following | 60 |
+| Still camera with the puck, vehicles or landmarks animating | 60 |
+| Battery saver or Low Power Mode | 30, or 60 during a gesture |
+
+- **Inputs on Android:** camera-move-started and idle listeners (`REASON_API_GESTURE`), `MapCanvasState.guidance`, and `PowerManager.ACTION_POWER_SAVE_MODE_CHANGED`.
+- **Inputs on iOS:** `regionWillChange` and `regionDidChange` gesture reasons, `showGuidanceRoute`, and `NSProcessInfoPowerStateDidChange`.
+
+## Live vehicle animation
+
+- **Android** (`TransitVehiclesEffect`): a `withFrameMillis` loop runs on every vsync while the line page is open. It sends `setGeoJson` at most 30 times a second, and only when positions change.
+- **iOS** (`TransitVehicleLayers`): a `CADisplayLink` runs at 15–30 fps and stops once no vehicle moves.
+
+Each update re-tiles the GeoJSON source and lays out and re-places its symbols. That's cheap for tens of vehicles, but it adds a full map frame each time. An engine-side animated point API, like the puck's, would move them without re-layout. Android's loop should also stop when the tracks are still, as iOS's does.

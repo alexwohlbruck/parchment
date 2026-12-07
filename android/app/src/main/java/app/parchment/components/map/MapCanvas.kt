@@ -209,6 +209,41 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The instruction, as segment and instruction index, whose point grows while its row is pressed. */
     var highlightedInstruction by mutableStateOf<Pair<Int, Int>?>(null)
 
+    /** The route guidance or its preview follows; while set, Directions' trip lines stay hidden. */
+    var guidance by mutableStateOf<GuidanceDrawing?>(null)
+
+    /** Moves the guidance puck to a latitude, longitude and bearing; null while no guidance route is drawn. */
+    var showGuidancePuck: ((Double, Double, Double) -> Unit)? = null
+        internal set
+
+    /** Called when a pan, pinch or rotate starts, which frees the guidance camera. */
+    var onUserGesture: (() -> Unit)? = null
+
+    /** Places the camera at once, the puck at [focalY] pixels from the top of the map view (`frameCamera`'s focal point). */
+    fun placeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double) {
+        val map = map ?: return
+        val height = size?.second ?: return
+        val top = maxOf(0.0, 2 * focalY - height)
+        val bottom = maxOf(0.0, height - 2 * focalY)
+        map.moveCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing)
+                    .padding(0.0, top, 0.0, bottom).build(),
+            ),
+        )
+    }
+
+    /** Flies to [center] with the given framing over [durationMs]. */
+    fun flyGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, durationMs: Int) {
+        val map = map ?: return
+        map.animateCamera(
+            CameraUpdateFactory.newCameraPosition(
+                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing).padding(0.0, 0.0, 0.0, bottomPadding.toDouble()).build(),
+            ),
+            durationMs,
+        )
+    }
+
     /** A saved route's line, while its page is open. */
     var routeLine by mutableStateOf<RouteLineDrawing?>(null)
 
@@ -442,7 +477,10 @@ fun MapCanvas(
             map.addOnCameraMoveStartedListener { reason ->
                 state.isMoving = true
                 // A gesture's fling starts again as an animation, so a gesture anywhere in the move counts.
-                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) state.gestureSinceIdle = true
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    state.gestureSinceIdle = true
+                    state.onUserGesture?.invoke()
+                }
             }
             map.addOnMapClickListener { latLng ->
                 val screen = map.projection.toScreenLocation(latLng)
@@ -568,6 +606,7 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
+    GuidanceRouteEffect(state)
     TransitLineEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)

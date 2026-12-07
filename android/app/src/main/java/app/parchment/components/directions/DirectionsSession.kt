@@ -29,13 +29,14 @@ fun DirectionsSession(canvas: MapCanvasState, navigator: AppNavigator) {
     val store = LocalAppContainer.current.directionsStore
     val state by store.state.collectAsStateWithLifecycle()
     val top = navigator.contentStack.lastOrNull()
-    val active = top is Route.Directions || top is Route.Trip
+    val guiding = top is Route.Guidance || top is Route.RoutePreview
+    val active = top is Route.Directions || top is Route.Trip || guiding
     LaunchedEffect(active) {
         if (!active) store.clearTrip()
     }
     val stopLabel = rememberTranslate()("directions.waypointName.stop")
-    val drawing = remember(active, state.waypoints, state.trips, state.selectedTripId, state.openedTrip, stopLabel) {
-        if (active) directionsDrawing(state, stopLabel) else null
+    val drawing = remember(active, guiding, state.waypoints, state.trips, state.selectedTripId, state.openedTrip, stopLabel) {
+        if (active && !guiding) directionsDrawing(state, stopLabel) else null
     }
     LaunchedEffect(drawing) { canvas.directions = drawing }
 }

@@ -60,8 +60,10 @@ class GuidanceNotification(private val context: Context, private val t: Translat
     private val iconPx = (context.resources.displayMetrics.density * 48).toInt()
 
     init {
+        manager.deleteNotificationChannel(QUIET_CHANNEL)
+        // Default importance with no sound keeps it in the shade's main section, expanded, as Google Maps' is; low files it under Silent.
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, t("guidance.background.channel.name", emptyMap()), NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, t("guidance.background.channel.name", emptyMap()), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = t("guidance.background.channel.description", emptyMap())
                 setSound(null, null)
                 enableVibration(false)
@@ -215,7 +217,8 @@ class GuidanceNotification(private val context: Context, private val t: Translat
     companion object {
         const val ID = 1401
         const val ALERT_ID = 1402
-        const val CHANNEL = "guidance"
+        const val CHANNEL = "guidance-shade"
+        private const val QUIET_CHANNEL = "guidance"
         const val ALERT_CHANNEL = "guidance-alerts"
         private const val ALERT_TIMEOUT_MS = 3 * 60_000L
         const val EXTRA_OPEN_GUIDANCE = "app.parchment.OPEN_GUIDANCE"

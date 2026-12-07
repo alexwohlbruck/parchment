@@ -174,7 +174,7 @@ private fun Waiting(stage: TransitStage.Wait, segment: TimelineSegment?, picking
         Text(
             "${t("guidance.transit.from", mapOf("stop" to stage.stop))} · ${formatClock(Instant.ofEpochMilli(stage.departureMs.toLong()), use24Hour)}",
             style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

@@ -4,6 +4,8 @@ import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
 import java.time.Instant
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -56,5 +58,13 @@ class LegNavigationTest {
     @Test
     fun `keeps ordinary walking and biking trips navigable`() {
         for (mode in listOf("walking", "biking")) assertTrue(isLegNavigable(trip(segment(mode, 1000.0)), 0))
+    }
+
+    @Test
+    fun `names the leg by the stop its last segment ends at`() {
+        val end = { label: String -> buildJsonObject { put("label", JsonPrimitive(label)) } }
+        assertEquals("South End", legDestination(listOf(ride, segment("walking", 10.0).copy(end = end(" South End ")))))
+        assertNull(legDestination(listOf(ride.copy(end = end("")))))
+        assertNull(legDestination(emptyList()))
     }
 }

@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.RuntimeLayers
 import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
@@ -106,6 +107,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         MapCanvas(
             mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d,
             visibility, dayNight, globeSky, Modifier.fillMaxSize(),
+            runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
             shadows = settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,

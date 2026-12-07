@@ -361,7 +361,8 @@ fun rememberMapCanvasState(initialCamera: () -> MapCamera) = remember { MapCanva
 /**
  * The map. [layerVisibility] shows or hides style layers by id at runtime, without a style reload, after
  * every load; [dayNight] is the day/night overlay's state while the style draws one. [globeSky] is the sky around
- * the globe, null on a flat map. [seasons] turns the 3D objects' plants with the year.
+ * the globe, null on a flat map. [seasons] turns the 3D objects' plants with the year. [runtimeLayers] are added
+ * after every load and changed in place, without a style reload.
  */
 @Composable
 fun MapCanvas(
@@ -374,6 +375,7 @@ fun MapCanvas(
     dayNight: DayNightState?,
     globeSky: GlobeSkySettings?,
     modifier: Modifier = Modifier,
+    runtimeLayers: RuntimeLayers = RuntimeLayers(),
     seasons: Boolean = true,
     shadows: ShadowMode = ShadowMode.DEFAULT,
     now: () -> Long = System::currentTimeMillis,
@@ -521,6 +523,13 @@ fun MapCanvas(
         val map = state.map ?: return@LaunchedEffect
         if (state.loadedStyle == null) return@LaunchedEffect
         map.setGlobeSky(globeSky?.let { GlobeSkyOptions(it.satellite, it.hidden, it.lighting, false, it.timeMillis) })
+    }
+
+    val added = remember { object { var layers: AddedLayers? = null } }
+    LaunchedEffect(state.loadedStyle, runtimeLayers) {
+        val loaded = state.loadedStyle ?: return@LaunchedEffect
+        val layers = added.layers?.takeIf { it.style === loaded.style } ?: AddedLayers(loaded.style).also { added.layers = it }
+        layers.sync(runtimeLayers) { currentVisibility[it] ?: false }
     }
 
     LaunchedEffect(state.loadedStyle, layerVisibility) {

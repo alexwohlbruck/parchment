@@ -12,19 +12,24 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.lib.imagery.ImagerySource
-import app.parchment.lib.imagery.withImagery
+import app.parchment.lib.imagery.imageryLayers
 import app.parchment.lib.layers.LayerLibrary
 import app.parchment.lib.layers.basemapGroupVisibility
 import app.parchment.lib.layers.overlayLayerId
 import app.parchment.lib.layers.overlayLayers
 import app.parchment.lib.layers.resolveOverlayPlaceholders
+import app.parchment.lib.layers.RuntimeLayer
+import app.parchment.lib.layers.runtimeOverlays
+import app.parchment.lib.layers.slotAnchors
 import app.parchment.lib.layers.withOverlays
+import app.parchment.lib.mapdaynight.DAYNIGHT_LAYER_ID
 import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
 import app.parchment.lib.mapdaynight.dayNightOverlay
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.groupedLayerVisibility
+import app.parchment.services.map.BasemapStyle
 import app.parchment.stores.MapSettings
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -34,18 +39,30 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** A built style, the layer groups its toggles switch, and the style layer each overlay template draws as. */
+/** The layers the map adds after each style load: the imagery stack under everything, and the library's overlays at their slots. */
+data class RuntimeLayers(val imagery: List<RuntimeLayer> = emptyList(), val overlays: List<RuntimeLayer> = emptyList())
+
+/** A built style, the layer groups its toggles switch, the style layer each overlay template draws as, and the layers added to it. */
 class MapStyleSource(
     val canvas: MapCanvasStyle,
     val layerGroups: LayerGroups,
     val overlayLayerIds: Map<String, String>,
+    val runtimeLayers: RuntimeLayers,
+)
+
+/** A loaded basemap style with the day/night overlay in it, and what overlays added at runtime anchor to. */
+private class BuiltStyle(
+    val canvas: MapCanvasStyle,
+    val style: BasemapStyle,
+    val anchors: Map<String, String>,
+    val sourceIds: Set<String>,
 )
 
 /**
- * The exported web style for the settings, theme, basemap and server, with the imagery under it and the
- * library's overlays in it; refreshed on every return to the app. Rebuilt when [decks] changes, since the
- * detail tiles ask for the decks before the style loads, and when the drawn overlays change, but not when
- * one is shown or hidden: [layerVisibility] does that at runtime.
+ * The exported web style for the settings, theme, basemap and server, refreshed on every return to the app, with the
+ * imagery and the library's overlays to add once it loads. Rebuilt when [decks] changes, since the detail tiles ask
+ * for the decks before the style loads, and when Day & night is drawn or not, since its image source is part of the
+ * style. Other overlays and the imagery change without a rebuild, and [layerVisibility] shows and hides them.
  */
 @Composable
 fun rememberMapStyleSource(
@@ -61,52 +78,52 @@ fun rememberMapStyleSource(
     val server by container.serverStore.selected.collectAsStateWithLifecycle()
     val variant = settings.variant(dark, basemap)
     val overlayIds = library.overlayLayers().map { it.id }
+    val dayNightDrawn = DAYNIGHT_TEMPLATE_ID in overlayIds
     val currentLibrary by rememberUpdatedState(library)
-    var source by remember { mutableStateOf<MapStyleSource?>(null) }
+    var built by remember { mutableStateOf<BuiltStyle?>(null) }
 
-    LaunchedEffect(variant, server, settings.mapProjection, decks, overlayIds, imagery) {
+    LaunchedEffect(variant, server, settings.mapProjection, decks, dayNightDrawn) {
         val style = service.load(variant, server, settings.mapProjection, decks)
         container.layerAppearanceStore.useCatalog(style.controls.layerAppearances)
         container.mapTimeStore.useTemporalLayers(style.controls.temporalLayers)
 
-        val drawn = currentLibrary.overlayLayers()
         val globe = settings.mapProjection == MapProjection.Globe
-        val dayNightAt = container.mapTimeStore.time.value.toInstant().toEpochMilli()
-            .takeIf { drawn.any { it.id == DAYNIGHT_TEMPLATE_ID } }
-        val composed = withContext(Dispatchers.Default) {
-            val overlays = drawn.mapNotNull { layer ->
-                if (layer.id == DAYNIGHT_TEMPLATE_ID) {
-                    layer.id to dayNightOverlay(withContext(Dispatchers.IO) { container.dayNightImages.write(dayNightAt!!) }, globe)
-                } else {
-                    style.overlays[layer.id]?.let { layer.id to resolveOverlay(it, server) }
-                }
-            }
-            val layerIds = overlays.mapNotNull { (templateId, configuration) -> overlayLayerId(configuration)?.let { templateId to it } }.toMap()
-            val visibleLayers = layerIds.filterKeys { currentLibrary.layer(it)?.visible == true }.values.toSet()
-            val json = withOverlays(
-                withImagery(Json.parseToJsonElement(style.json).jsonObject, if (basemap == Basemap.Standard) emptyList() else imagery),
-                overlays.map { it.second },
-                visible = { it in visibleLayers },
+        val dayNightAt = container.mapTimeStore.time.value.toInstant().toEpochMilli().takeIf { dayNightDrawn }
+        val dayNightVisible = currentLibrary.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
+        built = withContext(Dispatchers.Default) {
+            val parsed = Json.parseToJsonElement(style.json).jsonObject
+            val dayNight = dayNightAt?.let { at -> dayNightOverlay(withContext(Dispatchers.IO) { container.dayNightImages.write(at) }, globe) }
+            val json = withOverlays(parsed, listOfNotNull(dayNight), visible = { dayNightVisible })
+            BuiltStyle(
+                canvas = MapCanvasStyle(
+                    json.toString(),
+                    style.controls,
+                    style.fogColor,
+                    hdRoads = variant.hdRoads,
+                    deckPieces = style.deckPieces,
+                    standard = basemap == Basemap.Standard,
+                    dayNightDrawnAt = dayNightAt,
+                    clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
+                    flavor = variant.flavor,
+                    mapStyle = variant.mapStyle,
+                    globe = globe,
+                ),
+                style = style,
+                anchors = slotAnchors(parsed),
+                sourceIds = (parsed["sources"] as? JsonObject)?.keys.orEmpty(),
             )
-            json.toString() to layerIds
         }
-        source = MapStyleSource(
-            canvas = MapCanvasStyle(
-                composed.first,
-                style.controls,
-                style.fogColor,
-                hdRoads = variant.hdRoads,
-                deckPieces = style.deckPieces,
-                standard = basemap == Basemap.Standard,
-                dayNightDrawnAt = dayNightAt,
-                clickableLayers = style.layerGroups.clickable["poi"].orEmpty(),
-                flavor = variant.flavor,
-                mapStyle = variant.mapStyle,
-                globe = globe,
-            ),
-            layerGroups = style.layerGroups,
-            overlayLayerIds = composed.second,
-        )
+    }
+
+    var overlays by remember { mutableStateOf<Pair<BuiltStyle, List<Pair<String, RuntimeLayer>>>?>(null) }
+    LaunchedEffect(built, overlayIds, server) {
+        val built = built ?: return@LaunchedEffect
+        overlays = built to withContext(Dispatchers.Default) {
+            val configurations = overlayIds.filter { it != DAYNIGHT_TEMPLATE_ID }
+                .mapNotNull { id -> built.style.overlays[id]?.let { id to resolveOverlay(it, server) } }
+            val layers = runtimeOverlays(configurations.map { it.second }, built.anchors, built.sourceIds).associateBy { it.id }
+            configurations.mapNotNull { (templateId, configuration) -> overlayLayerId(configuration)?.let(layers::get)?.let { templateId to it } }
+        }
     }
 
     val scope = rememberCoroutineScope()
@@ -116,7 +133,20 @@ fun rememberMapStyleSource(
         scope.launch { service.refresh(currentVariant, currentServer) }
         onStopOrDispose {}
     }
-    return source
+
+    val current = built ?: return null
+    val drawn = overlays?.takeIf { it.first === current }?.second.orEmpty()
+    val imageryLayers = remember(basemap, imagery) { if (basemap == Basemap.Standard) emptyList() else imageryLayers(imagery) }
+    val runtimeLayers = remember(drawn, imageryLayers) { RuntimeLayers(imageryLayers, drawn.map { it.second }) }
+    return remember(current, runtimeLayers) {
+        val dayNightLayer = if (current.canvas.dayNightDrawnAt != null) mapOf(DAYNIGHT_TEMPLATE_ID to DAYNIGHT_LAYER_ID) else emptyMap()
+        MapStyleSource(
+            canvas = current.canvas,
+            layerGroups = current.style.layerGroups,
+            overlayLayerIds = dayNightLayer + drawn.associate { (templateId, layer) -> templateId to layer.id },
+            runtimeLayers = runtimeLayers,
+        )
+    }
 }
 
 private fun resolveOverlay(configuration: JsonObject, server: String): JsonObject =

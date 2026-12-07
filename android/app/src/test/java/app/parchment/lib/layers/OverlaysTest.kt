@@ -60,6 +60,28 @@ class OverlaysTest {
     }
 
     @Test
+    fun `plans each overlay below its slot's anchor with the first layer naming a source carrying it`() {
+        val planned = runtimeOverlays(
+            listOf(
+                obj("""{"id":"lane","type":"line","slot":"bottom","source":{"id":"bike","type":"vector","tiles":["t"],"generateId":true}}"""),
+                obj("""{"id":"casing","type":"line","slot":"bottom","source":{"id":"bike","type":"vector","tiles":["other"]}}"""),
+                obj("""{"id":"roads-2","type":"line","slot":"middle","source":"base"}"""),
+                obj("""{"id":"zones","type":"fill","slot":"top","source":"tz"}"""),
+                obj("""{"id":"lane","type":"line","source":"base"}"""),
+            ),
+            slotAnchors(STYLE),
+            styleSources = setOf("base"),
+        )
+        assertEquals(listOf("lane", "casing", "roads-2"), planned.map { it.id })
+        assertEquals(listOf("roads", "roads", "labels"), planned.map { it.below })
+        assertEquals(obj("""{"type":"vector","tiles":["t"]}"""), planned[0].source)
+        assertEquals(listOf(null, null), planned.drop(1).map { it.source })
+        assertEquals("bike", planned[1].layer["source"]!!.jsonPrimitive.content)
+        assertFalse("slot" in planned[0].layer)
+        assertEquals("none", planned[0].json(visible = false)["layout"]!!.jsonObject["visibility"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `skips a layer naming a source the style lacks`() {
         val style = withOverlays(STYLE, listOf(obj("""{"id":"orphan","type":"line","source":"missing"}""")), visible = { true })
         assertTrue("orphan" !in style.layerIds())

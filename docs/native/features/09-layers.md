@@ -524,6 +524,7 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Android: debug launch extras.** Besides `layers <tab>`, `expand` and `all-layers`: `layers <tab>:full` opens at full height, and `layer-on`, `layer-appearance <group>=<id>`, `map-time <day>,<minutes>` and `basemap` set layer state as taps would (`scripts/preview.sh --layer-on …`).
 - **Sheet title.** iOS shows `layers.title` as the sheet's navigation title, as [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) suggests; the Android bottom sheet has no title, as on the web, and its tab row comes first.
 - **iOS: signed out.** As on Android, the shell shows the sign-in screen without a session, so `light-layers-map-signed-out` is shot with a session against a server that serves the signed-out defaults (imagery only) and no state.
+- **Android: overlays and the imagery stack are added at runtime** (from `…-terrain.19`), replacing the splice above. After each style load `AddedLayers.sync` adds them with `addSourceFromJson` / `addLayerFromJson`, each overlay below the next one sharing its slot anchor (so the API's order holds however they arrive) and the imagery under the style's bottom layer, always visible. A change to the drawn set removes the stale layers, then the sources nothing drawn names, and adds the new ones; switching an overlay only sets `visibility`. Only Day & night stays in the built style, so drawing it or not still rebuilds. A returned error crashes debug builds and is logged under `RuntimeLayers` in release.
 
 ## Known gaps
 

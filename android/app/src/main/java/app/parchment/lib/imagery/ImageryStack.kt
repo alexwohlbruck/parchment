@@ -2,9 +2,8 @@ package app.parchment.lib.imagery
 
 import app.parchment.lib.layers.Layer
 import app.parchment.lib.layers.LayerType
+import app.parchment.lib.layers.RuntimeLayer
 import app.parchment.lib.mapstyle.Basemap
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -42,20 +41,19 @@ fun resolveImageryStack(ids: List<String>, layers: List<Layer>): List<ImagerySou
     }
 }
 
-/** The style with the stack's rasters under everything else; the bottom source draws first, so each shows through gaps above. */
-fun withImagery(style: JsonObject, stack: List<ImagerySource>): JsonObject {
-    if (stack.isEmpty()) return style
-    val sources = (style["sources"] as? JsonObject).orEmpty() + stack.associate { PREFIX + it.id to it.source }
-    val rasters = stack.reversed().map { source ->
-        buildJsonObject {
+/** The stack's rasters, bottom first: added in this order under the style's first layer, each shows through gaps in those above. */
+fun imageryLayers(stack: List<ImagerySource>): List<RuntimeLayer> = stack.reversed().map { source ->
+    RuntimeLayer(
+        layer = buildJsonObject {
             put("id", JsonPrimitive(PREFIX + source.id))
             put("type", JsonPrimitive("raster"))
             put("source", JsonPrimitive(PREFIX + source.id))
             source.paint?.let { put("paint", it) }
-        }
-    }
-    val layers: List<JsonElement> = rasters + (style["layers"] as? JsonArray).orEmpty()
-    return JsonObject(style + mapOf("sources" to JsonObject(sources), "layers" to JsonArray(layers)))
+        },
+        sourceId = PREFIX + source.id,
+        source = source.source,
+        below = null,
+    )
 }
 
 /** The basemap drawn: Hybrid and Aerial need imagery, so with none resolved the map draws Standard, keeping the stored choice. */

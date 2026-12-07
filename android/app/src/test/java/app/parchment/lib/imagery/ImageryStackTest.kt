@@ -4,7 +4,6 @@ import app.parchment.lib.layers.Layer
 import app.parchment.lib.layers.LayerType
 import app.parchment.lib.mapstyle.Basemap
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -35,15 +34,14 @@ class ImageryStackTest {
     }
 
     @Test
-    fun `draws the bottom source first, under the whole style`() {
-        val style = Json.parseToJsonElement("""{"sources":{},"layers":[{"id":"labels"}]}""").jsonObject
+    fun `draws the bottom source first, each a raster over its own source`() {
         val stack = resolveImageryStack(listOf("naip", "esri"), layers)
-        val drawn = withImagery(style, stack)
-        assertEquals(
-            listOf("imagery:esri", "imagery:naip", "labels"),
-            (drawn["layers"] as JsonArray).map { it.jsonObject["id"]!!.jsonPrimitive.content },
-        )
-        assertEquals(setOf("imagery:naip", "imagery:esri"), drawn["sources"]!!.jsonObject.keys)
+        val drawn = imageryLayers(stack)
+        assertEquals(listOf("imagery:esri", "imagery:naip"), drawn.map { it.id })
+        assertEquals(listOf("imagery:esri", "imagery:naip"), drawn.map { it.sourceId })
+        assertEquals("raster", drawn[0].layer["type"]!!.jsonPrimitive.content)
+        assertEquals("imagery:esri", drawn[0].layer["source"]!!.jsonPrimitive.content)
+        assertEquals(stack[1].source, drawn[0].source)
     }
 
     @Test

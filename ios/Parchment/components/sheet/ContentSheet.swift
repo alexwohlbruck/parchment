@@ -32,7 +32,7 @@ struct ContentSheet: View {
             page(router.contentStack.first ?? .map)
                 .navigationDestination(for: AppRoute.self, destination: page)
         }
-        .presentationDetents(Set(snapPoints.map(\.detent)), selection: $detent)
+        .sheetDetents(Set(snapPoints.map(\.detent)), selection: $detent)
         .presentationBackgroundInteraction(.enabled(upThrough: meta.lastBelowFull.detent))
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(!meta.dismissable)

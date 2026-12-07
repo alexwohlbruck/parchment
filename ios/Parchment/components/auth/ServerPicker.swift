@@ -31,7 +31,7 @@ struct ServerPicker: View {
             }
             .refreshable { servers.checkStatus() }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .task { servers.checkStatus() }
     }
 

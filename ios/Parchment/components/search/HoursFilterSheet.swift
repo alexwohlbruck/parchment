@@ -38,7 +38,7 @@ struct HoursFilterSheet: View {
         .padding(.top, 24)
         .padding(.bottom, 12)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
-        .presentationDetents([.height(height)])
+        .sheetDetents([.height(height)])
         .presentationDragIndicator(.visible)
         .animation(.smooth, value: mode)
         .onAppear(perform: loadDraft)

@@ -45,7 +45,7 @@ struct LayerSelector: View {
             } action: { _, height in
                 fittedHeight = height
             }
-            .safeAreaInset(edge: .top, spacing: 0) {
+            .safeAreaBar(edge: .top, spacing: 0) {
                 Picker("layers.title", selection: $tab) {
                     ForEach(LayerSelectorTab.allCases) { Text($0.title).tag($0) }
                 }
@@ -54,6 +54,7 @@ struct LayerSelector: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 12)
             }
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .navigationTitle("layers.title")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -62,7 +63,7 @@ struct LayerSelector: View {
                 }
             }
         }
-        .presentationDetents([fitted, .large], selection: detent)
+        .sheetDetents([fitted, .large], selection: detent)
         .presentationBackgroundInteraction(.enabled(upThrough: fitted))
         .presentationDragIndicator(.visible)
     }

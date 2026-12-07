@@ -45,7 +45,7 @@ struct RecoveryWordsSheet: View {
                     }
                 }
         }
-        .presentationDetents([.large])
+        .sheetDetents([.large])
         .transientBanner($banner)
         .onDisappear {
             if mode == .setup && !finished { identity.cancelSetup() }

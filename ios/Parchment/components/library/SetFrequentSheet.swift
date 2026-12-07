@@ -67,7 +67,7 @@ struct SetFrequentSheet: View {
                 }
             }
         }
-        .presentationDetents([.large])
+        .sheetDetents([.large])
         .task(id: query) { await autocomplete() }
         .onAppear {
             if type == .custom { nameFocused = true } else { searchFocused = true }
@@ -188,6 +188,6 @@ struct BookmarkForm: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
     }
 }

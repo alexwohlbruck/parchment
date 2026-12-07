@@ -35,7 +35,7 @@ struct MobileNavigation: View {
             onLibraryBottom: { DashboardHalfDetent.libraryBottom = $0 }
         )
         .environment(\.sheetZoomNamespace, zoom)
-        .presentationDetents([.peek, .half, .large], selection: $detent)
+        .sheetDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)
         .presentationBackgroundInteraction(.enabled(upThrough: .half))
         .interactiveDismissDisabled()

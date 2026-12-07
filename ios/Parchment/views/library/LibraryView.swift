@@ -19,9 +19,10 @@ struct LibraryView: View {
             }
         }
         .navigationTitle("library.title")
-        .safeAreaInset(edge: .top, spacing: 0) {
+        .safeAreaBar(edge: .top, spacing: 0) {
             if canRead { tabs.padding(.bottom, 8) }
         }
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if canRead, archivedCount > 0 { archivedFooter }
         }

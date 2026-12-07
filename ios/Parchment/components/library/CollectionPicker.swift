@@ -52,7 +52,7 @@ struct CollectionPicker: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .sensoryFeedback(.selection, trigger: feedback)
         .collectionActions(actions)
         .onAppear {

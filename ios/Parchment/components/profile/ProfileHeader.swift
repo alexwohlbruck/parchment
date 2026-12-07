@@ -64,7 +64,7 @@ struct ProfileNameEditor: View {
             }
             .alert("settings.account.user.nameFailed", isPresented: $failed) {}
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
     }
 
     private var canSave: Bool {

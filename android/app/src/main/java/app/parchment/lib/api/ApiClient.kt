@@ -29,6 +29,9 @@ class ApiException(val status: Int, val serverMessage: String? = null) : IOExcep
 /** A successful response; [body] is empty for no content. */
 data class ApiResponse(val status: Int, val body: String)
 
+/** A response read as bytes, such as synthesised speech. */
+class BinaryResponse(val contentType: String?, val bytes: ByteArray)
+
 /** The connectivity signal the client reads and feeds; see `ConnectivityService`. */
 interface Reachability {
     val isOffline: Boolean
@@ -110,6 +113,46 @@ class ApiClient(
     ): ApiResponse {
         if (method == "GET" && !allowOffline && reachability?.isOffline == true) throw OfflineRequestException()
         return sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+    }
+
+    /** Posts JSON and returns the raw response bytes and their media type. */
+    suspend fun postForBytes(path: String, body: String, timeoutMs: Long? = null): BinaryResponse {
+        val request = authorized(Request.Builder().url(resolve(baseUrl, path)).post(body.toRequestBody(JSON)), baseUrl).build()
+        return try {
+            executeBytes(request, timeoutMs)
+        } catch (e: ApiException) {
+            throw e
+        } catch (e: IOException) {
+            throw NetworkException(networkErrorKind(e, reachability?.pathAvailable ?: true), e)
+        }
+    }
+
+    private fun authorized(builder: Request.Builder, server: String): Request.Builder {
+        val token = sessionToken(server)
+        return builder
+            .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .apply { if (userAgent != null) header("User-Agent", userAgent) }
+            .apply { if (token != null) header("Authorization", "Bearer $token") }
+    }
+
+    private suspend fun executeBytes(request: Request, timeoutMs: Long?): BinaryResponse {
+        val client = timeoutMs?.let { http.newBuilder().callTimeout(it, TimeUnit.MILLISECONDS).build() } ?: http
+        val call = client.newCall(request)
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    response.use {
+                        if (it.isSuccessful) continuation.resume(BinaryResponse(it.header("Content-Type"), it.body.bytes())) { _, _, _ -> }
+                        else continuation.resumeWithException(ApiException(it.code, messageOf(it.body.string())))
+                    }
+                }
+            })
+        }
     }
 
     private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): ApiResponse {

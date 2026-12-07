@@ -110,11 +110,12 @@ class SettingsIndexTest {
     fun `matches keywords`() {
         assertEquals(listOf("Units"), titles("metric"))
         assertEquals("Passkeys", titles("passkey").first())
+        assertEquals("Location marker", titles("puck").first())
     }
 
     @Test
     fun `leaves out sections the app doesn't render and items it omits`() {
-        assertTrue(titles("marker").isEmpty())
+        assertTrue(titles("scooter").isEmpty())
         assertTrue(titles("radius").isEmpty())
         assertTrue(titles("subscription").isEmpty())
         assertEquals(listOf("Color"), titles("color"))

@@ -5,19 +5,26 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-// From the web's lib/guidance/vehicle-indicator.ts: which puck each travel mode draws. The picker is 14f's.
+// From the web's lib/guidance/vehicle-indicator.ts: which puck each travel mode draws.
 
 enum class VehicleIndicator(val id: String) { Arrow("arrow"), Hatchback("hatchback"), Suv("suv"), Pickup("pickup"), Bike("bike") }
 
 data class VehicleChoice(val indicator: VehicleIndicator, val color: String)
 
+val VEHICLE_COLORS = listOf("#007aff", "#e5383b", "#f28c28", "#f2c230", "#2fa84f", "#7b5cd6", "#f2f2f2", "#3a3d42")
+
 const val DEFAULT_VEHICLE_COLOR = "#007aff"
+
+val PUCK_MODES = listOf("driving", "cycling", "walking")
 
 private val INDICATORS = mapOf(
     "driving" to listOf(VehicleIndicator.Arrow, VehicleIndicator.Hatchback, VehicleIndicator.Suv, VehicleIndicator.Pickup),
     "cycling" to listOf(VehicleIndicator.Arrow, VehicleIndicator.Bike),
     "walking" to listOf(VehicleIndicator.Arrow),
 )
+
+/** What [mode] (a puck mode) can draw, the arrow first. */
+fun indicatorsFor(mode: String): List<VehicleIndicator> = INDICATORS.getValue(puckMode(mode))
 
 private val HEX = Regex("^#[0-9a-fA-F]{6}$")
 
@@ -39,3 +46,10 @@ fun vehicleChoice(stored: JsonElement?, travelMode: String): VehicleChoice {
 
 /** The vehicle to draw: the arrow when 3D models aren't allowed. */
 fun drawnVehicle(choice: VehicleChoice, allow3d: Boolean): VehicleChoice = if (allow3d) choice else choice.copy(indicator = VehicleIndicator.Arrow)
+
+/** The stored preferences with [mode]'s vehicle changed, filling in the arrow for modes never set. */
+fun withVehicle(stored: JsonElement?, mode: String, indicator: VehicleIndicator? = null, color: String? = null): JsonObject {
+    val current = vehicleChoice(stored, mode)
+    val modes = PUCK_MODES.associateWith { m -> vehicleChoice(stored, m) } + (puckMode(mode) to VehicleChoice(indicator ?: current.indicator, color ?: current.color))
+    return JsonObject((stored as? JsonObject).orEmpty() + modes.mapValues { (_, c) -> JsonObject(mapOf("indicator" to JsonPrimitive(c.indicator.id), "color" to JsonPrimitive(c.color))) })
+}

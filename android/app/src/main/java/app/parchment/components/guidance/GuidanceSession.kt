@@ -71,7 +71,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         val route = state.route ?: return@LaunchedEffect
         val puck = state.progress?.puck ?: return@LaunchedEffect
         val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
-        val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.unread["vehicle"], state.travelMode)
+        val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
         drawGuidancePuck(canvas, choice, shown.lat, shown.lng, puck.bearing)
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }

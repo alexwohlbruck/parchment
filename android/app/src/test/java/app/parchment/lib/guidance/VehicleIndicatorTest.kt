@@ -26,4 +26,17 @@ class VehicleIndicatorTest {
     fun `draws the arrow when 3D isn't allowed`() {
         assertEquals(VehicleIndicator.Arrow, drawnVehicle(vehicleChoice(stored, "driving"), allow3d = false).indicator)
     }
+
+    @Test
+    fun `changes one mode's vehicle and fills in the others`() {
+        val next = withVehicle(null, "cycling", indicator = VehicleIndicator.Bike)
+        assertEquals(VehicleChoice(VehicleIndicator.Bike, DEFAULT_VEHICLE_COLOR), vehicleChoice(next, "cycling"))
+        assertEquals(VehicleChoice(VehicleIndicator.Arrow, DEFAULT_VEHICLE_COLOR), vehicleChoice(next, "driving"))
+        assertEquals(setOf("driving", "cycling", "walking"), next.keys)
+    }
+
+    @Test
+    fun `keeps the model when only the colour changes`() {
+        assertEquals(VehicleChoice(VehicleIndicator.Suv, "#2fa84f"), vehicleChoice(withVehicle(stored, "driving", color = "#2fa84f"), "driving"))
+    }
 }

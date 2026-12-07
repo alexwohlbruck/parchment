@@ -40,6 +40,12 @@ import app.parchment.lib.directions.getModeIcon
 import app.parchment.lib.directions.jsNumber
 import app.parchment.lib.guidance.BearingMode
 import app.parchment.lib.guidance.CameraMode
+import app.parchment.lib.guidance.PUCK_MODES
+import app.parchment.lib.guidance.SpeedDisplay
+import app.parchment.lib.guidance.vehicleChoice
+import app.parchment.lib.guidance.withVehicle
+import app.parchment.components.guidance.VehiclePickerSheet
+import app.parchment.components.guidance.VehicleSwatch
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.appLocaleTag
 import app.parchment.lib.i18n.rememberTranslate
@@ -51,7 +57,7 @@ import app.parchment.services.speech.SpeechVoice
 import kotlin.math.abs
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOf("modes", "trip-preference", "routing") + ROUTING_MODES.map { "routing-$it" } + listOf("guidance", "voice")
+private val SECTIONS = listOf("modes", "trip-preference", "routing") + ROUTING_MODES.map { "routing-$it" } + listOf("guidance", "location-marker", "voice")
 
 private val LISTED_MODES = TRIP_MODE_TOKENS - "rideshare"
 private val CAMERA_MODES = listOf(CameraMode.Follow3d, CameraMode.HeadingUp, CameraMode.NorthUp)
@@ -130,10 +136,49 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                         selected = guidance.bearingMode.id,
                         onSelect = { id -> BearingMode.entries.firstOrNull { it.id == id }?.let { mode -> store.updateGuidance { it.copy(bearingMode = mode) } } },
                     ),
+                    menuRow(
+                        t("guidance.settings.speedDisplay"), { LucideIcon("Gauge", 20.dp) },
+                        supporting = t("guidance.settings.speedDisplayDescription"),
+                        options = SpeedDisplay.entries.map { it.id to t("guidance.speed.displays.${it.id}") },
+                        selected = guidance.speedDisplay.id,
+                        onSelect = { id -> SpeedDisplay.of(id)?.let { display -> store.updateGuidance { it.copy(speedDisplay = display) } } },
+                    ),
                 ),
             )
         }
+        item { MarkerSection(t, flash = target == "location-marker") }
         item { VoiceSection(t, flash = target == "voice") }
+    }
+}
+
+/** Location marker (`MarkerSetting.vue`): one row per mode, each opening the picker for its model and colour. */
+@Composable
+private fun MarkerSection(t: Translate, flash: Boolean) {
+    val store = LocalAppContainer.current.navigationPreferencesStore
+    val guidance by store.guidance.collectAsStateWithLifecycle()
+    var picking by remember { mutableStateOf<String?>(null) }
+    SettingsSection(
+        title = t("guidance.vehicle.title"),
+        footer = t("guidance.vehicle.description"),
+        flash = flash,
+        rows = PUCK_MODES.map { mode ->
+            val choice = vehicleChoice(guidance.vehicle, mode)
+            SettingsRow(
+                headline = t("guidance.vehicle.modes.$mode"),
+                supporting = t("guidance.vehicle.indicators.${choice.indicator.id}"),
+                leading = { VehicleSwatch(choice) },
+                trailing = { SettingsChevron() },
+                onClick = { picking = mode },
+            )
+        },
+    )
+    picking?.let { mode ->
+        VehiclePickerSheet(
+            mode = mode,
+            choice = vehicleChoice(guidance.vehicle, mode),
+            onPick = { indicator, color -> store.updateGuidance { it.copy(vehicle = withVehicle(it.vehicle, mode, indicator, color)) } },
+            onDismiss = { picking = null },
+        )
     }
 }
 

@@ -36,7 +36,9 @@ data class GuidancePreferences(
     val autoSwitchDocks: Boolean = true,
     val speedDisplay: SpeedDisplay = SpeedDisplay.Both,
     val adaptiveSpeech: Boolean = true,
-    /** Stored keys read by later phases (the vehicle marker), kept so saving doesn't drop them. */
+    /** The position marker per puck mode (`vehicle-indicator.ts`), as stored; read through [vehicleChoice]. */
+    val vehicle: JsonObject? = null,
+    /** Stored keys this app doesn't read, kept so saving doesn't drop them. */
     val unread: Map<String, JsonElement> = emptyMap(),
 ) {
     fun soundMode(travelMode: String): SoundMode = sound[canonicalMode(travelMode)] ?: SoundMode.All
@@ -53,12 +55,12 @@ data class GuidancePreferences(
             "autoSwitchDocks" to JsonPrimitive(autoSwitchDocks),
             "speedDisplay" to JsonPrimitive(speedDisplay.id),
             "adaptiveSpeech" to JsonPrimitive(adaptiveSpeech),
-        ),
+        ) + listOfNotNull(vehicle?.let { "vehicle" to it }),
     )
 
     companion object {
         val DEFAULT_SOUND = mapOf("driving" to SoundMode.All, "cycling" to SoundMode.All, "walking" to SoundMode.Alerts)
-        private val KNOWN = setOf("cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech")
+        private val KNOWN = setOf("cameraMode", "bearingMode", "sound", "autoSwitchDocks", "speedDisplay", "adaptiveSpeech", "vehicle")
 
         /** Stored preferences over the defaults, key by key, so keys added since the account last saved take their default. */
         fun merge(stored: JsonElement?): GuidancePreferences {
@@ -73,6 +75,7 @@ data class GuidancePreferences(
                 autoSwitchDocks = bool("autoSwitchDocks") ?: defaults.autoSwitchDocks,
                 speedDisplay = string("speedDisplay")?.let(SpeedDisplay::of) ?: defaults.speedDisplay,
                 adaptiveSpeech = bool("adaptiveSpeech") ?: defaults.adaptiveSpeech,
+                vehicle = root["vehicle"] as? JsonObject,
                 unread = root.filterKeys { it !in KNOWN },
             )
         }

@@ -94,6 +94,10 @@ Every property Portolan writes already parses and draws on iOS.
      - the `acts` stride (43)
    - **Pure expression functions** (`actsFilterExpr(hour, day)`, `routeFilterExpr(token, at)`, `isolatedPaint`) can't be static JSON. Export them as templates with `{hour}`, `{day}` and `{route}` holes, generated from the web functions at fixed sample values and checked by a test that the substitution reproduces the web output for 20 random inputs.
 2. **Each app** ports the orchestration listed in 15e, 15f and 15g against its own map API.
+   - **Adding the layers:** since `…-terrain.19` the engine takes style-spec JSON at runtime (native `FORK.md`, *Runtime style JSON*). Fill the placeholders in `portolan-layers.json`, then add the sources with `addSource(identifier:json:)` / `addSourceFromJson` and the ribbon and symbol layers with `addLayer(json:below:)` / `addLayerFromJson` below the network's slot anchor. No typed-layer port of the builders, and no splicing into the style JSON.
+   - **Changing them:** isolation, the time and class filters and the theme go through `setLayerProperties(json:forLayerWithIdentifier:)` / `setLayerPropertiesFromJson` with the substituted expression templates, which merges `paint` and `layout` and replaces `filter` in place.
+   - **Style reload:** runtime layers are gone after a style load, so re-add the mounted pyramids and the stations source from the style-loaded callback (*Theme*, Restyle).
+   - Assert on the returned errors in debug builds: a failure means the exported JSON doesn't parse in Native.
 3. **Fork work** is engine-level only. It goes in `maplibre-native` with FORK.md updated in the same pull request:
    - **Before 15f ships on Android:** render-check `symbol-anchor-offset`, line elevation and symbol height offsets on the emulator's OpenGL ES. FORK.md lists them as done on iOS only.
    - **Isolation repaints ramp `line-offset`, which Native treats as a layout change.** In the *Line ext buffer* section, `hasLayoutDifference` includes a changed `line-progress` offset, so every isolate and un-isolate re-lays-out the ramp tiles.

@@ -273,10 +273,13 @@ One renderer class per platform: iOS `CanvasLayers` (in `components/map/layers/`
 
 **Adding arbitrary style JSON at runtime:**
 
-- `style` and `library` layers, data presets and the run layers are all style-spec JSON. 09 splices style-defined overlays into the style before it loads, but a canvas changes while the map is up.
-- Add **`addSource(json:)` and `addLayer(json:below:)`** to the MapLibre Native fork. Core already converts JSON layers and sources (`style::conversion`), so this only exposes it: iOS `MLNStyle`, Android `Style`. Document it in the fork's `FORK.md`.
-- Use it for every canvas layer, so the planners hand the engine the same JSON the web hands MapLibre GL.
-- Until it lands, run layers, data presets, routes and collections can be built through the typed layer classes. `style` and `library` layers then fall back to splicing into the style JSON and reloading the style when they change.
+- `style` and `library` layers, data presets and the run layers are all style-spec JSON, and a canvas changes while the map is up.
+- The engine takes that JSON directly since `…-terrain.19` (native `FORK.md`, *Runtime style JSON*):
+  - **Add:** sources with `addSource(identifier:json:)` (iOS `MLNStyle`) / `addSourceFromJson` (Android `Style`), layers with `addLayer(json:below:)` / `addLayerFromJson(json, below)`. A layer whose `source` is an object adds that source too, under the layer's id.
+  - **Configuration changed:** `setLayerProperties(json:forLayerWithIdentifier:)` / `setLayerPropertiesFromJson` merges `paint` and `layout` and replaces `filter`, `minzoom`, `maxzoom` and `metadata` in place. A changed `type`, `source` or `source-layer` still needs a remove and add.
+  - **Errors** come back as values (a thrown `NSError` in Swift, `Style.JsonResult` / a nullable error string on Android), and nothing is changed on a failure. Assert on them in debug builds.
+- Use these for every canvas layer, passing the planners' JSON unchanged, so the engine gets the same JSON the web hands MapLibre GL. The returned layers and sources are the typed objects, so setting new data on the live source works as above.
+- Runtime layers are gone after a style reload: re-add them from the style-loaded callback, below the anchor in *Where canvases sit in the style*. No splicing into the style JSON and no style reload when a canvas changes.
 
 ## Touch editing (17c, 17d)
 
@@ -814,7 +817,7 @@ The web should use the new error keys and catalogue keys itself in the same chan
 
 ## Dependencies (outside the apps)
 
-1. **MapLibre Native fork (17b):** `addSource(json:)` and `addLayer(json:below:)` on iOS `MLNStyle` and Android `Style`, exposing core's JSON conversion, documented in the fork's `FORK.md`. Without it, `style` and `library` layers fall back to reloading the style when they change.
+1. **MapLibre Native fork (17b):** runtime style JSON (`addSourceFromJSON`, `addLayerFromJSON`, `setLayerPropertiesFromJSON`), done in `…-terrain.19`: iOS `MLNStyle` `addSource(identifier:json:)`, `addLayer(json:below:)`, `setLayerProperties(json:forLayerWithIdentifier:)`; Android `Style` `addSourceFromJson`, `addLayerFromJson`, `setLayerPropertiesFromJson`.
 2. **Web i18n:** the new keys above. The web uses `canvases.saveFailed` / `.deleteFailed` / `.fetchFailed` and the catalogue keys in place of its hard-coded English, and gets Spanish for all of them.
 3. **Universal links (17f):** `/c/*` added to the apple-app-site-association `applinks` components, and to the Android `intent-filter` (13h's dependency, listed there as "once the Canvas editor ships").
 4. **Directions (14) (17d):** the `POST /directions/` client and route modes.

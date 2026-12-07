@@ -1,0 +1,347 @@
+import CoreLocation
+import Foundation
+import Observation
+
+/// Turn-by-turn guidance at app scope, as the web's `guidance.store.ts` for walking, cycling and driving legs: the
+/// engine stepped on each fix and on a ticker, progress, rerouting, handoffs and arrival. It lives outside any view, so
+/// it keeps guiding in the background.
+@Observable
+final class GuidanceStore {
+    static let shared = GuidanceStore()
+
+    /// One guided leg.
+    struct Session: Equatable {
+        var trip: TripOption
+        var legIndex: Int
+        var segments: [TimelineSegment]
+        var route: NavRoute
+        var startedAt: Date
+        /// The destination's name, for the arrival panel and the lock screen.
+        var destination: String?
+
+        var mode: String { TravelMode.canonical(segments.first?.mode ?? "walking") }
+        var durations: [Double] { segments.map(\.duration) }
+    }
+
+    private(set) var session: Session?
+    private(set) var puck: PuckState?
+    private(set) var summary: ProgressSummary?
+    private(set) var status: GuidanceStatus = .navigating
+    private(set) var isOffRoute = false
+    private(set) var isLocationOff = false
+    private(set) var handoff: Handoff?
+    private(set) var arrivedAt: Date?
+    /// Bumped when guidance ends on its own, so whoever shows it can leave.
+    private(set) var endedOnItsOwn = 0
+
+    var isActive: Bool { session != nil }
+    var isWaitingForLocation: Bool { session != nil && puck == nil && status != .away }
+    var isSignalLost: Bool { puck?.estimated == true }
+    var nextLeg: Int? { session.flatMap { LegNavigation.nextNavigableLeg($0.trip, after: $0.legIndex) } }
+
+    /// Announcements, sound and speech hook in here once per tick and on events.
+    @ObservationIgnored var voice: GuidanceVoice? = GuidanceVoiceController.shared
+
+    @ObservationIgnored let location = GuidanceLocationSource()
+    @ObservationIgnored private let background = GuidanceBackgroundSession.shared
+    @ObservationIgnored private let reroutes = RerouteService.shared
+    @ObservationIgnored private let liveActivity = GuidanceLiveActivity()
+    @ObservationIgnored private let preferences = NavigationPreferencesStore.shared
+    @ObservationIgnored private var engine: GuidanceEngine?
+    @ObservationIgnored private var ticker: Task<Void, Never>?
+    @ObservationIgnored private var endTimer: Task<Void, Never>?
+    @ObservationIgnored private var lastFix: Fix?
+    @ObservationIgnored private var joined = false
+    @ObservationIgnored private var lastRerouteAt = -Double.infinity
+    @ObservationIgnored private var rerouting = false
+    @ObservationIgnored private var slowFor = 0.0
+    @ObservationIgnored private var lastTick: Double?
+    @ObservationIgnored private var settledHandoffs: Set<Int> = []
+    @ObservationIgnored private var foreground = true
+    @ObservationIgnored private var locationOffSince: Date?
+
+    /// Re-plans while off route, at most this often.
+    static let rerouteGap: TimeInterval = 10
+    /// Final arrival ends guidance after this long.
+    static let autoEndDelay: TimeInterval = 8
+    /// Waiting at a leg end for Continue, before guidance ends.
+    static let legEndTimeout: TimeInterval = 15 * 60
+    /// Location turned off, before guidance ends.
+    static let locationOffTimeout: TimeInterval = 30 * 60
+
+    private var clock: Double { Date().timeIntervalSince1970 }
+
+    init() {
+        location.onFix = { [weak self] in self?.receive($0) }
+        location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
+    }
+
+    // MARK: Starting and stopping
+
+    /// Starts guiding a leg: location, the background session and the lock-screen card. Permission is already settled.
+    func start(trip: TripOption, legIndex: Int) {
+        stop(silently: true)
+        let segments = LegNavigation.segments(trip, legIndex: legIndex)
+        guard !segments.isEmpty else { return }
+        let route = NavRoute(segments.map(NavSegmentInput.init))
+        let destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue }
+        let next = Session(trip: trip, legIndex: legIndex, segments: segments, route: route, startedAt: .now, destination: destination)
+        session = next
+        engine = GuidanceEngine(route)
+        status = .navigating
+        location.start(mode: next.mode)
+        background.start()
+        liveActivity.start(destination: destination ?? t("guidance.arrival.destination"), mode: next.mode)
+        voice?.started(next)
+        GuidanceSnapshot.write(next)
+        startTicker()
+        #if DEBUG
+        if let speed = LaunchOptions.simulate { replay(route, speed: speed) }
+        #endif
+    }
+
+    /// Ends guidance and releases everything it held.
+    func stop(silently: Bool = false) {
+        ticker?.cancel()
+        endTimer?.cancel()
+        ticker = nil
+        endTimer = nil
+        guard session != nil else { return }
+        location.stop()
+        background.stop()
+        liveActivity.end(immediately: true)
+        voice?.stopped()
+        GuidanceSnapshot.clear()
+        session = nil
+        engine = nil
+        puck = nil
+        summary = nil
+        handoff = nil
+        arrivedAt = nil
+        lastFix = nil
+        joined = false
+        isOffRoute = false
+        isLocationOff = false
+        rerouting = false
+        slowFor = 0
+        lastTick = nil
+        settledHandoffs = []
+        lastRerouteAt = -.infinity
+        status = .navigating
+    }
+
+    /// Moves on to the next leg after arriving at a stop.
+    func continueToNextLeg() {
+        guard let session, let next = nextLeg else { return }
+        start(trip: session.trip, legIndex: next)
+    }
+
+    /// The app came to the front or went to the back: the ticker runs at 250 ms to feed the drawn frame, else at 1 s.
+    func setForeground(_ isForeground: Bool) {
+        foreground = isForeground
+        guard session != nil else { return }
+        startTicker()
+        if isForeground { tick() }
+    }
+
+    private func startTicker() {
+        ticker?.cancel()
+        ticker = Task { [weak self] in
+            while !Task.isCancelled {
+                let interval = (self?.foreground ?? true) ? 250 : 1000
+                try? await Task.sleep(for: .milliseconds(interval))
+                self?.tick()
+            }
+        }
+    }
+
+    // MARK: Fixes
+
+    private func receive(_ location: CLLocation) {
+        guard let engine, session != nil else { return }
+        let fix = Fix(t: location.timestamp.timeIntervalSince1970,
+                      position: Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude),
+                      accuracy: location.horizontalAccuracy,
+                      speed: location.speed >= 0 ? location.speed : nil,
+                      heading: location.course >= 0 ? location.course : nil)
+        lastFix = fix
+        if !joined { join(fix) }
+        engine.pushFix(fix, now: clock)
+        if isLocationOff {
+            isLocationOff = false
+            locationOffSince = nil
+        }
+        if !foreground { tick() }
+    }
+
+    /// On the first fix: follow the route, join it with a reroute, or say the traveller is away.
+    private func join(_ fix: Fix) {
+        guard let session else { return }
+        joined = true
+        switch StartCorridor.joinPlan(session.segments.map(RouteSegment.init), position: fix.position, accuracy: fix.accuracy) {
+        case .onRoute: break
+        case .join(let index):
+            reroute(segmentIndex: index, from: fix)
+        case .away:
+            status = .away
+        }
+    }
+
+    private func authorizationChanged(_ status: CLAuthorizationStatus) {
+        guard session != nil else { return }
+        if status == .denied || status == .restricted {
+            isLocationOff = true
+            locationOffSince = locationOffSince ?? .now
+        } else if isLocationOff {
+            joined = false
+        }
+    }
+
+    // MARK: Progress
+
+    private func tick() {
+        guard let session, let engine else { return }
+        let now = clock
+        let dt = lastTick.map { now - $0 } ?? 0
+        lastTick = now
+        if let since = locationOffSince, Date.now.timeIntervalSince(since) > Self.locationOffTimeout { return endOnItsOwn() }
+        guard let puck = engine.sample(now) else { return }
+        self.puck = puck
+        let summary = GuidanceDisplay.summarize(session.route, puck, durations: session.durations)
+        self.summary = summary
+        isOffRoute = engine.isOffRoute
+        guard status != .arrived, status != .away else { return publish() }
+
+        if isOffRoute, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
+            let origin = Reroute.puckOrigin(puck)
+            reroute(segmentIndex: index, from: lastFix ?? Fix(t: now, position: origin.position, accuracy: 10, speed: origin.speed,
+                                                                 heading: origin.heading))
+        }
+
+        if GuidanceDisplay.hasArrived(session.route, puck, fix: lastFix, nowSec: now) { return arrive() }
+
+        slowFor = Handoffs.slowDuration(slowFor, speed: puck.speed, dtSec: dt)
+        let due = Handoffs.due(session.route, puck, session.segments.map(HandoffSegment.init), slowForSec: slowFor)
+        let change = Handoffs.transition(shown: handoff, due: due, settled: settledHandoffs)
+        if let settle = change.settle {
+            settledHandoffs.insert(settle)
+            handoff = nil
+        }
+        if let show = change.show {
+            handoff = show
+            voice?.handoff(show)
+        }
+        voice?.tick(self, now: now)
+        publish()
+    }
+
+    /// Updates the lock-screen card from the current progress.
+    private func publish() {
+        guard let session else { return }
+        liveActivity.update(GuidanceActivityContent.make(
+            status: activityStatus, summary: summary, route: session.route, puck: puck,
+            arrival: Date.now.addingTimeInterval(summary?.remainingSeconds ?? 0),
+            muted: voice?.isMuted(session.mode) ?? false
+        ))
+    }
+
+    private var activityStatus: GuidanceActivityAttributes.Status {
+        if isLocationOff { return .locationOff }
+        switch status {
+        case .arrived: return .arrived
+        case .away: return .away
+        case .rerouting: return .rerouting
+        case .navigating: return isOffRoute ? .offRoute : isSignalLost ? .signalLost : .navigating
+        }
+    }
+
+    // MARK: Rerouting
+
+    private func reroute(segmentIndex: Int, from fix: Fix) {
+        guard let session, session.segments.indices.contains(segmentIndex),
+              let destination = session.segments[segmentIndex].geometry.last
+        else { return }
+        let mode = session.segments[segmentIndex].mode
+        guard ["walking", "cycling", "driving"].contains(TravelMode.canonical(mode)) else { return }
+        rerouting = true
+        lastRerouteAt = clock
+        status = .rerouting
+        voice?.rerouting()
+        let preferences = preferences.routing.forMode(mode == "cycling" ? SelectedMode.biking : mode)
+        Task { [weak self, reroutes] in
+            let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
+                                                     destination: destination, mode: mode, preferences: preferences)
+            guard let self, var current = self.session, current.startedAt == session.startedAt else { return }
+            self.rerouting = false
+            if self.status == .rerouting { self.status = .navigating }
+            guard let fresh else { return }
+            current.segments = Reroute.splice(current.segments, replaced: segmentIndex, fresh: fresh)
+            current.route = NavRoute(current.segments.map(NavSegmentInput.init))
+            self.session = current
+            self.engine?.setRoute(current.route)
+            if let lastFix = self.lastFix { self.engine?.pushFix(lastFix, now: self.clock) }
+            GuidanceSnapshot.write(current)
+        }
+    }
+
+    // MARK: Arriving
+
+    private func arrive() {
+        status = .arrived
+        arrivedAt = .now
+        handoff = nil
+        voice?.arrived()
+        publish()
+        liveActivity.end(immediately: false)
+        endTimer?.cancel()
+        let delay = nextLeg == nil ? Self.autoEndDelay : Self.legEndTimeout
+        endTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.endOnItsOwn()
+        }
+    }
+
+    private func endOnItsOwn() {
+        stop()
+        endedOnItsOwn += 1
+    }
+
+    #if DEBUG
+    @ObservationIgnored private var replayTask: Task<Void, Never>?
+
+    /// Drives the route the way a car, bike or walker would, a fix a second at `speed` times real time, bypassing
+    /// Core Location.
+    private func replay(_ route: NavRoute, speed: Double) {
+        location.stop()
+        let start = clock * 1000
+        let track = RouteDrive.synthesize(route, fallbackMode: session?.mode ?? "driving", startTimeMs: start)
+        let startedAt = session?.startedAt
+        replayTask?.cancel()
+        replayTask = Task { [weak self] in
+            var elapsed = 0.0
+            while !Task.isCancelled, let point = SimPoint.at(track, timeMs: start + elapsed * 1000) {
+                guard let self, self.session?.startedAt == startedAt else { return }
+                self.receive(CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng), altitude: 0,
+                                        horizontalAccuracy: 5, verticalAccuracy: 5, course: point.heading ?? -1, speed: point.speed,
+                                        timestamp: Date()))
+                if point.timeMs >= (track.last?.timeMs ?? 0) { return }
+                elapsed += speed
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+    #endif
+}
+
+/// What the voice layer hears from guidance.
+@MainActor
+protocol GuidanceVoice: AnyObject {
+    func started(_ session: GuidanceStore.Session)
+    func stopped()
+    func tick(_ store: GuidanceStore, now: Double)
+    func rerouting()
+    func arrived()
+    func handoff(_ handoff: Handoff)
+    func isMuted(_ mode: String) -> Bool
+}

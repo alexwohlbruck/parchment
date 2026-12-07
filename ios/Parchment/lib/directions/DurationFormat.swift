@@ -1,0 +1,43 @@
+import Foundation
+
+// `formatDurationParts` and `formatDurationLong` from the web's lib/time-format.ts, with translated units.
+
+/// The unit words under `directions.duration`.
+nonisolated struct DurationUnits: Equatable, Sendable {
+    var minutes: String
+    var hours: String
+    var hourMinutes: String
+    var hoursLong: String
+
+    static let english = DurationUnits(minutes: "min", hours: "h", hourMinutes: "m", hoursLong: "hr")
+
+    static var localized: DurationUnits {
+        func unit(_ key: String) -> String { Translate.translate("directions.duration.\(key)") }
+        return DurationUnits(minutes: unit("minutes"), hours: unit("hours"), hourMinutes: unit("hourMinutes"), hoursLong: unit("hoursLong"))
+    }
+}
+
+/// A number and its unit, for callers that style the number apart from the unit.
+nonisolated struct DurationPart: Equatable, Sendable {
+    var value: Int
+    var unit: String
+}
+
+nonisolated enum DurationFormat {
+    /// `25 min`, or `1 h 5 m`, as value/unit pairs.
+    static func parts(_ seconds: Double, units: DurationUnits = .localized) -> [DurationPart] {
+        let total = Int((seconds / 60).rounded())
+        if total < 60 { return [DurationPart(value: total, unit: units.minutes)] }
+        let minutes = total % 60
+        return [DurationPart(value: total / 60, unit: units.hours)]
+            + (minutes > 0 ? [DurationPart(value: minutes, unit: units.hourMinutes)] : [])
+    }
+
+    /// `45 min` / `1 hr 5 min` / `2 hr`.
+    static func long(_ seconds: Double, units: DurationUnits = .localized) -> String {
+        let total = Int((seconds / 60).rounded())
+        if total < 60 { return "\(total) \(units.minutes)" }
+        let minutes = total % 60
+        return minutes > 0 ? "\(total / 60) \(units.hoursLong) \(minutes) \(units.minutes)" : "\(total / 60) \(units.hoursLong)"
+    }
+}

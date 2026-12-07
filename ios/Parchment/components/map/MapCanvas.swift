@@ -14,6 +14,7 @@ struct MapCanvas: UIViewRepresentable {
     /// Every saved place switched on, and the open collection's places.
     var savedPlaces: [SavedPlaces.Place] = []
     var collectionMarkers: [Bookmark] = []
+    var recentPlaces: [RecentPlaceEntry] = []
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -43,6 +44,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.apply(layers)
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
+        context.coordinator.recentPlaces.show(recentPlaces)
         return view
     }
 
@@ -54,6 +56,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.apply(layers)
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
+        context.coordinator.recentPlaces.show(recentPlaces)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -86,6 +89,7 @@ struct MapCanvas: UIViewRepresentable {
         let selectedPlace = SelectedPlaceLayers()
         let searchResults = SearchResultsLayers()
         let savedPlaces = SavedPlacesLayers()
+        let recentPlaces = RecentPlacesLayers()
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -306,6 +310,9 @@ struct MapCanvas: UIViewRepresentable {
             if let id = savedPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return store.onSavedPlaceTap?(id) ?? ()
             }
+            if let id = recentPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                return store.onRecentPlaceTap?(id) ?? ()
+            }
             guard let clickable = styles.layerGroups()?.clickable["poi"] else { return }
             let ids = Set(clickable.filter { style.layer(withIdentifier: $0) != nil })
             guard !ids.isEmpty else { return }
@@ -404,6 +411,7 @@ struct MapCanvas: UIViewRepresentable {
             selectedPlace.show(store.selectedPlace)
             searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             savedPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
 

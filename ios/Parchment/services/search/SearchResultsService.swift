@@ -93,6 +93,21 @@ final class SearchResultsService {
 
     func searchThisArea() { run(refit: false, followMatch: false) }
 
+    /// Every committed search lands here, so this is where it's recorded; a repeat just moves it to the top.
+    private func record(_ kind: Kind, query: SearchQuery) {
+        let recents = RecentsStore.shared
+        switch kind {
+        case .category(let id):
+            let category = CategoryStore.shared.category(id: id)
+            recents.recordCategorySearch(id: id, name: query.categoryName ?? category?.name ?? id, iconName: category?.iconName,
+                                         iconPack: category?.iconPack, iconCategory: query.categoryIconCategory ?? category?.iconCategory)
+        case .brand(let key, let name):
+            recents.recordBrandSearch(key: key, name: name ?? key)
+        case .text(let text):
+            recents.recordSearch(text)
+        }
+    }
+
     /// `performSearch`. A newer run cancels the older request and drops its response.
     private func run(refit: Bool, followMatch: Bool, refresh: Bool = false) {
         guard case .searchResults(let query)? = store.route else { return }
@@ -111,6 +126,7 @@ final class SearchResultsService {
             ?? map.engine?.visibleBounds(sheetCover: refit ? map.screenHeight / 2 : nil)
         let center = nearby ?? map.engine?.center ?? Coordinates(lat: 0, lng: 0)
         let kind = Kind(query)
+        record(kind, query: query)
         let server = SearchFilters.serverParams(filters: store.filters, values: store.filterValues, sort: store.sort)
 
         searchTask = Task { [weak self] in
@@ -134,6 +150,7 @@ final class SearchResultsService {
                     places = response.results
                     store.brand = response.brand
                     store.fields = []
+                    if let logo = response.brand?.logoUrl { RecentsStore.shared.recordBrandSearch(key: key, name: name ?? key, logoUrl: logo) }
                 case .text(let text):
                     let response = try await search.search(text, near: center)
                     guard self.generation == generation else { return }

@@ -14,6 +14,11 @@ struct DashboardHome: View {
     @FocusState private var searchFocused: Bool
 
     private static let sectionsTop: CGFloat = 12
+    /// `RECENTS_PAGE_SIZE`.
+    private static let recentsPage = 10
+
+    @State private var recentsShown = DashboardHome.recentsPage
+    private let recentsStore = RecentsStore.shared
 
     private let router = Router.shared
 
@@ -57,30 +62,29 @@ struct DashboardHome: View {
     }
 
     private var home: some View {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        section("library.title", tiles: libraryTiles)
-                        FrequentPlacesRow().padding(.horizontal, -MobileNavigation.inset)
-                    }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-                            onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
-                        }
-                        .opacity(isCollapsed ? 0 : 1)
-                    Group {
-                        section("navigation.title", tiles: navigationTiles)
-                        recents
-                    }
-                    .opacity(isCollapsed || isHalf ? 0 : 1)
-                }
-                .animation(.easeOut(duration: 0.2), value: isCollapsed)
-                .animation(.easeOut(duration: 0.2), value: isHalf)
-                .padding(.horizontal, MobileNavigation.inset)
-                .padding(.top, Self.sectionsTop)
-                .padding(.bottom, 24)
+        List {
+            VStack(alignment: .leading, spacing: 8) {
+                section("library.title", tiles: libraryTiles)
+                FrequentPlacesRow().padding(.horizontal, -MobileNavigation.inset)
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDisabled(isCollapsed)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
+            }
+            .opacity(isCollapsed ? 0 : 1)
+            .dashboardRow(top: Self.sectionsTop)
+            section("navigation.title", tiles: navigationTiles)
+                .opacity(isCollapsed || isHalf ? 0 : 1)
+                .dashboardRow(top: 24)
+            recents
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 44)
+        .animation(.easeOut(duration: 0.2), value: isCollapsed)
+        .animation(.easeOut(duration: 0.2), value: isHalf)
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDisabled(isCollapsed)
+        .task { await recentsStore.hydrate() }
     }
 
     /// Leaving search clears the query and brings the dashboard back.
@@ -171,13 +175,36 @@ struct DashboardHome: View {
         }
     }
 
+    /// Hidden when there are none, as on the web. Ten at a time, the next ten as the list nears its end.
+    @ViewBuilder
     private var recents: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "general.recents")
-            Text("dashboard.recentsEmpty")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+        let items = RecentItem.merged(searches: recentsStore.searches.entries, places: recentsStore.places.entries)
+        if !items.isEmpty {
+            Section {
+                ForEach(items.prefix(recentsShown)) { item in
+                    RecentRow(item: item, onOpen: { RecentOpener.open(item) }, onRemove: { recentsStore.forget(item.identity) })
+                        .listRowInsets(EdgeInsets(top: 0, leading: MobileNavigation.inset, bottom: 0, trailing: MobileNavigation.inset))
+                        .listRowBackground(Color.clear)
+                        .onAppear {
+                            if item.id == items.prefix(recentsShown).last?.id, recentsShown < items.count { recentsShown += Self.recentsPage }
+                        }
+                }
+            } header: {
+                SectionHeader(title: "general.recents")
+                    .padding(.top, 16)
+            }
+            .opacity(isCollapsed || isHalf ? 0 : 1)
+            .listSectionSeparator(.hidden)
         }
+    }
+}
+
+private extension View {
+    /// A dashboard block as a list row: no separator, no background, the sheet's inset.
+    func dashboardRow(top: CGFloat) -> some View {
+        listRowInsets(EdgeInsets(top: top, leading: MobileNavigation.inset, bottom: 0, trailing: MobileNavigation.inset))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 

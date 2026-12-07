@@ -198,6 +198,10 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 - **Swipe to remove (both):** recents rows can also be swiped away, the platforms' list idiom. The X stays.
 - **Local copy (both):** kept in app-private storage with file protection; the web keeps it in plain `localStorage`.
 - **Background flush (both):** pending saves are flushed when the app goes to the background; the web flushes on the next change or before unload.
+- **No save before the merge (iOS):** a list recorded before the server's copy has loaded (offline, or the identity not ready here) is merged first and only then saved, so it never replaces entries other devices saved. The web saves its local list as it stands. When the identity is restored on this device, the lists load and anything waiting is sent.
+- **No realtime owner (iOS):** personal blobs have no event in 13a's catalogue, so recents load once per account per launch, as the spec says, and there is no `RecentsRealtime`.
+- **Dashboard list (iOS):** the dashboard became one plain `List`, so recents rows get the system swipe; the tile grids sit in list rows without separators.
+- **Transit lines (iOS):** `transitRouteToRecentPlace` isn't ported yet; the app has no transit route type to build one from. Entries the web recorded still show with their bullet.
 
 ## Open questions
 

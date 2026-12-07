@@ -51,6 +51,8 @@ final class PlaceService {
         guard !Task.isCancelled, store.route == route else { return }
         if place == nil, let seed { store.currentPlace = seed }
         if let current = store.currentPlace, current != seed { show(current, owner: route) }
+        // Fallbacks included, unless the user has moved on (`showPlace`).
+        if let current = store.currentPlace { RecentsStore.shared.recordPlace(current) }
     }
 
     /// Frames the open place again exactly as opening it did, for the off-screen pin hint.
@@ -95,7 +97,7 @@ final class PlaceService {
 
     /// Lookups in order; Library adds its own here.
     private var seedLookups: [(String) -> Place?] {
-        [currentPlaceSeed, SearchStore.shared.place(id:), Self.bookmarkSeed, Self.coordinateSeed]
+        [currentPlaceSeed, SearchStore.shared.place(id:), Self.bookmarkSeed, Self.recentSeed, Self.coordinateSeed]
     }
 
     private func seed(for route: AppRoute) -> Place? {
@@ -114,6 +116,21 @@ final class PlaceService {
     /// A saved place whose external ids give this place id.
     static func bookmarkSeed(_ id: String) -> Place? {
         BookmarksStore.shared.bookmarks.lazy.compactMap(BookmarkSeed.place).first { $0.0.id == id }?.0
+    }
+
+    /// A recent with this place id: its title, icon and point.
+    static func recentSeed(_ id: String) -> Place? {
+        guard let entry = RecentsStore.shared.places.entries.last(where: { $0.id == id }) else { return nil }
+        var place = Place(id: id)
+        place.externalIds = RecentEntries.externalIds(placeId: id)
+        place.name = AttributedValue(value: entry.title, sourceId: "recents", timestamp: nil)
+        if let point = entry.coordinates {
+            place.geometry = AttributedValue(value: PlaceGeometry(type: .point, center: point), sourceId: "recents", timestamp: nil)
+        }
+        if let icon = entry.icon {
+            place.icon = PlaceIcon(category: entry.category ?? "default", icon: icon, iconPack: entry.iconPack?.rawValue ?? "lucide")
+        }
+        return place
     }
 
     static func coordinateSeed(_ id: String) -> Place? {

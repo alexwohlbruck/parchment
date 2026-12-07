@@ -176,9 +176,13 @@ final class SavedPlacesLayers {
         style.layer(withIdentifier: Self.markersId)?.isVisible = !markers.isEmpty
     }
 
-    /// `markerPaint(color, 'disc', isDark)` as badge colours, with the basemap's lift.
     private func markerPaint(_ color: String, flavor: String) -> PoiBadgeColors {
-        let lift = BasemapStyleService.shared.poiBadgeColors()[flavor]?["default"]?.lift ?? "rgba(0,0,0,0.25)"
+        Self.markerPaint(color, dark: dark)
+    }
+
+    /// `markerPaint(color, 'disc', isDark)` as badge colours, with the basemap's lift.
+    static func markerPaint(_ color: String, dark: Bool) -> PoiBadgeColors {
+        let lift = BasemapStyleService.shared.poiBadgeColors()[dark ? "dark" : "light"]?["default"]?.lift ?? "rgba(0,0,0,0.25)"
         let tint = customColorTint(color, variant: .solid, isDark: dark)
         let ink = tint?.foreground ?? (dark ? "#0C0C0C" : "#FFFFFF")
         return PoiBadgeColors(plate: tint?.background ?? color, ink: ink, ring: tint?.ring ?? ink, lift: lift)

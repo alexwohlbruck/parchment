@@ -75,6 +75,7 @@ final class MapStore {
     /// Called with a search result's place id when its badge is tapped.
     @ObservationIgnored var onSearchResultTap: ((String) -> Void)?
     @ObservationIgnored var onSavedPlaceTap: ((String) -> Void)?
+    @ObservationIgnored var onRecentPlaceTap: ((String) -> Void)?
 
     /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {

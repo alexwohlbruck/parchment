@@ -8,7 +8,8 @@ final class SearchSuggestionsModel {
     static let debounce: Duration = .milliseconds(150)
     static let spinnerDelay: Duration = .milliseconds(400)
 
-    private var typedGroups: [SearchSuggestions.Group] = []
+    private var results: [AutocompleteResult] = []
+    private var query = ""
     /// A filtered browse the query asks for, offered above the rest.
     private(set) var browse: QueryIntent?
     private(set) var isLoading = false
@@ -18,16 +19,25 @@ final class SearchSuggestionsModel {
     @ObservationIgnored private let search: SearchService
     @ObservationIgnored private let map: MapStore
     @ObservationIgnored private let bookmarks: BookmarksStore
+    @ObservationIgnored private let recents: RecentsStore
 
-    init(search: SearchService = .shared, map: MapStore = .shared, bookmarks: BookmarksStore = .shared) {
+    init(search: SearchService = .shared, map: MapStore = .shared, bookmarks: BookmarksStore = .shared, recents: RecentsStore = .shared) {
         self.search = search
         self.map = map
         self.bookmarks = bookmarks
+        self.recents = recents
     }
 
-    /// The empty query's groups follow the saved places as they load.
+    /// Saved places and recents fill in as they load, without waiting on the server's results.
     var groups: [SearchSuggestions.Group] {
-        hasTypedQuery ? typedGroups : SearchSuggestions.empty(frequents: bookmarks.frequents)
+        let searches = recents.searches.entries, places = recents.places.entries
+        guard hasTypedQuery else {
+            return SearchSuggestions.empty(frequents: bookmarks.frequents, recents: RecentItem.merged(searches: searches, places: places))
+        }
+        let bookmarks = bookmarks
+        return SearchSuggestions.typed(results, recents: RecentItem.matching(query, searches: searches, places: places)) { id in
+            bookmarks.bookmark(id).flatMap { PlaceRoute.primaryPlaceId($0.externalIds) }
+        }
     }
 
     var isEmpty: Bool { hasTypedQuery && !isLoading && groups.isEmpty && browse == nil }
@@ -39,7 +49,8 @@ final class SearchSuggestionsModel {
             hasTypedQuery = false
             isLoading = false
             browse = nil
-            typedGroups = []
+            results = []
+            self.query = ""
             return
         }
         task = Task { [weak self, search, map] in
@@ -56,10 +67,8 @@ final class SearchSuggestionsModel {
             guard !Task.isCancelled, let self else { return }
             hasTypedQuery = true
             isLoading = false
-            let bookmarks = self.bookmarks
-            typedGroups = SearchSuggestions.typed(response?.results ?? []) { id in
-                bookmarks.bookmark(id).flatMap { PlaceRoute.primaryPlaceId($0.externalIds) }
-            }
+            results = response?.results ?? []
+            self.query = trimmed
             browse = response?.intent.flatMap { $0.intent == .browse && $0.category != nil ? $0 : nil }
         }
     }

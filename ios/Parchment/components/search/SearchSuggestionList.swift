@@ -45,6 +45,15 @@ struct SearchSuggestionList: View {
                         chips(group.items)
                             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                             .listRowSeparator(.hidden)
+                    } else if group.kind == .recents {
+                        ForEach(group.items.compactMap(\.recent)) { item in
+                            RecentRow(item: item, showsTime: false, badges: recentBadges(item), onOpen: {
+                                onOpen()
+                                RecentOpener.open(item, router: router)
+                            }, onRemove: { RecentsStore.shared.forget(item.identity) })
+                            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
+                        }
                     } else if group.kind == .frequents {
                         frequentTiles(group.items.compactMap(\.frequent))
                             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
@@ -112,6 +121,11 @@ struct SearchSuggestionList: View {
             imageURL: result.brand?.logoUrl.flatMap(URL.init(string:)),
             badges: result.type == .place ? savedBadges(placeId: result.id) : []
         ) { open(result) }
+    }
+
+    private func recentBadges(_ item: RecentItem) -> [IconLook] {
+        if case .place(let entry) = item { return savedBadges(placeId: entry.id) }
+        return []
     }
 
     /// A place result that is also saved shows its collections (`usePlaceBadges`).
@@ -238,6 +252,8 @@ struct SearchSuggestionList: View {
             return Chip(id: common.id, title: label, icon: common.icon, pack: .lucide, category: common.category,
                         route: SearchResults.route(categoryId: common.id, categoryName: stored?.name ?? label,
                                                    categoryIconCategory: stored?.iconCategory ?? common.category))
+        case .recent(let item):
+            return Chip(id: item.identity, title: item.label, icon: "History", pack: .lucide, category: "default", route: .map)
         case .frequent(let bookmark):
             return Chip(id: bookmark.id, title: bookmark.name, icon: bookmark.icon, pack: bookmark.iconPack, category: "default", route: .map)
         case .result(let result):
@@ -284,5 +300,9 @@ private extension SearchSuggestions.Item {
 
     var frequent: Bookmark? {
         if case .frequent(let bookmark) = self { bookmark } else { nil }
+    }
+
+    var recent: RecentItem? {
+        if case .recent(let item) = self { item } else { nil }
     }
 }

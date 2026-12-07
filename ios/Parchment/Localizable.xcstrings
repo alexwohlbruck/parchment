@@ -1345,6 +1345,23 @@
         }
       }
     },
+    "general.clear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar"
+          }
+        }
+      }
+    },
     "general.clearSearch": {
       "extractionState": "manual",
       "localizations": {

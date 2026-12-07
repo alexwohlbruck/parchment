@@ -19,7 +19,8 @@ struct MapView: View {
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent,
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
-                  collectionMarkers: saved.openMarkers)
+                  collectionMarkers: saved.openMarkers,
+                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil))
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -32,7 +33,12 @@ struct MapView: View {
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
             }
-            .onAppear { map.onSavedPlaceTap = { [saved] in saved.open(id: $0) } }
+            .onAppear {
+                map.onSavedPlaceTap = { [saved] in saved.open(id: $0) }
+                map.onRecentPlaceTap = { id in
+                    if let entry = RecentsStore.shared.places.entries.last(where: { $0.id == id }) { RecentOpener.open(.place(entry)) }
+                }
+            }
             .task(id: saved.visiblePrivate.map(\.id)) {
                 for collection in saved.visiblePrivate { await PrivatePointsStore.shared.load(collection) }
             }

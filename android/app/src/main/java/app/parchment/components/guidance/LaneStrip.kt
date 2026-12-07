@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,22 +21,14 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import app.parchment.components.map.MapCanvasState
-import app.parchment.components.map.roadGlyphsNear
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.laneStrokes
 import app.parchment.lib.i18n.rememberTranslate
-import app.parchment.stores.guidance.GuidanceStore
-import kotlinx.coroutines.delay
 
 private const val GLYPH_BOX = 24f
 private const val GLYPH_STROKE = 2.6f
 private const val DIMMED_ALPHA = 0.25f
-private const val LOOK_EVERY_MS = 500L
 
 /** `LaneStrip`: one arrow per approach lane, the lanes to use in the content colour and the rest dimmed. */
 @Composable
@@ -63,20 +54,6 @@ fun LaneStrip(plan: LanePlan, kind: ManeuverKind, modifier: Modifier = Modifier)
                         drawPath(path, if (lit) tint else tint.copy(alpha = tint.alpha * DIMMED_ALPHA), style = stroke)
                     }
                 }
-            }
-        }
-    }
-}
-
-/** While guidance is on screen, reads the painted lane arrows before each driving turn from the map (`useLaneGuidance`). */
-@Composable
-fun LaneGuidanceEffect(store: GuidanceStore, canvas: MapCanvasState) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(store, canvas, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            while (true) {
-                store.lookForLanes(canvas::roadGlyphsNear)
-                delay(LOOK_EVERY_MS)
             }
         }
     }

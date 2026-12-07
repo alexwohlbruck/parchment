@@ -60,7 +60,6 @@ import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.geo.countryName
 import app.parchment.lib.guidance.LaneWatch
-import app.parchment.lib.guidance.RoadGlyph
 import app.parchment.lib.guidance.RoadSide
 import app.parchment.lib.guidance.destinationSide
 import app.parchment.lib.guidance.endsAtHome
@@ -593,14 +592,6 @@ class GuidanceStore(
     }
 
     /** Reads the painted arrows before the next driving turn once its tiles are in (`useLaneGuidance`). */
-    fun lookForLanes(glyphsNear: (Coordinates) -> List<RoadGlyph>) {
-        val watch = laneWatch ?: return
-        val summary = _state.value.progress?.summary ?: return
-        val next = summary.next ?: return
-        val distance = summary.distanceToNext ?: return
-        if (watch.look(next, distance, now(), glyphsNear)) _state.update { it.copy(lanePlans = watch.plans) }
-    }
-
     private fun saveSnapshot() {
         val s = _state.value
         val trip = s.trip ?: return

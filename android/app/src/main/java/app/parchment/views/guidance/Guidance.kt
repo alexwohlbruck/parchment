@@ -61,7 +61,6 @@ import app.parchment.components.guidance.transit.TransitApproachPanel
 import app.parchment.components.guidance.transit.TransitLead
 import app.parchment.components.guidance.transit.TransitOffers
 import app.parchment.components.guidance.transit.transitLeads
-import app.parchment.components.guidance.LaneGuidanceEffect
 import app.parchment.lib.guidance.instructions.listedStepText
 import app.parchment.lib.guidance.stepText
 import app.parchment.lib.guidance.TransitStage
@@ -151,7 +150,6 @@ fun Guidance(route: Route) {
 
     val travelMode = state.travelMode
     val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
-    LaneGuidanceEffect(store, canvas)
     val sound = prefs.soundMode(travelMode)
     val banner = bannerContent(state, metric, t)
 

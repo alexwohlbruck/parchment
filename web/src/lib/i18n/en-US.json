@@ -3098,8 +3098,7 @@
       "operatedBy": "Operated by {agency}",
       "providedBy": "Transit information provided by {agency}",
       "toStop": "To {stop}",
-      "routeNotFound": "Route not found",
-      "routeUnavailable": "Couldn't load this line"
+      "routeNotFound": "Route not found"
     },
     "header": {
       "showMore": "Show more",

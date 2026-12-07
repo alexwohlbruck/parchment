@@ -2908,7 +2908,6 @@
     <string name="place__transit__providedBy">Transit information provided by {agency}</string>
     <string name="place__transit__realTimeData">Real-time data</string>
     <string name="place__transit__routeNotFound">Route not found</string>
-    <string name="place__transit__routeUnavailable">Couldn\'t load this line</string>
     <string name="place__transit__selectVehicle">Select a {type}</string>
     <string name="place__transit__showLaterDepartures">Show later departures</string>
     <string name="place__transit__stopCode">Stop ID: {code}</string>

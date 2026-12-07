@@ -3065,8 +3065,7 @@
       "operatedBy": "Operado por {agency}",
       "providedBy": "Información de transporte proporcionada por {agency}",
       "toStop": "Hacia {stop}",
-      "routeNotFound": "Línea no encontrada",
-      "routeUnavailable": "No se pudo cargar esta línea"
+      "routeNotFound": "Línea no encontrada"
     },
     "header": {
       "showMore": "Ver más",

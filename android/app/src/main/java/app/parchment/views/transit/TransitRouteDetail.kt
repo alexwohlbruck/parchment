@@ -209,8 +209,8 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
             LinePhase.Unavailable, LinePhase.Offline -> failure {
                 val offline = state.phase == LinePhase.Offline
                 EmptyState(
-                    title = t(if (offline) "offline.emptyState.title" else "place.transit.routeUnavailable"),
-                    description = if (offline) t("offline.emptyState.description") else null,
+                    title = t(if (offline) "offline.emptyState.title" else "place.unavailable.title"),
+                    description = t(if (offline) "offline.emptyState.description" else "place.unavailable.description"),
                     action = t("offline.retry") to { attempt++ },
                 ) {
                     Icon(painterResource(if (offline) R.drawable.ic_wifi_off else R.drawable.ic_train), contentDescription = null, modifier = Modifier.size(32.dp))

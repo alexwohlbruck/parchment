@@ -2865,7 +2865,6 @@
     <string name="place__transit__providedBy">Información de transporte proporcionada por {agency}</string>
     <string name="place__transit__realTimeData">Datos en tiempo real</string>
     <string name="place__transit__routeNotFound">Línea no encontrada</string>
-    <string name="place__transit__routeUnavailable">No se pudo cargar esta línea</string>
     <string name="place__transit__showLaterDepartures">Ver salidas posteriores</string>
     <string name="place__transit__stopCode">ID de parada: {code}</string>
     <string name="place__transit__stopFollowing">Dejar de seguir</string>

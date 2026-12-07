@@ -35,6 +35,7 @@
 * Deleting a route or a saved trip now asks you first.
 * While navigating on the web, places, stations, bike share and pins step back so the roads and place names stand out, and they return when you finish.
 * While navigating on the web, the route shows through buildings and landmarks in front of it at half strength, so you can follow it around corners.
+* While you walk through a station during navigation, entrance and door signs come back on the map to show the way.
 
 ### Fixed
 

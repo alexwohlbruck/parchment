@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { guidanceHiddenLayers } from './guidance-declutter'
+import { guidanceHiddenLayers, mutedWhileGuiding } from './guidance-declutter'
 
 describe('guidanceHiddenLayers', () => {
   test('hides points of interest, stations and pins, and keeps road and place names', () => {
@@ -14,5 +14,11 @@ describe('guidanceHiddenLayers', () => {
       { id: 'guidance-hazards', type: 'symbol' },
       { id: 'road', type: 'line', sourceLayer: 'transportation' },
     ])).toEqual(['poi-level-1', 'transit-stops', 'bike-share', 'saved-places'])
+  })
+
+  test('brings the entrance and door signs back for a station step only', () => {
+    expect(['Fixture dots', 'Fixtures', 'Indoor fixtures'].map(id => mutedWhileGuiding(id, false))).toEqual([true, true, true])
+    expect(['Fixture dots', 'Fixtures', 'Indoor fixtures'].map(id => mutedWhileGuiding(id, true))).toEqual([false, false, false])
+    expect(mutedWhileGuiding('poi-level-1', true)).toBe(true)
   })
 })

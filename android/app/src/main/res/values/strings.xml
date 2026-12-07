@@ -1076,10 +1076,13 @@
     <string name="guidance__background__locationOffHint">Turn location back on to keep going</string>
     <string name="guidance__background__mute">Mute</string>
     <string name="guidance__background__openSettings">Open Settings</string>
-    <string name="guidance__background__permission__body">Parchment uses your location while you navigate, even with the screen off or another app open. It stops when you end the trip.</string>
+    <string name="guidance__background__permission__body">Parchment keeps guiding you with the screen locked or another app open, and stops when you end the trip.</string>
     <string name="guidance__background__permission__continue">Continue</string>
     <string name="guidance__background__permission__deniedBody">Turn on location in Settings to get turn-by-turn directions. You can still preview the route.</string>
     <string name="guidance__background__permission__deniedTitle">Location is off for Parchment</string>
+    <string name="guidance__background__permission__indicator">A blue indicator at the top shows Parchment is using your location</string>
+    <string name="guidance__background__permission__liveActivity">The next turn stays on your Lock Screen</string>
+    <string name="guidance__background__permission__notification">A notification shows the next turn</string>
     <string name="guidance__background__permission__notificationsOff">Notifications are off, so the next turn won\'t show on your lock screen.</string>
     <string name="guidance__background__permission__preciseBody">Directions need your precise location to follow the road. Turn on Precise Location in Settings.</string>
     <string name="guidance__background__permission__preciseTitle">Precise location is off</string>

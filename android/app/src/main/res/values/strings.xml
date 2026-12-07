@@ -931,4 +931,8 @@
     <string name="services__bookmarks__saveErrorNoOsmId">Cannot bookmark place without an OSM ID</string>
     <string name="services__bookmarks__updateError">Failed to update bookmark</string>
     <string name="services__bookmarks__updateErrorNotFound">Bookmark not found. It may have been deleted.</string>
+    <string name="general__recents">Recents</string>
+    <string name="layers__selector__recentPlaces">Recent places</string>
+    <string name="recents__remove">Remove from recents</string>
+    <string name="recents__untitledPlace">Location</string>
 </resources>

@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.AppContainer
 import app.parchment.LocalAppContainer
+import app.parchment.components.ui.t
+import app.parchment.lib.recents.RECENT_PLACES_TOGGLE_ID
 import app.parchment.R
 import app.parchment.lib.imagery.availableImagery
 import app.parchment.lib.imagery.resolveImageryStack
@@ -60,6 +62,14 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
         SelectorNode(group.rowId, stringResource(group.label), null, visible, { container.layersStore.setLayerVisible(group.rowId, it) })
     }
     val labels = SelectorNodeLabels(stringResource(R.string.layers_selector_pois), stringResource(R.string.layers_selector_labels))
+    val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
+    val recentPlaces = SelectorNode(
+        RECENT_PLACES_TOGGLE_ID,
+        t("layers.selector.recentPlaces"),
+        "History",
+        overrides[RECENT_PLACES_TOGGLE_ID] ?: true,
+        { container.layersStore.setLayerVisible(RECENT_PLACES_TOGGLE_ID, it) },
+    )
     val nodes = remember(settings, library, chosen, catalog, transitFilters.map { it.visible }, showAllLayers, labels) {
         mapLayerNodes(container, settings, library, labels, transitFilters, showAllLayers) { id, open ->
             expanded = if (open) expanded + id else expanded - id
@@ -73,7 +83,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
         Section(stringResource(R.string.layers_selector_overlays)) {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.padding(vertical = 4.dp)) {
-                    for (node in nodes) {
+                    for (node in withRecentPlaces(nodes, signedIn, recentPlaces)) {
                         LayerSelectorRow(node, node.id in expanded, catalog) {
                             expanded = if (node.id in expanded) expanded - node.id else expanded + node.id
                         }
@@ -99,6 +109,10 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         content()
     }
 }
+
+/** Recent places (13d) after POIs and Labels, signed in only: the slot 09 left. */
+private fun withRecentPlaces(nodes: List<SelectorNode>, signedIn: Boolean, recentPlaces: SelectorNode): List<SelectorNode> =
+    if (!signedIn) nodes else nodes.take(2) + recentPlaces + nodes.drop(2)
 
 private data class SelectorNodeLabels(val pois: String, val labels: String)
 

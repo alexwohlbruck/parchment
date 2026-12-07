@@ -25,6 +25,7 @@ class AuthBootstrap(
     private val scope: CoroutineScope,
 ) : DefaultLifecycleObserver {
     private val foregroundListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val backgroundListeners = CopyOnWriteArrayList<() -> Unit>()
     private var stopped = false
 
     /** Starts each step in the web's order, none able to stop the next, then connects the socket. */
@@ -50,6 +51,12 @@ class AuthBootstrap(
         return { foregroundListeners -= listener }
     }
 
+    /** Runs [listener] each time the app leaves the foreground. */
+    fun onBackground(listener: () -> Unit): () -> Unit {
+        backgroundListeners += listener
+        return { backgroundListeners -= listener }
+    }
+
     /** Follows the process lifecycle for the app's lifetime. */
     fun observe(lifecycle: Lifecycle) = lifecycle.addObserver(this)
 
@@ -64,6 +71,7 @@ class AuthBootstrap(
     override fun onStop(owner: LifecycleOwner) {
         stopped = true
         realtime.enterBackground()
+        backgroundListeners.forEach { it() }
     }
 
     private companion object {

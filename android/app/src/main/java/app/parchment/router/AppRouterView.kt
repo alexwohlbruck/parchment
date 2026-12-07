@@ -25,6 +25,7 @@ import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.place.TappedPoi
+import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.stores.HomeSheetStart
 import app.parchment.stores.identity.IdentityStatus
@@ -47,10 +48,12 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     DisposableEffect(mapCanvasState, navigator) {
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
         mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
+        mapCanvasState.onRecentPlaceTap = { id -> navigator.navigate(getPlaceRoute(id)) }
         savedPlaces.onViewCollection = { id -> navigator.navigate(Route.Collection(id)) }
         onDispose {
             mapCanvasState.onPoiTap = null
             mapCanvasState.onSavedPlaceTap = null
+            mapCanvasState.onRecentPlaceTap = null
         }
     }
 

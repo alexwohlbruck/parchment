@@ -183,6 +183,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** A saved place's dot or an open collection's marker was tapped. */
     var onSavedPlaceTap: ((Bookmark) -> Unit)? = null
 
+    /** A recent place's marker was tapped, by its place id. */
+    var onRecentPlaceTap: ((String) -> Unit)? = null
+
     /** What the saved-place layers drew, by feature id. */
     internal var savedPlaceLookup: Map<String, Bookmark> = emptyMap()
 
@@ -407,6 +410,10 @@ fun MapCanvas(
                     state.onSavedPlaceTap?.invoke(place)
                     return@addOnMapClickListener true
                 }
+                map.recentPlaceAt(screen, density)?.let { id ->
+                    state.onRecentPlaceTap?.invoke(id)
+                    return@addOnMapClickListener true
+                }
                 val tap = map.poiAt(screen, density, state.clickableLayers)
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
@@ -470,6 +477,7 @@ fun MapCanvas(
     SearchResultsEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)
+    RecentPlacesEffect(state)
     BuildingShadeEffect(state, buildings3d, shadows, now)
 
     val accent = MaterialTheme.colorScheme.primary

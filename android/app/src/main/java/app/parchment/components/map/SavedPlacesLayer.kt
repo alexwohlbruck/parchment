@@ -195,7 +195,7 @@ internal fun MapLibreMap.savedPlaceAt(tap: PointF, density: Float): String? {
     return if (feature.hasNonNullValueForProperty("id")) feature.getStringProperty("id") else null
 }
 
-private fun Style.setGeoJson(source: String, json: String) {
+internal fun Style.setGeoJson(source: String, json: String) {
     getSourceAs<GeoJsonSource>(source)?.setGeoJson(json) ?: addSource(GeoJsonSource(source, json))
 }
 
@@ -203,7 +203,7 @@ private fun Style.setGeoJson(source: String, json: String) {
  * Adds the layer once per style (its paint depends only on the style's flavour), below the first of [below] the
  * style has: saved-place dots go under an open collection's markers, and everything under the selected-place pin.
  */
-private fun Style.ensureLayer(layer: Layer, below: List<String> = listOf(PIN_LAYER)) {
+internal fun Style.ensureLayer(layer: Layer, below: List<String> = listOf(PIN_LAYER)) {
     if (getLayer(layer.id) != null) return
     val anchor = below.firstOrNull { getLayer(it) != null }
     if (anchor != null) addLayerBelow(layer, anchor) else addLayer(layer)
@@ -211,10 +211,10 @@ private fun Style.ensureLayer(layer: Layer, below: List<String> = listOf(PIN_LAY
 
 private val UNDER_MARKERS = listOf(MARKERS_LAYER, LABELS_LAYER, PIN_LAYER)
 
-private fun lenientFonts(json: String): Array<String> = Regex("\"([^\"]+)\"").findAll(json).map { it.groupValues[1] }.toList().toTypedArray()
+internal fun lenientFonts(json: String): Array<String> = Regex("\"([^\"]+)\"").findAll(json).map { it.groupValues[1] }.toList().toTypedArray()
 
 /** Bakes the glyph-only and disc marker images, at the device's density so they draw at their CSS size. */
-private class MarkerRenderer(private val context: Context) {
+internal class MarkerRenderer(private val context: Context) {
     private val metrics = context.resources.displayMetrics
     private val density = metrics.density
 

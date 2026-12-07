@@ -88,9 +88,11 @@ import app.parchment.stores.library.CollectionsStore
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
 import app.parchment.stores.library.SavedPlaces
+import app.parchment.stores.recents.RecentsStore
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import app.parchment.lib.library.deriveExternalIds
 import app.parchment.lib.library.pointAsBookmark
 import app.parchment.lib.library.savedPlaceSeed
 import app.parchment.lib.place.savedPlaceId
@@ -193,6 +195,7 @@ class AppContainer(context: Context) {
             BootstrapStep("bookmarks", LIBRARY_READ) { bookmarksStore.refresh() },
             BootstrapStep("collections", LIBRARY_READ) { collectionsStore.refresh() },
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
+            BootstrapStep("recents", LIBRARY_READ) { recentsStore.hydrate() },
         ),
         realtime = realtime,
         queue = mutationQueue,
@@ -215,6 +218,7 @@ class AppContainer(context: Context) {
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
+    val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
         afterPasskeySignIn = { activity, prf ->
@@ -244,7 +248,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore)
+        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),
@@ -258,16 +262,21 @@ class AppContainer(context: Context) {
                 if (granted && accountScope.current.value != null) {
                     launch { bookmarksStore.refresh() }
                     launch { collectionsStore.refresh() }
+                    launch { recentsStore.hydrate() }
                 }
             }
         }
         scope.launch {
             identityStore.state.map { it.status == IdentityStatus.Ready }.distinctUntilChanged().drop(1).collect { ready ->
-                if (ready && LIBRARY_READ in authStore.permissions.value) collectionsStore.refresh()
+                if (ready && LIBRARY_READ in authStore.permissions.value) {
+                    launch { recentsStore.hydrate() }
+                    collectionsStore.refresh()
+                }
             }
         }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(appPreferences::foregrounded)
+        authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }
 
     /** The debug launch arguments 13a defines, applied before the first account opens. */
@@ -289,12 +298,15 @@ class AppContainer(context: Context) {
         }
     }
 
-    /** 10's seed list after search results: a bookmark, then a private point, whose external ids give the place id (13c). */
+    /** 10's seed list after search results: a bookmark or private point whose external ids give the place id (13c), then a recent (13d). */
     private fun savedPlaceSeedFor(id: String): Place? {
         val saved = bookmarksStore.bookmarks.value.firstOrNull { savedPlaceId(it.externalIds) == id }
             ?: privatePointsStore.points.value.values.flatten().firstOrNull { savedPlaceId(it.externalIds) == id }?.let { pointAsBookmark(it, "") }
-            ?: return null
-        return savedPlaceSeed(saved.externalIds, saved.name, saved.address, saved.lat, saved.lng, saved.icon, saved.iconPack)
+        if (saved != null) return savedPlaceSeed(saved.externalIds, saved.name, saved.address, saved.lat, saved.lng, saved.icon, saved.iconPack)
+        val recent = recentsStore.places.entries.value.lastOrNull { it.id == id } ?: return null
+        val lat = recent.lat ?: return null
+        val lng = recent.lng ?: return null
+        return savedPlaceSeed(deriveExternalIds(recent.id), recent.title, null, lat, lng, recent.icon ?: "MapPin", recent.iconPack ?: "lucide")?.copy(id = id)
     }
 
     /** Any HTTP answer from the selected server, even an error status, means it's reachable. */

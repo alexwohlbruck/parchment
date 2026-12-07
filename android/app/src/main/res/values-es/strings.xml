@@ -911,4 +911,8 @@
     <string name="services__bookmarks__saveErrorNoOsmId">No se puede guardar el lugar sin un ID de OSM.</string>
     <string name="services__bookmarks__updateError">Error al actualizar marcador</string>
     <string name="services__bookmarks__updateErrorNotFound">Marcador no encontrado. Puede haber sido eliminado.</string>
+    <string name="general__recents">Recientes</string>
+    <string name="layers__selector__recentPlaces">Lugares recientes</string>
+    <string name="recents__remove">Quitar de recientes</string>
+    <string name="recents__untitledPlace">Ubicación</string>
 </resources>

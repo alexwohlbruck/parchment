@@ -40,7 +40,7 @@ struct GuidanceMapButtons: View {
 
     private var modeIcon: String {
         switch camera.effectiveMode {
-        case .follow3d: "view.3d"
+        case .follow3d: "cube"
         case .headingUp: "location.north.circle"
         case .northUp: "location.north.line"
         }

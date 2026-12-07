@@ -347,9 +347,11 @@ struct MapCanvas: UIViewRepresentable {
             return (mapView.zoomLevel, Double(mapView.camera.pitch), mapView.direction)
         }
 
-        /// Shows the system puck pointing along the course, as guidance's position marker until 14f.
+        /// Shows the system puck pointing along the course, and clears the map's places away while guiding.
         func showGuidancePuck(_ shown: Bool) {
             guard let mapView else { return }
+            isGuidanceDecluttered = shown
+            applyGuidanceDeclutter()
             mapView.showsUserLocation = true
             mapView.showsUserHeadingIndicator = shown
             if !shown {
@@ -376,6 +378,27 @@ struct MapCanvas: UIViewRepresentable {
 
         func resetNorth() {
             mapView?.resetNorth()
+        }
+
+        /// Labels that guide a driver stay: places, road names and shields, water.
+        private static let guidanceKeptSourceLayers: Set<String> = ["place", "transportation_name", "transportation", "water_name", "label"]
+        private var isGuidanceDecluttered = false
+        private var guidanceHidden: [String] = []
+
+        /// As Maps does while navigating: points of interest, stations and pins give way to the road.
+        private func applyGuidanceDeclutter() {
+            guard isStyleLoaded, let style = mapView?.style else { return }
+            if isGuidanceDecluttered {
+                for case let layer as MLNSymbolStyleLayer in style.layers
+                where layer.isVisible && !layer.identifier.hasPrefix("guidance")
+                    && !Self.guidanceKeptSourceLayers.contains(layer.sourceLayerIdentifier ?? "") {
+                    layer.isVisible = false
+                    guidanceHidden.append(layer.identifier)
+                }
+            } else {
+                for id in guidanceHidden { style.layer(withIdentifier: id)?.isVisible = true }
+                guidanceHidden = []
+            }
         }
 
         /// Setting the inset cancels a running camera animation, so a change waits for the camera to rest.
@@ -611,6 +634,8 @@ struct MapCanvas: UIViewRepresentable {
             applyDecks()
             updateCameraProjection()
             applyObjects()
+            guidanceHidden = []
+            applyGuidanceDeclutter()
             if !hasLoadedStyle {
                 hasLoadedStyle = true
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }

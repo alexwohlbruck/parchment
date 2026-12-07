@@ -20,6 +20,7 @@ import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.RuntimeLayers
+import app.parchment.components.map.TransitVehicleTargets
 import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
@@ -125,6 +126,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
             shadows = settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
         )
+        TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         AppRouterView(mapCanvasState, launch)

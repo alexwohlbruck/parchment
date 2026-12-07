@@ -136,6 +136,15 @@ Every part runs on 14e's background session (*Background guidance*); none adds a
 | `light-guidance-free-roam` | free roam driving |
 | `dark-guidance-free-roam` | as above, dark |
 
+## Platform differences
+
+- **iOS: status.** Built: speed (2), hazards (3), faster routes (5) and the position marker (10). The libraries for every part are ported with the web's tests (`Lanes`, `LaneGlyph`, `SpeedDisplay`, `Hazards`, `HazardCallouts`, `HazardIcon`, `HazardSigns`, `Alternatives`, `Parking`, `DockWatch`, `FreeRoam`, `VehicleIndicator`, `AlongRouteCategories`). Not built yet: lanes (1, needs a `road_glyphs` query through `MLNVectorTileSource.features(sourceLayerIdentifiers:)`), rich guidance (4), search along the route (6), parking (7), dock watch (8), free roam (9) and the Routes panel in the menu (5).
+- **iOS: speed panel** is a glass rounded rectangle at the bottom left, above the sheet's peek: the LIMIT sign (mph) or red-ringed disc (km/h) over the speedometer, which turns orange over the limit and fills red more than 10 % over. The unit words are the new `guidance.units.mph` / `.kmh` keys (the web hardcodes them).
+- **iOS: hazard chip** is a glass capsule under the banner, tinted yellow for high severity, with an SF Symbol per kind (`HazardIcon.symbol`; no slashed bike or footprints exist, so `bike_lane_end` and `no_sidewalk` use the nearest symbol). It gives way to the signal-lost chip. Hazards and crosswalks after a turn are now spoken.
+- **iOS: faster-route offer** is a glass card under the banner (the web puts it above the summary): the gain large ("2 min faster", rounded to the minute), "via {street}" small, a green Switch capsule and a close button whose ring runs out over 10 s. The faded line is drawn under the route's case. The offer's 10 s and the check interval keep running in the background; the spec's "wait while away" isn't built.
+- **iOS: position marker.** The 3D models are drawn by the engine's vehicle puck (`MLNMapView.vehiclePuck`, FORK.md *Vehicle puck*), posed every frame from the engine's puck; the arrow is still the system course puck, hidden while a model shows. `lift` is always 0: native has no deck-height query yet, so `deckProfile` isn't ported. Settings → Navigation → Location marker has a model picker for Driving and Cycling and one colour row that applies to every mode (the web picks a colour per mode in a popover). The guidance menu doesn't have the picker yet.
+- **iOS screenshots:** `/tmp/ios-main/shots/after/` (`{light,dark}-guidance-vehicle`, `light-guidance-speed-hazard`, `dark-guidance-speed-over`, `{light,dark}-guidance-hazard`, `{light,dark}-guidance-alternative`, `{light,dark}-settings-navigation-marker`), taken with `xcrun simctl location` driving a fixture route that has a 40 km/h limit, a rail crossing and an alternatives endpoint.
+
 ## Open questions
 
 1. **Premium read once.** `richGuidance` is read when a route starts (`guidance.store.ts` `follow`), so a permission change mid-route doesn't apply until the next one.

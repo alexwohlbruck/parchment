@@ -32,6 +32,7 @@
 * Your name, its edit button and Sign out on the Account page are now in your language.
 * Directions, trip details and departure times are now in Spanish when that's your language.
 * Deleting a route or a saved trip now asks you first.
+* While navigating on the web, places, stations, bike share and pins step back so the roads and place names stand out, and they return when you finish.
 
 ### Fixed
 

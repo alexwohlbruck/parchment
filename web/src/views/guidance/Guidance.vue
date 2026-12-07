@@ -17,6 +17,7 @@ import { useGuidanceCamera } from '@/composables/guidance/useGuidanceCamera'
 import { guidanceRouteSource, useGuidanceRouteLine } from '@/composables/guidance/useGuidanceRouteLine'
 import { useRoutePrefetch } from '@/composables/guidance/useRoutePrefetch'
 import { useGuidanceVehicle } from '@/composables/guidance/useGuidanceVehicle'
+import { useGuidanceDeclutter } from '@/composables/guidance/useGuidanceDeclutter'
 import { useStationStepFocus } from '@/composables/transit/useStationStepFocus'
 import { showsTrip } from '@/composables/guidance/useBackgroundGuidance'
 import { panelAfterClose } from '@/lib/guidance/guidance-layout'
@@ -41,6 +42,7 @@ const camera = useGuidanceCamera()
 const routeLine = useGuidanceRouteLine(guidanceRouteSource(camera.state))
 useRoutePrefetch()
 useGuidanceVehicle()
+useGuidanceDeclutter()
 useLaneGuidance()
 const docks = useDockWatch()
 const parking = useParkingOffer()

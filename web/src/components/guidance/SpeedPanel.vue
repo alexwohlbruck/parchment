@@ -58,7 +58,7 @@ const level = computed(() => speeding(current.value, limit.value))
     >
       <span class="font-bold leading-none tabular-nums" :class="dash ? 'text-[32px]' : 'text-[26px]'">{{ current }}</span>
       <span class="leading-none" :class="[dash ? 'text-[11px]' : 'text-[10px]', level === 'far-over' ? 'text-white/80' : 'text-muted-foreground']">
-        {{ metric ? 'km/h' : 'mph' }}
+        {{ t(metric ? 'guidance.units.kmh' : 'guidance.units.mph') }}
       </span>
     </div>
   </div>

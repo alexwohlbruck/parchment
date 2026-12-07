@@ -14,6 +14,7 @@ final class GuidanceVoiceController: GuidanceVoice {
     private var lanes: [Int: LanePlan] = [:]
     private var borders: [BorderCrossing] = []
     private var welcomed: Set<Int> = []
+    private var preparedStep: Int?
 
     init(speech: SpeechService = .shared, settings: GuidanceSettingsStore = .shared) {
         self.speech = speech
@@ -32,6 +33,7 @@ final class GuidanceVoiceController: GuidanceVoice {
         welcomed = []
         borders = premium ? Borders.crossings(session.route) : []
         announcer = Announcer(session.route, destination: session.route.points.last)
+        preparedStep = nil
     }
 
     func stopped() {
@@ -45,6 +47,7 @@ final class GuidanceVoiceController: GuidanceVoice {
         self.route = route
         if premium { borders = Borders.crossings(route) }
         announcer?.setRoute(route)
+        preparedStep = nil
     }
 
     func tick(_ store: GuidanceStore, now: Double) {
@@ -53,6 +56,7 @@ final class GuidanceVoiceController: GuidanceVoice {
         lanes = store.lanePlans
         if let start = announcer.start() { say(start, puck: puck) }
         for announcement in announcer.update(puck) { say(announcement, puck: puck) }
+        prepareNextTurn(puck)
         welcomeAcrossBorder(store, puck: puck)
     }
 
@@ -83,17 +87,30 @@ final class GuidanceVoiceController: GuidanceVoice {
 
     func isMuted(_ mode: String) -> Bool { settings.soundMode(mode) == .silent }
 
+    /// Renders the next turn's "now" prompt ahead, so a neural voice has it ready when it's due.
+    private func prepareNextTurn(_ puck: PuckState) {
+        guard let route, route.steps.indices.contains(puck.stepIndex + 1) else { return }
+        let next = route.steps[puck.stepIndex + 1]
+        guard next.index != preparedStep, next.instruction.kind != .arrive else { return }
+        preparedStep = next.index
+        if let utterance = utterance(.maneuver(ManeuverPrompt(phase: .now, step: next, distance: 0)), puck: puck) { speech.prepare(utterance) }
+    }
+
     private func say(_ announcement: Announcement, puck: PuckState?) {
-        guard let route else { return }
+        if let utterance = utterance(announcement, puck: puck) { speech.speak(utterance) }
+    }
+
+    private func utterance(_ announcement: Announcement, puck: PuckState?) -> Utterance? {
+        guard let route else { return nil }
         let s = puck?.s ?? 0
         let text = RichAnnouncement.speech(announcement, RichSource(route: route, from: s, speed: puck?.speed ?? 0, lanes: lanes, home: home,
                                                                          destinationSide: Announcer.destinationSide(route, route.points.last)),
                                            premium: premium, metric: metric)
-        guard !text.isEmpty, let utterance = SpeechDelivery.utterance(
+        guard !text.isEmpty else { return nil }
+        return SpeechDelivery.utterance(
             announcement, text: text, travelMode: GuidanceDisplay.travelMode(route, s), steps: route.steps, s: s,
             speed: puck?.speed ?? 0, preferences: settings.guidance, speech: settings.speech
-        ) else { return }
-        speech.speak(utterance)
+        )
     }
 
     /// Settings' Listen, in `source` or the chosen voice.

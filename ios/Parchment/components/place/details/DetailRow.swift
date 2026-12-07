@@ -168,10 +168,12 @@ struct DetailDisclosure<Title: View, Body: View>: View {
 
 /// The label fills the row, the chevron sits at the trailing end and turns when open.
 private struct TrailingChevronStyle: DisclosureGroupStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.smooth) { configuration.isExpanded.toggle() }
+                withAnimation(.disclosure(reduceMotion: reduceMotion)) { configuration.isExpanded.toggle() }
             } label: {
                 HStack(spacing: 8) {
                     configuration.label
@@ -182,10 +184,7 @@ private struct TrailingChevronStyle: DisclosureGroupStyle {
                 }
             }
             .buttonStyle(.plain)
-            if configuration.isExpanded {
-                configuration.content
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            configuration.content.disclosureReveal(configuration.isExpanded)
         }
     }
 }

@@ -76,4 +76,29 @@ nonisolated final class PlaceScreenshots: XCTestCase {
         sleep(2)
         try save("light-place-poi-back")
     }
+
+    /// Opens and closes the address and hours disclosures, for the disclosure recording.
+    @MainActor func testDisclosures() throws {
+        let app = launch(ProcessInfo.processInfo.environment["CAFE"] ?? "/place/node/12277427942")
+        let address = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch
+        XCTAssertTrue(address.waitForExistence(timeout: 20))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+        sleep(2)
+        for _ in 0..<2 {
+            address.tap()
+            sleep(2)
+            try save("light-place-address-open")
+            address.tap()
+            sleep(2)
+        }
+        let hours = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hours'")).firstMatch
+        XCTAssertTrue(hours.exists)
+        for _ in 0..<2 {
+            hours.tap()
+            sleep(2)
+            hours.tap()
+            sleep(2)
+        }
+    }
 }

@@ -8,22 +8,25 @@ struct LayerSelectorRow: View {
     let onToggleExpanded: () -> Void
     var previewPaths: [LayerAppearanceControls.PreviewPath] = []
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 label
                 Toggle(node.name, isOn: Binding(get: { node.visible }, set: node.onToggle))
                     .labelsHidden()
             }
 
-            if node.hasOptions && node.visible && isExpanded {
+            if node.hasOptions {
                 options
                     .padding(.leading, 24)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .padding(.top, 8)
+                    .disclosureReveal(node.visible && isExpanded)
             }
         }
-        .animation(.snappy, value: isExpanded)
-        .animation(.snappy, value: node.visible)
+        .animation(.disclosure(reduceMotion: reduceMotion), value: isExpanded)
+        .animation(.disclosure(reduceMotion: reduceMotion), value: node.visible)
     }
 
     private var label: some View {

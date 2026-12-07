@@ -100,28 +100,3 @@ struct PlaceActions: View {
         return .quickEditElement(type: type, id: id)
     }
 }
-
-/// A symbol over its label on a 52-point glass tile, filling an equal share of the row. The label never shrinks, so
-/// a row that can't fit it at full size is rejected by `ViewThatFits`.
-private struct ActionLabel: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    var prominent = false
-
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        VStack(spacing: 4) {
-            Image(systemName: systemImage).font(.body.weight(.semibold)).frame(height: 22)
-                .foregroundStyle(prominent ? Theme.primaryForeground : Theme.primary)
-            Text(title).font(.caption.weight(.medium)).lineLimit(1).fixedSize()
-                .foregroundStyle(prominent ? Theme.primaryForeground : .primary)
-        }
-        .padding(.horizontal, 4)
-        .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-        .glassEffect(prominent ? .regular.tint(Theme.primary).interactive() : .regular.interactive(),
-                     in: .rect(cornerRadius: 12, style: .continuous))
-        .opacity(isEnabled ? 1 : 0.5)
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
-    }
-}

@@ -15,14 +15,14 @@ struct SaveButton: View {
         let ids = saved.collectionIds(for: target)
         let isSaved = saved.isSaved(target)
         Button { picking = true } label: {
-            VStack(spacing: 4) {
+            ActionTile {
                 Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                     .font(.body.weight(.semibold))
-                    .frame(height: 22)
+                    .contentTransition(.symbolEffect(.replace))
                     .overlay(alignment: .topTrailing) { badge(ids).offset(x: 10, y: -6) }
-                Text(isSaved ? "general.saved" : "general.save").font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.75)
+            } label: {
+                Text(isSaved ? "general.saved" : "general.save")
             }
-            .frame(maxWidth: .infinity, minHeight: 50)
         }
         .accessibilityLabel(Text(isSaved ? "library.entities.collections.manage" : "general.save"))
         .sheet(isPresented: $picking) { CollectionPicker(target: target) }

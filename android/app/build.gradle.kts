@@ -43,8 +43,6 @@ android {
     androidResources {
         // Read with ranges by the bundled-asset interceptor, which needs a seekable file.
         noCompress += "pmtiles"
-        // Lists English and Español on the system's per-app language page.
-        generateLocaleConfig = true
     }
 
     testOptions {

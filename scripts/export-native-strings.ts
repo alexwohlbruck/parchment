@@ -1,5 +1,5 @@
 // Writes the native apps' string resources from the web's i18n JSON (docs/native/features/00b-i18n.md). Run from the repo root:
-//   bun scripts/export-native-strings.ts [--out <dir>] [--check]
+//   bun scripts/export-native-strings.ts [--platform ios|android] [--out <dir>] [--check]
 // --out writes the same repo-relative paths under <dir>. --check exports to a temp dir and fails if any output differs.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -112,7 +112,10 @@ interface Export {
   warnings: string[]
 }
 
-export function buildExport(): Export {
+export type Platform = 'ios' | 'android'
+const PLATFORMS: Platform[] = ['ios', 'android']
+
+export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   const tags = readdirSync(i18nDir)
     .filter(file => file.endsWith('.json'))
     .map(file => file.replace(/\.json$/, ''))
@@ -141,12 +144,15 @@ export function buildExport(): Export {
 
   const all = locales([baseTag, ...tags.filter(tag => tag !== baseTag)])
   const base = all[0]
-  const files: Record<string, string> = { [IOS_CATALOG]: renderXcstrings(base, all, messages) }
-  for (const locale of all) {
-    const dir = locale === base ? 'values' : `values-${locale.androidQualifier}`
-    files[`${ANDROID_RES}/${dir}/strings.xml`] = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+  const files: Record<string, string> = {}
+  if (platforms.includes('ios')) files[IOS_CATALOG] = renderXcstrings(base, all, messages)
+  if (platforms.includes('android')) {
+    for (const locale of all) {
+      const dir = locale === base ? 'values' : `values-${locale.androidQualifier}`
+      files[`${ANDROID_RES}/${dir}/strings.xml`] = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+    }
+    files[`${ANDROID_RES}/xml/locales_config.xml`] = renderLocaleConfig(all)
   }
-  files[`${ANDROID_RES}/xml/locales_config.xml`] = renderLocaleConfig(all)
 
   return { files, keyCount: baseKeys.length, iosLocalizations: all.map(locale => locale.ios), warnings }
 }
@@ -183,7 +189,10 @@ function main() {
   const out = outIndex >= 0 ? args[outIndex + 1] : root
   if (!out) throw new Error('--out needs a directory')
 
-  const result = buildExport()
+  const platformIndex = args.indexOf('--platform')
+  const platform = platformIndex >= 0 ? args[platformIndex + 1] : undefined
+  if (platform !== undefined && !PLATFORMS.includes(platform as Platform)) throw new Error(`--platform must be one of ${PLATFORMS.join(', ')}`)
+  const result = buildExport(platform ? [platform as Platform] : PLATFORMS)
   for (const warning of result.warnings) console.warn(`warning: ${warning}`)
 
   if (args.includes('--check')) {
@@ -199,7 +208,7 @@ function main() {
   write(result.files, out)
   console.log(`Exported ${result.keyCount} keys to ${out}`)
   for (const path of Object.keys(result.files)) console.log(`  ${path}`)
-  console.log(`CFBundleLocalizations: ${JSON.stringify(result.iosLocalizations)}`)
+  if (result.files[IOS_CATALOG]) console.log(`CFBundleLocalizations: ${JSON.stringify(result.iosLocalizations)}`)
 }
 
 if (import.meta.main) main()

@@ -231,6 +231,19 @@ Once Vehicles has shipped, send `availableVehicles` = the active vehicles with a
 | `dark-directions-preferences` | as above, dark |
 | `light-settings-navigation` | Settings → Navigation |
 
+## Platform differences
+
+- **iOS: Add Stop is the stops card's last row**, a plus in a tinted circle as Maps lists it, instead of a full-width outlined button under the fields ([HIG: Maps](https://developer.apple.com/design/human-interface-guidelines/maps)).
+- **iOS: reordering** is a drag on a stop's marker (system drag and drop, with a 2 pt line where it will land) plus Swap between every adjacent pair; there is no edit mode. Swap sits on the divider between two stops, at the card's trailing edge.
+- **iOS: the time control** is a sheet (`.medium`, `.large`): a segmented Leave after / Arrive by on stops only, a segmented Today / Tomorrow / Other with a date picker for Other, a wheel `DatePicker` bounded by the stop's window, bordered +15 / +30 / +1 hr buttons led by Any time on stops, and Time here as three toggling bordered buttons (a segmented control can't be cleared). Warnings are the section footer in orange. Remove is a destructive row, shown only when a time is set; Cancel and Done are toolbar buttons.
+- **iOS: the waiting state** is a `ContentUnavailableView` with Leaving now as the prominent button and Set a time bordered.
+- **iOS: the onward-leg card** is a rounded secondary row after the timeline; Plan it makes the leg active and goes back.
+- **iOS: route preferences** are a `Form` sheet: General, then a segmented icon picker for the four modes with the mode's name under it, then that mode's fields, and Advanced as a `DisclosureGroup` around a monospaced text field. Weights are `Slider`s with the hint as the trailing value, switches are `Toggle`s, the bike type a menu `Picker`, transfers a `Stepper`. Speeds and distances use `Measurement` formatting ("5.1 km/h", "0.6 mi") where the web writes "5.1 kph".
+- **iOS: an untouched destination's arrival points** show when the field is focused; iOS doesn't open the field by itself the first time a big destination's points arrive (the web opens its combobox once), since that would raise the keyboard unasked.
+- **iOS: Settings → Navigation** lists the routing fields as settings rows with their icon tiles and descriptions, the modes as switches with the description as the section footer.
+- **iOS: preferences stay on the device** in `NavigationPreferencesStore`, kept in the `{ excludedModes, sortPreference, routing }` shape for 11b.
+- **iOS screenshots** come from a throwaway fixture API (synthesised trips with turns, an airport with eight concourses, an engine declaring no `litPaths`) with basemap tiles passed through from production; before and after in `/tmp/ios14-shots/before/` and `/tmp/ios14-shots/after/`. The design pass clipped the stops card so the active leg's bar and tint stay inside its corners, kept the leg row's time clear of the Swap button, and fixed preference labels that rendered as their keys.
+
 ## Open questions
 
 1. **Hard-coded strings** in the time control and warnings (above).

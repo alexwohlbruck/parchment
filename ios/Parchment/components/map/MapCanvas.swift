@@ -108,6 +108,8 @@ struct MapCanvas: UIViewRepresentable {
         private var shadingTimer: Timer?
         private let dayNight = DayNightOverlay()
         private var isCameraMoving = false
+        private var isGesturing = false
+        private var isGuiding = false
         private var pendingBottomPadding: CGFloat?
         private var hasLoadedStyle = false
         /// Locate was asked for before the first fix.
@@ -134,6 +136,8 @@ struct MapCanvas: UIViewRepresentable {
             super.init()
             NotificationCenter.default.addObserver(self, selector: #selector(reduceMotionDidChange),
                                                    name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(powerStateDidChange),
+                                                   name: .NSProcessInfoPowerStateDidChange, object: nil)
         }
 
         /// Trees, furniture and raised decks belong to the drawn map, not to aerial imagery.
@@ -271,6 +275,17 @@ struct MapCanvas: UIViewRepresentable {
 
         @objc func reduceMotionDidChange() {
             applyObjects()
+        }
+
+        @objc func powerStateDidChange() {
+            DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
+        }
+
+        private func applyFrameCap() {
+            guard let mapView else { return }
+            let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(
+                moving: isCameraMoving, gesture: isGesturing, guiding: isGuiding, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
+            if mapView.preferredFramesPerSecond != fps { mapView.preferredFramesPerSecond = fps }
         }
 
         // MARK: Globe sky
@@ -426,6 +441,10 @@ struct MapCanvas: UIViewRepresentable {
 
         func showGuidanceRoute(_ drawing: GuidanceRouteDrawing?) {
             guidanceRoute.show(drawing)
+            if isGuiding != (drawing != nil) {
+                isGuiding = drawing != nil
+                applyFrameCap()
+            }
             if let drawing { deckRoute.update(travelled: drawing.travelled, colors: drawing.colors(at: drawing.travelled)) }
         }
 
@@ -844,9 +863,11 @@ struct MapCanvas: UIViewRepresentable {
             isCameraMoving = animated
             if reason.contains(.gesturePan) { store.isFollowingUser = false }
             if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]) {
+                isGesturing = true
                 store.onUserCameraGesture?()
             }
             dayNight.setMoving(true)
+            applyFrameCap()
         }
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
@@ -857,6 +878,8 @@ struct MapCanvas: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             isCameraMoving = false
+            isGesturing = false
+            applyFrameCap()
             if let padding = pendingBottomPadding {
                 pendingBottomPadding = nil
                 setBottomPadding(padding)

@@ -56,11 +56,12 @@ import app.parchment.components.guidance.GuidanceViewport
 import app.parchment.components.guidance.HandoffCard
 import app.parchment.components.guidance.RoadNamePill
 import app.parchment.components.guidance.HazardChip
-import app.parchment.components.guidance.TransitApproachChip
-import app.parchment.components.guidance.TransitStageCard
+import app.parchment.components.guidance.transit.LiveTripTimeline
+import app.parchment.components.guidance.transit.TransitApproachPanel
+import app.parchment.components.guidance.transit.TransitLead
+import app.parchment.components.guidance.transit.TransitOffers
+import app.parchment.components.guidance.transit.transitLeads
 import app.parchment.lib.guidance.TransitStage
-import app.parchment.lib.guidance.transitSegmentInput
-import app.parchment.components.guidance.AlternativeOfferCard
 import app.parchment.components.guidance.rememberAlternativeRoutes
 import app.parchment.components.guidance.SpeedPanel
 import app.parchment.lib.guidance.upcomingHazard
@@ -104,6 +105,7 @@ fun Guidance(route: Route) {
     val t = rememberTranslate()
     val store = container.guidanceStore
     val state by store.state.collectAsStateWithLifecycle()
+    val transit by store.transit.state.collectAsStateWithLifecycle()
     val prefs by container.navigationPreferencesStore.guidance.collectAsStateWithLifecycle()
     val units by container.appStore.unitSystem.collectAsStateWithLifecycle()
     val metric = units == UnitSystem.Metric
@@ -183,6 +185,7 @@ fun Guidance(route: Route) {
                         FilledTonalButton(onClick = ::end) { Text(t("guidance.exitShort")) }
                     }
                 }
+                if (panel == Panel.Menu) LiveTripTimeline(state)
                 when (panel) {
                     Panel.Steps -> GuidanceSteps(
                         steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
@@ -210,10 +213,8 @@ fun Guidance(route: Route) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val stage = state.transit
-                val nowMs = System.currentTimeMillis().toDouble()
-                if (stage != null && stage !is TransitStage.ToStop && state.status != GuidanceStatus.Arrived) {
-                    TransitStageCard(stage, state.segments.getOrNull(stage.segmentIndex)?.let(::transitSegmentInput), nowMs, use24Hour)
-                } else GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
+                if (transitLeads(state, transit)) TransitLead()
+                else GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
                     {
                         FilledTonalButton(onClick = {
                             val trip = state.trip ?: return@FilledTonalButton
@@ -225,11 +226,11 @@ fun Guidance(route: Route) {
                     }
                 } else null)
                 state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
-                if (stage is TransitStage.ToStop) TransitApproachChip(stage, nowMs)
+                if (stage is TransitStage.ToStop) TransitApproachPanel()
                 val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
                 if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
                 else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
-                alternatives.offer?.let { AlternativeOfferCard(it, onAccept = alternatives::accept, onDismiss = alternatives::dismiss) }
+                TransitOffers(alternatives)
                 if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }

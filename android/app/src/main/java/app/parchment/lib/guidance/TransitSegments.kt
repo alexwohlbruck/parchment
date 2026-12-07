@@ -1,5 +1,6 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.transit.GuidanceSegment
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
@@ -53,6 +54,16 @@ fun transitSegmentInput(segment: TimelineSegment): TransitSegmentInput {
             .mapNotNull { ((it as? JsonObject)?.get("shortName") as? JsonPrimitive)?.contentOrNull },
     )
 }
+
+/** A planner segment as after-ride reads it. */
+fun afterRideSegment(segment: TimelineSegment) = AfterRideSegment(
+    guided = GuidanceSegment.of(segment),
+    duration = segment.duration,
+    lineColor = segment.lineColor,
+    lineTextColor = segment.lineTextColor,
+    arrivalStop = ((segment.transitDetails?.get("arrivalStop") as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull,
+    endLabel = (segment.end?.get("label") as? JsonPrimitive)?.contentOrNull?.ifEmpty { null },
+)
 
 private fun stopInput(stop: JsonObject): TransitStopInput {
     fun string(key: String) = (stop[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

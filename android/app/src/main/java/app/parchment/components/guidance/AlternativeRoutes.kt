@@ -1,22 +1,5 @@
 package app.parchment.components.guidance
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,14 +8,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.parchment.components.map.MapCanvasState
-import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.guidance.ALTERNATIVES_CHECK_INTERVAL_MS
 import app.parchment.lib.guidance.AlternativeOffer
 import app.parchment.lib.guidance.OfferReason
@@ -127,35 +104,13 @@ private suspend fun check(store: GuidanceStore, service: RerouteService): RouteO
     return chooseOffer(candidates, segment.mode, remaining)?.let { RouteOffer(span.index, it) }
 }
 
-/** `AlternativeOffer`: what the other way gains, via which street, Switch, and a close button whose ring runs out. */
+/** `AlternativeOffer`: what the other way gains and via which street, in the shared offer card. */
 @Composable
 fun AlternativeOfferCard(offer: RouteOffer, onAccept: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
-    val remaining = remember(offer) { Animatable(1f) }
-    LaunchedEffect(offer) {
-        remaining.animateTo(0f, tween(OFFER_SECONDS * 1000, easing = LinearEasing))
-        onDismiss()
-    }
     val headline = when (offer.offer.reason) {
         OfferReason.Faster -> t("guidance.alternatives.faster", mapOf("duration" to formatDurationCompact(offer.offer.saved)))
         else -> t("guidance.alternatives.${offer.offer.reason.id}")
     }
-    ElevatedCard(modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(headline, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                offer.offer.via?.let {
-                    Text(t("guidance.alternatives.via", mapOf("street" to it)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Button(onClick = onAccept, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("guidance.alternatives.switch")) }
-            val close = t("guidance.menu.close")
-            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp).semantics { contentDescription = close }) {
-                Box(contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(progress = { remaining.value }, modifier = Modifier.size(40.dp), strokeWidth = 2.dp, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
-                    LucideIcon("X", 18.dp)
-                }
-            }
-        }
-    }
+    OfferCard(offer, headline, offer.offer.via?.let { t("guidance.alternatives.via", mapOf("street" to it)) }, OFFER_SECONDS, onAccept, onDismiss, modifier)
 }

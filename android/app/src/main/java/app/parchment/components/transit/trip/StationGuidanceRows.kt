@@ -142,7 +142,7 @@ private fun StepRow(step: StationStep, text: String, writer: StationGuidanceWrit
     val landmark = step.landmark?.takeUnless { it in step.instruction }
     val note = listOfNotNull(writer.levelChangeText(step.levelChange), landmark).joinToString(" · ")
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        LucideIcon(stepIcon(step), 14.dp, Modifier.padding(top = 2.dp), tint = muted)
+        LucideIcon(stationStepIcon(step), 14.dp, Modifier.padding(top = 2.dp), tint = muted)
         Column(Modifier.weight(1f)) {
             Text(text, style = MaterialTheme.typography.bodySmall)
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.labelSmall, color = muted)
@@ -154,7 +154,7 @@ private fun StepRow(step: StationStep, text: String, writer: StationGuidanceWrit
 }
 
 /** `stationStepIcon` as Lucide glyphs. */
-private fun stepIcon(step: StationStep): String {
+fun stationStepIcon(step: StationStep): String {
     val down = (step.levelChange ?: 0.0) < 0
     return when (step.type) {
         "stairs" -> if (down) "ChevronsDown" else "ChevronsUp"

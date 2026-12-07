@@ -42,6 +42,7 @@ import app.parchment.router.Route
 import app.parchment.stores.UnitSystem
 import android.text.format.DateFormat
 import androidx.compose.ui.platform.LocalContext
+import app.parchment.components.guidance.transit.stageText
 import app.parchment.components.transit.bullets.RouteBullet
 import app.parchment.stores.directions.DirectionsStore
 import app.parchment.types.TripOption

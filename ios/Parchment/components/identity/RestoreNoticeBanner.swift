@@ -1,38 +1,5 @@
 import SwiftUI
 
-/// The reminder beside the account button (`RecoveryWordsHint.vue`): tap to view the words, hold for
-/// "Remind me later".
-struct RecoveryWordsHint: View {
-    var size: CGFloat
-
-    @State private var showingWords = false
-
-    private let identity = IdentityStore.shared
-
-    var body: some View {
-        if identity.isReminderDue || showingWords {
-            Menu {
-                Button("settings.identity.recoveryKey.hint.later", systemImage: "clock") { identity.snoozeReminder() }
-            } label: {
-                Image(systemName: "key.fill")
-                    .font(.system(size: size * 0.38, weight: .semibold))
-                    .foregroundStyle(.tint)
-                    .frame(width: size, height: size)
-                    .background(.fill.tertiary, in: .capsule)
-                    .overlay(alignment: .topTrailing) {
-                        Circle().fill(.tint).frame(width: 8, height: 8).offset(x: -4, y: 4)
-                    }
-            } primaryAction: {
-                showingWords = true
-            }
-            .accessibilityLabel(Text("settings.identity.recoveryKey.hint.title"))
-            .sheet(isPresented: $showingWords) {
-                RecoveryWordsSheet(mode: .view)
-            }
-        }
-    }
-}
-
 /// What a passkey sign-in shows while its second tap unlocks the identity, and if that fails.
 struct RestoreNoticeBanner: View {
     private let identity = IdentityStore.shared

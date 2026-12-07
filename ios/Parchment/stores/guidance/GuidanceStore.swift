@@ -938,11 +938,18 @@ final class GuidanceStore {
         replayTask?.cancel()
         replayTask = Task { [weak self] in
             var elapsed = 0.0
+            var noise = FixNoise(.realistic, seed: UInt32.random(in: 1...UInt32.max))
+            let model = FixModel.realistic
             while !Task.isCancelled, let point = SimPoint.at(track, timeMs: start + elapsed * 1000) {
                 guard let self, self.session?.startedAt == startedAt else { return }
-                self.receive(CLLocation(coordinate: CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng), altitude: 0,
-                                        horizontalAccuracy: 5, verticalAccuracy: 5, course: point.heading ?? -1, speed: point.speed,
-                                        timestamp: Date()))
+                var truth = SimPoint.at(track, timeMs: start + elapsed * 1000 - model.latencyMs * speed) ?? point
+                truth.speed *= speed
+                if let fix = noise.next(truth, dtSec: model.intervalMs / 1000 * speed) {
+                    self.receive(CLLocation(
+                        coordinate: CLLocationCoordinate2D(latitude: fix.position.lat, longitude: fix.position.lng), altitude: 0,
+                        horizontalAccuracy: fix.accuracy, verticalAccuracy: 5, course: fix.heading ?? -1, speed: fix.speed ?? -1,
+                        timestamp: Date(timeIntervalSinceNow: -model.latencyMs / 1000)))
+                }
                 if point.timeMs >= (track.last?.timeMs ?? 0) { return }
                 elapsed += speed
                 try? await Task.sleep(for: .seconds(1))

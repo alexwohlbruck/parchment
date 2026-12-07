@@ -127,8 +127,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
+import app.parchment.services.guidance.AndroidGuidanceDevice
+import app.parchment.services.guidance.RerouteService
+import app.parchment.services.speech.SpeechService
+import app.parchment.stores.guidance.GuidanceSnapshot
+import app.parchment.stores.guidance.GuidanceStore
+import app.parchment.stores.preferences.NavigationPreferencesStore
 
 private val Context.preferences by preferencesDataStore(name = "preferences")
+
+/** How long after a lost session a relaunch still offers to continue it. */
+private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 
 class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -284,6 +293,16 @@ class AppContainer(context: Context) {
     val transitAlertsStore = TransitAlertsStore(scope, TransitAlertsService(api)::alerts)
     val transitRoutesService = TransitRoutesService(api)
     val transitDeparturesService = TransitDeparturesService(api)
+    val navigationPreferencesStore = NavigationPreferencesStore(storage)
+    val speechService = SpeechService(context, api, scope)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, RerouteService(api), appStore)
+    val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)
+
+    /** A guidance session the process lost, younger than [GUIDANCE_RESUME_MS], that a relaunch offers to continue. */
+    fun resumableGuidance(): GuidanceSnapshot? = guidanceDevice.readSnapshot()?.takeIf { System.currentTimeMillis() - it.startedAt < GUIDANCE_RESUME_MS }
+
+    fun discardResumableGuidance() = guidanceDevice.saveSnapshot(null)
+
     val directionsStore = DirectionsStore(
         scope,
         DirectionsService(api),
@@ -333,6 +352,8 @@ class AppContainer(context: Context) {
             }
         }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
+        authBootstrap.onForeground(guidanceStore::foregrounded)
+        authBootstrap.onBackground(guidanceStore::backgrounded)
         authBootstrap.onForeground(appPreferences::foregrounded)
         authBootstrap.onForeground(::refetchListsWithoutEvents)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }

@@ -1,0 +1,36 @@
+package app.parchment.services.guidance
+
+import app.parchment.lib.api.ApiClient
+import app.parchment.types.Coordinates
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+
+// The web's services/guidance/reroute.service.ts, `requestReroute` only.
+
+private val SERVER_ROUTE_MODES = mapOf("walking" to "walking", "cycling" to "cycling", "biking" to "cycling", "driving" to "driving")
+
+fun canReroute(mode: String): Boolean = mode in SERVER_ROUTE_MODES
+
+class RerouteService(private val api: ApiClient) {
+    /** `POST /directions/reroute`: the server's fresh segment from [position] to [destination], or null when there's no route. */
+    suspend fun reroute(
+        position: Coordinates,
+        heading: Double?,
+        speed: Double?,
+        destination: Coordinates,
+        mode: String,
+        routingPreferences: JsonObject?,
+    ): JsonObject? {
+        val body = buildJsonObject {
+            putJsonObject("position") { put("lat", position.lat); put("lng", position.lng) }
+            heading?.let { put("heading", it) }
+            speed?.let { put("speed", it.coerceAtLeast(0.0)) }
+            putJsonObject("destination") { put("lat", destination.lat); put("lng", destination.lng) }
+            put("mode", SERVER_ROUTE_MODES[mode] ?: mode)
+            routingPreferences?.let { put("routingPreferences", it) }
+        }
+        return api.post<JsonObject?>("/directions/reroute", body.toString())?.get("segment") as? JsonObject
+    }
+}

@@ -1,0 +1,487 @@
+package app.parchment.stores.guidance
+
+import app.parchment.lib.directions.HeadingSources
+import app.parchment.lib.directions.travellerHeading
+import app.parchment.lib.guidance.Announcement
+import app.parchment.lib.guidance.Announcer
+import app.parchment.lib.guidance.CadenceInput
+import app.parchment.lib.guidance.Cardinal
+import app.parchment.lib.guidance.Fix
+import app.parchment.lib.guidance.GpsCadence
+import app.parchment.lib.guidance.GuidanceEngine
+import app.parchment.lib.guidance.Handoff
+import app.parchment.lib.guidance.JoinPlan
+import app.parchment.lib.guidance.NavRoute
+import app.parchment.lib.guidance.PRECISE_INTERVAL_MS
+import app.parchment.lib.guidance.PositionFix
+import app.parchment.lib.guidance.ProgressSummary
+import app.parchment.lib.guidance.PuckState
+import app.parchment.lib.guidance.RoadLabel
+import app.parchment.lib.guidance.RouteSegment
+import app.parchment.lib.guidance.SoundMode
+import app.parchment.lib.guidance.TravelPose
+import app.parchment.lib.guidance.TurnAroundWatch
+import app.parchment.lib.guidance.announcementText
+import app.parchment.lib.guidance.buildNavRoute
+import app.parchment.lib.guidance.cardinal
+import app.parchment.lib.guidance.dueHandoff
+import app.parchment.lib.guidance.handoffSegment
+import app.parchment.lib.guidance.handoffTransition
+import app.parchment.lib.guidance.hasArrived
+import app.parchment.lib.guidance.isSpoken
+import app.parchment.lib.guidance.isUrgent
+import app.parchment.lib.guidance.joinPlan
+import app.parchment.lib.guidance.legSegments
+import app.parchment.lib.guidance.navSegmentInput
+import app.parchment.lib.guidance.navigationSpeechRate
+import app.parchment.lib.guidance.nextNavigableLeg
+import app.parchment.lib.guidance.puckOrigin
+import app.parchment.lib.guidance.roadLabel
+import app.parchment.lib.guidance.segmentAt
+import app.parchment.lib.guidance.slowDuration
+import app.parchment.lib.guidance.smoothedBearingAt
+import app.parchment.lib.guidance.speechDelivery
+import app.parchment.lib.guidance.speechDuration
+import app.parchment.lib.guidance.speechWindow
+import app.parchment.lib.guidance.spliceReroute
+import app.parchment.lib.guidance.summarizeProgress
+import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.preferences.forMode
+import app.parchment.services.guidance.canReroute
+import app.parchment.services.speech.SpeechOptions
+import app.parchment.stores.preferences.NavigationPreferencesStore
+import app.parchment.types.Coordinates
+import app.parchment.types.TimelineSegment
+import app.parchment.types.TripOption
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+enum class GuidanceStatus(val id: String) { Navigating("navigating"), Rerouting("rerouting"), Arrived("arrived"), Away("away") }
+
+data class TurnAroundCue(val heading: Cardinal, val road: String?)
+
+data class GuidanceProgress(val puck: PuckState, val summary: ProgressSummary, val turnAround: TurnAroundCue?)
+
+/** How a session ended without the rider pressing End: what End would have shown. */
+data class GuidanceEnded(val arrived: Boolean, val destination: JsonObject?)
+
+data class GuidanceState(
+    val trip: TripOption? = null,
+    val legIndex: Int = 0,
+    val route: NavRoute? = null,
+    val segments: List<TimelineSegment> = emptyList(),
+    val status: GuidanceStatus = GuidanceStatus.Navigating,
+    val progress: GuidanceProgress? = null,
+    val handoff: Handoff? = null,
+    /** The system turned location off mid-route. */
+    val locationOff: Boolean = false,
+    /** The foreground service couldn't start, so guidance stops with the app. */
+    val backgroundUnavailable: Boolean = false,
+    /** Battery Saver turns GPS off with the screen. Shown once per session. */
+    val batterySaverNotice: Boolean = false,
+    val completedLegs: Map<String, Int> = emptyMap(),
+) {
+    val isActive: Boolean get() = route != null
+    val signalLost: Boolean get() = progress?.puck?.estimated == true
+    val destination: JsonObject? get() = segments.lastOrNull()?.end
+    val destinationLabel: String? get() = (destination?.get("label") as? JsonPrimitive)?.content?.ifEmpty { null }
+    val nextLeg: Int? get() = trip?.let { nextNavigableLeg(it, legIndex) }
+    val travelMode: String get() = route?.let { r -> travelModeAt(r, progress?.puck?.s ?: 0.0) } ?: "driving"
+}
+
+/** What the store needs from the device; Android services in the app, fakes in tests. */
+interface GuidanceDevice {
+    val isForeground: Boolean
+    val metric: Boolean
+    val locale: String
+    fun startLocation(intervalMs: Long, onFix: (Fix) -> Unit, onAvailability: (Boolean) -> Unit)
+    fun stopLocation()
+    fun startMotion(background: Boolean, onSample: (app.parchment.lib.guidance.MotionSample) -> Unit)
+    fun stopMotion()
+    fun speak(text: String, options: SpeechOptions)
+    fun stopSpeech()
+    fun releaseSpeech()
+    fun haptic()
+    /** Starts the foreground service; false when the system refuses it. */
+    fun startBackground(): Boolean
+    fun stopBackground()
+    val gpsOffWithScreen: Boolean
+    fun compassHeading(): Double?
+    suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject?
+    fun saveSnapshot(snapshot: GuidanceSnapshot?)
+}
+
+private const val PROGRESS_INTERVAL_MS = 250L
+private const val BACKGROUND_INTERVAL_MS = 1_000L
+private const val REROUTE_MIN_INTERVAL_MS = 10_000L
+private const val START_BEARING_WINDOW = 20.0
+private const val AUTO_END_MS = 8_000L
+/** A native constant: how long arrived guidance waits for Continue before it ends. */
+private const val LEG_END_WAIT_MS = 15 * 60_000L
+private const val LOCATION_OFF_END_MS = 30 * 60_000L
+private const val WALKING_BACKGROUND_INTERVAL_MS = 2_000L
+
+/**
+ * The web's `guidance.store` for route trips, at app scope so it runs with no view: the engine, progress every 250 ms
+ * (1 s in the background), announcements, rerouting, handoffs and arrival. Free roam is 14f; transit stages 14g.
+ */
+class GuidanceStore(
+    private val scope: CoroutineScope,
+    private val device: GuidanceDevice,
+    private val preferences: NavigationPreferencesStore,
+    private val t: Translate,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val _state = MutableStateFlow(GuidanceState())
+    val state: StateFlow<GuidanceState> = _state.asStateFlow()
+
+    private val _ended = MutableSharedFlow<GuidanceEnded>(extraBufferCapacity = 1)
+    val ended: SharedFlow<GuidanceEnded> = _ended.asSharedFlow()
+
+    private var engine: GuidanceEngine? = null
+    private var announcer: Announcer? = null
+    private var turnAroundWatch: TurnAroundWatch? = null
+    private val cadence = GpsCadence()
+    private var fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
+    private var ticker: Job? = null
+    private var endTimer: Job? = null
+    private var locationOffTimer: Job? = null
+    private var lastRerouteAt = 0L
+    private var joined = false
+    private var lastJoinFixAt: Double? = null
+    private var settledHandoffs = mutableSetOf<Int>()
+    private var slowSec = 0.0
+    private var startedAt = 0L
+    private var batterySaverShown = false
+    private var mutedFrom: SoundMode? = null
+
+    private val nowSec get() = now() / 1000.0
+
+    fun legToStart(trip: TripOption): Int? = nextNavigableLeg(trip, _state.value.completedLegs[trip.id] ?: -1)
+
+    /** Guides [leg] of [trip], starting the background session; call only from a visible Start tap. */
+    fun start(trip: TripOption, leg: Int) {
+        if (_state.value.isActive) stopSession()
+        startedAt = now()
+        val background = device.startBackground()
+        _state.update { it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false) }
+        batterySaverShown = false
+        follow(legSegments(trip, leg))
+        startSensors()
+        ticker = scope.launch {
+            while (true) {
+                refreshProgress()
+                delay(if (device.isForeground) PROGRESS_INTERVAL_MS else BACKGROUND_INTERVAL_MS)
+            }
+        }
+        saveSnapshot()
+    }
+
+    fun stop() {
+        stopSession()
+        _state.update { GuidanceState(completedLegs = it.completedLegs) }
+    }
+
+    private fun stopSession() {
+        ticker?.cancel()
+        ticker = null
+        endTimer?.cancel()
+        endTimer = null
+        locationOffTimer?.cancel()
+        locationOffTimer = null
+        device.stopLocation()
+        device.stopMotion()
+        device.releaseSpeech()
+        device.stopBackground()
+        device.saveSnapshot(null)
+        engine = null
+        announcer = null
+        turnAroundWatch = null
+        mutedFrom = null
+    }
+
+    /** Arrived at a leg with another to go: guides the next one. */
+    fun startNextLeg() {
+        val s = _state.value
+        val trip = s.trip ?: return
+        val leg = s.nextLeg ?: return
+        start(trip, leg)
+    }
+
+    fun settleHandoff() {
+        _state.value.handoff?.let { settledHandoffs += it.from }
+        _state.update { it.copy(handoff = null) }
+    }
+
+    /** The service couldn't go to the foreground after all, so guidance runs only while the app is open. */
+    fun backgroundRefused() = _state.update { it.copy(backgroundUnavailable = true) }
+
+    fun dismissBatterySaverNotice() = _state.update { it.copy(batterySaverNotice = false) }
+
+    fun cycleSound() {
+        val mode = _state.value.travelMode
+        preferences.updateGuidance { it.cycleSoundMode(mode) }
+        device.stopSpeech()
+    }
+
+    /** The notification's Mute / Unmute: this mode's sound between Silent and what it was. */
+    fun toggleMute() {
+        val mode = _state.value.travelMode
+        val current = preferences.guidance.value.soundMode(mode)
+        val next = if (current == SoundMode.Silent) mutedFrom ?: SoundMode.All else SoundMode.Silent
+        if (current != SoundMode.Silent) mutedFrom = current
+        preferences.updateGuidance { it.withSoundMode(mode, next) }
+        device.stopSpeech()
+    }
+
+    val isMuted: Boolean get() = preferences.guidance.value.soundMode(_state.value.travelMode) == SoundMode.Silent
+
+    /** Called when the app comes back to the front: the fix rate and sensors go back to what drawing needs. */
+    fun foregrounded() {
+        if (!_state.value.isActive) return
+        startSensors()
+        refreshProgress()
+    }
+
+    fun backgrounded() {
+        if (!_state.value.isActive) return
+        startSensors()
+        if (device.gpsOffWithScreen && !batterySaverShown) {
+            batterySaverShown = true
+            _state.update { it.copy(batterySaverNotice = true) }
+        }
+    }
+
+    private fun startSensors() {
+        applyInterval(fixIntervalMs)
+        device.startMotion(background = !device.isForeground) { sample -> engine?.pushMotion(sample) }
+    }
+
+    private fun applyInterval(ms: Long) {
+        fixIntervalMs = ms
+        engine?.setFixInterval(ms.toDouble())
+        val walkingInBackground = !device.isForeground && _state.value.travelMode == "walking"
+        val interval = if (walkingInBackground) maxOf(ms, WALKING_BACKGROUND_INTERVAL_MS) else ms
+        device.startLocation(interval, onFix = { fix -> engine?.pushFix(fix, nowSec) }, onAvailability = ::locationAvailability)
+    }
+
+    private fun locationAvailability(available: Boolean) {
+        locationOffTimer?.cancel()
+        locationOffTimer = null
+        _state.update { it.copy(locationOff = !available) }
+        if (available) {
+            joined = false
+            lastJoinFixAt = null
+        } else {
+            locationOffTimer = scope.launch {
+                delay(LOCATION_OFF_END_MS)
+                end(arrived = false)
+            }
+        }
+    }
+
+    private fun follow(parts: List<TimelineSegment>) {
+        device.stopSpeech()
+        val route = buildNavRoute(parts.map(::navSegmentInput))
+        engine = GuidanceEngine(route)
+        _state.update { it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null) }
+        lastRerouteAt = 0
+        joined = false
+        lastJoinFixAt = null
+        settledHandoffs = mutableSetOf()
+        slowSec = 0.0
+        turnAroundWatch = TurnAroundWatch()
+        cadence.reset()
+        fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
+        val end = parts.lastOrNull()?.geometry?.lastOrNull()
+        announcer = Announcer(route, end, speechSeconds = { announcement, available ->
+            val text = announcementText(announcement, device.metric, t)
+            val moving = (_state.value.progress?.puck?.speed ?: 0.0) > 0.5
+            val rate = navigationSpeechRate(text, preferences.speech.value.rate, available.takeIf { preferences.guidance.value.adaptiveSpeech && moving })
+            speechDuration(text, rate)
+        })
+        announcer?.start()?.let { announce(it, 0.0) }
+    }
+
+    private fun refreshProgress() {
+        val route = _state.value.route ?: return
+        val engine = engine ?: return
+        if (_state.value.status == GuidanceStatus.Arrived) return
+        val puck = engine.sample(nowSec) ?: return
+        val durations = _state.value.segments.map { it.duration }
+        val summary = summarizeProgress(route, puck, durations)
+        if (!joined) checkJoin()
+        val status = _state.value.status
+        val turnAround = if (puck.snapped && status != GuidanceStatus.Away) updateTurnAround(route, puck) else null
+        _state.update { it.copy(progress = GuidanceProgress(puck, summary, turnAround)) }
+        updateCadence(route, puck, summary.distanceToNext)
+        if (status == GuidanceStatus.Away || _state.value.locationOff) return
+        if (puck.snapped) updateHandoff(route, puck)
+        if (puck.snapped) announcer?.update(puck)?.forEach { announce(it, puck.s) }
+        if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) arrive()
+        else if (!puck.snapped) scope.launch { reroute() }
+    }
+
+    private fun updateTurnAround(route: NavRoute, puck: PuckState): TurnAroundCue? {
+        val watch = turnAroundWatch ?: return null
+        val fix = engine?.diagnostics?.lastFix
+        val heading = travellerHeading(HeadingSources(course = fix?.heading, speed = fix?.speed, compass = device.compassHeading()))
+        val routeBearing = smoothedBearingAt(route, puck.s, START_BEARING_WINDOW)
+        val raised = watch.update(TravelPose(travelModeAt(route, puck.s), fix?.speed, heading, routeBearing, puck.s, nowSec))
+        if (!watch.active) return null
+        val road = roadLabel(route, puck.s)
+        val cue = TurnAroundCue(cardinal(routeBearing), (road as? RoadLabel.Named)?.name)
+        if (raised) announce(Announcement.TurnAround(cue.heading, cue.road), puck.s)
+        return cue
+    }
+
+    private fun updateCadence(route: NavRoute, puck: PuckState, distanceToManeuver: Double?) {
+        val interval = cadence.update(
+            CadenceInput(
+                t = nowSec,
+                tracking = puck.snapped && _state.value.status == GuidanceStatus.Navigating,
+                mode = travelModeAt(route, puck.s),
+                speed = puck.speed,
+                distanceToManeuver = distanceToManeuver,
+                ride = null,
+            ),
+        ).toLong()
+        if (interval != fixIntervalMs) applyInterval(interval)
+    }
+
+    private fun checkJoin() {
+        val fix = engine?.diagnostics?.lastFix ?: return
+        if (fix.t == lastJoinFixAt) return
+        lastJoinFixAt = fix.t
+        val segments = _state.value.segments.map { RouteSegment(it.mode, it.geometry) }
+        when (val plan = joinPlan(segments, PositionFix(fix.position, fix.accuracy))) {
+            is JoinPlan.Away -> _state.update { it.copy(status = GuidanceStatus.Away) }
+            is JoinPlan.Join -> {
+                settleJoined()
+                scope.launch { reroute(plan.segmentIndex, fix) }
+            }
+            JoinPlan.OnRoute -> settleJoined()
+        }
+    }
+
+    private fun settleJoined() {
+        joined = true
+        if (_state.value.status == GuidanceStatus.Away) _state.update { it.copy(status = GuidanceStatus.Navigating) }
+    }
+
+    private fun updateHandoff(route: NavRoute, puck: PuckState) {
+        slowSec = slowDuration(slowSec, puck.speed, PROGRESS_INTERVAL_MS / 1000.0)
+        val segments = _state.value.segments.map(::handoffSegment)
+        val transition = handoffTransition(_state.value.handoff, dueHandoff(route, puck.s, segments, slowSec), settledHandoffs)
+        transition.settle?.let {
+            settledHandoffs += it
+            _state.update { s -> s.copy(handoff = null) }
+        }
+        transition.show?.let { shown ->
+            _state.update { it.copy(handoff = shown) }
+            announce(Announcement.Handoff(shown), puck.s)
+        }
+    }
+
+    private fun arrive() {
+        val trip = _state.value.trip
+        _state.update { s ->
+            s.copy(status = GuidanceStatus.Arrived, completedLegs = if (trip != null) s.completedLegs + (trip.id to s.legIndex) else s.completedLegs)
+        }
+        val final = _state.value.nextLeg == null
+        endTimer?.cancel()
+        endTimer = scope.launch {
+            delay(if (final) AUTO_END_MS else LEG_END_WAIT_MS)
+            end(arrived = final)
+        }
+    }
+
+    private fun end(arrived: Boolean) {
+        val destination = _state.value.destination
+        stop()
+        _ended.tryEmit(GuidanceEnded(arrived, destination))
+    }
+
+    private suspend fun reroute(joinSegment: Int? = null, from: Fix? = null) {
+        val route = _state.value.route ?: return
+        val puck = engine?.sample(nowSec) ?: return
+        if (_state.value.status != GuidanceStatus.Navigating) return
+        if (now() - lastRerouteAt < REROUTE_MIN_INTERVAL_MS) return
+        val index = joinSegment ?: segmentAt(route, puck.s)?.index ?: 0
+        val segment = _state.value.segments.getOrNull(index) ?: return
+        val destination = segment.geometry.lastOrNull() ?: return
+        if (!canReroute(segment.mode)) return
+        lastRerouteAt = now()
+        device.stopSpeech()
+        _state.update { it.copy(status = GuidanceStatus.Rerouting) }
+        announce(Announcement.Reroute, puck.s)
+        try {
+            val origin = puckOrigin(puck)
+            val fresh = device.reroute(
+                position = from?.position ?: origin.position,
+                heading = if (from != null) from.heading else origin.heading,
+                speed = if (from != null) from.speed else origin.speed,
+                destination = destination,
+                mode = segment.mode,
+                preferences = preferences.routing.value.forMode(segment.mode),
+            ) ?: return
+            if (_state.value.route !== route) return
+            reshape(spliceReroute(_state.value.segments, index, fresh))
+            turnAroundWatch = TurnAroundWatch()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Keep guiding on the old route; the next off-route check retries.
+        } finally {
+            if (_state.value.status == GuidanceStatus.Rerouting) _state.update { it.copy(status = GuidanceStatus.Navigating) }
+        }
+    }
+
+    /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
+    private fun reshape(next: List<TimelineSegment>) {
+        device.stopSpeech()
+        val route = buildNavRoute(next.map(::navSegmentInput))
+        _state.update { it.copy(route = route, segments = next, handoff = null) }
+        engine?.setRoute(route)
+        announcer?.setRoute(route)
+        cadence.reset()
+        applyInterval(PRECISE_INTERVAL_MS.toLong())
+        settledHandoffs = mutableSetOf()
+        saveSnapshot()
+    }
+
+    private fun announce(announcement: Announcement, s: Double) {
+        val route = _state.value.route ?: return
+        val prefs = preferences.guidance.value
+        if (!isSpoken(prefs.soundMode(travelModeAt(route, s)), announcement)) return
+        val text = announcementText(announcement, device.metric, t)
+        val urgent = isUrgent(announcement)
+        val speech = preferences.speech.value
+        val speed = _state.value.progress?.puck?.speed ?: 0.0
+        val delivery = speechDelivery(text, speech.rate, speechWindow(announcement, route.steps, s, speed, prefs.adaptiveSpeech))
+        device.speak(text, SpeechOptions(device.locale, speech.voice(device.locale), delivery.rate, urgent, delivery.maxAgeMs.toLong()))
+        if (urgent && device.isForeground) device.haptic()
+    }
+
+    private fun saveSnapshot() {
+        val s = _state.value
+        val trip = s.trip ?: return
+        device.saveSnapshot(GuidanceSnapshot(trip, s.legIndex, startedAt, s.destinationLabel))
+    }
+}
+
+/** What a session leaves on disk so a relaunch after the process died can offer to resume it. */
+data class GuidanceSnapshot(val trip: TripOption, val legIndex: Int, val startedAt: Long, val destinationLabel: String?)

@@ -36,4 +36,15 @@ final class RerouteService {
         let response: JSONValue = try await api.post("/directions/alternatives", body: body)
         return (response["alternatives"]?.arrayValue ?? []).compactMap(\.objectValue)
     }
+
+    /// `POST /directions/` in transit only, from where the rider is now: the plans a missed or slow trip could switch to.
+    func transitItineraries(position: Coordinates, destination: Coordinates, departAt: Date = .now,
+                            directions: DirectionsService = .shared) async throws -> [TripOption] {
+        let body = TripRequestBody(
+            waypoints: [.init(location: position, type: "origin", label: ""), .init(location: destination, type: "destination", label: "")],
+            selectedMode: SelectedMode.transit, excludedModes: [], availableVehicles: [], routingPreferences: .object([:]),
+            preferredDepartureTime: ISODate.format(departAt), requestId: UUID().uuidString)
+        let data = try await directions.plan(body)
+        return TripResponse.tripsResponse(data, waypoints: []).trips
+    }
 }

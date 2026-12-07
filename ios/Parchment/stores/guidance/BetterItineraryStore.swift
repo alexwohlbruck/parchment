@@ -17,7 +17,7 @@ final class BetterItineraryStore {
     }
 
     /// A planned trip as better-itinerary compares it.
-    struct Candidate: Itinerary {
+    struct Candidate: Itinerary, Equatable {
         var trip: TripOption
         var segments: [TransitSegmentInput]
         var endMs: Double
@@ -35,16 +35,16 @@ final class BetterItineraryStore {
     private static let dismissedFor: TimeInterval = 10 * 60
 
     @ObservationIgnored private let guidance: GuidanceStore
-    @ObservationIgnored private let directions: DirectionsService
+    @ObservationIgnored private let reroutes: RerouteService
     @ObservationIgnored private var checker: Task<Void, Never>?
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var dismissedUntil = Date.distantPast
     @ObservationIgnored private var foreground = true
     @ObservationIgnored private var checking = false
 
-    init(guidance: GuidanceStore = .shared, directions: DirectionsService = .shared) {
+    init(guidance: GuidanceStore = .shared, reroutes: RerouteService = .shared) {
         self.guidance = guidance
-        self.directions = directions
+        self.reroutes = reroutes
     }
 
     func start() {
@@ -81,12 +81,9 @@ final class BetterItineraryStore {
         checking = true
         defer { checking = false }
         let now = Date.now
-        let body = TripRequestBody(
-            waypoints: [.init(location: puck.position, type: "origin", label: ""), .init(location: end, type: "destination", label: "")],
-            selectedMode: SelectedMode.transit, excludedModes: [], availableVehicles: [], routingPreferences: .object([:]),
-            preferredDepartureTime: ISODate.format(now), requestId: UUID().uuidString)
-        guard let data = try? await directions.plan(body), guidance.session?.startedAt == session.startedAt else { return }
-        let trips = TripResponse.tripsResponse(data, waypoints: []).trips.map(Candidate.init)
+        guard let plans = try? await reroutes.transitItineraries(position: puck.position, destination: end, departAt: now),
+              guidance.session?.startedAt == session.startedAt else { return }
+        let trips = plans.map(Candidate.init)
         guard let best = BetterItinerary.choose(remaining, trips, nowMs: now.timeIntervalSince1970 * 1000) else { return }
         offer = Offer(trip: best.itinerary.trip, from: from, gainMs: best.gainMs, lines: best.lines,
                       countdown: OfferCountdown(duration: Self.offerSeconds, paused: !foreground))

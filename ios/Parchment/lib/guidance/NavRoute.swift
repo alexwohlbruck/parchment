@@ -98,6 +98,8 @@ nonisolated struct NavSegmentInput: Equatable, Sendable {
     /// Where the station entrance this walk uses stands, for an entrance OSM leaves unnamed.
     var entranceCorner: String?
     var hazards: [RouteHazard] = []
+    /// Lane plans keyed by instruction index.
+    var lanePlans: [Int: LanePlan] = [:]
 }
 
 /// How a crosswalk is crossed, and the street crossed as part of a walking maneuver; `first` when crossed before turning.
@@ -138,6 +140,8 @@ nonisolated struct NavStep: Equatable, Sendable {
     var crossing: StepCrossing?
     var station: StationVisit?
     var ramp: RampShape?
+    /// The approach lanes the planner tagged for this step.
+    var lanePlan: LanePlan?
 }
 
 nonisolated struct NavSegment: Equatable, Sendable {
@@ -227,12 +231,13 @@ nonisolated extension NavRoute {
             let localPoints = Array(points.suffix(from: from))
             var searchFrom = 0
             let last = segmentIndex == inputs.count - 1
-            for instruction in input.instructions {
+            for (k, instruction) in input.instructions.enumerated() {
                 // Only the last segment ends at the destination; a mid-trip arrival is just the next segment's start.
                 if !last && instruction.kind == .arrive { continue }
                 let located = Self.locate(localPoints, local, instruction.coordinate, from: searchFrom)
                 searchFrom = located.index
-                steps.append(NavStep(index: steps.count, segmentIndex: segmentIndex, startDistance: located.distance, instruction: instruction))
+                steps.append(NavStep(index: steps.count, segmentIndex: segmentIndex, startDistance: located.distance, instruction: instruction,
+                                     lanePlan: input.lanePlans[k]))
             }
 
             for hazard in input.hazards {
@@ -406,7 +411,10 @@ nonisolated extension NavSegmentInput {
             edgeSegments: (raw["edgeSegments"]?.arrayValue ?? []).compactMap { $0.objectValue.map(NavEdge.init(json:)) },
             drivingSide: raw["drivingSide"]?.stringValue.flatMap(DrivingSide.init(rawValue:)),
             entranceCorner: raw["stationEntrance"]?["cornerLabel"]?.stringValue?.nilIfEmpty,
-            hazards: (raw["hazards"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(RouteHazard.init(json:)) }
+            hazards: (raw["hazards"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(RouteHazard.init(json:)) },
+            lanePlans: Dictionary((raw["lanePlan"]?.arrayValue ?? []).compactMap { plan in
+                plan["instruction"]?.numberValue.map { (Int($0), LanePlan(json: plan)) }
+            }, uniquingKeysWith: { first, _ in first })
         )
         self = withBoardingStep(departureStop: segment.transitDetails?["departureStop"]?["name"]?.stringValue)
     }

@@ -31,6 +31,8 @@ final class GuidanceStore {
     private(set) var isLocationOff = false
     private(set) var handoff: Handoff?
     private(set) var arrivedAt: Date?
+    /// Lanes for each step whose approach has tagged or painted arrows, per route.
+    private(set) var lanePlans: [Int: LanePlan] = [:]
     /// Bumped when guidance ends on its own, so whoever shows it can leave.
     private(set) var endedOnItsOwn = 0
 
@@ -75,6 +77,7 @@ final class GuidanceStore {
     @ObservationIgnored private var settledHandoffs: Set<Int> = []
     @ObservationIgnored private var foreground = true
     @ObservationIgnored private var locationOffSince: Date?
+    @ObservationIgnored private var laneTries: [Int: Date] = [:]
 
     /// Re-plans while off route, at most this often.
     static let rerouteGap: TimeInterval = 10
@@ -103,6 +106,7 @@ final class GuidanceStore {
         let destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue }
         let next = Session(trip: trip, legIndex: legIndex, segments: segments, route: route, startedAt: .now, destination: destination)
         session = next
+        setLanes(from: route)
         engine = GuidanceEngine(route)
         status = .navigating
         location.start(mode: next.mode)
@@ -134,6 +138,8 @@ final class GuidanceStore {
         summary = nil
         handoff = nil
         arrivedAt = nil
+        lanePlans = [:]
+        laneTries = [:]
         lastFix = nil
         joined = false
         isOffRoute = false
@@ -310,9 +316,42 @@ final class GuidanceStore {
         current.segments = Reroute.splice(current.segments, replaced: segmentIndex, fresh: fresh)
         current.route = NavRoute(current.segments.map(NavSegmentInput.init))
         self.session = current
+        setLanes(from: current.route)
         engine?.setRoute(current.route)
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
         GuidanceSnapshot.write(current)
+    }
+
+    // MARK: Lanes
+
+    /// The next turn's lanes, once it's close enough to show (`InstructionCard.vue`).
+    var lanesAhead: LanePlan? {
+        guard let next = summary?.next, let distance = summary?.distanceToNext, let puck,
+              distance <= max(Self.lanesShowMeters, puck.speed * Self.lanesShowSeconds) else { return nil }
+        return lanePlans[next.index]
+    }
+
+    private static let lanesShowMeters = 500.0
+    private static let lanesShowSeconds = 30.0
+    private static let lanesLookWithin = 800.0
+    private static let lanesApproach = 20.0
+    private static let lanesRetry: TimeInterval = 2
+
+    /// Reads the painted arrows before the next driving turn once its tiles are in (`useLaneGuidance.ts`).
+    func lookForLanes(_ glyphsNear: (Coordinates) -> [RoadGlyph]) {
+        guard let route = session?.route, let next = summary?.next, let distance = summary?.distanceToNext, distance <= Self.lanesLookWithin,
+              lanePlans[next.index] == nil, TravelMode.canonical(route.segment(at: next.startDistance)?.mode ?? "") == "driving"
+        else { return }
+        if let last = laneTries[next.index], Date.now.timeIntervalSince(last) < Self.lanesRetry { return }
+        laneTries[next.index] = .now
+        let at = route.point(at: next.startDistance)
+        let bearing = route.bearing(at: max(0, next.startDistance - Self.lanesApproach))
+        if let plan = Lanes.lanePlan(glyphsNear(at), at: at, bearing: bearing, kind: next.instruction.kind) { lanePlans[next.index] = plan }
+    }
+
+    private func setLanes(from route: NavRoute) {
+        lanePlans = Dictionary(route.steps.compactMap { step in step.lanePlan.map { (step.index, $0) } }, uniquingKeysWith: { first, _ in first })
+        laneTries = [:]
     }
 
     // MARK: Arriving

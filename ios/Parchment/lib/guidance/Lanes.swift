@@ -19,6 +19,15 @@ nonisolated struct LanePlan: Equatable, Sendable {
     var lanes: [Lane]
 }
 
+nonisolated extension LanePlan {
+    init(json: JSONValue) {
+        lanes = (json["lanes"]?.arrayValue ?? []).map { lane in
+            Lane(arrows: (lane["arrows"]?.arrayValue ?? []).compactMap { $0.stringValue.flatMap(LaneArrow.init(rawValue:)) },
+                 valid: lane["valid"]?.boolValue == true, recommended: lane["recommended"]?.boolValue == true)
+        }
+    }
+}
+
 nonisolated struct RoadGlyph: Equatable, Sendable {
     var glyph: String
     /// Compass bearing the arrow reads along.

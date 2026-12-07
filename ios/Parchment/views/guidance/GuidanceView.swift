@@ -83,6 +83,7 @@ struct GuidanceView: View {
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
         .task(id: camera.state) { await follow() }
         .task { await drawVehicle() }
+        .task { await watchLanes() }
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
@@ -140,6 +141,13 @@ struct GuidanceView: View {
                 }
                 try? await Task.sleep(for: .seconds(0.25))
             }
+        }
+    }
+
+    private func watchLanes() async {
+        while !Task.isCancelled {
+            if scenePhase == .active { store.lookForLanes { map.engine?.roadGlyphs(near: $0) ?? [] } }
+            try? await Task.sleep(for: .seconds(0.5))
         }
     }
 

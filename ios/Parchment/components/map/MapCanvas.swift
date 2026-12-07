@@ -360,6 +360,20 @@ struct MapCanvas: UIViewRepresentable {
             }
         }
 
+        func roadGlyphs(near at: Coordinates) -> [RoadGlyph] {
+            guard isStyleLoaded, let source = mapView?.style?.source(withIdentifier: "detail") as? MLNVectorTileSource else { return [] }
+            let search = 0.0015
+            return source.features(sourceLayerIdentifiers: ["road_glyphs"], predicate: nil).compactMap { feature in
+                guard let point = feature as? MLNPointFeature, let glyph = feature.attribute(forKey: "glyph") as? String,
+                      glyph.hasPrefix("road-arrow"),
+                      abs(point.coordinate.latitude - at.lat) <= search, abs(point.coordinate.longitude - at.lng) <= search * 1.5
+                else { return nil }
+                let direction = (feature.attribute(forKey: "direction") as? NSNumber)?.doubleValue ?? 0
+                return RoadGlyph(glyph: glyph, direction: direction,
+                                 position: Coordinates(lat: point.coordinate.latitude, lng: point.coordinate.longitude))
+            }
+        }
+
         func setGuidancePuckColor(_ hex: String?) {
             guard let mapView else { return }
             let tint = hex.flatMap(CSSColor.init).map { UIColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }

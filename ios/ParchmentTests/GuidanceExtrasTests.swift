@@ -38,6 +38,25 @@ private func valid(_ plan: LanePlan?) -> [Bool]? {
 }
 
 struct LanePlanTests {
+    @Test func plannerLanesLandOnTheirStep() {
+        let a = Coordinates(lat: 0, lng: 0), b = Coordinates(lat: 0.001, lng: 0), c = Coordinates(lat: 0.001, lng: 0.001)
+        let turn: JSONValue = .object(["type": .string("turn"), "modifier": .string("right"),
+                                       "coordinate": .object(["lat": .number(b.lat), "lng": .number(b.lng)])])
+        let start: JSONValue = .object(["type": .string("depart"), "coordinate": .object(["lat": .number(0), "lng": .number(0)])])
+        let lanes: JSONValue = .array([
+            .object(["arrows": .array([.string("through")]), "valid": .bool(false), "recommended": .bool(false)]),
+            .object(["arrows": .array([.string("through"), .string("right")]), "valid": .bool(true), "recommended": .bool(true)]),
+        ])
+        let segment = GuidanceFixtures.segment("driving", geometry: [a, b, c], raw: [
+            "instructions": .array([start, turn]),
+            "lanePlan": .array([.object(["instruction": .number(1), "lanes": lanes])]),
+        ])
+        let route = NavRoute([NavSegmentInput(segment)])
+        #expect(route.steps[0].lanePlan == nil)
+        #expect(route.steps[1].lanePlan == LanePlan(lanes: [Lane(arrows: [.through], valid: false, recommended: false),
+                                                             Lane(arrows: [.through, .right], valid: true, recommended: true)]))
+    }
+
     @Test func readsTheLanesLeftToRightFromTheRowNearestTheStopLine() {
         #expect(arrows(Lanes.lanePlan(approach, at: at, bearing: 0, kind: .right)) == ["left", "through", "through", "through+right"])
     }

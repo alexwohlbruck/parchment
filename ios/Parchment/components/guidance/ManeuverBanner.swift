@@ -14,6 +14,11 @@ struct ManeuverBanner: View {
             content
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
+            if headline == nil, let plan = store.lanesAhead, let next = store.summary?.next {
+                Divider().overlay(.white.opacity(0.2))
+                LaneStrip(plan: plan, kind: next.instruction.kind)
+                    .background(.black.opacity(0.06))
+            }
             if let then = store.summary?.then, headline == nil {
                 Divider().overlay(.white.opacity(0.2))
                 HStack(spacing: 8) {
@@ -30,6 +35,7 @@ struct ManeuverBanner: View {
         .background(Self.fill, in: .rect(cornerRadius: 28, style: .continuous))
         .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
         .animation(.smooth, value: headline?.title)
+        .animation(.smooth, value: store.lanesAhead)
         .accessibilityElement(children: .combine)
     }
 

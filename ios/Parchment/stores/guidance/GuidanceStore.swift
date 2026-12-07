@@ -40,6 +40,10 @@ final class GuidanceStore {
     private(set) var arrivedAt: Date?
     /// Where the rider is on a transit ride: to the stop, waiting, aboard or past the plan.
     private(set) var transit: TransitStage?
+    /// Where on the ride the rider is reckoned to be, for when fixes can't say.
+    private(set) var rideEstimate: RideEstimate?
+    /// Moving a missed ride onto a later run.
+    private(set) var rebooking = false
     /// Lanes for each step whose approach has tagged or painted arrows, per route.
     private(set) var lanePlans: [Int: LanePlan] = [:]
     /// Bumped when guidance ends on its own, so whoever shows it can leave.
@@ -83,6 +87,8 @@ final class GuidanceStore {
 
     /// The puck for a frame drawn between ticks.
     func framePuck() -> PuckState? { engine?.sample(clock) }
+    /// When the last fix was taken, in seconds.
+    var lastFixTime: Double? { lastFix?.t }
 
     /// Announcements, sound and speech hook in here once per tick and on events.
     @ObservationIgnored var voice: GuidanceVoice? = GuidanceVoiceController.shared
@@ -110,6 +116,13 @@ final class GuidanceStore {
     @ObservationIgnored private var rides: [[RideStop]?] = []
     @ObservationIgnored private var furthestS = 0.0
     @ObservationIgnored private var spokenTransit: Set<String> = []
+    @ObservationIgnored private var ride: (segment: Int, estimator: RideEstimator)?
+    @ObservationIgnored private var alightWatch = AlightWatch()
+    /// Where the ridden vehicle was last seen, from the realtime feed.
+    @ObservationIgnored private var rideVehicle: (segment: Int, position: Coordinates, atMs: Double)?
+    @ObservationIgnored private var gpsCadence = GpsCadence()
+    /// Rides whose boarding has been squared with the plan.
+    @ObservationIgnored private var boarded: Set<Int> = []
     @ObservationIgnored private var lastRoamPosition: Coordinates?
     @ObservationIgnored private var horizonPending = false
     @ObservationIgnored private var nextHorizonAt = Date.distantPast
@@ -186,6 +199,10 @@ final class GuidanceStore {
         rides = []
         furthestS = 0
         spokenTransit = []
+        leaveRide()
+        rideVehicle = nil
+        boarded = []
+        gpsCadence.reset()
         lastFix = nil
         joined = false
         isOffRoute = false
@@ -293,6 +310,7 @@ final class GuidanceStore {
         }
 
         if rides.contains(where: { $0 != nil }) { updateTransit(session.route, puck) }
+        updateCadence(session.route, puck, distanceToManeuver: summary.distanceToNext)
         if GuidanceDisplay.hasArrived(session.route, puck, fix: lastFix, nowSec: now) { return arrive() }
 
         slowFor = Handoffs.slowDuration(slowFor, speed: puck.speed, dtSec: dt)
@@ -481,6 +499,7 @@ final class GuidanceStore {
         }
         furthestS = 0
         transit = nil
+        leaveRide()
     }
 
     /// The stage from the furthest point reached, and its prompt once per stage (`updateTransit`).
@@ -489,8 +508,13 @@ final class GuidanceStore {
         let nowMs = Date.now.timeIntervalSince1970 * 1000
         var reached = puck
         reached.s = furthestS
-        let stage = TransitProgress.stage(route, segments: transitInputs, rides: rides, puck: reached, nowMs: nowMs)
+        let before = transit
+        let stage = trackRide(route, TransitProgress.stage(route, segments: transitInputs, rides: rides, puck: reached, nowMs: nowMs),
+                              reached, nowMs: nowMs)
         if stage != transit { transit = stage }
+        if case .riding(let ride) = stage, puck.snapped, rideEstimate?.fresh != false {
+            Task { await board(ride.segmentIndex, before: before, nowMs: nowMs) }
+        }
         guard let stage, let event = TransitProgress.event(stage), spokenTransit.insert("\(stage.segmentIndex):\(event.rawValue)").inserted
         else { return }
         let segment = transitInputs.indices.contains(stage.segmentIndex) ? transitInputs[stage.segmentIndex] : nil
@@ -499,6 +523,181 @@ final class GuidanceStore {
         if TransitAnnouncement.isPressing(event) {
             if foreground { UINotificationFeedbackGenerator().notificationOccurred(.warning) } else { liveActivity.alert(TransitStageText.headline(stage, nowMs: nowMs) ?? "") }
         }
+    }
+
+    /// Moves a missed boarding onto the line's next run, or the run at `departureMs`, re-timing the rest of the leg.
+    func catchNextRun(departureMs: Double? = nil) async -> Bool {
+        guard case .missedVehicle(let missed) = transit, !rebooking, let session, session.segments.indices.contains(missed.segmentIndex)
+        else { return false }
+        rebooking = true
+        defer { rebooking = false }
+        let index = missed.segmentIndex
+        let next = { (i: Int, min: Double) async -> Double? in
+            await TransitDeparturesService.nextRun(DepartureBoard.Leg(session.segments[i]), after: min)
+        }
+        var departure = departureMs
+        if departure == nil { departure = await next(index, max(missed.departureMs + 60_000, clock * 1000)) }
+        guard let departure else { return false }
+        var leg = session.trip
+        leg.segments = session.segments
+        guard var moved = await TripRebooking.change(leg, segment: index, to: departure, next: next),
+              let current = self.session, current.startedAt == session.startedAt
+        else { return false }
+        // The timetable gives a time, not a run: the old id would name the vehicle that left.
+        var ride = TransitSegmentInput(moved.segments[index])
+        ride.tripId = nil
+        moved.segments[index].ride(ride)
+        retime(moved.segments, in: current)
+        spokenTransit = spokenTransit.filter { !$0.hasPrefix("\(index):") }
+        return true
+    }
+
+    /// Rides `candidate` on segment `index` in place of the planned run, re-timing what follows.
+    func retargetRide(_ index: Int, candidate: VehicleCandidate, known: [String]) async {
+        guard let session, transitInputs.indices.contains(index), transitInputs[index].tripId != candidate.tripId else { return }
+        await rideRun(index, candidate: candidate, known: known, in: session)
+    }
+
+    /// Moves the booked run on segment `index` to the times the feed now predicts for it.
+    func retimeRide(_ index: Int, candidate: VehicleCandidate, known: [String]) async {
+        guard let session, transitInputs.indices.contains(index), transitInputs[index].tripId == candidate.tripId else { return }
+        spokenTransit.remove("\(index):\(TransitEvent.missedVehicle.rawValue)")
+        await rideRun(index, candidate: candidate, known: known, in: session)
+    }
+
+    private func rideRun(_ index: Int, candidate: VehicleCandidate, known: [String], in session: Session) async {
+        var segments = session.segments
+        segments[index].ride(VehicleSwitch.retargetedRide(TransitSegmentInput(segments[index]), candidate: candidate, known: known))
+        await retimeAfter(index, segments, in: session)
+    }
+
+    /// The rider is aboard ride `index`. Caught before the plan has it leaving, or after it was given up as missed, they
+    /// are on another run than the plan's: it left now.
+    private func board(_ index: Int, before: TransitStage?, nowMs: Double) async {
+        guard boarded.insert(index).inserted, let session, session.segments.indices.contains(index) else { return }
+        var wasMissed = false
+        if case .missedVehicle = before { wasMissed = true }
+        guard let run = VehicleSwitch.boardedRun(plannedMs: session.segments[index].startTime.timeIntervalSince1970 * 1000, nowMs: nowMs,
+                                                 wasMissed: wasMissed)
+        else { return }
+        var segments = session.segments
+        var ride = TransitSegmentInput(segments[index])
+        if run == .earlier { ride.tripId = nil }
+        segments[index].ride(ride)
+        segments[index].shift(by: nowMs - segments[index].startTime.timeIntervalSince1970 * 1000)
+        spokenTransit.remove("\(index):\(TransitEvent.missedVehicle.rawValue)")
+        await retimeAfter(index, segments, in: session)
+    }
+
+    /// Re-times everything after ride `index` from when it now gets in.
+    private func retimeAfter(_ index: Int, _ segments: [TimelineSegment], in session: Session) async {
+        let timed = await TripRebooking.cascade(segments, after: index) { i, min in
+            await TransitDeparturesService.nextRun(DepartureBoard.Leg(segments[i]), after: min)
+        }
+        guard let current = self.session, current.startedAt == session.startedAt else { return }
+        retime(timed, in: current)
+    }
+
+    /// New times for the same way: the route and progress stand, the rides are placed again.
+    private func retime(_ segments: [TimelineSegment], in session: Session) {
+        var current = session
+        current.segments = segments
+        self.session = current
+        transitInputs = segments.map(TransitSegmentInput.init)
+        rides = transitInputs.enumerated().map { i, segment in
+            segment.mode == "transit" ? TransitProgress.rideStops(current.route, segmentIndex: i, segment: segment) : nil
+        }
+        leaveRide()
+        GuidanceSnapshot.write(current)
+    }
+
+    /// Aboard and out of sight, the ride estimate stands in for the puck; leaving the vehicle moves guidance on.
+    private func trackRide(_ route: NavRoute, _ stage: TransitStage?, _ puck: PuckState, nowMs: Double) -> TransitStage? {
+        guard let engine else { return stage }
+        let diagnostics = engine.diagnostics
+        let fixAge = diagnostics.lastFix.map { nowMs - $0.t * 1000 }
+        guard let stage, let index = Aboard.segment(stage, puckSegment: route.segment(at: puck.s)?.index, fixAgeMs: fixAge),
+              route.segments.indices.contains(index), let stops = rides[index], let alightS = stops.last?.s
+        else {
+            leaveRide()
+            return stage
+        }
+        let estimator: RideEstimator
+        if let ride, ride.segment == index {
+            estimator = ride.estimator
+        } else {
+            estimator = RideEstimator(stops, start: Aboard.rideStart(stage, stops: stops, puckS: puck.s, nowMs: nowMs),
+                                      realtime: transitInputs[index].realTimeData == true)
+            ride = (index, estimator)
+        }
+        let span = route.segments[index]
+        let raw = diagnostics.rawFix
+        let fix = raw.flatMap { RideEstimator.rideFix(route, ride: span, fix: $0, clockOffsetMs: 0) }
+        let vehicle = rideVehicle.flatMap { seen in
+            seen.segment == index
+                ? RideEstimator.rideFix(route, ride: span, fix: Fix(t: seen.atMs / 1000, position: seen.position,
+                                                                    accuracy: RideEstimator.vehicleAccuracy, speed: nil, heading: nil),
+                                        clockOffsetMs: 0)
+                : nil
+        }
+        let estimate = estimator.update(RideObservation(now: nowMs, fix: fix, still: diagnostics.sensorStill, vehicle: vehicle))
+        if estimate != rideEstimate { rideEstimate = estimate }
+        engine.hold(estimate.fresh ? nil : estimate.shownS)
+        let judged = RideEstimator.estimatedStage(
+            estimate.fresh ? stage : TransitProgress.stage(route, segments: transitInputs, rides: rides,
+                                                           puck: RideEstimator.estimatedPuck(puck, estimate), nowMs: nowMs),
+            estimate
+        )
+        let off = alightWatch.update(AlightSignals(
+            nowMs: nowMs, alighting: judged?.ride?.alighting ?? false,
+            offLine: AlightWatch.offLineNear(fix, speed: raw?.speed, alightS: alightS, nowMs: nowMs),
+            walking: diagnostics.cadence != nil
+        ))
+        guard off else { return judged }
+        alight(index)
+        var reached = puck
+        reached.s = furthestS
+        return TransitProgress.stage(route, segments: transitInputs, rides: rides, puck: reached, nowMs: nowMs)
+    }
+
+    /// The rider is off ride `index`: guidance moves on to what follows it.
+    func alight(_ index: Int) {
+        guard let route = session?.route, route.segments.indices.contains(index + 1), transitInputs.indices.contains(index),
+              transitInputs[index].mode == "transit" else { return }
+        furthestS = max(furthestS, route.segments[index + 1].startDistance)
+        leaveRide()
+        engine?.relocate(furthestS, t: clock)
+        if transit?.segmentIndex == index { transit = nil }
+    }
+
+    /// Asks aloud which vehicle the rider is on.
+    func askWhichVehicle(_ index: Int) {
+        guard transitInputs.indices.contains(index) else { return }
+        voice?.announce(.vehicleQuestion(vehicle: RouteType.key(transitInputs[index].routeType.map { .planner($0) })))
+    }
+
+    /// The ridden vehicle was seen at `position` at `atMs`.
+    func observeRideVehicle(segment: Int, position: Coordinates, atMs: Double) {
+        rideVehicle = (segment, position, atMs)
+    }
+
+    private func leaveRide() {
+        alightWatch.reset()
+        guard ride != nil else { return }
+        ride = nil
+        rideEstimate = nil
+        engine?.hold(nil)
+    }
+
+    /// Fixes as often as the moment needs: every second near a turn or a stop, less while cruising or riding far.
+    private func updateCadence(_ route: NavRoute, _ puck: PuckState, distanceToManeuver: Double?) {
+        let ride = transit?.ride.map { GpsCadence.Ride(stopsLeft: $0.stopsLeft, remaining: $0.remaining) }
+        let interval = gpsCadence.update(GpsCadence.Input(
+            t: clock, tracking: puck.snapped && status == .navigating, mode: GuidanceDisplay.travelMode(route, puck.s),
+            speed: puck.speed, distanceToManeuver: distanceToManeuver, ride: ride
+        ))
+        engine?.setFixInterval(ms: interval)
+        location.setInterval(ms: interval, speed: puck.speed)
     }
 
     // MARK: Free roam

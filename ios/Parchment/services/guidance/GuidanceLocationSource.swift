@@ -50,7 +50,16 @@ final class GuidanceLocationSource: NSObject, CLLocationManagerDelegate {
         manager.startUpdatingLocation()
     }
 
+    /// Core Location takes no update interval, so a longer one becomes the distance covered in it.
+    func setInterval(ms: Int, speed: Double) {
+        let filter = ms > GpsCadence.preciseIntervalMs ? max(10, speed * Double(ms) / 1000) : kCLDistanceFilterNone
+        if abs(manager.distanceFilter - filter) > 5 || (filter == kCLDistanceFilterNone) != (manager.distanceFilter == kCLDistanceFilterNone) {
+            manager.distanceFilter = filter
+        }
+    }
+
     func stop() {
+        manager.distanceFilter = kCLDistanceFilterNone
         manager.stopUpdatingLocation()
         manager.allowsBackgroundLocationUpdates = false
         manager.pausesLocationUpdatesAutomatically = true

@@ -789,3 +789,41 @@ struct TransitStageDetailTests {
         #expect(TransitStageText.detail(.riding(last), segment: segment) == "Stonewall")
     }
 }
+
+/// A ride moved onto another run carries the run's trip, line and times back into the planner segment guidance keeps.
+struct RetargetedSegmentTests {
+    private func iso(_ sec: Double) -> JSONValue { .string(ISODate.format(Date(timeIntervalSince1970: sec))) }
+
+    private func ride() -> TimelineSegment {
+        let stop = { (id: String, at: Double) -> JSONValue in
+            .object(["id": .string(id), "name": .string(id), "arrivalTime": iso(at), "departureTime": iso(at)])
+        }
+        var segment = F.segment("transit", duration: 600)
+        segment.startTime = Date(timeIntervalSince1970: 1000)
+        segment.endTime = Date(timeIntervalSince1970: 1600)
+        segment.lineName = "Blue"
+        segment.transitDetails = .object([
+            "trip": .object(["id": .string("blue-1")]),
+            "departureStop": stop("a", 1000), "arrivalStop": stop("d", 1600),
+            "stops": .array([stop("a", 1000), stop("b", 1200), stop("c", 1400), stop("d", 1600)]),
+        ])
+        return segment
+    }
+
+    @Test func takesTheRunsTripLineAndCallsAndDropsStopsItSkips() {
+        var segment = ride()
+        let candidate = VehicleCandidate(tripId: "gold-7", line: "Gold", color: "F2A900", textColor: "000000", routeType: nil, headsign: "Airport",
+                                         departureMs: 1_120_000, calls: [VehicleCall(stop: "b", timeMs: 1_300_000), VehicleCall(stop: "d", timeMs: 1_700_000)])
+        segment.ride(VehicleSwitch.retargetedRide(TransitSegmentInput(segment), candidate: candidate, known: ["b", "c", "d"]))
+        let input = TransitSegmentInput(segment)
+        #expect(input.tripId == "gold-7")
+        #expect(input.lineName == "Gold")
+        #expect(input.headsign == "Airport")
+        #expect(input.startMs == 1_120_000)
+        #expect(input.endMs == 1_700_000)
+        #expect(input.intermediateStops.map(\.key) == ["b"])
+        #expect(input.intermediateStops.first?.arrivalMs == 1_300_000)
+        #expect(input.arrivalStop?.arrivalMs == 1_700_000)
+        #expect(segment.raw["startTime"]?.stringValue == ISODate.format(Date(timeIntervalSince1970: 1120)))
+    }
+}

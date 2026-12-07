@@ -8,7 +8,7 @@ Friends are specified in [20 · Lookout](20-lookout.md). Read that first. This s
 | Friend list, add by handle (local or remote), invitations, remove, sync keys, `friendship:*` / `friend-invitation:*` / `user:profile-updated` | 20b |
 | Friend detail, key pins (TOFU), safety number, verify, keys changed | 20c |
 | Receiving and decrypting friends' locations, live markers, the Friends layer | 20d |
-| Sharing my location: durations, the broadcaster, background while the app runs | 20e |
+| Sharing my location: durations, the broadcaster, sharing after the app is closed or the phone restarts | 20e |
 
 What's left, in this file:
 
@@ -17,7 +17,7 @@ What's left, in this file:
 | **22** · Crypto conformance and queued revocations | The exact byte formats behind 20b–20e (signed federation envelopes, the pin store, ECIES v2), the `friend-share-v2` and `relationship-id` vectors switched on, and delivering revocations queued by an identity reset (13i deferred this to Friends) | `lib/identity/friend-encryption.ts` (v2 half), `key-pinning.ts` (formats only), `services/identity/identity.service.ts` (`signFederationEnvelope`), `services/identity/revocations.service.ts`, `stores/identity/identity-realtime.ts`, `identity.store.ts` (`retryPendingRevocations`), `web/src/test/fixtures/identity/vectors.json` | 13; ships with 20b (envelopes, revocations), 20c (pins) and 20d (ECIES) |
 | **22b** · People on canvases | The canvas **People** layer drawing friends' positions, and **People** in the canvas Add menu | `composables/friends/useFriendLocationFeatures.ts`, the `people` branch of `composables/canvas/useCanvasRendering.ts`, the People row of `CanvasLayerRow.vue`, the People item of `CanvasEditor.vue`'s `addMenuItems` | 20d; 17b, 17e |
 
-It also lists what [13g](13g-sharing.md) needs from Friends, the account tables 20 names without SQL, how background sharing sits in the pending location decision, and the web bugs 20 doesn't list.
+It also lists what [13g](13g-sharing.md) needs from Friends, the account tables 20 names without SQL, how background sharing follows the Always location decision, and the web bugs 20 doesn't list.
 
 **Why a People section is here:** 17 defers the People layer to "Friends", and 20 defers it back to 17 ("17 draws it once 20d ships"). Neither specifies it, so 22b does.
 
@@ -29,7 +29,6 @@ It also lists what [13g](13g-sharing.md) needs from Friends, the account tables 
 |---|---|---|
 | Choosing which friends a People layer shows | Not built on the web | `friendHandles` exists in the canvas body, but nothing writes it; the layer always shows everyone |
 | Sharing location with friends on other servers | Not built on the web | The server refuses it; the federation types `LOCATION_UPDATE` and `LOCATION_REQUEST` exist, but no client sends them (*Open questions*) |
-| Sharing after the app is terminated | The pending location decision (*Background sharing*) | |
 | Syncing pins between devices | Not built | Pins are per device on the web too (*Open questions*) |
 
 ## What the apps have today
@@ -210,23 +209,31 @@ CREATE TABLE friend_invitations (id TEXT PRIMARY KEY NOT NULL, position INTEGER 
 - One invitations table with a `direction` column replaces the web's two storage keys: the SQL names stay valid identifiers, and both lists come from one fetch path.
 - The pins are in `documents` `friends:pins` (*Pin store*). Sign-out deletes all three.
 
-## Background sharing and the pending location decision
+## Background sharing and Always location
 
 **What the web does.** The broadcaster keeps its geolocation watch while the tab is hidden (`keepInBackground`), so sharing continues as long as the browser keeps the page alive and delivers fixes. Most mobile browsers stop doing so within minutes. Closing the tab stops it. The share stays on at the server, so friends see the marker go stale after 10 min, and it disappears 24 h after the last send.
 
-**What's in scope (20e).** Sharing while the app runs, in the foreground or the background, under the When In Use / while-in-use permission: an iOS background location session with the blue indicator, and an Android `location` foreground service with its notification. Both start while the app is visible and end with the last share or when the app is terminated. That's the same mechanism 14e uses for guidance, and it asks for no new permission.
+**Decided.** The user approved asking for **Always** location for two uses: recording location history ([18d](18d-location-recording.md)) and sharing that survives the app closing. Sharing now:
 
-**Pending, not specified anywhere yet.** Sharing that **survives termination or a restart** needs **Always** / `ACCESS_BACKGROUND_LOCATION`. This is one decision with 18's *Native recording* (question 3: "Decide both together so users are asked once, with one reason"), 14e's *Why not "Always"* and 20's open question 3. Until it's made:
+- **keeps going after the app is closed, swiped away or terminated, and after the phone restarts**, while any share is on:
+  - iOS: background location updates, plus visit and significant-change monitoring that relaunch the app.
+  - Android: 18d's `location` foreground service, sticky and restarted by a `RECEIVE_BOOT_COMPLETED` receiver, under `ACCESS_BACKGROUND_LOCATION`.
+- **asks once:** 18d's shared `BackgroundLocationPermission` flow, with one explainer naming both uses. Turning on sharing after recording, or the reverse, asks nothing new.
+- **falls back** to while-the-app-runs (20e as first written) when the user keeps When In Use. The sharing row says so ("Stops when Parchment is closed").
+- **is visible and stoppable:**
+  - Android: the ongoing notification, with Stop sharing.
+  - iOS: the status-bar location arrow.
+  - Both: Lookout's Stop sharing, and the Background location row in Settings → Behavior → Location history.
+- **costs** about 3 % an hour moving and 0.5 % an hour still, in the background. Battery saver drops it to Wi-Fi and cell fixes.
 
-- the apps request neither Always nor `ACCESS_BACKGROUND_LOCATION`, and 14e's acceptance check 18 still holds
-- nothing relaunches a terminated app to keep sharing
-- nothing in this spec or 20 adds a significant-change, visit or geofence trigger
+20e's *Device location and background* specifies all of it. The items this section left open are settled there:
 
-The decision also has to cover:
-
-- whether guidance's background session (14e) may feed the broadcaster when no share started its own session
-- battery and Battery saver (11)
-- the in-app disclosure and store review copy, which need new web strings
+| Was open | Decided |
+|---|---|
+| Whether guidance's background session (14e) may feed the broadcaster | Yes. Guidance, recording and sharing each hold their own request, and the broadcaster takes fixes from any of them. Guidance itself stays on When In Use. |
+| Battery and Battery saver (11) | 20e's *Battery* tiers |
+| The in-app disclosure and store review copy | 18d's `backgroundLocation.*` strings and *Store review* |
+| A significant-change, visit or geofence trigger | iOS visit and significant-change monitoring while a share is on; on Android, the boot receiver and the sticky service. No geofence for sharing. |
 
 ## Dependencies (outside the apps)
 

@@ -2,7 +2,7 @@
 
 Lookout is where the user keeps an eye on the people and things they care about: friends who share their live location, the invitations between them, and the user's own vehicles ("trackers") with where they were left. The web's Lookout view has three tabs (Friends, Trackers and Invitations). Two map layers belong to it as well: **Friends** and **Trackers**, which 09 left out of the layers sheet until this feature.
 
-Needs [13](13-library.md) (identity, seed, personal key, federation envelope signing), [13a](13a-data-layer.md) (account database, realtime, the catalogue's owners `friends`, `friend-locations` and `location-broadcast`), [09](09-layers.md) (layer templates and visibility), [11](11-settings.md) (Settings → Navigation, units) and [14](14-directions.md) (directions to a coordinate). The phases, each shippable on its own and in this order:
+Needs [13](13-library.md) (identity, seed, personal key, federation envelope signing), [18d](18d-location-recording.md) (the shared background location permission flow and, on Android, `BackgroundLocationService`, for 20e), [13a](13a-data-layer.md) (account database, realtime, the catalogue's owners `friends`, `friend-locations` and `location-broadcast`), [09](09-layers.md) (layer templates and visibility), [11](11-settings.md) (Settings → Navigation, units) and [14](14-directions.md) (directions to a coordinate). The phases, each shippable on its own and in this order:
 
 | Phase | What it adds | Why separate |
 |---|---|---|
@@ -10,7 +10,7 @@ Needs [13](13-library.md) (identity, seed, personal key, federation envelope sig
 | **20b** | Friends list and invitations: add, accept, decline, cancel, remove, sync keys, realtime | Plain API and signed envelopes; no location crypto |
 | **20c** | Friend detail and key trust: pins (TOFU), safety number, verify, "keys changed" | Ports `key-pinning.ts` and the pin store, which 13g also needs |
 | **20d** | Friends' locations: receive and decrypt, friend markers with dead reckoning, the Friends layer, location lines in the list and detail | Ports ECIES v2 decrypt and the motion model |
-| **20e** | Sharing my location: per-friend durations, the broadcaster, background behaviour | Ports ECIES v2 encrypt; the only part that reads the device's location in the background |
+| **20e** | Sharing my location: per-friend durations, the broadcaster, sharing after the app is closed or the phone restarts | Ports ECIES v2 encrypt; the only part that reads the device's location in the background, with Always location from [18d](18d-location-recording.md)'s shared permission flow |
 | **20f** | Vehicles: the store, Settings → Navigation → Vehicles, setting a location on the map | 14d waits on this for `availableVehicles` |
 | **20g** | Trackers: the Trackers tab, tracker detail, tracker markers and the Trackers layer | Needs 20f |
 
@@ -66,7 +66,7 @@ It clones:
 | Friends, invitations, vehicles, pins | none | none |
 | Live markers | none; 12's badge renderer draws static plates | same |
 
-**New in both apps:** everything in the phase table; ECIES v2; the pin store; the motion model; the live marker renderer (pulse, muted, square avatar plate); a background location session for sharing.
+**New in both apps:** everything in the phase table; ECIES v2; the pin store; the motion model; the live marker renderer (pulse, muted, square avatar plate); background sharing that survives the app closing and a restart.
 
 ## Access
 
@@ -472,19 +472,76 @@ One per app, independent of whether the Friends layer is drawn.
 
 ## Device location and background
 
-The web keeps its watch running while the tab is hidden (`keepInBackground`), for as long as any share is on. The apps match that while the session lasts, without asking for Always:
+The web keeps its watch running while the tab is hidden (`keepInBackground`), until the tab closes. The apps go further: with **Always** location, sharing keeps going after the app is closed, swiped away or terminated by the system, and after the phone restarts, for as long as a share is on. Without Always, it works while the app runs, as before.
 
-- **Permission:** When In Use, asked in context the first time the user turns sharing on (14e's prompt and reason string). Denied: the switch turns back off and the platform's location-denied alert offers Settings (see *Dependencies* for its copy).
-- **iOS:** `UIBackgroundModes` `location`. The session starts in the foreground (`CLLocationManager`, `allowsBackgroundLocationUpdates = true`, `showsBackgroundLocationIndicator = true`, `distanceFilter` 3 m, best accuracy, `pausesLocationUpdatesAutomatically = false`) and continues while the app is in the background, with the system's blue indicator. It stops when the last share ends. If the app is terminated, broadcasting stops until the next launch; nothing relaunches it (see *Open questions* 3).
-- **Android:** a foreground service of type `location`, started while the app is visible, with an ongoing notification (title and text from new keys, *Dependencies*) and a Stop action that stops sharing with everyone. Fused location, high accuracy, 3 m minimum distance. Stops with the last share.
-- **Battery** for the payload: `UIDevice.batteryLevel` / `batteryState`; `BatteryManager`.
-- 14e's guidance session and this one share the platform location manager; each holds its own request and releases it.
+### Permission
+
+- **When In Use** first, asked in context the first time the user turns sharing on (14e's prompt and reason string). Denied: the switch turns back off and the platform's location-denied alert offers Settings (*Dependencies*).
+- **Always**, through [18d](18d-location-recording.md)'s shared flow (`BackgroundLocationPermission.request(reason: .sharing)`), right after the first duration choice commits, when Always isn't held. The share is already saved by then, so the request never holds up sharing itself.
+  - The explainer (`backgroundLocation.explainer.titleSharing` / `.leadSharing` + the shared body) is shown once per install, shared with recording. A user who turned on recording first isn't asked again, and the reverse.
+  - Swiping the explainer away, or declining the system prompt, leaves the share on, running while the app runs. The sharing row and the detail's status line add `backgroundLocation.sharing.stopsWhenClosed`. Tapping it opens 18d's Settings sheet.
+  - With Always held, the detail's status line adds `backgroundLocation.sharing.continuesWhenClosed`.
+- **Losing Always later** (iOS's background reminder answered "Change to While Using", or a downgrade in Settings) drops back to while-the-app-runs at once, and the lines above change. Nothing re-asks by itself.
+
+### What runs, by state
+
+| | App on screen | App in the background or closed, Always held | App in the background, When In Use only |
+|---|---|---|---|
+| iOS | `CLLocationManager`, best accuracy, `distanceFilter` 3 m | the same manager, `allowsBackgroundLocationUpdates = true`, `pausesLocationUpdatesAutomatically = false`; moving: `kCLLocationAccuracyNearestTenMeters`, `distanceFilter` 10 m; still for 3 min (`CMMotionActivity` stationary, or no 10 m move): `kCLLocationAccuracyHundredMeters` (no GPS), back to ten metres on the next move or significant change. Plus visit and significant-change monitoring, for relaunch. `showsBackgroundLocationIndicator = false`. | as today: the session started on screen continues with `showsBackgroundLocationIndicator = true` until the app is terminated |
+| Android | `BackgroundLocationService` (18d's shared `location` foreground service), fused `PRIORITY_HIGH_ACCURACY`, 3 m | the same service; moving: `PRIORITY_HIGH_ACCURACY`, interval 10 s, 10 m; `STILL` (activity transitions, when granted) or no 10 m move for 3 min: `PRIORITY_BALANCED_POWER_ACCURACY`, interval 60 s | the same service, started while visible; ends if the process dies |
+
+The broadcaster's rules don't change (*The broadcaster*): a 3 m move or the 5 min stationary refresh, checked by the 60 s heartbeat. The background tiers only limit how precise and how often the fixes are. While still, a friend still sees a fresh marker every 5 min.
+
+### Surviving close and restart
+
+The broadcaster needs its share configs without UI. Keep the last `GET /location/e2ee/config` answer in the account `documents` row `location-broadcast:configs` (handles and `expiresAt` only, which the server holds in the clear anyway), and drop expired ones on read. With the cached friends (20b), the pins (20c) and the seed from the secure store, a background start can encrypt and send. All of that is readable once the phone has been unlocked once since boot.
+
+- **iOS:**
+  - Visit and significant-change monitoring run while any share is on and Always is held. Both relaunch a terminated app.
+  - In `application(_:didFinishLaunchingWithOptions:)`, before returning, on every launch including a background one: read the cached configs. If a share is active and Always is held, recreate the `CLServiceSession(authorization: .always)`, the sharing `CLLocationManager` and the monitoring, and start the broadcaster.
+  - The configs are re-read from the server on the next broadcast, as on any start.
+  - After a force quit, the next significant change or visit is expected to relaunch the app (18d's device checklist covers it).
+- **Android:**
+  - The service is `START_STICKY` while any share is on and background location is held.
+  - The 18d boot receiver (`RECEIVE_BOOT_COMPLETED`, `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED`) starts it when the cached configs have an active share. Two exemptions make this allowed:
+    - `BOOT_COMPLETED` is an exemption from Android 12's background-start ban.
+    - `ACCESS_BACKGROUND_LOCATION` exempts a `location` service from Android 14's while-in-use check.
+    - `location` isn't one of the types Android 15 bars from `BOOT_COMPLETED`.
+  - `android:stopWithTask="false"`, so swiping the app out of Recents keeps sharing.
+  - Without background location, the service is `START_NOT_STICKY` and isn't started on boot, as before.
+- **Ending:** the last share ends or expires; the user stops it; sign-out; or Always is lost and the app isn't running. Then stop location, unregister the monitoring (iOS) or stop the service (Android), and clear `location-broadcast:configs` when no share is left.
+- **Expiry while closed:** a timed share expires on the server whether or not the phone is awake. Each background broadcast drops expired configs first, and the server refuses updates for a share that's gone. Nothing needs to wake the phone at the expiry time.
+
+### Seeing and stopping it
+
+- **Android:** the notification (18d's channel `background-location`) is up for as long as the service runs: `backgroundLocation.notification.sharing` with `{n}` friends, or `.both` while recording too. It has a **Stop sharing** action (`friends.sharing.stopAll`, new) that stops sharing with everyone (`DELETE /location/e2ee/config/:friendHandle` for each). Tapping it opens Lookout.
+- **iOS:** the status-bar location arrow, as Find My. In the app:
+  - The Friends tab shows, while any share is on, a footer row `friends.sharing.activeCount` ("Sharing with {n} friends") with **Stop sharing** (`friends.sharing.stopAll`, destructive, no confirmation, as turning one switch off has none).
+  - The same action is in the Lookout toolbar menu.
+- **Both:** Settings → Behavior → Location history's *Background location* row (18d) lists "Sharing with {n} friends" under what uses it.
+
+### Battery
+
+| State | Target (attributed to the app) |
+|---|---|
+| Sharing, moving, in the background | ≤ 3 % per hour |
+| Sharing, still, in the background | ≤ 0.5 % per hour (no GPS) |
+| On screen | as guidance's foreground rules: rendering dominates |
+
+11's Battery saver, iOS Low Power Mode and Android Battery Saver keep sharing on, but cap the background tier at the still row's settings while moving too (Wi-Fi and cell fixes, about 100 m). The friend sees the larger accuracy.
+
+### Sharing with guidance and recording
+
+- **One location pipeline:** 14e's guidance session, 18d's recorder and this broadcaster each hold their own request on the shared platform location service. The broadcaster takes every fix delivered to any of them, so guidance or a recorded route feeds sharing at no extra cost. This decides 22's open item.
+- **One service on Android:** `BackgroundLocationService` carries both reasons, sharing and recording, with one notification. Guidance keeps its own `GuidanceService` and navigation notification (14e). While both run, the sharing notification is hidden and guidance's notification is the one shown.
+- **Battery** in the table above is for sharing alone; with guidance running, guidance's accuracy rules win.
 
 ## Native design (20e)
 
 ### iOS (after Find My's "Share My Location")
 
-- The sharing row: `mappin` (tint when on), `friends.locationSharing`, then the time-left as a plain `Button` in `.footnote` secondary and a trailing `Toggle`.
+- The sharing row: `mappin` (tint when on), `friends.locationSharing`, then the time-left as a plain `Button` in `.footnote` secondary and a trailing `Toggle`. Without Always, `backgroundLocation.sharing.stopsWhenClosed` as a `.footnote` secondary line under the title.
+- **Stop sharing:** a footer `Section` with `friends.sharing.activeCount` and a destructive `Button`, plus the same item in the toolbar `Menu`.
 - The duration choice is a `.confirmationDialog` titled `friends.sharing.title` with the four choices, as Find My offers "Share for One Hour / Until End of Day / Indefinitely". The Toggle is bound so that turning it on presents the dialog and only a choice commits. HIG: [Action sheets](https://developer.apple.com/design/human-interface-guidelines/action-sheets), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles).
 - Detail: the status line under the row title is a `Menu` with the four choices and a `chevron.down`.
 
@@ -492,18 +549,26 @@ The web keeps its watch running while the tab is hidden (`keepInBackground`), fo
 
 - The sharing row: a `ListItem` with leading `location_on` (primary when on), headline `friends.locationSharing`, trailing the time-left `TextButton` and a `Switch`.
 - The duration choice is a `DropdownMenu` anchored to the switch, header `friends.sharing.title` as a disabled label item, each choice with a leading icon (`schedule`, `schedule`, `wb_twilight`, `all_inclusive`), as the web does. M3: [Menus](https://m3.material.io/components/menus/overview), [Switch](https://m3.material.io/components/switch/overview).
-- Notification: `NotificationCompat` on a "Location sharing" channel, low importance, `location_on` small icon, a Stop action.
+- Notification: 18d's `background-location` channel (low importance, `location_on` small icon) with the Stop sharing action.
+- **Stop sharing** for everyone (iOS footer and menu): a destructive `TextButton` at the end of the Friends list on Android too, so both apps have it in Lookout.
 
 ## Acceptance checks (20e)
 
 1. Turning sharing on for a web friend offers four choices; "For 1 hour" shows "60 min left" and the web shows the app user's marker.
 2. Walking 3 m sends an update; standing still sends one every 5 min; the web's marker follows.
-3. With the app in the background (screen locked), the web keeps getting updates; iOS shows the blue indicator, Android the notification. Ending the last share removes both.
+3. With the app in the background (screen locked), the web keeps getting updates. Android shows the notification. iOS shows the location arrow (Always) or the blue indicator (When In Use only). Ending the last share removes them.
 4. Turning sharing off removes the marker on the web at once.
 5. A timed share ends by itself: the switch turns off within a minute of expiry and the web's marker disappears.
 6. Sharing with a friend on another server is disabled with "Not available with friends on other servers yet".
 7. Airplane mode: broadcasts back off and resume after reconnecting.
 8. Unit tests: `share-duration` (`shareExpiry` across 04:00, `shareTimeLeft` rounding, `formatShareStatus`), `broadcastBackoffMs`, the broadcast gate (interval, distance, stationary, heartbeat age) with the web's `useE2eeLocationBroadcast.test.ts` cases, `isShareActive`.
+9. **Always flow.** The first share on a device that already has When In Use shows 18d's sharing explainer, then iOS's "Change to Always Allow" prompt or Android's location page. On a device where recording already got Always, no explainer shows. Swiping the explainer away keeps the share on and shows "Stops when Parchment is closed".
+10. **Closed (iOS simulator).** With Always and a share on, `xcrun simctl terminate` the app and play a GPX route: the app relaunches in the background and the web's marker follows. With When In Use only, the marker goes stale after 10 min.
+11. **Swiped away (Android).** With background location and a share on, swipe the app out of Recents: the notification stays and the web's marker follows.
+12. **Restart (Android emulator).** `adb reboot` with a share on: after unlock, the service starts from the boot receiver and the web's marker updates without opening the app. With an expired share, nothing starts.
+13. **Stop sharing.** The notification's Stop sharing (Android) or Lookout's Stop sharing (both) ends every share; the web's markers disappear at once and the background location stops.
+14. **Battery tiers.** Standing still in the background switches to the no-GPS tier (`dumpsys location` shows balanced priority; iOS hundred-metre accuracy), and the web still gets an update every 5 min.
+15. **Device checklist:** an afternoon sharing with the app closed on an iPhone and a Pixel stays within *Battery*; a phone restarted mid-share resumes after unlock; iOS after a force quit resumes on the next significant move.
 
 ---
 
@@ -666,7 +731,7 @@ All keys exist in `en-US.json` and `es-ES.json` unless marked **new** (add them 
 | `settings.vehicles.*` | title, description, empty, add, active, actions.*, location.*, time.*, dialog.*, form.*, types.*, energyTypes.* |
 | `directions.title` | Directions |
 | **new** for 20f/20g (now hard-coded English) | "Tap to set location for {name}", "No trackers yet. Add vehicles in settings to track their locations on the map.", "Add vehicles", "No location", "No location set", "Show on map" (or reuse `friends.detail.showOnMap`), "Set location", "Manage vehicles", "Fuel", "Status", "Inactive", "Source", source labels (manual, inferred, tracker), "Set {name} location here", "Set vehicle location here" |
-| **new** for 20e (Android notification, iOS denied alert) | sharing notification title and text with a friend count, the Stop action, and the location-denied message |
+| **new** for 20e | `friends.sharing.stopAll` ("Stop sharing"), `friends.sharing.activeCount` ("Sharing with {n} friend \| Sharing with {n} friends"), and the location-denied message. The notification, explainer and "Stops when Parchment is closed" strings are 18d's `backgroundLocation.*`. |
 
 **Icons:**
 
@@ -721,7 +786,8 @@ Errors are `{ message }`, localised by `Accept-Language`. The server keeps a sha
 | Friends (no keys), invitations | account tables | replaced each fetch; sign-out |
 | Friend key pins | account `documents` `friends:pins`, sealed under the personal key | until sign-out |
 | Vehicles | account `documents` `vehicles` | replaced each fetch; sign-out |
-| Friends' decrypted locations, share configs, resolved handles, the broadcaster's state | memory | session |
+| Active share configs (handles, `expiresAt`), for starting the broadcaster in the background | account `documents` `location-broadcast:configs` | replaced each config read; cleared when no share is left; sign-out |
+| Friends' decrypted locations, resolved handles, the broadcaster's state | memory | session |
 | Layer visibility for Friends and Trackers | 09's device-local visibility maps | device |
 
 ## Engine dependency
@@ -743,11 +809,12 @@ Related, not needed here:
    - New keys for 20e's Android notification and the location-denied message.
    - The fallback English errors in `friends.service.ts` and `friends.store.ts` ("Failed to send invitation", "You must set up your identity first"…) get keys.
 2. **Cross-platform ECIES vectors:** already exist: `friend-share-v2` in `web/src/test/fixtures/identity/vectors.json`, which the web's suite runs. The apps remove their skip for it (see [22](22-friends.md)), and the account tables' SQL is in 22.
-3. **iOS project:** `UIBackgroundModes` `location`; the When In Use reason already used by Directions covers sharing (review its wording).
-4. **Android manifest:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS` (Android 13+), the service declaration with `foregroundServiceType="location"`.
+3. **iOS project:** `UIBackgroundModes` `location`; the When In Use reason already used by Directions covers foreground sharing; `NSLocationAlwaysAndWhenInUseUsageDescription` from 18d's `systemPermissions.locationAlways`, which names sharing.
+4. **Android manifest:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS` (Android 13+), `ACCESS_BACKGROUND_LOCATION` and `RECEIVE_BOOT_COMPLETED` (18d), and 18d's `BackgroundLocationService` with `foregroundServiceType="location"`, `stopWithTask="false"`, and the boot receiver.
 5. **09:** add `default:friends-locations` (20d) and `default:trackers-locations` (20g) to `drawableTemplates`.
 6. **12's badge renderer:** extend to the square shape, an image fill (avatar), the online-dot badge and the muted state.
 7. **Docs:** `parchment-docs` gets a native Lookout page when 20 ships.
+8. **Store review:** 18d's App Store notes and Play background-location declaration name sharing as one of the two uses, with a share shown in the review video.
 
 ## Screenshots
 
@@ -788,7 +855,8 @@ Save each with its web reference under `/tmp/parchment-native/web/`. Pulses are 
 - **Tooltips (both):** the web's hover tooltips on markers become accessibility labels; a tap opens the detail.
 - **Pull to refresh (both):** added to the three tabs, the platform's way to retry a list. The web has no equivalent and relies on realtime.
 - **Pick banner wording:** "Tap" on touch, from the shared key (*Dependencies* 1).
-- **Background sharing:** iOS shows the system location indicator; Android shows an ongoing notification with a Stop action. The web has neither (its tab simply keeps running).
+- **Background sharing:** the apps keep sharing after they're closed and after a restart, with Always location (18d's flow). iOS shows the status-bar location arrow, and the blue indicator only without Always. Android shows an ongoing notification with Stop sharing. The web shares only while its tab is alive, and shows neither.
+- **Stop sharing with everyone (both):** a Lookout action and, on Android, a notification action. The web has neither and needs each switch turned off.
 - **Error toasts** on failed accept, decline, cancel, share and vehicle location saves, where the web stays silent (*Open questions* 5, 9).
 
 ## Open questions
@@ -797,7 +865,7 @@ Web bugs and decisions found while reading the code:
 
 1. **Blank tabs for free users without billing.** `UpgradeBanner` renders nothing when billing is off, so a self-hosted free user sees empty Friends and Invitations tabs. Its `feature` prop is passed but never used. Should it fall back to a "not available" state? Until the apps have billing, where does Upgrade go?
 2. **Identity prompt on open.** `Lookout.vue` presents the setup or import dialog the moment Lookout opens, for every user with `social:read`, even if they came for Trackers. Should it wait for a Friends action?
-3. **Always permission.** Sharing stops when the app is terminated. Keeping it alive (significant-change monitoring on iOS, a boot-surviving service on Android) needs Always / background location. Decide together with 18's question 3, so users are asked once.
+3. **Always permission.** Decided: sharing continues after the app is closed or the phone restarts, using Always / `ACCESS_BACKGROUND_LOCATION` from 18d's shared flow, so the user is asked once for both sharing and recording. See *Device location and background*.
 4. **Stale label mismatch.** The friend row's time ago uses the server's `updatedAt` (with absolute dates after 7 days); the detail's pill uses the sender's fix `timestamp` (never absolute). The two can disagree. The apps clone each as written; pick one?
 5. **Silent failures.** Accept, decline, cancel and share/stop on the list (`FriendList.handleShare`) only log errors. The apps toast the server message. Should the web too?
 6. **`location:updated` handler.** `friend-locations-realtime.ts` checks `if (!result)` on the un-awaited promise from `applyEncryptedLocation`, so its warning never fires and a rejected promise is unhandled. Await it.

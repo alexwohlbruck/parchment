@@ -53,6 +53,7 @@ import app.parchment.components.sheet.BottomSheetState
 import app.parchment.components.sheet.ContentSheet
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
+import app.parchment.components.sheet.sharedAxisXMetadata
 import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
@@ -167,10 +168,15 @@ fun MapScreen(
                 contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
             ) {
                 CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
+                val sharedAxis = sharedAxisXMetadata()
                 NavDisplay(
                     backStack = shown,
                     onBack = navigator::back,
-                    entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
+                    entryProvider = { route ->
+                        // Directions and its trip pages move on M3's shared axis X; other views keep the default until the motion sweep.
+                        val metadata = if (route is Route.Directions || route is Route.Trip) sharedAxis else emptyMap()
+                        NavEntry(route, contentKey = sheetEntryKey(route), metadata = metadata) { routeContent(route) }
+                    },
                 )
                 }
             }
@@ -210,7 +216,9 @@ private fun ContentSheetEffects(
             restoreDashboard = null
         }
     }
-    LaunchedEffect(top) {
+    // A view that rewrites its own route, such as Directions' query, keeps the sheet where it is.
+    val view = top?.let(::sheetEntryKey)
+    LaunchedEffect(view) {
         contentState.animateTo(top?.let(::openingDetent) ?: SheetDetent.Hidden)
     }
     // Swiping the sheet away, rather than closing it, returns to the map.
@@ -236,6 +244,9 @@ private fun sheetEntryKey(route: Route): Any = when (route) {
     is PlaceRoute -> route.placeKey.toString()
     // Filters and sort rewrite the route in place.
     is Route.SearchResults -> listOf("search", route.query, route.categoryId, route.brandKey)
+    // Every change to the inputs rewrites the query in place.
+    is Route.Directions -> "directions"
+    is Route.Trip -> listOf("trip", route.id)
     else -> route.toString()
 }
 

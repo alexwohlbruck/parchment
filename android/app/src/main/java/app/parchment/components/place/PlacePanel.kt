@@ -80,6 +80,7 @@ import app.parchment.components.place.details.DetailHandlers
 import app.parchment.components.place.details.DetailsList
 import app.parchment.components.place.gallery.PlaceGallery
 import app.parchment.components.place.header.PlaceActions
+import app.parchment.components.place.header.PlaceTravelTime
 import app.parchment.components.place.header.PlaceHeader
 import app.parchment.components.place.sources.PlaceSources
 import app.parchment.components.sheet.LocalSheetControls
@@ -144,6 +145,7 @@ fun PlacePanel(
     complex: Boolean,
     actions: PlacePanelActions,
     onPeek: (Dp) -> Unit,
+    travelTime: PlaceTravelTime? = null,
 ) {
     val t = rememberTranslate()
     val density = LocalDensity.current
@@ -201,6 +203,7 @@ fun PlacePanel(
                                 onCall = phone?.let { { actions.details.openLink("tel:$it") } },
                                 onWebsite = website?.let { { actions.details.openUrl(it) } },
                                 sideInset = SIDE,
+                                travelTime = travelTime,
                             )
                         }
                     }

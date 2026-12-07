@@ -32,12 +32,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
+import app.parchment.components.ui.LucideIcon
 
 private val OSM_ELEMENT = Regex("^(node|way|relation)/(\\d+)$")
 
 /** The OSM element a place can be edited as, `type to id`, when it is one. */
 fun editableElement(osmId: String?): Pair<String, String>? =
     osmId?.let(OSM_ELEMENT::find)?.destructured?.let { (type, id) -> type to id }
+
+/** The Directions button's travel time: the mode's Lucide icon, null for all modes (the directions arrow), and the time. */
+data class PlaceTravelTime(val icon: String?, val text: String)
 
 /**
  * The place's actions as Google Maps' place sheet shows them: a scrolling row of pill buttons, Directions filled
@@ -55,6 +59,7 @@ fun PlaceActions(
     onCall: (() -> Unit)? = null,
     onWebsite: (() -> Unit)? = null,
     sideInset: Dp = 0.dp,
+    travelTime: PlaceTravelTime? = null,
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -63,7 +68,14 @@ fun PlaceActions(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Button(onClick = onDirections, enabled = canRoute, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
-            Label(R.drawable.ic_directions, R.string.directions_directions)
+            if (travelTime == null) {
+                Label(R.drawable.ic_directions, R.string.directions_directions)
+            } else {
+                if (travelTime.icon == null) Icon(painterResource(R.drawable.ic_directions), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                else LucideIcon(travelTime.icon, ButtonDefaults.IconSize)
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(travelTime.text)
+            }
         }
         onCall?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_call, R.string.palette_commands_place_call_name) } }
         onWebsite?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_public, R.string.place_details_website) } }

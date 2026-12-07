@@ -38,6 +38,13 @@ import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.types.Place
+import app.parchment.types.Coordinates
+import app.parchment.types.SelectedMode
+import app.parchment.components.directions.longDuration
+import app.parchment.components.place.header.PlaceTravelTime
+import app.parchment.lib.directions.MODE_ICONS
+import app.parchment.lib.directions.TravelTime
+import kotlinx.coroutines.delay
 import app.parchment.types.PlaceGeometry
 import app.parchment.views.map.LocalSheetPeek
 import kotlinx.coroutines.flow.first
@@ -60,6 +67,7 @@ fun Place(route: PlaceRoute) {
     val state by store.state.collectAsStateWithLifecycle()
     val server by container.serverStore.selected.collectAsStateWithLifecycle()
     val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val directions = container.directionsStore
 
     // The query (`?tab=`) changes without reloading the place.
     val key = route.placeKey
@@ -96,8 +104,14 @@ fun Place(route: PlaceRoute) {
         val osm = editableElement(place?.externalIds?.get("osm"))
         val presetId = place?.icon?.presetId
         PlacePanelActions(
-            onDirections = { navigator.navigate(Route.Directions()) },
-            onPlanRoute = { navigator.navigate(Route.Directions()) },
+            onDirections = {
+                if (place != null && center != null) directions.directionsTo(place, center)
+                navigator.navigate(Route.Directions(directions.query()))
+            },
+            onPlanRoute = {
+                if (place != null && center != null) directions.directionsFrom(place, center)
+                navigator.navigate(Route.Directions(directions.query()))
+            },
             onEdit = osm?.let { (type, id) -> { navigator.navigate(Route.QuickEditElement(type, id)) } },
             onCategory = presetId?.let {
                 {
@@ -131,6 +145,7 @@ fun Place(route: PlaceRoute) {
     }
 
     PlacePanel(
+        travelTime = placeTravelTime(place?.geometry?.value?.center),
         place = place,
         loading = current?.loading ?: true,
         failure = current?.failure,
@@ -142,6 +157,32 @@ fun Place(route: PlaceRoute) {
         onPeek = { reportPeek(route, it) },
     )
 }
+
+/**
+ * The stored mode's time from the user to [destination] for the Directions button (`usePlaceTravelTime`), sharing the
+ * mode buttons' cache. Null without premium, without a fix, or until it's known.
+ */
+@Composable
+private fun placeTravelTime(destination: Coordinates?): PlaceTravelTime? {
+    val container = LocalAppContainer.current
+    val context = LocalContext.current
+    val store = container.directionsStore
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
+    val times by store.travelTimes.collectAsStateWithLifecycle()
+    val state by store.state.collectAsStateWithLifecycle()
+    val from = remember(destination) { lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) } }
+    if (PREMIUM_NAVIGATION !in permissions || from == null || destination == null) return null
+    LaunchedEffect(from, destination, state.selectedMode) {
+        delay(ESTIMATE_DEBOUNCE_MS)
+        store.estimatePlace(from, destination)
+    }
+    val (mode, time) = store.placeTravelTime(times, from, destination)
+    val ready = time as? TravelTime.Ready ?: return null
+    return PlaceTravelTime(MODE_ICONS[mode].takeIf { mode != SelectedMode.MULTI }, longDuration(ready.seconds))
+}
+
+private const val PREMIUM_NAVIGATION = "premium:navigation"
+private const val ESTIMATE_DEBOUNCE_MS = 400L
 
 private fun selectionFor(route: Route, place: Place): MapSelection? {
     val geometry = place.geometry?.value ?: return null

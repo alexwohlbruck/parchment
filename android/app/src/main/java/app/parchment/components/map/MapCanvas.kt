@@ -180,6 +180,15 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
 
+    /** While set, a single tap goes here instead of opening a place: the POI under it, if any, and where it landed. */
+    var onMapTap: ((TappedPoi?, Coordinates) -> Unit)? = null
+
+    /** The trip and stops Directions draws, or null when it draws none. */
+    var directions by mutableStateOf<DirectionsDrawing?>(null)
+
+    /** Called when a stop's marker is dragged to a new point. */
+    var onStopDragged: ((Int, Coordinates) -> Unit)? = null
+
     /** The map's centre, above any sheet. */
     override fun center(): Coordinates? = map?.cameraPosition?.target?.let { Coordinates(it.latitude, it.longitude) }
 
@@ -394,6 +403,11 @@ fun MapCanvas(
             map.addOnMapClickListener { latLng ->
                 val screen = map.projection.toScreenLocation(latLng)
                 val density = mapView.resources.displayMetrics.density
+                state.onMapTap?.let { onTap ->
+                    val tap = map.poiAt(screen, density, state.clickableLayers)
+                    onTap(tap?.first, tap?.second ?: Coordinates(latLng.latitude, latLng.longitude))
+                    return@addOnMapClickListener true
+                }
                 map.searchResultAt(screen, density)?.let { id ->
                     state.onSearchResultTap?.invoke(id)
                     return@addOnMapClickListener true
@@ -461,6 +475,7 @@ fun MapCanvas(
 
     DayNightEffect(state, dayNight)
     SearchResultsEffect(state)
+    TripLayerEffect(state, mapView)
     BuildingShadeEffect(state, buildings3d, shadows, now)
 
     val accent = MaterialTheme.colorScheme.primary

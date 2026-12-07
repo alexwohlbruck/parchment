@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import app.parchment.components.directions.DirectionsSession
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
 import app.parchment.views.map.MapScreen
@@ -38,6 +39,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         LocalMapCanvasState provides mapCanvasState,
         LocalLaunchOptions provides launch,
     ) {
+        DirectionsSession(mapCanvasState, navigator)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 

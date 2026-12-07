@@ -97,7 +97,7 @@ internal fun Style.showSelection(selection: MapSelection?, accent: Color) {
 }
 
 /** Inserts [layer] before its slot's anchor layer, or on top when the style has none. */
-private fun Style.addInSlot(layer: Layer, slot: String) {
+internal fun Style.addInSlot(layer: Layer, slot: String) {
     val anchor = slotAnchors()[slot]?.takeIf { getLayer(it) != null }
     if (anchor != null) addLayerBelow(layer, anchor) else addLayer(layer)
 }

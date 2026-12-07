@@ -6,5 +6,6 @@ import app.parchment.R
 import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
+/** The trip page is 14b's; until then a placeholder, while the trip stays drawn on the map. */
 @Composable
-fun TripDetail(route: Route) = SheetPlaceholder(stringResource(R.string.trip_title), route)
+fun TripDetail(route: Route.Trip) = SheetPlaceholder(stringResource(R.string.trip_title), route)

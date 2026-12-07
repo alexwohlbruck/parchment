@@ -6,3 +6,4 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 Parchment/Parchment.entitlements
+ParchmentWidgets/Info.plist

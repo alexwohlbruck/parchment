@@ -29,6 +29,8 @@ targets:
         excludes:
           - Info.plist
     dependencies:
+      - target: ParchmentWidgets
+        embed: true
       - package: GRDB
       # The fork's prebuilt engine; see ~/Documents/code/maplibre-native/FORK.md.
       - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
@@ -60,7 +62,16 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map.
+        # Localised from the web's systemPermissions.* keys in InfoPlist.xcstrings.
+        NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          Guidance: Turn-by-turn directions need your precise location to follow the road.
+        NSMotionUsageDescription: Parchment uses motion to keep your position steady in tunnels and when the signal drops.
+        UIBackgroundModes: [location, audio]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: app.parchment
+            CFBundleURLSchemes: [parchment]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -73,6 +84,36 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+
+  ParchmentWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentWidgets
+        excludes:
+          - Info.plist
+      - path: Parchment/lib/guidance/GuidanceActivityAttributes.swift
+      - path: Parchment/lib/guidance/GuidanceActivityIntents.swift
+      - path: Parchment/lib/directions/Maneuver.swift
+      - path: Parchment/lib/svg/SVGPath.swift
+      - path: Parchment/components/directions/ManeuverIconView.swift
+      - path: Parchment/Localizable.xcstrings
+    info:
+      path: ParchmentWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
+        PRODUCT_NAME: ParchmentWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
 
   ParchmentTests:
     type: bundle.unit-test

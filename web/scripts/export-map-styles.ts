@@ -49,6 +49,7 @@ import { PREVIEW_PATHS, hexAppearances } from '@/lib/layers/layer-appearances'
 import { overlayConfigurations } from '@/lib/layers/overlay-layers'
 import { TEMPORAL_LAYERS } from '@/lib/map-time/temporal-layers'
 import { settingsIndex } from '@/lib/settings/settings-index'
+import { portolanLayersFile } from '@/lib/transit/portolan/portolan-export'
 import { GRIDDED_CITIES } from '@/lib/geo/gridded-cities'
 import { themeHslToHex } from '@/lib/color/color-convert'
 import { DEFAULT_ACCENT_COLOR } from '@/lib/theme/themes'
@@ -328,6 +329,7 @@ async function exportStyles() {
   await addFile('layer-groups.json', pretty(layerGroupsFile([...built.values()])))
   await addFile('controls.json', pretty(controlsFile()))
   await addFile('overlays.json', json(overlays))
+  await addFile('portolan-layers.json', json(portolanLayersFile(Object.fromEntries([...built].map(([v, style]) => [v.key, style.layers])))))
   await addFile('settings-index.json', pretty(settingsIndexFile()))
   await addFile('gridded-cities.json', pretty(GRIDDED_CITIES))
   await addFile('poi-badge-colors.json', pretty(poiBadgeColorsFile(categoryPalette)))

@@ -77,7 +77,7 @@ struct TransitRouteDetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
             }
-            .safeAreaBar(edge: .top) { header(line, first: stops.first, now: now) }
+            .safeAreaBar(edge: .top) { header(line, now: now) }
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: model.overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
             .onChange(of: model.vehicleDrawing(now), initial: true) { _, drawing in
@@ -92,14 +92,15 @@ struct TransitRouteDetailView: View {
             await portolan.ensureStopIndex(at: line.stops.first?.point)
         }
         .task(id: model.alertQuery.key) { await model.loadAlerts() }
+        .onChange(of: curatedBullet(line)?.color, initial: true) { _, color in model.useCuratedColor(color) }
     }
 
     // MARK: Header
 
-    private func header(_ line: TransitRouteDetail, first: TransitRouteDetail.Stop?, now: Date) -> some View {
+    private func header(_ line: TransitRouteDetail, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             PlaceTitleRow(title: Self.name(line), subtitle: subtitle(line)) {
-                headerBullet(line, at: first?.point)
+                headerBullet(line)
             }
             if model.directions.count > 1 { directionPicker }
             let onRoute = model.vehiclesOnRoute(now)
@@ -118,13 +119,15 @@ struct TransitRouteDetailView: View {
         model.directions.count <= 1 ? model.activeDirection ?? line.agencyName?.nilIfEmpty : line.agencyName?.nilIfEmpty
     }
 
-    private func headerBullet(_ line: TransitRouteDetail, at point: Coordinates?) -> some View {
-        let type = RouteType.Value(gtfs: line.routeType)
-        let curated = portolan.bullet(routeId: line.routeId, at: point, routeType: type,
-                                      name: line.routeShortName?.nilIfEmpty ?? line.routeLongName)
+    private func curatedBullet(_ line: TransitRouteDetail) -> PortolanBullet? {
+        portolan.bullet(routeId: line.routeId, at: line.stops.first?.point, routeType: RouteType.Value(gtfs: line.routeType),
+                        name: line.routeShortName?.nilIfEmpty ?? line.routeLongName)
+    }
+
+    private func headerBullet(_ line: TransitRouteDetail) -> some View {
+        let curated = curatedBullet(line)
         return RouteBullet(label: curated?.label.nilIfEmpty ?? line.routeShortName?.nilIfEmpty ?? line.routeId,
-                           color: curated?.color ?? line.routeColor, textColor: curated?.color == nil ? line.routeTextColor : nil,
-                           shape: curated?.shape, size: .lg)
+                           color: line.routeColor, textColor: line.routeTextColor, shape: curated?.shape, size: .lg)
     }
 
     /// Segments across the card while both directions fit in half of it, else a menu naming the one shown, as Maps

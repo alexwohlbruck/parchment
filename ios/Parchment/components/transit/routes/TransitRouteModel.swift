@@ -20,6 +20,8 @@ final class TransitRouteModel {
     private var stopRunningRoutes: [String: Set<String>] = [:]
     private(set) var stopServiceKnown: Set<String> = []
     private(set) var vehicles: [TransitVehiclePosition] = []
+    @ObservationIgnored private var polled: [TransitVehiclePosition] = []
+    @ObservationIgnored private var curatedColor: String?
     private(set) var selectedVehicle: String?
     /// A vehicle the page was opened for, chosen once it shows up within 30 s.
     @ObservationIgnored private var awaitedVehicle: (id: String, until: Date)?
@@ -108,6 +110,7 @@ final class TransitRouteModel {
     func pollVehicles() async {
         while !Task.isCancelled {
             if let route, let fresh = try? await TransitVehiclesService.vehicles(feedId: feedId, routeIds: [routeId] + route.relatedRouteIds, api: api) {
+                polled = fresh
                 vehicles = fresh.map { Self.filled($0, from: route) }
                 if let awaited = awaitedVehicle {
                     if vehicles.contains(where: { $0.vehicleId == awaited.id }) {
@@ -131,6 +134,20 @@ final class TransitRouteModel {
         awaitedVehicle = nil
     }
 
+    /// The line takes its curated bullet colour wherever it draws, as its bullet does.
+    func useCuratedColor(_ color: String?) {
+        guard let color = color?.nilIfEmpty, color != curatedColor else { return }
+        curatedColor = color
+        applyCuratedColor()
+    }
+
+    private func applyCuratedColor() {
+        guard let color = curatedColor, route != nil else { return }
+        route?.routeColor = color
+        route?.routeTextColor = TransitBullets.textColor(color)
+        if let route { vehicles = polled.map { Self.filled($0, from: route) } }
+    }
+
     /// The feed sends no colour or mode on its vehicles, so they take the line's.
     private static func filled(_ v: TransitVehiclePosition, from route: TransitRouteDetail) -> TransitVehiclePosition {
         var filled = v
@@ -150,6 +167,7 @@ final class TransitRouteModel {
             let detail = try await TransitRoutesService.routeDetail(feedId: feedId, routeId: routeId, api: api)
             guard opening == generation else { return }
             route = detail
+            applyCuratedColor()
             phase = .loaded
             recents(detail)
         } catch {

@@ -38,7 +38,8 @@ data class MapSettings(
     val gridSnapMode: String = GridSnapMode.NorthUp.id,
     val startupLocation: String = StartupLocation.LastVisited.id,
     val locateFlySpeed: String = LocateFlySpeed.Normal.id,
-    val compass: String = CompassVisibility.WhileRotating.id,
+    /** Null until the user picks one, so this device's default never syncs. */
+    val compass: String? = null,
 ) {
     val compassVisibility get() = CompassVisibility.from(compass)
 

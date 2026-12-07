@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -104,7 +105,7 @@ class AppPreferences(
     val sync = AccountSync(
         sections = listOf(
             SyncedSection(THEME, ::readTheme, ::applyTheme),
-            SyncedSection(MAP, { pickKnown(mapValidators, mapJson(map.settings.value)) }, ::applyMap),
+            SyncedSection(MAP, { syncedMap(mapValidators, map.settings.value) }, ::applyMap),
             SyncedSection(GENERAL, { JsonObject(mapOf("homeSheetStart" to JsonPrimitive(app.homeSheetStart.value.id))) }, ::applyGeneral),
             SyncedSection(LAYER_APPEARANCES, { JsonObject(layerAppearances.chosen.value.mapValues { JsonPrimitive(it.value) }) }, ::applyLayerAppearances),
             SyncedSection(SECURITY, { identity.state.value.let { RecoverySecurity(it.wordsSavedFor, it.remindAfter) }.toJson() }, ::applySecurity),
@@ -229,5 +230,9 @@ class AppPreferences(
 }
 
 private fun mapJson(settings: MapSettings) = storedJson.encodeToJsonElement(MapSettings.serializer(), settings).jsonObject
+
+/** The map section as sent: a setting still unset (the compass) is left for the account to keep. */
+internal fun syncedMap(validators: Validators, settings: MapSettings) =
+    JsonObject(pickKnown(validators, mapJson(settings)).filterValues { it !is JsonNull })
 
 private fun JsonObject.string(key: String) = (get(key) as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull

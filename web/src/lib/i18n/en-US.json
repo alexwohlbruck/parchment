@@ -79,7 +79,9 @@
     "unarchive": "Unarchive",
     "undo": "Undo",
     "redo": "Redo",
-    "saved": "Saved"
+    "saved": "Saved",
+    "comingSoon": "Coming soon",
+    "retry": "Retry"
   },
   "history": {
     "undone": "Undone",
@@ -639,7 +641,8 @@
       "zoomOut": "Zoom out",
       "resetNorth": "Reset to north",
       "mapInfo": "Map info",
-      "swapViews": "Swap views"
+      "swapViews": "Swap views",
+      "locate": "Show my location"
     },
     "contextMenu": {
       "edit": "Edit map",
@@ -3004,7 +3007,8 @@
     "versionAvailable": "Version",
     "restartToUpdate": "Restart to update",
     "later": "Later",
-    "osmContributions": "{count} contributions"
+    "osmContributions": "{count} contributions",
+    "accountAndSettings": "Account and settings"
   },
   "place": {
     "transit": {
@@ -3686,7 +3690,9 @@
         "refreshKeysAction": "Refresh",
         "deleteUnlockDescription": "You'll no longer sign in with this passkey, or use it to unlock your encrypted data on a new device.",
         "deleteLastUnlockTitle": "Delete your only way back in?",
-        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places."
+        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places.",
+        "added": "Added {date}",
+        "empty": "No passkeys yet"
       },
       "sessions": {
         "columns": {
@@ -3948,7 +3954,8 @@
             "indigo": "Indigo",
             "violet": "Violet",
             "iris": "Iris",
-            "magenta": "Magenta"
+            "magenta": "Magenta",
+            "wallpaper": "Wallpaper"
           }
         },
         "radius": {
@@ -4529,7 +4536,13 @@
       "addDescription": "Enter your Parchment server's address",
       "invalidUrl": "Enter a valid URL",
       "invalidProtocol": "Start with http:// or https://",
-      "cannotDeleteMain": "The main server can't be removed"
+      "cannotDeleteMain": "The main server can't be removed",
+      "remove": "Remove {name}",
+      "status": {
+        "connected": "Connected",
+        "checking": "Checking…",
+        "unreachable": "Can't connect"
+      }
     },
     "passkey": {
       "restoringTitle": "Restoring your data…",
@@ -5345,7 +5358,8 @@
   },
   "recents": {
     "remove": "Remove from recents",
-    "untitledPlace": "Location"
+    "untitledPlace": "Location",
+    "empty": "Places and searches you open show up here"
   },
   "oauthConsent": {
     "title": "{name} wants to use your account",

@@ -78,7 +78,9 @@
     "unarchive": "Desarchivar",
     "undo": "Deshacer",
     "redo": "Rehacer",
-    "saved": "Guardado"
+    "saved": "Guardado",
+    "comingSoon": "Próximamente",
+    "retry": "Reintentar"
   },
   "history": {
     "undone": "Deshecho",
@@ -632,7 +634,8 @@
       "zoomOut": "Alejar",
       "resetNorth": "Orientar al norte",
       "mapInfo": "Información del mapa",
-      "swapViews": "Intercambiar vistas"
+      "swapViews": "Intercambiar vistas",
+      "locate": "Mostrar mi ubicación"
     },
     "contextMenu": {
       "edit": "Editar mapa",
@@ -2959,7 +2962,8 @@
     "versionAvailable": "Versión",
     "restartToUpdate": "Reiniciar para actualizar",
     "later": "Más tarde",
-    "osmContributions": "{count} contribuciones"
+    "osmContributions": "{count} contribuciones",
+    "accountAndSettings": "Cuenta y configuración"
   },
   "place": {
     "transit": {
@@ -3624,7 +3628,9 @@
         "refreshKeysAction": "Actualizar",
         "deleteUnlockDescription": "Ya no iniciarás sesión con esta clave de acceso ni podrás usarla para desbloquear tus datos cifrados en un dispositivo nuevo.",
         "deleteLastUnlockTitle": "¿Eliminar tu única forma de volver a entrar?",
-        "deleteLastUnlockDescription": "Es la única clave de acceso que puede desbloquear tus datos cifrados en un dispositivo nuevo. Asegúrate antes de tener tus 24 palabras de recuperación, o podrías perder tus lugares guardados."
+        "deleteLastUnlockDescription": "Es la única clave de acceso que puede desbloquear tus datos cifrados en un dispositivo nuevo. Asegúrate antes de tener tus 24 palabras de recuperación, o podrías perder tus lugares guardados.",
+        "added": "Añadida el {date}",
+        "empty": "Aún no hay claves de acceso"
       },
       "sessions": {
         "columns": {
@@ -3844,7 +3850,8 @@
             "indigo": "Índigo",
             "violet": "Violeta",
             "iris": "Iris",
-            "magenta": "Magenta"
+            "magenta": "Magenta",
+            "wallpaper": "Fondo de pantalla"
           }
         },
         "radius": {
@@ -3857,7 +3864,8 @@
           "title": "Tema",
           "values": {
             "light": "Claro",
-            "dark": "Oscuro"
+            "dark": "Oscuro",
+            "auto": "Igual que el dispositivo"
           }
         }
       }
@@ -4081,7 +4089,8 @@
       "filter": {
         "encryption": "Cifrado",
         "serverManaged": "Gestionado por el servidor",
-        "endToEnd": "Cifrado de extremo a extremo"
+        "endToEnd": "Cifrado de extremo a extremo",
+        "connected": "Conectado"
       },
       "capabilities": {
         "mapLayer": "Capa de mapa",
@@ -4277,6 +4286,21 @@
           "description": "{count} solicitudes por minuto sin clave. Cada clave tiene su propio límite."
         }
       }
+    },
+    "role-detail": {
+      "title": "Rol"
+    },
+    "developer": {
+      "title": "Desarrollador",
+      "gpxSimulator": {
+        "title": "Simulador de recorridos GPX"
+      },
+      "impersonation": {
+        "title": "Suplantar usuario"
+      },
+      "buildingShading": {
+        "title": "Iluminación de edificios"
+      }
     }
   },
   "notes": {
@@ -4369,7 +4393,8 @@
       "sendCode": "Enviar código de verificación",
       "signInWithPasskey": "Iniciar sesión con clave de acceso",
       "or": "O",
-      "termsAndPrivacy": "Al continuar, aceptas los Términos de Servicio y la Política de Privacidad de Parchment"
+      "termsAndPrivacy": "Al continuar, aceptas los Términos de Servicio y la Política de Privacidad de Parchment",
+      "invalidEmail": "Introduce un correo electrónico válido"
     },
     "otp": {
       "title": "Código de verificación",
@@ -4384,13 +4409,24 @@
       "success": "¡Éxito!"
     },
     "server": {
-      "addCustom": "Añadir servidor personalizado..."
+      "addCustom": "Añadir servidor personalizado...",
+      "remove": "Quitar {name}",
+      "status": {
+        "connected": "Conectado",
+        "checking": "Comprobando…",
+        "unreachable": "No se puede conectar"
+      },
+      "addTitle": "Añadir un servidor",
+      "addDescription": "Introduce la dirección de tu servidor de Parchment",
+      "invalidUrl": "Introduce una URL válida",
+      "invalidProtocol": "Empieza por http:// o https://"
     },
     "passkey": {
       "restoringTitle": "Restaurando tus datos…",
       "restoringDescription": "Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.",
       "restoredSuccess": "Tus datos están listos.",
-      "restoreFailed": "No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado."
+      "restoreFailed": "No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado.",
+      "signInFailed": "No se pudo iniciar sesión con tu clave de acceso"
     }
   },
   "subscription": {
@@ -5197,7 +5233,8 @@
   },
   "recents": {
     "remove": "Quitar de recientes",
-    "untitledPlace": "Ubicación"
+    "untitledPlace": "Ubicación",
+    "empty": "Los lugares y búsquedas que abras aparecerán aquí"
   },
   "oauthConsent": {
     "title": "{name} quiere usar tu cuenta",

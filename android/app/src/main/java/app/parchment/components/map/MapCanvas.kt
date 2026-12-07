@@ -77,6 +77,7 @@ import org.maplibre.android.maps.DeckOptions
 import org.maplibre.android.maps.GlobeSkyOptions
 import org.maplibre.android.maps.LandmarkOptions
 import org.maplibre.android.maps.ObjectOptions
+import org.maplibre.android.maps.VehiclePuck
 import java.time.LocalDate
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -216,6 +217,21 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var showGuidancePuck: ((Double, Double, Double) -> Unit)? = null
         internal set
 
+    private var vehiclePuck: VehiclePuck? = null
+
+    /** Draws the guidance vehicle at a pose ([model] a `VehiclePuck.MODEL_*`), or clears it with null. */
+    fun showVehiclePuck(model: Int?, color: Int, lat: Double, lng: Double, bearing: Double, lift: Double = 0.0) {
+        val map = map ?: return
+        if (model == null) {
+            if (vehiclePuck != null) map.setVehiclePuck(null)
+            vehiclePuck = null
+            return
+        }
+        val puck = vehiclePuck?.let { if (it.model != model || it.color != color) it.withModel(model, color) else it } ?: VehiclePuck(model, color, lat, lng, bearing)
+        vehiclePuck = puck
+        map.setVehiclePuck(puck.withPose(lat, lng, bearing).withLift(lift))
+    }
+
     /** Called when a pan, pinch or rotate starts, which frees the guidance camera. */
     var onUserGesture: (() -> Unit)? = null
 
@@ -312,6 +328,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val camera = CameraPosition.Builder(map.cameraPosition)
             .apply { if (flat) tilt(0.0) }
             .apply { if (north) bearing(0.0) }
+            .padding(0.0, 0.0, 0.0, bottomPadding.toDouble())
             .build()
         val latLngBounds = LatLngBounds.from(bounds.maxLat, bounds.maxLng, bounds.minLat, bounds.minLng)
         val edges = intArrayOf(padding.left.roundToInt(), padding.top.roundToInt(), padding.right.roundToInt(), padding.bottom.roundToInt())

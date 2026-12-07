@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -135,11 +136,12 @@ fun Guidance(route: Route) {
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
         GuidanceViewport(bannerBottom, sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f, density.density),
         overviewKey, arrived = state.status == GuidanceStatus.Arrived,
+        vehicle = { container.navigationPreferencesStore.guidance.value.unread["vehicle"] },
     )
 
     BottomSheetScaffold(
         scaffoldState = sheet,
-        sheetPeekHeight = 120.dp,
+        sheetPeekHeight = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
         containerColor = Color.Transparent,
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetContent = {
@@ -206,9 +208,10 @@ fun Guidance(route: Route) {
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }
             val road = state.route?.let { r -> state.progress?.puck?.let { roadLabel(r, it.s) } } as? RoadLabel.Named
+            val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
             if (road != null && following && banner is BannerContent.Maneuver) RoadNamePill(
                 road.name,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 132.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = sheetGap + 12.dp),
             )
             GuidanceMapButtons(
                 sound = sound,
@@ -226,7 +229,7 @@ fun Guidance(route: Route) {
                     }
                     following = camera.following
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 136.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = sheetGap + 64.dp),
             )
         }
     }

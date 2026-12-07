@@ -31,6 +31,10 @@ import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.map.GuidanceDrawing
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.guidance.drawnPoint
+import app.parchment.lib.guidance.VehicleChoice
+import app.parchment.lib.guidance.VehicleIndicator
+import app.parchment.lib.guidance.vehicleChoice
+import org.maplibre.android.maps.VehiclePuck
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.router.AppNavigator
@@ -55,14 +59,18 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
     LaunchedEffect(state.route, travelled) {
         val route = state.route
         if (route != null) canvas.guidance = GuidanceDrawing(route, travelled)
-        else if (top != Route.RoutePreview) canvas.guidance = null
+        else {
+            canvas.showVehiclePuck(null, 0, 0.0, 0.0, 0.0)
+            if (top != Route.RoutePreview) canvas.guidance = null
+        }
     }
     LaunchedEffect(state.progress, top) {
         if (top == Route.Guidance) return@LaunchedEffect
         val route = state.route ?: return@LaunchedEffect
         val puck = state.progress?.puck ?: return@LaunchedEffect
         val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
-        canvas.showGuidancePuck?.invoke(shown.lat, shown.lng, puck.bearing)
+        val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.unread["vehicle"], state.travelMode)
+        drawGuidancePuck(canvas, choice, shown.lat, shown.lng, puck.bearing)
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
     LaunchedEffect(store) {
@@ -73,6 +81,20 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         }
     }
 }
+
+/** Draws the traveller: the chosen 3D vehicle where one applies, else the platform's puck (`useGuidanceVehicle`). */
+fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, lat: Double, lng: Double, bearing: Double) {
+    val model = VEHICLE_MODELS[choice.indicator]
+    canvas.showVehiclePuck(model, android.graphics.Color.parseColor(choice.color), lat, lng, bearing)
+    canvas.showGuidancePuck?.invoke(if (model == null) lat else Double.NaN, lng, bearing)
+}
+
+private val VEHICLE_MODELS = mapOf(
+    VehicleIndicator.Hatchback to VehiclePuck.MODEL_HATCHBACK,
+    VehicleIndicator.Suv to VehiclePuck.MODEL_SUV,
+    VehicleIndicator.Pickup to VehiclePuck.MODEL_PICKUP,
+    VehicleIndicator.Bike to VehiclePuck.MODEL_BIKE,
+)
 
 /** A capsule over the map while guidance runs elsewhere: the next turn or the status, and a way back. */
 @Composable

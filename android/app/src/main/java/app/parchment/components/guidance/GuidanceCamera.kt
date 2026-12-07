@@ -23,6 +23,8 @@ import app.parchment.lib.guidance.NavPowerBudget
 import app.parchment.lib.guidance.PowerSaver
 import app.parchment.lib.guidance.Spring
 import app.parchment.lib.guidance.drawnPoint
+import app.parchment.lib.guidance.drawnVehicle
+import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.guidance.frameCamera
 import app.parchment.lib.guidance.framingSpeed
 import app.parchment.lib.guidance.holdZoom
@@ -65,6 +67,7 @@ fun GuidanceCameraDriver(
     viewport: GuidanceViewport,
     overviewKey: Int,
     arrived: Boolean,
+    vehicle: () -> kotlinx.serialization.json.JsonElement?,
 ) {
     val mode by rememberUpdatedState(navCameraMode(cameraMode, budget))
     val bearing by rememberUpdatedState(bearingMode)
@@ -107,9 +110,9 @@ fun GuidanceCameraDriver(
             val route = store.state.value.route ?: continue
             val puck = store.samplePuck() ?: continue
             val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
-            canvas.showGuidancePuck?.invoke(shown.lat, shown.lng, puck.bearing)
-            if (camera.state != CameraState.Following) continue
             val travelMode = travelModeAt(route, puck.s)
+            drawGuidancePuck(canvas, drawnVehicle(vehicleChoice(vehicle(), travelMode), budget.allow3d), shown.lat, shown.lng, puck.bearing)
+            if (camera.state != CameraState.Following) continue
             val height = ((area.bottom - area.top) / area.density).toDouble().coerceAtLeast(1.0)
             val target = frameCamera(
                 FramingInput(route, puck, mode, bearing, travelMode, height, speed = speed.step(framingSpeed(route, puck, travelMode), nowMs / 1000.0)),

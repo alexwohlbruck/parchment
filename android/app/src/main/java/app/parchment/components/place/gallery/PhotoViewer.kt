@@ -51,7 +51,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.types.PlacePhoto
-import coil3.compose.AsyncImage
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
@@ -232,15 +237,25 @@ private fun ZoomableImage(photo: PlacePhoto, placeName: String, shared: Modifier
                 }
             },
     ) {
-        AsyncImage(
-            model = photo.url,
+        // Sized to the photo itself, so its shared bounds meet the thumbnail's rather than the whole screen.
+        val painter = rememberAsyncImagePainter(photo.url)
+        val state by painter.state.collectAsState()
+        val loaded = (state as? AsyncImagePainter.State.Success)?.painter?.intrinsicSize?.let { it.width / it.height }
+        val aspect = photo.width?.let { w -> photo.height?.takeIf { it > 0 }?.let { h -> (w / h).toFloat() } } ?: loaded?.takeIf { it.isFinite() && it > 0 }
+        Image(
+            painter = painter,
             contentDescription = photo.alt?.takeIf { it.isNotBlank() } ?: placeName,
-            modifier = Modifier.fillMaxSize().then(shared).graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = offset.x
-                translationY = offset.y
-            },
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .then(if (aspect != null) Modifier.aspectRatio(aspect) else Modifier.fillMaxSize())
+                .then(shared)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    translationX = offset.x
+                    translationY = offset.y
+                },
         )
     }
 }

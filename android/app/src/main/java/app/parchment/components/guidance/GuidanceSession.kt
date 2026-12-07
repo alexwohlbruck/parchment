@@ -40,6 +40,9 @@ import app.parchment.lib.place.getPlaceRoute
 import app.parchment.router.AppNavigator
 import app.parchment.router.Route
 import app.parchment.stores.UnitSystem
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalContext
+import app.parchment.components.transit.bullets.RouteBullet
 import app.parchment.stores.directions.DirectionsStore
 import app.parchment.types.TripOption
 import kotlin.math.floor
@@ -135,6 +138,9 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
     if (!returnBarShown(navigator)) return
     val content = bannerContent(state, units == UnitSystem.Metric, t)
+    val stage = state.transit
+    val ride = stage?.let { state.segments.getOrNull(it.segmentIndex) }
+    val stageText = stage?.let { stageText(it, System.currentTimeMillis().toDouble(), DateFormat.is24HourFormat(LocalContext.current), t) }
     val label = t("guidance.resume")
     Surface(
         modifier.fillMaxWidth().height(56.dp).clickable { navigator.navigate(Route.Guidance) }.semantics { contentDescription = label },
@@ -144,15 +150,19 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
         shadowElevation = 6.dp,
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            when (content) {
-                is BannerContent.Maneuver -> {
+            when {
+                stageText != null -> {
+                    ride?.lineName?.let { RouteBullet(it, ride.lineColor, ride.lineTextColor) }
+                    Text(stageText.headline, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                }
+                content is BannerContent.Maneuver -> {
                     ManeuverIcon(content.kind, Modifier.size(28.dp), exit = content.exit)
                     Text("${content.value} ${content.unit}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                     Text(content.road, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
-                is BannerContent.Headline -> Text(content.text, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
-                is BannerContent.TurnAround -> Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                BannerContent.Waiting -> Text(t("guidance.waitingForLocation"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                content is BannerContent.Headline -> Text(content.text, style = MaterialTheme.typography.titleMedium, maxLines = 1, modifier = Modifier.weight(1f))
+                content is BannerContent.TurnAround -> Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                else -> Text(t("guidance.waitingForLocation"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             }
             Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
         }

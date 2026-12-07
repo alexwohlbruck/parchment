@@ -3,6 +3,10 @@ package app.parchment.lib.guidance
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.types.Coordinates
 import kotlin.math.max
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
 
 // The web's lib/guidance/alternatives.ts: whether another way to finish the segment is worth offering mid-trip.
 
@@ -81,4 +85,24 @@ fun <T> chooseOffer(candidates: List<AlternativeCandidate<T>>, mode: String, rem
             c.metrics.crossings < baseline.crossings * CROSSINGS_CUT
         if (mode == "walking" && quieter) offer(OfferReason.Quieter) else null
     }.maxByOrNull { it.saved }
+}
+
+/** One of `POST /directions/alternatives`' segments as a candidate against [route] from [fromS]; null without metrics. */
+fun alternativeCandidate(segment: JsonObject, route: NavRoute, fromS: Double): AlternativeCandidate<JsonObject>? {
+    val metrics = segment["metrics"] as? JsonObject ?: return null
+    fun num(key: String) = (metrics[key] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+    val geometry = (segment["geometry"] as? JsonArray)?.let(::coordinates).orEmpty()
+    return AlternativeCandidate(
+        route = segment,
+        metrics = RouteMetrics(
+            duration = num("duration"),
+            distance = num("distance"),
+            turns = num("turns").toInt(),
+            protectedShare = num("protectedShare"),
+            majorRoadShare = num("majorRoadShare"),
+            crossings = num("crossings").toInt(),
+            via = (metrics["via"] as? JsonPrimitive)?.takeIf { it.isString }?.content,
+        ),
+        overlap = overlapShare(geometry, route, fromS),
+    )
 }

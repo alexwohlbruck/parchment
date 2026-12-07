@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.parchment.lib.directions.getSegmentCaseColor
 import app.parchment.lib.directions.getSegmentColor
 import app.parchment.lib.guidance.NavRoute
+import app.parchment.types.Coordinates
 import app.parchment.lib.guidance.StepGradient
 import app.parchment.lib.guidance.TRAVELLED_CASE_COLOR
 import app.parchment.lib.guidance.TRAVELLED_COLOR
@@ -60,6 +61,10 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         val drawing = state.guidance ?: return@LaunchedEffect
         style.paintGuidanceRoute(drawing)
+    }
+    LaunchedEffect(state.loadedStyle, state.alternativeLine, state.guidance?.route) {
+        val style = state.loadedStyle?.style ?: return@LaunchedEffect
+        style.drawAlternative(state.alternativeLine?.takeIf { state.guidance != null })
     }
     LaunchedEffect(state.map, state.loadedStyle, state.guidance != null) {
         val map = state.map ?: return@LaunchedEffect
@@ -114,6 +119,26 @@ private fun color(css: String): Expression =
 
 private fun step(gradient: StepGradient): Expression =
     Expression.step(Expression.lineProgress(), color(gradient.base), *gradient.stops.map { Expression.stop(it.fraction, color(it.color)) }.toTypedArray())
+
+private const val ALTERNATIVE_SOURCE = "guidance-alternative"
+
+/** The web's `alternative-route-layer.ts`: a grey line under the route's case. */
+private fun Style.drawAlternative(line: List<Coordinates>?) {
+    removeLayer(ALTERNATIVE_SOURCE)
+    removeSource(ALTERNATIVE_SOURCE)
+    if (line == null || line.size < 2) return
+    addSource(GeoJsonSource(ALTERNATIVE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it.lng, it.lat) })))
+    val layer = LineLayer(ALTERNATIVE_SOURCE, ALTERNATIVE_SOURCE).withProperties(
+        PropertyFactory.lineColor(ALTERNATIVE_COLOR),
+        PropertyFactory.lineOpacity(0.55f),
+        PropertyFactory.lineWidth(widths(12.0 to 4.0, 18.0 to 14.0)),
+        PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+        PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+    )
+    if (getLayer(CASE_LAYER) != null) addLayerBelow(layer, CASE_LAYER) else addInSlot(layer, "middle")
+}
+
+private const val ALTERNATIVE_COLOR = "#6b7280"
 
 private fun Style.clearGuidanceRoute() {
     removeLayer(LINE_LAYER)

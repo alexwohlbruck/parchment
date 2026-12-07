@@ -56,6 +56,12 @@ import app.parchment.components.guidance.GuidanceViewport
 import app.parchment.components.guidance.HandoffCard
 import app.parchment.components.guidance.RoadNamePill
 import app.parchment.components.guidance.HazardChip
+import app.parchment.components.guidance.TransitApproachChip
+import app.parchment.components.guidance.TransitStageCard
+import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.transitSegmentInput
+import app.parchment.components.guidance.AlternativeOfferCard
+import app.parchment.components.guidance.rememberAlternativeRoutes
 import app.parchment.components.guidance.SpeedPanel
 import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
@@ -139,6 +145,7 @@ fun Guidance(route: Route) {
     fun end() = store.end()
 
     val travelMode = state.travelMode
+    val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
     val sound = prefs.soundMode(travelMode)
     val banner = bannerContent(state, metric, t)
 
@@ -202,7 +209,11 @@ fun Guidance(route: Route) {
                 Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
+                val stage = state.transit
+                val nowMs = System.currentTimeMillis().toDouble()
+                if (stage != null && stage !is TransitStage.ToStop && state.status != GuidanceStatus.Arrived) {
+                    TransitStageCard(stage, state.segments.getOrNull(stage.segmentIndex)?.let(::transitSegmentInput), nowMs, use24Hour)
+                } else GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
                     {
                         FilledTonalButton(onClick = {
                             val trip = state.trip ?: return@FilledTonalButton
@@ -214,16 +225,18 @@ fun Guidance(route: Route) {
                     }
                 } else null)
                 state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
+                if (stage is TransitStage.ToStop) TransitApproachChip(stage, nowMs)
                 val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
                 if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
                 else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
+                alternatives.offer?.let { AlternativeOfferCard(it, onAccept = alternatives::accept, onDismiss = alternatives::dismiss) }
                 if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }
             val puck = state.progress?.puck?.takeIf { it.snapped }
             val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { if (it is RoadLabel.Named) it.name else t("guidance.roads.${(it as RoadLabel.Generic).key}") }
             val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
-            if (road != null && following) RoadNamePill(
+            if (road != null && following && state.transit !is TransitStage.Riding) RoadNamePill(
                 road,
                 Modifier.align(Alignment.BottomCenter).padding(start = 88.dp, end = 88.dp, bottom = sheetGap + 12.dp),
             )

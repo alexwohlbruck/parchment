@@ -152,7 +152,7 @@ private fun JsonObject.num(key: String) = (this[key] as? JsonPrimitive)?.takeUnl
 
 private fun JsonObject.instant(key: String) = str(key)?.let { runCatching { Instant.parse(it) }.getOrNull() }
 
-private fun coordinates(array: JsonArray): List<Coordinates> = array.mapNotNull { point ->
+internal fun coordinates(array: JsonArray): List<Coordinates> = array.mapNotNull { point ->
     val o = point as? JsonObject ?: return@mapNotNull null
     Coordinates(o.num("lat") ?: return@mapNotNull null, o.num("lng") ?: return@mapNotNull null)
 }

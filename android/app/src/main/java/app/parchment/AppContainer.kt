@@ -304,7 +304,8 @@ class AppContainer(context: Context) {
     val navigationPreferencesStore = NavigationPreferencesStore(storage)
     val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))
     val speechService = SpeechService(context, api, scope)
-    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, RerouteService(api), appStore)
+    val rerouteService = RerouteService(api)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
     val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)
 
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */

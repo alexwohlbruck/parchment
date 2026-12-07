@@ -21,6 +21,16 @@ import app.parchment.lib.guidance.RouteSegment
 import app.parchment.lib.guidance.SoundMode
 import app.parchment.lib.guidance.TravelPose
 import app.parchment.lib.guidance.TurnAroundWatch
+import app.parchment.lib.guidance.AnnouncedRide
+import app.parchment.lib.guidance.RideStop
+import app.parchment.lib.guidance.TransitSegmentInput
+import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.isPressingTransitEvent
+import app.parchment.lib.guidance.rideStops
+import app.parchment.lib.guidance.stageEvent
+import app.parchment.lib.guidance.transitAnnouncement
+import app.parchment.lib.guidance.transitSegmentInput
+import app.parchment.lib.guidance.transitStage
 import app.parchment.lib.guidance.announcementText
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.cardinal
@@ -94,6 +104,8 @@ data class GuidanceState(
     /** Battery Saver turns GPS off with the screen. Shown once per session. */
     val batterySaverNotice: Boolean = false,
     val completedLegs: Map<String, Int> = emptyMap(),
+    /** Where the rider is on a transit ride: to the stop, waiting, aboard or past the plan (`transit`). */
+    val transit: TransitStage? = null,
 ) {
     val isActive: Boolean get() = route != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
@@ -168,6 +180,10 @@ class GuidanceStore(
     private var startedAt = 0L
     private var batterySaverShown = false
     private var mutedFrom: SoundMode? = null
+    private var transitInputs: List<TransitSegmentInput> = emptyList()
+    private var rides: List<List<RideStop>?> = emptyList()
+    private var furthestS = 0.0
+    private val spokenTransit = mutableSetOf<String>()
 
     private val nowSec get() = now() / 1000.0
 
@@ -308,7 +324,10 @@ class GuidanceStore(
         device.stopSpeech()
         val route = buildNavRoute(parts.map(::navSegmentInput))
         engine = GuidanceEngine(route)
-        _state.update { it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null) }
+        _state.update { it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null, transit = null) }
+        placeRides(route, parts)
+        furthestS = 0.0
+        spokenTransit.clear()
         lastRerouteAt = 0
         joined = false
         lastJoinFixAt = null
@@ -341,6 +360,7 @@ class GuidanceStore(
         updateCadence(route, puck, summary.distanceToNext)
         if (status == GuidanceStatus.Away || _state.value.locationOff) return
         if (puck.snapped) updateHandoff(route, puck)
+        if (rides.any { it != null }) updateTransit(route, puck)
         if (puck.snapped) announcer?.update(puck)?.forEach { announce(it, puck.s) }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) arrive()
         else if (!puck.snapped) scope.launch { reroute() }
@@ -407,6 +427,24 @@ class GuidanceStore(
         }
     }
 
+    private fun placeRides(route: NavRoute, parts: List<TimelineSegment>) {
+        transitInputs = parts.map(::transitSegmentInput)
+        rides = transitInputs.mapIndexed { i, segment -> if (segment.mode == "transit") rideStops(route, i, segment) else null }
+    }
+
+    /** The web's `updateTransit`: the stage from the furthest point reached, and its prompt once per stage. */
+    private fun updateTransit(route: NavRoute, puck: PuckState) {
+        if (puck.snapped) furthestS = maxOf(furthestS, puck.s)
+        val nowMs = now().toDouble()
+        val stage = transitStage(route, transitInputs, rides, puck.copy(s = maxOf(puck.s, furthestS)), nowMs)
+        _state.update { it.copy(transit = stage) }
+        val event = stage?.let(::stageEvent) ?: return
+        if (!spokenTransit.add("${stage.segmentIndex}:${event.id}")) return
+        val segment = transitInputs.getOrNull(stage.segmentIndex)
+        announce(transitAnnouncement(stage, event, segment?.let { AnnouncedRide(it.lineName, it.headsign, it.directionLabel) }, nowMs), puck.s)
+        if (isPressingTransitEvent(event) && device.isForeground) device.haptic()
+    }
+
     private fun arrive() {
         val trip = _state.value.trip
         _state.update { s ->
@@ -461,11 +499,19 @@ class GuidanceStore(
         }
     }
 
+    /** Takes a faster way to finish segment [index] (`POST /directions/alternatives`). */
+    fun takeAlternative(index: Int, segment: JsonObject) {
+        if (_state.value.segments.getOrNull(index) == null) return
+        reshape(spliceReroute(_state.value.segments, index, segment))
+        turnAroundWatch = TurnAroundWatch()
+    }
+
     /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
     private fun reshape(next: List<TimelineSegment>) {
         device.stopSpeech()
         val route = buildNavRoute(next.map(::navSegmentInput))
         _state.update { it.copy(route = route, segments = next, handoff = null) }
+        placeRides(route, next)
         engine?.setRoute(route)
         announcer?.setRoute(route)
         cadence.reset()

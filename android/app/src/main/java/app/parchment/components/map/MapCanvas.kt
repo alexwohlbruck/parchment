@@ -231,6 +231,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The route guidance or its preview follows; while set, Directions' trip lines stay hidden. */
     var guidance by mutableStateOf<GuidanceDrawing?>(null)
 
+    /** Another way to finish the guided segment, drawn faded while it's offered. */
+    var alternativeLine by mutableStateOf<List<Coordinates>?>(null)
+
     /** Moves the guidance arrow to a latitude, longitude and bearing in an ARGB colour; NaN latitude hides it. Null while no guidance route is drawn. */
     var showGuidancePuck: ((Double, Double, Double, Int) -> Unit)? = null
         internal set

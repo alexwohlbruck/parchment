@@ -6,8 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +61,7 @@ fun VehicleSwatch(choice: VehicleChoice) {
 }
 
 /** The web's `VehiclePicker`: how a mode's traveller is drawn, its model where the mode has any, and its colour. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehiclePickerSheet(mode: String, choice: VehicleChoice, onPick: (VehicleIndicator?, String?) -> Unit, onDismiss: () -> Unit) {
     val t = rememberTranslate()
@@ -84,13 +84,14 @@ fun VehiclePickerSheet(mode: String, choice: VehicleChoice, onPick: (VehicleIndi
                 },
             )
             Text(t("guidance.vehicle.color"), style = MaterialTheme.typography.titleSmall, color = colors.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 VEHICLE_COLORS.forEach { hex ->
                     val selected = hex.equals(choice.color, ignoreCase = true)
                     val swatch = Color(android.graphics.Color.parseColor(hex))
                     Box(
                         Modifier
-                            .size(40.dp)
+                            .weight(1f)
+                            .aspectRatio(1f)
                             .clip(CircleShape)
                             .background(swatch)
                             .border(if (selected) 3.dp else 1.dp, if (selected) colors.primary else colors.outlineVariant, CircleShape)

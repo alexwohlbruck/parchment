@@ -19,7 +19,7 @@ class SettingsIndexTest {
             { "id": "units", "titleKey": "settings.behavior.units.title", "keywords": ["metric", "imperial"] }
           ] },
           { "pageId": "navigation", "sections": [
-            { "id": "voice", "titleKey": "guidance.settings.voiceTitle", "keywords": ["voice"] }
+            { "id": "location-marker", "titleKey": "guidance.vehicle.title", "keywords": ["puck"] }
           ] },
           { "pageId": "appearance", "sections": [
             { "id": "app-theme", "titleKey": "settings.appearance.appTheme.title", "items": [
@@ -54,7 +54,7 @@ class SettingsIndexTest {
         "settings.account.sessions.title" to "Sessions",
         "settings.account.passkeys.title" to "Passkeys",
         "settings.behavior.units.title" to "Units",
-        "guidance.settings.voiceTitle" to "Voice",
+        "guidance.vehicle.title" to "Location marker",
         "settings.appearance.appTheme.title" to "App theme",
         "settings.appearance.appTheme.radius.title" to "Radius",
         "settings.appearance.appTheme.color.title" to "Color",
@@ -114,7 +114,7 @@ class SettingsIndexTest {
 
     @Test
     fun `leaves out sections the app doesn't render and items it omits`() {
-        assertTrue(titles("voice").isEmpty())
+        assertTrue(titles("marker").isEmpty())
         assertTrue(titles("radius").isEmpty())
         assertTrue(titles("subscription").isEmpty())
         assertEquals(listOf("Color"), titles("color"))

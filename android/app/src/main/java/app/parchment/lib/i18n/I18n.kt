@@ -58,3 +58,6 @@ private fun Resources.linkResolver(@StringRes id: Int): (String) -> String? {
     val packageName = getResourcePackageName(id)
     return { key -> getIdentifier(resourceName(key), "string", packageName).takeIf { it != 0 }?.let(::getString) }
 }
+
+/** The web locale the app is showing for [locale]: Spanish or else English. */
+fun appLocaleTag(locale: java.util.Locale): String = if (locale.language == "es") "es-ES" else "en-US"

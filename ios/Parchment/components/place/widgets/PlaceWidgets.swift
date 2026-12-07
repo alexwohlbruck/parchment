@@ -10,7 +10,7 @@ struct PlaceWidgets: View {
         ForEach(widgets) { widget in
             switch widget.state {
             case .loading(let height):
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(Color(.secondarySystemFill))
                     .frame(maxWidth: .infinity, minHeight: height)
                     .shimmering()

@@ -8,6 +8,8 @@ enum AppRoute: Hashable {
     case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
     case placeLocation(name: String, lat: Double, lng: Double, query: PlaceQuery = PlaceQuery())
     case placeCoords(lat: Double, lng: Double, query: PlaceQuery = PlaceQuery())
+    /// A place's related group in full, pushed from its section's See all (the web's `?tab=related:<strategy>`).
+    indirect case placeRelated(of: AppRoute, tab: String)
     case myLocation
     case street(id: String)
     case directions
@@ -145,6 +147,7 @@ enum AppRoute: Hashable {
         case .placeProvider: .placeProvider
         case .placeLocation: .placeLocation
         case .placeCoords: .placeCoords
+        case .placeRelated(let place, _): place.name
         case .myLocation: .myLocation
         case .street: .street
         case .directions: .directions

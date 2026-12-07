@@ -36,7 +36,7 @@ const rows = computed(() => Math.min(MAX_ROWS, Math.max(MIN_ROWS, text.value.spl
           class="size-8 rounded-full flex items-center justify-center shrink-0"
           :style="{ backgroundColor: 'hsl(var(--primary))' }"
         >
-          <MessageSquareIcon class="size-4 text-white" />
+          <MessageSquareIcon class="size-4 text-primary-foreground" />
         </div>
         <div class="min-w-0">
           <h2 class="text-lg font-semibold leading-tight">

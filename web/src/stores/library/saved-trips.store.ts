@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { savedTripKey } from '@/lib/directions/saved-trip'
 import type { SavedTrip } from '@/types/saved-trip.types'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /**
  * Saved trips with their envelopes opened. Kept in memory only: a trip is
@@ -46,3 +47,8 @@ export const useSavedTripsStore = defineStore('savedTrips', () => {
 
   return { trips, loaded, byKey, getById, setTrips, upsert, remove, clear }
 })
+
+export const savedTripsAccountScope: AccountScope = {
+  storeId: useSavedTripsStore.$id,
+  clear: () => useSavedTripsStore().clear(),
+}

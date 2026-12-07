@@ -254,6 +254,11 @@ As in 12, plus:
 - **Long option lists (both):** a submenu over 15 options becomes a searchable sheet, because neither platform's menus hold a search field. The web's mobile layout already uses sheets for these menus.
 - **Time dial:** each platform's own time picker in 5-minute steps, in the locale's 12- or 24-hour clock, in place of the web's custom wheel.
 - **Weekday names** come from the locale; the web always writes English (`WEEKDAY_LABELS`).
+- **Android: submenus replace the menu in place.** Compose's `DropdownMenu` doesn't cascade, so a filter with options swaps the menu's contents for its options under a back row ([Menus](https://m3.material.io/components/menus/guidelines)). The menu stays open while values are picked.
+- **Android: the time is a `TimeInput`,** the compact form of Material's [time picker](https://m3.material.io/components/time-pickers/guidelines), and snaps to 5 minutes when applied rather than while typing.
+- **Android: chips keep their 48 dp touch targets,** so wrapped rows of the control bar sit 16 dp apart rather than 6.
+- **iOS: the controls are one horizontally scrolling row** of small `.bordered` capsule pull-down buttons, as Apple Maps filters its results, rather than a wrapping flow; the active chips are a second scrolling row with Clear all at its end ([Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons)). Sort is an inline `Picker` in a `Menu`; Filters is a `Menu` whose toggles and submenus stay open while values are picked (`menuActionDismissBehavior(.disabled)`), with the count as a small accent badge on its corner.
+- **iOS: the hours sheet** is a fitted-height sheet with a segmented control, a scrolling row of day capsules, the system time wheel (`UIDatePicker` in `.wheels` at a 5-minute interval) and a footer with the preview, Clear and Apply ([Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers), [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls)).
 
 ## Open questions
 

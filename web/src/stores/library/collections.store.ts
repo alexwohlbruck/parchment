@@ -7,6 +7,7 @@ import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useEncryptedPointsStore } from '@/stores/library/private-points.store'
 import { pointAsBookmark } from '@/lib/library/collection-points'
 import { persistableCollection } from '@/lib/library/collection-persistence'
+import type { AccountScope } from '@/types/account-scope.types'
 
 interface NormalizedCollection extends Omit<Collection, 'places'> {
   bookmarkIds?: string[]
@@ -294,6 +295,13 @@ export const useCollectionsStore = defineStore('collections', () => {
     }
   })
 
+  function clear() {
+    collections.value = []
+    lastSavedCollectionId.value = null
+    openCollectionId.value = null
+    publicCollection.value = null
+  }
+
   return {
     collections,
     lastSavedCollectionId,
@@ -315,5 +323,12 @@ export const useCollectionsStore = defineStore('collections', () => {
     removeBookmarkFromSingleCollection,
     updateBookmarkCollections,
     normalizeCollection,
+    clear,
   }
 })
+
+export const collectionsAccountScope: AccountScope = {
+  storageKeys: ['collections', 'last-saved-collection-id'],
+  storeId: useCollectionsStore.$id,
+  clear: () => useCollectionsStore().clear(),
+}

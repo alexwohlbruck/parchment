@@ -8,6 +8,7 @@ import { isTauri } from '@/lib/platform/tauri'
 import { auth as deviceStore } from '@/lib/platform/device-store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()
@@ -190,3 +191,7 @@ export const useAuthStore = defineStore('auth', () => {
     stopImpersonation,
   }
 })
+
+export const authAccountScope: AccountScope = {
+  storageKeys: ['parchment-user', 'parchment-permissions', 'parchment-subscription', 'parchment-roles'],
+}

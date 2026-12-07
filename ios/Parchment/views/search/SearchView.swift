@@ -28,7 +28,7 @@ struct SearchView: View {
         List {
             if isCurrent, store.hasFinished || store.hasResults {
                 Section { SearchFilterBar(isCategory: isCategory) }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 2, trailing: 0))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             }

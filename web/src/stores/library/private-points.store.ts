@@ -12,6 +12,7 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
 import type { DecryptedPoint } from '@/types/library.types'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useEncryptedPointsStore = defineStore('encrypted-points', () => {
   const pointsByCollection = shallowRef<Record<string, DecryptedPoint[]>>({})
@@ -99,3 +100,8 @@ export const useEncryptedPointsStore = defineStore('encrypted-points', () => {
     clear,
   }
 })
+
+export const encryptedPointsAccountScope: AccountScope = {
+  storeId: useEncryptedPointsStore.$id,
+  clear: () => useEncryptedPointsStore().clear(),
+}

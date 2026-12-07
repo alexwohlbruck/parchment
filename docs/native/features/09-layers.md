@@ -526,7 +526,7 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 
 ## Known gaps
 
-- **Day & night on the globe:** the apps draw the overlay from z0, because the globe sky that lights the dark side on the web (`GlobeSky`) isn't ported (B7). Switch to `dayNightOpacity(true)` when it is.
+- **Day & night on the globe:** the apps draw the overlay from z0, because the globe sky that lights the dark side on the web (`GlobeSky`) isn't ported (B7). The engine has the globe sky since `…-terrain.16`; switch to `dayNightOpacity(true)` with the globe in the apps (see the native `FORK.md`, Globe).
 - **POIs while results show:** the web hides basemap POIs while search results or an open collection have the map (`effectivePoiLabels`). This lands with Search and Library.
 
 ## Open questions

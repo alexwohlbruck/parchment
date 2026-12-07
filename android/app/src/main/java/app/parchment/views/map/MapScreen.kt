@@ -234,6 +234,8 @@ private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDet
 private fun sheetEntryKey(route: Route): Any = when (route) {
     is Route.Library -> "library"
     is PlaceRoute -> route.placeKey.toString()
+    // Filters and sort rewrite the route in place.
+    is Route.SearchResults -> listOf("search", route.query, route.categoryId, route.brandKey)
     else -> route.toString()
 }
 

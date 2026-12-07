@@ -79,7 +79,7 @@ import java.util.Locale
 /** Geometry words a place's type can fall back to, which say nothing about it. */
 private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi")
 private val DESCRIPTION_CLAMP = 128.dp
-private val LOGO_SIZE = 40.dp
+private val LOGO_SIZE = 32.dp
 private val NAME_LINE = 32.dp
 private val NAME_GAP = 4.dp
 private val LINE_GAP = 2.dp

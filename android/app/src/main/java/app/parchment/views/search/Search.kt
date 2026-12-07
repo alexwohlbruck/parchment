@@ -1,5 +1,25 @@
 package app.parchment.views.search
 
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.components.search.HoursSheet
+import app.parchment.components.search.SearchFilterBar
+import app.parchment.lib.search.HOURS_FILTER_ID
+import app.parchment.lib.search.filterResults
+import app.parchment.lib.search.filtersToQuery
+import app.parchment.lib.search.hoursFilterLabel
+import app.parchment.lib.search.parseHoursFilter
+import app.parchment.lib.search.previewHoursFilter
+import app.parchment.lib.search.unlistedHoursStart
+import app.parchment.stores.search.SearchState
+import app.parchment.stores.search.sameSearch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +65,8 @@ fun Search(route: Route.SearchResults) {
 
     LaunchedEffect(route) {
         if (route.kind == SearchKind.Category) container.categoryStore.load()
-        snapshotFlow { canvas.size != null && canvas.center() != null }.first { it }
+        // center() reads the map state first, so the flow re-checks once the map is ready.
+        snapshotFlow { canvas.center() != null && canvas.size != null }.first { it }
         store.open(route, canvas) { match, seed ->
             seed?.let(container.placeStore::seed)
             navigator.navigate(match)
@@ -54,24 +75,79 @@ fun Search(route: Route.SearchResults) {
     LaunchedEffect(canvas) {
         snapshotFlow { canvas.cameraIdles }.drop(1).collect { store.onCameraIdle(canvas, canvas.lastMoveByUser, canAutoRefresh) }
     }
-    val shown = state.results.takeIf { state.route == route }
-    LaunchedEffect(shown) { canvas.searchResults = shown }
-    DisposableEffect(route) {
+    val current = state.takeIf { it.route?.let { open -> sameSearch(open, route) } == true }
+    val defs = remember(current?.fields) { store.filterDefs(current ?: SearchState()) }
+    val searchContext by store.context.collectAsStateWithLifecycle()
+    val filtered = remember(current?.results, current?.filters, current?.sortBy, searchContext) {
+        current?.let { open ->
+            filterResults(open.results, defs, open.filters, store.sortDefs.firstOrNull { it.id == open.sortBy }, store.sortContext(canvas))
+        }
+    }
+    LaunchedEffect(filtered) { canvas.searchResults = filtered }
+    // The route follows the user's filter and sort changes, replacing itself rather than adding history.
+    LaunchedEffect(current?.filterEdits) {
+        val open = current ?: return@LaunchedEffect
+        if (open.filterEdits == 0) return@LaunchedEffect
+        val query = filtersToQuery(defs, open.filters, open.sortBy)
+        val top = navigator.current as? Route.SearchResults ?: return@LaunchedEffect
+        if (sameSearch(top, route)) navigator.replace(top.copy(sort = query["sort"], filters = query.filterKeys { it.startsWith("f.") }))
+    }
+    val identity = listOf(route.query, route.categoryId, route.brandKey)
+    DisposableEffect(identity) {
         canvas.onSearchResultTap = { id -> store.state.value.results.firstOrNull { it.id == id }?.let(openPlace) }
         onDispose {
             canvas.searchResults = null
             canvas.onSearchResultTap = null
             // Gone from history rather than covered by a view pushed over it.
-            if (navigator.backStack.none { it is Route.SearchResults && it == route }) store.clear()
+            if (navigator.backStack.none { it is Route.SearchResults && sameSearch(it, route) }) store.clear()
         }
     }
 
+    val t = rememberTranslate()
+    val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    var hoursOpen by remember { mutableStateOf(false) }
+    val hoursValue = current?.filters?.get(HOURS_FILTER_ID)?.firstOrNull()
+    val hasLocation = remember(current?.route) { container.searchStore.hasLocation() }
     SearchResultsPanel(
         route = route,
-        state = state.takeIf { it.route == route } ?: state.copy(results = emptyList(), searching = true),
+        state = current ?: state.copy(results = emptyList(), searching = true),
+        results = filtered.orEmpty(),
+        sectionBreak = current?.let { open ->
+            unlistedHoursStart(filtered.orEmpty(), open.filters)?.let { it to t("search.hours.notListed", emptyMap()) }
+        },
         onOpenPlace = openPlace,
         onRetry = { store.rerun(canvas) },
         onLoadMore = store::loadMore,
         onPeek = { reportPeek(route, it) },
+        above = current?.let { open ->
+            {
+                item(key = "filters") {
+                    SearchFilterBar(
+                        defs = defs,
+                        filters = open.filters,
+                        sorts = store.sortDefs.filter { it.isAvailable(open.results) },
+                        sortBy = open.sortBy,
+                        context = searchContext,
+                        hasLocation = hasLocation,
+                        hoursLabel = parseHoursFilter(hoursValue)?.let { hoursFilterLabel(it, t, use24Hour = use24Hour) },
+                        onFilter = store::setFilter,
+                        onSort = store::setSort,
+                        onContext = { store.setContext(it, canvas) },
+                        onHours = { hoursOpen = true },
+                        onClearAll = store::clearFilters,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+            }
+        },
+    )
+    if (hoursOpen && current != null) HoursSheet(
+        current = hoursValue,
+        preview = { value -> previewHoursFilter(current.results, defs, current.filters, value) },
+        onApply = { value ->
+            store.setFilter(HOURS_FILTER_ID, listOfNotNull(value))
+            hoursOpen = false
+        },
+        onDismiss = { hoursOpen = false },
     )
 }

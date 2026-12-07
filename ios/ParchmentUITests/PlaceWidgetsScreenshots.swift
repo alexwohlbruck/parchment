@@ -30,19 +30,22 @@ nonisolated final class PlaceWidgetsScreenshots: XCTestCase {
         sleep(2)
     }
 
-    /// Checks 1 and 2: the mall's tab bar and related preview, the pinned bar, the tab, paging, and back.
+    /// Checks 1 and 2: the mall's related preview, the pinned name, See all's full list with paging, and back.
     @MainActor func testMallTabs() throws {
         let app = launch(Self.mall)
-        let header = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Inside Carolina Place Mall'")).firstMatch
-        XCTAssertTrue(app.buttons["Overview"].waitForExistence(timeout: 20))
+        let seeAll = app.buttons["See all"].firstMatch
+        XCTAssertTrue(app.buttons["Directions"].waitForExistence(timeout: 20))
         scroll(app, by: 0.4)
         scroll(app, by: 0.25)
-        XCTAssertTrue(header.waitForExistence(timeout: 10))
+        XCTAssertTrue(seeAll.waitForExistence(timeout: 10))
         try save(ProcessInfo.processInfo.environment["TABS_NAME"] ?? "light-place-tabs")
         scroll(app, by: 0.3)
         try save("light-place-tab-pinned")
 
-        app.buttons.matching(NSPredicate(format: "label == 'Inside Carolina Place Mall'")).firstMatch.tap()
+        scroll(app, from: 0.4, by: -0.3)
+        XCTAssertTrue(seeAll.isHittable)
+        seeAll.tap()
+        XCTAssertTrue(app.navigationBars["Inside Carolina Place Mall"].waitForExistence(timeout: 5))
         sleep(2)
         for _ in 0..<4 { scroll(app, by: 0.5) }
         try save("light-place-tab-related")
@@ -50,22 +53,19 @@ nonisolated final class PlaceWidgetsScreenshots: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Clothing Store'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 15))
-        sleep(3)
-        try save("light-place-related-opened")
-        app.buttons["Back"].tap()
         sleep(4)
-        XCTAssertTrue(app.buttons["Inside Carolina Place Mall"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["Inside Carolina Place Mall"].isSelected)
+        try save("light-place-related-opened")
+        app.buttons["Back"].firstMatch.tap()
+        sleep(3)
+        XCTAssertTrue(app.navigationBars["Inside Carolina Place Mall"].waitForExistence(timeout: 10))
         try save("light-place-related-back")
     }
 
-    /// Check 3: a deep link opens on the tab once it loads.
+    /// Check 3: a deep link pushes the list once it loads.
     @MainActor func testDeepLink() throws {
         let app = launch("\(Self.mall)?tab=related:children")
-        XCTAssertTrue(app.buttons["Inside Carolina Place Mall"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.navigationBars["Inside Carolina Place Mall"].waitForExistence(timeout: 20))
         sleep(2)
-        XCTAssertTrue(app.buttons["Inside Carolina Place Mall"].isSelected)
         try save("light-place-deep-link")
     }
 
@@ -89,7 +89,7 @@ nonisolated final class PlaceWidgetsScreenshots: XCTestCase {
 
     @MainActor func testNearby() throws {
         let app = launch(ProcessInfo.processInfo.environment["PARK"] ?? "/place/way/1004216938")
-        XCTAssertTrue(app.buttons["Overview"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Directions"].waitForExistence(timeout: 20))
         sleep(3)
         for _ in 0..<3 { scroll(app, by: 0.5) }
         try save("light-place-nearby")

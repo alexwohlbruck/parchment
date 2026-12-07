@@ -10,6 +10,7 @@ import {
   encryptTripMetadata,
 } from '@/lib/identity/library-crypto'
 import { useArchiveService } from '@/services/library/archive.service'
+import { useAppService } from '@/services/app.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useHistoryStore } from '@/stores/history.store'
 import { useSavedTripsStore } from '@/stores/library/saved-trips.store'
@@ -128,6 +129,18 @@ export const useSavedTripsService = createSharedComposable(() => {
     }
   }
 
+  async function confirmAndDeleteTrip(id: string): Promise<boolean> {
+    const trip = store.getById(id)
+    const confirmed = await useAppService().confirm({
+      title: t('library.dialog.deleteTrip.title', { name: trip ? displayName(trip) : '' }),
+      description: t('library.dialog.deleteTrip.description'),
+      continueText: t('general.delete'),
+      cancelText: t('general.cancel'),
+      destructive: true,
+    })
+    return confirmed && deleteTrip(id)
+  }
+
   async function renameTrip(id: string, name: string): Promise<boolean> {
     const existing = store.getById(id)
     if (!existing) return false
@@ -165,6 +178,7 @@ export const useSavedTripsService = createSharedComposable(() => {
     ensureLoaded,
     saveTrip,
     deleteTrip,
+    confirmAndDeleteTrip,
     renameTrip,
     setArchived,
   }

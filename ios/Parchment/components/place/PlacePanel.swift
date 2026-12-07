@@ -16,8 +16,8 @@ struct PlacePanel: View {
     @State private var navigationInset: CGFloat = 0
     @State private var headerBottom: CGFloat = 0
     @State private var widgets = PlaceWidgetsModel()
-    @State private var selectedTab: String?
-    @State private var isTabBarPinned = false
+    /// A `?tab=` deep link, which pushes that related list once it loads.
+    @State private var pendingTab: String?
 
     init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, route: AppRoute, onRetry: @escaping () -> Void) {
         self.place = place
@@ -25,13 +25,15 @@ struct PlacePanel: View {
         self.failure = failure
         self.route = route
         self.onRetry = onRetry
-        _selectedTab = State(initialValue: route.placeQuery?.tab)
+        _pendingTab = State(initialValue: route.placeQuery?.tab)
     }
 
     private let sheets = SheetStore.shared
     private let map = MapStore.shared
 
     private static let inset: CGFloat = 16
+    /// Between the actions, at a glance, photos, Details and sources.
+    static let blockSpacing: CGFloat = 24
     /// Below the actions, inside the sheet's floating edge.
     private static let peekMargin: CGFloat = 12
 
@@ -46,6 +48,7 @@ struct PlacePanel: View {
             }
         }
         .navigationTitle(place.map(PlaceHeader.title) ?? "")
+        .toolbar(place == nil ? .automatic : .hidden, for: .navigationBar)
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
             copyCount += 1
@@ -64,10 +67,10 @@ struct PlacePanel: View {
 
     private func content(_ place: Place) -> some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16, pinnedViews: [.sectionHeaders]) {
-                VStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: Self.blockSpacing) {
+                VStack(alignment: .leading, spacing: 0) {
                     PlaceHeader(place: place)
-                    PlaceActions(place: place, route: route)
+                    PlaceActions(place: place, route: route).padding(.top, 16)
                 }
                 .padding(.horizontal, Self.inset)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { bottom in
@@ -79,12 +82,28 @@ struct PlacePanel: View {
                     loadingSkeleton
                 } else {
                     PlaceGallery(place: place)
-                    tabs(place)
+                    overview(place).padding(.horizontal, Self.inset)
                     PlaceSources(place: place).padding(.horizontal, Self.inset)
                 }
             }
             .padding(.bottom, Self.inset)
             .coordinateSpace(.named(Self.space))
+        }
+        // The name stays at the top as the card scrolls under it, behind the system's scroll edge.
+        .safeAreaBar(edge: .top) {
+            PlaceTitleRow(title: PlaceHeader.title(place))
+                .padding(.horizontal, Self.inset)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        // Text over the map's colours needs the opaque sheet surface, not the translucent default.
+        .presentationBackground(Color(.systemBackground))
+        .onChange(of: relatedGroups(place), initial: true) { _, groups in
+            for entry in groups { RelatedPlacesStore.shared.set(entry.group, place: route, tab: entry.tab) }
+            guard let tab = pendingTab, groups.contains(where: { $0.tab == tab }) else { return }
+            pendingTab = nil
+            openRelated(tab)
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
@@ -95,66 +114,31 @@ struct PlacePanel: View {
         }
     }
 
-    // MARK: Tabs
+    // MARK: Overview
 
-    /// The tab bar shows only when there is more than Overview; a sparse place stays one flat page.
-    @ViewBuilder
-    private func tabs(_ place: Place) -> some View {
-        let tabs = placeTabs(place)
-        let active = tabs.contains { $0.id == selectedTab } ? selectedTab ?? PlaceTab.overview : PlaceTab.overview
-        Section {
-            tabContent(place, tab: active)
-                .padding(.horizontal, Self.inset)
-        } header: {
-            if tabs.count > 1 {
-                PlaceTabBar(tabs: tabs, selection: active, isPinned: isTabBarPinned, topExtension: navigationInset, onSelect: selectTab)
-                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY <= 0.5 } action: { isTabBarPinned = $0 }
-            }
+    /// Everything below the photos, stacked as Maps lays a place card out; each related group opens its full list.
+    private func overview(_ place: Place) -> some View {
+        VStack(alignment: .leading, spacing: Self.blockSpacing) {
+            DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
+            if !place.reviews.isEmpty { ReviewsSection(place: place) }
+            PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: openRelated)
+            PlaceCollections(place: place)
+            BrandSeeAllChip(place: place)
+            NearbyCategories(place: place)
         }
     }
 
-    private func placeTabs(_ place: Place) -> [PlaceTab] {
-        var tabs = [PlaceTab(id: PlaceTab.overview, label: String(localized: "place.tabs.overview"))]
-        if !place.reviews.isEmpty {
-            tabs.append(PlaceTab(id: PlaceTab.reviews, label: String(localized: "place.tabs.reviews"), count: place.reviews.count))
-        }
-        let widgetTabs = relatedWidgets(place).map { PlaceTab(id: $0.tabId, label: $0.heading, order: $0.tabOrder) }
-        return tabs + widgetTabs.sorted { $0.order < $1.order }
-    }
-
-    private func relatedWidgets(_ place: Place) -> [RelatedPlacesInfo] {
+    private func relatedGroups(_ place: Place) -> [RelatedGroupEntry] {
         widgets.widgets.compactMap { widget in
-            guard case .loaded(.related(let data)) = widget.state else { return nil }
+            guard case .loaded(.related(let data)) = widget.state, let tab = RelatedPlacesInfo.tabId(widget) else { return nil }
             let info = RelatedPlacesInfo(data: data, placeName: place.name?.value.nilIfEmpty)
-            return info.hasResults ? info : nil
+            guard info.hasResults else { return nil }
+            return RelatedGroupEntry(tab: tab, group: .init(data: data, params: widget.descriptor.query, heading: info.heading))
         }
     }
 
-    @ViewBuilder
-    private func tabContent(_ place: Place, tab: String) -> some View {
-        switch tab {
-        case PlaceTab.reviews:
-            ReviewsSection(place: place)
-        case PlaceTab.overview:
-            VStack(alignment: .leading, spacing: 20) {
-                DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
-                PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: selectTab)
-                PlaceCollections(place: place)
-                BrandSeeAllChip(place: place)
-                NearbyCategories(place: place)
-            }
-        default:
-            if let widget = widgets.widgets.first(where: { RelatedPlacesInfo.tabId($0) == tab }),
-               case .loaded(.related(let data)) = widget.state {
-                RelatedPlacesTab(data: data, params: widget.descriptor.query).id(tab)
-            }
-        }
-    }
-
-    /// Replaces the route's `tab` query: no history entry, and Overview drops it.
-    private func selectTab(_ id: String) {
-        selectedTab = id
-        Router.shared.setQuery(PlaceQuery(tab: id == PlaceTab.overview ? nil : id, complex: query.complex), for: route)
+    private func openRelated(_ tab: String) {
+        Router.shared.push(.placeRelated(of: route, tab: tab))
     }
 
     private var query: PlaceQuery { route.placeQuery ?? PlaceQuery() }
@@ -226,4 +210,9 @@ struct PlacePanel: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
+}
+
+private struct RelatedGroupEntry: Equatable {
+    var tab: String
+    var group: RelatedPlacesStore.Group
 }

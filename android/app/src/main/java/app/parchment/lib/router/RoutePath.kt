@@ -47,6 +47,8 @@ object RoutePath {
             "brandName" to route.brandName,
             "lat" to route.lat,
             "lng" to route.lng,
+            "sort" to route.sort,
+            *route.filters.toList().toTypedArray(),
         )
         is Route.Ask -> "/ask" + queryString(
             "q" to route.question,
@@ -131,6 +133,8 @@ object RoutePath {
                 query["brandName"],
                 query["lat"],
                 query["lng"],
+                query["sort"],
+                query.filterKeys { it.startsWith("f.") },
             )
             at("connect", "openrouter") -> Route.ConnectOpenRouter
             at("ask") -> Route.Ask(

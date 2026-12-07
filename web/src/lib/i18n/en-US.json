@@ -543,7 +543,8 @@
         "description": "Sign out of your account",
         "keywords": "logout exit account user",
         "confirmTitle": "Sign out?",
-        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in."
+        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in.",
+        "confirmUnsynced": "Changes you made offline haven't synced and will be lost. Keep your recovery words or a passkey to sign back in."
       },
       "ask": {
         "name": "Ask",

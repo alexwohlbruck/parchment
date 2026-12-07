@@ -33,22 +33,22 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
 | 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |
-| 7b | Building shading | [07b-shading](features/07b-shading.md) | next | done |
+| 7b | Building shading | [07b-shading](features/07b-shading.md) | done | done |
 | 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
 | 10 | Place detail | [10-place](features/10-place.md) | done | done |
-| 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | | done |
+| 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | done | done |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | done | done |
-| 12 | Search | [12-search](features/12-search.md) | | |
-| 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | | |
-| 13 | Library: identity and encryption | [13-library](features/13-library.md) | | |
-| 13a | Data layer and realtime | [13a-data-layer](features/13a-data-layer.md) | | |
-| 13b | Collections | [13b-collections](features/13b-collections.md) | | |
-| 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | | |
-| 13d | Recents | [13d-recents](features/13d-recents.md) | | |
+| 12 | Search | [12-search](features/12-search.md) | in progress | in progress |
+| 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | in progress | in progress |
+| 13 | Library: identity and encryption | [13-library](features/13-library.md) | built, merging | built, merging |
+| 13a | Data layer and realtime | [13a-data-layer](features/13a-data-layer.md) | built, merging | built, merging |
+| 13b | Collections | [13b-collections](features/13b-collections.md) | in progress | in progress |
+| 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | in progress | in progress |
+| 13d | Recents | [13d-recents](features/13d-recents.md) | in progress | in progress |
 | 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | | |
 | 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | | |
 | 13g | Sharing | [13g-sharing](features/13g-sharing.md) | | |

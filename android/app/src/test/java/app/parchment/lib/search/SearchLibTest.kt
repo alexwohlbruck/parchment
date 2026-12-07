@@ -57,7 +57,10 @@ class SearchLibTest {
             intent = QueryIntent(QueryIntent.BROWSE, category = IntentCategory("amenity/cafe", "Cafe"), openNow = true),
             results = listOf(result("node/1", "place")),
         )
-        assertEquals("amenity/cafe", (searchMatchRoute(response) as Route.SearchResults).categoryId)
+        assertEquals(
+            Route.SearchResults(categoryId = "amenity/cafe", categoryName = "Cafe", filters = mapOf("f.hours" to "now")),
+            searchMatchRoute(response),
+        )
     }
 
     @Test fun `match lists every location of a brand`() {
@@ -203,5 +206,29 @@ class SearchLibTest {
         val rare = SuggestionTarget.Category("internet_access/wlan_x", "Wlan", "commercial_services")
         assertEquals("Wlan", categoryChipRoute(rare, null, null).categoryName)
         assertEquals("commercial_services", categoryChipRoute(rare, null, null).categoryIconCategory)
+    }
+
+    @Test fun `a browse intent offers one row with its attributes and hours, opening the filtered category`() {
+        val t: (String, Map<String, String>) -> String = { key, args ->
+            when (key) {
+                "palette.commands.search.browse.openNow" -> "Open now"
+                "palette.commands.search.browse.openUntil" -> "Open until ${args["time"]}"
+                else -> key
+            }
+        }
+        val intent = QueryIntent(
+            QueryIntent.BROWSE,
+            IntentCategory("amenity/cafe", "Cafe"),
+            attributes = listOf(IntentCategory("outdoor_seating", "Outdoor seating")),
+            tags = mapOf("outdoor_seating" to "yes"),
+            openNow = true,
+        )
+        val row = browseSuggestion(intent, t) { it }!!.items.single()
+        assertEquals("Cafe · Outdoor seating · Open now", row.title)
+        assertEquals(
+            Route.SearchResults(categoryId = "amenity/cafe", categoryName = "Cafe", filters = mapOf("f.hours" to "now", "f.tag:outdoor_seating" to "yes")),
+            (row.target as SuggestionTarget.Browse).route,
+        )
+        assertNull(browseSuggestion(QueryIntent(residual = "cafe"), t) { it })
     }
 }

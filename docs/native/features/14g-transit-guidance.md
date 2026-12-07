@@ -23,6 +23,14 @@ It clones:
 10. **Return bar** while riding shows the line's bullet and the stage text.
 11. **Transit announcements** (`transit-announcement.ts`): boarding, stops left, get off, missed, vehicle question, station step.
 
+## In the background
+
+Transit guidance runs on 14e's background session; this matters most while riding, when the phone is usually in a pocket.
+
+- **Keeps running:** the stage machine, boarding-candidate and departure polling, the get-off alert, missed detection with automatic retiming, and the transit announcements. The get-off prompt is urgent: with the phone locked it also posts a time-sensitive alert (iOS Live Activity `AlertConfiguration`; Android a heads-up on a high-importance `guidance-alerts` channel).
+- **Lock-screen card:** the Live Activity / notification shows the stage instead of a maneuver: the line's bullet and the stage text, the departure countdown while walking or waiting, the stops left while riding.
+- **Waits for the app:** the run picker, the vehicle question, Find another way and better-itinerary offers. A pending choice is spoken and shown on the card; its countdown doesn't run until you're back. Station steps advance on the pedometer and barometer in the background too.
+
 ## Data
 
 | Call | Auth |
@@ -40,7 +48,8 @@ It clones:
 
 1. **14c** (advice, reachability, departures, rebooking) and **14e** (engine, voice, layout).
 2. **Transit feature** for vehicles on the map and bullets.
-3. **Barometer:** `CMAltimeter` on iOS; `Sensor.TYPE_PRESSURE` on Android when present. The web never gets pressure (`position-source.ts` sets none), so its climb detection falls back to the pedometer; the apps use both.
+3. **Web i18n:** `guidance.background.alertChannel.{name, description}` for the Android alerts channel, added with 14e's background keys.
+4. **Barometer:** `CMAltimeter` on iOS; `Sensor.TYPE_PRESSURE` on Android when present. The web never gets pressure (`position-source.ts` sets none), so its climb detection falls back to the pedometer; the apps use both.
 
 ## Acceptance checks
 

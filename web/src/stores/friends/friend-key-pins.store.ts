@@ -8,6 +8,7 @@ import {
   type PinDecision,
 } from '@/lib/identity/key-pinning'
 import type { Friendship } from '@/services/friends/friends.service'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export type PinStatus = PinDecision | 'unavailable'
 
@@ -134,3 +135,9 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
 
   return { records, check, trustedKeys, checkAll, acceptKeys, markVerified, statusFor, clear }
 })
+
+export const friendKeyPinsAccountScope: AccountScope = {
+  storageKeys: ['parchment-friend-pins'],
+  storeId: useFriendKeyPinsStore.$id,
+  clear: () => useFriendKeyPinsStore().clear(),
+}

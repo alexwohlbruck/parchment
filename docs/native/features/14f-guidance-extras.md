@@ -80,6 +80,10 @@ Guidance with no destination: the road ahead, its name, speed and hazards.
 - **Arrow:** a 2D marker drawn as a symbol layer from a generated image in the chosen colour, rotated by the facing.
 - **Models:** the web draws a 3D model as a WebGL custom layer (`guidance-vehicle`), posed every frame with the terrain elevation and the deck lift (`deck-lift.ts`). The native engine has no equivalent custom layer: see *Dependencies*. Until it exists, the model choices fall back to the arrow in the chosen colour.
 
+## In the background
+
+Every part runs on 14e's background session (*Background guidance*); none adds a permission. Spoken parts keep speaking with the screen off: hazards, faster-route and parking prompts, dock warnings, free roam. Offers that need a tap (faster route, parking, auto-switch docks) don't count down while the app is in the background: they wait, and show on return if still valid. Free roam keeps the Live Activity / notification with the road name in place of a maneuver. Search along the route only runs on screen.
+
 ## Data
 
 | Call | Auth | Part |

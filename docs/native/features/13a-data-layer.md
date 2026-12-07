@@ -150,7 +150,7 @@ An **account** is a server plus a user id. Everything the web forgets at sign-ou
   - Vector: `HTTPS://API.parchment.app/` with `65f0c0ffee0123456789abcd` gives `89c44f17fc36e49e120efc2949c0fc96`.
   - Vector: `http://localhost:5000` with the same user gives `d135be2d3953a3a1839a5ad06bda3d28`.
 - **`AccountSession`**, created when an account opens. It holds the account (server, user id, account id), its database, its vault and a `generation` number.
-- **`AccountScoped`**, which every store holding account data adopts. The lifecycle calls it in registration order. Registration happens once at app start in `AccountScope`'s bootstrap list, so a new store can't be forgotten at sign-out (the web's `clearAllUserCaches` misses several; see *Open questions*).
+- **`AccountScoped`**, which every store holding account data adopts. The lifecycle calls it in registration order. Registration happens once at app start in `AccountScope`'s bootstrap list, so a new store can't be forgotten at sign-out. The web does the same with `ACCOUNT_SCOPES` in `user-cache.service.ts`: each store exports an `AccountScope` (its storage keys and `clear`), and a test fails when a persisted key is neither account nor device state.
 
 ```swift
 @MainActor protocol AccountScoped: AnyObject {
@@ -209,7 +209,7 @@ interface AccountScoped {
 - the device database (public, per-server caches)
 - the basemap cache
 
-Queued writes that haven't synced are lost, as on the web (see *Open questions*).
+Queued writes that haven't synced are lost. When the queue has work, the sign-out confirmation says so first (`palette.commands.signOut.confirmUnsynced`), as on the web.
 
 ## Persistence
 
@@ -262,7 +262,8 @@ GRDB is the app's first Swift package.
 
   A row copied to another key or table fails to open.
 - **Failure:** a sealed value that won't open is deleted and treated as missing. For a mirror, the next fetch rebuilds it. A queue entry that won't open is dropped and logged.
-- It never leaves the device. It isn't the personal key, and the web has no equivalent (see *Platform differences*).
+- It never leaves the device. It isn't the personal key.
+- **The web's vault** (`services/storage/local-vault.service.ts`): the same envelope and AAD, with `recordId` `localStorage:<key>`. The key is a non-extractable WebCrypto AES-GCM key in IndexedDB (`parchment-vault`), one per account; sealed values sit in `localStorage` as `sealed:v1:<base64>`. Plaintext from older builds is sealed in place on first read. Sign-out deletes every vault key.
 
 **What this means for 13d:** "the local copy in app-private storage with file protection" is the `sealed` row `blob:<type>`, sealed by the vault, in the account database.
 
@@ -382,19 +383,19 @@ Every piece of user data the web keeps locally, and where it goes in the apps. "
 |---|---|---|---|---|---|
 | Collections | `collections` (private metadata stripped) | Account `collections` | stripped, OS | replaced each fetch | sign-out |
 | Bookmarks | `bookmarks` | Account `bookmarks` | OS | replaced each fetch | sign-out |
-| Last-saved collection | `last-saved-collection-id` | Account `settings` | OS | until changed | sign-out (the web keeps it) |
+| Last-saved collection | `last-saved-collection-id` | Account `settings` | OS | until changed | sign-out |
 | Decrypted points, opened collection keys | memory | memory | — | session | close |
-| Routes | `routes` (**decrypted** fields and body) | Account `routes`, envelopes only | stripped, OS | replaced each fetch | sign-out |
-| Canvases | `canvases` (**decrypted** metadata and body) | Account `canvases`, envelopes only | stripped, OS | replaced each fetch | sign-out |
+| Routes | `routes` (decrypted, sealed by the web's vault) | Account `routes`, envelopes only | stripped, OS | replaced each fetch | sign-out |
+| Canvases | `canvases` (decrypted, sealed by the web's vault) | Account `canvases`, envelopes only | stripped, OS | replaced each fetch | sign-out |
 | Canvases on the map | `canvases-active` | Account `settings` | OS | until changed | sign-out |
 | Canvas legend folded | `parchment-canvas-legend-collapsed` | Device | OS | forever | never |
 | Saved trips | memory | memory | — | session | close |
-| Recents (searches, places) | `recents-search-history`, `recents-recent-places` (**plaintext**) | Account `sealed` `blob:<type>` | vault | 100 each (13d) | sign-out |
+| Recents (searches, places) | `recents-search-history`, `recents-recent-places` (sealed by the web's vault) | Account `sealed` `blob:<type>` | vault | 100 each (13d) | sign-out |
 | User layers and groups | `parchment-user-layers`, `parchment-layer-groups` | Account `user_layers`, `user_layer_groups` (13f) | OS | replaced each fetch | sign-out |
 | Default layer state | `parchment-default-state` | Account `documents` `layers:default-state` | OS | replaced each fetch | sign-out |
 | Default templates, configured integrations | `parchment-default-templates`, `integration-configurations` | Device DB `server_documents` | OS | per launch | never; per server |
 | Layer and group visibility, appearances | `parchment-layer-visibility`, `parchment-group-visibility`, `layer-appearances` | Device (today's) | OS | forever | never (as the web) |
-| Offline queue and temp-id map | `parchment-sync-queue` (**plaintext** payloads), `parchment-sync-id-map` | Account `mutations`, `offline_ids` | vault for payload and label | until flushed or dismissed; the id map empties with the queue | sign-out |
+| Offline queue and temp-id map | `parchment-sync-queue` (sealed by the web's vault), `parchment-sync-id-map` | Account `mutations`, `offline_ids` | vault for payload and label | until flushed or dismissed; the id map empties with the queue | sign-out |
 | Undo history | memory, 50 entries | memory | — | session | close |
 
 **Settings and preferences** (11, 11b, 14): all device prefs under the web's keys, as those specs set them.
@@ -416,7 +417,7 @@ They're never cleared. 11b's account copy and pending sections stay in memory, a
 | Vehicles | `vehicles` | Account `documents` `vehicles` (Directions) | OS | replaced each fetch | sign-out |
 | Available integrations, integration configs | `available-integrations`, `integration-configurations` | Account `documents` | OS | replaced each fetch | sign-out |
 | Degraded integrations | `degraded-integrations` | Account `settings` (Integrations settings) | OS | until recovered | sign-out |
-| Mangrove signer session | `mangrove-session` (a signing token, **plain**) | Secure, `mangrove:<accountId>` (10b) | Keychain / Keystore | until it expires | sign-out (the web keeps it) |
+| Mangrove signer session | `mangrove-session` (a signing token, **plain**) | Secure, `mangrove:<accountId>` (10b) | Keychain / Keystore | until it expires | sign-out |
 | Place cache | memory, 50 entries, 10 min | memory (today's) | — | LRU | sign-out, server switch |
 | Categories, palette, place types | `useAppDataCache` keys | Device DB `server_documents` | OS | 24 h, schema and app version | never; per server |
 | OSM notes | `notes-cache`, 24 h, 500 notes | Device DB, added by Notes | OS | 24 h | never |
@@ -893,9 +894,9 @@ Debug launch arguments, the same on both platforms:
 - **Background (both):** the socket suspends 20 s after the app leaves the foreground, and catches up when it comes back. The web keeps its socket for as long as the tab is open.
 - **Client pings (both):** the apps ping every 30 s and treat a missing pong as a dead socket. Browsers can't send pings, so the web relies on the server's.
 - **Foreground triggers (both):** returning to the foreground flushes the queue and refetches the lists that have no events. The web has no foreground moment, and flushes only on reconnect.
-- **Nothing decrypted on disk unsealed (both).** The apps seal the recents mirror and queued payloads and labels with the local vault, and store routes and canvases as envelopes only. The web keeps all four in plain `localStorage` (see *Open questions*).
-- **A database per account (both),** keyed by server and user, deleted at sign-out. The web shares one `localStorage` across accounts and leaves some keys behind at sign-out.
-- **Sign-out clears every account-scoped value (both),** through the `AccountScoped` registry, including the values the web keeps (see *Open questions*).
+- **Nothing decrypted on disk unsealed (both).** The apps seal the recents mirror and queued payloads and labels with the local vault, and store routes and canvases as envelopes only. The web seals all four whole with its own vault (see *Persistence*).
+- **A database per account (both),** keyed by server and user, deleted at sign-out. The web shares one `localStorage` across accounts and removes every account key at sign-out.
+- **Sign-out clears every account-scoped value (both),** through the `AccountScoped` registry, as the web's `ACCOUNT_SCOPES` does.
 - **Mangrove session (both):** in the secure store, because it's a signing token. The web keeps it in plain `localStorage`.
 - **`unregister` (both):** the apps remove an owner. The web registers an empty map.
 - **Android caches the user and permissions** per server, as iOS and the web do, so the shell paints offline.
@@ -910,14 +911,8 @@ Debug launch arguments, the same on both platforms:
 
 ## Open questions
 
-1. **Decrypted data in `localStorage` on the web.**
-   - The routes store (`routes`) and canvases store (`canvases`) persist decrypted metadata and bodies.
-   - The offline queue (`parchment-sync-queue`) persists plaintext payloads, including private canvas bodies, and labels holding private names.
-   - The recents mirrors (`recents-*`) are plaintext.
-   - Collections strip theirs (`persistableCollection`), and trips and points stay in memory.
-
-   The apps never write any of it unsealed. Should the web strip routes and canvases, and seal the queue and mirrors under a device key?
-2. **Sign-out leaves account data behind on the web.** `clearAllUserCaches` doesn't remove `bookmarks`, `collections`, `routes`, `canvases`, `canvases-active`, `last-saved-collection-id`, `mangrove-session` or `onboarding-step`. The next account on the same browser paints the previous user's bookmarks and collections until its own fetch lands. A registry like `AccountScoped` would stop new stores from being missed.
+1. **Decrypted data in `localStorage` on the web.** Fixed on the web: routes, canvases, the offline queue and the recents mirrors are sealed by the web's local vault, and plaintext from older builds is sealed on first load.
+2. **Sign-out leaves account data behind on the web.** Fixed on the web: `clearAllUserCaches` runs every store's `AccountScope`, removes their keys (including `bookmarks`, `collections`, `routes`, `canvases`, `canvases-active`, `last-saved-collection-id`, `mangrove-session` and `onboarding-step`) and deletes the vault keys.
 3. **09's open question 6 is out of date.** `clearAllUserCaches` does call `layersStore.clearCache()`. 09's note should be dropped.
 4. **The sign-out comment is wrong.** `auth.service.ts` says the device id is cleared at sign-out. It isn't, and per 11 it shouldn't be.
 5. **Heartbeat settings are implicit.** The `/realtime` route sets no `idleTimeout` or `sendPings`, so liveness depends on Bun's defaults (120 s, pings on). Set them explicitly (Dependency 2)?
@@ -926,6 +921,6 @@ Debug launch arguments, the same on both platforms:
 8. **`transit:vehicles` skips the event bus,** so it has no `id` or `timestamp`, unlike every other frame. Fine for a high-rate stream, but worth a comment in the poller.
 9. **Transit subscribes twice on every reconnect.** `transit-vehicles.store.ts` sends `transit:subscribe` both from its `connectionState === 'open'` watcher and from its `realtime:reconnected` handler. The apps (Transit layer) should do one.
 10. **Pending edits flicker on refetch.** A bookmark edited offline shows the server's old value after any refetch, until the queued update replays. Only offline-created rows are protected (`keepOfflineRows`). Should rows with `hasPendingFor` keep their local version too? The apps match the web for now.
-11. **Sign-out drops queued writes without a word.** `syncStore.clear()` throws away unsynced changes. Should sign-out warn when `hasWork` is true?
+11. **Sign-out drops queued writes without a word.** Fixed on the web: the sign-out confirmation warns that offline changes will be lost when `hasWork` is true.
 12. **The registry has no unregister.** `UserTable.vue` "unregisters" by registering `{}`, which leaves an empty owner behind. Add `unregisterRealtimeHandlers`, as the apps do?
 13. **Background flushing.** Should Android flush the queue through WorkManager with a network constraint, and iOS through `BGProcessingTask`, so offline edits sync without opening the app? Neither the web nor this spec does.

@@ -3,6 +3,7 @@ import { computed, shallowRef } from 'vue'
 import { translate } from '@/lib/i18n'
 import { toast } from '@/lib/toast'
 import type { AllowInInput } from '@/stores/command/hotkey.store'
+import type { AccountScope } from '@/types/account-scope.types'
 
 /** A change that can be taken back. Both sides may hit the network. */
 export interface HistoryEntry {
@@ -133,3 +134,8 @@ export const useHistoryStore = defineStore('history', () => {
     clear,
   }
 })
+
+export const historyAccountScope: AccountScope = {
+  storeId: useHistoryStore.$id,
+  clear: () => useHistoryStore().clear(),
+}

@@ -9,6 +9,7 @@ import { clearAllUserCaches } from '@/services/auth/user-cache.service'
 import { fetchPreferences } from '@/services/preferences.service'
 import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useSyncStore } from '@/stores/sync.store'
 import { createSharedComposable } from '@vueuse/core'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import {
@@ -85,7 +86,7 @@ function authService() {
             getPermissions()
             void syncPreferences()
           } else {
-            clearAllUserCaches()
+            void clearAllUserCaches()
             authStore.unsetAuthenticatedUser()
           }
         })
@@ -96,7 +97,7 @@ function authService() {
           // signing out here would wipe every cache exactly when the user
           // needs them most (offline launch).
           if (isRetriableNetworkError(getNetworkErrorKind(error))) return
-          clearAllUserCaches()
+          void clearAllUserCaches()
           authStore.unsetAuthenticatedUser()
         })
 
@@ -175,12 +176,7 @@ function authService() {
     }
     setAuthHeader(null)
 
-    // Clear all cached user data + the wrapped seed envelope and
-    // device-id in localStorage. Without this, the next user to sign
-    // in on the same browser would see the previous user's seed:
-    // everything would decrypt with the wrong personal key and the
-    // stale-device banner would trigger on every session.
-    clearAllUserCaches()
+    await clearAllUserCaches()
     const identityStore = useIdentityStore()
     await identityStore.clear()
 
@@ -199,7 +195,9 @@ function authService() {
     const t = translate
     const confirmed = await appService.confirmSignOut({
       title: t('palette.commands.signOut.confirmTitle'),
-      description: t('palette.commands.signOut.confirmDescription'),
+      description: useSyncStore().hasWork
+        ? t('palette.commands.signOut.confirmUnsynced')
+        : t('palette.commands.signOut.confirmDescription'),
       destructive: true,
       continueText: t('palette.commands.signOut.name'),
     })

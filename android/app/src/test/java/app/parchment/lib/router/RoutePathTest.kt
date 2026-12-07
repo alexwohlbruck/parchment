@@ -33,6 +33,8 @@ class RoutePathTest {
         "/place/node/1?tab=reviews&complex=1" to Route.Place("node", "1", PlaceQuery(tab = "reviews", complex = true)),
         "/search?brandKey=Q38076&brandName=McDonald%27s&lat=35.2&lng=-80.8" to
             Route.SearchResults(brandKey = "Q38076", brandName = "McDonald's", lat = "35.2", lng = "-80.8"),
+        "/search?categoryId=amenity%2Fcafe&sort=distance&f.hours=now&f.tag%3Aoutdoor_seating=1" to
+            Route.SearchResults(categoryId = "amenity/cafe", sort = "distance", filters = mapOf("f.hours" to "now", "f.tag:outdoor_seating" to "1")),
         "/location" to Route.MyLocation,
         "/transit/route/cats/9" to Route.TransitRoute("cats", "9"),
         "/note/create" to Route.NoteCreate,

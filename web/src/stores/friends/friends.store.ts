@@ -17,6 +17,7 @@ import {
 } from '@/services/friends/friends.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { cacheableFriend } from '@/lib/friends/friend-cache'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useFriendsStore = defineStore('friends', () => {
   const identityStore = useIdentityStore()
@@ -259,3 +260,9 @@ export const useFriendsStore = defineStore('friends', () => {
     clear,
   }
 })
+
+export const friendsAccountScope: AccountScope = {
+  storageKeys: ['friends', 'friend-invitations-incoming', 'friend-invitations-outgoing'],
+  storeId: useFriendsStore.$id,
+  clear: () => useFriendsStore().clear(),
+}

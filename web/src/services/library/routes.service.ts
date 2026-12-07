@@ -1,6 +1,7 @@
 import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { useArchiveService } from '@/services/library/archive.service'
+import { useAppService } from '@/services/app.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
@@ -388,6 +389,19 @@ export const useRoutesService = createSharedComposable(() => {
     }
   }
 
+  async function confirmAndDeleteRoute(id: string): Promise<boolean> {
+    const confirmed = await useAppService().confirm({
+      title: t('library.dialog.deleteRoute.title', {
+        name: getRouteDisplayName(routesStore.getRouteById(id)),
+      }),
+      description: t('library.dialog.deleteRoute.description'),
+      continueText: t('general.delete'),
+      cancelText: t('general.cancel'),
+      destructive: true,
+    })
+    return confirmed && deleteRoute(id)
+  }
+
   function setArchived(id: string, archived: boolean) {
     return archiveService.setArchived(
       {
@@ -461,6 +475,7 @@ export const useRoutesService = createSharedComposable(() => {
     createRoute,
     updateRoute,
     deleteRoute,
+    confirmAndDeleteRoute,
     setArchived,
     createShareLink,
     revokeShareLink,

@@ -96,8 +96,8 @@ fun Place(route: PlaceRoute) {
         val osm = editableElement(place?.externalIds?.get("osm"))
         val presetId = place?.icon?.presetId
         PlacePanelActions(
-            onDirections = { navigator.navigate(Route.Directions) },
-            onPlanRoute = { navigator.navigate(Route.Directions) },
+            onDirections = { navigator.navigate(Route.Directions()) },
+            onPlanRoute = { navigator.navigate(Route.Directions()) },
             onEdit = osm?.let { (type, id) -> { navigator.navigate(Route.QuickEditElement(type, id)) } },
             onCategory = presetId?.let {
                 {

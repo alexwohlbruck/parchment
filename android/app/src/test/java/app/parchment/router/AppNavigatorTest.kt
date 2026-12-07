@@ -23,8 +23,8 @@ class AppNavigatorTest {
     fun `back lands on the previous content view only when there is one`() {
         val navigator = AppNavigator(place)
         assertEquals(1, navigator.contentStack.size)
-        navigator.navigate(Route.Directions)
-        assertEquals(listOf(place, Route.Directions), navigator.contentStack)
+        navigator.navigate(Route.Directions())
+        assertEquals(listOf(place, Route.Directions()), navigator.contentStack)
         navigator.back()
         assertEquals(listOf(place), navigator.contentStack)
     }
@@ -56,11 +56,11 @@ class AppNavigatorTest {
 
     @Test
     fun `immersive routes leave the content sheet beneath them`() {
-        val navigator = AppNavigator(Route.Directions)
+        val navigator = AppNavigator(Route.Directions())
         navigator.navigate(Route.Guidance)
         assertTrue(navigator.contentStack.isEmpty())
         navigator.back()
-        assertEquals(listOf(Route.Directions), navigator.contentStack)
+        assertEquals(listOf(Route.Directions()), navigator.contentStack)
     }
 
     @Test

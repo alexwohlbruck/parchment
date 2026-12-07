@@ -65,7 +65,7 @@ fun RouteContent(route: Route) {
         is Route.OAuthConsent -> OAuthConsent(route)
         is PlaceRoute -> Place(route)
         Route.MyLocation -> MyLocation(route)
-        Route.Directions -> Directions(route)
+        is Route.Directions -> Directions(route)
         is Route.Trip -> TripDetail(route)
         Route.Guidance -> Guidance(route)
         Route.RoutePreview -> RoutePreview(route)

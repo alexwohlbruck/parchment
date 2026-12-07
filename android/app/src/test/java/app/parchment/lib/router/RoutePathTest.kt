@@ -1,5 +1,6 @@
 package app.parchment.lib.router
 
+import app.parchment.router.DirectionsQuery
 import app.parchment.router.LibraryKind
 import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
@@ -15,7 +16,7 @@ class RoutePathTest {
             Route.OAuthConsent(mapOf("client_id" to "cli", "redirect_uri" to "http://localhost")),
         "/offline" to Route.Offline,
         "/dashboard" to Route.Dashboard,
-        "/directions" to Route.Directions,
+        "/directions" to Route.Directions(),
         "/search?q=coffee%20shop&categoryId=amenity%2Fcafe" to Route.SearchResults(query = "coffee shop", categoryId = "amenity/cafe"),
         "/search?categoryId=amenity%2Fcafe&categoryName=Coffeehouse&categoryIconCategory=food_and_drink" to
             Route.SearchResults(categoryId = "amenity/cafe", categoryName = "Coffeehouse", categoryIconCategory = "food_and_drink"),
@@ -142,7 +143,7 @@ class RoutePathTest {
 
     @Test
     fun `tolerates trailing slashes and letter case like vue-router`() {
-        assertEquals(Route.Directions, RoutePath.parse("/directions/"))
+        assertEquals(Route.Directions(), RoutePath.parse("/directions/"))
         assertEquals(Route.Place("node", "1"), RoutePath.parse("/Place/node/1"))
     }
 
@@ -150,5 +151,23 @@ class RoutePathTest {
     fun `encodes params that need it`() {
         assertEquals("/place/location/Caf%C3%A9%20%2F%20bar/1.5/2", RoutePath.format(Route.PlaceLocation("Café / bar", 1.5, 2.0)))
         assertEquals("/search?q=a%26b", RoutePath.format(Route.SearchResults(query = "a&b")))
+    }
+
+    @Test
+    fun `keeps repeated directions params in order and writes them back so`() {
+        val path = "/directions?wp=35.2271%2C-80.8431%2CUptown&wp=35.2258%2C-80.8528%2CStadium&wpid=&wpid=osm%2Fway%2F1&mode=walking"
+        val route = RoutePath.parse(path)
+        assertEquals(
+            Route.Directions(DirectionsQuery(listOf("35.2271,-80.8431,Uptown", "35.2258,-80.8528,Stadium"), listOf("", "osm/way/1"), mode = "walking")),
+            route,
+        )
+        assertEquals(path, RoutePath.format(route))
+    }
+
+    @Test
+    fun `a trip carries its directions query, signature and snapshot`() {
+        val path = "/directions/trip/t1?wp=1%2C2&wp=3%2C4&sig=walk&pt=abc"
+        assertEquals(Route.Trip("t1", DirectionsQuery(listOf("1,2", "3,4")), sig = "walk", pt = "abc"), RoutePath.parse(path))
+        assertEquals(path, RoutePath.format(RoutePath.parse(path)))
     }
 }

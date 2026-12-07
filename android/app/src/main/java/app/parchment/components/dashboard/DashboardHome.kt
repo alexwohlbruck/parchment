@@ -77,7 +77,7 @@ private val libraryTiles = listOf(
 private val askTile = DashboardTile(R.string.ask_title, R.drawable.ic_contact_support, ThemeColor.Teal, Route.Ask())
 
 private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
-    DashboardTile(R.string.directions_title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions),
+    DashboardTile(R.string.directions_title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
     askTile.takeIf { askOffered },
     DashboardTile(R.string.lookout_title, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
     DashboardTile(R.string.timeline_title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline),

@@ -1,5 +1,6 @@
 package app.parchment.lib.router
 
+import app.parchment.router.DirectionsQuery
 import app.parchment.router.LibraryKind
 import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
@@ -16,10 +17,10 @@ object RoutePath {
     fun parse(url: String, includeDeveloper: Boolean = true): Route {
         val hash = url.substringAfter('#', "").ifEmpty { null }
         val beforeHash = url.substringBefore('#')
-        val query = parseQuery(beforeHash.substringAfter('?', ""))
+        val lists = parseQueryLists(beforeHash.substringAfter('?', ""))
         val path = beforeHash.substringBefore('?')
         val segments = path.split('/').filter { it.isNotEmpty() }.map(::decode)
-        return match(segments, query, hash, includeDeveloper) ?: Route.NotFound(path.ifEmpty { "/" })
+        return match(segments, lists, hash, includeDeveloper) ?: Route.NotFound(path.ifEmpty { "/" })
     }
 
     fun format(route: Route): String = when (route) {
@@ -33,8 +34,8 @@ object RoutePath {
         is Route.PlaceCoords -> path("place", "coords", route.lat.formatted(), route.lng.formatted()) + placeQuery(route.query)
         Route.MyLocation -> "/location"
         is Route.Street -> path("street", route.id)
-        Route.Directions -> "/directions"
-        is Route.Trip -> path("directions", "trip", route.id)
+        is Route.Directions -> "/directions" + directionsQuery(route.query)
+        is Route.Trip -> path("directions", "trip", route.id) + directionsQuery(route.query, "sig" to route.sig, "pt" to route.pt)
         Route.Guidance -> "/navigate"
         Route.RoutePreview -> "/navigate/preview"
         is Route.SearchResults -> "/search" + queryString(
@@ -108,11 +109,13 @@ object RoutePath {
 
     private fun match(
         segments: List<String>,
-        query: Map<String, String>,
+        lists: Map<String, List<String>>,
         hash: String?,
         includeDeveloper: Boolean,
     ): Route? {
         val s = segments
+        // Like vue-router, a repeated name reads as its first value except where a route takes the list.
+        val query = lists.mapValues { it.value.first() }
         fun at(vararg literals: String?) = s.matches(*literals)
 
         return when {
@@ -121,8 +124,8 @@ object RoutePath {
             at("oauth", "authorize") -> Route.OAuthConsent(query)
             at("offline") -> Route.Offline
             at("dashboard") -> Route.Dashboard
-            at("directions") -> Route.Directions
-            at("directions", "trip", null) -> Route.Trip(s[2])
+            at("directions") -> Route.Directions(directionsQuery(lists))
+            at("directions", "trip", null) -> Route.Trip(s[2], directionsQuery(lists), query["sig"], query["pt"])
             at("search") -> Route.SearchResults(
                 query["q"],
                 query["categoryId"],
@@ -248,10 +251,26 @@ object RoutePath {
     private fun queryString(params: Map<String, String>): String =
         if (params.isEmpty()) "" else params.entries.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
 
-    private fun parseQuery(query: String): Map<String, String> =
-        query.split('&').filter { it.isNotEmpty() }.associate { pair ->
-            decodeQuery(pair.substringBefore('=')) to decodeQuery(pair.substringAfter('=', ""))
-        }
+    /** Every value of each name, in the order the query lists them. */
+    private fun parseQueryLists(query: String): Map<String, List<String>> =
+        query.split('&').filter { it.isNotEmpty() }
+            .map { pair -> decodeQuery(pair.substringBefore('=')) to decodeQuery(pair.substringAfter('=', "")) }
+            .groupBy({ it.first }, { it.second })
+
+    private fun directionsQuery(lists: Map<String, List<String>>) = DirectionsQuery(
+        wp = lists["wp"].orEmpty(),
+        wpid = lists["wpid"].orEmpty(),
+        mode = lists["mode"]?.first(),
+        sort = lists["sort"]?.first(),
+        depart = lists["depart"]?.first(),
+    )
+
+    /** `wp` and `wpid` repeat in order, then the single values. */
+    private fun directionsQuery(query: DirectionsQuery, vararg extra: Pair<String, String?>): String {
+        val params = query.wp.map { "wp" to it } + query.wpid.map { "wpid" to it } +
+            listOf("mode" to query.mode, "sort" to query.sort, "depart" to query.depart, *extra).mapNotNull { (key, value) -> value?.let { key to it } }
+        return if (params.isEmpty()) "" else params.joinToString("&", prefix = "?") { (key, value) -> "${encode(key)}=${encode(value)}" }
+    }
 
     private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
 

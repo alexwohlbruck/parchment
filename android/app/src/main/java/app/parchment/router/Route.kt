@@ -31,6 +31,18 @@ enum class RouteContainer {
 /** A place route's query: the open tab (null for Overview) and `complex`, which the transit widget reads. */
 data class PlaceQuery(val tab: String? = null, val complex: Boolean = false)
 
+/**
+ * Directions' inputs as a link carries them (`lib/directions/directions-url.ts`): `wp` and `wpid` repeat in order,
+ * one `wpid` per `wp`; [mode], [sort] and [depart] are optional.
+ */
+data class DirectionsQuery(
+    val wp: List<String> = emptyList(),
+    val wpid: List<String> = emptyList(),
+    val mode: String? = null,
+    val sort: String? = null,
+    val depart: String? = null,
+)
+
 /** The four routes that open a place. Changing only [query] keeps the same place open. */
 sealed interface PlaceRoute : Route {
     val query: PlaceQuery
@@ -66,8 +78,12 @@ sealed interface Route {
     }
     data object MyLocation : Route { override val name = AppRoute.MY_LOCATION }
     data class Street(val id: String) : Route { override val name = AppRoute.STREET }
-    data object Directions : Route { override val name = AppRoute.DIRECTIONS }
-    data class Trip(val id: String) : Route { override val name = AppRoute.TRIP }
+    data class Directions(val query: DirectionsQuery = DirectionsQuery()) : Route { override val name = AppRoute.DIRECTIONS }
+
+    /** [sig] is the trip's signature and [pt] its snapshot token, beside the directions query it was planned from. */
+    data class Trip(val id: String, val query: DirectionsQuery = DirectionsQuery(), val sig: String? = null, val pt: String? = null) : Route {
+        override val name = AppRoute.TRIP
+    }
     data object Guidance : Route { override val name = AppRoute.GUIDANCE }
     data object RoutePreview : Route { override val name = AppRoute.ROUTE_PREVIEW }
     data class SearchResults(
@@ -168,7 +184,7 @@ val Route.container: RouteContainer
 /** How a content view shapes its sheet, from the web's route `meta.sheet` and `Map.vue`. */
 val Route.sheet: SheetMeta
     get() = when (this) {
-        Route.Directions -> SheetMeta(half = null)
+        is Route.Directions -> SheetMeta(half = null, headerControls = true)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
         is PlaceRoute, is Route.SearchResults -> SheetMeta(headerControls = true)
         else -> SheetMeta()

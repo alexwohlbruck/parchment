@@ -23,9 +23,11 @@ struct TransitLegCard: View {
                 header
                 stopRow(detail.departureStop, action: t("directions.leg.getOn"), time: detail.departureStop?.departureTime ?? segment.startTime,
                         hint: boarding)
+                    .modifier(StopNode(nodes: [.stop(segment: index, index: 0)]))
                 liveParts
                 between
                 stopRow(detail.arrivalStop, action: t("directions.leg.getOff"), time: detail.arrivalStop?.arrivalTime ?? segment.endTime)
+                    .modifier(StopNode(nodes: [.stop(segment: index, index: detail.intermediateStops.count + 1)]))
                 footer
                 if legAlerts.isEmpty {
                     ForEach(Array(detail.alerts.enumerated()), id: \.offset) { _, alert in AlertRow(alert: alert) }
@@ -133,8 +135,9 @@ struct TransitLegCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text(showsStops ? "general.collapse" : "general.expand"))
+                .modifier(StopNode(nodes: showsStops ? [] : stops.indices.map { .stop(segment: index, index: $0 + 1) }))
                 if showsStops {
-                    ForEach(Array(stops.enumerated()), id: \.offset) { _, stop in
+                    ForEach(Array(stops.enumerated()), id: \.offset) { k, stop in
                         HStack(spacing: 10) {
                             Circle().fill(TripRail.color(of: segment)).frame(width: 6, height: 6)
                             Text(verbatim: stop.name).font(.footnote).lineLimit(1)
@@ -144,6 +147,7 @@ struct TransitLegCard: View {
                             }
                         }
                         .frame(minHeight: 28)
+                        .modifier(StopNode(nodes: [.stop(segment: index, index: k + 1)]))
                     }
                 }
             }
@@ -180,6 +184,17 @@ private struct AlertRow: View {
         case "severe": .red
         case "warning": .orange
         default: .secondary
+        }
+    }
+}
+
+/// Pins ride stops to this row, or every folded stop to the fold, for the live timeline.
+private struct StopNode: ViewModifier {
+    let nodes: [TimelineNode]
+
+    func body(content: Content) -> some View {
+        content.transformAnchorPreference(key: TimelineNodeBounds.self, value: .bounds) { all, bounds in
+            for node in nodes { all[node] = bounds }
         }
     }
 }

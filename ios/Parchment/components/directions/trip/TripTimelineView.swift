@@ -45,10 +45,17 @@ struct TripLiveContext {
     var onChoose: (Int, Double) -> Void
 }
 
-/// Where each leg's card sits, by segment index, so guidance can place the traveller on the rail.
-struct TimelineSegmentBounds: PreferenceKey {
-    static let defaultValue: [Int: SwiftUI.Anchor<CGRect>] = [:]
-    static func reduce(value: inout [Int: SwiftUI.Anchor<CGRect>], nextValue: () -> [Int: SwiftUI.Anchor<CGRect>]) {
+/// A place on the rail guidance can pin the traveller to: a leg's card, or a stop in a ride's card by its index from the
+/// boarding stop.
+enum TimelineNode: Hashable {
+    case segment(Int)
+    case stop(segment: Int, index: Int)
+}
+
+/// Where each leg's card and each ride's stops sit, so guidance can place the traveller on the rail.
+struct TimelineNodeBounds: PreferenceKey {
+    static let defaultValue: [TimelineNode: SwiftUI.Anchor<CGRect>] = [:]
+    static func reduce(value: inout [TimelineNode: SwiftUI.Anchor<CGRect>], nextValue: () -> [TimelineNode: SwiftUI.Anchor<CGRect>]) {
         value.merge(nextValue()) { $1 }
     }
 }
@@ -69,8 +76,8 @@ struct TripTimelineView: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
                 row(entry, at: index, guidance: guidance, tight: tight)
-                    .anchorPreference(key: TimelineSegmentBounds.self, value: .bounds) { bounds in
-                        if case .segment(let i) = entry { [i: bounds] } else { [:] }
+                    .transformAnchorPreference(key: TimelineNodeBounds.self, value: .bounds) { nodes, bounds in
+                        if case .segment(let i) = entry { nodes[.segment(i)] = bounds }
                     }
             }
         }

@@ -29,7 +29,7 @@ struct LiveTripTimeline: View {
             onToggleLeg: { i in if openLegs.contains(i) { openLegs.remove(i) } else { openLegs.insert(i) } },
             highlighted: nil, onHighlight: { _ in }, premium: session.richGuidance, live: nil
         ))
-        .overlayPreferenceValue(TimelineSegmentBounds.self) { bounds in
+        .overlayPreferenceValue(TimelineNodeBounds.self) { bounds in
             GeometryReader { proxy in
                 if let y = puckY(bounds.mapValues { proxy[$0] }) {
                     Circle()
@@ -54,13 +54,22 @@ struct LiveTripTimeline: View {
         return trip
     }
 
-    /// Each leg card spans its route distances top to bottom; the puck sits between them by distance along the route.
-    private func puckY(_ frames: [Int: CGRect]) -> CGFloat? {
+    /// A ride's stops pin it to the rail where each is drawn, other legs span their card top to bottom; the puck sits
+    /// between them by distance along the route.
+    private func puckY(_ frames: [TimelineNode: CGRect]) -> CGFloat? {
         guard let s = store.puck?.s else { return nil }
-        let anchors = frames.keys.sorted().flatMap { i -> [TimelineAnchor] in
-            guard let frame = frames[i], session.route.segments.indices.contains(i) else { return [] }
+        let segments = frames.keys.compactMap { if case .segment(let i) = $0 { i } else { nil } }.sorted()
+        let anchors = segments.flatMap { i -> [TimelineAnchor] in
+            guard let frame = frames[.segment(i)], session.route.segments.indices.contains(i) else { return [] }
             let span = session.route.segments[i]
-            return [TimelineAnchor(s: span.startDistance, y: frame.minY), TimelineAnchor(s: span.endDistance, y: frame.maxY)]
+            let stops = store.transitInputs.indices.contains(i) && store.transitInputs[i].mode == "transit"
+                ? TransitProgress.rideStops(session.route, segmentIndex: i, segment: store.transitInputs[i]) : []
+            let pinned = stops.enumerated().compactMap { k, stop in
+                frames[.stop(segment: i, index: k)].map { TimelineAnchor(s: stop.s, y: $0.midY) }
+            }
+            return pinned.isEmpty
+                ? [TimelineAnchor(s: span.startDistance, y: frame.minY), TimelineAnchor(s: span.endDistance, y: frame.maxY)]
+                : pinned
         }
         return TimelinePosition.y(anchors, s).map { CGFloat($0) }
     }

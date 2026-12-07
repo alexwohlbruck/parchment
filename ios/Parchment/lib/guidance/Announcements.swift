@@ -53,6 +53,8 @@ nonisolated enum Announcement: Equatable, Sendable {
     case transit(TransitPrompt)
     /// `vehicle` names the mode, as in "Which train are you on?".
     case vehicleQuestion(vehicle: String)
+    /// Heading for another bike share station instead.
+    case dockSwitch(station: String)
 
     /// Turn prompts and station steps are guidance; everything else is an alert, spoken in "alerts only" too.
     var isAlert: Bool {

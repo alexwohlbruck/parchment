@@ -71,6 +71,8 @@ final class GuidanceVoiceController: GuidanceVoice {
 
     func handoff(_ handoff: Handoff) { say(.handoff(handoff), puck: nil) }
 
+    func announce(_ announcement: Announcement) { say(announcement, puck: nil) }
+
     func isMuted(_ mode: String) -> Bool { settings.soundMode(mode) == .silent }
 
     private func say(_ announcement: Announcement, puck: PuckState?) {

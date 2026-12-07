@@ -120,6 +120,8 @@ nonisolated enum Phrases {
             return transitText(prompt, translate)
         case .vehicleQuestion(let vehicle):
             return translate("guidance.transit.whichVehicle.\(vehicle)", [:])
+        case .dockSwitch(let station):
+            return translate("guidance.docks.voice.switched", ["station": station])
         case .hazard(let hazard, _):
             return translate("guidance.voice.hazards.\(hazard.kind)", [:])
         case .arrived(let side):

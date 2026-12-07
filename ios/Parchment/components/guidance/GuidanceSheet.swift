@@ -37,6 +37,7 @@ struct GuidanceSheet: View {
                 case .routes: GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: panels.close)
                 case .search: AheadSearch(store: store, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
                 case .parking: ParkingPanel(parking: parking, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                case .docks: DockPanel(docks: DockWatchStore.shared, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
                 default: GuidanceSteps(store: store)
                 }
             }
@@ -71,6 +72,11 @@ struct GuidanceSheet: View {
                     if parking.destination != nil {
                         NavigationLink(value: GuidancePanels.Panel.parking) {
                             Label("guidance.menu.parking", systemImage: parking.destination?.vehicle == .bike ? "bicycle" : "parkingsign")
+                        }
+                    }
+                    if DockWatchStore.shared.watched != nil {
+                        NavigationLink(value: GuidancePanels.Panel.docks) {
+                            Label("guidance.menu.docks", systemImage: "bicycle")
                         }
                     }
                     NavigationLink(value: GuidancePanels.Panel.steps) {

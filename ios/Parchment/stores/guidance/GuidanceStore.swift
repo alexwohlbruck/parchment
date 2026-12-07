@@ -375,6 +375,26 @@ final class GuidanceStore {
         return true
     }
 
+    /// Heads for another bike share station: both segments meeting at `boundary` replanned around it.
+    func switchDock(at boundary: Int, to station: StationSwitch) async -> Bool {
+        guard let session, let puck, session.segments.indices.contains(boundary + 1),
+              let end = session.segments[boundary + 1].geometry.last
+        else { return false }
+        let before = session.segments[boundary].mode, after = session.segments[boundary + 1].mode
+        let origin = Reroute.puckOrigin(puck)
+        async let into = reroutes.reroute(position: origin.position, heading: origin.heading, speed: origin.speed,
+                                          destination: station.location, mode: before, preferences: routingPreferences(for: before))
+        async let outOf = reroutes.reroute(position: station.location, heading: nil, speed: nil, destination: end, mode: after,
+                                           preferences: routingPreferences(for: after))
+        guard let toStation = try? await into, let fromStation = try? await outOf, let current = self.session,
+              current.startedAt == session.startedAt
+        else { return false }
+        reshape(DockWatch.switchStation(current.segments, boundary: boundary, intoStation: toStation, outOfStation: fromStation,
+                                        station: station), in: current)
+        voice?.announce(.dockSwitch(station: station.name))
+        return true
+    }
+
     /// Ends the current ride at `lot` and walks the rest of the way.
     func parkAt(_ lot: AddedStop) async -> Bool {
         guard let session, let puck, let index = session.route.segment(at: puck.s)?.index,
@@ -493,5 +513,6 @@ protocol GuidanceVoice: AnyObject {
     func rerouting()
     func arrived()
     func handoff(_ handoff: Handoff)
+    func announce(_ announcement: Announcement)
     func isMuted(_ mode: String) -> Bool
 }

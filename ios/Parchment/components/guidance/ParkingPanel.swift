@@ -71,9 +71,9 @@ struct ParkingPanel: View {
                     }
                 }
             }
-            .foregroundStyle(.primary)
             .frame(minHeight: 44)
         }
+        .tint(.primary)
         .disabled(parking.parking != nil)
         .opacity(parking.parking != nil && parking.parking != option.id ? 0.5 : 1)
     }

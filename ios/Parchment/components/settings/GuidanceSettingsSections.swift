@@ -28,6 +28,12 @@ struct GuidanceSettingsSections: View {
                 SettingsItem(title: "guidance.settings.speedDisplay", description: "guidance.settings.speedDisplayDescription",
                              systemImage: "gauge.with.needle")
             }
+            if AuthStore.shared.hasPermission(.only(.premiumNavigation)) {
+                Toggle(isOn: $settings.guidance.autoSwitchDocks) {
+                    SettingsItem(title: "guidance.settings.autoSwitchDocks", description: "guidance.settings.autoSwitchDocksDescription",
+                                 systemImage: "bicycle")
+                }
+            }
         }
 
         SettingsSection("guidance.vehicle.title", id: "location-marker") {

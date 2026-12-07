@@ -17,6 +17,7 @@ struct GuidanceView: View {
     private let map = MapStore.shared
     private let alternatives = AlternativeRoutesStore.shared
     private let parking = ParkingStore.shared
+    private let docks = DockWatchStore.shared
     private let router = Router.shared
 
     var body: some View {
@@ -38,8 +39,13 @@ struct GuidanceView: View {
                     ParkingOfferCard(destination: destination, onFind: { panels.open(.parking) }, onDismiss: parking.dismiss)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
+                if let watched = docks.watched, store.status != .arrived, panels.path != [.docks] {
+                    DockWatchCard(docks: docks, need: watched.need)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
             }
             .animation(.smooth, value: alternatives.offer)
+            .animation(.smooth, value: docks.watched)
             .animation(.smooth, value: parking.isOffered)
             .padding(.horizontal, 12)
             .animation(.smooth, value: store.isSignalLost)
@@ -81,9 +87,11 @@ struct GuidanceView: View {
         }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
+        .onChange(of: docks.pickRequested) { _, requested in if requested { panels.open(.docks) } }
         .onChange(of: store.isActive) { _, active in
             guard !active else { return }
             alternatives.stop()
+            docks.stop()
             leave()
         }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
@@ -177,6 +185,7 @@ struct GuidanceView: View {
         UIApplication.shared.isIdleTimerDisabled = true
         map.engine?.showGuidancePuck(true)
         alternatives.start()
+        docks.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
         camera.resume()
         #if DEBUG

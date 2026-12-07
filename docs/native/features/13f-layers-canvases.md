@@ -273,6 +273,11 @@ Each is in its group by `order`. Archived items are left out. The virtual groups
 
 - **Moving into a group (iOS):** besides dragging, the row menu gets **Move to group**, since SwiftUI lists don't reliably drop into a disclosure group. Android drags only, as the web.
 - **No canvas switch yet (both):** the row's Show on the map switch waits for canvas rendering.
+- **Dragging layers (Android):** a long press on a row's icon picks it up and the other rows make way as it passes them. On release, the row above decides where it lands: an open group takes it as its first child, any other row makes it that row's sibling. Searching turns dragging off.
+- **Layer rows (Android):** rows with a switch are taller than 48 dp, because M3's `Switch` keeps its 48 dp touch target inside the row's padding.
+- **Layer store confirmation (Android):** "Added {name} to your library" goes to the app's snackbar, which sits under the full-screen store; inside the store the card turning to Added is the confirmation.
+- **Group icon (Android):** the icon picker opens in its Lucide-only mode, without the colour row or the Maki tab, as the web's Lucide picker.
+- **Canvas errors (Android):** create, rename and delete failures show `canvases.createFailed` / `.saveFailed` / `.deleteFailed` (new keys; the web hard-codes "Failed to … canvas"). Deleting a canvas confirms with `history.deleted` and Undo, which makes it again under a new id with its stack, as the web's `recordDelete`.
 
 ## Open questions
 

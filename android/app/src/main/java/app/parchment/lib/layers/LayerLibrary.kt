@@ -4,6 +4,8 @@ package app.parchment.lib.layers
 data class LayerLibrary(
     val layers: List<Layer> = emptyList(),
     val groups: List<LayerGroup> = emptyList(),
+    /** What the user archived, outermost only, for the archive page. */
+    val archived: List<LibraryItem> = emptyList(),
 ) {
     val tree: List<GroupTreeNode> by lazy { buildGroupTree(layers, groups) }
     val mainItems: List<LibraryItem> by lazy { mainReorderableItems(layers, groups) }
@@ -23,6 +25,8 @@ data class LayerSources(
     val layerOverrides: Map<String, Boolean> = emptyMap(),
     val groupOverrides: Map<String, Boolean> = emptyMap(),
     val configuredIntegrations: Set<String> = emptySet(),
+    val userLayers: List<UserLayer> = emptyList(),
+    val userGroups: List<UserLayerGroup> = emptyList(),
 )
 
 /** Membership, projection, the integration filter and the archive, in the web's order. */
@@ -36,10 +40,12 @@ fun buildLayerLibrary(sources: LayerSources): LayerLibrary {
 
     val layers = sources.templates.layers
         .filter { isLayerTemplateAdded(it, layerState, addedGroups, groupTemplateIds) }
-        .map { projectTemplateLayer(it, layerState(it.templateId), sources.layerOverrides[it.templateId]) }
+        .map { projectTemplateLayer(it, layerState(it.templateId), sources.layerOverrides[it.templateId]) } +
+        sources.userLayers.map { projectUserLayer(it, sources.layerOverrides[it.id]) }
     val groups = groupTemplates
         .filter { it.templateId in addedGroups }
-        .map { projectTemplateGroup(it, groupState(it.templateId), sources.groupOverrides[it.templateId]) }
+        .map { projectTemplateGroup(it, groupState(it.templateId), sources.groupOverrides[it.templateId]) } +
+        sources.userGroups.map { projectUserGroup(it, sources.groupOverrides[it.id]) }
 
     val available = sources.configuredIntegrations.map { it.lowercase() }.toSet()
     fun isAvailable(integrationId: String?) = integrationId == null || integrationId.lowercase() in available
@@ -48,5 +54,5 @@ fun buildLayerLibrary(sources: LayerSources): LayerLibrary {
         layers.filter { isAvailable(it.integrationId) },
         groups.filter { isAvailable(it.integrationId) },
     )
-    return LayerLibrary(partition.layers, partition.groups)
+    return LayerLibrary(partition.layers, partition.groups, partition.archived)
 }

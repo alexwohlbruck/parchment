@@ -157,7 +157,7 @@ fun CollectionForm(
 }
 
 @Composable
-private fun FormRow(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+internal fun FormRow(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 56.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -168,7 +168,7 @@ private fun FormRow(modifier: Modifier = Modifier, content: @Composable androidx
 
 /** One of `PrivacyPicker`'s two tiles; Private waits for the identity. */
 @Composable
-private fun PrivacyTile(value: String, icon: String, selected: String, enabled: Boolean, modifier: Modifier, onSelect: (String) -> Unit) {
+internal fun PrivacyTile(value: String, icon: String, selected: String, enabled: Boolean, modifier: Modifier, onSelect: (String) -> Unit) {
     val isSelected = value == selected
     OutlinedCard(
         onClick = { onSelect(value) },

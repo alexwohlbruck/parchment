@@ -54,16 +54,19 @@ import app.parchment.lib.icons.LucideNames
 /** What the picker sets: a glyph from a pack, and a theme colour. */
 data class IconChoice(val icon: String, val iconPack: String, val color: String)
 
-/** The web's `IconPicker`: Lucide and Maki tabs with a search, over a row of the theme colours. */
+/**
+ * The web's `IconPicker`: Lucide and Maki tabs with a search, over a row of the theme colours. [lucideOnly] is the
+ * plain Lucide picker layer groups use, with neither the colours nor the Maki tab.
+ */
 @Composable
-fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modifier = Modifier) {
+fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modifier = Modifier, lucideOnly: Boolean = false) {
     val context = LocalContext.current
     var tab by remember { mutableStateOf(if (value.iconPack == "maki") 1 else 0) }
     val query = rememberTextFieldState()
     val lucide = remember { context.assets.open("lucide-names.json").bufferedReader().use { LucideNames.parse(it.readText()) }.names }
     val maki = remember { makiNames() }
     Column(modifier.fillMaxSize()) {
-        LazyRow(
+        if (!lucideOnly) LazyRow(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -83,7 +86,7 @@ fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modi
                 }
             }
         }
-        PrimaryTabRow(selectedTabIndex = tab) {
+        if (!lucideOnly) PrimaryTabRow(selectedTabIndex = tab) {
             Tab(tab == 0, onClick = { tab = 0 }, text = { Text(t("iconPicker.tabs.lucide")) })
             Tab(tab == 1, onClick = { tab = 1 }, text = { Text(t("iconPicker.tabs.maki")) })
         }

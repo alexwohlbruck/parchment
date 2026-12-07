@@ -84,6 +84,7 @@ import app.parchment.services.preferences.PreferencesService
 import app.parchment.services.library.BookmarksService
 import app.parchment.services.library.CollectionsService
 import app.parchment.services.library.RoutesService
+import app.parchment.services.library.CanvasesService
 import app.parchment.services.library.SavedTripsService
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
@@ -95,6 +96,8 @@ import app.parchment.stores.library.CollectionsStore
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
 import app.parchment.stores.library.RoutesStore
+import app.parchment.stores.library.CanvasesStore
+import app.parchment.stores.library.LayerEditsStore
 import app.parchment.stores.library.SavedTripsStore
 import app.parchment.stores.library.SavedPlaces
 import app.parchment.stores.recents.RecentsStore
@@ -231,6 +234,7 @@ class AppContainer(context: Context) {
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
     val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)
+    val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val savedTripsStore = SavedTripsStore(SavedTripsService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
     val authStore: AuthStore = AuthStore(
@@ -240,7 +244,9 @@ class AppContainer(context: Context) {
             identityStore.autoUnlockAfterSignIn(activity, prf)
         },
     )
-    val layersStore: LayersStore = LayersStore(storage, LayersService(api), serverDocuments, authStore.signedIn, serverStore)
+    private val layersService = LayersService(api)
+    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore)
+    val layerEditsStore = LayerEditsStore(layersStore, layersService, historyStore, strings)
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
@@ -284,7 +290,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore)
+        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),
@@ -307,6 +313,7 @@ class AppContainer(context: Context) {
                 if (ready && LIBRARY_READ in authStore.permissions.value) {
                     launch { recentsStore.hydrate() }
                     launch { routesStore.refresh() }
+                    launch { canvasesStore.refresh() }
                     if (savedTripsStore.loaded.value) launch { savedTripsStore.refresh() }
                     collectionsStore.refresh()
                 }
@@ -322,6 +329,8 @@ class AppContainer(context: Context) {
     private fun refetchListsWithoutEvents() {
         if (accountScope.current.value == null || LIBRARY_READ !in authStore.permissions.value) return
         scope.launch { routesStore.refresh() }
+        scope.launch { canvasesStore.refresh() }
+        scope.launch { layersStore.refreshSignedIn() }
         if (savedTripsStore.loaded.value) scope.launch { savedTripsStore.refresh() }
     }
 

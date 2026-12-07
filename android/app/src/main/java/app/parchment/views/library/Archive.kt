@@ -21,7 +21,14 @@ import app.parchment.components.library.collections.CollectionForm
 import app.parchment.components.library.collections.CollectionRow
 import app.parchment.components.library.routes.RouteRow
 import app.parchment.components.library.trips.SavedTripRow
-import app.parchment.components.placeholder.SheetPlaceholder
+import app.parchment.components.library.canvas.CanvasDialog
+import app.parchment.components.library.canvas.CanvasRow
+import app.parchment.components.library.layers.ArchivedGroupRow
+import app.parchment.components.library.layers.LayerRow
+import app.parchment.lib.layers.Layer
+import app.parchment.lib.layers.LayerGroup
+import app.parchment.lib.library.libraryTime
+import app.parchment.types.SavedCanvas
 import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.LucideIcon
@@ -45,7 +52,8 @@ fun Archive(route: Route.LibraryArchive) {
         LibraryKind.Collections -> ArchiveList(title) { CollectionItems() }
         LibraryKind.Routes -> ArchiveList(title) { RouteItems() }
         LibraryKind.Trips -> ArchiveList(title) { TripItems() }
-        else -> SheetPlaceholder(title, route)
+        LibraryKind.Layers -> ArchiveList(title) { LayerItems() }
+        LibraryKind.Canvases -> ArchiveList(title) { CanvasItems() }
     }
 }
 
@@ -105,6 +113,36 @@ private fun TripItems(): ArchiveItems {
         items(archived, key = { it.id }) { trip ->
             val body = trip.body
             SavedTripRow(trip, onOpen = body?.let { { navigator.navigate(savedTripRoute(it, trip.id)) } }, modifier = Modifier.animateItem())
+        }
+    }
+}
+
+/** `ArchivedLayerRow`: icon, name, and Unarchive with Delete layer or Delete group. */
+@Composable
+private fun LayerItems(): ArchiveItems {
+    val library by LocalAppContainer.current.layersStore.library.collectAsStateWithLifecycle()
+    val archived = library.archived
+    return ArchiveItems(archived.isEmpty()) {
+        items(archived, key = { it.id }) { item ->
+            when (item) {
+                is Layer -> LayerRow(item, depth = 0, Modifier.animateItem(), archivedRow = true)
+                is LayerGroup -> ArchivedGroupRow(item, Modifier.animateItem())
+            }
+        }
+    }
+}
+
+@Composable
+private fun CanvasItems(): ArchiveItems {
+    val container = LocalAppContainer.current
+    val navigator = LocalAppNavigator.current
+    val canvases by container.canvasesStore.canvases.collectAsStateWithLifecycle()
+    var renaming by remember { mutableStateOf<SavedCanvas?>(null) }
+    val archived = canvases.filter { it.archivedAt != null }.sortedByDescending { libraryTime(it.updatedAt) }
+    renaming?.let { CanvasDialog(it, onDismiss = { renaming = null }) }
+    return ArchiveItems(archived.isEmpty()) {
+        items(archived, key = { it.id }) { canvas ->
+            CanvasRow(canvas, onOpen = { navigator.navigate(Route.CanvasEditor(canvas.id)) }, onRename = { renaming = canvas }, modifier = Modifier.animateItem())
         }
     }
 }

@@ -6,6 +6,10 @@ import app.parchment.lib.layers.DefaultStateRow
 import app.parchment.lib.layers.DefaultTemplates
 import app.parchment.lib.layers.LayerLibrary
 import app.parchment.lib.layers.LayerSources
+import app.parchment.lib.layers.UserLayer
+import app.parchment.lib.layers.UserLayerGroup
+import app.parchment.services.library.TypedRowRepository
+import app.parchment.services.storage.RowTables
 import app.parchment.lib.layers.buildLayerLibrary
 import app.parchment.lib.layers.groupVisibilityChange
 import app.parchment.services.layers.LayersService
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /** A server's public documents, tagged with that server, since their tile URLs name it. */
@@ -41,6 +46,10 @@ class LayersStore(
 ) : AccountScoped {
     private val serverLayers = MutableStateFlow(ServerLayers())
     private val defaultState = MutableStateFlow(emptyList<DefaultStateRow>())
+    private val _userLayers = MutableStateFlow(emptyList<UserLayer>())
+    private val _userGroups = MutableStateFlow(emptyList<UserLayerGroup>())
+    private var layerRows: TypedRowRepository<UserLayer>? = null
+    private var groupRows: TypedRowRepository<UserLayerGroup>? = null
     private val layerOverrides = storage.json(LAYER_VISIBILITY, emptyMap<String, Boolean>())
     private val groupOverrides = storage.json(GROUP_VISIBILITY, emptyMap<String, Boolean>())
     private var account: AccountSession? = null
@@ -52,6 +61,9 @@ class LayersStore(
         storage.scope.launch {
             combine(serverLayers, defaultState, layerOverrides.flow, groupOverrides.flow, servers.selected) { _, _, _, _, _ -> recompute() }
                 .collect {}
+        }
+        storage.scope.launch {
+            combine(_userLayers, _userGroups) { _, _ -> recompute() }.collect {}
         }
         storage.scope.launch {
             storage.awaitLoaded()
@@ -73,11 +85,55 @@ class LayersStore(
     override suspend fun open(account: AccountSession) {
         this.account = account
         defaultState.value = account.documents.get(DEFAULT_STATE)?.let { decode<List<DefaultStateRow>>(it) }.orEmpty()
+        layerRows = TypedRowRepository(account, RowTables.userLayers, UserLayer.serializer()).also { _userLayers.value = it.load() }
+        groupRows = TypedRowRepository(account, RowTables.userLayerGroups, UserLayerGroup.serializer()).also { _userGroups.value = it.load() }
     }
 
     override fun close() {
         account = null
+        layerRows = null
+        groupRows = null
         defaultState.value = emptyList()
+        _userLayers.value = emptyList()
+        _userGroups.value = emptyList()
+    }
+
+    /** The templates this server offers, for the layer store. */
+    val templates: DefaultTemplates get() = serverLayers.value.templates
+
+    /** The integrations configured here, lower-cased, which decide which bundles the store offers. */
+    val configuredIntegrations: Set<String> get() = serverLayers.value.integrations.map { it.lowercase() }.toSet()
+
+    val stateRows: List<DefaultStateRow> get() = defaultState.value
+    val userLayers: List<UserLayer> get() = _userLayers.value
+    val userGroups: List<UserLayerGroup> get() = _userGroups.value
+
+    /** The open account's server, for the edits; null signed out. */
+    val accountServer: String? get() = account?.server
+
+    /** Applies [patch] to the template's sidecar row locally (`upsertLocalState`), as the server will. */
+    fun upsertState(templateId: String, type: String, patch: (DefaultStateRow) -> DefaultStateRow) {
+        val rows = defaultState.value
+        val index = rows.indexOfFirst { it.templateId == templateId && it.type == type }
+        val next = patch(rows.getOrNull(index) ?: DefaultStateRow(templateId, type))
+        defaultState.value = if (index < 0) rows + next else rows.toMutableList().also { it[index] = next }
+        persistState()
+    }
+
+    fun setUserLayers(layers: List<UserLayer>) {
+        _userLayers.value = layers
+        account?.persist("user layers") { layerRows?.replaceAll(layers) }
+    }
+
+    fun setUserGroups(groups: List<UserLayerGroup>) {
+        _userGroups.value = groups
+        account?.persist("user layer groups") { groupRows?.replaceAll(groups) }
+    }
+
+    private fun persistState() {
+        val account = account ?: return
+        val text = lenient.encodeToString(defaultState.value)
+        account.persist(DEFAULT_STATE) { account.documents.put(DEFAULT_STATE, text) }
     }
 
     /** The bootstrap's step: everything, with the user's state. */
@@ -123,6 +179,8 @@ class LayersStore(
                 layerOverrides = layerOverrides.value,
                 groupOverrides = groupOverrides.value,
                 configuredIntegrations = layers.integrations,
+                userLayers = _userLayers.value,
+                userGroups = _userGroups.value,
             ),
         )
     }
@@ -161,6 +219,24 @@ class LayersStore(
             throw e
         } catch (_: Exception) {
         }
+        if (account != null) refreshOwned(server, account)
+    }
+
+    /** The user's own layers and groups; a failure keeps what's painted. */
+    private suspend fun refreshOwned(server: String, account: AccountSession) {
+        try {
+            val (layers, groups) = coroutineScope {
+                val layers = async { service.userLayers(server) }
+                val groups = async { service.userGroups(server) }
+                layers.await() to groups.await()
+            }
+            if (this.account !== account) return
+            setUserLayers(layers)
+            setUserGroups(groups)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
     }
 
     private inline fun <reified T> decode(text: String): T? = runCatching { lenient.decodeFromString<T>(text) }.getOrNull()
@@ -171,6 +247,6 @@ class LayersStore(
         const val TEMPLATES_DOCUMENT = "layers:defaults"
         const val INTEGRATIONS_DOCUMENT = "integrations:configured"
         const val DEFAULT_STATE = "layers:default-state"
-        val lenient = Json { ignoreUnknownKeys = true }
+        val lenient = Json { ignoreUnknownKeys = true; explicitNulls = false }
     }
 }

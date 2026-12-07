@@ -30,6 +30,7 @@ import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
+import app.parchment.lib.layers.isVirtualLayerId
 import app.parchment.router.LibraryKind
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
@@ -49,13 +50,17 @@ fun Library(route: Route.Library) {
     val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
     val routes by container.routesStore.routes.collectAsStateWithLifecycle()
     val trips by container.savedTripsStore.trips.collectAsStateWithLifecycle()
+    val layers by container.layersStore.library.collectAsStateWithLifecycle()
+    val canvases by container.canvasesStore.canvases.collectAsStateWithLifecycle()
     val archivedAt = mapOf(
         LibraryKind.Collections to collections.map { it.archivedAt },
         LibraryKind.Routes to routes.map { it.archivedAt },
         LibraryKind.Trips to trips.map { it.archivedAt },
+        LibraryKind.Canvases to canvases.map { it.archivedAt },
     )
-    val counts = archivedAt.mapValues { (_, dates) -> dates.count { it == null } }
-    val archived = archivedAt.mapValues { (_, dates) -> dates.count { it != null } }
+    val counts = archivedAt.mapValues { (_, dates) -> dates.count { it == null } } +
+        (LibraryKind.Layers to layers.layers.count { !isVirtualLayerId(it.id) })
+    val archived = archivedAt.mapValues { (_, dates) -> dates.count { it != null } } + (LibraryKind.Layers to layers.archived.size)
 
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("library.title"))
@@ -89,8 +94,8 @@ fun Library(route: Route.Library) {
             when (shown.tab) {
                 LibraryKind.Collections -> Collections()
                 LibraryKind.Routes -> Routes()
-                LibraryKind.Layers -> Layers(shown)
-                LibraryKind.Canvases -> Canvases(shown)
+                LibraryKind.Layers -> Layers()
+                LibraryKind.Canvases -> Canvases()
                 LibraryKind.Trips -> Trips()
             }
         }

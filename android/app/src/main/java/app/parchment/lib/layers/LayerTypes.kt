@@ -22,6 +22,7 @@ interface LayerTemplateLike : DefaultTemplateLike {
 data class LayerTemplate(
     override val templateId: String,
     val name: String,
+    val description: String? = null,
     val type: String = LayerType.CUSTOM,
     val engine: List<String>? = null,
     val showInLayerSelector: Boolean = true,
@@ -39,6 +40,7 @@ data class LayerTemplate(
 data class LayerGroupTemplate(
     override val templateId: String,
     val name: String,
+    val description: String? = null,
     val showInLayerSelector: Boolean = true,
     val visible: Boolean = false,
     val basemapGroup: String? = null,
@@ -70,6 +72,47 @@ data class DefaultStateRow(
     val archivedAt: String? = null,
 )
 
+/** A layer the user owns (`GET /library/layers`), as the server stores it. */
+@Serializable
+data class UserLayer(
+    val id: String,
+    val name: String,
+    val type: String = LayerType.CUSTOM,
+    val engine: List<String>? = null,
+    val showInLayerSelector: Boolean = true,
+    val visible: Boolean = true,
+    val fadeBasemap: Boolean = false,
+    val icon: String? = null,
+    val order: Double = 0.0,
+    val groupId: String? = null,
+    val configuration: JsonObject? = null,
+    val isSubLayer: Boolean = false,
+    val enabled: Boolean = true,
+    val integrationId: String? = null,
+    val userId: String = "",
+    val archivedAt: String? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+)
+
+/** A group the user owns (`GET /library/layers/groups`). */
+@Serializable
+data class UserLayerGroup(
+    val id: String,
+    val name: String,
+    val showInLayerSelector: Boolean = true,
+    val visible: Boolean = true,
+    val fadeBasemap: Boolean = false,
+    val icon: String? = null,
+    val order: Double = 0.0,
+    val parentGroupId: String? = null,
+    val integrationId: String? = null,
+    val userId: String = "",
+    val archivedAt: String? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+)
+
 /** An integration configured on the server (or the user's own), from `GET /integrations/configured`. */
 @Serializable
 data class ConfiguredIntegration(val integrationId: String)
@@ -86,34 +129,45 @@ object LayerType {
 sealed interface LibraryItem {
     val id: String
     val order: Double
+    val name: String
+    val icon: String?
+    val showInLayerSelector: Boolean
+    val archivedAt: String?
+    val custom: Boolean
 }
+
+/** Template ids start `default:`; anything else is the user's own row (`isTemplateId`). */
+fun isTemplateId(id: String) = id.startsWith("default:")
 
 /** A layer with the user's state and visibility applied. */
 data class Layer(
     override val id: String,
-    val name: String,
+    override val name: String,
     val type: String,
-    val icon: String?,
+    override val icon: String?,
     override val order: Double,
     val groupId: String?,
-    val showInLayerSelector: Boolean,
+    override val showInLayerSelector: Boolean,
     val visible: Boolean,
     val isSubLayer: Boolean,
     val integrationId: String?,
-    val archivedAt: String?,
+    override val archivedAt: String?,
     val engine: List<String>? = null,
     val configuration: JsonObject? = null,
+    /** The user's own layer (`origin === 'custom'`), not a template. */
+    override val custom: Boolean = false,
 ) : LibraryItem
 
 data class LayerGroup(
     override val id: String,
-    val name: String,
-    val icon: String?,
+    override val name: String,
+    override val icon: String?,
     override val order: Double,
     val parentGroupId: String?,
-    val showInLayerSelector: Boolean,
+    override val showInLayerSelector: Boolean,
     val visible: Boolean,
     val integrationId: String?,
-    val archivedAt: String?,
+    override val archivedAt: String?,
     val basemapGroup: String? = null,
+    override val custom: Boolean = false,
 ) : LibraryItem

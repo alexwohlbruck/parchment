@@ -4813,7 +4813,10 @@
       "more": "Más"
     },
     "untitled": "Lienzo sin título",
-    "loadFailed": "No se pudo cargar el lienzo"
+    "loadFailed": "No se pudo cargar el lienzo",
+    "createFailed": "No se pudo crear el lienzo",
+    "saveFailed": "No se pudo guardar el lienzo",
+    "deleteFailed": "No se pudo eliminar el lienzo"
   },
   "colors": {
     "compass": "Brújula",

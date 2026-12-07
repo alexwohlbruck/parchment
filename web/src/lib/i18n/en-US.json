@@ -4960,7 +4960,10 @@
       "more": "More"
     },
     "untitled": "Untitled canvas",
-    "loadFailed": "Failed to load canvas"
+    "loadFailed": "Failed to load canvas",
+    "createFailed": "Couldn't create this canvas",
+    "saveFailed": "Couldn't save this canvas",
+    "deleteFailed": "Couldn't delete this canvas"
   },
   "colors": {
     "compass": "Compass",

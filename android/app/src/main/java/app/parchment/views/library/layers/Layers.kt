@@ -1,13 +1,8 @@
 package app.parchment.views.library.layers
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.parchment.components.placeholder.debugParams
-import app.parchment.components.ui.ComingSoon
-import app.parchment.router.Route
+import app.parchment.components.library.layers.LayerList
 
 /** The layers tab of the library. */
 @Composable
-fun Layers(route: Route) = ComingSoon(debugParams(route), Modifier.padding(16.dp))
+fun Layers() = LayerList()

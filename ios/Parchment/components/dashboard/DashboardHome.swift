@@ -59,7 +59,10 @@ struct DashboardHome: View {
     private var home: some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    section("library.title", tiles: libraryTiles)
+                    VStack(alignment: .leading, spacing: 8) {
+                        section("library.title", tiles: libraryTiles)
+                        FrequentPlacesRow().padding(.horizontal, -MobileNavigation.inset)
+                    }
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                             onLibraryBottom(MobileNavigation.peekHeight + Self.sectionsTop + height)
                         }

@@ -95,7 +95,7 @@ final class PlaceService {
 
     /// Lookups in order; Library adds its own here.
     private var seedLookups: [(String) -> Place?] {
-        [currentPlaceSeed, SearchStore.shared.place(id:), Self.coordinateSeed]
+        [currentPlaceSeed, SearchStore.shared.place(id:), Self.bookmarkSeed, Self.coordinateSeed]
     }
 
     private func seed(for route: AppRoute) -> Place? {
@@ -109,6 +109,11 @@ final class PlaceService {
     private func currentPlaceSeed(_ id: String) -> Place? {
         guard let current = store.currentPlace, current.id == id, current.geometry != nil else { return nil }
         return current
+    }
+
+    /// A saved place whose external ids give this place id.
+    static func bookmarkSeed(_ id: String) -> Place? {
+        BookmarksStore.shared.bookmarks.lazy.compactMap(BookmarkSeed.place).first { $0.0.id == id }?.0
     }
 
     static func coordinateSeed(_ id: String) -> Place? {

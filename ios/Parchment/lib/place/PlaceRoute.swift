@@ -58,7 +58,7 @@ enum PlaceRoute {
         resultRoute(place, name: PlaceDisplay.name(place), isTransitStop: place.transitStop != nil)
     }
 
-    static func primaryPlaceId(_ externalIds: [String: String]?) -> String? {
+    nonisolated static func primaryPlaceId(_ externalIds: [String: String]?) -> String? {
         let ids = externalIds ?? [:]
         let entry = ids["osm"].map { ("osm", $0) } ?? ids["coords"].map { ("coords", $0) } ?? ids.sorted { $0.key < $1.key }.first
         guard let (key, value) = entry, !key.isEmpty, !value.isEmpty else { return nil }

@@ -121,19 +121,57 @@ final class BookmarksStore: AccountScoped {
 
     // MARK: writing
 
-    /// Undo of a removal: files the place back into the collections it had (`PUT`), or makes it again when the
-    /// server had deleted it.
-    func restore(_ previous: Bookmark) async throws {
+    func state(_ id: String) -> SavedState? {
+        bookmark(id).map { SavedState(bookmark: $0, collectionIds: $0.collectionIds) }
+    }
+
+    func create(_ fields: [String: JSONValue]) async throws -> Bookmark {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        let ids = JSONValue.array(previous.collectionIds.map(JSONValue.string))
-        if case let updated?? = try? await service.update(previous.id, ["collectionIds": ids], server: account.server) {
-            if scope.isCurrent(account) { apply(upsert: updated) }
-            return
-        }
-        var fields = previous.row
-        for key in ["id", "userId", "createdAt", "updatedAt"] { fields[key] = nil }
         let created = try await service.create(fields, server: account.server)
         if scope.isCurrent(account) { apply(upsert: created) }
+        return created
+    }
+
+    /// Nil when the server deleted it, as it does a bookmark left in no collection that isn't a frequent.
+    @discardableResult
+    func update(_ id: String, _ fields: [String: JSONValue]) async throws -> Bookmark? {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        let updated = try await service.update(id, fields, server: account.server)
+        guard scope.isCurrent(account) else { return updated }
+        if let updated { applyRemote(updated.json) } else { apply(remove: id) }
+        return updated
+    }
+
+    /// Optimistic membership: the check moves at once and goes back if the server refuses. Nil when the server
+    /// deleted the bookmark.
+    func setCollections(_ bookmark: Bookmark, _ collectionIds: [String]) async throws -> Bookmark? {
+        var moved = bookmark
+        moved.row["collectionIds"] = .array(collectionIds.map(JSONValue.string))
+        return try await optimisticWrite(
+            snapshot: { self.bookmark(bookmark.id) },
+            apply: { apply(upsert: moved) },
+            request: { try await update(bookmark.id, ["collectionIds": .array(collectionIds.map(JSONValue.string))]) },
+            restore: { if let previous = $0 { apply(upsert: previous) } }
+        )
+    }
+
+    /// Puts a bookmark back as `state` describes it, for Undo: nil removes it; a bookmark the server already
+    /// deleted is made again.
+    @discardableResult
+    func restore(_ state: SavedState?, currentId: String?) async throws -> Bookmark? {
+        let ids = { (state: SavedState) in JSONValue.array(state.collectionIds.map(JSONValue.string)) }
+        guard let state else {
+            guard let currentId else { return nil }
+            return try await update(currentId, ["collectionIds": .array([]), "frequentType": .null])
+        }
+        let frequent = state.bookmark.frequentType.map { JSONValue.string($0.rawValue) } ?? .null
+        if let currentId, bookmark(currentId) != nil {
+            return try await update(currentId, ["name": .string(state.bookmark.name), "frequentType": frequent, "collectionIds": ids(state)])
+        }
+        var fields = state.bookmark.row
+        for key in ["id", "userId", "createdAt", "updatedAt"] { fields[key] = nil }
+        fields["collectionIds"] = ids(state)
+        return try await create(fields)
     }
 
     /// Optimistic, with the bookmark put back when the server refuses. A place left in no collection that isn't a

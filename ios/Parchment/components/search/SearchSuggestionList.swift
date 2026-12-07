@@ -13,6 +13,8 @@ struct SearchSuggestionList: View {
     private let palette = CategoryPaletteStore.shared
     private let categories = CategoryStore.shared
     private let router = Router.shared
+    private let bookmarks = BookmarksStore.shared
+    private let collections = CollectionsStore.shared
 
     var body: some View {
         Group {
@@ -43,6 +45,10 @@ struct SearchSuggestionList: View {
                         chips(group.items)
                             .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
                             .listRowSeparator(.hidden)
+                    } else if group.kind == .frequents {
+                        frequentTiles(group.items.compactMap(\.frequent))
+                            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                            .listRowSeparator(.hidden)
                     } else {
                         ForEach(group.items.compactMap(\.result), id: \.id) { result in resultRow(result) }
                     }
@@ -68,6 +74,32 @@ struct SearchSuggestionList: View {
     // MARK: Rows
 
     private func resultRow(_ result: AutocompleteResult) -> some View {
+        if result.type == .bookmark { return AnyView(bookmarkRow(result)) }
+        return AnyView(plainRow(result))
+    }
+
+    /// A saved place in its own look, with its collections as badges.
+    private func bookmarkRow(_ result: AutocompleteResult) -> some View {
+        let bookmark = bookmarks.bookmark(result.id)
+        let look = bookmark.map { Frequents.chipMeta($0).look }
+        return row(icon: look?.icon ?? result.icon ?? "Bookmark", pack: look?.iconPack ?? (result.iconPack == "maki" ? .maki : .lucide),
+                   category: "default", title: result.title,
+                   subtitle: bookmark.map { $0.frequentType == nil ? $0.address : nil } ?? result.description,
+                   themeColor: look?.color, badges: bookmark.map(badges) ?? []) {
+            onOpen()
+            if let bookmark, let (place, route) = BookmarkSeed.place(bookmark) {
+                PlaceService.shared.open(place, route: route, router: router)
+            } else {
+                router.push(PlaceRoute.route(for: result.id))
+            }
+        }
+    }
+
+    private func badges(_ bookmark: Bookmark) -> [IconLook] {
+        CollectionDisplay.savedPlaceBadges(collectionIds: bookmark.collectionIds, frequentType: bookmark.frequentType, collections: collections.byId)
+    }
+
+    private func plainRow(_ result: AutocompleteResult) -> some View {
         let subtitle: String? = switch SearchSuggestions.secondLine(result) {
         case .text(let text): text
         case .locations(let count): String(localized: "palette.commands.search.brand.locationsCount \(Int(count).formatted(.number.locale(locale)))")
@@ -77,16 +109,32 @@ struct SearchSuggestionList: View {
         return row(
             icon: SearchSuggestions.iconName(result), pack: result.iconPack == "maki" ? .maki : .lucide,
             category: SearchSuggestions.iconCategory(result), title: SearchSuggestions.title(result), subtitle: subtitle,
-            imageURL: result.brand?.logoUrl.flatMap(URL.init(string:))
+            imageURL: result.brand?.logoUrl.flatMap(URL.init(string:)),
+            badges: result.type == .place ? savedBadges(placeId: result.id) : []
         ) { open(result) }
     }
 
+    /// A place result that is also saved shows its collections (`usePlaceBadges`).
+    private func savedBadges(placeId: String) -> [IconLook] {
+        bookmarks.bookmarks.first { PlaceRoute.primaryPlaceId($0.externalIds) == placeId }.map(badges) ?? []
+    }
+
     private func row(icon: String, pack: IconPack = .lucide, category: String, title: String, subtitle: String?,
-                     imageURL: URL? = nil, action: @escaping () -> Void) -> some View {
+                     imageURL: URL? = nil, themeColor: String? = nil, badges: [IconLook] = [],
+                     action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                ItemIcon(icon, iconPack: pack, size: .sm, variant: .solid,
-                         customColor: palette.color(category, dark: colorScheme == .dark), shape: .circle, imageURL: imageURL)
+                Group {
+                    if let themeColor {
+                        ItemIcon(look: IconLook(icon: icon, iconPack: pack, color: themeColor), size: .sm, shape: .circle)
+                    } else {
+                        ItemIcon(icon, iconPack: pack, size: .sm, variant: .solid,
+                                 customColor: palette.color(category, dark: colorScheme == .dark), shape: .circle, imageURL: imageURL)
+                    }
+                }
+                .overlay(alignment: .topTrailing) {
+                    if !badges.isEmpty { IconBadges(looks: badges).offset(x: 6, y: -4) }
+                }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: title)
                         .font(.body.weight(.medium))
@@ -105,6 +153,39 @@ struct SearchSuggestionList: View {
         }
         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
+    }
+
+    // MARK: Frequents
+
+    private func frequentTiles(_ frequents: [Bookmark]) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(frequents) { bookmark in
+                    let meta = Frequents.chipMeta(bookmark)
+                    Button {
+                        onOpen()
+                        if let (place, route) = BookmarkSeed.place(bookmark) { PlaceService.shared.open(place, route: route, router: router) }
+                    } label: {
+                        HStack(spacing: 8) {
+                            ItemIcon(look: meta.look, size: .xs, variant: .ghost)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(verbatim: meta.labelKey.map { String(localized: String.LocalizationValue($0)) } ?? meta.title ?? bookmark.name)
+                                    .font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
+                                if let address = bookmark.address?.nilIfEmpty {
+                                    Text(verbatim: address).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(width: 160, height: 48, alignment: .leading)
+                        .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .scrollIndicators(.hidden)
     }
 
     // MARK: Chips
@@ -157,6 +238,8 @@ struct SearchSuggestionList: View {
             return Chip(id: common.id, title: label, icon: common.icon, pack: .lucide, category: common.category,
                         route: SearchResults.route(categoryId: common.id, categoryName: stored?.name ?? label,
                                                    categoryIconCategory: stored?.iconCategory ?? common.category))
+        case .frequent(let bookmark):
+            return Chip(id: bookmark.id, title: bookmark.name, icon: bookmark.icon, pack: bookmark.iconPack, category: "default", route: .map)
         case .result(let result):
             let stored = categories.category(id: result.id)
             let common = CommonCategories.category(id: result.id)
@@ -197,5 +280,9 @@ struct SearchSuggestionList: View {
 private extension SearchSuggestions.Item {
     var result: AutocompleteResult? {
         if case .result(let result) = self { result } else { nil }
+    }
+
+    var frequent: Bookmark? {
+        if case .frequent(let bookmark) = self { bookmark } else { nil }
     }
 }

@@ -8,7 +8,7 @@ final class SearchSuggestionsModel {
     static let debounce: Duration = .milliseconds(150)
     static let spinnerDelay: Duration = .milliseconds(400)
 
-    private(set) var groups = SearchSuggestions.empty()
+    private var typedGroups: [SearchSuggestions.Group] = []
     /// A filtered browse the query asks for, offered above the rest.
     private(set) var browse: QueryIntent?
     private(set) var isLoading = false
@@ -17,10 +17,17 @@ final class SearchSuggestionsModel {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let search: SearchService
     @ObservationIgnored private let map: MapStore
+    @ObservationIgnored private let bookmarks: BookmarksStore
 
-    init(search: SearchService = .shared, map: MapStore = .shared) {
+    init(search: SearchService = .shared, map: MapStore = .shared, bookmarks: BookmarksStore = .shared) {
         self.search = search
         self.map = map
+        self.bookmarks = bookmarks
+    }
+
+    /// The empty query's groups follow the saved places as they load.
+    var groups: [SearchSuggestions.Group] {
+        hasTypedQuery ? typedGroups : SearchSuggestions.empty(frequents: bookmarks.frequents)
     }
 
     var isEmpty: Bool { hasTypedQuery && !isLoading && groups.isEmpty && browse == nil }
@@ -32,7 +39,7 @@ final class SearchSuggestionsModel {
             hasTypedQuery = false
             isLoading = false
             browse = nil
-            groups = SearchSuggestions.empty()
+            typedGroups = []
             return
         }
         task = Task { [weak self, search, map] in
@@ -49,7 +56,10 @@ final class SearchSuggestionsModel {
             guard !Task.isCancelled, let self else { return }
             hasTypedQuery = true
             isLoading = false
-            groups = SearchSuggestions.typed(response?.results ?? [])
+            let bookmarks = self.bookmarks
+            typedGroups = SearchSuggestions.typed(response?.results ?? []) { id in
+                bookmarks.bookmark(id).flatMap { PlaceRoute.primaryPlaceId($0.externalIds) }
+            }
             browse = response?.intent.flatMap { $0.intent == .browse && $0.category != nil ? $0 : nil }
         }
     }

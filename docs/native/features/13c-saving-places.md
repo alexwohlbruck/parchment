@@ -270,6 +270,10 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Picker container:** a medium-detent sheet on iOS, a modal bottom sheet on Android. The web uses a popover on desktop and a sheet on mobile.
 - **Saved colour (both):** a place's saved `iconColor` is snapped from the category's light-flavour colour; the web uses the flavour showing at the time (see *Open questions*).
 - **Save button glyphs:** SF Symbols `bookmark` / `bookmark.fill` and Material `bookmark_add` / `bookmark_added`, the platforms' own bookmark symbols, instead of Lucide `BookmarkPlus` / `BookmarkCheck`.
+- **Save button (iOS):** a button in the place's glass action row, symbol over its label (Save or Saved), like Call, Website and Share beside it, rather than a lone bordered icon button. The badge sits on the symbol.
+- **Saved state (iOS):** once the bookmark list has loaded, the place's collections come from its bookmark there, so a change made on this device or pushed over realtime shows at once; `collectionIds` from `/places/details` is used only until the list loads.
+- **Frequent tiles (iOS):** a long press opens the tile's menu too, beside its More button. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
+- **Set frequent and Edit bookmark (iOS):** Cancel is the system's close button in the sheet's toolbar.
 
 ## Open questions
 

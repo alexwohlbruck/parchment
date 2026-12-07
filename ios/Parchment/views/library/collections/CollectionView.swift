@@ -11,6 +11,8 @@ struct CollectionView: View {
     @State private var loaded = false
     @State private var restoring = false
     @State private var fitted = false
+    @State private var editing: Bookmark?
+    @State private var filing: Bookmark?
 
     private let store = CollectionsStore.shared
     private let bookmarks = BookmarksStore.shared
@@ -36,6 +38,10 @@ struct CollectionView: View {
                     }
                     ForEach(rows) { bookmark in
                         BookmarkRow(bookmark: bookmark, badges: badges(bookmark), onOpen: { open(bookmark) }) {
+                            if !collection.isPrivate {
+                                Button("general.edit", systemImage: "pencil") { editing = bookmark }
+                                Button("library.actions.addToCollection", systemImage: "folder.badge.plus") { filing = bookmark }
+                            }
                             if collection.canWrite { removeButton(bookmark, collection) }
                         }
                     }
@@ -62,6 +68,8 @@ struct CollectionView: View {
         }
         .collectionActions(actions)
         .sheet(isPresented: $restoring) { RecoveryWordsSheet(mode: .restore) }
+        .sheet(item: $editing) { BookmarkForm(bookmark: $0) }
+        .sheet(item: $filing) { CollectionPicker(target: SavedPlaceActions.Target(bookmark: $0), showsFrequents: false) }
         .task(id: "\(id)|\(AccountScope.shared.current?.accountId ?? "")") { await load() }
         .onChange(of: collection?.locked) { _, locked in
             if locked == false, let collection { Task { await points.load(collection) } }
@@ -177,7 +185,8 @@ struct CollectionView: View {
                     try await bookmarks.remove(bookmark, from: collection.id)
                     banners.undoable(t("history.removedFrom", ["name": name, "collection": collectionName]),
                                      undone: t("history.putBackIn", ["name": name, "collection": collectionName])) {
-                        try await bookmarks.restore(bookmark)
+                        try await bookmarks.restore(SavedState(bookmark: bookmark, collectionIds: bookmark.collectionIds),
+                                                    currentId: bookmarks.bookmark(bookmark.id)?.id)
                     }
                 }
             } catch {

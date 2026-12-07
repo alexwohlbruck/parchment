@@ -75,3 +75,85 @@ nonisolated final class LibraryScreenshots: XCTestCase {
         XCTAssertTrue(app.staticTexts["Rooftops"].waitForExistence(timeout: 10))
     }
 }
+
+/// 13c's screenshots that need taps.
+nonisolated final class SavingScreenshots: XCTestCase {
+    @MainActor private func launch(_ arguments: [String]) -> XCUIApplication {
+        let environment = ProcessInfo.processInfo.environment
+        let server = environment["SERVER"] ?? "http://localhost:5065"
+        let app = XCUIApplication()
+        app.launchArguments = ["-parchment-selected-server", server, "-session-token", "preview"] + arguments
+        if let user = environment["USER_JSON"] {
+            app.launchArguments += ["-parchment-user:\(server)", "<\(Data(user.utf8).map { String(format: "%02x", $0) }.joined())>"]
+        }
+        app.launch()
+        return app
+    }
+
+    @MainActor private func capture(_ name: String) throws {
+        sleep(1)
+        let screenshot = XCUIScreen.main.screenshot()
+        if let directory = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
+            try screenshot.pngRepresentation.write(to: URL(fileURLWithPath: directory).appending(path: "\(name).png"))
+        }
+        add(XCTAttachment(screenshot: screenshot))
+    }
+
+    @MainActor func testPlaceSavedIn() throws {
+        let app = launch(["-url", "/place/node/12277427942", "-sheet", "full", "-camera", "35.226,-80.846,15"])
+        let savedIn = app.staticTexts["Saved in"]
+        XCTAssertTrue(app.buttons["Manage collections"].waitForExistence(timeout: 15))
+        for _ in 0..<6 where !savedIn.isHittable { app.swipeUp(velocity: .slow) }
+        try capture("light-place-saved-in")
+    }
+
+    @MainActor func testPicker() throws {
+        let app = launch(["-url", "/place/node/11093041435", "-sheet", "full", "-camera", "35.224,-80.845,15"])
+        let save = app.buttons["Manage collections"]
+        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        save.tap()
+        XCTAssertTrue(app.navigationBars["Add to collection"].waitForExistence(timeout: 5))
+        try capture(ProcessInfo.processInfo.environment["PICKER_NAME"] ?? "light-place-picker")
+    }
+
+    @MainActor func testSetFrequent() throws {
+        let app = launch(["-url", "/library/collections", "-sheet", "full"])
+        let home = app.staticTexts["Home"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 15))
+        home.swipeLeft()
+        app.buttons["Add frequent"].firstMatch.tap()
+        let homes = app.buttons.matching(NSPredicate(format: "label == 'Home'"))
+        XCTAssertTrue(homes.element(boundBy: 0).waitForExistence(timeout: 5))
+        homes.element(boundBy: homes.count - 1).tap()
+        let field = app.searchFields["Search for a place"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("co")
+        XCTAssertTrue(app.staticTexts["Waterbean Coffee"].waitForExistence(timeout: 10))
+        try capture("light-set-frequent")
+    }
+
+    @MainActor func testBookmarkEdit() throws {
+        let app = launch(["-url", "/library/collections/col-food-0000000000000001", "-sheet", "full"])
+        let row = app.staticTexts["Lilia"]
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.press(forDuration: 1)
+        app.buttons["Edit"].firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Edit bookmark"].waitForExistence(timeout: 5))
+        try capture("light-bookmark-edit")
+    }
+
+    /// Files a saved place into a second collection and out again, and saves a new place into a private collection.
+    @MainActor func testToggleCollections() throws {
+        let app = launch(["-url", "/place/node/12277427942", "-sheet", "full", "-camera", "35.226,-80.846,15"])
+        let save = app.buttons["Manage collections"]
+        XCTAssertTrue(save.waitForExistence(timeout: 15))
+        save.tap()
+        let parks = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Parks'")).firstMatch
+        XCTAssertTrue(parks.waitForExistence(timeout: 5))
+        parks.tap()
+        sleep(2)
+        let dateNight = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Date night'")).firstMatch
+        dateNight.tap()
+        sleep(3)
+    }
+}

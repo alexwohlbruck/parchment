@@ -563,6 +563,176 @@
         }
       }
     },
+    "dashboard.yourPlaces.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add frequent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir frecuente"
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.customName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.customNamePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Gym, Mom's house"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ej. Gimnasio, Casa de mamá"
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.noResults": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No places found."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron lugares."
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.searchHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start typing to find a place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza a escribir para encontrar un lugar."
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.searchPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a place"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar un lugar"
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.setCustomDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name it, then search for a place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponle un nombre y busca un lugar."
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.setCustomTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a frequent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un frecuente"
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.setDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search for a place to use as your {label}."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca un lugar para usar como tu {label}."
+          }
+        }
+      }
+    },
+    "dashboard.yourPlaces.setTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set {label}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Establecer {label}"
+          }
+        }
+      }
+    },
     "directions.directions": {
       "extractionState": "manual",
       "localizations": {
@@ -1328,6 +1498,23 @@
         }
       }
     },
+    "general.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
     "general.edit": {
       "extractionState": "manual",
       "localizations": {
@@ -1430,6 +1617,23 @@
         }
       }
     },
+    "general.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir"
+          }
+        }
+      }
+    },
     "general.recents": {
       "extractionState": "manual",
       "localizations": {
@@ -1477,6 +1681,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar"
+          }
+        }
+      }
+    },
+    "general.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado"
           }
         }
       }
@@ -1702,6 +1923,23 @@
         }
       }
     },
+    "history.addedTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added {name} to {collection}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} añadido a {collection}"
+          }
+        }
+      }
+    },
     "history.changedBack": {
       "extractionState": "manual",
       "localizations": {
@@ -1732,6 +1970,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{name} creado"
+          }
+        }
+      }
+    },
+    "history.putBack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put {name} back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} restaurado"
           }
         }
       }
@@ -1783,6 +2038,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "{name} quitado de {collection}"
+          }
+        }
+      }
+    },
+    "history.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved {name}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} guardado"
+          }
+        }
+      }
+    },
+    "history.savedTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved {name} to {collection}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} guardado en {collection}"
           }
         }
       }
@@ -2178,6 +2467,23 @@
         }
       }
     },
+    "layers.selector.recentPlaces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugares recientes"
+          }
+        }
+      }
+    },
     "layers.selector.savedPlaces": {
       "extractionState": "manual",
       "localizations": {
@@ -2382,6 +2688,40 @@
         }
       }
     },
+    "library.actions.addToCollection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to collection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a colección"
+          }
+        }
+      }
+    },
+    "library.actions.createNewCollection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create new collection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear nueva colección"
+          }
+        }
+      }
+    },
     "library.actions.newCollection": {
       "extractionState": "manual",
       "localizations": {
@@ -2429,6 +2769,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminar de la colección"
+          }
+        }
+      }
+    },
+    "library.actions.searchCollections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search collections..."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar colecciones..."
           }
         }
       }
@@ -2722,6 +3079,23 @@
         }
       }
     },
+    "library.dialog.editBookmark.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit bookmark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar Marcador"
+          }
+        }
+      }
+    },
     "library.dialog.editCollection.title": {
       "extractionState": "manual",
       "localizations": {
@@ -2790,6 +3164,23 @@
         }
       }
     },
+    "library.empty.noCollections": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No collections yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay colecciones disponibles."
+          }
+        }
+      }
+    },
     "library.empty.noCollectionsFound": {
       "extractionState": "manual",
       "localizations": {
@@ -2837,6 +3228,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "marcadores"
+          }
+        }
+      }
+    },
+    "library.entities.bookmarks.title.singular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bookmark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "marcador"
           }
         }
       }
@@ -2943,6 +3351,23 @@
         }
       }
     },
+    "library.entities.collections.manage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage collections"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestionar colecciones"
+          }
+        }
+      }
+    },
     "library.entities.collections.starterName": {
       "extractionState": "manual",
       "localizations": {
@@ -3041,6 +3466,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "viaje"
+          }
+        }
+      }
+    },
+    "library.form.frequent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frecuente"
+          }
+        }
+      }
+    },
+    "library.form.placeholders.bookmarkName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter bookmark name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce el nombre del marcador"
+          }
+        }
+      }
+    },
+    "library.form.placeholders.bookmarkType": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a frequent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es frecuente"
           }
         }
       }
@@ -5323,6 +5799,23 @@
         }
       }
     },
+    "palette.commands.search.groups.frequents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frequents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frecuentes"
+          }
+        }
+      }
+    },
     "palette.commands.search.groups.places": {
       "extractionState": "manual",
       "localizations": {
@@ -5336,6 +5829,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lugares"
+          }
+        }
+      }
+    },
+    "palette.commands.search.groups.recents": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recientes"
           }
         }
       }
@@ -5727,6 +6237,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver todas las de %@"
+          }
+        }
+      }
+    },
+    "place.collections.savedIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en"
           }
         }
       }
@@ -9006,6 +9533,40 @@
         }
       }
     },
+    "recents.remove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from recents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar de recientes"
+          }
+        }
+      }
+    },
+    "recents.untitledPlace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación"
+          }
+        }
+      }
+    },
     "search.context.nearMe": {
       "extractionState": "manual",
       "localizations": {
@@ -9737,6 +10298,40 @@
         }
       }
     },
+    "services.bookmarks.frequentRemoved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{label} removed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{label} eliminado"
+          }
+        }
+      }
+    },
+    "services.bookmarks.frequentSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set as {label}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Establecido como {label}"
+          }
+        }
+      }
+    },
     "services.bookmarks.removeFromCollectionError": {
       "extractionState": "manual",
       "localizations": {
@@ -9750,6 +10345,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Error al eliminar el marcador de la colección."
+          }
+        }
+      }
+    },
+    "services.bookmarks.saveError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to save bookmark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al guardar marcador"
+          }
+        }
+      }
+    },
+    "services.bookmarks.saveErrorNoCoordinates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot bookmark place without coordinates"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede guardar el lugar sin coordenadas"
+          }
+        }
+      }
+    },
+    "services.bookmarks.saveErrorNoOsmId": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot bookmark place without an OSM ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede guardar el lugar sin un ID de OSM."
+          }
+        }
+      }
+    },
+    "services.bookmarks.updateError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to update bookmark"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error al actualizar marcador"
+          }
+        }
+      }
+    },
+    "services.bookmarks.updateErrorNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmark not found. It may have been deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcador no encontrado. Puede haber sido eliminado."
           }
         }
       }

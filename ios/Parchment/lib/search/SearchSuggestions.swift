@@ -2,7 +2,7 @@
 nonisolated enum SearchSuggestions {
     /// In the palette's `SEARCH_GROUP_ORDER`; groups always come back in this order.
     enum Kind: String, CaseIterable, Sendable {
-        case suggestedCategories, brands, categories, places
+        case frequents, suggestedCategories, brands, categories, places
 
         var headingKey: String { "palette.commands.search.groups.\(rawValue)" }
         var isChips: Bool { self == .suggestedCategories || self == .categories }
@@ -11,7 +11,12 @@ nonisolated enum SearchSuggestions {
     enum Item: Equatable, Sendable {
         case common(CommonCategory)
         case result(AutocompleteResult)
+        /// A frequent place's tile (13c).
+        case frequent(Bookmark)
     }
+
+    /// The most frequents the empty query shows.
+    static let frequentsLimit = 8
 
     struct Group: Equatable, Sendable {
         var kind: Kind
@@ -24,25 +29,36 @@ nonisolated enum SearchSuggestions {
         case seeAllLocations
     }
 
-    static func empty() -> [Group] {
-        [Group(kind: .suggestedCategories, items: CommonCategories.all.map(Item.common))]
+    /// Frequents first, as tiles, then the category chips.
+    static func empty(frequents: [Bookmark] = []) -> [Group] {
+        let tiles = frequents.filter { $0.frequentType != nil && PlaceRoute.primaryPlaceId($0.externalIds) != nil }.prefix(frequentsLimit)
+        var groups = tiles.isEmpty ? [] : [Group(kind: .frequents, items: tiles.map(Item.frequent))]
+        groups.append(Group(kind: .suggestedCategories, items: CommonCategories.all.map(Item.common)))
+        return groups
     }
 
-    /// Server order kept within each group. `excluding` drops results whose `identity` another group already shows.
-    static func typed(_ results: [AutocompleteResult], excluding: Set<String> = []) -> [Group] {
+    /// Server order kept within each group. `excluding` drops results whose `identity` another group already shows. A
+    /// bookmark result stands for the place it saves (`bookmarkPlaceId`), and a plain hit for that place is dropped.
+    static func typed(_ results: [AutocompleteResult], excluding: Set<String> = [],
+                      bookmarkPlaceId: (String) -> String? = { _ in nil }) -> [Group] {
+        let saved = Set(results.filter { $0.type == .bookmark }.map { identity(of: $0, bookmarkPlaceId: bookmarkPlaceId) })
         var byKind: [Kind: [Item]] = [:]
         for result in results {
-            guard let kind = kind(of: result), !excluding.contains(identity(of: result)) else { continue }
+            let identity = identity(of: result, bookmarkPlaceId: bookmarkPlaceId)
+            guard let kind = kind(of: result), !excluding.contains(identity),
+                  result.type == .bookmark || !saved.contains(identity)
+            else { continue }
             byKind[kind, default: []].append(.result(result))
         }
         return Kind.allCases.compactMap { kind in byKind[kind].map { Group(kind: kind, items: $0) } }
     }
 
     /// The entity a result stands for, shared by every group and by Recents.
-    static func identity(of result: AutocompleteResult) -> String {
+    static func identity(of result: AutocompleteResult, bookmarkPlaceId: (String) -> String? = { _ in nil }) -> String {
         switch result.type {
         case .brand: "brand:\(result.brand?.brandKey ?? result.id)"
         case .category: "category:\(result.id)"
+        case .bookmark: "place:\(bookmarkPlaceId(result.id) ?? result.id)"
         default: "place:\(result.id)"
         }
     }
@@ -82,13 +98,13 @@ nonisolated enum SearchSuggestions {
         result.type == .transitRoute && result.transitLine?.shortName?.isEmpty == false
     }
 
-    /// Bookmarks wait for Library and current location isn't a suggestion here.
+    /// Current location isn't a suggestion here.
     private static func kind(of result: AutocompleteResult) -> Kind? {
         switch result.type {
         case .brand: result.brand == nil ? nil : .brands
         case .category: .categories
-        case .place, .transitRoute, .transitStop: .places
-        case .bookmark, .currentLocation: nil
+        case .place, .transitRoute, .transitStop, .bookmark: .places
+        case .currentLocation: nil
         }
     }
 }

@@ -15,6 +15,11 @@ struct CollectionsView: View {
 
     var body: some View {
         List {
+            if query.isEmpty {
+                FrequentPlacesRow()
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    .listRowSeparator(.hidden)
+            }
             ForEach(rows) { collection in
                 Button { router.push(.collection(id: collection.id)) } label: {
                     CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)

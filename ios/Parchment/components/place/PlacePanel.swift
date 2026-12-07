@@ -139,6 +139,7 @@ struct PlacePanel: View {
             VStack(alignment: .leading, spacing: 20) {
                 DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
                 PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: selectTab)
+                PlaceCollections(place: place)
                 BrandSeeAllChip(place: place)
                 NearbyCategories(place: place)
             }

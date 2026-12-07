@@ -252,13 +252,30 @@ struct SearchSuggestionsTests {
         #expect(SearchSuggestions.typed([]).isEmpty)
     }
 
-    @Test func skipsBookmarksCurrentLocationAndBrandsWithoutABrand() {
+    @Test func skipsCurrentLocationAndBrandsWithoutABrand() {
         let results = [
-            AutocompleteResult(id: "b1", type: .bookmark, title: "Home"),
             AutocompleteResult(id: "here", type: .currentLocation, title: "Here"),
             AutocompleteResult(id: "Q1", type: .brand, title: "Nameless"),
         ]
         #expect(SearchSuggestions.typed(results).isEmpty)
+    }
+
+    @Test func listsABookmarkAsThePlaceItSavesAndDropsThePlainHit() {
+        let results = [
+            AutocompleteResult(id: "osm/node/1", type: .place, title: "Cafe"),
+            AutocompleteResult(id: "b1", type: .bookmark, title: "Cafe"),
+            AutocompleteResult(id: "osm/node/2", type: .place, title: "Other"),
+        ]
+        let groups = SearchSuggestions.typed(results) { $0 == "b1" ? "osm/node/1" : nil }
+        #expect(groups.map(\.kind) == [.places])
+        #expect(groups.first?.items == [.result(results[1]), .result(results[2])])
+    }
+
+    @Test func showsFrequentsAsTilesBeforeTheCategoryChips() {
+        let home = Bookmark(json: try! JSONValue(text: #"{"id":"h","externalIds":{"osm":"node/5"},"frequentType":"home"}"#))!
+        let plain = Bookmark(json: try! JSONValue(text: #"{"id":"p","externalIds":{"osm":"node/6"}}"#))!
+        #expect(SearchSuggestions.empty(frequents: [home, plain]).map(\.kind) == [.frequents, .suggestedCategories])
+        #expect(SearchSuggestions.empty().map(\.kind) == [.suggestedCategories])
     }
 
     @Test func dropsWhatAnotherGroupAlreadyShows() {

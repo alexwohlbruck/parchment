@@ -116,6 +116,9 @@ final class GuidanceStore {
     @ObservationIgnored private var hazardWatch = HazardWatch()
     @ObservationIgnored private(set) var transitInputs: [TransitSegmentInput] = []
     @ObservationIgnored private var stationSegments: [StationGuidance.Segment] = []
+    /// The phone's front-back tilt, degrees: 0 flat, 90 upright.
+    @ObservationIgnored private var tilt: Double?
+    @ObservationIgnored private var facingFilter = FacingFilter()
     @ObservationIgnored private var rides: [[RideStop]?] = []
     @ObservationIgnored private var furthestS = 0.0
     @ObservationIgnored private var spokenTransit: Set<String> = []
@@ -145,7 +148,11 @@ final class GuidanceStore {
     init() {
         location.onFix = { [weak self] in self?.receive($0) }
         location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
-        motion.onSample = { [weak self] in self?.engine?.pushMotion($0) }
+        motion.onSample = { [weak self] sample in
+            self?.engine?.pushMotion(sample)
+            let up = sample.accelWithGravity
+            self?.tilt = atan2(up.y, up.z) * 180 / .pi
+        }
         stationGuide.onStep = { [weak self] in self?.voice?.announce(.stationStep(text: $0)) }
     }
 
@@ -346,6 +353,24 @@ final class GuidanceStore {
         if case .toStop = transit { return stationGuide.shown != nil }
         return transit != nil || stationGuide.shown != nil
     }
+
+    /// Which way the traveller faces this frame (`facing.service.ts`): the compass leads on foot.
+    func facing(at t: Double) -> Facing? {
+        guard let session, let puck = engine?.sample(t) else {
+            facingFilter.reset()
+            return nil
+        }
+        let course: Double? = if let fix = lastFix, let heading = fix.heading, let speed = fix.speed, speed >= StartMotion.minCourseSpeed,
+                                 t - fix.t <= Self.courseMaxAgeSec { heading } else { nil }
+        return facingFilter.update(FacingInput(
+            routeBearing: VehicleIndicators.headingKnown(snapped: puck.snapped, speed: puck.speed) ? puck.bearing : nil,
+            course: course, speed: puck.speed, mode: session.route.segment(at: puck.s)?.mode ?? "driving",
+            compass: CompassReading(heading: location.heading?.degrees, accuracy: location.heading?.accuracy, tilt: tilt)
+        ), t: t)
+    }
+
+    /// A course older than this no longer says which way the traveller is going.
+    private static let courseMaxAgeSec = 4.0
 
     /// Moves the station walk on a step, from its Next button.
     func nextStationStep() {

@@ -8,6 +8,8 @@ final class GuidanceLocationSource: NSObject, CLLocationManagerDelegate {
     private(set) var authorization: CLAuthorizationStatus
     private(set) var accuracy: CLAccuracyAuthorization
     private(set) var lastFix: CLLocation?
+    /// The compass: true heading and its accuracy, degrees.
+    @ObservationIgnored private(set) var heading: (degrees: Double, accuracy: Double)?
 
     @ObservationIgnored var onFix: ((CLLocation) -> Void)?
     @ObservationIgnored var onAuthorizationChange: ((CLAuthorizationStatus) -> Void)?
@@ -48,6 +50,10 @@ final class GuidanceLocationSource: NSObject, CLLocationManagerDelegate {
         manager.allowsBackgroundLocationUpdates = true
         manager.showsBackgroundLocationIndicator = true
         manager.startUpdatingLocation()
+        if CLLocationManager.headingAvailable() {
+            manager.headingFilter = 1
+            manager.startUpdatingHeading()
+        }
     }
 
     /// Core Location takes no update interval, so a longer one becomes the distance covered in it.
@@ -61,6 +67,8 @@ final class GuidanceLocationSource: NSObject, CLLocationManagerDelegate {
     func stop() {
         manager.distanceFilter = kCLDistanceFilterNone
         manager.stopUpdatingLocation()
+        manager.stopUpdatingHeading()
+        heading = nil
         manager.allowsBackgroundLocationUpdates = false
         manager.pausesLocationUpdatesAutomatically = true
         lastFix = nil
@@ -89,6 +97,11 @@ final class GuidanceLocationSource: NSObject, CLLocationManagerDelegate {
                 self.onFix?(location)
             }
         }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
+        let reading = (degrees: newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading, accuracy: newHeading.headingAccuracy)
+        Task { @MainActor in self.heading = reading }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}

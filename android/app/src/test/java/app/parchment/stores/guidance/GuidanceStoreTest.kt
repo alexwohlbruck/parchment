@@ -36,50 +36,7 @@ class GuidanceStoreTest {
     private val end = Coordinates(35.2271, -80.8331)
     private val line = (0..20).map { lerpLatLng(start, end, it / 20.0) }
 
-    private class FakeDevice : GuidanceDevice {
-        var onFix: ((Fix) -> Unit)? = null
-        var onAvailability: ((Boolean) -> Unit)? = null
-        val spoken = mutableListOf<String>()
-        var background = false
-        var snapshot: GuidanceSnapshot? = null
-        override val isForeground = true
-        override val metric = true
-        override val locale = "en-US"
-        override fun startLocation(intervalMs: Long, onFix: (Fix) -> Unit, onAvailability: (Boolean) -> Unit) {
-            this.onFix = onFix
-            this.onAvailability = onAvailability
-        }
-        override fun stopLocation() {
-            onFix = null
-        }
-        override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) = Unit
-        override fun stopMotion() = Unit
-        override fun speak(text: String, options: SpeechOptions) {
-            spoken += text
-        }
-        override fun stopSpeech() = Unit
-        override fun releaseSpeech() = Unit
-        override fun haptic() = Unit
-        override fun startBackground(): Boolean = true.also { background = true }
-        override fun stopBackground() {
-            background = false
-        }
-        override val gpsOffWithScreen = false
-        override fun compassHeading(): Double? = null
-        override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? = null
-        override fun saveSnapshot(snapshot: GuidanceSnapshot?) {
-            this.snapshot = snapshot
-        }
-    }
-
-    private val translate = Translate { key, _, _ -> key }
-
-    private fun TestScope.store(device: FakeDevice): GuidanceStore {
-        val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
-        val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
-        val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
-        return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), translate) { base + testScheduler.currentTime }
-    }
+    private fun TestScope.store(device: FakeGuidanceDevice) = guidanceStore(device)
 
     private fun trip(): TripOption {
         val at = Instant.ofEpochMilli(base)
@@ -88,7 +45,7 @@ class GuidanceStoreTest {
     }
 
     /** Walks the line at 1.5 m/s, a fix a second, as far as [fraction] of it. */
-    private fun TestScope.walk(device: FakeDevice, fraction: Double, until: () -> Boolean = { false }) {
+    private fun TestScope.walk(device: FakeGuidanceDevice, fraction: Double, until: () -> Boolean = { false }) {
         val length = line.zipWithNext().sumOf { (a, b) -> distanceMeters(a, b) }
         var walked = 0.0
         while (walked <= length * fraction && !until()) {
@@ -101,7 +58,7 @@ class GuidanceStoreTest {
 
     @Test
     fun `starting runs the background session and leaves a snapshot`() = runTest {
-        val device = FakeDevice()
+        val device = FakeGuidanceDevice()
         val store = store(device)
         store.start(trip(), 0)
         runCurrent()
@@ -112,7 +69,7 @@ class GuidanceStoreTest {
 
     @Test
     fun `arrives at the end and ends by itself 8 s later`() = runTest {
-        val device = FakeDevice()
+        val device = FakeGuidanceDevice()
         val store = store(device)
         store.start(trip(), 0)
         walk(device, 1.0) { store.state.value.status == GuidanceStatus.Arrived }
@@ -126,7 +83,7 @@ class GuidanceStoreTest {
 
     @Test
     fun `mute silences the mode and unmute restores what it was`() = runTest {
-        val device = FakeDevice()
+        val device = FakeGuidanceDevice()
         val store = store(device)
         store.start(trip(), 0)
         walk(device, 0.1)
@@ -138,7 +95,7 @@ class GuidanceStoreTest {
 
     @Test
     fun `location turned off pauses on the banner and ends after 30 min`() = runTest {
-        val device = FakeDevice()
+        val device = FakeGuidanceDevice()
         val store = store(device)
         store.start(trip(), 0)
         walk(device, 0.1)

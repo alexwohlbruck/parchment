@@ -1,0 +1,63 @@
+package app.parchment.stores.guidance
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.parchment.lib.guidance.Fix
+import app.parchment.lib.guidance.MotionSample
+import app.parchment.lib.i18n.Translate
+import app.parchment.services.guidance.TransitGuidanceService
+import app.parchment.services.speech.SpeechOptions
+import app.parchment.stores.PreferenceStorage
+import app.parchment.stores.preferences.NavigationPreferencesStore
+import app.parchment.types.Coordinates
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.TestScope
+import kotlinx.serialization.json.JsonObject
+
+internal const val TEST_BASE_MS = 1_800_000_000_000L
+
+internal class FakeGuidanceDevice : GuidanceDevice {
+    var onFix: ((Fix) -> Unit)? = null
+    var onAvailability: ((Boolean) -> Unit)? = null
+    val spoken = mutableListOf<String>()
+    var background = false
+    var snapshot: GuidanceSnapshot? = null
+    override val isForeground = true
+    override val metric = true
+    override val locale = "en-US"
+    override fun startLocation(intervalMs: Long, onFix: (Fix) -> Unit, onAvailability: (Boolean) -> Unit) {
+        this.onFix = onFix
+        this.onAvailability = onAvailability
+    }
+    override fun stopLocation() {
+        onFix = null
+    }
+    override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) = Unit
+    override fun stopMotion() = Unit
+    override fun speak(text: String, options: SpeechOptions) {
+        spoken += text
+    }
+    override fun stopSpeech() = Unit
+    override fun releaseSpeech() = Unit
+    override fun haptic() = Unit
+    override fun startBackground(): Boolean = true.also { background = true }
+    override fun stopBackground() {
+        background = false
+    }
+    override val gpsOffWithScreen = false
+    override fun compassHeading(): Double? = null
+    override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? = null
+    override fun saveSnapshot(snapshot: GuidanceSnapshot?) {
+        this.snapshot = snapshot
+    }
+}
+
+/** A store on the test clock, starting at [TEST_BASE_MS], whose keys are spoken as they are. */
+internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: TransitGuidanceService? = null): GuidanceStore {
+    val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
+    val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
+    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit) { TEST_BASE_MS + testScheduler.currentTime }
+}

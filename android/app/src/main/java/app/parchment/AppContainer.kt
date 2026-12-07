@@ -69,6 +69,7 @@ import app.parchment.stores.ThemeStore
 import app.parchment.services.transit.PortolanService
 import app.parchment.stores.transit.PortolanStore
 import app.parchment.services.transit.TransitAlertsService
+import app.parchment.services.transit.TransitRoutesService
 import app.parchment.stores.transit.TransitAlertsStore
 import app.parchment.stores.place.CategoryPaletteStore
 import app.parchment.stores.place.CategoryStore
@@ -280,6 +281,7 @@ class AppContainer(context: Context) {
     }
     val portolanStore = PortolanStore(scope, PortolanService(api), serverStore.selected)
     val transitAlertsStore = TransitAlertsStore(scope, TransitAlertsService(api)::alerts)
+    val transitRoutesService = TransitRoutesService(api)
     val directionsStore = DirectionsStore(
         scope,
         DirectionsService(api),

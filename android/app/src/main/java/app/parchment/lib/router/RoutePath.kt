@@ -4,6 +4,7 @@ import app.parchment.router.DirectionsQuery
 import app.parchment.router.LibraryKind
 import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
+import app.parchment.router.TransitRouteQuery
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -98,7 +99,8 @@ object RoutePath {
         Route.Lookout -> "/lookout"
         is Route.FriendDetail -> path("lookout", "friend", route.handle)
         is Route.TrackerDetail -> path("lookout", "tracker", route.id)
-        is Route.TransitRoute -> path("transit", "route", route.feedId, route.routeId)
+        is Route.TransitRoute -> path("transit", "route", route.feedId, route.routeId) +
+            queryString("direction" to route.query.direction, "vehicle" to route.query.vehicle, "trip" to route.query.trip)
         Route.Dashboard -> "/dashboard"
         Route.Timeline -> "/timeline"
         Route.OfflineMaps -> "/offline-maps"
@@ -156,7 +158,10 @@ object RoutePath {
             at("place", "coords", null, null) -> coordinates(s[2], s[3])?.let { (lat, lng) -> Route.PlaceCoords(lat, lng, placeQuery(query)) }
             at("place", null, null) -> Route.Place(s[1], s[2], placeQuery(query))
             at("location") -> Route.MyLocation
-            at("transit", "route", null, null) -> Route.TransitRoute(s[2], s[3])
+            at("transit", "route", null, null) -> Route.TransitRoute(
+                s[2], s[3],
+                TransitRouteQuery(query["direction"]?.ifEmpty { null }, query["trip"]?.ifEmpty { null }, query["vehicle"]?.ifEmpty { null }),
+            )
             at("note", "create") -> Route.NoteCreate
             at("note", null) -> Route.Note(s[1])
             at("edit", "new") -> Route.QuickEditNew

@@ -4,6 +4,7 @@ import app.parchment.router.DirectionsQuery
 import app.parchment.router.LibraryKind
 import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
+import app.parchment.router.TransitRouteQuery
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -38,6 +39,7 @@ class RoutePathTest {
             Route.SearchResults(categoryId = "amenity/cafe", sort = "distance", filters = mapOf("f.hours" to "now", "f.tag:outdoor_seating" to "1")),
         "/location" to Route.MyLocation,
         "/transit/route/cats/9" to Route.TransitRoute("cats", "9"),
+        "/transit/route/cats/9?direction=To%20Uptown&trip=55" to Route.TransitRoute("cats", "9", TransitRouteQuery(direction = "To Uptown", trip = "55")),
         "/note/create" to Route.NoteCreate,
         "/edit/new" to Route.QuickEditNew,
         "/edit/way/42" to Route.QuickEditElement("way", "42"),

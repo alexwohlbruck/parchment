@@ -132,3 +132,63 @@ data class ServiceAlert(
 
 @Serializable
 data class ServiceAlertsResponse(val alerts: List<ServiceAlert> = emptyList())
+
+/** Another line at a line page's stop (`StopTransferRoute`); [via] is `station` or `transfer`. */
+@Serializable
+data class StopTransferRoute(
+    val routeId: String,
+    val routeShortName: String? = null,
+    val routeLongName: String? = null,
+    val routeType: Int? = null,
+    val routeColor: String? = null,
+    val routeTextColor: String? = null,
+    val agencyName: String? = null,
+    val via: String? = null,
+)
+
+/** A stop on a line (`RouteDetailStop`). [parentStation] is what GTFS-RT alerts name. */
+@Serializable
+data class RouteDetailStop(
+    val stopId: String,
+    val stopName: String = "",
+    val parentStation: String? = null,
+    val lat: Double,
+    val lng: Double,
+    val distanceAlongRoute: Double = 0.0,
+    val routes: List<StopTransferRoute> = emptyList(),
+) {
+    val point: Coordinates get() = Coordinates(lat, lng)
+}
+
+/** A line as `/transit/route-detail` describes it, its stops in route order (`RouteDetail`). */
+@Serializable
+data class RouteDetail(
+    val feedId: String = "",
+    val routeId: String,
+    val routeShortName: String? = null,
+    val routeLongName: String? = null,
+    val routeColor: String? = null,
+    val routeTextColor: String? = null,
+    val routeType: Int? = null,
+    val agencyName: String? = null,
+    val stops: List<RouteDetailStop> = emptyList(),
+    /** `[lng, lat]` pairs, or null when the feed has no shape. */
+    val coordinates: List<List<Double>>? = null,
+    val relatedRouteIds: List<String> = emptyList(),
+)
+
+/** One call of a run (`TripStopTime`), ISO instants. */
+@Serializable
+data class TripStopTime(
+    val stopId: String,
+    val parentStation: String? = null,
+    val arrivalTime: String? = null,
+    val departureTime: String? = null,
+)
+
+@Serializable
+data class TripStopsResponse(val stops: List<TripStopTime> = emptyList())
+
+/** Which lines each stop's board names now: a missing stop is unknown, an empty list is nothing running. */
+@Serializable
+data class ServiceAtStops(val running: Map<String, List<String>> = emptyMap(), val feedOnestopId: String? = null)

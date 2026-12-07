@@ -4,6 +4,7 @@ import android.util.Log
 import app.parchment.lib.api.NetworkException
 import app.parchment.lib.api.OfflineRequestException
 import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.lib.recents.decodeRecentPlace
 import app.parchment.lib.recents.keepingLook
 import app.parchment.lib.recents.decodeRecentSearch
@@ -197,6 +198,9 @@ class RecentsStore(
     fun recordPlace(place: Place) {
         toRecentPlaceEntry(place, untitled())?.let(places::record)
     }
+
+    /** A place-like entry built elsewhere, such as a transit line (`recordTransitRoute`). */
+    fun recordEntry(entry: RecentPlaceEntry) = places.record(entry)
 
     fun recordSearch(entry: RecentSearchEntry) {
         if (entry.query.isNotBlank()) searches.record(entry)

@@ -28,6 +28,9 @@ enum class RouteContainer {
     Page,
 }
 
+/** A line page's query: the shown direction's label, the run being followed, and a vehicle (read here, acted on in 15d). */
+data class TransitRouteQuery(val direction: String? = null, val trip: String? = null, val vehicle: String? = null)
+
 /** A place route's query: the open tab (null for Overview) and `complex`, which the transit widget reads. */
 data class PlaceQuery(val tab: String? = null, val complex: Boolean = false)
 
@@ -162,7 +165,9 @@ sealed interface Route {
     data object Lookout : Route { override val name = AppRoute.LOOKOUT }
     data class FriendDetail(val handle: String) : Route { override val name = AppRoute.FRIEND_DETAIL }
     data class TrackerDetail(val id: String) : Route { override val name = AppRoute.TRACKER_DETAIL }
-    data class TransitRoute(val feedId: String, val routeId: String) : Route { override val name = AppRoute.TRANSIT_ROUTE }
+    data class TransitRoute(val feedId: String, val routeId: String, val query: TransitRouteQuery = TransitRouteQuery()) : Route {
+        override val name = AppRoute.TRANSIT_ROUTE
+    }
     data object Dashboard : Route { override val name = AppRoute.DASHBOARD }
     data object Timeline : Route { override val name = AppRoute.TIMELINE }
     data object OfflineMaps : Route { override val name = AppRoute.OFFLINE_MAPS }
@@ -189,6 +194,6 @@ val Route.sheet: SheetMeta
     get() = when (this) {
         is Route.Directions -> SheetMeta(half = null, headerControls = true)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
-        is PlaceRoute, is Route.SearchResults -> SheetMeta(headerControls = true)
+        is PlaceRoute, is Route.SearchResults, is Route.TransitRoute -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

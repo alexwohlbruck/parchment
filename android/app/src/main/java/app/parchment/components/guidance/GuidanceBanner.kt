@@ -1,5 +1,6 @@
 package app.parchment.components.guidance
 
+import app.parchment.styles.LocalDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -98,8 +100,8 @@ fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerCo
 @Composable
 fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     val t = rememberTranslate()
-    val colors = MaterialTheme.colorScheme
-    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.primary, contentColor = colors.onPrimary, shadowElevation = 6.dp) {
+    val (container, onContainer) = guidanceBannerColors()
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, shadowElevation = 6.dp) {
         Column {
             when (content) {
                 BannerContent.Waiting -> Text(
@@ -135,11 +137,11 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                         content.cue?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     }
                     content.lanes?.let { lanes ->
-                        HorizontalDivider(color = colors.onPrimary.copy(alpha = 0.16f))
+                        HorizontalDivider(color = onContainer.copy(alpha = 0.16f))
                         LaneStrip(lanes, content.kind)
                     }
                     content.then?.let { then ->
-                        HorizontalDivider(color = colors.onPrimary.copy(alpha = 0.16f))
+                        HorizontalDivider(color = onContainer.copy(alpha = 0.16f))
                         Row(
                             Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -164,7 +166,14 @@ private fun ManeuverRow(kind: ManeuverKind, exit: Int?, text: @Composable () -> 
 }
 
 @Composable
-private fun LocalMuted(): Color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
+private fun LocalMuted(): Color = LocalContentColor.current.copy(alpha = 0.78f)
+
+/** Google Maps' banner stays deep at night: the primary role by day, the primary container in dark. */
+@Composable
+fun guidanceBannerColors(): Pair<Color, Color> {
+    val colors = MaterialTheme.colorScheme
+    return if (LocalDarkTheme.current) colors.primaryContainer to colors.onPrimaryContainer else colors.primary to colors.onPrimary
+}
 
 /** The road the traveller is on, as a pill under the puck (`RoadNameLabel`). */
 @Composable

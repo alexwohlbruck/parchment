@@ -147,8 +147,8 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
     Surface(
         modifier.fillMaxWidth().height(56.dp).clickable { navigator.navigate(Route.Guidance) }.semantics { contentDescription = label },
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
+        color = guidanceBannerColors().first,
+        contentColor = guidanceBannerColors().second,
         shadowElevation = 6.dp,
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

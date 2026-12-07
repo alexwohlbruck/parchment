@@ -37,6 +37,12 @@ final class GuidanceStore {
     var isActive: Bool { session != nil }
     var isWaitingForLocation: Bool { session != nil && puck == nil && status != .away }
     var isSignalLost: Bool { puck?.estimated == true }
+
+    /// The next hazard worth a chip, while navigating on the route.
+    var hazardAhead: (hazard: NavHazard, distance: Double)? {
+        guard let session, let puck, puck.snapped, status == .navigating else { return nil }
+        return Hazards.upcomingHazard(session.route, s: puck.s, speed: puck.speed)
+    }
     var nextLeg: Int? { session.flatMap { LegNavigation.nextNavigableLeg($0.trip, after: $0.legIndex) } }
 
     /// What the puck is drawn as for the mode underway.

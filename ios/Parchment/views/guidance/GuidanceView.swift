@@ -22,10 +22,21 @@ struct GuidanceView: View {
             VStack(spacing: 8) {
                 ManeuverBanner(store: store, onPreviewRoute: previewRoute)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                if store.isSignalLost { chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash") }
+                if store.isSignalLost {
+                    chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash")
+                } else if let ahead = store.hazardAhead {
+                    HazardChip(hazard: ahead.hazard, distance: ahead.distance)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
             }
             .padding(.horizontal, 12)
             .animation(.smooth, value: store.isSignalLost)
+            .animation(.smooth, value: store.hazardAhead?.hazard)
+        }
+        .overlay(alignment: .bottomLeading) {
+            SpeedPanel(store: store)
+                .padding(.leading, 16)
+                .padding(.bottom, GuidanceSheet.peek + 16)
         }
         .overlay(alignment: .bottomTrailing) {
             if let mode = store.session?.mode {

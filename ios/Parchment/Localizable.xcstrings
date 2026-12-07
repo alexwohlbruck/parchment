@@ -26749,6 +26749,23 @@
         }
       }
     },
+    "guidance.units.kmh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km/h"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km/h"
+          }
+        }
+      }
+    },
     "guidance.units.m": {
       "extractionState": "manual",
       "localizations": {
@@ -26779,6 +26796,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "mi"
+          }
+        }
+      }
+    },
+    "guidance.units.mph": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mph"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mph"
           }
         }
       }

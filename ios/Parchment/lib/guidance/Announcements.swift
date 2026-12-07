@@ -71,18 +71,14 @@ nonisolated final class Announcer {
     private(set) var route: NavRoute
     private let destination: Coordinates?
     private let speechSeconds: SpeechSeconds
-    /// Whether a crosswalk lies just past the step's turn; nil until route hazards are ported.
-    private let crosswalkAfter: ((NavStep) -> Bool)?
     private var fired = Set<String>()
     private var lastStepIndex = -1
     private var speechUntil = 0.0
 
-    init(_ route: NavRoute, destination: Coordinates?, speechSeconds: @escaping SpeechSeconds = { _, _ in 4 },
-         crosswalkAfter: ((NavStep) -> Bool)? = nil) {
+    init(_ route: NavRoute, destination: Coordinates?, speechSeconds: @escaping SpeechSeconds = { _, _ in 4 }) {
         self.route = route
         self.destination = destination
         self.speechSeconds = speechSeconds
-        self.crosswalkAfter = crosswalkAfter
     }
 
     static func leadDistances(mode: String, speed: Double) -> LeadDistances {
@@ -200,12 +196,17 @@ nonisolated final class Announcer {
             if arriving {
                 if phase != .now { due.append(.arrive(distance: distance, side: side)) }
             } else {
-                let pedestrians = phase == .now && mode == "driving" && crosswalkAfter?(next) == true
+                let pedestrians = phase == .now && mode == "driving" && Hazards.crosswalkAfter(route, next) != nil
                 var announcement = Announcement.maneuver(ManeuverPrompt(phase: phase, step: next, distance: distance, pedestrians: pedestrians))
                 combine(&announcement, s: puck.s, speed: puck.speed)
                 due.append(announcement)
             }
             break
+        }
+
+        if let ahead = Hazards.upcomingHazard(route, s: puck.s, speed: puck.speed),
+           once("hazard:\(ahead.hazard.kind):\(Int(ahead.hazard.startDistance.rounded()))") {
+            due.append(.hazard(ahead.hazard, distance: ahead.distance))
         }
         return due
     }

@@ -188,6 +188,14 @@ struct HazardsTests {
             == "Bike lane ends ahead, merge with traffic")
     }
 
+    @Test func theAnnouncerSpeaksAnUpcomingHazardOnce() {
+        let route = routeWith([hazard("rail_crossing", 250)])
+        let announcer = Announcer(route, destination: route.points.last)
+        let puck = PuckState(position: route.point(at: 120), bearing: 0, s: 120, speed: 12, snapped: true, stepIndex: 0, estimated: false)
+        #expect(announcer.update(puck).contains { if case .hazard(let h, _) = $0 { h.kind == "rail_crossing" } else { false } })
+        #expect(!announcer.update(puck).contains { if case .hazard = $0 { true } else { false } })
+    }
+
     @Test func hazardCountsGroupByKindMostCommonFirst() {
         let counts = Hazards.hazardCounts([hazard("crosswalk", 1), hazard("traffic_signals", 2), hazard("traffic_signals", 3)])
         #expect(counts.map(\.kind) == ["traffic_signals", "crosswalk"])

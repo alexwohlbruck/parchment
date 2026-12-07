@@ -2194,7 +2194,9 @@
       "ft": "pies",
       "mi": "mi",
       "m": "m",
-      "km": "km"
+      "km": "km",
+      "kmh": "km/h",
+      "mph": "mph"
     },
     "speed": {
       "limitSign": "LÍMITE",

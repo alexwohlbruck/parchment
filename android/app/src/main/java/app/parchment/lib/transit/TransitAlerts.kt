@@ -126,6 +126,29 @@ data class AlertQuery(
 /** Effects that say the named stops aren't served: `DETOUR` marks the stops a rerouted vehicle passes. */
 private val SKIP_EFFECTS = setOf("NO_SERVICE", "DETOUR")
 
+/** Effects that say the named stops are served. */
+private val SERVE_EFFECTS = setOf("MODIFIED_SERVICE", "ADDITIONAL_SERVICE")
+
+/** Stops one line's in-effect alerts add to its path or take off it, as the feed named them (station or platform). */
+data class ServiceOverrides(val serves: Set<String> = emptySet(), val skips: Set<String> = emptySet()) {
+    val isEmpty: Boolean get() = serves.isEmpty() && skips.isEmpty()
+}
+
+/** `alertServiceOverrides`: only an entity naming both [routeId] and a stop counts. */
+fun alertServiceOverrides(alerts: List<ServiceAlert>, routeId: String): ServiceOverrides {
+    val serves = mutableSetOf<String>()
+    val skips = mutableSetOf<String>()
+    for (alert in alerts) {
+        val bucket = when (alert.effect) {
+            in SERVE_EFFECTS -> serves
+            in SKIP_EFFECTS -> skips
+            else -> continue
+        }
+        alert.informedEntities.forEach { e -> if (e.routeId == routeId) e.stopId?.ifEmpty { null }?.let(bucket::add) }
+    }
+    return ServiceOverrides(serves, skips)
+}
+
 /** Every stop an in-effect alert says a route skips, as stop id → route ids (`alertStopSkips`). */
 fun alertStopSkips(alerts: List<ServiceAlert>): Map<String, Set<String>> {
     val skips = mutableMapOf<String, MutableSet<String>>()

@@ -67,6 +67,8 @@ import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.place.CategoryPaletteStore
 import app.parchment.stores.place.CategoryStore
+import app.parchment.stores.place.PlaceTypeLabelsStore
+import app.parchment.services.place.PlaceTypesService
 import app.parchment.stores.place.PlaceStore
 import app.parchment.stores.search.SearchStore
 import app.parchment.services.search.SearchService
@@ -85,6 +87,7 @@ import app.parchment.stores.library.CollectionsRealtime
 import app.parchment.stores.library.CollectionsStore
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
+import app.parchment.stores.library.SavedPlaces
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
@@ -207,6 +210,7 @@ class AppContainer(context: Context) {
     val privatePointsStore = PrivatePointsStore(collectionsService)
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
+    val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings)
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
         afterPasskeySignIn = { activity, prf ->
@@ -219,6 +223,7 @@ class AppContainer(context: Context) {
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
+    val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
     val searchService = SearchService(api)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)

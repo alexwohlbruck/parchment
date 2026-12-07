@@ -13,6 +13,7 @@ import app.parchment.services.storage.SettingEntry
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
 import app.parchment.stores.NoticeAction
+import app.parchment.types.Bookmark
 import app.parchment.types.Collection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -56,6 +57,10 @@ class CollectionsStore(
     private val _openId = MutableStateFlow<String?>(null)
     val openId: StateFlow<String?> = _openId.asStateFlow()
 
+    /** The open collection's places after its type filter and search, in list order, for its markers. */
+    private val _openPlaces = MutableStateFlow<List<Bookmark>>(emptyList())
+    val openPlaces: StateFlow<List<Bookmark>> = _openPlaces.asStateFlow()
+
     override suspend fun open(account: AccountSession) {
         session = account
         val repository = CollectionRepository(account).also { this.repository = it }
@@ -70,6 +75,7 @@ class CollectionsStore(
         _collections.value = emptyList()
         _lastSavedId.value = null
         _openId.value = null
+        _openPlaces.value = emptyList()
         _failed.value = false
     }
 
@@ -123,6 +129,11 @@ class CollectionsStore(
 
     fun setOpen(id: String?) {
         _openId.value = id
+        if (id == null) _openPlaces.value = emptyList()
+    }
+
+    fun setOpenPlaces(places: List<Bookmark>) {
+        if (_openId.value != null) _openPlaces.value = places
     }
 
     suspend fun create(draft: CollectionDraft, onView: (String) -> Unit): Collection? {

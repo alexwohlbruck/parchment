@@ -11,6 +11,9 @@ class LucideNames(private val codepoints: Map<String, Int>) {
         return String(Character.toChars(codepoint))
     }
 
+    /** Every name, A→Z, for the icon picker. */
+    val names: List<String> by lazy { codepoints.keys.sorted() }
+
     companion object {
         private const val FALLBACK = "Folder"
 

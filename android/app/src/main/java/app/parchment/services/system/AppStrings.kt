@@ -8,7 +8,7 @@ import app.parchment.lib.text.formatMessage
 class AppStrings(private val context: Context) {
     @SuppressLint("DiscouragedApi")
     fun t(key: String, args: Map<String, Any?> = emptyMap(), count: Int? = null): String {
-        val id = context.resources.getIdentifier(key.replace(".", "__"), "string", context.packageName)
+        val id = context.resources.getIdentifier(key.replace(".", "__").replace("-", "_"), "string", context.packageName)
         if (id == 0) return key
         return formatMessage(context.getString(id), args, count)
     }

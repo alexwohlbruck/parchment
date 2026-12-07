@@ -3,6 +3,12 @@ package app.parchment.components.map
 import android.annotation.SuppressLint
 import android.content.Context
 import android.location.Location
+import android.os.SystemClock
+import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.engine.LocationEngineDefault
+import org.maplibre.android.location.modes.CameraMode
+import org.maplibre.android.location.modes.RenderMode
+import org.maplibre.android.maps.MapLibreMap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
@@ -17,11 +23,6 @@ import app.parchment.lib.guidance.drawnOffsetMeters
 import app.parchment.lib.guidance.drawnProgress
 import app.parchment.lib.guidance.laneOffset
 import app.parchment.lib.guidance.routeGradient
-import org.maplibre.android.location.LocationComponentActivationOptions
-import org.maplibre.android.location.LocationComponentOptions
-import org.maplibre.android.location.engine.LocationEngineDefault
-import org.maplibre.android.location.modes.CameraMode
-import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.LineLayer
@@ -59,9 +60,9 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
         val map = state.map ?: return@LaunchedEffect
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         state.showGuidancePuck = if (state.guidance != null) puckDrawer(context, map, style) else {
-            map.locationComponent.takeIf { it.isLocationComponentActivated }?.let {
-                it.locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
-                it.renderMode = RenderMode.COMPASS
+            map.locationComponent.takeIf { it.isLocationComponentActivated }?.apply {
+                locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
+                renderMode = RenderMode.NORMAL
             }
             null
         }
@@ -116,29 +117,32 @@ private fun Style.clearGuidanceRoute() {
 
 /** The platform's own puck in course mode, placed where the engine puts the traveller rather than at the raw fix. */
 @SuppressLint("MissingPermission")
-private fun puckDrawer(context: Context, map: org.maplibre.android.maps.MapLibreMap, style: Style): (Double, Double, Double) -> Unit {
-    map.locationComponent.apply {
-        if (!isLocationComponentActivated) {
-            activateLocationComponent(
-                LocationComponentActivationOptions.builder(context, style)
-                    .useDefaultLocationEngine(false)
-                    .locationComponentOptions(LocationComponentOptions.builder(context).accuracyAlpha(0f).build())
-                    .build(),
-            )
-        }
-        locationEngine = null
-        isLocationComponentEnabled = true
-        cameraMode = CameraMode.NONE
-        renderMode = RenderMode.GPS
-    }
-    return { lat, lng, bearing ->
-        map.locationComponent.forceLocationUpdate(
+private fun puckDrawer(context: Context, map: MapLibreMap, style: Style): (Double, Double, Double) -> Unit {
+    val component = map.locationComponent
+    if (!component.isLocationComponentActivated) component.activateLocationComponent(LocationComponentActivationOptions.builder(context, style).build())
+    component.locationEngine = null
+    component.isLocationComponentEnabled = true
+    component.cameraMode = CameraMode.NONE
+    component.renderMode = RenderMode.NORMAL
+    var lastAt = 0L
+    return draw@{ lat, lng, bearing ->
+        component.isLocationComponentEnabled = !lat.isNaN()
+        if (lat.isNaN()) return@draw
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastAt < PUCK_UPDATE_MS) return@draw
+        lastAt = now
+        component.forceLocationUpdate(
             Location("guidance").apply {
                 latitude = lat
                 longitude = lng
                 this.bearing = bearing.toFloat()
+                accuracy = 0f
                 time = System.currentTimeMillis()
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             },
         )
     }
 }
+
+/** The component animates between updates over their interval, so a frame's worth of updates would never let it move. */
+private const val PUCK_UPDATE_MS = 1_000L

@@ -7,6 +7,10 @@ struct ApproachRace: View {
     let toStopSec: Double
     let runFactor: Double?
     let lineName: String?
+    /// The runs after this one.
+    var later: [RunChoice] = []
+    var picking = false
+    var onToggle: (() -> Void)?
 
     @Environment(\.locale) private var locale
 
@@ -20,24 +24,46 @@ struct ApproachRace: View {
             let nowMs = context.date.timeIntervalSince1970 * 1000
             let race = TripAdvice.approachRace(departAtMs: boarding.departureMs, nowMs: nowMs, toStopSec: toStopSec, runFactor: runFactor)
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(verbatim: "\(TransitStageText.departure(boarding.departureMs, nowMs: nowMs)) · \(boarding.stop)")
+                Button { onToggle?() } label: {
+                    HStack(spacing: 8) {
+                        HStack(spacing: 0) {
+                            Text(verbatim: "\(TransitStageText.departure(boarding.departureMs, nowMs: nowMs)) · \(boarding.stop)")
+                            if let later = laterText(nowMs: nowMs) { Text(verbatim: ", \(later)").foregroundStyle(.secondary) }
+                        }
                         .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
-                    Spacer(minLength: 4)
-                    let reach = reachWord(race, nowMs: nowMs)
-                    Text(verbatim: reach.word).font(.subheadline.weight(.semibold)).foregroundStyle(reach.color)
+                        Spacer(minLength: 4)
+                        let reach = reachWord(race, nowMs: nowMs)
+                        Text(verbatim: reach.word).font(.subheadline.weight(.semibold)).foregroundStyle(reach.color)
+                        if onToggle != nil {
+                            Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                                .rotationEffect(.degrees(picking ? 180 : 0))
+                        }
+                    }
+                    .contentShape(.rect)
                 }
+                .buttonStyle(.plain)
+                .disabled(onToggle == nil)
                 bar(race, nowMs: nowMs)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .accessibilityElement(children: .ignore)
+            .accessibilityAction(named: Text("guidance.transit.otherRuns")) { onToggle?() }
             .accessibilityLabel(Text(verbatim: t("directions.advice.race.label", [
                 "walk": Int((race.walkMs / Self.minute).rounded()), "train": max(0, Int((race.departAtMs - nowMs) / Self.minute)),
                 "line": lineName ?? "",
             ])))
         }
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
+    }
+
+    /// "9m, Gold 14m": the runs after this one, naming a different line where it is one.
+    private func laterText(nowMs: Double) -> String? {
+        let text = later.map { choice in
+            let other = !choice.candidate.line.isEmpty && choice.candidate.line != lineName ? "\(choice.candidate.line) " : ""
+            return other + DurationFormat.compact(max(0, (choice.candidate.departureMs - nowMs) / 1000))
+        }.joined(separator: ", ")
+        return text.isEmpty ? nil : text
     }
 
     private func reachWord(_ race: TripAdvice.Race, nowMs: Double) -> (word: String, color: Color) {

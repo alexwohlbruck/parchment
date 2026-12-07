@@ -827,3 +827,31 @@ struct RetargetedSegmentTests {
         #expect(segment.raw["startTime"]?.stringValue == ISODate.format(Date(timeIntervalSince1970: 1120)))
     }
 }
+
+struct StationGuideStoreTests {
+    private let segments: [StationGuidance.Segment] = [
+        .init(mode: "walking"),
+        .init(mode: "transit", entrance: .init(walk: StationGuidance.Walk(estimate: false, seconds: 40, geometry: [[0, 0], [1, 1]], steps: [
+            StationGuidance.Step(type: "fare_gate", instruction: "Tap through the gates", duration: 10),
+            StationGuidance.Step(type: "platform", instruction: "Walk along the platform", duration: 30),
+        ]))),
+    ]
+    private let waiting = TransitStage.wait(TransitBoarding(segmentIndex: 1, stop: "7th Street", departureMs: 600_000))
+
+    @MainActor @Test func speaksEachStepOnceAndStopsAfterTheLast() {
+        let engine = GuidanceEngine(NavRoute([NavSegmentInput(mode: "walking", geometry: GuidanceFixtures.polyline([(0, 100)]))]))
+        let guide = StationGuideStore()
+        var spoken: [String] = []
+        guide.onStep = { spoken.append($0) }
+        guide.update(segments, stage: waiting, current: (0, 90), engine: engine, nowMs: 0)
+        guide.update(segments, stage: waiting, current: (0, 90), engine: engine, nowMs: 1000)
+        #expect(spoken == ["Tap through the gates"])
+        guide.next(nowMs: 2000)
+        #expect(guide.shown?.state.step == 1)
+        guide.next(nowMs: 3000)
+        #expect(guide.shown == nil)
+        guide.update(segments, stage: waiting, current: (0, 90), engine: engine, nowMs: 4000)
+        #expect(guide.shown == nil)
+        #expect(spoken.count == 2)
+    }
+}

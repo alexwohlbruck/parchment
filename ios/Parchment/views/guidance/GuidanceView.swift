@@ -21,19 +21,26 @@ struct GuidanceView: View {
     private let itinerary = BetterItineraryStore.shared
     private let recovery = MissedRecoveryStore.shared
     private let vehicles = VehicleSwitchStore.shared
+    private let runs = RunChoicesStore.shared
     private let router = Router.shared
 
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
             VStack(spacing: 8) {
+                if let shown = store.stationGuide.shown, let text = store.stationGuide.text {
+                    StationStepCard(shown: shown, text: text, onNext: store.nextStationStep)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { if stageCard == nil { bannerBottom = $0 } }
+                }
                 if let stage = stageCard {
                     TransitStageCard(stage: stage, segment: store.transitInputs.indices.contains(stage.segmentIndex) ? store.transitInputs[stage.segmentIndex] : nil,
                                      after: afterRide(stage), certainty: RideEstimator.certainty(store.rideEstimate),
                                      onAnotherWay: findAnotherWay, onGotOff: { store.alight(stage.segmentIndex) },
                                      onNextRun: recovery.view == nil ? { Task { await recovery.catchNextRun() } } : nil,
-                                     noLaterRun: recovery.noLaterRun, approach: vehicles.approach)
+                                     noLaterRun: recovery.noLaterRun, approach: vehicles.approach,
+                                     compact: store.stationGuide.shown != nil, picking: runs.picking, onPickRun: { runs.picking.toggle() })
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                    if case .wait = stage, runs.picking { runPicker(toStopSec: 0) }
                     if let view = recovery.view {
                         MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
                             .transition(.move(edge: .top).combined(with: .opacity))
@@ -41,15 +48,22 @@ struct GuidanceView: View {
                         VehicleQuestionCard(question: question, onAnswer: vehicles.answer)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
+                } else if store.stationGuide.shown != nil {
+                    EmptyView()
                 } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
                     ManeuverBanner(store: store, onPreviewRoute: previewRoute)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
                     if case .toStop(let boarding) = store.transit, let route = store.session?.route, let puck = store.puck {
-                        ApproachRace(boarding: boarding, toStopSec: TransitProgress.secondsToStop(route, stage: .toStop(boarding), s: puck.s),
+                        let toStopSec = TransitProgress.secondsToStop(route, stage: .toStop(boarding), s: puck.s)
+                        ApproachRace(boarding: boarding, toStopSec: toStopSec,
                                      runFactor: TransitProgress.walksToStop(route, segmentIndex: boarding.segmentIndex)
                                          ? NavigationPreferencesStore.shared.runPace : nil,
                                      lineName: store.transitInputs.indices.contains(boarding.segmentIndex)
-                                         ? store.transitInputs[boarding.segmentIndex].lineName : nil)
+                                         ? store.transitInputs[boarding.segmentIndex].lineName : nil,
+                                     later: RunChoices.following(runs.choices(nowMs: Date.now.timeIntervalSince1970 * 1000, toStopSec: toStopSec),
+                                                                 bookedMs: boarding.departureMs),
+                                     picking: runs.picking, onToggle: { runs.picking.toggle() })
+                        if runs.picking { runPicker(toStopSec: toStopSec) }
                         if let view = recovery.view {
                             MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
                         }
@@ -79,6 +93,8 @@ struct GuidanceView: View {
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .animation(.smooth, value: runs.picking)
+            .animation(.smooth, value: store.stationGuide.shown?.target.key)
             .animation(.smooth, value: alternatives.offer)
             .animation(.smooth, value: itinerary.offer)
             .animation(.smooth, value: docks.watched)
@@ -123,6 +139,7 @@ struct GuidanceView: View {
         }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
+        .onChange(of: pickableRide, initial: true) { _, index in runs.follow(index) }
         .onChange(of: docks.pickRequested) { _, requested in if requested { panels.open(.docks) } }
         .onChange(of: store.isActive) { _, active in
             guard !active else { return }
@@ -131,6 +148,7 @@ struct GuidanceView: View {
             itinerary.stop()
             recovery.stop()
             vehicles.stop()
+            runs.follow(nil)
             leave()
         }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
@@ -143,6 +161,29 @@ struct GuidanceView: View {
     private static let bottomObstruction = GuidanceSheet.peek + 60
 
     /// Waiting, riding or past the plan take the banner's place; walking to the stop keeps the turns.
+    /// The ride whose runs can still be swapped: walking to its stop or waiting there.
+    private var pickableRide: Int? {
+        switch store.transit {
+        case .toStop(let boarding), .wait(let boarding): boarding.segmentIndex
+        default: nil
+        }
+    }
+
+    private func runPicker(toStopSec: Double) -> some View {
+        SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
+            let nowMs = context.date.timeIntervalSince1970 * 1000
+            RunPicker(choices: runs.choices(nowMs: nowMs, toStopSec: toStopSec), loading: runs.loading, nowMs: nowMs,
+                      stopNames: stopNames, onChoose: { choice in Task { await runs.choose(choice) } })
+        }
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    private var stopNames: [String: String] {
+        guard let index = runs.segmentIndex, let route = store.session?.route, store.transitInputs.indices.contains(index) else { return [:] }
+        return Dictionary(TransitProgress.rideStops(route, segmentIndex: index, segment: store.transitInputs[index]).map { ($0.key, $0.name) },
+                          uniquingKeysWith: { first, _ in first })
+    }
+
     private var stageCard: TransitStage? {
         guard let stage = store.transit, store.status == .navigating, !store.isOffRoute, !store.isWaitingForLocation else { return nil }
         if case .toStop = stage { return nil }

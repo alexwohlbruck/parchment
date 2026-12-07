@@ -94,6 +94,8 @@ final class GuidanceStore {
     @ObservationIgnored var voice: GuidanceVoice? = GuidanceVoiceController.shared
 
     @ObservationIgnored let location = GuidanceLocationSource()
+    @ObservationIgnored private let motion = GuidanceMotionSource()
+    let stationGuide = StationGuideStore()
     @ObservationIgnored private let background = GuidanceBackgroundSession.shared
     @ObservationIgnored private let reroutes = RerouteService.shared
     @ObservationIgnored private let liveActivity = GuidanceLiveActivity()
@@ -113,6 +115,7 @@ final class GuidanceStore {
     @ObservationIgnored private var laneTries: [Int: Date] = [:]
     @ObservationIgnored private var hazardWatch = HazardWatch()
     @ObservationIgnored private(set) var transitInputs: [TransitSegmentInput] = []
+    @ObservationIgnored private var stationSegments: [StationGuidance.Segment] = []
     @ObservationIgnored private var rides: [[RideStop]?] = []
     @ObservationIgnored private var furthestS = 0.0
     @ObservationIgnored private var spokenTransit: Set<String> = []
@@ -142,6 +145,8 @@ final class GuidanceStore {
     init() {
         location.onFix = { [weak self] in self?.receive($0) }
         location.onAuthorizationChange = { [weak self] in self?.authorizationChanged($0) }
+        motion.onSample = { [weak self] in self?.engine?.pushMotion($0) }
+        stationGuide.onStep = { [weak self] in self?.voice?.announce(.stationStep(text: $0)) }
     }
 
     // MARK: Starting and stopping
@@ -162,6 +167,7 @@ final class GuidanceStore {
         engine = GuidanceEngine(route)
         status = .navigating
         location.start(mode: next.mode)
+        motion.start()
         background.start()
         liveActivity.start(destination: destination ?? t("guidance.arrival.destination"), mode: next.mode)
         voice?.started(next)
@@ -180,6 +186,8 @@ final class GuidanceStore {
         endTimer = nil
         guard isActive else { return }
         location.stop()
+        motion.stop()
+        stationGuide.reset()
         background.stop()
         liveActivity.end(immediately: true)
         voice?.stopped()
@@ -303,13 +311,18 @@ final class GuidanceStore {
         isOffRoute = engine.isOffRoute
         guard status != .arrived, status != .away else { return publish() }
 
-        if isOffRoute, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
+        if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)
             reroute(segmentIndex: index, from: lastFix ?? Fix(t: now, position: origin.position, accuracy: 10, speed: origin.speed,
                                                                  heading: origin.heading))
         }
 
-        if rides.contains(where: { $0 != nil }) { updateTransit(session.route, puck) }
+        if rides.contains(where: { $0 != nil }) {
+            updateTransit(session.route, puck)
+            let span = session.route.segment(at: puck.s)
+            stationGuide.update(stationSegments, stage: transit, current: span.map { ($0.index, puck.s - $0.startDistance) },
+                                engine: engine, nowMs: now * 1000)
+        }
         updateCadence(session.route, puck, distanceToManeuver: summary.distanceToNext)
         if GuidanceDisplay.hasArrived(session.route, puck, fix: lastFix, nowSec: now) { return arrive() }
 
@@ -324,8 +337,19 @@ final class GuidanceStore {
             handoff = show
             voice?.handoff(show)
         }
-        voice?.tick(self, now: now)
+        if !turnsMuted { voice?.tick(self, now: now) }
         publish()
+    }
+
+    /// Turn prompts say nothing aboard, at the stop or inside a station.
+    private var turnsMuted: Bool {
+        if case .toStop = transit { return stationGuide.shown != nil }
+        return transit != nil || stationGuide.shown != nil
+    }
+
+    /// Moves the station walk on a step, from its Next button.
+    func nextStationStep() {
+        stationGuide.next(nowMs: Date.now.timeIntervalSince1970 * 1000)
     }
 
     /// Updates the lock-screen card from the current progress.
@@ -494,6 +518,7 @@ final class GuidanceStore {
 
     private func placeRides(_ session: Session) {
         transitInputs = session.segments.map(TransitSegmentInput.init)
+        stationSegments = session.segments.map(StationGuidance.Segment.init)
         rides = transitInputs.enumerated().map { i, segment in
             segment.mode == "transit" ? TransitProgress.rideStops(session.route, segmentIndex: i, segment: segment) : nil
         }

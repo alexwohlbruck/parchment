@@ -14,6 +14,11 @@ struct TransitStageCard: View {
     var noLaterRun = false
     /// Where the booked vehicle is, while waiting for it.
     var approach: VehicleSwitchStore.BoardingApproach?
+    /// Under a station step: just the line and the countdown while waiting.
+    var compact = false
+    var picking = false
+    /// Waiting: opens the other runs.
+    var onPickRun: (() -> Void)?
 
     @Environment(\.locale) private var locale
 
@@ -21,8 +26,8 @@ struct TransitStageCard: View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
             let nowMs = context.date.timeIntervalSince1970 * 1000
             VStack(alignment: .leading, spacing: 8) {
-                if stage.boarding != nil && !isMissed || stage.ride != nil { lineRow }
-                content(nowMs: nowMs)
+                if stage.boarding != nil && !isMissed || stage.ride != nil { lineRow(nowMs: nowMs) }
+                if !(compact && isWaiting) { content(nowMs: nowMs) }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -31,7 +36,7 @@ struct TransitStageCard: View {
         .foregroundStyle(.white)
         .background(isUrgent ? Self.urgentFill : ManeuverBanner.fill, in: .rect(cornerRadius: 28, style: .continuous))
         .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     static let urgentFill = Color(light: Color(red: 0.72, green: 0.38, blue: 0.05), dark: Color(red: 0.55, green: 0.29, blue: 0.04))
@@ -47,12 +52,21 @@ struct TransitStageCard: View {
 
     private var isUrgent: Bool { isMissed || (stage.ride?.alighting ?? false) }
 
-    private var lineRow: some View {
+    private var isWaiting: Bool {
+        if case .wait = stage { return true }
+        return false
+    }
+
+    private func lineRow(nowMs: Double) -> some View {
         HStack(spacing: 8) {
             if !line.isEmpty { RouteBullet(label: line, color: segment?.lineColor, textColor: segment?.lineTextColor, size: .md) }
             if let toward = segment?.directionLabel?.nilIfEmpty ?? segment?.headsign?.nilIfEmpty {
                 Image(systemName: "arrow.right").font(.footnote.weight(.semibold)).opacity(0.8)
                 Text(verbatim: toward).font(.subheadline.weight(.semibold)).lineLimit(1)
+            }
+            if compact, case .wait(let boarding) = stage {
+                Spacer(minLength: 8)
+                Text(verbatim: TransitStageText.departure(boarding.departureMs, nowMs: nowMs)).font(.headline).monospacedDigit()
             }
         }
     }
@@ -63,8 +77,7 @@ struct TransitStageCard: View {
         case .wait(let boarding), .toStop(let boarding):
             Text(verbatim: TransitStageText.departure(boarding.departureMs, nowMs: nowMs))
                 .font(.system(size: 34, weight: .bold)).monospacedDigit()
-            Text(verbatim: "\(t("guidance.transit.from", ["stop": boarding.stop])) · \(TripDisplay.clock(Date(timeIntervalSince1970: boarding.departureMs / 1000), locale: locale))")
-                .font(.body).opacity(0.85).lineLimit(1)
+            fromRow(boarding)
             if case .wait = stage, let text = vehicleNow(nowMs: nowMs) {
                 Label(text, systemImage: RouteVehicleDot.symbol(RouteType.key(segment?.routeType.map { .planner($0) }))).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(1)
             }
@@ -117,6 +130,29 @@ struct TransitStageCard: View {
             Text(verbatim: t("guidance.transit.missedStop", ["stop": alight])).font(.system(size: 24, weight: .bold)).lineLimit(2)
             Text("guidance.transit.missedStopHint").font(.body).opacity(0.85)
             anotherWay
+        }
+    }
+
+    /// "From 7th Street · 7:32 AM", opening the other runs while waiting.
+    @ViewBuilder
+    private func fromRow(_ boarding: TransitBoarding) -> some View {
+        let from = "\(t("guidance.transit.from", ["stop": boarding.stop])) · \(TripDisplay.clock(Date(timeIntervalSince1970: boarding.departureMs / 1000), locale: locale))"
+        let text = Text(verbatim: from).font(.body).lineLimit(1)
+        if let onPickRun, isWaiting {
+            Button(action: onPickRun) {
+                HStack(spacing: 6) {
+                    text
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).rotationEffect(.degrees(picking ? 180 : 0))
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .opacity(0.85)
+            .accessibilityLabel(Text("guidance.transit.otherRuns"))
+            .accessibilityValue(from)
+        } else {
+            text.opacity(0.85)
         }
     }
 

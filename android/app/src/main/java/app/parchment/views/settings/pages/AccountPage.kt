@@ -34,6 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.identity.IdentitySettings
+import app.parchment.components.identity.RecoveryWordsDialog
+import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.profile.AvatarPicker
 import app.parchment.components.profile.NameEditorDialog
 import app.parchment.components.profile.encodeAvatar
@@ -63,6 +66,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     var editingName by remember { mutableStateOf(launch.settingsPreview == SettingsPreview.EditName) }
     var photoBusy by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+
+    var recoveryWords by remember { mutableStateOf<RecoveryWordsMode?>(null) }
 
     fun photoChange(block: suspend () -> Unit) {
         photoBusy = true
@@ -137,6 +142,7 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
                 ),
             )
         }
+        item { IdentitySettings { recoveryWords = it } }
     }
 
     if (editingName) me?.let { user ->
@@ -152,6 +158,7 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
         )
     }
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
+    recoveryWords?.let { mode -> RecoveryWordsDialog(mode) { recoveryWords = null } }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

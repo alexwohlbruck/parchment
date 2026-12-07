@@ -1,6 +1,7 @@
 package app.parchment.stores
 
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.lib.layers.DefaultStateRow
 import app.parchment.lib.layers.DefaultTemplates
 import app.parchment.lib.layers.LayerLibrary
@@ -8,6 +9,9 @@ import app.parchment.lib.layers.LayerSources
 import app.parchment.lib.layers.buildLayerLibrary
 import app.parchment.lib.layers.groupVisibilityChange
 import app.parchment.services.layers.LayersService
+import app.parchment.services.storage.AccountScoped
+import app.parchment.services.storage.AccountSession
+import app.parchment.services.storage.ServerDocumentCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -15,54 +19,81 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+
+/** A server's public documents, tagged with that server, since their tile URLs name it. */
+private data class ServerLayers(val server: String? = null, val templates: DefaultTemplates = DefaultTemplates(), val integrations: Set<String> = emptySet())
 
 /**
  * The default layer templates merged with the user's state and this device's visibility, like the
- * web's layers store. The three responses are cached and served first, refreshed at launch and once the user
- * loads, and dropped on sign-out (then fetched again signed out) or when the server changes, since their tile
- * URLs name it.
+ * web's layers store. Templates and configured integrations are per-server caches in the device
+ * database; the user's default state belongs to the account. Each paints from disk, then refetches:
+ * signed in from the bootstrap, signed out whenever the server changes.
  */
 class LayersStore(
     private val storage: PreferenceStorage,
     private val service: LayersService,
-    private val auth: AuthStore,
+    private val cache: ServerDocumentCache,
+    private val signedIn: StateFlow<Boolean>,
     private val servers: ServerStore,
-) {
-    private val templates = storage.json(TEMPLATES, DefaultTemplates())
-    private val defaultState = storage.json(DEFAULT_STATE, emptyList<DefaultStateRow>())
-    private val integrations = storage.json(INTEGRATIONS, emptyList<String>())
-    private val cachedServer = storage.json<String?>(CACHED_SERVER, null)
+) : AccountScoped {
+    private val serverLayers = MutableStateFlow(ServerLayers())
+    private val defaultState = MutableStateFlow(emptyList<DefaultStateRow>())
     private val layerOverrides = storage.json(LAYER_VISIBILITY, emptyMap<String, Boolean>())
     private val groupOverrides = storage.json(GROUP_VISIBILITY, emptyMap<String, Boolean>())
+    private var account: AccountSession? = null
 
     private val _library = MutableStateFlow(LayerLibrary())
     val library: StateFlow<LayerLibrary> = _library.asStateFlow()
 
     init {
         storage.scope.launch {
-            combine(
-                templates.flow, defaultState.flow, integrations.flow, cachedServer.flow,
-                layerOverrides.flow, groupOverrides.flow, servers.selected,
-            ) { recompute() }.collect {}
+            combine(serverLayers, defaultState, layerOverrides.flow, groupOverrides.flow, servers.selected) { _, _, _, _, _ -> recompute() }
+                .collect {}
         }
         storage.scope.launch {
-            var previous: Pair<String, Boolean>? = null
-            combine(servers.selected, auth.signedIn, auth.me) { server, signedIn, me -> Triple(server, signedIn, me != null) }
-                .collect { (server, signedIn, userLoaded) ->
-                    if (previous == server to true && !signedIn) clearCache()
-                    previous = server to signedIn
-                    when {
-                        signedIn && userLoaded -> refresh(server, signedIn = true)
-                        // Until the user loads, the public defaults stand in, unless this server's are cached.
-                        !signedIn || cachedServer.value != server -> refresh(server, signedIn = false)
-                    }
+            storage.awaitLoaded()
+            combine(servers.selected, signedIn) { server, isSignedIn -> server to isSignedIn }
+                .distinctUntilChanged()
+                .collect { (server, isSignedIn) ->
+                    paintCached(server)
+                    if (!isSignedIn) refresh(server, signedIn = false)
                 }
         }
     }
 
     /** The overrides switches wrote for layers and filters, by id. */
     val layerVisibility: StateFlow<Map<String, Boolean>> = layerOverrides.flow
+
+    /** The overrides group switches wrote, including virtual groups such as saved places. */
+    val groupVisibility: StateFlow<Map<String, Boolean>> = groupOverrides.flow
+
+    override suspend fun open(account: AccountSession) {
+        this.account = account
+        defaultState.value = account.documents.get(DEFAULT_STATE)?.let { decode<List<DefaultStateRow>>(it) }.orEmpty()
+    }
+
+    override fun close() {
+        account = null
+        defaultState.value = emptyList()
+    }
+
+    /** The bootstrap's step: everything, with the user's state. */
+    suspend fun refreshSignedIn() {
+        val account = account ?: return
+        refresh(account.server, signedIn = true)
+    }
+
+    /** `integration:updated` and reconnects: the configured integrations decide which layers show. */
+    suspend fun refreshConfiguredIntegrations() {
+        val server = servers.selected.value
+        val text = service.configuredIntegrations(server)
+        val integrations = decode<List<ConfiguredIntegration>>(text)?.map { it.integrationId }?.toSet() ?: return
+        cache.put(server, INTEGRATIONS_DOCUMENT, text)
+        serverLayers.value.takeIf { it.server == server }?.let { serverLayers.value = it.copy(integrations = integrations) }
+    }
 
     /** Writes the group, every descendant group, and every layer inside them, as the web cascades. */
     fun setGroupVisible(groupId: String, visible: Boolean) {
@@ -78,21 +109,30 @@ class LayersStore(
         recompute()
     }
 
-    /** A cache from another server names that server's tiles, so it shows nothing until this one answers. */
+    /** Layers from another server name that server's tiles, so nothing shows until this one's load. */
     private fun recompute() {
-        if (cachedServer.value != servers.selected.value) {
+        val layers = serverLayers.value
+        if (layers.server != servers.selected.value) {
             _library.value = LayerLibrary()
             return
         }
         _library.value = buildLayerLibrary(
             LayerSources(
-                templates = templates.value,
+                templates = layers.templates,
                 state = defaultState.value,
                 layerOverrides = layerOverrides.value,
                 groupOverrides = groupOverrides.value,
-                configuredIntegrations = integrations.value.toSet(),
+                configuredIntegrations = layers.integrations,
             ),
         )
+    }
+
+    private suspend fun paintCached(server: String) {
+        if (serverLayers.value.server == server) return
+        val templates = cache.get(server, TEMPLATES_DOCUMENT, maxAgeMs = null)?.let { decode<DefaultTemplates>(it.row) }
+        val integrations = cache.get(server, INTEGRATIONS_DOCUMENT, maxAgeMs = null)?.let { decode<List<ConfiguredIntegration>>(it.row) }
+        if (server != servers.selected.value) return
+        serverLayers.value = if (templates == null) ServerLayers() else ServerLayers(server, templates, integrations.orEmpty().map { it.integrationId }.toSet())
     }
 
     /**
@@ -100,39 +140,37 @@ class LayersStore(
      * state, and the defaults hold only the imagery templates.
      */
     private suspend fun refresh(server: String, signedIn: Boolean) {
+        val account = account.takeIf { signedIn }
         try {
-            val available = service.configuredIntegrations(server).map { it.integrationId }
-            val (fetched, state) = coroutineScope {
-                val fetched = async { service.defaultTemplates(server) }
-                val state = async { if (signedIn) service.defaultState(server) else emptyList() }
-                fetched.await() to state.await()
+            val integrationsText = service.configuredIntegrations(server)
+            val (templatesText, stateText) = coroutineScope {
+                val templates = async { service.defaultTemplates(server) }
+                val state = async { if (account != null) service.defaultState(server) else null }
+                templates.await() to state.await()
             }
-            if (server != servers.selected.value) return
-            integrations.value = available
-            templates.value = fetched
-            defaultState.value = state
-            cachedServer.value = server
-            recompute()
+            val templates = decode<DefaultTemplates>(templatesText) ?: return
+            val integrations = decode<List<ConfiguredIntegration>>(integrationsText).orEmpty().map { it.integrationId }.toSet()
+            val state = stateText?.let { decode<List<DefaultStateRow>>(it) }
+            if (server != servers.selected.value || signedIn != this.signedIn.value || (signedIn && this.account !== account)) return
+            serverLayers.value = ServerLayers(server, templates, integrations)
+            if (state != null) defaultState.value = state
+            cache.put(server, TEMPLATES_DOCUMENT, templatesText)
+            cache.put(server, INTEGRATIONS_DOCUMENT, integrationsText)
+            if (account != null && stateText != null) account.persist(DEFAULT_STATE) { account.documents.put(DEFAULT_STATE, stateText) }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
         }
     }
 
-    private fun clearCache() {
-        templates.value = DefaultTemplates()
-        defaultState.value = emptyList()
-        integrations.value = emptyList()
-        cachedServer.value = null
-        recompute()
-    }
+    private inline fun <reified T> decode(text: String): T? = runCatching { lenient.decodeFromString<T>(text) }.getOrNull()
 
     private companion object {
-        val TEMPLATES = stringPreferencesKey("parchment-default-templates")
-        val DEFAULT_STATE = stringPreferencesKey("parchment-default-state")
-        val INTEGRATIONS = stringPreferencesKey("configured-integrations")
-        val CACHED_SERVER = stringPreferencesKey("parchment-layers-server")
         val LAYER_VISIBILITY = stringPreferencesKey("parchment-layer-visibility")
         val GROUP_VISIBILITY = stringPreferencesKey("parchment-group-visibility")
+        const val TEMPLATES_DOCUMENT = "layers:defaults"
+        const val INTEGRATIONS_DOCUMENT = "integrations:configured"
+        const val DEFAULT_STATE = "layers:default-state"
+        val lenient = Json { ignoreUnknownKeys = true }
     }
 }

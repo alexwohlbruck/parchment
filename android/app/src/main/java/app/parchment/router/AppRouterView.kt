@@ -1,22 +1,38 @@
 package app.parchment.router
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.parchment.components.directions.DirectionsSession
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.components.identity.RecoveryWordsDialog
+import app.parchment.components.identity.RecoveryWordsMode
+import app.parchment.components.identity.RestoreNoticeHost
+import app.parchment.components.library.bookmarks.openSavedPlace
+import app.parchment.components.shell.HistoryNoticeHost
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
-import app.parchment.views.map.MapScreen
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.staticCompositionLocalOf
-import app.parchment.LocalAppContainer
 import app.parchment.components.sheet.SheetDetent
-import app.parchment.stores.HomeSheetStart
 import app.parchment.lib.place.TappedPoi
+import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.poiPartialPlace
+import app.parchment.stores.HomeSheetStart
+import app.parchment.stores.identity.IdentityStatus
 import app.parchment.stores.place.PlaceStore
 import app.parchment.types.Coordinates
+import app.parchment.views.map.MapScreen
 import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
@@ -29,9 +45,17 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
 fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     val navigator = remember { AppNavigator(launch.route) }
     val placeStore = LocalAppContainer.current.placeStore
+    val savedPlaces = LocalAppContainer.current.savedPlaces
     DisposableEffect(mapCanvasState, navigator) {
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
-        onDispose { mapCanvasState.onPoiTap = null }
+        mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
+        mapCanvasState.onRecentPlaceTap = { id -> navigator.navigate(getPlaceRoute(id)) }
+        savedPlaces.onViewCollection = { id -> navigator.navigate(Route.Collection(id)) }
+        onDispose {
+            mapCanvasState.onPoiTap = null
+            mapCanvasState.onSavedPlaceTap = null
+            mapCanvasState.onRecentPlaceTap = null
+        }
     }
 
     CompositionLocalProvider(
@@ -59,7 +83,20 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         if (settings.isNotEmpty()) {
             SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
+        Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
+            RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
+            HistoryNoticeHost()
+        }
+        launch.identityDialog?.let { mode -> LaunchIdentityDialog(mode) }
     }
+}
+
+/** A debug launch's identity sheet, once the account's identity has loaded. */
+@Composable
+private fun LaunchIdentityDialog(mode: RecoveryWordsMode) {
+    val state by LocalAppContainer.current.identityStore.state.collectAsStateWithLifecycle()
+    var open by remember { mutableStateOf(true) }
+    if (open && state.status != IdentityStatus.Loading) RecoveryWordsDialog(mode) { open = false }
 }
 
 /** The Home screen setting (`startIndex`): half for Library, unless the launch opens a routed view over the map. */

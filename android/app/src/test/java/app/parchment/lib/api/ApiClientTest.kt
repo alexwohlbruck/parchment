@@ -87,6 +87,62 @@ class ApiClientTest {
         assertEquals("challenge=abc", signedIn.takeRequest().headers["Cookie"])
     }
 
+    private class RecordingReachability(override var isOffline: Boolean = false) : Reachability {
+        override val pathAvailable = true
+        val reports = mutableListOf<String>()
+        override fun reportReachable() {
+            reports += "reachable"
+        }
+        override fun reportUnreachable() {
+            reports += "unreachable"
+        }
+    }
+
+    @Test
+    fun `while offline a GET fails at once unless it opts in, and writes go out`() = runBlocking {
+        val reachability = RecordingReachability(isOffline = true)
+        api.reachability = reachability
+        try {
+            api.send("GET", "auth/passkeys")
+            fail("Expected an offline error")
+        } catch (e: OfflineRequestException) {
+            assertEquals(NetworkErrorKind.Offline, networkErrorKind(e))
+        }
+        signedIn.enqueue(MockResponse(code = 200, body = "{}"))
+        signedIn.enqueue(MockResponse(code = 204))
+        api.send("GET", "/", allowOffline = true)
+        assertEquals(204, api.request("PUT", "library/bookmarks/1", "{}").status)
+        assertEquals(2, signedIn.requestCount)
+    }
+
+    @Test
+    fun `any answer from the selected server reports it reachable, and none reports it unreachable`() = runBlocking {
+        val reachability = RecordingReachability()
+        api.reachability = reachability
+        signedIn.enqueue(MockResponse(code = 500))
+        failure { api.send("GET", "auth/passkeys") }
+        other.enqueue(MockResponse(code = 200, body = "{}"))
+        api.send("GET", "/", server = url(other))
+        val down = url(signedIn)
+        signedIn.close()
+        try {
+            api.send("GET", "auth/passkeys", server = down)
+            fail("Expected a network error")
+        } catch (e: NetworkException) {
+            assertEquals(NetworkErrorKind.Unreachable, e.kind)
+        }
+        assertEquals(listOf("reachable", "unreachable"), reachability.reports)
+    }
+
+    @Test
+    fun `DELETE carries a JSON body`() = runBlocking {
+        signedIn.enqueue(MockResponse(code = 204))
+        api.send("DELETE", "library/bookmarks/1", """{"collectionIds":["c"]}""")
+        val request = signedIn.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("""{"collectionIds":["c"]}""", request.body?.utf8())
+    }
+
     private suspend fun failure(block: suspend () -> Unit): ApiException {
         try {
             block()

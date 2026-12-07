@@ -58,6 +58,9 @@ class PreferenceStorage(
         )
     }
 
+    /** The loaded value under [key], or null before prefs load. */
+    fun <T> read(key: Preferences.Key<T>): T? = snapshot.value?.get(key)
+
     fun <T> set(key: Preferences.Key<T>, value: T) = update { it[key] = value }
 
     fun update(transform: (MutablePreferences) -> Unit) {

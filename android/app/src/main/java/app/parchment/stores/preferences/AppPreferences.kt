@@ -21,6 +21,10 @@ import app.parchment.stores.MapStore
 import app.parchment.stores.StartupLocation
 import app.parchment.stores.ThemeStore
 import app.parchment.stores.UnitSystem
+import app.parchment.stores.identity.IdentityStore
+import app.parchment.lib.preferences.RecoverySecurity
+import app.parchment.lib.preferences.recoverySecurity
+import app.parchment.lib.preferences.toJson
 import app.parchment.stores.storedJson
 import app.parchment.styles.AccentChoice
 import app.parchment.styles.AccentColor
@@ -44,6 +48,7 @@ private const val THEME = "app.theme"
 private const val MAP = "app.map"
 private const val GENERAL = "app.general"
 private const val LAYER_APPEARANCES = "app.layerAppearances"
+private const val SECURITY = "app.security"
 private const val UNIT_SYSTEM = "account.unitSystem"
 
 private val THEME_FIELDS: Validators = mapOf(
@@ -75,8 +80,9 @@ private fun mapFields(styleIds: Collection<String>): Validators = mapOf(
 
 /**
  * Settings that follow the account, like the web's `app-preferences.store` and `adoptAccountPreferences`:
- * theme, map, home sheet, layer appearances and the unit system. Loads them when a user signs in and
- * when the app returns to the foreground; saves on the app scope so leaving Settings never cancels one.
+ * theme, map, home sheet, layer appearances, the recovery words' state and the unit system. Loads them
+ * when a user signs in, when the app returns to the foreground and when another client saves; saves on
+ * the app scope so leaving Settings never cancels one.
  */
 class AppPreferences(
     private val scope: CoroutineScope,
@@ -86,6 +92,7 @@ class AppPreferences(
     private val map: MapStore,
     private val app: AppStore,
     private val layerAppearances: LayerAppearanceStore,
+    private val identity: IdentityStore,
     val deviceOnly: DeviceOnlyStore,
     styleIds: Collection<String>,
 ) {
@@ -98,6 +105,7 @@ class AppPreferences(
             SyncedSection(MAP, { pickKnown(mapValidators, mapJson(map.settings.value)) }, ::applyMap),
             SyncedSection(GENERAL, { JsonObject(mapOf("homeSheetStart" to JsonPrimitive(app.homeSheetStart.value.id))) }, ::applyGeneral),
             SyncedSection(LAYER_APPEARANCES, { JsonObject(layerAppearances.chosen.value.mapValues { JsonPrimitive(it.value) }) }, ::applyLayerAppearances),
+            SyncedSection(SECURITY, { identity.state.value.let { RecoverySecurity(it.wordsSavedFor, it.remindAfter) }.toJson() }, ::applySecurity),
             SyncedSection(UNIT_SYSTEM, { JsonPrimitive(app.unitSystem.value.id) }, ::applyUnitSystem),
         ),
         devicePaths = deviceOnly::pathsWithin,
@@ -119,6 +127,7 @@ class AppPreferences(
         watch(app.homeSheetStart, GENERAL)
         watch(layerAppearances.chosen, LAYER_APPEARANCES)
         watch(app.unitSystem, UNIT_SYSTEM)
+        watch(identity.state.map { it.wordsSavedFor to it.remindAfter }.distinctUntilChanged(), SECURITY)
         scope.launch { deviceOnly.keys.collect { sync.devicePathsChanged() } }
         scope.launch {
             auth.me.map { it?.id }.distinctUntilChanged().collect { id ->
@@ -137,6 +146,18 @@ class AppPreferences(
         }
     }
 
+    /** Another client saved: `preferences:updated`, its `origin` already checked. */
+    fun adoptPushed(preferences: JsonObject) {
+        if (auth.me.value == null) return
+        adopt(preferences)
+    }
+
+    /** The socket reconnected, so a push may have been missed. */
+    fun refetch() {
+        val id = auth.me.value?.id ?: return
+        scope.launch { refresh(id) }
+    }
+
     private fun watch(flow: Flow<*>, path: String) {
         scope.launch { flow.collect { sync.changed(path) } }
     }
@@ -144,6 +165,10 @@ class AppPreferences(
     private suspend fun refresh(userId: String) {
         val preferences = service.fetch() ?: return
         if (auth.me.value?.id != userId) return
+        adopt(preferences)
+    }
+
+    private fun adopt(preferences: JsonObject) {
         val app = preferences["app"] as? JsonObject
         sync.adopt(
             mapOf(
@@ -151,6 +176,7 @@ class AppPreferences(
                 MAP to app?.get("map"),
                 GENERAL to app?.get("general"),
                 LAYER_APPEARANCES to app?.get("layerAppearances"),
+                SECURITY to app?.get("security"),
                 UNIT_SYSTEM to preferences["unitSystem"],
             ),
         )
@@ -187,6 +213,11 @@ class AppPreferences(
             (id as? JsonPrimitive)?.takeIf { it.isString }?.let { group to it.content }
         }.toMap()
         layerAppearances.adopt(chosen)
+    }
+
+    private fun applySecurity(remote: JsonElement?) {
+        val security = recoverySecurity(remote)
+        identity.adoptSecurity(security.wordsSavedFor, security.remindAfter)
     }
 
     private fun applyUnitSystem(remote: JsonElement?) {

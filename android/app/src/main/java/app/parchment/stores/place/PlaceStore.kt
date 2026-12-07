@@ -4,8 +4,6 @@ import app.parchment.lib.api.ApiException
 import app.parchment.lib.place.placeLookup
 import app.parchment.router.Route
 import app.parchment.services.place.PlaceService
-import app.parchment.stores.AuthStore
-import app.parchment.stores.ServerStore
 import app.parchment.types.AttributedValue
 import app.parchment.types.Coordinates
 import app.parchment.types.Place
@@ -17,9 +15,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,22 +35,10 @@ data class PlaceState(
 class PlaceStore(
     private val scope: CoroutineScope,
     private val service: PlaceService,
-    auth: AuthStore,
-    servers: ServerStore,
 ) {
     private val _state = MutableStateFlow(PlaceState())
     val state: StateFlow<PlaceState> = _state.asStateFlow()
     private var job: Job? = null
-
-    init {
-        // Places carry the user's bookmarks and the server's photo URLs.
-        scope.launch {
-            combine(auth.signedIn, servers.selected) { signedIn, server -> signedIn to server }
-                .distinctUntilChanged()
-                .drop(1)
-                .collect { service.clear() }
-        }
-    }
 
     private var pendingSeed: Place? = null
 

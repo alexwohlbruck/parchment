@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -46,6 +47,11 @@ android {
         generateLocaleConfig = true
     }
 
+    testOptions {
+        // Robolectric runs the Room and storage tests on the JVM.
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -78,9 +84,16 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.androidx.browser)
     implementation(libs.openlocationcode)
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
+    implementation(libs.tink.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.room.testing)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 
 /** Runs the web's `bun run export:styles` when its inputs change; see docs/native/features/03-basemap.md. */
@@ -156,6 +169,11 @@ val bundleMapStyles = tasks.register<BundleMapStyles>("bundleMapStyles") {
     fontsDir.set(web.dir("public/fonts"))
     reliefDir.set(web.dir("public/globe/v2/relief"))
     outputDir.set(layout.buildDirectory.dir("generated/basemap"))
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("room.generateKotlin", "true")
 }
 
 androidComponents {

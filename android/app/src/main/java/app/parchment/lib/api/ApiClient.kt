@@ -26,6 +26,17 @@ import okhttp3.Response
 /** A response with an error status. [message] is the server's own, already localised. */
 class ApiException(val status: Int, val serverMessage: String? = null) : IOException("HTTP $status")
 
+/** A successful response; [body] is empty for no content. */
+data class ApiResponse(val status: Int, val body: String)
+
+/** The connectivity signal the client reads and feeds; see `ConnectivityService`. */
+interface Reachability {
+    val isOffline: Boolean
+    val pathAvailable: Boolean
+    fun reportReachable()
+    fun reportUnreachable()
+}
+
 /**
  * The one HTTP client for our server. `ServerStore` points it at the selected server.
  * [sessionToken] is looked up per request by the server it goes to, so one server's
@@ -41,6 +52,9 @@ class ApiClient(
     /** Called with the server whose session was refused. Only requests that carried a session trigger it. */
     @Volatile var onUnauthorized: ((server: String) -> Unit)? = null
 
+    /** Reports from requests to the selected server, and the offline state that suppresses reads. */
+    @Volatile var reachability: Reachability? = null
+
     private val http = OkHttpClient.Builder()
         .callTimeout(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .cookieJar(ChallengeCookieJar())
@@ -51,6 +65,12 @@ class ApiClient(
 
     suspend inline fun <reified T> post(path: String, body: String? = null, server: String = baseUrl): T =
         decode(send("POST", path, body, server))
+
+    suspend inline fun <reified T> put(path: String, body: String? = null, server: String = baseUrl): T =
+        decode(send("PUT", path, body, server))
+
+    suspend inline fun <reified T> patch(path: String, body: String? = null, server: String = baseUrl): T =
+        decode(send("PATCH", path, body, server))
 
     @PublishedApi
     internal inline fun <reified T> decode(body: String): T =
@@ -63,7 +83,8 @@ class ApiClient(
         body: String? = null,
         server: String = baseUrl,
         timeoutMs: Long? = null,
-    ): String = sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+        allowOffline: Boolean = false,
+    ): String = request(method, path, body, server, timeoutMs, allowOffline).body
 
     /** Posts one file as `multipart/form-data` under [field]. */
     suspend fun upload(path: String, field: String, fileName: String, bytes: ByteArray, mediaType: String): String {
@@ -71,10 +92,28 @@ class ApiClient(
             .setType(MultipartBody.FORM)
             .addFormDataPart(field, fileName, bytes.toRequestBody(mediaType.toMediaType()))
             .build()
-        return sendBody("POST", path, body)
+        return sendBody("POST", path, body).body
     }
 
-    private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): String {
+    /**
+     * Sends a request and returns its status and body. While offline a GET fails at once with
+     * [OfflineRequestException] unless [allowOffline]; writes go out anyway. A request that gets no
+     * answer throws [NetworkException] with its kind.
+     */
+    suspend fun request(
+        method: String,
+        path: String,
+        body: String? = null,
+        server: String = baseUrl,
+        timeoutMs: Long? = null,
+        allowOffline: Boolean = false,
+    ): ApiResponse {
+        if (method == "GET" && !allowOffline && reachability?.isOffline == true) throw OfflineRequestException()
+        return sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+    }
+
+    private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): ApiResponse {
+        val reachability = reachability
         val token = sessionToken(server)
         val request = Request.Builder()
             .url(resolve(server, path))
@@ -84,15 +123,30 @@ class ApiClient(
             .apply { if (token != null) header("Authorization", "Bearer $token") }
             .method(method, body ?: if (method == "GET") null else EMPTY_BODY)
             .build()
+        val selected = isSelected(server)
         try {
-            return execute(request, timeoutMs)
+            return execute(request, timeoutMs).also { if (selected) reachability?.reportReachable() }
         } catch (e: ApiException) {
+            if (selected) reachability?.reportReachable()
             if (e.status == 401 && token != null) onUnauthorized?.invoke(server)
             throw e
+        } catch (e: IOException) {
+            val kind = networkErrorKind(e, reachability?.pathAvailable ?: true)
+            if (selected && kind != NetworkErrorKind.Cancelled) reachability?.reportUnreachable()
+            throw NetworkException(kind, e)
         }
     }
 
-    private suspend fun execute(request: Request, timeoutMs: Long?): String {
+    /** For the realtime socket: no cookies and no call timeout, with a ping every 30 s that also detects a dead socket. */
+    fun webSocketClient(pingIntervalMs: Long = WEB_SOCKET_PING_MS): OkHttpClient = http.newBuilder()
+        .cookieJar(CookieJar.NO_COOKIES)
+        .callTimeout(0, TimeUnit.MILLISECONDS)
+        .pingInterval(pingIntervalMs, TimeUnit.MILLISECONDS)
+        .build()
+
+    private fun isSelected(server: String) = server.trimEnd('/').equals(baseUrl.trimEnd('/'), ignoreCase = true)
+
+    private suspend fun execute(request: Request, timeoutMs: Long?): ApiResponse {
         val client = timeoutMs?.let { http.newBuilder().callTimeout(it, TimeUnit.MILLISECONDS).build() } ?: http
         val call = client.newCall(request)
         return suspendCancellableCoroutine { continuation ->
@@ -105,7 +159,7 @@ class ApiClient(
                 override fun onResponse(call: Call, response: Response) {
                     response.use {
                         val body = it.body.string()
-                        if (it.isSuccessful) continuation.resume(body) { _, _, _ -> }
+                        if (it.isSuccessful) continuation.resume(ApiResponse(it.code, body)) { _, _, _ -> }
                         else continuation.resumeWithException(ApiException(it.code, messageOf(body)))
                     }
                 }
@@ -123,6 +177,7 @@ class ApiClient(
 
     private companion object {
         const val REQUEST_TIMEOUT_SECONDS = 15L
+        const val WEB_SOCKET_PING_MS = 30_000L
         val JSON = "application/json".toMediaType()
         val EMPTY_BODY = ByteArray(0).toRequestBody(null)
 

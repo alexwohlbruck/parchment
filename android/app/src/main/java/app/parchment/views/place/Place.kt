@@ -81,6 +81,12 @@ fun Place(route: PlaceRoute) {
     LaunchedEffect(key, place) {
         if (current != null) canvas.selection = place?.let { selectionFor(key, it) }
     }
+    // `showPlace`: once the place has loaded, unless the view has already moved on.
+    LaunchedEffect(key, place, current?.loading) {
+        if (place == null || current?.loading != false) return@LaunchedEffect
+        container.accountScope.current.first { it != null }
+        container.recentsStore.recordPlace(place)
+    }
     val geometry = place?.geometry?.value
     DisposableEffect(key, geometry) {
         if (geometry != null) canvas.returnToSelection = { framePlace(canvas, geometry) }

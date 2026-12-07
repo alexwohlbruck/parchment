@@ -118,11 +118,13 @@ fun LayersSheet(
                 Column(Modifier.fillMaxWidth().onSizeChanged { contentHeight = it.height }) {
                     when (tab) {
                         LayersTab.Map -> LayersMapTab(expand, showAllLayers)
-                        LayersTab.Collections -> EmptyTab(
-                            R.drawable.ic_bookmark,
-                            R.string.layers_selector_emptyCollections_title,
-                            R.string.layers_selector_emptyCollections_description,
-                        )
+                        LayersTab.Collections -> LayersCollectionsTab {
+                            EmptyTab(
+                                R.drawable.ic_bookmark,
+                                R.string.layers_selector_emptyCollections_title,
+                                R.string.layers_selector_emptyCollections_description,
+                            )
+                        }
                         LayersTab.Canvases -> EmptyTab(
                             R.drawable.ic_brush,
                             R.string.canvases_empty_title,

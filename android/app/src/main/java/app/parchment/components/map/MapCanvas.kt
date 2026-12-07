@@ -31,6 +31,7 @@ import app.parchment.lib.map.camera.Rect
 import app.parchment.lib.map.camera.calculateFitPadding
 import app.parchment.types.MapBounds
 import app.parchment.stores.search.SearchMap
+import app.parchment.types.Bookmark
 import app.parchment.types.Place
 import app.parchment.lib.place.TappedPoi
 import app.parchment.types.Coordinates
@@ -188,6 +189,14 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Called when a stop's marker is dragged to a new point. */
     var onStopDragged: ((Int, Coordinates) -> Unit)? = null
+    /** A saved place's dot or an open collection's marker was tapped. */
+    var onSavedPlaceTap: ((Bookmark) -> Unit)? = null
+
+    /** A recent place's marker was tapped, by its place id. */
+    var onRecentPlaceTap: ((String) -> Unit)? = null
+
+    /** What the saved-place layers drew, by feature id. */
+    internal var savedPlaceLookup: Map<String, Bookmark> = emptyMap()
 
     /** The map's centre, above any sheet. */
     override fun center(): Coordinates? = map?.cameraPosition?.target?.let { Coordinates(it.latitude, it.longitude) }
@@ -412,6 +421,14 @@ fun MapCanvas(
                     state.onSearchResultTap?.invoke(id)
                     return@addOnMapClickListener true
                 }
+                map.savedPlaceAt(screen, density)?.let { state.savedPlaceLookup[it] }?.let { place ->
+                    state.onSavedPlaceTap?.invoke(place)
+                    return@addOnMapClickListener true
+                }
+                map.recentPlaceAt(screen, density)?.let { id ->
+                    state.onRecentPlaceTap?.invoke(id)
+                    return@addOnMapClickListener true
+                }
                 val tap = map.poiAt(screen, density, state.clickableLayers)
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
@@ -476,6 +493,9 @@ fun MapCanvas(
     DayNightEffect(state, dayNight)
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
+    SavedPlacesEffect(state)
+    CollectionMarkersEffect(state)
+    RecentPlacesEffect(state)
     BuildingShadeEffect(state, buildings3d, shadows, now)
 
     val accent = MaterialTheme.colorScheme.primary

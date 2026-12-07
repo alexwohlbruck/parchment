@@ -343,7 +343,7 @@ A small prompt in the dashboard's top bar, beside the account button, titled `se
 - **`hint.later`** snoozes for 120 days.
 - **"Saved for"** is the base64 signing public key the words were last confirmed for, so new keys read as unsaved again.
 
-Both values are per device until 11b can carry `app.security`.
+Both values follow the account through 11b's `app.security`.
 
 ## Settings → Account
 
@@ -552,6 +552,12 @@ Debug launch arguments: `--route identity-setup|identity-restore|identity-words`
 - **Words view (both):** hidden from screenshots and the app switcher (`privacySensitive` / `FLAG_SECURE`), and copies are marked sensitive. The web can't do either.
 - **Passkey names:** the web names a new passkey after the browser; the apps use the device model.
 - **Reminder (both):** a chip beside the account button instead of the web's sidebar footer row.
+- **Android storage keys.** The seed envelope and wrap secret are the secure store's `seed:<accountId>` and `wrap-secret:<accountId>`, so 13a's sign-out wipe removes them.
+  - The last identity response is cached in the account `documents` table as `identity`, so Settings paints offline instead of reading *Unavailable*.
+  - "Words saved for" and "remind after" (epoch ms) are account `settings` rows under `app.security.recoveryWordsSavedFor` and `app.security.recoveryWordsRemindAfter`, ready for 11b.
+- **Android verifies a slot with the open account's user id,** which `GET auth/sessions/current` returned when the account opened. It doesn't fetch the session again at unlock.
+- **Android debug flag:** `--ez allow-screenshots true` drops `FLAG_SECURE` from the words screens so their screenshots can be taken.
+- **Android reminder is icon-only:** a key with a primary badge dot (the web's collapsed `RecoveryWordsHint`) in a 48 dp target, labelled with `hint.title`, so the dashboard search field keeps its placeholder on one line. Long press offers `hint.later`. M3: [Badges](https://m3.material.io/components/badges/overview), [Icon buttons](https://m3.material.io/components/icon-buttons/overview).
 
 ## Known gaps
 

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,8 @@ import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.SectionHeader
+import app.parchment.components.library.bookmarks.FrequentPlacesRow
+import app.parchment.components.recents.RecentsSection
 import app.parchment.lib.color.ThemeColor
 import app.parchment.router.LibraryKind
 import app.parchment.router.Route
@@ -132,8 +135,9 @@ fun DashboardHome(
                     .onSizeChanged { onLibraryBottom(SEARCH_HEIGHT + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
             )
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
                 TileSection(stringResource(R.string.navigation_title), navigationTiles(askOffered), onNavigate)
-                Recents()
+                RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
@@ -257,15 +261,3 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
     }
 }
 
-@Composable
-private fun Recents() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(stringResource(R.string.recents_title))
-        // Recent places will lead with their POI icon from the shared Maki/Lucide set.
-        Text(
-            stringResource(R.string.recents_empty),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}

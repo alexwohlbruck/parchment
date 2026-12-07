@@ -1,5 +1,7 @@
 package app.parchment.views.map
 
+import app.parchment.components.ui.rememberSharedAxisX
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +55,6 @@ import app.parchment.components.sheet.BottomSheetState
 import app.parchment.components.sheet.ContentSheet
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
-import app.parchment.components.sheet.sharedAxisXMetadata
 import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
@@ -168,15 +169,14 @@ fun MapScreen(
                 contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
             ) {
                 CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
-                val sharedAxis = sharedAxisXMetadata()
+                val axis = rememberSharedAxisX()
                 NavDisplay(
                     backStack = shown,
                     onBack = navigator::back,
-                    entryProvider = { route ->
-                        // Directions and its trip pages move on M3's shared axis X; other views keep the default until the motion sweep.
-                        val metadata = if (route is Route.Directions || route is Route.Trip) sharedAxis else emptyMap()
-                        NavEntry(route, contentKey = sheetEntryKey(route), metadata = metadata) { routeContent(route) }
-                    },
+                    transitionSpec = { axis.forward() },
+                    popTransitionSpec = { axis.backward() },
+                    predictivePopTransitionSpec = { axis.backward() },
+                    entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
                 )
                 }
             }

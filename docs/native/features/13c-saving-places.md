@@ -270,6 +270,10 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Picker container:** a medium-detent sheet on iOS, a modal bottom sheet on Android. The web uses a popover on desktop and a sheet on mobile.
 - **Saved colour (both):** a place's saved `iconColor` is snapped from the category's light-flavour colour; the web uses the flavour showing at the time (see *Open questions*).
 - **Save button glyphs:** SF Symbols `bookmark` / `bookmark.fill` and Material `bookmark_add` / `bookmark_added`, the platforms' own bookmark symbols, instead of Lucide `BookmarkPlus` / `BookmarkCheck`.
+- **Save button (Android):** a tonal pill labelled Save or Saved, like the other buttons in the place's action row (Google Maps' place sheet), rather than an `OutlinedIconButton`; the collection icon or count sits on its glyph through `BadgedBox`. M3: [Buttons](https://m3.material.io/components/buttons/overview), [Badges](https://m3.material.io/components/badges/overview).
+- **Quick-set (Android):** three `OutlinedButton`s, the active one with a primary outline on `primaryContainer`, since a segmented row can't be left with nothing selected.
+- **Picker taps (Android):** the check flips on tap and falls back if the request fails, with a selection haptic; one tap runs at a time.
+- **Set frequent results (Android):** each result's icon takes its category's colour from the palette when the result carries none.
 
 ## Open questions
 

@@ -53,17 +53,19 @@ fun getResultPlaceRoute(place: Place, name: String): Route {
 
 private val BARE_OSM_ID = Regex("^(node|way|relation)/(\\d+)$")
 
-/** A saved place's route from its external ids: OSM first, then coordinates, then any provider. */
-fun getPlaceRouteFromExternalIds(externalIds: Map<String, String>?): Route? {
+/** The place id a saved place opens as (`getBookmarkPlaceId`): OSM first, then coordinates, then any provider. */
+fun savedPlaceId(externalIds: Map<String, String>?): String? {
     val ids = externalIds.orEmpty()
     val (key, value) = when {
         ids["osm"] != null -> "osm" to ids.getValue("osm")
         ids["coords"] != null -> "coords" to ids.getValue("coords")
         else -> ids.entries.firstOrNull()?.toPair() ?: return null
     }
-    if (key.isEmpty() || value.isEmpty()) return null
-    return getPlaceRoute("$key/$value")
+    return if (key.isEmpty() || value.isEmpty()) null else "$key/$value"
 }
+
+/** A saved place's route from its external ids. */
+fun getPlaceRouteFromExternalIds(externalIds: Map<String, String>?): Route? = savedPlaceId(externalIds)?.let(::getPlaceRoute)
 
 /** What a place route asks `GET /places/details` for, and the id a seed for it would carry. */
 data class PlaceLookup(val params: Map<String, String>, val seedId: String?)

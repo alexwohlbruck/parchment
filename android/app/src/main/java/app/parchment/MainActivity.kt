@@ -15,6 +15,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as ParchmentApp).container
         val launch = LaunchOptions.from(intent)
+        container.allowSecureScreenshots = launch.allowScreenshots
+        with(launch.dataLayer) {
+            container.applyDebugLaunch(realtimeLog, throwingHandler, debugMutations)
+            if (debugMutations) enqueueLabel?.let(container::enqueueDebugEcho)
+        }
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }

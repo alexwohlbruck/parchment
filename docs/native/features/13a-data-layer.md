@@ -900,6 +900,9 @@ Debug launch arguments, the same on both platforms:
 - **Mangrove session (both):** in the secure store, because it's a signing token. The web keeps it in plain `localStorage`.
 - **`unregister` (both):** the apps remove an owner. The web registers an empty map.
 - **Android caches the user and permissions** per server, as iOS and the web do, so the shell paints offline.
+- **Android 15 cuts a background app's network about 5 s after it leaves the foreground** (the background firewall chain), so the socket usually drops before the 20 s suspend. The fixture then logs a disconnect instead of the 1000 "background" close, and a return after that point reconnects with catch-up even within 20 s. A socket that closes while the app is in the background counts as suspended: Android schedules no reconnects until `ON_START`, instead of minting tickets that can't get through.
+- **Android creates each database from this spec's SQL before Room opens it.** Room then checks its entities against the file and runs later migrations. This keeps the `CHECK` constraint and the partial `mutations_key` index, which Room's own `CREATE` statements can't express.
+- **Android debug extras:** `--ez realtime-log true`, `--ez realtime-throwing-handler true`, `--ez debug-mutations true`. With `debug-mutations`, `--es debug-enqueue <label>` queues one `debug:echo` once the account opens, for the queue checks. `--realtime-log` also logs connectivity changes.
 
 ## Known gaps
 

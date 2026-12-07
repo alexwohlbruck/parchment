@@ -105,7 +105,6 @@ fun Guidance(route: Route) {
     var overviewKey by remember { mutableIntStateOf(0) }
     var panel by remember { mutableStateOf(Panel.None) }
     var bannerBottom by remember { mutableFloatStateOf(0f) }
-    var sheetTop by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(state.isActive) { if (!state.isActive && navigator.current == Route.Guidance) navigator.back() }
     DisposableEffect(view, canvas) {
@@ -124,6 +123,7 @@ fun Guidance(route: Route) {
     }
 
     val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
+    val sheetTop = runCatching { sheet.bottomSheetState.requireOffset() }.getOrDefault(0f)
     BackHandler(panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded) {
         panel = Panel.None
         scope.launch { sheet.bottomSheetState.partialExpand() }
@@ -152,7 +152,7 @@ fun Guidance(route: Route) {
         containerColor = Color.Transparent,
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetContent = {
-            Column(Modifier.fillMaxWidth().coversMapBottom(canvas).onGloballyPositioned { sheetTop = it.boundsInRoot().top }) {
+            Column(Modifier.fillMaxWidth().coversMapBottom(canvas)) {
                 val progress = state.progress
                 when {
                     state.status == GuidanceStatus.Arrived -> ArrivalPanel(
@@ -215,10 +215,11 @@ fun Guidance(route: Route) {
                 if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }
-            val road = state.route?.let { r -> state.progress?.puck?.let { roadLabel(r, it.s) } } as? RoadLabel.Named
+            val puck = state.progress?.puck?.takeIf { it.snapped }
+            val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { if (it is RoadLabel.Named) it.name else t("guidance.roads.${(it as RoadLabel.Generic).key}") }
             val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
-            if (road != null && following && banner is BannerContent.Maneuver) RoadNamePill(
-                road.name,
+            if (road != null && following) RoadNamePill(
+                road,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = sheetGap + 12.dp),
             )
             GuidanceMapButtons(
@@ -237,7 +238,7 @@ fun Guidance(route: Route) {
                     }
                     following = camera.following
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = sheetGap + 64.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = sheetGap + 16.dp),
             )
         }
     }

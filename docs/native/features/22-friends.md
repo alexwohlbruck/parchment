@@ -71,10 +71,14 @@ As 13 defines it: HKDF over the two Ed25519 public keys, byte-lower first (`comp
 
 The legacy **sealed pair** (13): AES-256-GCM with **no** AAD, under the **personal key** (`parchment-personal-v1`).
 
-- **Plaintext:** the UTF-8 JSON object `{ "<handle>": { "handle", "signingKey", "encryptionKey", "firstSeenAt", "verified" }, … }`, fields in that order. Keys are base64; `firstSeenAt` is epoch ms. The map key is the handle exactly as the friend row spells it (case-sensitive).
+- **Plaintext:** the UTF-8 JSON object `{ "<handle>": { "handle", "signingKey", "encryptionKey", "firstSeenAt", "verified" }, … }`, fields in that order. Keys are base64; `firstSeenAt` is epoch ms. The map key is the **lowercased** handle (`canonicalHandle`, as the relationship id uses); the `handle` field keeps the spelling it was first seen with. Every lookup lowercases first.
+- **Older stores** may hold keys in their original case. On read, re-key by the lowercased `handle` (`normalizePins`): on a clash keep the pin with the earliest `firstSeenAt`, and keep `verified` from the later one only if its keys match.
 - **Stored** in the account `documents` row `friends:pins`: `{ "ciphertext": base64(ciphertext ‖ tag), "nonce": base64(12 random bytes), "version": 1 }`, a fresh nonce on every write.
-- **Unreadable** (wrong key, corrupt, missing): read as no pins, as the web does. See *Open questions* 1 for why that's risky.
-- **After a seed change on this device** (13i rotation): read the pins, swap the seed, re-seal them under the new personal key (`keepPinsAcrossSeedChange`). 13i's flow calls it.
+- **Missing** (no `friends:pins` row): no pins, so the first `check` pins on first use.
+- **Unreadable** (the envelope won't open or isn't a JSON object): an error (`PinStoreUnreadableError`), never an empty store. Keep the sealed blob untouched; every read and write fails, so nothing is pinned, rotated, verified or dropped. Each friend's status is `unreadable`, `trustedKeys` returns nothing, and nothing is encrypted to or accepted from friends. No seed loaded is a separate, plain failure (`unavailable`).
+- **Recovering:** show *We couldn't check your friends' keys* (`friends.pins.unreadableTitle`, `…unreadableDescription`) on the friends list and friend detail, with **Retry** (`general.retry`), which reads the store again, and **Start over** (`friends.pins.reset`), which confirms (`friends.pins.resetTitle`, `…resetDescription`, destructive), deletes the blob (`resetPins`) and checks every friend again, pinning their current keys. Read again on its own when the identity's signing key changes, for example after an unlock.
+- **Removing a friend** drops their pin (`dropPin`) once the server confirms, so adding them back starts fresh. Only a removal by this user does; a friend vanishing from the server's list doesn't, or a server could reset trust by hiding and re-adding a row.
+- **After a seed change on this device** (13i rotation): read the pins, swap the seed, re-seal them under the new personal key (`keepPinsAcrossSeedChange`). 13i's flow calls it. An unreadable store is left sealed as it was rather than replaced with an empty one.
 - Vector: `legacy-v1-blob` covers the primitive. Pins never leave the device, so only the shape must match.
 
 ### ECIES v2 friend share (20d, 20e)
@@ -267,14 +271,14 @@ The decision also has to cover:
 
 Web bugs and decisions not already in 20's open questions:
 
-1. **Unreadable pins are silently re-pinned.** `loadPins` returns `{}` when the pin envelope won't open, for example after another device rotated the keys or storage was corrupted. The next `check` then pins whatever keys the server serves. That defeats trust on first use exactly when it matters. Should an unreadable store block encryption to friends until the user re-verifies? Related: 13's question 4 (pins have no AAD) and 13i's question 2 (pins aren't re-sealed for other devices).
+1. ~~**Unreadable pins are silently re-pinned.**~~ Fixed on the web: an unreadable store is an error that blocks pinning and sharing until the user retries or starts over (*Pin store*). The apps must mirror it, including the test that a failed open overwrites nothing and pins nothing. Still open: 13's question 4 (pins have no AAD) and 13i's question 2 (pins aren't re-sealed for other devices).
 2. **Pins are per device.** A friend verified on the web is unverified in the app. A key swap that a new device sees first is pinned silently there. Should pins sync through an encrypted personal blob (13)?
-3. **Pins are keyed by the exact handle,** but locations match handles case-insensitively. If the case of a friend's handle changes, they get a fresh pin.
-4. **Pins outlive the friendship.** Removing a friend doesn't drop the pin (`dropPin` is never called). Re-adding someone who has reset their keys since then starts in *Keys changed*. Intended?
+3. ~~**Pins are keyed by the exact handle.**~~ Fixed on the web: pins are keyed by the lowercased handle and older stores are normalised on read (*Pin store*). The apps must do the same.
+4. ~~**Pins outlive the friendship.**~~ Fixed on the web: removing a friend drops their pin (*Pin store*). The apps must call it from their remove flow.
 5. **"User not found" for every lookup failure.** `resolveHandle` in `friends.service.ts` returns `null` on any error, so network failures and rate limits show `friends.addDialog.userNotFound`, and `lookupFailed` never appears. 20b specifies the right split for the apps; the web should match.
 6. **People layers depend on the Friends layer.** Locations are fetched only when the Friends layer is on, a friends screen is open or the socket reconnects. On the web, a canvas People layer with the Friends layer off draws nothing until one of those happens.
 7. **People labels have no night style.** The `-label` layer uses fixed dark text on a white halo in dark mode too.
-8. **Wrong copy.** `friends.detail.syncFailed` ("Couldn't sync keys") is shown when changing sharing or trusting new keys fails. It needs `friends.sharing.failed` and a trust-failure key.
+8. **Wrong copy.** `friends.detail.syncFailed` ("Couldn't sync keys") is shown when changing sharing fails. It needs `friends.sharing.failed`. Trusting new keys now uses `friends.detail.trustFailed`.
 9. **No event when sharing changes on another device.** The broadcaster polls the share list every 5 min. A server `location-config:changed` event to the user's own sessions would make a stop on one device take effect on the others at once.
 10. **Dead keys.** Unused on the web: `friends.title`, `friends.countOne` / `countMany`, `friends.invitations.title`, `friends.locationSettings.*`, `friends.map.lastSeen` / `.updated`, `friends.detail.justNow` / `minutesAgo` / `hoursAgo` / `daysAgo` / `lastKnownLocation` / `showOnMap` / `noLocationData` / `noLocationDescription` / `locationSharing` / `loadFailed`. `friends.removeFriend` and `friends.detail.removeFriend` are the same string. Delete or merge them.
 11. **Restated server types.** `services/friends/friends.service.ts` restates `Friendship`, `FriendInvitation` and `RemoteUserInfo` instead of re-exporting them from `@server/...`, against the frontend rule. Its `Friendship` already lacks `revokedAt`.

@@ -52,6 +52,9 @@
 * Your routes, canvases, recent searches and unsynced offline changes are now encrypted in your browser, and can't be read once you sign out.
 * A private route that can't be opened on this device now says so, instead of showing empty stats.
 * Text on buttons is easier to read with lighter accent colours such as Teal, Sky and Coral, which now use dark text where white was too faint.
+* Parchment no longer trusts a friend's new keys automatically when it can't read your saved keys. It tells you, and lets you try again or start over.
+* A friend whose handle changes case keeps their verified keys instead of starting over.
+* Removing a friend forgets their keys, so adding them back later doesn't warn that their keys changed.
 
 ## [0.28.5] - 2026-12-05
 

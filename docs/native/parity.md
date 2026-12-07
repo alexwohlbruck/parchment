@@ -26,8 +26,8 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 |---|---|---|---|---|
 | 0 | App shell | [00-shell](features/00-shell.md) | done | done |
 | 1 | Auth | [01-auth](features/01-auth.md) | done | done |
-| 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | done | next |
-| 0c | Motion and dynamic colour | [00c-motion-and-color](features/00c-motion-and-color.md) | next | next |
+| 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | done | done |
+| 0c | Motion and dynamic colour | [00c-motion-and-color](features/00c-motion-and-color.md) | done | done |
 | 2 | App layout skeleton | [02-layout](features/02-layout.md) | done | done |
 | 3 | Basemap, phase A | [03-basemap](features/03-basemap.md) | done | done |
 | 4 | Basemap, phase B (engine) | [04-basemap-engine](features/04-basemap-engine.md) | in progress | in progress |
@@ -45,20 +45,20 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | done | done |
-| 12 | Search | [12-search](features/12-search.md) | in progress | in progress |
-| 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | in progress | in progress |
-| 13 | Library: identity and encryption | [13-library](features/13-library.md) | built, merging | built, merging |
-| 13a | Data layer and realtime | [13a-data-layer](features/13a-data-layer.md) | built, merging | built, merging |
-| 13b | Collections | [13b-collections](features/13b-collections.md) | in progress | in progress |
-| 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | in progress | in progress |
-| 13d | Recents | [13d-recents](features/13d-recents.md) | in progress | in progress |
-| 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | done | |
-| 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | done | |
+| 12 | Search | [12-search](features/12-search.md) | done | done |
+| 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | done | done |
+| 13 | Library: identity and encryption | [13-library](features/13-library.md) | done | done |
+| 13a | Data layer and realtime | [13a-data-layer](features/13a-data-layer.md) | done | done |
+| 13b | Collections | [13b-collections](features/13b-collections.md) | done | done |
+| 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | done | done |
+| 13d | Recents | [13d-recents](features/13d-recents.md) | done | done |
+| 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | done | done |
+| 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | done | done |
 | 13g | Sharing | [13g-sharing](features/13g-sharing.md) | | |
 | 13h | Public links | [13h-public-links](features/13h-public-links.md) | | |
 | 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |
-| 14 | Directions | [14-directions](features/14-directions.md) | built | built |
-| 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | done | built |
+| 14 | Directions | [14-directions](features/14-directions.md) | done | done |
+| 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | done | done |
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | | |
 | 14d | Stops and route preferences | [14d-stops-and-preferences](features/14d-stops-and-preferences.md) | | |
 | 14e | Guidance | [14e-guidance](features/14e-guidance.md) | | |

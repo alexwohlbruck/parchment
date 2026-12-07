@@ -145,7 +145,7 @@ private fun PreviewCard(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val step = state.step
     val route = state.route ?: return
-    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 3.dp, shadowElevation = 3.dp) {
+    Surface(modifier, shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, shadowElevation = 3.dp) {
         Column(Modifier.padding(top = 8.dp, bottom = 8.dp)) {
             Row(Modifier.padding(start = 20.dp, end = 4.dp), verticalAlignment = Alignment.Top) {
                 if (step != null) {
@@ -174,7 +174,7 @@ private fun PreviewCard(
                     Icon(painterResource(R.drawable.ic_close), contentDescription = t("guidance.preview.close"))
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onOverview, enabled = step != null) {
                     Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))

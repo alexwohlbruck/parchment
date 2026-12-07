@@ -26,6 +26,8 @@ final class TransitVehicleLayers {
     private let tracks = VehicleTrackSet()
     private var link: CADisplayLink?
     private var images = Set<String>()
+    /// Routes whose shape was asked for once, found or not.
+    private var shapeRequests = Set<String>()
 
     func attach(to style: MLNStyle) {
         self.style = style
@@ -52,9 +54,27 @@ final class TransitVehicleLayers {
                 tracks.addShape(feedId: parts[0], routeId: parts[1], coordinates: coordinates)
             }
         }
-        tracks.update(drawing.vehicles, now: Self.nowMs, stops: drawing.stops)
+        let missing = tracks.update(drawing.vehicles, now: Self.nowMs, stops: drawing.stops)
         draw()
         if !UIAccessibility.isReduceMotionEnabled { startTicking() }
+        fetchShapes(missing)
+    }
+
+    /// The vehicle whose badge is under a point, in a `hitSize` box.
+    func vehicleId(at point: CGPoint, in mapView: MLNMapView, hitSize: CGFloat) -> String? {
+        guard drawing != nil, style?.layer(withIdentifier: Self.badgeId) != nil else { return nil }
+        let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)
+        return mapView.visibleFeatures(in: box, styleLayerIdentifiers: [Self.badgeId]).first?.attribute(forKey: "id") as? String
+    }
+
+    /// Related lines' vehicles snap to their own track from the fix after their shape lands.
+    private func fetchShapes(_ missing: [(feedId: String, routeId: String)]) {
+        for (feedId, routeId) in missing where shapeRequests.insert("\(feedId):\(routeId)").inserted {
+            Task { [weak self] in
+                guard let coordinates = await TransitVehiclesService.shape(feedId: feedId, routeId: routeId) else { return }
+                self?.tracks.addShape(feedId: feedId, routeId: routeId, coordinates: coordinates)
+            }
+        }
     }
 
     private static var nowMs: Double { Date.now.timeIntervalSince1970 * 1000 }

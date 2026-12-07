@@ -62,7 +62,9 @@ nonisolated enum TransitLine {
     }
 
     /// Whether a stop is behind the followed run: before its first timed call, or past its time.
-    static func isPassed(_ index: Int, stops: [Stop], times: [String: Date], now: Date) -> Bool {
+    /// A selected vehicle at fractional stop index `selectedAt` decides instead of the timetable (`isStopPassedBySelected`).
+    static func isPassed(_ index: Int, stops: [Stop], times: [String: Date], now: Date, selectedAt: Double? = nil) -> Bool {
+        if let selectedAt { return Double(index) < selectedAt }
         guard !times.isEmpty else { return false }
         let firstTimed = stops.firstIndex { time(at: $0, in: times) != nil } ?? -1
         if index < firstTimed { return true }

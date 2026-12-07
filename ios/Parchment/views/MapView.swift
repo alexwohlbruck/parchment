@@ -34,6 +34,7 @@ struct MapView: View {
                     .animation(.smooth, value: showsControls)
             }
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
+            .overlay { TransitVehicleTargets().ignoresSafeArea() }
             .overlay { SearchThisAreaButton().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom

@@ -20,24 +20,27 @@ struct RouteStopTimeline: View {
     var body: some View {
         let times = model.stopTimes
         let running = model.runningAtStops(now)
+        let onRoute = model.vehiclesOnRoute(now)
+        let selectedAt = onRoute.first { $0.vehicle.vehicleId == model.selectedVehicle }.map { $0.routeFraction * Double(max(stops.count - 1, 0)) }
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(stops.enumerated()), id: \.element.stopId) { index, stop in
-                row(stop, index: index, times: times, running: running)
+                row(stop, index: index, times: times, running: running, selectedAt: selectedAt)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).minY } action: { rowTops[stop.stopId] = $0 }
             }
         }
         .coordinateSpace(.named(Self.space))
         .overlay(alignment: .topLeading) { marker(times: times) }
-        .overlay(alignment: .topLeading) { liveVehicles }
+        .overlay(alignment: .topLeading) { liveVehicles(onRoute) }
         .animation(.smooth, value: stops.map(\.stopId))
     }
 
     private var color: Color { Color(css: model.route?.routeColor?.nilIfEmpty, fallback: Color(.label)) }
 
-    private func row(_ stop: TransitRouteDetail.Stop, index: Int, times: [String: Date], running: [String: Set<String>]) -> some View {
+    private func row(_ stop: TransitRouteDetail.Stop, index: Int, times: [String: Date], running: [String: Set<String>],
+                     selectedAt: Double?) -> some View {
         let terminus = index == 0 || index == stops.count - 1
-        let passed = TransitLine.isPassed(index, stops: stops, times: times, now: now)
-        let before = index > 0 && TransitLine.isPassed(index - 1, stops: stops, times: times, now: now)
+        let passed = TransitLine.isPassed(index, stops: stops, times: times, now: now, selectedAt: selectedAt)
+        let before = index > 0 && TransitLine.isPassed(index - 1, stops: stops, times: times, now: now, selectedAt: selectedAt)
         let time = TransitLine.time(at: stop, in: times)
         return HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
@@ -97,10 +100,10 @@ struct RouteStopTimeline: View {
 
     /// The live vehicles on the spine, between the stops that bracket them; a tap picks one, or lets it go.
     @ViewBuilder
-    private var liveVehicles: some View {
+    private func liveVehicles(_ onRoute: [VehicleOnRoute]) -> some View {
         let centers = stops.compactMap { rowTops[$0.stopId].map { $0 + Self.dotCenter } }
         if centers.count == stops.count, centers.count >= 2 {
-            ForEach(model.vehiclesOnRoute(now), id: \.vehicle.vehicleId) { placed in
+            ForEach(onRoute, id: \.vehicle.vehicleId) { placed in
                 let selected = model.selectedVehicle == placed.vehicle.vehicleId
                 let at = placed.routeFraction * Double(centers.count - 1)
                 let i = min(Int(at), centers.count - 2)
@@ -117,7 +120,7 @@ struct RouteStopTimeline: View {
                 .buttonStyle(.plain)
                 .offset(x: Self.column / 2 - 22, y: y - 22)
                 .animation(.smooth(duration: 1), value: y)
-                .accessibilityLabel(Text(verbatim: placed.vehicle.routeShortName ?? ""))
+                .accessibilityLabel(Text(verbatim: VehicleLabel.spoken(placed.vehicle, now: now)))
                 .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }

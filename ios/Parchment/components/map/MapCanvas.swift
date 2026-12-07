@@ -578,6 +578,11 @@ struct MapCanvas: UIViewRepresentable {
             return MapBoundsMath.boundsOfPoints(corners)
         }
 
+        func screenPoint(of coordinates: Coordinates) -> CGPoint? {
+            guard let mapView else { return nil }
+            return mapView.convert(CLLocationCoordinate2D(latitude: coordinates.lat, longitude: coordinates.lng), toPointTo: mapView)
+        }
+
         var userLocation: Coordinates? {
             guard let mapView, mapView.showsUserLocation, let location = mapView.userLocation?.location else { return nil }
             return Coordinates(lat: location.coordinate.latitude, lng: location.coordinate.longitude)
@@ -629,6 +634,10 @@ struct MapCanvas: UIViewRepresentable {
             if let onMapTap = store.onMapTap {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
+            }
+            if let onVehicleTap = TransitRouteStore.shared.onVehicleTap,
+               let id = transitVehicles.vehicleId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                return onVehicleTap(id)
             }
             if let id = searchResults.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 if isGuidanceDecluttered { return GuidanceResultsStore.shared.pick(id) }

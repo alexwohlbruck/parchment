@@ -81,7 +81,7 @@ struct TransitRouteDetailView: View {
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: model.overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
             .onChange(of: model.vehicleDrawing(now), initial: true) { _, drawing in
-                if isTop { overlays.show(vehicles: drawing, key: overlayKey) }
+                if isTop { overlays.show(vehicles: drawing, key: overlayKey) { id in withAnimation(.smooth) { model.selectVehicle(id) } } }
             }
         }
         .task(id: scenePhase == .active && isTop) {
@@ -217,7 +217,7 @@ struct TransitRouteDetailView: View {
 
     private func vehicleItem(_ row: VehicleRow, closest: Bool, typeKey: String, now: Date) -> some View {
         let distance: String? = row.meters.map { DistanceFormat.format(meters: $0, units: AppStore.shared.unitSystem, locale: locale) }
-        let detail = [closest ? t("place.transit.closestVehicle") : nil, distance, updated(row.placed.vehicle, now: now)].compactMap { $0 }
+        let detail = [closest ? t("place.transit.closestVehicle") : nil, distance, VehicleLabel.updated(row.placed.vehicle, now: now)].compactMap { $0 }
         let icon = row.id == model.selectedVehicle ? "checkmark" : closest ? "location.fill" : RouteVehicleDot.symbol(typeKey)
         return Button { withAnimation(.smooth) { model.selectVehicle(row.id) } } label: {
             Label {
@@ -231,16 +231,6 @@ struct TransitRouteDetailView: View {
 
     private func near(_ stop: String?) -> String {
         stop.map { t("place.transit.nearStop", ["stop": $0]) } ?? t("place.transit.selectVehicle", ["type": ""])
-    }
-
-    /// "Updated 2m ago", from when the feed last placed it.
-    private func updated(_ vehicle: TransitVehiclePosition, now: Date) -> String? {
-        guard let at = vehicle.timestampMs else { return nil }
-        let seconds = max(0, now.timeIntervalSince1970 - at / 1000)
-        let ago = seconds < 60 ? t("general.timeAgo.justNow")
-            : seconds < 3600 ? t("general.timeAgo.minutesAgo", ["n": Int(seconds / 60)])
-            : t("general.timeAgo.hoursAgo", ["n": Int(seconds / 3600)])
-        return t("place.transit.updatedAgo", ["ago": ago])
     }
 
     /// The run being followed, by where it's headed, with a way to stop.

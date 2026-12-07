@@ -17,6 +17,7 @@ protocol MapEngine: AnyObject {
     /// The user's last known position, without asking for one.
     var userLocation: Coordinates? { get }
     var center: Coordinates? { get }
+    func screenPoint(of coordinates: Coordinates) -> CGPoint?
     func visibleBounds(sheetCover: CGFloat?) -> MapBounds?
     /// Puts the camera where guidance's frame says, with the map covered by `bottomInset` points at the bottom.
     func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval)

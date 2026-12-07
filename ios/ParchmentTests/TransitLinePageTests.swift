@@ -146,6 +146,13 @@ struct TransitLineTests {
         #expect(TransitLine.destination(calls, stops: stops) == "103N")
     }
 
+    @Test func aSelectedVehicleMutesTheStopsBehindIt() {
+        let now = ISODate.parse("2026-08-14T12:07:00Z")!
+        #expect(TransitLine.isPassed(0, stops: stops, times: [:], now: now, selectedAt: 1.4))
+        #expect(TransitLine.isPassed(1, stops: stops, times: [:], now: now, selectedAt: 1.4))
+        #expect(!TransitLine.isPassed(2, stops: stops, times: [:], now: now, selectedAt: 1.4))
+    }
+
     @Test func boardRunIdsLoseTheirServiceDayAndFeed() {
         #expect(TransitLine.boardRunTripId("20260814_12:05_cats_LYNX-1234", feedId: "cats") == "LYNX-1234")
         #expect(TransitLine.boardRunTripId("cats_LYNX-1234", feedId: "cats") == "LYNX-1234")

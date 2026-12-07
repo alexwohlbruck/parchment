@@ -65,6 +65,19 @@ nonisolated final class TransitLineScreenshots: XCTestCase {
         save("INSIDE_PATH")
     }
 
+    /// A vehicle badge sits where only a screenshot finds it, so TAP_X and TAP_Y place the tap as fractions of the screen.
+    @MainActor func testTapAVehicleOnTheMap() throws {
+        let env = ProcessInfo.processInfo.environment
+        let app = launch(env["LINE_URL"] ?? "/transit/route/886/501")
+        XCTAssertTrue(app.staticTexts["Stops"].waitForExistence(timeout: 20))
+        sleep(UInt32(env["SETTLE"] ?? "8") ?? 8)
+        save("BEFORE_PATH")
+        let x = Double(env["TAP_X"] ?? "0.5") ?? 0.5, y = Double(env["TAP_Y"] ?? "0.25") ?? 0.25
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+        sleep(2)
+        save("TAPPED_PATH")
+    }
+
     @MainActor private func save(_ key: String) {
         let screenshot = XCUIScreen.main.screenshot()
         if let path = ProcessInfo.processInfo.environment[key] {

@@ -20,6 +20,10 @@ import app.parchment.lib.directions.getSegmentColor
 import app.parchment.lib.directions.GradientStop
 import app.parchment.lib.directions.RouteProfileType
 import app.parchment.lib.directions.legDetail
+import app.parchment.lib.transit.GuidanceSegment
+import app.parchment.lib.transit.WalkRun
+import app.parchment.lib.transit.replacedTransferWalks
+import app.parchment.lib.transit.stationWalkRuns
 import app.parchment.lib.directions.routeGradientStops
 import app.parchment.lib.geo.haversineMeters
 import app.parchment.lib.mapstyle.basemapPoiLook
@@ -178,8 +182,10 @@ private fun Style.showTrip(trip: TripOption?) {
     sources.map { it.id }.filter { it.startsWith(TRIP_PREFIX) }.forEach { removeSource(it) }
     trip ?: return
     val id = "$TRIP_PREFIX${trip.id}"
+    val guidance = trip.segments.map(GuidanceSegment::of)
+    val replaced = replacedTransferWalks(guidance)
     trip.segments.forEachIndexed { i, seg ->
-        if (seg.geometry.size < 2) return@forEachIndexed
+        if (seg.geometry.size < 2 || i in replaced) return@forEachIndexed
         val source = "$id-segment-$i"
         addSource(segmentSource(source, seg, lineMetrics = false))
         addInSlot(routeLine("$id-segment-case-layer-$i", source, getSegmentCaseColor(seg.mode, seg.lineColor), 8f), "route")
@@ -194,6 +200,32 @@ private fun Style.showTrip(trip: TripOption?) {
         addInSlot(routeLine("$id-connector-case-layer-$i", source, CONNECTOR_CASE, 6f, dashed = true), "route")
         addInSlot(routeLine("$id-connector-layer-$i", source, CONNECTOR, 4f, dashed = true), "route")
     }
+    showStationWalks(id, stationWalkRuns(guidance))
+}
+
+/** Walks inside stations on top of everything, in the walking colours, a run per floor; every floor full until indoor maps. */
+private fun Style.showStationWalks(id: String, runs: List<WalkRun>) {
+    if (runs.isEmpty()) return
+    val source = "$id-station-walks"
+    val features = runs.map { run ->
+        Feature.fromGeometry(LineString.fromLngLats(run.coordinates.map { Point.fromLngLat(it[0], it[1]) })).apply { run.level?.let { addNumberProperty("level", it) } }
+    }
+    addSource(GeoJsonSource(source, FeatureCollection.fromFeatures(features)))
+    addLayer(
+        LineLayer("$id-station-walk-case", source).withProperties(
+            PropertyFactory.lineColor(getSegmentCaseColor("walking", null)),
+            PropertyFactory.lineWidth(6f),
+            PropertyFactory.lineOpacity(0.35f),
+            PropertyFactory.lineCap(Property.LINE_CAP_BUTT),
+        ),
+    )
+    addLayer(
+        LineLayer("$id-station-walk", source).withProperties(
+            PropertyFactory.lineColor(getSegmentColor("walking", null)),
+            PropertyFactory.lineWidth(4f),
+            PropertyFactory.lineDasharray(arrayOf(1.4f, 1f)),
+        ),
+    )
 }
 
 private fun segmentSource(id: String, segment: TimelineSegment, lineMetrics: Boolean) = GeoJsonSource(

@@ -105,6 +105,7 @@ fun LegCard(
     arrival: String?,
     onUnlock: (String) -> Unit,
     modifier: Modifier = Modifier,
+    guidance: (@Composable () -> Unit)? = null,
 ) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -158,6 +159,7 @@ fun LegCard(
                     modifier = Modifier.padding(top = 2.dp),
                 )
                 detail.shared?.let { SharedMobilityBox(it, t, onUnlock, Modifier.padding(top = 10.dp)) }
+                guidance?.let { Box(Modifier.padding(top = 10.dp)) { it() } }
                 if (headsUp.isNotEmpty()) FlowRow(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     headsUp.forEach { item ->
                         val warning = warningColors()

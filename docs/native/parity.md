@@ -63,6 +63,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 14e | Guidance | [14e-guidance](features/14e-guidance.md) | | |
 | 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | | |
 | 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | | |
+| 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | | |
 | 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | | |

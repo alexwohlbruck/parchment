@@ -102,9 +102,7 @@ class MapStore(storage: PreferenceStorage) {
 
     val settings: StateFlow<MapSettings> = stored.flow
 
-    fun update(change: (MapSettings) -> MapSettings) {
-        stored.value = change(stored.value)
-    }
+    fun update(change: (MapSettings) -> MapSettings) = stored.update(change)
 
     fun setBasemap(basemap: Basemap) = update { it.copy(basemap = basemap.id) }
 

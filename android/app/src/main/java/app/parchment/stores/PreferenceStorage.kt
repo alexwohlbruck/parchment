@@ -40,11 +40,8 @@ class PreferenceStorage(
      * DataStore only asynchronously. Takes the stored value once it loads, unless written first.
      */
     fun <T, R> persisted(key: Preferences.Key<T>, read: (T?) -> R, write: (R) -> T): PersistedState<R> {
-        val persisted = PersistedState(read(snapshot.value?.get(key))) { set(key, write(it)) }
-        if (!isLoaded) scope.launch {
-            val stored = read(snapshot.first { it != null }!![key])
-            if (!persisted.written) persisted.adopt(stored)
-        }
+        val persisted = PersistedState(read(snapshot.value?.get(key)), loaded = isLoaded) { set(key, write(it)) }
+        if (!isLoaded) scope.launch { persisted.adopt(read(snapshot.first { it != null }!![key])) }
         return persisted
     }
 
@@ -71,22 +68,40 @@ class PreferenceStorage(
 @PublishedApi
 internal val storedJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
-class PersistedState<T> internal constructor(initial: T, private val store: (T) -> Unit) {
+class PersistedState<T> internal constructor(initial: T, loaded: Boolean, private val store: (T) -> Unit) {
     private val state = MutableStateFlow(initial)
     val flow: StateFlow<T> = state.asStateFlow()
 
-    internal var written = false
-        private set
+    private var replaced = false
+
+    /** Changes made before the stored value loaded, replayed onto it so they don't reset what they didn't touch. */
+    private var early: MutableList<(T) -> T>? = if (loaded) null else mutableListOf()
 
     var value: T
         get() = state.value
         set(value) {
-            written = true
-            state.value = value
-            store(value)
+            replaced = true
+            write(value)
         }
 
+    /** Changes part of the value; before it loads, the change also applies to the stored value once it does. */
+    fun update(change: (T) -> T) {
+        early?.add(change)
+        write(change(state.value))
+    }
+
     internal fun adopt(stored: T) {
-        state.value = stored
+        val changes = early ?: return
+        early = null
+        when {
+            replaced -> Unit
+            changes.isEmpty() -> state.value = stored
+            else -> write(changes.fold(stored) { value, change -> change(value) })
+        }
+    }
+
+    private fun write(value: T) {
+        state.value = value
+        store(value)
     }
 }

@@ -12,8 +12,8 @@ enum AppRoute: Hashable {
     indirect case placeRelated(of: AppRoute, tab: String)
     case myLocation
     case street(id: String)
-    case directions
-    case trip(id: String)
+    case directions(DirectionsQuery = DirectionsQuery())
+    case trip(id: String, query: DirectionsQuery = DirectionsQuery())
     case guidance
     case routePreview
     case searchResults(SearchQuery = SearchQuery())
@@ -276,6 +276,26 @@ extension AppRoute {
         case .placeLocation(let name, let lat, let lng, _): .placeLocation(name: name, lat: lat, lng: lng, query: query)
         case .placeCoords(let lat, let lng, _): .placeCoords(lat: lat, lng: lng, query: query)
         default: self
+        }
+    }
+}
+
+/// Directions' link state, with `sig` and `pt` on a trip page. Like `PlaceQuery`, it rides along without changing
+/// which view the route names, so writing the query back never reloads Directions.
+struct DirectionsQuery: Hashable {
+    var url = DirectionsUrlQuery()
+    var sig: String?
+    var pt: String?
+
+    static func == (_: DirectionsQuery, _: DirectionsQuery) -> Bool { true }
+    func hash(into _: inout Hasher) {}
+}
+
+extension AppRoute {
+    var directionsQuery: DirectionsQuery? {
+        switch self {
+        case .directions(let query), .trip(_, let query): query
+        default: nil
         }
     }
 }

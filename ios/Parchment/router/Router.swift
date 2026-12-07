@@ -70,6 +70,16 @@ final class Router {
         contentStack[index] = contentStack[index].with(query)
     }
 
+    /// Rewrites Directions' or a trip page's query in place, as `writeUrlState` replaces it: no history entry.
+    func setQuery(_ query: DirectionsQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route) else { return }
+        switch contentStack[index] {
+        case .directions: contentStack[index] = .directions(query)
+        case .trip(let id, _): contentStack[index] = .trip(id: id, query: query)
+        default: break
+        }
+    }
+
     /// Rewrites a search view's filter params in place, as `syncFiltersToUrl` replaces the query.
     func setFilterParams(_ params: [String: String], for route: AppRoute) {
         guard let index = contentStack.lastIndex(of: route), case .searchResults(var query) = contentStack[index] else { return }

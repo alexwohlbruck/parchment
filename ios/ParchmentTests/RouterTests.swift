@@ -40,12 +40,21 @@ struct RouterTests {
 
     @Test func fullScreenRoutesCloseEverySheet() {
         let router = Router()
-        router.push(.directions)
+        router.push(.directions())
         router.open("/navigate")
         #expect(router.route == .guidance)
         #expect(router.route.container == .immersive)
         #expect(!router.isContentOpen)
         #expect(RouteParser.route(from: "/street/s1").container == .hiddenUI)
         #expect(RouteParser.route(from: "/nope").container == .page)
+    }
+
+    @Test func directionsQueryIsReplacedWithoutAHistoryEntry() {
+        let router = Router()
+        router.push(.directions())
+        router.setQuery(DirectionsQuery(url: DirectionsUrlQuery(wp: ["1,2,A", "3,4,B"], mode: "walking")), for: .directions())
+        #expect(router.contentStack.count == 1)
+        #expect(router.route.directionsQuery?.url.wp == ["1,2,A", "3,4,B"])
+        #expect(router.route.directionsQuery?.url.mode == "walking")
     }
 }

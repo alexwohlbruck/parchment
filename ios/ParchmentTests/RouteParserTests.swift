@@ -107,7 +107,7 @@ struct RouteParserTests {
         ("/settings/behavior#units", .behavior(section: "units")),
         ("/settings/behavior", .behavior()),
         ("/settings/navigation#vehicles", .navigationSettings(section: "vehicles")),
-        ("/Directions/", .directions),
+        ("/Directions/", .directions()),
         ("https://map.parchment.app/lookout/friend/magellan", .friendDetail(handle: "magellan")),
     ])
     func parsesParams(path: String, route: AppRoute) {
@@ -126,7 +126,7 @@ struct RouteParserTests {
         AppRoute.map, .signin, .oauthConsent(query: ["client_id": "app"]), .offline(from: "/timeline"),
         .place(type: "node", id: "1"), .placeProvider(provider: "google", placeId: "a b"),
         .placeLocation(name: "Café / Bar", lat: 35.5, lng: -80), .placeCoords(lat: 1.25, lng: 2),
-        .myLocation, .street(id: "s1"), .directions, .trip(id: "t1"), .guidance, .routePreview,
+        .myLocation, .street(id: "s1"), .directions(), .trip(id: "t1"), .guidance, .routePreview,
         .searchResults(SearchQuery(query: "tacos & more", overpassQuery: "node[amenity]")),
         .searchResults(SearchQuery(categoryId: "amenity/cafe", categoryName: "Cafe", categoryIconCategory: "food_and_drink")),
         .ask(AskQuery(question: "Is it open?", skill: "hours", thread: "th")), .connectOpenrouter,
@@ -145,5 +145,24 @@ struct RouteParserTests {
     ])
     func pathsRoundTrip(route: AppRoute) {
         #expect(RouteParser.route(from: RouteParser.path(for: route)) == route)
+    }
+
+    @Test func directionsKeepsRepeatedStopsInOrder() throws {
+        let path = "/directions?wp=35.2271,-80.8431,Uptown&wp=35.2258,-80.8528,Bank,%20Stadium&wpid=&wpid=osm/way/1&mode=walking&sort=cheapest"
+        let query = try #require(RouteParser.route(from: path).directionsQuery)
+        #expect(query.url.wp == ["35.2271,-80.8431,Uptown", "35.2258,-80.8528,Bank, Stadium"])
+        #expect(query.url.wpid == ["", "osm/way/1"])
+        #expect(query.url.mode == "walking")
+        #expect(query.url.sort == "cheapest")
+    }
+
+    @Test func directionsQueryWritesBackInOrder() throws {
+        let url = DirectionsUrlQuery(wp: ["2,2,B", "1,1,A"], wpid: ["osm/node/2", ""], mode: "transit")
+        let path = RouteParser.path(for: .trip(id: "t1", query: DirectionsQuery(url: url, sig: "s", pt: "0123")))
+        #expect(path == "/directions/trip/t1?mode=transit&pt=0123&sig=s&wp=2,2,B&wp=1,1,A&wpid=osm/node/2&wpid=")
+        let back = try #require(RouteParser.route(from: path).directionsQuery)
+        #expect(back.url == url)
+        #expect(back.sig == "s")
+        #expect(back.pt == "0123")
     }
 }

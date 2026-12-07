@@ -29,7 +29,7 @@ struct PlaceActions: View {
     private func row(call: URL?, website: URL?) -> some View {
         HStack(spacing: 8) {
             Button {
-                router.push(.directions)
+                router.push(.directions())
             } label: {
                 ActionLabel(title: "directions.directions", systemImage: "arrow.turn.up.right", prominent: true)
             }
@@ -64,7 +64,7 @@ struct PlaceActions: View {
                     Button { openInApp(site) } label: { Label("place.details.website", systemImage: "safari") }
                 }
                 Button {
-                    router.push(.directions)
+                    router.push(.directions())
                 } label: {
                     Label("directions.planRoute", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }

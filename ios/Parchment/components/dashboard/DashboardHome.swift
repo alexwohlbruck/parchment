@@ -35,7 +35,7 @@ struct DashboardHome: View {
 
     /// Ask joins these once its feature can check the user's access.
     private let navigationTiles: [DashboardTile] = [
-        DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions),
+        DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions()),
         DashboardTile(title: "palette.commands.goto.pages.lookout", systemImage: "binoculars", color: .violet, route: .lookout),
         DashboardTile(title: "timeline.title", systemImage: "clock.arrow.circlepath", color: .amber, route: .timeline),
         DashboardTile(title: "offlineMaps.title", systemImage: "icloud.and.arrow.down", color: .cobalt, route: .offlineMaps),

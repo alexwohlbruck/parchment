@@ -5,11 +5,13 @@ enum RouteParser {
     static func route(from url: String) -> AppRoute {
         let components = URLComponents(string: url)
         let rawPath = components?.percentEncodedPath ?? url
+        let items = components?.queryItems ?? []
         let path = Path(
             segments: rawPath.split(separator: "/").map { $0.removingPercentEncoding ?? String($0) },
-            query: (components?.queryItems ?? []).reduce(into: [:]) { query, item in
+            query: items.reduce(into: [:]) { query, item in
                 if query[item.name] == nil, let value = item.value { query[item.name] = value }
             },
+            lists: items.reduce(into: [:]) { lists, item in lists[item.name, default: []].append(item.value ?? "") },
             fragment: components?.fragment
         )
         return route(at: path) ?? .notFound(path: rawPath.isEmpty ? "/" : rawPath)
@@ -28,8 +30,8 @@ enum RouteParser {
         case .placeRelated(let place, let tab): path(for: place.with(PlaceQuery(tab: tab, complex: place.placeQuery?.complex ?? false)))
         case .myLocation: build("location")
         case .street(let id): build("street", id)
-        case .directions: build("directions")
-        case .trip(let id): build("directions", "trip", id)
+        case .directions(let q): build("directions", query: q.items, lists: q.lists)
+        case .trip(let id, let q): build("directions", "trip", id, query: q.items, lists: q.lists)
         case .guidance: build("navigate")
         case .routePreview: build("navigate", "preview")
         case .searchResults(let search):
@@ -99,8 +101,8 @@ enum RouteParser {
         if p.match("oauth", "authorize") != nil { return .oauthConsent(query: p.query) }
         if p.match("offline") != nil { return .offline(from: p.query["from"]) }
         if p.match("dashboard") != nil { return .dashboard }
-        if p.match("directions") != nil { return .directions }
-        if let m = p.match("directions", "trip", ":") { return .trip(id: m[0]) }
+        if p.match("directions") != nil { return .directions(p.directionsQuery) }
+        if let m = p.match("directions", "trip", ":") { return .trip(id: m[0], query: p.directionsQuery) }
         if p.match("search") != nil {
             return .searchResults(SearchQuery(
                 query: p.query["q"], categoryId: p.query["categoryId"],
@@ -199,7 +201,17 @@ enum RouteParser {
     private struct Path {
         let segments: [String]
         let query: [String: String]
+        /// Every value of each name, in order, for the params that repeat (`wp`, `wpid`).
+        let lists: [String: [String]]
         let fragment: String?
+
+        var directionsQuery: DirectionsQuery {
+            DirectionsQuery(
+                url: DirectionsUrlQuery(wp: lists["wp"] ?? [], wpid: lists["wpid"] ?? [], mode: query["mode"],
+                                        sort: query["sort"], depart: query["depart"]),
+                sig: query["sig"], pt: query["pt"]
+            )
+        }
 
         /// The values of the `:` segments when the path has this shape. Literals match case-insensitively, as on the web.
         func match(_ pattern: String...) -> [String]? {
@@ -218,13 +230,17 @@ enum RouteParser {
 
     private static let segmentAllowed = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
 
-    private static func build(_ segments: String..., query: [String: String?] = [:], fragment: String? = nil) -> String {
+    /// Single params sort by name; `lists` repeat in their own order after them.
+    private static func build(_ segments: String..., query: [String: String?] = [:], lists: [(String, [String])] = [],
+                              fragment: String? = nil) -> String {
         var components = URLComponents()
         components.percentEncodedPath = "/" + segments
             .map { $0.addingPercentEncoding(withAllowedCharacters: segmentAllowed) ?? $0 }
             .joined(separator: "/")
         let items = query.compactMap { name, value in value.map { URLQueryItem(name: name, value: $0) } }
-        if !items.isEmpty { components.queryItems = items.sorted { $0.name < $1.name } }
+            .sorted { $0.name < $1.name }
+            + lists.flatMap { name, values in values.map { URLQueryItem(name: name, value: $0) } }
+        if !items.isEmpty { components.queryItems = items }
         components.fragment = fragment
         return components.string ?? components.percentEncodedPath
     }
@@ -238,6 +254,16 @@ private extension PlaceQuery {
     /// `overview` is the default and drops out, as the web's `setTab` does.
     var items: [String: String?] {
         ["tab": tab == "overview" ? nil : tab, "complex": complex ? "1" : nil]
+    }
+}
+
+private extension DirectionsQuery {
+    var items: [String: String?] {
+        ["mode": url.mode, "sort": url.sort, "depart": url.depart, "sig": sig, "pt": pt]
+    }
+
+    var lists: [(String, [String])] {
+        [("wp", url.wp), ("wpid", url.wpid)]
     }
 }
 

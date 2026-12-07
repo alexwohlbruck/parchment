@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.AdviceStatus
 import app.parchment.lib.directions.TripChip
 import app.parchment.lib.directions.chipSegments
 import app.parchment.lib.directions.formatTimeRange
@@ -36,9 +37,9 @@ import app.parchment.lib.directions.routeHex
 import app.parchment.lib.directions.tripChips
 import app.parchment.types.TripOption
 
-/** The web's `TripListRow`: the duration and the time range, the leg chips, then the row text with the distance. */
+/** The web's `TripListRow`: the duration and the time range, the leg chips, the row text with the distance, then the advice. */
 @Composable
-fun TripListRow(trip: TripOption, hideType: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun TripListRow(trip: TripOption, hideType: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier, advice: AdviceStatus? = null) {
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     Column(
         modifier.fillMaxWidth().tripContainer(trip.id).clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -55,6 +56,7 @@ fun TripListRow(trip: TripOption, hideType: Boolean, onOpen: () -> Unit, modifie
         }
         TripLegChips(trip)
         TripMeta(trip, showDistance = true, hideType = hideType)
+        advice?.let { AdviceStatusLine(it) }
     }
 }
 

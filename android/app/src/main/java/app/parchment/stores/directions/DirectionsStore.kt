@@ -58,6 +58,12 @@ import app.parchment.stores.PreferenceStorage
 import app.parchment.types.Coordinates
 import app.parchment.types.Place
 import app.parchment.types.SelectedMode
+import app.parchment.lib.directions.AdvicePrefs
+import app.parchment.lib.directions.DEFAULT_BUFFER_MINUTES
+import app.parchment.lib.directions.RUN_PACE_FACTOR
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 import app.parchment.types.TripOption
 import app.parchment.types.TripsResponse
 import app.parchment.types.Waypoint
@@ -571,4 +577,30 @@ class DirectionsStore(
 
     /** Draws [trip], opened from a stored copy, in place of the chosen trip; null goes back to the chosen one. */
     fun showOpenedTrip(trip: TripOption?) = _state.update { it.copy(openedTrip = trip) }
+
+    /** Puts a trip moved onto another run in place of the one with its id, in the list and as the opened trip. */
+    fun replaceTrip(trip: TripOption) = _state.update { s ->
+        s.copy(
+            trips = s.trips?.let { list -> list.copy(trips = list.trips.map { if (it.id == trip.id) trip else it }) },
+            openedTrip = s.openedTrip?.let { if (it.id == trip.id) trip else it },
+        )
+    }
+
+    /** Drops trips the rider can no longer catch. */
+    fun removeTrips(ids: Set<String>) = _state.update { s -> s.copy(trips = s.trips?.let { it.copy(trips = it.trips.filter { trip -> trip.id !in ids }) }) }
+
+    /** The rider's buffer, depart-at time and run pace, as the advice reads them (`useTripAdvice`). */
+    val advicePrefs: AdvicePrefs
+        get() {
+            val transit = routing.forMode(SelectedMode.TRANSIT)
+            val walking = routing.forMode(SelectedMode.WALKING)
+            val buffer = (transit["transitBufferMinutes"] as? JsonPrimitive)?.doubleOrNull ?: DEFAULT_BUFFER_MINUTES
+            val wheelchair = listOf(walking, transit).any { (it["wheelchairAccessible"] as? JsonPrimitive)?.booleanOrNull == true }
+            val slow = ((walking["walkingSpeed"] as? JsonPrimitive)?.doubleOrNull ?: DEFAULT_WALKING_SPEED_KPH) < DEFAULT_WALKING_SPEED_KPH
+            val runPace = RUN_PACE_FACTOR.takeUnless { wheelchair || slow }
+            return AdvicePrefs(buffer, _state.value.departureTime, runPace)
+        }
 }
+
+/** `DEFAULT_WALKING_SPEED_KPH`: a slower walker isn't asked to run. */
+private const val DEFAULT_WALKING_SPEED_KPH = 5.1

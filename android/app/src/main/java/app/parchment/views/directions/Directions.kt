@@ -1,5 +1,22 @@
 package app.parchment.views.directions
 
+import android.text.format.DateFormat
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import app.parchment.components.directions.CrossoverTip
+import app.parchment.components.directions.rememberNowMs
+import app.parchment.lib.directions.ADVICE_TICK_MS
+import app.parchment.lib.directions.AdviceStatus
+import app.parchment.lib.directions.AdviceSurface
+import app.parchment.lib.directions.AdviceWriter
+import app.parchment.lib.directions.MISSED_REPLAN_GAP_MS
+import app.parchment.lib.directions.crossover
+import app.parchment.lib.directions.formatClockCompact
+import app.parchment.lib.directions.listAdvice
+import app.parchment.lib.directions.missedTrips
+import app.parchment.lib.directions.replanIntervalMs
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -193,6 +210,13 @@ fun Directions(route: Route.Directions) {
     LaunchedEffect(headingHeight, modesHeight, controlsHeight) {
         if (controlsHeight > 0) reportPeek(route, with(density) { (headingHeight + modesHeight + controlsHeight).toDp() })
     }
+    val use24Hour = DateFormat.is24HourFormat(context)
+    val now = rememberNowMs()
+    val advice = remember(trips, now, state.departureTime) { trips?.trips?.let { listAdvice(it, store.advicePrefs, now) }.orEmpty() }
+    val writer = remember(t, use24Hour) { AdviceWriter(t) { formatClockCompact(it, use24Hour) } }
+    val statuses = remember(advice, writer) { advice.mapValues { (_, a) -> writer.status(a, now, AdviceSurface.Card) } }
+    val tip = remember(trips, now, writer) { trips?.trips?.let { crossover(it, now) }?.let { writer.crossover(it) to it.iconMode } }
+    KeepLeaveNowFresh(store, state)
     val showAxis = editing == null && view == TripView.Timeline && !state.loading && layout != null && !trips?.trips.isNullOrEmpty()
 
     fun openTrip(trip: TripOption) {
@@ -271,7 +295,7 @@ fun Directions(route: Route.Directions) {
                 },
             )
         } else {
-            results(state, store::plan, layout, pan, view, grouped, ::openTrip)
+            results(state, store::plan, layout, pan, view, grouped, statuses, tip, ::openTrip)
         }
         item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
@@ -295,6 +319,8 @@ private fun LazyListScope.results(
     pan: ScrollState,
     view: TripView,
     grouped: Boolean,
+    statuses: Map<String, AdviceStatus?>,
+    tip: Pair<String, String>?,
     onOpen: (TripOption) -> Unit,
 ) {
     val destination = state.waypoints.lastOrNull()?.place?.timezone
@@ -305,9 +331,12 @@ private fun LazyListScope.results(
         state.loading -> item(key = "loading") {
             Box(Modifier.fillParentMaxHeight(0.55f).fillMaxWidth(), contentAlignment = Alignment.Center) { DirectionsLoading() }
         }
-        trips != null && trips.trips.isNotEmpty() -> tripSections(trips.trips, grouped, planned = trips) { trip, hideType ->
-            if (view == TripView.Timeline && layout != null) TripScheduleRow(trip, layout, pan, hideType, onOpen = { onOpen(trip) })
-            else TripListRow(trip, hideType, onOpen = { onOpen(trip) })
+        trips != null && trips.trips.isNotEmpty() -> {
+            tip?.let { (text, mode) -> item(key = "crossover") { CrossoverTip(text, mode, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
+            tripSections(trips.trips, grouped, planned = trips) { trip, hideType ->
+                if (view == TripView.Timeline && layout != null) TripScheduleRow(trip, layout, pan, hideType, onOpen = { onOpen(trip) }, advice = statuses[trip.id])
+                else TripListRow(trip, hideType, onOpen = { onOpen(trip) }, advice = statuses[trip.id])
+            }
         }
         trips != null && state.tripsFilteredOut -> item(key = "no-trips") { Notice("directions.noTrips") }
         state.offline && state.hasFilledStop -> item(key = "offline") {
@@ -359,4 +388,36 @@ private fun TimezoneNotice(offset: String) {
 private fun FrameTrips(store: DirectionsStore) {
     val state by store.state.collectAsStateWithLifecycle()
     FrameTrip(state.plannedAt, trip = { store.state.value.chosenTrip }, stops = { store.state.value.filledStops.mapNotNull { it.point } })
+}
+
+/**
+ * `useTripListAdvice`'s freshness, for a leave-now list while the app is in the foreground: drops missed trips and
+ * re-plans at once (no more than every 10 s), else re-plans quietly every 20 s while a row asks to act, 60 s otherwise.
+ */
+@Composable
+private fun KeepLeaveNowFresh(store: DirectionsStore, state: DirectionsState) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val trips = state.trips?.trips
+    var lastMissedReplan by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(trips, state.departureTime, state.plannedAt) {
+        if (state.departureTime != null || trips.isNullOrEmpty()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = System.currentTimeMillis()
+                val advice = listAdvice(trips, store.advicePrefs, now.toDouble())
+                val missed = missedTrips(advice, trips.size)
+                if (missed.isNotEmpty() && now - lastMissedReplan >= MISSED_REPLAN_GAP_MS) {
+                    lastMissedReplan = now
+                    store.removeTrips(missed)
+                    store.refresh()
+                    return@repeatOnLifecycle
+                }
+                if (now - state.plannedAt >= replanIntervalMs(advice, trips, now.toDouble())) {
+                    store.refresh()
+                    return@repeatOnLifecycle
+                }
+                delay(ADVICE_TICK_MS)
+            }
+        }
+    }
 }

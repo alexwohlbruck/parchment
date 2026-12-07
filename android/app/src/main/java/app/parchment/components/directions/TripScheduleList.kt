@@ -1,5 +1,6 @@
 package app.parchment.components.directions
 
+import app.parchment.lib.directions.AdviceStatus
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
@@ -144,7 +145,15 @@ fun TimeAxis(layout: TimelineLayout, scroll: ScrollState, modifier: Modifier = M
 
 /** One trip on the timeline: duration, arrival and distance on the left, the bar panning with the others, the row text under it. */
 @Composable
-fun TripScheduleRow(trip: TripOption, layout: TimelineLayout, scroll: ScrollState, hideType: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun TripScheduleRow(
+    trip: TripOption,
+    layout: TimelineLayout,
+    scroll: ScrollState,
+    hideType: Boolean,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    advice: AdviceStatus? = null,
+) {
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val unitSystem by LocalAppContainer.current.appStore.unitSystem.collectAsStateWithLifecycle()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -163,6 +172,7 @@ fun TripScheduleRow(trip: TripOption, layout: TimelineLayout, scroll: ScrollStat
                 }
             }
             TripMeta(trip, showDistance = false, hideType = hideType, modifier = Modifier.padding(end = SIDE))
+            advice?.let { AdviceStatusLine(it, Modifier.padding(end = SIDE)) }
         }
     }
 }

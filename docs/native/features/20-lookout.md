@@ -742,7 +742,7 @@ Related, not needed here:
    - Spanish for `friends.detail.directions` and `friends.detail.removeTitle`.
    - New keys for 20e's Android notification and the location-denied message.
    - The fallback English errors in `friends.service.ts` and `friends.store.ts` ("Failed to send invitation", "You must set up your identity first"…) get keys.
-2. **Cross-platform ECIES vectors:** add a fixed-key, fixed-ephemeral v2 vector to `friend-encryption-ecies.test.ts` (or a JSON fixture beside it) so all three implementations check the same bytes.
+2. **Cross-platform ECIES vectors:** already exist: `friend-share-v2` in `web/src/test/fixtures/identity/vectors.json`, which the web's suite runs. The apps remove their skip for it (see [22](22-friends.md)), and the account tables' SQL is in 22.
 3. **iOS project:** `UIBackgroundModes` `location`; the When In Use reason already used by Directions covers sharing (review its wording).
 4. **Android manifest:** `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS` (Android 13+), the service declaration with `foregroundServiceType="location"`.
 5. **09:** add `default:friends-locations` (20d) and `default:trackers-locations` (20g) to `drawableTemplates`.

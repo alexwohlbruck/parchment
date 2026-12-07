@@ -72,3 +72,4 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |
 | 19 | Ask (phases 19–19e in one spec) | [19-ask](features/19-ask.md) | | |
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
+| 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | | |

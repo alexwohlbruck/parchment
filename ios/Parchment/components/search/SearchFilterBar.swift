@@ -28,6 +28,7 @@ struct SearchFilterBar: View {
                     hoursButton
                     if !filters.isEmpty { filtersMenu }
                 }
+                .padding(.vertical, 6)
                 .padding(.trailing, 16)
             }
             .scrollIndicators(.hidden)
@@ -224,19 +225,20 @@ private struct OptionListSheet: View {
                     SearchFilterBar.pick(option, in: filter, value: value, service: service)
                 } label: {
                     HStack {
-                        Text(option.label).foregroundStyle(.primary)
+                        Text(option.label)
                         Spacer()
                         if SearchFilterBar.isSelected(option, value: value) {
-                            Image(systemName: "checkmark").foregroundStyle(.tint)
+                            Image(systemName: "checkmark").foregroundStyle(Theme.primary)
                         }
                     }
                 }
+                .tint(.primary)
             }
             .searchable(text: $query)
             .navigationTitle(filter.label)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button(role: .close) { dismiss() }
                 }
             }

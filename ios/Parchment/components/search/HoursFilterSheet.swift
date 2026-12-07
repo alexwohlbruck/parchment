@@ -63,6 +63,7 @@ struct HoursFilterSheet: View {
             }
         }
         .scrollIndicators(.hidden)
+        .scrollClipDisabled()
     }
 
     /// The next time the clock reads the dialled time, then the six days after it.

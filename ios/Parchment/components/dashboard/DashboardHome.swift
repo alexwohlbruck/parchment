@@ -121,7 +121,7 @@ struct DashboardHome: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("general.clear"))
+                    .accessibilityLabel(Text("general.clearSearch"))
                 }
             }
             .padding(.leading, 16)

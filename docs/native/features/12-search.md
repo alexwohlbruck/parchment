@@ -376,6 +376,11 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **Android: the account button steps aside while searching.** The field takes the full width, as Material's expanded [search view](https://m3.material.io/components/search/guidelines) does.
 - **Android: results are list rows with dividers,** as Google Maps lists results, rather than cards 8 dp apart. The header is a `titleLarge` row with the sheet's close button at its end, matching the place view (10).
 - **Android: only the user's own moves offer Search this area.** A camera idle refreshes only when the move included a gesture, so the sheet's padding changing the visible area never counts as panning.
+- **iOS: suggestions are a plain system `List`** with section headers, inset separators and 44 pt rows (icon, title in `.body` medium, second line in `.subheadline` secondary), as Apple Maps lists suggestions; the field stays the dashboard's capsule rather than `.searchable`, which needs a navigation bar the persistent sheet doesn't have ([Search fields](https://developer.apple.com/design/human-interface-guidelines/search-fields), [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)). Category chips are `.bordered` small capsules in two rows that scroll together.
+- **iOS: the results title is the sheet's navigation title** (`.inlineLarge`, as the place view's), with the brand's location count or Updating… as its `navigationSubtitle`. There is no category icon or brand logo beside it, matching 10's iOS header, which drops the category tile and the logo ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+- **iOS: results are a plain `List` of the place rows** with inset separators, as Maps lists results, rather than cards 8 pt apart. Skeletons are redacted place rows; empty, error and offline are `ContentUnavailableView`s.
+- **iOS: only the user's own moves count.** A camera idle refreshes or offers Search this area only when the engine reports a gesture, not when the sheet or the app moved the camera.
+- **iOS screenshots:** the brand is Starbucks, `brandKey=Q37158`. "freedom" matches the Freedom brand on the current server, so `light-search-results-text` uses `/search?q=freedom%20drive`, which has no match; check 5 uses "freedom park", which matches the park.
 
 ## Open questions
 

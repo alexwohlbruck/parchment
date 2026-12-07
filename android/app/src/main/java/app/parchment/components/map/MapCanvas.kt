@@ -212,6 +212,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** A saved route's line, while its page is open. */
     var routeLine by mutableStateOf<RouteLineDrawing?>(null)
 
+    /** The open line page's line and stops. */
+    var transitLine by mutableStateOf<TransitLineDrawing?>(null)
+
     /** Called when a stop's marker is dragged to a new point. */
     var onStopDragged: ((Int, Coordinates) -> Unit)? = null
     /** A saved place's dot or an open collection's marker was tapped. */
@@ -237,11 +240,11 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     }
 
     /** Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`). */
-    fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int) {
+    fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false) {
         val (width, height) = size ?: return
         val dp = { px: Double -> px / density }
         val fit = calculateFitPadding(Rect(0.0, 0.0, dp(width), dp(height - bottomPadding)), dp(width), dp(height))
-        fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs)
+        fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs, flat)
     }
 
     /** Frames search results above the sheet over the default second. */
@@ -268,13 +271,15 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         )
     }
 
-    /** Fits [bounds] inside [padding] (pixels, obstruction included), no closer than [maxZoom]. */
-    fun fitBounds(bounds: GeometryBounds, padding: Padding, maxZoom: Double, durationMs: Int) {
+    /** Fits [bounds] inside [padding] (pixels, obstruction included), no closer than [maxZoom]; [flat] also levels the pitch. */
+    fun fitBounds(bounds: GeometryBounds, padding: Padding, maxZoom: Double, durationMs: Int, flat: Boolean = false) {
         val map = map ?: return
-        val camera = map.cameraPosition
+        val camera = if (flat) CameraPosition.Builder(map.cameraPosition).tilt(0.0).build() else map.cameraPosition
         val latLngBounds = LatLngBounds.from(bounds.maxLat, bounds.maxLng, bounds.minLat, bounds.minLng)
         val edges = intArrayOf(padding.left.roundToInt(), padding.top.roundToInt(), padding.right.roundToInt(), padding.bottom.roundToInt())
-        val fitted = map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, camera.tilt) ?: return
+        // A steep pitch can leave no camera that fits; fit flat and keep the pitch.
+        val fitted = map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, camera.tilt)
+            ?: map.getCameraForLatLngBounds(latLngBounds, edges, camera.bearing, 0.0) ?: return
         // The fit's own padding is symmetric about the area above the sheet, so its target stays put under the map's padding.
         map.easeCamera(
             CameraUpdateFactory.newCameraPosition(
@@ -563,6 +568,7 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
+    TransitLineEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)
     RecentPlacesEffect(state)

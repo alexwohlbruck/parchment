@@ -41,6 +41,7 @@ import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
 import kotlin.math.roundToInt
 import app.parchment.lib.map.MapCamera
+import app.parchment.lib.map.mapFrameCap
 import app.parchment.lib.map.TunnelPlan
 import app.parchment.lib.map.deckPlan
 import app.parchment.lib.map.tunnelPlan
@@ -60,6 +61,7 @@ import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.LocalAppContainer
 import app.parchment.lib.mapglobe.GlobeSkySettings
+import app.parchment.components.ui.rememberPowerSaveMode
 import app.parchment.components.ui.rememberReduceMotion
 import app.parchment.lib.mapobjects.LandmarkSettings
 import app.parchment.lib.mapobjects.landmarkSettings
@@ -505,6 +507,14 @@ fun MapCanvas(
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapView(context).apply { onCreate(null) } }
+    val frameCap = remember(mapView) { FrameCap(mapView) }
+    val powerSave = rememberPowerSaveMode()
+    LaunchedEffect(state.map, state.guidance != null, powerSave) {
+        if (state.map == null) return@LaunchedEffect
+        frameCap.guiding = state.guidance != null
+        frameCap.powerSave = powerSave
+        frameCap.apply()
+    }
 
     DisposableEffect(lifecycle, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -550,6 +560,9 @@ fun MapCanvas(
             }
             map.addOnCameraMoveStartedListener { reason ->
                 state.isMoving = true
+                frameCap.moving = true
+                frameCap.gesture = frameCap.gesture || reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE
+                frameCap.apply()
                 // A gesture's fling starts again as an animation, so a gesture anywhere in the move counts.
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
                     state.gestureSinceIdle = true
@@ -593,6 +606,9 @@ fun MapCanvas(
             })
             map.addOnCameraIdleListener {
                 state.isMoving = false
+                frameCap.moving = false
+                frameCap.gesture = false
+                frameCap.apply()
                 state.cameraMoves++
                 state.lastMoveByUser = state.gestureSinceIdle
                 state.gestureSinceIdle = false
@@ -778,6 +794,22 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
     }
 
     private fun viewHeightDp() = view.height / view.resources.displayMetrics.density.toDouble()
+}
+
+/** Applies [mapFrameCap] to the view, only when it changes. */
+private class FrameCap(private val view: MapView) {
+    var moving = false
+    var gesture = false
+    var guiding = false
+    var powerSave = false
+    private var applied: Int? = null
+
+    fun apply() {
+        val fps = mapFrameCap(moving, gesture, guiding, powerSave)
+        if (fps == applied) return
+        applied = fps
+        view.setMaximumFps(fps)
+    }
 }
 
 private class EngineTerrainMap(private val map: MapLibreMap, private val style: Style) : TerrainMap {

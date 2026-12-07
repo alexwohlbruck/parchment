@@ -145,6 +145,18 @@ describe('app preferences store', () => {
     expect(mapStore.controlSettings.compass).toBe('always')
   })
 
+  it("keeps the compass default out of the account until it's chosen", async () => {
+    const mapStore = useMapStore()
+    useAppPreferencesStore().adopt(saved)
+    mapStore.settings.basemap = 'hybrid'
+    await settle()
+    expect(save.mock.calls[0][0].map).not.toHaveProperty('compass')
+
+    mapStore.chooseCompass(ControlVisibility.NEVER)
+    await settle()
+    expect(save.mock.calls[1][0].map).toMatchObject({ compass: 'never' })
+  })
+
   it('seeds the account with device values it never saved', async () => {
     useThemeStore().setAccentColor('cobalt')
     useAppPreferencesStore().adopt({ map: {}, layerAppearances: {}, security: {} })

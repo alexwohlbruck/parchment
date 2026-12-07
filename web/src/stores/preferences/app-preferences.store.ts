@@ -101,7 +101,10 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
     'app',
     {
       theme: () => pickKnown(THEME, themeStore),
-      map: () => ({ ...pickKnown(MAP, mapStore.ownSettings), ...pickKnown(CONTROLS, mapStore.controlSettings) }),
+      map: () => ({
+        ...pickKnown(MAP, mapStore.ownSettings),
+        ...(mapStore.compassChosen && pickKnown(CONTROLS, mapStore.controlSettings)),
+      }),
       general: () => pickKnown(GENERAL, appStore),
       layerAppearances: () => layerAppearanceStore.chosen,
       // Sent only once set here, so loading never writes over another device's.
@@ -124,7 +127,8 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
       delete map.projection
     }
     mapStore.setOwnSettings(map)
-    Object.assign(mapStore.controlSettings, pickValid(CONTROLS, remote))
+    const { compass } = pickValid(CONTROLS, remote)
+    if (compass) mapStore.chooseCompass(compass)
   }
 
   function adopt(remote: AppPreferences) {

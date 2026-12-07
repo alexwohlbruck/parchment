@@ -178,6 +178,17 @@ export const useMapStore = defineStore('map', () => {
     { mergeDefaults: true },
   )
 
+  // Only a compass the user picked syncs, so a device's default never overrides another's.
+  const compassChosen = useStorage(
+    'map-compass-chosen',
+    controlSettings.value.compass !== getDefaultControlSettings().compass,
+  )
+
+  function chooseCompass(visibility: ControlVisibility) {
+    controlSettings.value.compass = visibility
+    compassChosen.value = true
+  }
+
   const persistedCamera = useStorage<MapCamera>('map-camera', {
     center: [-44.808291513887866, 21.851187958608364],
     zoom: 2,
@@ -260,6 +271,8 @@ export const useMapStore = defineStore('map', () => {
     setOwnSettings,
     hdRoads,
     controlSettings,
+    compassChosen,
+    chooseCompass,
     mapCamera,
     isMapReady,
     isRotatedOrPitched,

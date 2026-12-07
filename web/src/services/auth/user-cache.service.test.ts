@@ -25,6 +25,7 @@ const DEVICE_STORAGE_KEYS = new Set([
   'map-hd-roads-default',
   'map-indoor-default',
   'map-controls',
+  'map-compass-chosen',
   'map-camera',
   'parchment-offline-regions',
   'power-saver',

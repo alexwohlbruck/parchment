@@ -55,6 +55,7 @@
 * Parchment no longer trusts a friend's new keys automatically when it can't read your saved keys. It tells you, and lets you try again or start over.
 * A friend whose handle changes case keeps their verified keys instead of starting over.
 * Removing a friend forgets their keys, so adding them back later doesn't warn that their keys changed.
+* Heading the wrong way at the start of a route, or after a reroute, now gets you a new route within about 50 m instead of a few hundred.
 
 ## [0.28.5] - 2026-12-05
 

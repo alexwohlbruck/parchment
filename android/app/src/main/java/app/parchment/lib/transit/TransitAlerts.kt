@@ -2,7 +2,11 @@ package app.parchment.lib.transit
 
 import app.parchment.lib.i18n.Translate
 import app.parchment.types.ServiceAlert
+import app.parchment.types.TimelineSegment
 import app.parchment.types.TransitDeparture
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -209,3 +213,40 @@ fun alertTiming(alert: ServiceAlert, now: Instant, t: Translate, date: (Instant)
         else -> null
     }
 }
+
+/** `splitFeedId`: a planner id's feed and the feed-local part; no underscore is a local id with no feed. */
+fun splitFeedId(id: String): Pair<String, String> {
+    val sep = id.indexOf('_')
+    return if (sep < 0) "" to id else id.substring(0, sep) to id.substring(sep + 1)
+}
+
+private fun JsonObject.idAt(vararg path: String): String? {
+    var node: JsonObject = this
+    for (key in path.dropLast(1)) node = node[key] as? JsonObject ?: return null
+    return (node[path.last()] as? JsonPrimitive)?.takeIf { it.isString }?.content
+}
+
+/** `alertQueryForSegment`: a ride in the terms the alert feed is keyed by, interchangeable lines included. */
+fun legAlertQuery(segment: TimelineSegment): AlertQuery? {
+    val td = segment.transitDetails ?: return null
+    val (feedId, localId) = splitFeedId(td.idAt("route", "id") ?: return null)
+    if (feedId.isEmpty()) return null
+    fun local(id: String?) = id?.let { splitFeedId(it).second }
+    val routes = listOf(localId) + (td["routeOptions"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { local(it.idAt("id")) }
+    val stops = (listOf(td.idAt("departureStop", "id")) + (td["stops"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { it.idAt("id") } +
+        listOf(td.idAt("arrivalStop", "id"))).mapNotNull(::local)
+    return AlertQuery(feedId, routes.distinct(), stops.distinct(), listOfNotNull(local(td.idAt("trip", "id"))))
+}
+
+/** The line's own query for detours, which a ride's stops and trip don't name. */
+fun legRouteAlertQuery(segment: TimelineSegment): AlertQuery? = legAlertQuery(segment)?.let { AlertQuery(it.feedId, it.routeIds) }
+
+/** `withRouteDetours`: a leg's alerts, then the line's detours not already among them. */
+fun withRouteDetours(leg: List<ServiceAlert>, route: List<ServiceAlert>): List<ServiceAlert> {
+    val seen = leg.map { it.id }.toSet()
+    return leg + route.filter { it.effect == "DETOUR" && it.id !in seen }
+}
+
+/** Alerts about the ride itself, in effect now, by relevance; a run's own alerts badge its chip instead. */
+fun legAlerts(alerts: List<ServiceAlert>, now: Instant): List<ServiceAlert> =
+    sortByRelevance(alerts.filter { alert -> alert.informedEntities.any { it.tripId == null } && isInEffect(alert, now) }, now)

@@ -192,3 +192,17 @@ data class TripStopsResponse(val stops: List<TripStopTime> = emptyList())
 /** Which lines each stop's board names now: a missing stop is unknown, an empty list is nothing running. */
 @Serializable
 data class ServiceAtStops(val running: Map<String, List<String>> = emptyMap(), val feedOnestopId: String? = null)
+
+/** One run on a nearby board (`/transit/departures`). The run's id comes as `tripId`, or `trip.id` from an older server. */
+data class NearbyDeparture(
+    val tripId: String? = null,
+    val shortName: String? = null,
+    val headsign: String? = null,
+    val directionId: String? = null,
+    val departureTime: String? = null,
+    val scheduledDepartureTime: String? = null,
+    val realTime: Boolean = false,
+    val cancelled: Boolean = false,
+    /** Seconds; positive is late. */
+    val delay: Double? = null,
+)

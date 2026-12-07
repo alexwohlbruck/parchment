@@ -1451,6 +1451,12 @@
         "hurry": "Catchable if you hurry — the {line} leaves at {time}",
         "switchTo": "Switch to the {line} at {time}"
       }
+    },
+    "duration": {
+      "minutes": "min",
+      "hours": "h",
+      "hourMinutes": "m",
+      "hoursLong": "hr"
     }
   },
   "library": {

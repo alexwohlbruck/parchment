@@ -206,3 +206,42 @@ data class NearbyDeparture(
     /** Seconds; positive is late. */
     val delay: Double? = null,
 )
+
+/** A live GTFS-RT vehicle as Barrelman enriches it (`TransitVehiclePosition`); times are ISO instants. */
+@Serializable
+data class TransitVehiclePosition(
+    val vehicleId: String,
+    val tripId: String? = null,
+    val routeId: String? = null,
+    val feedId: String,
+    val position: Coordinates,
+    val bearing: Double? = null,
+    val speed: Double? = null,
+    val timestamp: String,
+    val routeColor: String? = null,
+    val routeTextColor: String? = null,
+    val routeShortName: String? = null,
+    /** GTFS `route_type`, as Barrelman sends it. */
+    val routeType: Int? = null,
+    val nextStopId: String? = null,
+    val nextStopArrival: String? = null,
+    /** The prior snapshot's position, so a first fetch can start moving without waiting for a second poll. */
+    val previousPosition: Coordinates? = null,
+    val previousTimestamp: String? = null,
+)
+
+/** A live vehicle placed on a line's stop list (`VehicleOnRoute`). */
+data class VehicleOnRoute(
+    val vehicleId: String,
+    val vehicle: TransitVehiclePosition,
+    /** The stop the vehicle is approaching. */
+    val nearestStopIndex: Int,
+    /** 0–1 between the stop before [nearestStopIndex] and it. */
+    val fractionBetweenStops: Double,
+    /** Metres, in the stops' own `distanceAlongRoute` measure. */
+    val distanceAlongRoute: Double,
+    /** 0–1 along the whole stop list, stops spaced evenly as the timeline draws them. */
+    val routeFraction: Double,
+    /** Travelling in stop-list order. */
+    val isForwardDirection: Boolean,
+)

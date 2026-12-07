@@ -57,12 +57,6 @@ fun isPassed(index: Int, stops: List<RouteDetailStop>, times: Map<String, Instan
     return timeAt(stops[index], times)?.isBefore(now) ?: false
 }
 
-/** `boardRunTripId`: a board's run id without its service-day prefix and the feed's own prefix. */
-fun boardRunTripId(runId: String, feedId: String): String {
-    val trip = runId.replace(Regex("^\\d{8}_\\d{1,2}:\\d{2}_"), "")
-    return if (trip.startsWith("${feedId}_")) trip.substring(feedId.length + 1) else trip
-}
-
 /** Is another line running at this stop? Unknown until its board is read, and unknown isn't no. */
 fun isRunningAt(routeId: String, stopId: String, known: Set<String>, runningAt: Map<String, Set<String>>): Boolean =
     stopId !in known || (runningAt[stopId]?.contains(routeId) ?: true)

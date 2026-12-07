@@ -10,8 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// The web's transit-route.store.test.ts (directions, trip direction, stop-time keying), stop-spine.test.ts and
-// transit-focus.test.ts's boardRunTripId.
+// The web's transit-route.store.test.ts (directions, trip direction, stop-time keying) and stop-spine.test.ts.
 
 class TransitLineTest {
     private val t = Translate { key, args, _ -> if (key == "place.transit.toStop") "To ${args["stop"]}" else key }
@@ -55,12 +54,6 @@ class TransitLineTest {
         assertTrue(isPassed(1, stops, times, now))
         assertFalse(isPassed(2, stops, times, now))
         assertFalse(isPassed(0, stops, emptyMap(), now))
-    }
-
-    @Test
-    fun `a board's run id loses its service day and feed`() {
-        assertEquals("5847864", boardRunTripId("20261207_04:53_886_5847864", "886"))
-        assertEquals("A20_1", boardRunTripId("A20_1", "mta"))
     }
 
     @Test

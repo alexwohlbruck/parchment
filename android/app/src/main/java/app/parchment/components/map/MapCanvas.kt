@@ -175,7 +175,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         coverings.remove(owner)
     }
 
-    /** While true, the basemap's places and transit labels stand down, as Google Maps quiets them while navigating. */
+    /** While true, the basemap's places and transit labels, recents and saved places stand down, as Google Maps quiets them while navigating. */
     var quietBasemap by mutableStateOf(false)
 
     /** The map view's size in pixels, once laid out. */

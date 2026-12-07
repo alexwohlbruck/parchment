@@ -41,10 +41,10 @@ internal fun RecentPlacesEffect(state: MapCanvasState) {
     val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
     val place by container.placeStore.state.collectAsStateWithLifecycle()
 
-    LaunchedEffect(state.loadedStyle, entries, bookmarks, points, overrides, signedIn, palette, place.place?.id) {
+    LaunchedEffect(state.loadedStyle, entries, bookmarks, points, overrides, signedIn, palette, place.place?.id, state.quietBasemap) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
-        val visible = signedIn && (overrides[RECENT_PLACES_TOGGLE_ID] ?: true)
+        val visible = signedIn && !state.quietBasemap && (overrides[RECENT_PLACES_TOGGLE_ID] ?: true)
         val saved = bookmarks.map { it.externalIds } + points.values.flatten().map { it.externalIds }
         val shown = if (visible) selectRecentPlaceMarkers(entries.reversed(), saved, place.place?.id) else emptyList()
         if (shown.isEmpty()) {

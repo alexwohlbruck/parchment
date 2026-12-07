@@ -72,7 +72,7 @@ internal fun SavedPlacesEffect(state: MapCanvasState) {
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val strings = container.strings
 
-    LaunchedEffect(state.loadedStyle, collections, bookmarks, points, layerOverrides, groupOverrides, signedIn) {
+    LaunchedEffect(state.loadedStyle, collections, bookmarks, points, layerOverrides, groupOverrides, signedIn, state.quietBasemap) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
         val projection = buildSavedPlacesProjection(
@@ -80,7 +80,7 @@ internal fun SavedPlacesEffect(state: MapCanvasState) {
             strings.t("layers.savedPlaces.frequents"), strings.t("layers.savedPlaces.uncategorized"), strings.t("layers.savedPlaces.group"),
             strings.t("layers.savedPlaces.locked"), strings.t("library.entities.collections.untitled"),
         )
-        val visibility = if (signedIn) projection.visibility else projection.visibility.copy(enabled = false)
+        val visibility = if (signedIn && !state.quietBasemap) projection.visibility else projection.visibility.copy(enabled = false)
         val byId = collections.associateBy { it.id }
         visibility.collectionIds.mapNotNull { byId[it] }.filter { it.isPrivate && !it.locked && it.id !in points }.forEach { container.privatePointsStore.load(it) }
         val styles = collections.associate { it.id to CollectionStyle(it.icon, it.iconPack, it.iconColor) }

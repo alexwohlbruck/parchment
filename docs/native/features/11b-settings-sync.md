@@ -58,7 +58,7 @@ Each `app` section is absent until some client first saves it. The apps sync:
 |---|---|---|---|
 | `account.unitSystem` | top-level `unitSystem` | the unit setting (11) | `metric` \| `imperial` |
 | `app.theme` | `theme` | `accentColor`, `colorScheme` | `ACCENT_COLORS`; `auto` \| `light` \| `dark` |
-| `app.map` | `map` | `basemap`, `mapStyle`, `poiStyle`, `projection`, `poiLabels`, `roadLabels`, `transitLabels`, `placeLabels`, `indoorMaps`, `northUpSnap`, `gridSnapMode`, `locateFlySpeed`, `startupLocation`, `satelliteImagery` | `BASEMAPS`, `MAP_STYLE_IDS`, `POI_STYLES`, the MapLibre projections, booleans, the enums in 11, string array |
+| `app.map` | `map` | `basemap`, `mapStyle`, `poiStyle`, `projection`, `poiLabels`, `roadLabels`, `transitLabels`, `placeLabels`, `indoorMaps`, `northUpSnap`, `gridSnapMode`, `locateFlySpeed`, `startupLocation`, `satelliteImagery`, `compass` | `BASEMAPS`, `MAP_STYLE_IDS`, `POI_STYLES`, the MapLibre projections, booleans, the enums in 11, string array, `always` \| `while-rotating` \| `never` |
 | `app.general` | `general` | `homeSheetStart` | `search` \| `library` |
 | `app.layerAppearances` | `layerAppearances` | the whole map of group id → appearance id | an id that exists in `LAYER_APPEARANCES` for that group |
 | `app.security` | `security` | `recoveryWordsSavedFor`, `recoveryWordsRemindAfter` (13), held by the identity store in the account database | strings; anything else clears the value. Sent only once set on this device, so loading never writes over another device's. |
@@ -78,6 +78,7 @@ The app keeps the account's copy of each section from the last fetch or save, as
 ### Special values
 
 - **Android Wallpaper:** `wallpaper` is not a web accent. While Wallpaper is chosen, the theme section sent carries the account's `accentColor` unchanged, and an adopted accent is stored but not shown until the user leaves Wallpaper. The scope control is hidden on the Color row while Wallpaper is chosen.
+- **`compass`:** the web's `controlSettings.compass`, which the web keeps in `map-controls` and sends inside the `map` section. The apps' default is While rotating, as the web's on a phone; a desktop browser that never chose sends Always, so a phone that wants its own keeps it on this device.
 - **`satelliteImagery`:** adopted and used to resolve the imagery stack (09), though the apps have no editor for it yet.
 - **`projection`:** a value MapLibre can't draw (`ENGINE_PROJECTIONS[maplibre]`) is dropped on adopt (`adoptMap`).
 - **`startupLocation: urlParams`:** stored as received, so it isn't overwritten, but behaves as `lastVisited` (11, open question 4).

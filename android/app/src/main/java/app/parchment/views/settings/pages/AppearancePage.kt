@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.lib.i18n.t
+import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -39,7 +40,7 @@ private val POI_STYLES = listOf(
 )
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOf("app-theme", "theme", "configuration", "style")
+private val SECTIONS = listOf("app-theme", "theme", "configuration", "controls", "style")
 
 @Composable
 fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
@@ -127,6 +128,21 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
         }
         item {
             SettingsSection(
+                flash = target == "controls",
+                title = stringResource(R.string.settings__mapSettings__controls__title),
+                rows = listOf(
+                    menuRow(
+                        R.string.settings__mapSettings__controls__compass, R.drawable.ic_explore,
+                        options = CompassVisibility.entries.map { it.id to stringResource(it.label) },
+                        selected = settings.compassVisibility.id,
+                        onSelect = { id -> mapStore.update { it.copy(compass = id) } },
+                        syncPath = "app.map.compass",
+                    ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
                 flash = target == "style",
                 title = stringResource(R.string.settings__mapSettings__style__title),
                 rows = listOf(
@@ -155,6 +171,13 @@ private val ShadowMode.label
         ShadowMode.Off -> R.string.settings__mapSettings__configuration__shadows__values__off
         ShadowMode.Tilted -> R.string.settings__mapSettings__configuration__shadows__values__tilted
         ShadowMode.Always -> R.string.settings__mapSettings__configuration__shadows__values__always
+    }
+
+private val CompassVisibility.label
+    get() = when (this) {
+        CompassVisibility.Always -> R.string.settings__mapSettings__controls__visibility__always
+        CompassVisibility.WhileRotating -> R.string.settings__mapSettings__controls__visibility__whileRotating
+        CompassVisibility.Never -> R.string.settings__mapSettings__controls__visibility__never
     }
 
 private val ColorSchemePreference.icon

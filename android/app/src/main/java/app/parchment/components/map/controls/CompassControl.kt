@@ -24,7 +24,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.map.CompassVisibility
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.MapCanvasState
 import kotlinx.coroutines.delay
 
@@ -36,10 +39,11 @@ private const val HIDE_DELAY_MS = 1_500L
 
 /**
  * The web's `CompassControl` in Google Maps' form: a two-tone needle, red to the north, turned with the map and laid back
- * with its pitch. Shows while the map is rotated or pitched; a tap faces north and flattens it.
+ * with its pitch, shown as the compass setting says. A tap faces north and flattens it.
  */
 @Composable
 fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
+    val settings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
     val tilted = state.isRotatedOrPitched
     var lingering by remember { mutableStateOf(false) }
     LaunchedEffect(tilted) {
@@ -50,7 +54,11 @@ fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
         }
     }
     AnimatedVisibility(
-        visible = tilted || lingering,
+        visible = when (settings.compassVisibility) {
+            CompassVisibility.Always -> true
+            CompassVisibility.Never -> false
+            CompassVisibility.WhileRotating -> tilted || lingering
+        },
         enter = scaleIn() + fadeIn(),
         exit = scaleOut() + fadeOut(),
         modifier = modifier,

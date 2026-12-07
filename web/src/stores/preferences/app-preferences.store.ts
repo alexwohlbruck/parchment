@@ -11,6 +11,7 @@ import { allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type
 import { ACCENT_COLORS } from '@/lib/theme/themes'
 import {
   BASEMAPS,
+  ControlVisibility,
   ENGINE_PROJECTIONS,
   FloorNumbering,
   GridSnapMode,
@@ -18,6 +19,7 @@ import {
   MAP_STYLE_IDS,
   MapProjection,
   StartupLocation,
+  type MapControlSettings,
   type MapSettings,
 } from '@/types/map.types'
 import { useAccountSync } from './account-sync'
@@ -52,6 +54,11 @@ type SyncedMapSettings = Pick<
   | 'startupLocation'
   | 'satelliteImagery'
 >
+
+/** Synced in the `map` section beside the map settings. */
+const CONTROLS: Validators<Pick<MapControlSettings, 'compass'>> = {
+  compass: oneOf([ControlVisibility.ALWAYS, ControlVisibility.WHILE_ROTATING, ControlVisibility.NEVER]),
+}
 
 const THEME: Validators<ThemeSettings> = {
   accentColor: oneOf<string>(ACCENT_COLORS),
@@ -94,7 +101,7 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
     'app',
     {
       theme: () => pickKnown(THEME, themeStore),
-      map: () => pickKnown(MAP, mapStore.ownSettings),
+      map: () => ({ ...pickKnown(MAP, mapStore.ownSettings), ...pickKnown(CONTROLS, mapStore.controlSettings) }),
       general: () => pickKnown(GENERAL, appStore),
       layerAppearances: () => layerAppearanceStore.chosen,
       // Sent only once set here, so loading never writes over another device's.
@@ -117,6 +124,7 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
       delete map.projection
     }
     mapStore.setOwnSettings(map)
+    Object.assign(mapStore.controlSettings, pickValid(CONTROLS, remote))
   }
 
   function adopt(remote: AppPreferences) {

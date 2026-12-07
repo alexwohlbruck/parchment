@@ -55,6 +55,7 @@ function setControlShown(control: ToggleableControl, shown: boolean) {
 
     <SettingsItem
       :title="$t('settings.mapSettings.controls.compass')"
+      sync-key="app.map.compass"
       :icon="CompassIcon"
     >
       <Select v-model="controlSettings.compass">

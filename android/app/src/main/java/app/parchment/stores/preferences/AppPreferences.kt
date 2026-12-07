@@ -1,6 +1,7 @@
 package app.parchment.stores.preferences
 
 import app.parchment.lib.geo.GridSnapMode
+import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.MapProjection
@@ -76,6 +77,7 @@ private fun mapFields(styleIds: Collection<String>): Validators = mapOf(
     "locateFlySpeed" to oneOf(LocateFlySpeed.entries.map { it.id }),
     "startupLocation" to oneOf(StartupLocation.entries.map { it.id }),
     "satelliteImagery" to isStringArray,
+    "compass" to oneOf(CompassVisibility.entries.map { it.id }),
 )
 
 /**

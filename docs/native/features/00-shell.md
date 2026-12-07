@@ -5,7 +5,7 @@ Clones the web's mobile layout from `web/src/App.vue`, `components/shell/nav/Mob
 ## Behaviour
 
 - **Map:** full screen, edge to edge. Stock MapLibre with the demo style until the basemap feature lands.
-- **Map controls:** a compass that shows when the map is rotated or tilted (and for 1.5 s after it comes back), and a locate button. Both fade out once the sheet rises above peek.
+- **Map controls:** a compass that shows when the map is rotated or tilted (and for 1.5 s after it comes back), or always or never as Settings › Appearance › Map controls says (`controlSettings.compass`, synced as `app.map.compass`), and a locate button. Both fade out once the sheet rises above peek.
 - **Sheet:** always present, can't be dismissed, with three heights:
   - **Peek:** shows only the search row (a 48 field and a 48 avatar) with 12 padding on every side. The padding must look even.
   - **Half:** the map stays usable behind it.

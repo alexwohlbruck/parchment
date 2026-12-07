@@ -3,6 +3,7 @@ package app.parchment.stores
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.lib.geo.GridSnapMode
 import app.parchment.lib.imagery.DEFAULT_IMAGERY_STACK
+import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.LocateFlySpeed
@@ -37,7 +38,10 @@ data class MapSettings(
     val gridSnapMode: String = GridSnapMode.NorthUp.id,
     val startupLocation: String = StartupLocation.LastVisited.id,
     val locateFlySpeed: String = LocateFlySpeed.Normal.id,
+    val compass: String = CompassVisibility.WhileRotating.id,
 ) {
+    val compassVisibility get() = CompassVisibility.from(compass)
+
     val shadowMode get() = ShadowMode.from(shadows)
 
     val gridSnap get() = GridSnapMode.from(gridSnapMode)

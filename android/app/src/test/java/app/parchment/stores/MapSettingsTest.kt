@@ -1,5 +1,6 @@
 package app.parchment.stores
 
+import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.mapstyle.Basemap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,5 +27,12 @@ class MapSettingsTest {
     fun `reads an unknown basemap as Standard`() {
         assertEquals(Basemap.Standard, MapSettings(basemap = "photo").storedBasemap)
         assertEquals(Basemap.Satellite, MapSettings(basemap = "satellite").storedBasemap)
+    }
+
+    @Test
+    fun `reads the compass setting by the web's ids, and an unknown one as while rotating`() {
+        assertEquals(CompassVisibility.WhileRotating, MapSettings().compassVisibility)
+        assertEquals(CompassVisibility.Never, MapSettings(compass = "never").compassVisibility)
+        assertEquals(CompassVisibility.WhileRotating, MapSettings(compass = "while-zooming").compassVisibility)
     }
 }

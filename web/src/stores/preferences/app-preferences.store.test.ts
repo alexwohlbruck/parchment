@@ -7,7 +7,7 @@ import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useMapStore } from '@/stores/map/map.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { useDeviceOnlyStore } from './device-only.store'
-import { FloorNumbering, MapProjection } from '@/types/map.types'
+import { ControlVisibility, FloorNumbering, MapProjection } from '@/types/map.types'
 
 const save = vi.hoisted(() => vi.fn(async (_patch: AppPreferences) => {}))
 vi.mock('@/services/preferences.service', () => ({ saveAppPreferences: save }))
@@ -129,6 +129,20 @@ describe('app preferences store', () => {
     expect(map).toMatchObject({ basemap: 'hybrid', poiLabels: true })
     expect(map).not.toHaveProperty('terrain3d')
     expect(map).not.toHaveProperty('engine')
+  })
+
+  it('syncs when the compass shows in the map section', async () => {
+    const mapStore = useMapStore()
+    useAppPreferencesStore().adopt({ ...saved, map: { compass: 'never' } })
+    await settle()
+    expect(mapStore.controlSettings.compass).toBe('never')
+
+    mapStore.controlSettings.compass = ControlVisibility.ALWAYS
+    await settle()
+    expect(save.mock.calls[0][0].map).toMatchObject({ compass: 'always' })
+
+    useAppPreferencesStore().adopt({ ...saved, map: { compass: 'while-zooming' } })
+    expect(mapStore.controlSettings.compass).toBe('always')
   })
 
   it('seeds the account with device values it never saved', async () => {

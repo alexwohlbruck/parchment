@@ -62,7 +62,7 @@ data class SettingsSearchEntry(
 val SHIPPED_SECTIONS = setOf(
     "account.user", "account.sessions", "account.passkeys",
     "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.home-screen",
-    "appearance.app-theme", "appearance.configuration", "appearance.style",
+    "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
     "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
     "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",
 )
@@ -73,6 +73,12 @@ val OMITTED_ITEMS = setOf(
     "settings.appearance.appTheme.radius.title",
     "settings.appearance.appTheme.uiScale.title",
     "settings.mapSettings.style.imagery.title",
+    "settings.mapSettings.controls.zoom",
+    "settings.mapSettings.controls.scale",
+    "settings.mapSettings.controls.streetView",
+    "settings.mapSettings.controls.locate",
+    "settings.mapSettings.controls.weather",
+    "settings.mapSettings.controls.camera",
 )
 
 /** Sections the apps never render, which page subtitles skip as the web does when billing is off. */

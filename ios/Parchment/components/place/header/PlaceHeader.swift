@@ -143,7 +143,7 @@ struct PlaceTitleRow<Leading: View>: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 leading
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: title)

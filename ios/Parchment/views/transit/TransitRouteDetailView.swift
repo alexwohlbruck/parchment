@@ -9,6 +9,7 @@ struct TransitRouteDetailView: View {
     @State private var attempt = 0
     @State private var portolan = PortolanStore.shared
     @State private var browser: BrowserPage?
+    @State private var headerWidth: CGFloat = 0
 
     private let overlays = TransitRouteStore.shared
     private let router = Router.shared
@@ -25,7 +26,7 @@ struct TransitRouteDetailView: View {
     var body: some View {
         Group {
             switch model.phase {
-            case .loading: ScrollView { loading }
+            case .loading: ScrollView { loading }.scrollIndicators(.hidden).scrollDisabled(true)
             case .loaded: if let line = model.route { content(line) }
             case .notFound:
                 ContentUnavailableView("place.transit.routeNotFound", systemImage: "mappin.slash")
@@ -64,9 +65,11 @@ struct TransitRouteDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: PlacePanel.blockSpacing) {
                     ServiceAlerts(inEffect: model.inEffect(now), upcoming: model.upcoming(now), now: now, title: "place.transit.alerts.onThisLine")
-                    VStack(alignment: .leading, spacing: 8) {
-                        SectionHeader(title: "place.transit.stops")
-                        RouteStopTimeline(model: model, stops: stops, now: now)
+                    if !stops.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            SectionHeader(title: "place.transit.stops")
+                            RouteStopTimeline(model: model, stops: stops, now: now)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -110,35 +113,45 @@ struct TransitRouteDetailView: View {
         return RouteBullet(label: curated?.label.nilIfEmpty ?? line.routeShortName?.nilIfEmpty ?? line.routeId,
                            color: curated?.color ?? line.routeColor, textColor: curated?.color == nil ? line.routeTextColor : nil,
                            shape: curated?.shape, size: .lg)
-            .padding(.top, 2)
     }
 
-    /// Segments while both directions fit side by side, else a menu naming the one shown, as Maps switches a line.
+    /// Segments across the card while both directions fit in half of it, else a menu naming the one shown, as Maps
+    /// switches a line.
+    @ViewBuilder
     private var directionPicker: some View {
         let selection = Binding(get: { model.activeDirection ?? "" }, set: { model.setDirection($0) })
-        return ViewThatFits(in: .horizontal) {
-            Picker("place.transit.stops", selection: selection.animation(.smooth)) {
-                ForEach(model.directions, id: \.self) { Text(verbatim: $0).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            Menu {
+        Group {
+            if Self.segmentsFit(model.directions, width: headerWidth) {
                 Picker("place.transit.stops", selection: selection.animation(.smooth)) {
                     ForEach(model.directions, id: \.self) { Text(verbatim: $0).tag($0) }
                 }
-            } label: {
-                HStack(spacing: 6) {
-                    Text(verbatim: model.activeDirection ?? "").lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            } else {
+                Menu {
+                    Picker("place.transit.stops", selection: selection.animation(.smooth)) {
+                        ForEach(model.directions, id: \.self) { Text(verbatim: $0).tag($0) }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(verbatim: model.activeDirection ?? "").lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
+                    }
+                    .font(.body.weight(.medium))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
                 }
-                .font(.body.weight(.medium))
-                .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-                .padding(.horizontal, 12)
-                .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headerWidth = $0 }
+    }
+
+    /// Each label with a segment's padding fits in its half; until the width is known, it doesn't.
+    private static func segmentsFit(_ labels: [String], width: CGFloat) -> Bool {
+        let font = UIFont.systemFont(ofSize: 13, weight: .medium)
+        return width > 0 && labels.allSatisfy { ($0 as NSString).size(withAttributes: [.font: font]).width + 24 <= width / CGFloat(labels.count) }
     }
 
     /// The run being followed, by where it's headed, with a way to stop.
@@ -175,18 +188,23 @@ struct TransitRouteDetailView: View {
 
     // MARK: States
 
+    /// The page's own shape while it loads: the bullet and name, the switcher, then stops down the spine.
     private var loading: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Capsule().fill(Color(.secondarySystemFill)).frame(width: 34, height: 34)
+                Capsule().fill(Color(.secondarySystemFill)).frame(width: 52, height: 34)
                 Text.skeleton(words: 3).font(.title2.bold())
             }
-            ForEach(0..<8, id: \.self) { _ in
-                HStack(spacing: 16) {
-                    Circle().fill(Color(.secondarySystemFill)).frame(width: 10, height: 10).padding(.leading, 9)
-                    Text.skeleton(words: 3)
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(.secondarySystemFill)).frame(height: 32)
+            Text.skeleton(words: 1).font(.title3.bold()).padding(.top, 12)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<8, id: \.self) { _ in
+                    HStack(spacing: 8) {
+                        Circle().fill(Color(.secondarySystemFill)).frame(width: 9, height: 9).frame(width: 28)
+                        Text.skeleton(words: 3)
+                    }
+                    .frame(minHeight: 44)
                 }
-                .frame(minHeight: 32)
             }
         }
         .padding(16)

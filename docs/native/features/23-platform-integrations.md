@@ -1,0 +1,303 @@
+# 23 · Platform integrations *(native only)*
+
+The places Parchment shows up outside its own screens, and the system gestures inside them: predictive back on Android, Live Activities and the Dynamic Island on iOS, live notifications on Android, home and lock screen widgets, shortcuts and intents, and opening locations from other apps.
+
+**Why the web can't:** a web page can't post a lock-screen activity or a promoted notification, can't put a widget on the home screen, can't register intents, shortcuts or a Quick Settings tile, and can't be the target of `geo:` links or another app's share sheet. Predictive back has no web counterpart.
+
+Each phase is built and reviewed on its own, on both platforms together where it has two halves. Build in this order; later phases rely on earlier ones as noted.
+
+| Phase | What | iOS | Android | Depends on |
+|---|---|---|---|---|
+| 23a | Predictive back everywhere | — (system edge swipe, already done in 00c) | ✓ | 00c |
+| 23b | Live Activities, Dynamic Island, StandBy, Watch Smart Stack | ✓ | — | 14e, 14g |
+| 23c | Rich live notifications (Live Updates) | — | ✓ | 14e, 14g |
+| 23d | Home and lock screen widgets | ✓ | ✓ | 23w, 13c, 15 |
+| 23e | Shortcuts, intents, Spotlight, Control Center, Quick Settings tile | ✓ | ✓ | 23w, 13c; *Share my location* waits on 20/22 |
+| 23f | Opening locations from other apps, share targets | ✓ | ✓ | 23w (iOS extension), 13b |
+| 23g | Later: not built here | | | |
+
+23b and 23c are one feature on two platforms (the lock-screen card); they share the content model and copy, and get one parity review.
+
+**23w** is groundwork for 23d–23f, not a user-facing phase. It's built as the first step of 23d.
+
+## What exists (audit, 7 Dec 2026)
+
+| Integration | iOS | Android |
+|---|---|---|
+| Lock-screen guidance card | **Built.** `GuidanceActivityAttributes`, `GuidanceLiveActivity` (local updates: on change, ≤ 1/s, ≥ every 60 s, stale after 120 s), `ParchmentWidgets/GuidanceLiveActivityWidget.swift`: lock screen, compact, minimal and expanded island, Mute and End as `LiveActivityIntent`s, get-off `AlertConfiguration`. Transit only swaps the headline and road strings in; no bullet, countdown, stops left or progress. No StandBy or Watch tuning, no push. | **Built.** `GuidanceNotification`: `CATEGORY_NAVIGATION`, End and Mute, maneuver glyph or line bullet as large icon, promoted on API 36 with `ProgressStyle().setProgress(%)` and `setShortCriticalText`. No segments, points or tracker icon; no countdown chip; below 36 a plain notification. Get-off heads-up on `guidance-alerts`. |
+| Predictive back | n/a | **Partial.** Tracks the finger: `ContentSheet`, `BottomSheet` (M3 sheet shrink, 48 × 24 dp), `PhotoViewer`, `GuidancePanelSwitch`, and the two `NavDisplay` stacks (seeked shared axis). **Instant pop:** dashboard search (`DashboardHome` `BackHandler`), the Immersive and Page routes in `AppRouterView` (guidance, route preview, not found, OAuth consent), the guidance sheet (`Guidance.kt`), the layer store detail (`LayerStoreDialog`), the settings dialog's root dismiss. `enableOnBackInvokedCallback="true"` is set. |
+| Widgets | Widget extension exists but holds only the Live Activity. | None. No Glance or WorkManager dependency. |
+| App Intents, App Shortcuts, Spotlight, controls | Only the two Live Activity intents. | No shortcuts, no Quick Settings tile. |
+| Deep links | `parchment://` scheme, routed through `RouteParser` (covers every web path). No universal links: the entitlement has only `webcredentials:`, although `web/public/.well-known/apple-app-site-association` already lists `/shared/*` and `/r/*`. | None. No intent filters beyond the launcher; no path → `Route` parser. `assetlinks.json` already lists both packages. |
+| Opening locations, share targets | None. | None. The server parses `geo:` text in search (`server/src/lib/search/coordinate-query.ts`), but nothing resolves Google or Apple Maps links. |
+
+## Shared rules
+
+- **No dialogs.** No explainers, priming or one-time notices. Permissions are asked at the moment of need, by the system prompt alone.
+- **Nothing keeps the app or GPS awake** beyond what guidance already holds. A widget, notification or activity outside guidance never starts location updates; it uses the last known fix or none. Each phase states its cadence.
+- **Formatting happens in the app** (or the shared kit, 23w), never re-derived in a widget or notification. Text uses the same formatters as the banner, the stop page and the trip card, so every surface reads the same.
+- **Strings** only in `web/src/lib/i18n/{en-US,es-ES}.json`, under the new `platform.*` namespace unless an existing key already says it, then `bun scripts/export-native-strings.ts`. Keys proposed below with English; Spanish is written with them at build time.
+- **Look:** behaviour and data from the web where the web has them; presentation the platform's way (HIG for widgets, activities and controls; M3 Expressive for notifications, Glance and tiles). Android widgets and notifications take colours from the Material You scheme (`GlanceTheme`, `system_accent1_*`), except data colours (transit lines).
+- **Privacy.** The Library is end-to-end encrypted (13). Anything a widget, Spotlight or an intent shows is decrypted by the app and written to on-device storage only, protected `completeUntilFirstUserAuthentication` on iOS and in the app's private storage on Android. Sign-out and identity reset wipe it, de-index Spotlight and reload widgets.
+
+## 23w · Shared groundwork (iOS)
+
+Widgets, App Intents that run outside the app, Control Center controls and the share extension run in other processes. They need the session, the API client and a snapshot of the user's places without the app open.
+
+- **App Group** `group.app.parchment` on the app, `ParchmentWidgets` and the share extension (23f). Holds `platform-snapshot.json`: frequents (home, work, school, custom: name, coordinate, icon, colour, place route path), saved stops (feed and stop ids, name), and the collections list (id, name, icon, colour) for the share extension's picker. Written by the app whenever the Library store changes (debounced 2 s), never read back by it.
+- **Keychain access group** `$(AppIdentifierPrefix)app.parchment.shared` for the session token (`SessionStorage`) so extensions can call the API. Migrate the existing item on first launch. Identity keys stay app-only: extensions never decrypt or encrypt.
+- **`ParchmentKit`** framework target with the API client, `ServerStore`'s base URL, the formatters (duration, distance, departures, bullet colours) and `RouteParser`, linked by the app and every extension. Today the widget target compiles individual app files by path (`project.yml`); 23w replaces that list. This is the biggest refactor here and touches `project.yml`: coordinate with the iOS main agent.
+- Android needs none of this: widgets, tiles and share targets run in the app's process and read the stores directly.
+
+**Acceptance:** with the app force-quit, a widget and an intent fetch with the shared token; signing out empties the snapshot and the token in the shared group.
+
+## 23a · Predictive back (Android)
+
+Every back gesture shows where it will go and follows the finger; letting go commits, sliding back cancels. At the root, back previews the home screen.
+
+### Motion
+
+| Surface kind | M3 motion while tracking (`progress` 0 → 1) | On commit |
+|---|---|---|
+| **Sheet** (content sheet, dashboard sheet, guidance sheet, modal sheets) | Scale down by up to 48 dp wide and 24 dp tall, anchored at the bottom edge (M3 bottom sheet). Existing constants `PREDICTIVE_BACK_SHRINK_X/Y` | Content sheet: pop its stack or close. Dashboard and guidance sheet: settle at peek |
+| **Full-screen page** (route preview, guidance's own pages, not found, OAuth consent, settings and layer store dialogs at their root) | Scale 1 → 0.9 about the centre; shift toward the swipe edge by up to `width / 20 − 8 dp`, and with the touch's vertical movement by up to `height / 20 − 8 dp`; corners round 0 → 28 dp (`shapes.extraLarge`). What's underneath is drawn already (the map, the trip sheet), so the preview is real | Continue out with the platform's exit (shrink and fade), reveal what's beneath |
+| **Stack inside a sheet or dialog** (`NavDisplay` in `MapScreen`, `SettingsDialog`, the layer store's detail) | Shared axis X **seeked** by progress (`predictivePopTransitionSpec`): the page beneath slides in from the start edge as the top one slides out | Finish the seeked transition |
+| **Search mode** | Results fade and scale toward the search field (scale 1 → 0.9 anchored at the field, alpha 1 → 0.3); the field's expanded shape tracks back toward the bar | Collapse to the dashboard bar, as `ExpandedFullScreenSearchBar` does |
+| **Photo viewer** | Existing: the photo shrinks (0.85) and the scrim fades | Fly back to the thumbnail |
+| **Guidance panels** | Existing: shift 48 dp and fade 40 % | Back to the menu |
+
+- **One implementation.** `components/ui/PredictiveBack.kt` holds `Modifier.predictiveBackPage(state)` (the full-screen motion above, including edge and touch-Y), the sheet shrink (moved there from `BottomSheet.kt`) and `rememberPredictiveBack(enabled, onBack)` wrapping `PredictiveBackHandler` with commit and cancel springs from `MaterialTheme.motionScheme`. Every surface uses it; no handler hand-rolls its own `Animatable`.
+- **Instant pops to fix** (each becomes tracking): `DashboardHome` search; `AppRouterView`'s Immersive and Page routes (replace the `BackHandler` + `AnimatedContent` pair with a `SeekableTransitionState` driven by the gesture, so the outgoing page uses the full-screen motion and the route beneath is composed during the gesture); `Guidance.kt`'s panel and sheet collapse; `LayerStoreDialog`'s detail; `SettingsDialog` and `LayerStoreDialog` root dismiss.
+- **Back from guidance** with nothing open goes to the home screen with the system's back-to-home animation, and guidance keeps running in the background with its notification, as Google Maps does. No handler is registered there.
+- **Back-to-home and cross-activity.** At the root (dashboard sheet at peek, no search, no content) every handler is disabled, so the system's back-to-home preview runs. An enabled handler at the root would swallow it; this is the most common regression and the first check. The share target activity (23f) gets the system cross-activity animation for free.
+- **Reduce Motion:** progress still drives the gesture, but with alpha only (no scale, shift or corners).
+- **Hot files:** `AppRouterView.kt` (Router) is shared; tell main first.
+
+### Battery
+Nothing runs between gestures. During a gesture, one `graphicsLayer` update per frame on the moving surface; no recomposition of content (read progress only inside `graphicsLayer`).
+
+### Copy
+None.
+
+### Acceptance (emulator API 36, gesture navigation)
+1. At the dashboard root, a back swipe previews the home screen and commits to it.
+2. Each surface in the table tracks the finger from either edge, cancels cleanly when released early, and commits on release past the threshold. No surface pops instantly: search, a place in the content sheet, a second place on top, the route preview, guidance's menu and its pages, the guidance sheet expanded, the photo viewer, settings root and a settings subpage, the layer store and a store item, every `ModalBottomSheet`.
+3. Back from guidance with nothing open goes home; the notification stays and guidance still speaks.
+4. Animator duration 0: gestures fade only.
+5. `adb shell dumpsys window | grep -i backnavigation` (or a recording) shows no app callback registered at the root.
+6. A recording per row of the table: `23a-predictive-back-*.mp4`.
+
+## 23b · Live Activities and the Dynamic Island (iOS)
+
+The guidance card already exists (14e). This phase gives transit its own layout, adds progress, adds a standalone departure countdown, and tunes StandBy, the Watch and the foreground.
+
+### Content model
+
+`GuidanceActivityAttributes.ContentState` gains optional fields (Codable stays backward compatible; keep each update under ActivityKit's 4 KB):
+
+- `progress: Double?`: distance travelled over the route's length, quantized to 1 %.
+- `stepProgress: Double?`: how close the next maneuver is (1 − distance to it over its step's length), quantized to 5 %.
+- `transit: TransitState?`: `stage` (`walkToStop`, `waiting`, `riding`, `getOff`, `transfer`), `line` (name, colour, text colour, mode icon), `departure: Date?`, `stopsLeft: Int?`, `stopsTotal: Int?`, `alightStop: String?`, `boardStop: String?`. Filled from the same `TransitStageText` inputs the banner uses (14g).
+
+A second attributes type, **`DepartureActivityAttributes`** (stop name, line, headsign as the web shows it, mode), with `ContentState { departure: Date, realtime: Bool, delayMinutes: Int? }`, for the countdown outside guidance.
+
+### Presentations
+
+| | Drive, walk, cycle guidance | Transit guidance | Departure countdown |
+|---|---|---|---|
+| **Compact leading** | Maneuver icon | Line bullet (colour, name) | Line bullet |
+| **Compact trailing** | Distance to the turn | Waiting or walking: countdown `Text(timerInterval:)`; riding: stops left with a stop glyph; get off: the get-off symbol, tinted | Countdown |
+| **Minimal** | Maneuver icon inside a ring that fills with `stepProgress` | Bullet inside a ring: time to departure, then ride progress | Bullet with countdown ring |
+| **Expanded** | Leading maneuver; centre distance and road; trailing arrival time and remaining; bottom a thin route progress bar, then Mute and End | Leading bullet; centre the stage headline (the banner's) and the detail line; trailing countdown or stops left; bottom a stop-by-stop progress bar to the get-off stop, then Mute and End | Leading bullet; centre line and headsign, the stop; trailing countdown and the departure time; bottom *Live* or *Scheduled* |
+| **Lock screen** | Existing card plus the route progress bar | Bullet, stage headline and detail, countdown or stops left, the stop-by-stop bar with the get-off stop named at its end | Bullet, line and headsign, stop, large countdown, departure time |
+
+- **Countdowns never cost an update.** `Text(timerInterval:countsDown:)` and `ProgressView(timerInterval:)` tick on their own; an update is sent only when the departure time itself changes.
+- **StandBy** (`activityFamily` / `isLuminanceReduced`): the lock-screen view scaled up. No fixed dark-green background in StandBy: use the system material and keep text at `.primary`; in night mode (`isLuminanceReduced`) drop tints to red-safe monochrome as the system expects. Check the card at both StandBy sizes.
+- **Apple Watch Smart Stack and CarPlay:** `.supplementalActivityFamilies([.small, .medium])`; the `.small` layout is the compact pair stacked (icon or bullet over distance or countdown). CarPlay (iOS 26) shows the same activity; it needs no extra code, but check it in the CarPlay simulator window.
+- **Foreground.** The system doesn't show an app's own Live Activity in the Dynamic Island while that app is in front, so the island never duplicates the banner. Verify on the simulator; if it does show, leave it: there's no API to hide only the island, and ending the activity would lose the lock-screen card the moment the phone locks.
+- **Status bar.** Over guidance's banner the status bar uses light content in both appearances (the banner is always dark); over the map elsewhere it follows the appearance. Check both.
+- **Starting the departure countdown.** On a stop's departures (10b, 15), each departure row gets a context-menu item *Count down on Lock Screen* (`platform.departure.track`). Only one countdown at a time; starting another replaces it. It ends 2 minutes after departure, or on tap of its End button (`platform.departure.stop`). With Live Activities off in Settings, the item is hidden.
+- **Taps** open `parchment:///navigate` for guidance and the stop's place path for a countdown.
+
+### Push
+
+Local updates while the app runs stay the default. Push is needed only for the departure countdown when the app is suspended (a delay posted after the phone locked).
+
+- `pushType: .token` on `Activity.request`; send `pushTokenUpdates` to a new server endpoint `POST /notifications/live-activities` (activity id, token, stop, trip id). The server polls the trip's realtime at most every 60 s while a token is registered and sends `apns-push-type: liveactivity` updates only when the departure moves by a minute or more, plus `end` at departure + 2 min.
+- Needs an APNs auth key on the server and the Push Notifications capability (`aps-environment`). **Decision for the user** (below). Without it, the countdown keeps ticking on its last known time and marks itself *Scheduled* when stale.
+- Guidance never uses push: the app is alive in the background for the whole session.
+
+### Battery and cadence
+- Guidance: unchanged (on change, ≤ 1/s, ≥ every 60 s). Quantizing `progress` and `stepProgress` keeps them from adding updates; distance changes already drive the rate.
+- Departure countdown: zero updates locally; with push, at most one per minute and only on change. No location.
+
+### Copy (`platform.*`, new)
+`platform.departure.track` "Count down on Lock Screen", `platform.departure.stop` "Stop", `platform.departure.live` "Live", `platform.departure.scheduled` "Scheduled", `platform.departure.departed` "Departed", `platform.departure.in` "In {duration}". Reused: `guidance.transit.departsIn`, `guidance.transit.stopsLeft`, `guidance.transit.getOffAt`, `guidance.transit.getOffNext`, `guidance.transit.getOffNow`, `guidance.background.*`.
+
+### Files
+`lib/guidance/GuidanceActivityAttributes.swift` (fields), `lib/transit/DepartureActivityAttributes.swift`, `services/transit/DepartureLiveActivity.swift`, `ParchmentWidgets/TransitActivityViews.swift`, `ParchmentWidgets/DepartureLiveActivityWidget.swift`. `GuidanceStore.publish()` fills the new fields (hot file: tell main).
+
+### Acceptance (a simulator with a Dynamic Island)
+1. Drive guidance: compact, minimal, expanded and lock screen show the turn, distance, road, arrival and progress, matching the banner; the minimal ring fills toward the turn.
+2. Transit guidance, each stage (`--transit-scenario`): waiting counts down without updates (watch the update log stay quiet for a minute); riding shows stops left and the bar; the get-off alert fires on the locked phone.
+3. Departure countdown starts from a row, survives locking, ends 2 min after departure, and End removes it.
+4. StandBy (simulator: rotate the locked, charging device) shows a legible card in both sizes and in night mode.
+5. With the app in front the island is empty; after Home it shows the compact pair.
+6. With push: a delay set on the server reaches the locked countdown within 60 s.
+7. Shots: `23b-island-compact-drive`, `23b-island-expanded-drive`, `23b-island-compact-transit-waiting`, `23b-island-expanded-transit-riding`, `23b-lock-transit-riding`, `23b-lock-departure`, `23b-standby`, light and dark.
+
+## 23c · Rich live notifications (Android)
+
+The guidance notification already exists and promotes on API 36 (14e). This phase makes it progress-centric, adds the countdown, and gives older releases a rich fallback.
+
+### API 36: `Notification.ProgressStyle` as a Live Update
+- **Segments:** one per guidance leg (drive, walk, cycle), or one per itinerary segment for transit, length proportional to distance. Colours: the Material You accent (`system_accent1_600` / `_200` in dark) for drive, walk and cycle; the line's own colour for each ride; neutral (`system_neutral2_400`) for walks between rides. `setStyledByProgress(true)` so travelled parts read as done.
+- **Points:** waypoints for drive guidance; boarding and get-off stops for transit, the get-off point in the accent.
+- **Tracker icon:** the travel mode's icon (car, bike, walk, or the vehicle's mode) at the current position. **End icon:** the destination flag.
+- **Progress:** travelled over total, as an integer of the segments' summed length, quantized to 1 %.
+- **Status-bar chip:** `setShortCriticalText` with the distance to the turn (drive), `platform.chip.stops` "{n} stops" (riding), `directions.leg.getOff` (get off). While waiting or walking to a stop, no short text: `setWhen(departure)`, `setUsesChronometer(true)`, `setChronometerCountDown(true)`, so the chip and the notification count down on their own.
+- **Promotion rules** (already met, keep them): ongoing, has a title, standard style only (never a custom `RemoteViews` on 36, which blocks promotion), not colourized. Falls back to the plain rich layout when `canPostPromotedNotifications()` is false.
+
+### Below API 36
+- First try `NotificationCompat.ProgressStyle` (androidx.core, already at 1.19), which renders a fallback bar on older releases. If its fallback loses the segments' meaning, use `DecoratedCustomViewStyle` with a collapsed `RemoteViews` (maneuver or bullet, distance, road) and an expanded one adding the segmented bar drawn into a `Bitmap` (`ImageView`; `RemoteViews` can't host custom views). Redraw the bitmap only when progress changes by a whole percent. This choice is the builder's and reversible.
+
+### Departure countdown
+Same entry as iOS (*Count down on Lock Screen*). An ongoing, silent notification on the `guidance-shade` channel with the bullet, line and headsign, the stop, and a chronometer countdown; promoted on 36 with the chip counting down; End action. No service, no polling: it refreshes only when the app is in front, and with server push (23b's decision, via FCM) when it isn't. `setTimeoutAfter` departure + 2 min removes it.
+
+### Wear OS
+Ongoing notifications don't bridge to a paired watch by default, so a watch card would need a Wear app using the Ongoing Activity API. Not free: left to 23g. Check once on a Wear emulator that nothing half-bridges.
+
+### Battery and cadence
+Guidance: unchanged (on change, ≤ 1/s). Segments and points are built once per route or reroute and cached; per-update work is the progress integer and the chip text. Countdown: zero updates.
+
+### Copy
+`platform.chip.stops` "{n} stops", plus 23b's `platform.departure.*`. Reused: `guidance.background.*`, `guidance.transit.*`.
+
+### Files
+`services/guidance/GuidanceProgressStyle.kt` (segments, points, icons, cached per route), `services/transit/DepartureNotification.kt`; `GuidanceNotification.build` calls the former.
+
+### Acceptance (Parchment_Data emulator, API 36; plus an API 34 image for the fallback)
+1. Drive guidance: the shade shows segments, the tracker at the right place, the flag at the end; the chip shows the distance.
+2. Transit: rides in their line colours, walks neutral, the get-off point marked; waiting shows a counting-down chip with no notification updates in `dumpsys notification --noredact` history for a minute.
+3. API 34: the fallback shows the maneuver, distance, road and a segmented bar.
+4. Promotion off in system settings: the plain notification, no crash.
+5. Shots: `23c-notification-drive`, `23c-notification-transit-riding`, `23c-chip-waiting`, `23c-notification-api34`, light and dark, Wallpaper on.
+
+## 23d · Home and lock screen widgets
+
+### Widgets
+
+| Widget | Shows | Interaction | Sizes |
+|---|---|---|---|
+| **Departures** | Next 3–4 departures at a chosen saved stop, as the stop page lists them (bullet, headsign, countdowns, realtime marker) | Tap a row: the stop's place page. Refresh button | iOS small, medium, accessory rectangular; Android 2×2, 4×2, resizable |
+| **Trip time** | Travel time to a chosen frequent (Home, Work, School or custom) from the last known location, with the mode the user last used for it, and *Leave by* when transit | Tap: directions to it. *Directions* button starts them | iOS small, accessory circular and rectangular, inline; Android 2×1, 2×2 |
+| **Directions home** | A single button | Opens directions to Home (or the first frequent) | iOS small, Control (23e); Android 1×1 |
+
+- **Configuration:** iOS `AppIntentConfiguration` with a `StopEntity` / `FrequentEntity` parameter (from the 23w snapshot); Android a Glance configuration activity listing the same. Preselect the most used stop or Home so the widget works without configuring (UI copy rule: preselect the common case).
+- **Signed out or no frequents:** the widget says so in one line and opens the app (`platform.widget.signIn`, `platform.widget.noPlaces`).
+- **Data:** departures from `GET /transit/departures` (server caches 30 s); trip time from the directions API with one mode. Both through `ParchmentKit` on iOS, the existing services on Android.
+- **Location:** iOS widgets set `NSWidgetWantsLocation` and read `CLLocationManager().location` only (the system shares the last fix; never request updates). Android reads `FusedLocationProviderClient.lastLocation` (no fresh fix); needs background location only if the user granted it for 18d, otherwise the widget shows the time from the last place the app saw.
+
+### Cadence and battery
+- **Departures:** the timeline holds one entry per departure with countdowns as `Text(date, style: .timer)` (iOS) / `Chronometer`-free text refreshed by the entry (Android), and asks to reload after the second departure passes, and no more often than every 10 min. Android: one `CoroutineWorker` (WorkManager, 15 min minimum, `NetworkType.CONNECTED`, not on battery saver) shared by all departure widgets, one request per distinct stop.
+- **Trip time:** reload at most every 30 min, plus when the app has just computed a route to that frequent (the app pushes a reload). Night (00–05 local): every 2 h.
+- Both stop updating while the device is in battery saver, and reload when the app returns to the foreground.
+
+### Interactivity
+iOS: `Button(intent:)` for Refresh and Directions (`OpenIntent`), as App Intents run in the extension or open the app. Android: Glance `actionRunCallback` for Refresh, `actionStartActivity` with a deep link for Directions.
+
+### Copy (`platform.widget.*`)
+`departures.title` "Departures", `departures.description` "Next departures at a saved stop", `tripTime.title` "Trip time", `tripTime.description` "How long to get to a saved place", `directionsHome.title` "Directions home", `refresh` "Refresh", `signIn` "Sign in to Parchment", `noPlaces` "Save a stop or place to see it here", `noDepartures` "No departures soon", `leaveBy` (reuse `directions.advice.status.leaveIn` where it fits), `chooseStop` "Stop", `choosePlace` "Place".
+
+### Dependencies and hot files
+iOS: 23w; widget kinds join `ParchmentWidgets`' bundle. Android: `androidx.glance:glance-appwidget`, `glance-material3`, `androidx.work:work-runtime-ktx` in the version catalog; `<receiver>`s in the manifest (hot: tell main).
+
+### Acceptance
+1. Each widget at each size in light and dark (Android also Wallpaper on, two wallpapers).
+2. Force-quit app: departures widget still refreshes on schedule; tapping a row opens the stop.
+3. `adb shell dumpsys jobscheduler` shows one periodic job, not one per widget; no location request in `dumpsys location` from the widget.
+4. Sign-out clears every widget to the sign-in state.
+5. Shots: `23d-widget-departures-medium`, `23d-widget-triptime-small`, `23d-lock-accessory`, `23d-widget-directions-home`.
+
+## 23e · Shortcuts, intents, Spotlight, controls, Quick Settings
+
+### iOS
+- **App Intents:** `GetDirectionsIntent(destination: PlaceEntity, mode: TravelModeEnum?)` opens directions; `ShowDeparturesIntent(stop: StopEntity)` returns a snippet view of the next departures (runs in the extension via `ParchmentKit`) with *Open*; `OpenPlaceIntent(place: PlaceEntity)`; `StartGuidanceHomeIntent`. **`ShareMyLocationIntent`** waits on friends (20, 22) and ships with it.
+- **`PlaceEntity`** (`IndexedEntity`): saved places and frequents from the snapshot, plus `EntityStringQuery` that searches the API for places not saved. `StopEntity` from saved stops.
+- **App Shortcuts** (`AppShortcutsProvider`): "Directions to \(place) in \(.applicationName)", "Departures at \(stop) in \(.applicationName)", "Directions home with \(.applicationName)". Phrases are localised in `AppShortcuts.xcstrings`, which `scripts/export-native-strings.ts` must learn to write from `platform.shortcuts.*`.
+- **Spotlight:** saved places and collections indexed through `IndexedEntity` and `CSSearchableIndex` (name, address line, collection name; no notes). On-device only. Reindex on Library change (debounced), delete all on sign-out or identity reset. Tapping a result opens its place or collection path.
+- **Control Center / Lock Screen controls** (`ControlWidgetButton`): *Directions home*, *Search*. A *Share my location* toggle ships with 20/22.
+- **Siri and Maps suggestions:** donate `GetDirectionsIntent` when the user starts directions, so the system can suggest frequent trips.
+
+### Android
+- **Static shortcuts** (`res/xml/shortcuts.xml`): *Search*, *Directions*. **Dynamic shortcuts** (`ShortcutManagerCompat.setDynamicShortcuts`): the frequents (Home, Work, …) as *Directions to {name}*, rebuilt when frequents change; `pushDynamicShortcut` reports use so the launcher ranks them. Max 4 total.
+- **Pinned shortcut:** a place page overflow item *Add to Home screen* (`requestPinShortcut`), opening that place.
+- **Quick Settings tile** (`TileService`, `ACTION_QS_TILE`): *Directions home* (`startActivityAndCollapse(PendingIntent)` on API 34+). Inactive state with the subtitle `platform.widget.noPlaces` when no Home is saved. *Share location* tile ships with 20/22.
+- **Google Assistant App Actions** (`capability` in `shortcuts.xml` for `actions.intent.GET_THING` / navigation) are left for later; note only.
+
+### Cadence and battery
+Intents and tiles run only on invocation. Spotlight and dynamic shortcuts rebuild on Library change, debounced 5 s, no network.
+
+### Copy (`platform.shortcuts.*`)
+`directionsTo` "Directions to {place}", `directionsHome` "Directions home", `departuresAt` "Departures at {stop}", `search` "Search", `directions` "Directions", `addToHome` "Add to Home screen", `openPlace` "Open {place}", and the App Shortcut phrase variants (`phrase.directions`, `phrase.departures`, `phrase.home`), each a list of a few natural variants.
+
+### Acceptance
+1. iOS: Shortcuts app lists the three App Shortcuts; Siri "Directions home with Parchment" opens directions to Home; a Spotlight search for a saved place's name finds it and opens it; the Control Center button works locked and unlocked.
+2. Android: long-press the launcher icon shows Search, Directions and the frequents; the QS tile opens directions home from the locked shade after unlock; a pinned place opens that place.
+3. Sign-out removes Spotlight items and dynamic shortcuts.
+4. Shots: `23e-shortcuts-ios`, `23e-spotlight`, `23e-control`, `23e-launcher-shortcuts`, `23e-qs-tile`.
+
+## 23f · Opening locations from other apps
+
+### Links Parchment opens
+- **Parchment links:** universal links (iOS: `applinks:map.parchment.app` in the entitlement; extend the AASA `components` from `/shared/*` and `/r/*` to every web path the apps route) and verified app links (Android: `autoVerify` intent filter on `https://map.parchment.app`). Both go through the router: iOS `RouteParser` already; Android needs a port of it, `router/RouteParser.kt` with a test against the same path list.
+- **`geo:` URIs** (Android `VIEW` + `BROWSABLE` filter on scheme `geo`): `geo:lat,lng`, `geo:lat,lng?z=`, `geo:0,0?q=lat,lng(label)`, `geo:0,0?q=address`. Coordinates open `/place/coords/…` (or `/place/location/{label}/…`); a query opens search with it. iOS has no `geo:` handler; nothing to do.
+- **Maps URLs:** Android filters for `maps.google.com`, `www.google.com/maps`, `maps.app.goo.gl`, `goo.gl/maps` and `maps.apple.com` (not verifiable, so they appear in the disambiguation chooser, as for other map apps). iOS can't claim other domains; those arrive through the share extension.
+- **Resolving:** a new server endpoint `GET /places/resolve-link?url=` (Swagger-documented) follows short-link redirects server-side (no client fetches a third-party page), then parses Google (`@lat,lng`, `!3d!4d`, `q=`, `ll=`, `daddr=` for directions, `place/{name}`) and Apple (`ll`, `q`, `address`, `daddr`, `auid`) forms into a coordinate, a name and an intent (place or directions). Pure parsing in `server/src/lib/links/map-link.ts` with tests; the web's search box may use the same endpoint later. A `daddr` link opens directions to it.
+- **Navigation app registration (iOS):** declare `MKDirectionsApplicationSupportedModes` (car, pedestrian, bike, transit) with a coverage GeoJSON so Maps offers Parchment for directions, and handle `MKDirectionsRequest` URLs into `/directions`. The EU default-navigation-app setting needs an Apple-managed entitlement: a decision for the user (below).
+
+### Share targets
+- **iOS share extension** (`ParchmentShare`): activates for URLs, plain text and vCards (Apple Maps shares a location as a vCard carrying its URL). It resolves the shared item with `resolve-link` (or the geocoder for an address), shows the place's name and address, and a collection picker from the 23w snapshot, with *Save* as the one action. Because extensions can't decrypt or encrypt, the save is written to the App Group as a pending item and committed by the app the next time it runs (foreground, or a background refresh task); the extension says *Saved* once queued. The alternative (giving the extension the identity key) is a decision for the user.
+- **Android `ACTION_SEND`** (`text/plain`, and `text/x-vcard`): a translucent `ShareTargetActivity` showing a bottom sheet over the sending app, same content and single *Save* action, committing immediately through the Library store (same process). Predictive back dismisses the sheet with the cross-activity animation (23a). **Direct Share** targets: the three most-used collections as sharing shortcuts (`share-target` in `shortcuts.xml`).
+- **Open instead of save:** both offer *Open in Parchment* as a secondary text button, opening the resolved place in the app.
+
+### Battery
+None at rest. One server call per shared or opened link.
+
+### Copy (`platform.share.*`, `platform.links.*`)
+`share.title` "Save to Parchment", `share.saveTo` "Save to", `share.save` "Save", `share.saved` "Saved", `share.open` "Open in Parchment", `share.notAPlace` "Couldn't find a place in this", `share.signIn` "Sign in to Parchment to save places", `links.unsupported` "Parchment can't open this link". Reused: collection names and `library.*` save copy (13c).
+
+### Hot files
+Manifest intent filters and the share activity; `project.yml` and the entitlements for applinks and the extension target; `MainActivity` intent handling. Tell main before each.
+
+### Acceptance
+1. `adb shell am start -a android.intent.action.VIEW -d "geo:35.22,-80.84?q=35.22,-80.84(Test)"` opens the place card at that point; `-d "geo:0,0?q=1600 Amphitheatre"` opens search.
+2. A Google Maps share link (`maps.app.goo.gl/…`) and an Apple Maps link open the right place on Android; on iOS, the same shared into Parchment's extension saves it.
+3. `https://map.parchment.app/place/…` from Notes (iOS) and Messages (Android) opens in the app, not the browser.
+4. Apple Maps → Directions → *Parchment* (routing app list) opens directions to the same place.
+5. Android share sheet from Chrome on a Google Maps place: the sheet appears over Chrome, Save adds it to the chosen collection, back dismisses with the cross-activity animation.
+6. Shots: `23f-share-ios`, `23f-share-android`, `23f-geo-link`.
+
+## 23g · Later (not built here)
+
+- **CarPlay and Android Auto** (14h): navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
+- **Picture-in-picture guidance on Android:** a PiP window with the maneuver and distance when the user leaves guidance with Home (`setAutoEnterEnabled`), as an alternative to the notification.
+- **Wear OS** watch card via the Ongoing Activity API (needs a Wear app), and **Apple Watch** beyond the Smart Stack.
+- **Assistant App Actions** on Android.
+- iPad, tablet and foldable layouts, keyboard and pointer, and accessibility belong to their own spec, owned separately.
+
+## Platform differences
+
+- **Lock-screen card:** iOS uses Live Activities with island presentations; Android uses a promoted progress notification with a status-bar chip. Both show the same text, progress and actions.
+- **Countdowns** tick on their own on both (`Text(timerInterval:)`; chronometer count-down).
+- **Widgets out of process:** iOS widgets and extensions need the 23w groundwork (App Group, shared Keychain, `ParchmentKit`); Android's run in the app's process.
+- **Saving from another app:** Android saves at once; the iOS extension queues the save for the app to commit, because only the app holds the identity key.
+- **Links:** Android can be offered for Google and Apple Maps links and `geo:` URIs; iOS can't claim them and gets them through the share extension and the routing-app registration.
+- **Back:** predictive back is Android-only; iOS keeps the system edge swipe (00c).
+
+## Decisions for the user
+
+1. **APNs (and FCM) push for departure countdowns.** Needs an APNs auth key on the server, the Push Notifications capability, and a server poller per active countdown. Without it the countdown is accurate only to the last time the app ran.
+2. **iOS share extension saving:** queue for the app (default in this spec) or share the identity key with the extension through the Keychain group so it saves at once.
+3. **EU default navigation app** entitlement on iOS: request it from Apple or not.
+4. **`ParchmentKit`:** approve the framework split (23w), which moves files out of the app target and touches `project.yml`.

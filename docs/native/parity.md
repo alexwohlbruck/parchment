@@ -33,6 +33,7 @@ A feature may exist only in the apps when the web platform can't do it at all, n
 | Feature | Spec | Why the web can't |
 |---|---|---|
 | Location recording | [18d](features/18d-location-recording.md) | Browsers give a page location only while it's open and visible; there is no background location on the web |
+| Platform integrations: 23a predictive back, 23b Live Activities, 23c live notifications, 23d widgets, 23e shortcuts and intents, 23f opening locations and share targets (all specced) | [23](features/23-platform-integrations.md) | A page can't post lock-screen activities or notifications, add widgets, register intents, shortcuts or tiles, or receive `geo:` links and share-sheet items; predictive back has no web counterpart |
 
 Native-only *capabilities* inside a shared feature (guidance in the background and the on-device guidance voice, 14e; sharing after the app is closed, 20e) aren't listed here. Their specs record them under *Platform differences*.
 
@@ -92,3 +93,4 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | | |
 | 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | | |
+| 23 | Platform integrations (native only; phases 23a–23f) | [23-platform-integrations](features/23-platform-integrations.md) | specced | specced |

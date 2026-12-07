@@ -2,15 +2,19 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import {
   checkAndPinFriend,
+  dropPin,
   getPin,
   markPinVerified,
+  PinStoreUnreadableError,
+  resetPins,
   rotatePin,
   type PinDecision,
 } from '@/lib/identity/key-pinning'
+import { canonicalHandle } from '@/lib/identity/handle'
 import type { Friendship } from '@/services/friends/friends.service'
 import type { AccountScope } from '@/types/account-scope.types'
 
-export type PinStatus = PinDecision | 'unavailable'
+export type PinStatus = PinDecision | 'unavailable' | 'unreadable'
 
 export interface TrustedFriendKeys {
   signingKey: string
@@ -35,6 +39,13 @@ function keysFingerprint(friend: Friendship): string | null {
  */
 export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
   const records = ref<Record<string, PinRecord>>({})
+  const isStoreUnreadable = ref(false)
+
+  function noteFailure(err: unknown): PinStatus {
+    if (!(err instanceof PinStoreUnreadableError)) return 'unavailable'
+    isStoreUnreadable.value = true
+    return 'unreadable'
+  }
 
   // Pins live in one encrypted blob, so read-modify-write must not interleave.
   let queue: Promise<unknown> = Promise.resolve()
@@ -47,8 +58,9 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
   async function check(friend: Friendship): Promise<PinStatus> {
     const fingerprint = keysFingerprint(friend)
     if (!fingerprint) return 'unavailable'
-    const cached = records.value[friend.friendHandle]
-    if (cached?.keys === fingerprint && cached.status !== 'unavailable') {
+    const key = canonicalHandle(friend.friendHandle)
+    const cached = records.value[key]
+    if (cached?.keys === fingerprint && cached.status !== 'unavailable' && cached.status !== 'unreadable') {
       return cached.status
     }
 
@@ -65,9 +77,9 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
         verified = result.pin.verified
       } catch (err) {
         console.warn('[key-pins] could not check pin for', friend.friendHandle, err)
-        status = 'unavailable'
+        status = noteFailure(err)
       }
-      records.value[friend.friendHandle] = { keys: fingerprint, status, verified }
+      records.value[key] = { keys: fingerprint, status, verified }
       return status
     })
   }
@@ -88,7 +100,8 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
     try {
       const pin = await getPin(handle)
       return pin ? { signingKey: pin.signingKey, encryptionKey: pin.encryptionKey } : null
-    } catch {
+    } catch (err) {
+      noteFailure(err)
       return null
     }
   }
@@ -108,7 +121,7 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
         encryptionKey: friend.friendEncryptionKey!,
       })
       await markPinVerified(friend.friendHandle)
-      records.value[friend.friendHandle] = {
+      records.value[canonicalHandle(friend.friendHandle)] = {
         keys: fingerprint,
         status: 'match',
         verified: true,
@@ -120,20 +133,58 @@ export const useFriendKeyPinsStore = defineStore('friend-key-pins', () => {
     await serial(async () => {
       if (!(await getPin(friend.friendHandle))) return
       await markPinVerified(friend.friendHandle)
-      const record = records.value[friend.friendHandle]
+      const record = records.value[canonicalHandle(friend.friendHandle)]
       if (record) record.verified = true
     })
   }
 
+  /** Drop a removed friend's pin, so re-adding them starts fresh. */
+  async function forget(handle: string): Promise<void> {
+    await serial(async () => {
+      try {
+        await dropPin(handle)
+      } catch (err) {
+        noteFailure(err)
+      }
+      delete records.value[canonicalHandle(handle)]
+    })
+  }
+
+  /** Read the pin store again, e.g. after the identity was unlocked. */
+  async function recheck(friends: Friendship[]): Promise<void> {
+    clear()
+    await checkAll(friends)
+  }
+
+  /** Throw away every pin, readable or not, and pin friends' current keys. */
+  async function resetAll(friends: Friendship[]): Promise<void> {
+    await serial(async () => resetPins())
+    await recheck(friends)
+  }
+
   function statusFor(handle: string): PinRecord | undefined {
-    return records.value[handle]
+    return records.value[canonicalHandle(handle)]
   }
 
   function clear() {
     records.value = {}
+    isStoreUnreadable.value = false
   }
 
-  return { records, check, trustedKeys, checkAll, acceptKeys, markVerified, statusFor, clear }
+  return {
+    records,
+    isStoreUnreadable,
+    check,
+    trustedKeys,
+    checkAll,
+    acceptKeys,
+    markVerified,
+    forget,
+    recheck,
+    resetAll,
+    statusFor,
+    clear,
+  }
 })
 
 export const friendKeyPinsAccountScope: AccountScope = {

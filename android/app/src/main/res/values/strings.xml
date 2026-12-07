@@ -2888,6 +2888,7 @@
     <string name="place__transit__live">LIVE</string>
     <string name="place__transit__loadingMore">Loading…</string>
     <string name="place__transit__min">min</string>
+    <string name="place__transit__moreRuns">+{n} more</string>
     <string name="place__transit__nearby">Nearby</string>
     <string name="place__transit__noMoreToday">No more service today</string>
     <string name="place__transit__noUpcomingDepartures">No upcoming departures available</string>
@@ -2896,9 +2897,12 @@
     <string name="place__transit__notRunning">not running now</string>
     <string name="place__transit__now">Now</string>
     <string name="place__transit__openRouteDetail">Show {name}</string>
+    <string name="place__transit__operatedBy">Operated by {agency}</string>
+    <string name="place__transit__providedBy">Transit information provided by {agency}</string>
     <string name="place__transit__realTimeData">Real-time data</string>
     <string name="place__transit__selectVehicle">Select a {type}</string>
     <string name="place__transit__showLaterDepartures">Show later departures</string>
+    <string name="place__transit__stopCode">Stop ID: {code}</string>
     <string name="place__transit__stopFollowing">Stop following</string>
     <string name="place__transit__stops">Stops</string>
     <string name="place__transit__tomorrow">Tomorrow</string>

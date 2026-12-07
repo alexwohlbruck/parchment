@@ -19,6 +19,9 @@ struct PlacePanel: View {
     /// A `?tab=` deep link, which pushes that related list once it loads.
     @State private var pendingTab: String?
     @State private var tab: PlaceTab
+    @State private var stopBoard: StopBoardModel?
+    @State private var backgroundedAt: Date?
+    @Environment(\.scenePhase) private var scenePhase
 
     init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, route: AppRoute, onRetry: @escaping () -> Void) {
         self.place = place
@@ -73,6 +76,7 @@ struct PlacePanel: View {
             LazyVStack(alignment: .leading, spacing: Self.blockSpacing) {
                 VStack(alignment: .leading, spacing: 0) {
                     PlaceHeader(place: place)
+                    if let stopBoard { stationLines(stopBoard).padding(.top, 8) }
                     PlaceActions(place: place, route: route).padding(.top, 16)
                 }
                 .padding(.horizontal, Self.inset)
@@ -100,6 +104,8 @@ struct PlacePanel: View {
                             PlaceGallery(place: place)
                             overview(place).padding(.horizontal, Self.inset)
                         }
+                    case .departures:
+                        if let stopBoard { StopDeparturesTab(board: stopBoard).padding(.horizontal, Self.inset) }
                     case .reviews:
                         ReviewsSection(place: place).padding(.horizontal, Self.inset)
                     case .about:
@@ -138,6 +144,10 @@ struct PlacePanel: View {
         .task(id: PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex)) {
             await widgets.load(PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex))
         }
+        .onChange(of: transitWidget?.info, initial: true) { _, _ in updateStopBoard() }
+        .task(id: stopBoard?.alertQuery?.key) { await stopBoard?.loadAlerts() }
+        .task(id: stopBoard?.info.point) { await PortolanStore.shared.ensureStopIndex(at: stopBoard?.info.point) }
+        .onChange(of: scenePhase) { _, phase in refreshBoardOnReturn(phase) }
     }
 
     // MARK: Overview
@@ -146,7 +156,9 @@ struct PlacePanel: View {
     private func overview(_ place: Place) -> some View {
         VStack(alignment: .leading, spacing: Self.blockSpacing) {
             DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
-            PlaceWidgets(place: place, widgets: overviewWidgets, onSelectTab: openRelated)
+            PlaceWidgets(place: place, widgets: overviewWidgets, onSelectTab: openRelated, stopBoard: stopBoard) {
+                withAnimation(.smooth) { tab = .departures }
+            }
             PlaceCollections(place: place)
             BrandSeeAllChip(place: place)
             NearbyCategories(place: place)
@@ -156,6 +168,7 @@ struct PlacePanel: View {
     /// Overview always; Reviews when the place has some; About when the OpenStreetMap details have rows.
     private func tabs(_ place: Place) -> [PlaceTab] {
         var tabs: [PlaceTab] = [.overview]
+        if stopBoard != nil { tabs.append(.departures) }
         if !place.reviews.isEmpty { tabs.append(.reviews) }
         if OsmTagsWidget.hasRows(osmTags) { tabs.append(.about) }
         return tabs
@@ -170,6 +183,45 @@ struct PlacePanel: View {
     private var overviewWidgets: [PlaceWidgetsModel.Widget] {
         widgets.widgets.filter { widget in
             if case .loaded(.osmTags) = widget.state { false } else { true }
+        }
+    }
+
+    // MARK: Departures
+
+    /// The transit widget's board, with the params it was fetched with.
+    private var transitWidget: (info: TransitStopInfo, params: [String: String])? {
+        widgets.widgets.lazy.compactMap { widget -> (TransitStopInfo, [String: String])? in
+            guard case .loaded(.transit(let info)) = widget.state else { return nil }
+            return (info, widget.descriptor.query.merging(query.complex ? ["complex": "1"] : [:]) { $1 })
+        }.first
+    }
+
+    /// A board shows once the stop is known or has runs, as `hasTransitData`.
+    private func updateStopBoard() {
+        guard let (info, params) = transitWidget, info.onestopId != nil || info.stopId != nil || !info.departures.isEmpty else {
+            stopBoard = nil
+            return
+        }
+        if let stopBoard { stopBoard.update(info) } else { stopBoard = StopBoardModel(info: info, params: params) }
+    }
+
+    private func stationLines(_ board: StopBoardModel) -> some View {
+        SwiftUI.TimelineView(.everyMinute) { context in
+            let lines = board.stationLines(context.date)
+            if !lines.isEmpty { StationLineBullets(lines: lines, at: board.info.point) }
+        }
+    }
+
+    /// The web never refreshes an open board; the app does once it has been away a minute.
+    private func refreshBoardOnReturn(_ phase: ScenePhase) {
+        switch phase {
+        case .background: backgroundedAt = .now
+        case .active:
+            if let away = backgroundedAt, Date.now.timeIntervalSince(away) > 60, stopBoard != nil {
+                Task { await widgets.refresh(.transit) }
+            }
+            backgroundedAt = nil
+        default: break
         }
     }
 
@@ -261,11 +313,12 @@ struct PlacePanel: View {
 
 /// The segments under the actions, as the web's place tabs; related groups push their own list instead.
 enum PlaceTab: String {
-    case overview, reviews, about
+    case overview, departures = "transit", reviews, about
 
     var title: LocalizedStringKey {
         switch self {
         case .overview: "place.tabs.overview"
+        case .departures: "place.transit.departures"
         case .reviews: "place.tabs.reviews"
         case .about: "place.tabs.about"
         }

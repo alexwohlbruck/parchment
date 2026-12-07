@@ -42,7 +42,7 @@ final class AuthBootstrap {
 
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
-                                        SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared]
+                                        SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared]
         for member in members { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         PreferencesStore.shared.follow(auth)

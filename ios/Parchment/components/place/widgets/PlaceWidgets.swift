@@ -5,6 +5,8 @@ struct PlaceWidgets: View {
     let place: Place
     let widgets: [PlaceWidgetsModel.Widget]
     let onSelectTab: (String) -> Void
+    var stopBoard: StopBoardModel?
+    var onOpenDepartures: () -> Void = {}
 
     var body: some View {
         ForEach(widgets) { widget in
@@ -21,6 +23,8 @@ struct PlaceWidgets: View {
                 OsmTagsWidget(tags: tags)
             case .loaded(.bikeshare(let status)):
                 PlaceBikeshare(status: status)
+            case .loaded(.transit):
+                if let stopBoard { PlaceTransitCard(board: stopBoard, onOpenTab: onOpenDepartures) }
             case .hidden:
                 EmptyView()
             }

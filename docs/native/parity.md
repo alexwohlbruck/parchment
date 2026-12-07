@@ -36,7 +36,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
 | 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |
 | 7b | Building shading | [07b-shading](features/07b-shading.md) | done | done |
-| 7c | Globe and 3D objects | [07c-globe-and-objects](features/07c-globe-and-objects.md) | done | done; landmarks wait on an engine fix |
+| 7c | Globe and 3D objects | [07c-globe-and-objects](features/07c-globe-and-objects.md) | done, with landmarks | done; landmarks wait on an engine fix |
 | 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
@@ -67,7 +67,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | | |
-| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | | |
+| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b built | 15 built |
 | 16 | Street view | [16-street-view](features/16-street-view.md) | | |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | | |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |

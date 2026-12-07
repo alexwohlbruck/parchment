@@ -3037,7 +3037,11 @@
       "transfers": "Transbordos",
       "nearby": "Cerca",
       "transfer": "transbordo",
-      "notRunning": "sin servicio ahora"
+      "notRunning": "sin servicio ahora",
+      "stopCode": "ID de parada: {code}",
+      "moreRuns": "+{n} más",
+      "operatedBy": "Operado por {agency}",
+      "providedBy": "Información de transporte proporcionada por {agency}"
     },
     "header": {
       "showMore": "Ver más",

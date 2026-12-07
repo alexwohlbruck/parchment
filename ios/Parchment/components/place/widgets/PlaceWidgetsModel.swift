@@ -9,6 +9,7 @@ final class PlaceWidgetsModel {
         case related(RelatedPlacesData)
         case osmTags([OsmTag])
         case bikeshare(BikeshareStatus)
+        case transit(TransitStopInfo)
     }
 
     struct OsmTag: Equatable {
@@ -75,8 +76,22 @@ final class PlaceWidgetsModel {
             return (try? decoder.decode(WidgetResponse<BikeshareStatus>.self, from: data)).map { .bikeshare($0.data.value) }
         case .osmTags:
             return WidgetDescriptors.osmTags(data).map { .osmTags($0.map { OsmTag(key: $0.key, value: $0.value) }) }
-        case .transit, nil:
+        case .transit:
+            return (try? decoder.decode(WidgetResponse<TransitStopInfo>.self, from: data)).map { .transit($0.data.value) }
+        case nil:
             return nil
+        }
+    }
+
+    /// Refetches the async widgets of the loaded place in place, keeping what shows until each answers (a board coming
+    /// back from the background).
+    func refresh(_ type: WidgetType) async {
+        guard let request = loadedFor else { return }
+        let extra = request.complex ? ["complex": "1"] : [:]
+        for widget in widgets where widget.descriptor.widgetType == type && widget.descriptor.dataType == .async {
+            let state = await Self.fetch(widget.descriptor, extra: extra)
+            guard !Task.isCancelled, case .loaded = state, let index = widgets.firstIndex(where: { $0.id == widget.id }) else { continue }
+            widgets[index].state = state
         }
     }
 

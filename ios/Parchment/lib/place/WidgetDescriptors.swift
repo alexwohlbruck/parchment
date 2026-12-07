@@ -2,8 +2,8 @@ import Foundation
 
 /// The pure half of `useWidgets.ts`: widget keys and the data a static descriptor carries.
 nonisolated enum WidgetDescriptors {
-    /// The widgets this build draws. Transit waits for its own feature.
-    static let supported: Set<WidgetType> = [.relatedPlaces, .osmTags, .bikeshare]
+    /// The widgets this build draws.
+    static let supported: Set<WidgetType> = [.transit, .relatedPlaces, .osmTags, .bikeshare]
 
     /// `type`, or `type:<strategy>`, so several related-places widgets coexist (`descriptorKey`).
     static func key(_ descriptor: WidgetDescriptor) -> String {

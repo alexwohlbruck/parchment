@@ -3083,7 +3083,11 @@
       "transfers": "Transfers",
       "nearby": "Nearby",
       "transfer": "transfer",
-      "notRunning": "not running now"
+      "notRunning": "not running now",
+      "stopCode": "Stop ID: {code}",
+      "moreRuns": "+{n} more",
+      "operatedBy": "Operated by {agency}",
+      "providedBy": "Transit information provided by {agency}"
     },
     "header": {
       "showMore": "Show more",

@@ -109,12 +109,16 @@ struct LegCard: View {
                 ForEach(chips, id: \.kind) { chip in
                     let text = (chip.count > 1 ? "\(chip.count)× " : "") + t("guidance.hazards.\(chip.kind)")
                         + " · " + t("directions.leg.hazardAt", ["distance": distance(chip.at)])
-                    Label(text, systemImage: "exclamationmark.triangle.fill")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(chip.severity == "low" ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color(.secondarySystemFill), in: .capsule)
+                    HStack(spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                        Text(verbatim: text).lineLimit(1)
+                    }
+                    .font(.footnote.weight(.medium))
+                    .fixedSize()
+                    .foregroundStyle(chip.severity == "low" ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.orange))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(Color(.secondarySystemFill), in: .capsule)
                 }
             }
         }

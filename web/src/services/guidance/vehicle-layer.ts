@@ -204,7 +204,7 @@ export class VehicleLayer implements CustomLayerInterface {
 
     gl.depthMask(false)
     gl.enable(gl.BLEND)
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE)
     gl.useProgram(programs.shadow)
     gl.uniformMatrix4fv(programs.u.shadowMatrix, false, this.matrix)
     gl.uniform3fv(programs.u.shadowFrame, this.frame)

@@ -35,6 +35,7 @@
 
 ### Fixed
 
+* The car under you during navigation keeps a solid shadow instead of a see-through one.
 * Clearing your last name in your profile now saves, instead of keeping the old one.
 * Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.
 * Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.

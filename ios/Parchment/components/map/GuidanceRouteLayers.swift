@@ -112,8 +112,8 @@ final class GuidanceRouteLayers {
                                         shape: MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count)),
                                         options: [.lineDistanceMetrics: true])
             style.addSource(source)
-            insert(line(Self.caseId, source, widths: [12: 6, 18: 22]), in: style)
-            insert(line(Self.lineId, source, widths: [12: 4, 18: 16]), in: style)
+            insert(shownThrough(line(Self.caseId, source, widths: [12: 6, 18: 22])), in: style)
+            insert(shownThrough(line(Self.lineId, source, widths: [12: 4, 18: 16])), in: style)
             drawnPoints = drawing.points
         }
         (style.layer(withIdentifier: Self.caseId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: true, hidden: hidden))
@@ -144,6 +144,13 @@ final class GuidanceRouteLayers {
                                        stops: NSExpression(forConstantValue: widths.mapKeys(NSNumber.init(value:))))
         layer.lineJoin = NSExpression(forConstantValue: "round")
         layer.lineCap = NSExpression(forConstantValue: "round")
+        return layer
+    }
+
+    /// Half strength through the buildings and terrain in front of it, as Maps draws the route; set before the layer is
+    /// added, since changing it later lays the tiles out again.
+    private func shownThrough(_ layer: MLNLineStyleLayer) -> MLNLineStyleLayer {
+        layer.lineOcclusionOpacity = NSExpression(forConstantValue: 0.5)
         return layer
     }
 

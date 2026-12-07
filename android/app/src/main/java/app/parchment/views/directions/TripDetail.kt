@@ -10,6 +10,9 @@ import app.parchment.components.directions.AdviceStatusLine
 import app.parchment.components.directions.adviceToneColor
 import app.parchment.components.directions.rememberNowMs
 import app.parchment.components.directions.trip.CONTENT_START
+import app.parchment.components.guidance.GuidancePermissionSheet
+import app.parchment.components.guidance.GuidanceStartButton
+import app.parchment.components.guidance.rememberGuidanceStarter
 import app.parchment.components.directions.trip.Fix
 import app.parchment.components.directions.trip.RAIL_COLUMN
 import app.parchment.components.directions.trip.Tracking
@@ -364,6 +367,8 @@ fun TripDetail(route: Route.Trip) {
     val dark = LocalDarkTheme.current
 
     val liveSlots = trip?.let { rememberTripLiveSlots(it, transit, advice, now, store.advicePrefs, clock, scope) }
+    val guidanceStarter = rememberGuidanceStarter()
+    GuidancePermissionSheet(guidanceStarter)
     LazyColumn(Modifier.fillMaxSize().tripContainer(route.id), state = listState) {
         when {
             trip != null -> {
@@ -372,6 +377,7 @@ fun TripDetail(route: Route.Trip) {
                         Hero(trip, use24Hour, metric, canSave, savedTrip != null, saving, onShare = ::share, onSave = ::toggleSaved) {
                             LiveStatus(adviceStatus, tracking, transit.switchedNote)
                         }
+                        GuidanceStartButton(trip, guidanceStarter, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp))
                         HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceContainerLow)
                     }
                 }

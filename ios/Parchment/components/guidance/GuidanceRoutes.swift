@@ -32,6 +32,7 @@ struct GuidanceRoutes: View {
                 }
             }
         }
+        .contentMargins(.top, 4, for: .scrollContent)
         .navigationTitle("guidance.alternatives.title")
         .navigationBarTitleDisplayMode(.inline)
         .task { await alternatives.fetchCandidates() }

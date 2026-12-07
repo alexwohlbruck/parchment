@@ -9,12 +9,14 @@ struct GuidanceView: View {
     @State private var camera = GuidanceCamera(mode: GuidanceSettingsStore.shared.guidance.cameraMode)
     @State private var bannerBottom: CGFloat = 0
     @State private var size: CGSize = .zero
+    @State private var panels = GuidancePanels()
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = GuidanceStore.shared
     private let settings = GuidanceSettingsStore.shared
     private let map = MapStore.shared
     private let alternatives = AlternativeRoutesStore.shared
+    private let parking = ParkingStore.shared
     private let router = Router.shared
 
     var body: some View {
@@ -32,9 +34,13 @@ struct GuidanceView: View {
                 if let offer = alternatives.offer {
                     AlternativeOfferCard(offer: offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
                         .transition(.move(edge: .top).combined(with: .opacity))
+                } else if parking.isOffered, let destination = parking.destination, panels.path.isEmpty {
+                    ParkingOfferCard(destination: destination, onFind: { panels.open(.parking) }, onDismiss: parking.dismiss)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
             .animation(.smooth, value: alternatives.offer)
+            .animation(.smooth, value: parking.isOffered)
             .padding(.horizontal, 12)
             .animation(.smooth, value: store.isSignalLost)
             .animation(.smooth, value: store.hazardAhead?.hazard)
@@ -71,7 +77,7 @@ struct GuidanceView: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .sheet(isPresented: .constant(store.isActive && router.route == .guidance)) {
-            GuidanceSheet(store: store, camera: camera, onEnd: end)
+            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
         }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)

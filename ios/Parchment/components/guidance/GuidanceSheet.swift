@@ -5,14 +5,14 @@ import SwiftUI
 struct GuidanceSheet: View {
     let store: GuidanceStore
     let camera: GuidanceCamera
+    @Bindable var panels: GuidancePanels
     let onEnd: () -> Void
 
     @Bindable private var settings = GuidanceSettingsStore.shared
-    @State private var detent = PresentationDetent.height(GuidanceSheet.peek)
-    @State private var path: [String] = []
+    private let parking = ParkingStore.shared
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $panels.path) {
             List {
                 Section {
                     Group {
@@ -25,31 +25,31 @@ struct GuidanceSheet: View {
                     .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 12, trailing: 20))
                     .listRowBackground(Color.clear)
                 }
-                if detent != .height(GuidanceSheet.peek) { options }
+                if !panels.isPeeking { options }
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .navigationTitle("guidance.menu.title")
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { panel in
+            .navigationDestination(for: GuidancePanels.Panel.self) { panel in
                 switch panel {
-                case "routes": GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: closePanel)
-                case "search": AheadSearch(store: store, onFound: frameResults, onDone: closePanel).onDisappear { camera.resume() }
+                case .routes: GuidanceRoutes(alternatives: AlternativeRoutesStore.shared, onDone: panels.close)
+                case .search: AheadSearch(store: store, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
+                case .parking: ParkingPanel(parking: parking, onFound: frameResults, onDone: panels.close).onDisappear { camera.resume() }
                 default: GuidanceSteps(store: store)
                 }
             }
-            .animation(.smooth, value: detent)
+            .animation(.smooth, value: panels.detent)
         }
-        .presentationDetents([.height(GuidanceSheet.peek), .medium], selection: $detent)
+        .presentationDetents([.height(GuidanceSheet.peek), .medium], selection: $panels.detent)
         #if DEBUG
         .task {
-            let parts = (LaunchOptions.expand ?? "").split(separator: ",")
             try? await Task.sleep(for: .seconds(4))
-            if parts.contains("menu") || parts.contains("steps") || parts.contains("routes") || parts.contains("search") { detent = .medium }
-            if parts.contains("steps") { path = ["steps"] }
-            if parts.contains("routes") { path = ["routes"] }
-            if parts.contains("search") { path = ["search"] }
+            for part in (LaunchOptions.expand ?? "").split(separator: ",") {
+                if part == "menu" { panels.detent = .medium }
+                if let panel = GuidancePanels.Panel(rawValue: String(part)) { panels.open(panel) }
+            }
         }
         #endif
         .presentationBackgroundInteraction(.enabled)
@@ -61,14 +61,19 @@ struct GuidanceSheet: View {
     private var options: some View {
                 Section {
                     if canReroute {
-                        NavigationLink(value: "search") {
+                        NavigationLink(value: GuidancePanels.Panel.search) {
                             Label("guidance.menu.searchAlongRoute", systemImage: "magnifyingglass")
                         }
-                        NavigationLink(value: "routes") {
+                        NavigationLink(value: GuidancePanels.Panel.routes) {
                             Label("guidance.menu.routes", systemImage: "arrow.triangle.branch")
                         }
                     }
-                    NavigationLink(value: "steps") {
+                    if parking.destination != nil {
+                        NavigationLink(value: GuidancePanels.Panel.parking) {
+                            Label("guidance.menu.parking", systemImage: parking.destination?.vehicle == .bike ? "bicycle" : "parkingsign")
+                        }
+                    }
+                    NavigationLink(value: GuidancePanels.Panel.steps) {
                         Label("guidance.menu.steps", systemImage: "list.bullet")
                     }
                 }
@@ -97,11 +102,6 @@ struct GuidanceSheet: View {
                     }
                 }
                 .pickerStyle(.menu)
-    }
-
-    private func closePanel() {
-        path = []
-        detent = .height(GuidanceSheet.peek)
     }
 
     /// Frames what a panel found and the traveller, until the panel closes.

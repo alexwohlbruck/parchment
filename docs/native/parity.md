@@ -20,6 +20,21 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
    - **Density follows the web.** The web's lists are compact, and both apps should be too. Use each platform's minimum touch target as the row height for compact lists: 44 pt on iOS and 48 dp on Android. Don't use Material's 56–72 dp `ListItem` defaults unless the web's row is that tall. Icon sizes come from the web's `ItemIcon` size, not the platform default.
 5. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
 
+## Native-only features
+
+A feature may exist only in the apps when the web platform can't do it at all, not because the web hasn't built it yet. Such a feature:
+
+- is marked *(native only)* in its spec's title and in the table below, with the reason the web can't do it
+- still ships on iOS and Android together, with the same behaviour and copy. Parity between the two apps applies in full.
+- takes every string from the web's i18n files (00b), even though the web doesn't use them
+- lists in *Platform differences* what the web shows instead, if anything
+
+| Feature | Spec | Why the web can't |
+|---|---|---|
+| Location recording | [18d](features/18d-location-recording.md) | Browsers give a page location only while it's open and visible; there is no background location on the web |
+
+Native-only *capabilities* inside a shared feature (guidance in the background, 14e; sharing after the app is closed, 20e) aren't listed here. Their specs record them under *Platform differences*.
+
 ## Features
 
 | # | Feature | Spec | iOS | Android |
@@ -71,6 +86,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 16 | Street view | [16-street-view](features/16-street-view.md) | | |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | | |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |
+| 18d | Location recording (native only) | [18d-location-recording](features/18d-location-recording.md) | | |
 | 19 | Ask (phases 19–19e in one spec) | [19-ask](features/19-ask.md) | | |
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | | |

@@ -9,6 +9,7 @@ import app.parchment.components.sheet.SheetDetent
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.router.RoutePath
+import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.styles.AccentChoice
 
 /** A sign-in state a debug launch can open at, for screenshots. */
@@ -105,6 +106,8 @@ data class LaunchOptions(
     val settingsPreview: SettingsPreview? = null,
     /** Guidance drives its route at this many metres a second instead of following the device. */
     val simulateGuidance: Double? = null,
+    /** `--es transit-scenario missed|station|vehicle|itinerary` stages a transit state for screenshots. */
+    val transitScenario: TransitScenarioKind? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -158,6 +161,7 @@ data class LaunchOptions(
                 settingsSearch = intent.getStringExtra("settings-search"),
                 settingsPreview = SettingsPreview.entries.find { it.routeName == intent.getStringExtra("preview") },
                 simulateGuidance = intent.getStringExtra("simulate")?.toDoubleOrNull(),
+                transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
             )
         }
     }

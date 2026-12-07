@@ -124,6 +124,7 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
@@ -134,6 +135,8 @@ import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.services.guidance.TransitGuidanceService
+import app.parchment.services.guidance.TransitScenarioKind
+import app.parchment.services.guidance.TransitScenarios
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.place.ArrivalPointsService
 import app.parchment.stores.guidance.GuidanceSnapshot
@@ -146,6 +149,7 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 
 /** How long after a lost session a relaunch still offers to continue it. */
 private const val GUIDANCE_RESUME_MS = 30 * 60_000L
+private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
 
 class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -313,6 +317,16 @@ class AppContainer(context: Context) {
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double) {
         guidanceDevice.simulation = SimulatedLocation(scope, speedMps) { guidanceStore.state.value.route?.points }
+    }
+
+    /** Debug builds: stages [kind]'s transit state on the next guided trip, as `--es transit-scenario` asks. */
+    fun stageTransit(kind: TransitScenarioKind) {
+        guidanceStore.transit.scenario = TransitScenarios(kind, api, transitDeparturesService, rerouteService)
+        if (kind == TransitScenarioKind.Itinerary) scope.launch {
+            guidanceStore.state.first { it.progress != null }
+            delay(SCENARIO_ITINERARY_DELAY_MS)
+            guidanceStore.transit.lookForEarlierPlan()
+        }
     }
 
     /** Counts taps on the guidance notification, which open `/navigate`. */

@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
             if (debugMutations) enqueueLabel?.let(container::enqueueDebugEcho)
         }
         launch.simulateGuidance?.let(container::simulateGuidance)
+        launch.transitScenario?.let(container::stageTransit)
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }

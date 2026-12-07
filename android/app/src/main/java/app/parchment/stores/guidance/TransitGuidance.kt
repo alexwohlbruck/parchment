@@ -445,6 +445,9 @@ class TransitGuidance(
 
     fun chooseRun(choice: RunChoice) = runs.choose(choice)
 
+    /** Looks for a clearly earlier plan now rather than at the next 2-minute check. */
+    suspend fun lookForEarlierPlan() = itinerary.check()
+
     fun acceptItinerary() = itinerary.accept()
 
     fun dismissItinerary() = itinerary.dismiss()

@@ -33,6 +33,7 @@ import app.parchment.components.transit.alerts.ServiceAlertBadge
 import app.parchment.components.transit.alerts.ServiceAlerts
 import app.parchment.components.transit.bullets.BulletSize
 import app.parchment.components.transit.bullets.StationRouteBullet
+import app.parchment.components.transit.bullets.rememberOpenTransitLine
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.safeHref
 import app.parchment.lib.transit.AlertQuery
@@ -102,7 +103,7 @@ fun StopDeparturesTab(
             Column {
                 groups.forEachIndexed { i, group ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    RouteSection(group, info.at, now, format, worstAlert(alertsFor(alerts.inEffect, routeId = group.route.id)))
+                    RouteSection(group, info.at, info.feedId, now, format, worstAlert(alertsFor(alerts.inEffect, routeId = group.route.id)))
                 }
             }
             if (info.hasMore == true && later.departures == null) {
@@ -111,7 +112,7 @@ fun StopDeparturesTab(
                 }
             }
         }
-        StationTransfers(stations, transferLinesOf(info.routes), info.at, now, format, metric, onOpenStation)
+        StationTransfers(stations, transferLinesOf(info.routes), info.at, now, format, metric, onOpenStation, feedId = info.feedId)
         Column {
             HorizontalDivider(Modifier.padding(bottom = 4.dp))
             departures.firstOrNull()?.agency?.let { agency ->
@@ -139,11 +140,16 @@ fun StopDeparturesTab(
 
 /** A route's heading with its worst alert, then each direction's next two runs and the later ones muted. */
 @Composable
-private fun RouteSection(group: RouteGroup, at: Coordinates?, now: Instant, format: BoardFormat, alert: ServiceAlert?) {
+private fun RouteSection(group: RouteGroup, at: Coordinates?, feedId: String?, now: Instant, format: BoardFormat, alert: ServiceAlert?) {
     val t = rememberTranslate()
+    val openLine = rememberOpenTransitLine()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column {
-        Row(Modifier.heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { openLine(feedId, group.route.id, null) }.heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             StationRouteBullet(group.route, at, size = BulletSize.Md)
             Text(
                 group.route.longName?.ifEmpty { null } ?: group.route.shortName.orEmpty(),
@@ -156,7 +162,10 @@ private fun RouteSection(group: RouteGroup, at: Coordinates?, now: Instant, form
             alert?.let { ServiceAlertBadge(it) }
         }
         group.directions.forEach { direction ->
-            DepartureRow(group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1, showRoute = false)
+            DepartureRow(
+                group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1, showRoute = false,
+                onClick = direction.departures.firstOrNull()?.let { { openLine.departure(feedId, it.departure) } },
+            )
             val rest = direction.departures.drop(2)
             if (rest.isNotEmpty()) {
                 val shown = rest.take(MORE_RUNS_FROM - 2).joinToString(", ") { run -> listOfNotNull(run.dayLabel, format.time(run.departure)).joinToString(" ") }

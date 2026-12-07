@@ -27,7 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -54,7 +56,7 @@ internal val LiveGreen: Color get() = forest600
  * One route and direction as Google Maps lists a station's departures: the line's bullet, the headsign with the
  * line's name under it, and the next run large with the following ones small. A live run is green with the pulsing
  * [RealtimeMark]; a run leaving within the minute is green too. 48 dp tall at least. Under a route's own heading
- * ([showRoute] false) the row is the headsign and times alone.
+ * ([showRoute] false) the row is the headsign and times alone. [onClick] opens the line following the next run.
  */
 @Composable
 fun DepartureRow(
@@ -67,12 +69,17 @@ fun DepartureRow(
     modifier: Modifier = Modifier,
     laterCount: Int = 2,
     showRoute: Boolean = true,
+    onClick: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val first = departures.firstOrNull()
     val lineName = route.longName?.ifEmpty { null } ?: route.shortName
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp).padding(vertical = 6.dp),
+        modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

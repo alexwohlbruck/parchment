@@ -3,13 +3,9 @@ package app.parchment.components.place.header
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import app.parchment.components.transit.bullets.StationRouteBullet
+import app.parchment.components.transit.bullets.dimmedBullet
+import app.parchment.components.transit.bullets.rememberOpenTransitLine
 import app.parchment.lib.transit.StationLine
 import app.parchment.types.Coordinates
 
@@ -128,6 +124,7 @@ fun PlaceHeader(
     modifier: Modifier = Modifier,
     stationLines: List<StationLine> = emptyList(),
     stationAt: Coordinates? = null,
+    stationFeedId: String? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val t = rememberTranslate()
@@ -150,7 +147,7 @@ fun PlaceHeader(
             )
             Box(Modifier.onFirstLine()) { trailing() }
         }
-        if (stationLines.isNotEmpty()) StationLineBullets(stationLines, stationAt)
+        if (stationLines.isNotEmpty()) StationLineBullets(stationLines, stationAt, stationFeedId)
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(String.format(Locale.getDefault(), "%.1f", rating * 5), style = MaterialTheme.typography.bodyMedium)
@@ -274,20 +271,15 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Desaturates what it draws, for a line that isn't running. */
-private val dimmed = Paint().apply {
-    alpha = 0.4f
-    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) })
-}
-
 /**
  * The station's own lines under its name, in bullet order (`PlaceHeader.vue`); a line with no run on the board is
- * dimmed and says it isn't running. Tapping a line waits for the line page (15c).
+ * dimmed and says it isn't running. Tapping a line opens its page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StationLineBullets(lines: List<StationLine>, at: Coordinates?) {
+private fun StationLineBullets(lines: List<StationLine>, at: Coordinates?, feedId: String?) {
     val t = rememberTranslate()
+    val openLine = rememberOpenTransitLine()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         lines.forEach { line ->
             val name = line.route.longName?.ifEmpty { null } ?: line.route.shortName.orEmpty()
@@ -300,13 +292,9 @@ private fun StationLineBullets(lines: List<StationLine>, at: Coordinates?) {
                 line.route,
                 at,
                 title = title,
-                modifier = if (line.inService) Modifier else Modifier.drawWithContent {
-                    drawIntoCanvas { canvas ->
-                        canvas.saveLayer(Rect(Offset.Zero, size), dimmed)
-                        drawContent()
-                        canvas.restore()
-                    }
-                },
+                modifier = Modifier
+                    .then(if (feedId.isNullOrEmpty()) Modifier else Modifier.clickable(role = Role.Button) { openLine(feedId, line.route.id, null) })
+                    .dimmedBullet(!line.inService),
             )
         }
     }

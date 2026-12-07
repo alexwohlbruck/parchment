@@ -78,7 +78,7 @@ fun rememberBoardFormat(): BoardFormat {
 }
 
 /** A connecting station's name, where it opens, and its own board at two runs per direction. */
-data class TransferStation(val name: String, val lat: Double?, val lng: Double?, val osm: String?, val groups: List<RouteGroup>)
+data class TransferStation(val name: String, val lat: Double?, val lng: Double?, val osm: String?, val groups: List<RouteGroup>, val feedId: String? = null)
 
 /** Alerts for [query] from the shared store, ordered by relevance against [now] (`useTransitAlerts`). */
 class TransitAlerts(val all: List<ServiceAlert>, now: Instant) {
@@ -137,6 +137,7 @@ fun rememberStopBoard(info: TransitStopInfo, departures: List<TransitDeparture>,
                 station.name, station.lat, station.lng,
                 portolan.osmForStop(station.feedOnestopId, station.stopId, point),
                 groupDepartures(station.departures, now, unknown, 2, format.dayLabels),
+                station.feedId,
             )
         }.filter { it.groups.isNotEmpty() }
     }

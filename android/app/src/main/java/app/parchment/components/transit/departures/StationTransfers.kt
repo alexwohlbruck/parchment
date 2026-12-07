@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.transit.bullets.BulletSize
 import app.parchment.components.transit.bullets.StationRouteBullet
+import app.parchment.components.transit.bullets.rememberOpenTransitLine
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.transit.StationLine
 import app.parchment.lib.units.formatDistance
@@ -45,8 +46,10 @@ fun StationTransfers(
     metric: Boolean,
     onOpenStation: (TransferStation) -> Unit,
     modifier: Modifier = Modifier,
+    feedId: String? = null,
 ) {
     val t = rememberTranslate()
+    val openLine = rememberOpenTransitLine()
     val withTimes = stations.flatMap { station -> station.groups.map { it.route.id } }.toSet()
     val uncovered = lines.filter { it.route.via == "transfer" && it.route.id !in withTimes }
     val nearby = lines.filter { it.route.via == "nearby" }
@@ -71,16 +74,20 @@ fun StationTransfers(
                 }
                 station.groups.forEach { group ->
                     group.directions.forEach { direction ->
-                        DepartureRow(group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1)
+                        val feed = station.feedId ?: feedId
+                        DepartureRow(
+                            group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1,
+                            onClick = direction.departures.firstOrNull()?.let { { openLine.departure(feed, it.departure) } },
+                        )
                     }
                 }
             }
-            uncovered.forEach { LineRow(it, at) }
+            uncovered.forEach { line -> LineRow(line, at, onClick = { openLine(feedId, line.route.id, null) }) }
         }
         if (nearby.isNotEmpty()) {
             SectionTitle(t("place.transit.nearby"))
             nearby.forEach { line ->
-                LineRow(line, at) {
+                LineRow(line, at, onClick = { openLine(feedId, line.route.id, null) }) {
                     line.route.distanceM?.let { Text(formatDistance(it, metric), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
@@ -95,8 +102,8 @@ private fun SectionTitle(text: String) {
 
 /** A line with no times: its bullet and name, and an optional trailing note. */
 @Composable
-private fun LineRow(line: StationLine, at: Coordinates?, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun LineRow(line: StationLine, at: Coordinates?, onClick: () -> Unit, trailing: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.widthIn(min = BULLET_SLOT), contentAlignment = Alignment.CenterStart) { StationRouteBullet(line.route, at, size = BulletSize.Md) }
         Text(
             line.route.longName?.ifEmpty { null } ?: line.route.shortName.orEmpty(),

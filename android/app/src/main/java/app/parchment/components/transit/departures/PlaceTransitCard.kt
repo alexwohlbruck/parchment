@@ -19,6 +19,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.parchment.R
+import app.parchment.components.transit.bullets.rememberOpenTransitLine
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.transit.transferLinesOf
 import app.parchment.types.TransitDeparture
@@ -44,6 +45,7 @@ fun PlaceTransitCard(
     val format = rememberBoardFormat()
     val (groups, stations) = rememberStopBoard(info, departures, now, format, limit = 3)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val openLine = rememberOpenTransitLine()
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpenTab),
@@ -58,10 +60,13 @@ fun PlaceTransitCard(
         }
         groups.forEach { group ->
             group.directions.forEach { direction ->
-                DepartureRow(group.route, direction.headsign, direction.departures, info.at, now, format)
+                DepartureRow(
+                    group.route, direction.headsign, direction.departures, info.at, now, format,
+                    onClick = direction.departures.firstOrNull()?.let { { openLine.departure(info.feedId, it.departure) } },
+                )
             }
         }
-        StationTransfers(stations, transferLinesOf(info.routes), info.at, now, format, metric, onOpenStation)
+        StationTransfers(stations, transferLinesOf(info.routes), info.at, now, format, metric, onOpenStation, feedId = info.feedId)
         departures.firstOrNull()?.agency?.name?.ifEmpty { null }?.let { agency ->
             HorizontalDivider(Modifier.padding(top = 8.dp))
             Text(

@@ -224,6 +224,7 @@ fun PlacePanel(
                                 metric,
                                 stationLines = transitStop?.lines.orEmpty(),
                                 stationAt = transitInfo?.at,
+                                stationFeedId = transitInfo?.feedId,
                                 onCategoryClick = actions.onCategory,
                                 modifier = Modifier.padding(start = SIDE, end = 4.dp),
                                 trailing = { SheetHeaderControls() },

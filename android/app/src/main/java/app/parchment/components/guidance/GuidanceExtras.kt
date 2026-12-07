@@ -10,6 +10,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.guidance.panels.GuidanceMenuRow
 import app.parchment.components.guidance.panels.ParkingOfferCard
 import app.parchment.components.guidance.panels.ParkingSearch
+import app.parchment.components.guidance.panels.nearRideEnd
 import app.parchment.components.guidance.panels.rideParkingDestination
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.geo.boundsOfPoints
@@ -72,7 +73,7 @@ fun GuidanceExtrasMenu(state: GuidanceState, onSearch: () -> Unit, onParking: ()
     val t = rememberTranslate()
     val route = state.route ?: return
     if (canReroute(travelModeAt(route, state.progress?.puck?.s ?: 0.0))) GuidanceMenuRow("Search", t("guidance.menu.searchAlongRoute"), onSearch)
-    val destination = rideParkingDestination(state) ?: return
+    val destination = rideParkingDestination(state)?.takeIf { nearRideEnd(state) } ?: return
     GuidanceMenuRow(if (destination.vehicle == ParkedVehicle.Bike) "Bike" else "SquareParking", t("guidance.menu.parking"), onParking)
 }
 

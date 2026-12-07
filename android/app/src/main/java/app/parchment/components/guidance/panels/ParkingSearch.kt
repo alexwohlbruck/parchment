@@ -27,6 +27,14 @@ fun rideParkingDestination(state: GuidanceState): ParkingDestination? {
     return parkingDestination(state.segments, index)
 }
 
+/** Near enough the end of the ride under way to look for parking, as the offer is. */
+fun nearRideEnd(state: GuidanceState): Boolean {
+    val route = state.route ?: return false
+    val puck = state.progress?.puck ?: return false
+    val span = segmentAt(route, puck.s) ?: return false
+    return offersParking(state.segments, span.index, span.endDistance - puck.s)
+}
+
 /**
  * The web's `useParkingOffer` and `useParkingSearch`: whether to suggest parking unasked, the spots near the end of the
  * ride, and parking at one. Dismissing holds until the ride heads somewhere else.

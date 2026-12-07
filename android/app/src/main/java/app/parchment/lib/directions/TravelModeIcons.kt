@@ -49,3 +49,11 @@ fun getTripTypeIcon(segments: List<TripTypeSegment>): String {
     if (type.iconMode != "transit") return getModeIcon(type.iconMode)
     return getSegmentIcon("transit", longestTransitSegment(segments)?.routeType)
 }
+
+/** A live vehicle's glyph by its GTFS `route_type` (`getGtfsVehicleIcon`). */
+fun gtfsVehicleIcon(routeType: Int?): String = when (routeType) {
+    0 -> "TramFront"
+    1, 2 -> "TrainFront"
+    4 -> "Ship"
+    else -> "BusFront"
+}

@@ -30,6 +30,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import app.parchment.components.map.VehicleDrawing
+import app.parchment.components.transit.routes.TimelineVehicle
+import app.parchment.components.transit.vehicles.VehicleChoice
+import app.parchment.components.transit.vehicles.VehiclePicker
+import app.parchment.components.transit.vehicles.rememberLiveVehicles
+import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.transit.getRouteTypeKey
+import app.parchment.lib.transit.vehiclesOnRoute
+import app.parchment.lib.units.formatDistance
+import app.parchment.services.system.lastKnownLocation
+import app.parchment.stores.UnitSystem
+import app.parchment.types.Coordinates
+import app.parchment.types.RouteDetailStop
+import app.parchment.types.VehicleOnRoute
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -154,7 +169,13 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
     val served = remember(stops, running, state.boardsRead, alerts, shapeDistance) {
         servedRouteStops(stops, line?.routeId, alertServiceOverrides(alerts.inEffect, route.routeId), state.boardsRead, running, shapeDistance)
     }
-    val display = if (isReversed(active, directions)) served.asReversed() else served
+    val reversed = isReversed(active, directions)
+    val display = if (reversed) served.asReversed() else served
+    val vehicleRoutes = remember(line?.routeId, line?.relatedRouteIds) { line?.let { listOf(it.routeId) + it.relatedRouteIds }.orEmpty() }
+    val liveVehicles by rememberLiveVehicles(route.feedId.takeIf { line != null }, vehicleRoutes)
+    val onRoute = remember(liveVehicles, served, line?.coordinates, reversed) { vehiclesOnRoute(liveVehicles, served, line?.coordinates, reversed) }
+    var selectedVehicle by remember(route.feedId, route.routeId) { mutableStateOf(route.query.vehicle) }
+    val toggleVehicle: (String) -> Unit = { id -> selectedVehicle = id.takeIf { it != selectedVehicle } }
     val times = remember(state.followedTrip, state.tripCalls) { if (state.followedTrip == null) emptyMap() else stopTimes(state.tripCalls) }
     val marker = if (times.isEmpty()) null else timetablePosition(display.indices.map { it.toDouble() }, display.map { timeAt(it, times)?.toEpochMilli() }, now.toEpochMilli())
     val firstStop = stops.firstOrNull()?.point
@@ -186,8 +207,27 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
         repeat(2) { withFrameNanos {} }
         frameLine(canvas, line)
     }
-    LaunchedEffect(active, state.followedTrip) {
-        val query = TransitRouteQuery(active.takeIf { state.selectedDirection != null }, state.followedTrip, route.query.vehicle)
+    val vehicleDrawing = remember(onRoute, selectedVehicle, line?.coordinates) {
+        onRoute.takeIf { it.isNotEmpty() }?.let { shown ->
+            VehicleDrawing(
+                shown.map { v ->
+                    v.vehicle.copy(
+                        routeColor = v.vehicle.routeColor?.ifEmpty { null } ?: line?.routeColor,
+                        routeTextColor = v.vehicle.routeTextColor?.ifEmpty { null } ?: line?.routeTextColor,
+                        routeType = v.vehicle.routeType ?: line?.routeType,
+                    )
+                },
+                selectedVehicle, setOfNotNull(selectedVehicle?.takeIf { id -> shown.any { it.vehicleId == id } }),
+                line?.coordinates?.let { mapOf(route.routeId to it) }.orEmpty(), onTap = toggleVehicle,
+            )
+        }
+    }
+    DisposableEffect(vehicleDrawing) {
+        canvas.transitVehicles = vehicleDrawing
+        onDispose { canvas.transitVehicles = null }
+    }
+    LaunchedEffect(active, state.followedTrip, selectedVehicle) {
+        val query = TransitRouteQuery(active.takeIf { state.selectedDirection != null }, state.followedTrip, selectedVehicle)
         if (query != route.query && navigator.current == route) navigator.replace(route.copy(query = query))
     }
 
@@ -228,6 +268,18 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
                             .onSizeChanged { reportPeek(route, with(density) { it.height.toDp() } + PEEK_MARGIN) },
                     )
                 }
+                if (onRoute.isNotEmpty() && (state.followedTrip == null || selectedVehicle != null)) item(key = "vehicles") {
+                    val metric = container.appStore.unitSystem.collectAsStateWithLifecycle().value == UnitSystem.Metric
+                    val here = remember(onRoute) { lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) } }
+                    val choices = remember(onRoute, here, metric, served) { vehicleChoices(onRoute, served, here, metric) }
+                    val type = t.plural("place.transit.vehicleType.${getRouteTypeKey(line.routeType?.let(RouteTypeValue::Gtfs))}", onRoute.size)
+                    VehiclePicker(
+                        choices, selectedVehicle,
+                        placeholder = t("place.transit.activeVehicles", mapOf("count" to onRoute.size.toString(), "type" to type)),
+                        onSelect = { selectedVehicle = it },
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
                 item(key = "alerts") {
                     ServiceAlerts(alerts, now, t("place.transit.alerts.onThisLine"), openUrl, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
                 }
@@ -235,7 +287,11 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
                     Text(t("place.transit.stops"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp))
                 }
                 lineStops(
-                    LineTimeline(line, display, times, now, marker, running, state.boardsRead),
+                    LineTimeline(
+                        line, display, times, now, marker, running, state.boardsRead,
+                        vehicles = onRoute.map { TimelineVehicle(it.vehicleId, it.routeFraction * (display.size - 1).coerceAtLeast(0)) },
+                        selectedVehicle = selectedVehicle, onVehicle = toggleVehicle,
+                    ),
                     clock,
                     onOpenStop = { stop ->
                         val osm = portolan.osmForStop(state.feedOnestopId, stop.stopId, stop.point)
@@ -246,6 +302,16 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
             }
         }
         item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars).padding(bottom = 16.dp)) }
+    }
+}
+
+/** The picker's rows: each vehicle near the stop it's closest to, how far it is from [here], and the closest tagged. */
+private fun vehicleChoices(onRoute: List<VehicleOnRoute>, stops: List<RouteDetailStop>, here: Coordinates?, metric: Boolean): List<VehicleChoice> {
+    val distances = onRoute.associate { it.vehicleId to here?.let { at -> distanceMeters(at, it.vehicle.position) } }
+    val closest = distances.entries.filter { it.value != null }.minByOrNull { it.value!! }?.key
+    return onRoute.sortedBy { distances[it.vehicleId] ?: Double.MAX_VALUE }.map { v ->
+        val near = stops.getOrNull(if (v.fractionBetweenStops < 0.5) v.nearestStopIndex - 1 else v.nearestStopIndex) ?: stops.getOrNull(v.nearestStopIndex)
+        VehicleChoice(v.vehicleId, near?.stopName.orEmpty(), distances[v.vehicleId]?.let { formatDistance(it, metric) }, v.vehicleId == closest)
     }
 }
 

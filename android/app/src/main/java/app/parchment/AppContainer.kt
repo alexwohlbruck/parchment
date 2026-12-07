@@ -73,6 +73,7 @@ import app.parchment.services.transit.PortolanService
 import app.parchment.stores.transit.PortolanStore
 import app.parchment.services.transit.TransitAlertsService
 import app.parchment.services.transit.TransitRoutesService
+import app.parchment.services.transit.TransitVehiclesService
 import app.parchment.services.transit.TransitDeparturesService
 import app.parchment.stores.transit.TransitAlertsStore
 import app.parchment.stores.place.CategoryPaletteStore
@@ -314,6 +315,7 @@ class AppContainer(context: Context) {
     val portolanStore = PortolanStore(scope, PortolanService(api), serverStore.selected)
     val transitAlertsStore = TransitAlertsStore(scope, TransitAlertsService(api)::alerts)
     val transitRoutesService = TransitRoutesService(api)
+    val transitVehiclesService = TransitVehiclesService(api)
     val transitDeparturesService = TransitDeparturesService(api)
     val navigationPreferencesStore = NavigationPreferencesStore(storage)
     val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))

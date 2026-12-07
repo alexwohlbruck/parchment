@@ -1072,8 +1072,6 @@
     <string name="guidance__background__permission__continue">Continuar</string>
     <string name="guidance__background__permission__deniedBody">Activa la ubicación en Ajustes para recibir indicaciones paso a paso. Aún puedes ver la ruta.</string>
     <string name="guidance__background__permission__deniedTitle">La ubicación está desactivada para Parchment</string>
-    <string name="guidance__background__permission__indicator">Un indicador azul arriba muestra que Parchment usa tu ubicación</string>
-    <string name="guidance__background__permission__liveActivity">El próximo giro se queda en la pantalla de bloqueo</string>
     <string name="guidance__background__permission__notification">Una notificación muestra el próximo giro</string>
     <string name="guidance__background__permission__notificationsOff">Las notificaciones están desactivadas, así que el próximo giro no aparecerá en la pantalla de bloqueo.</string>
     <string name="guidance__background__permission__preciseBody">Las indicaciones necesitan tu ubicación exacta para seguir la calle. Activa Ubicación exacta en Ajustes.</string>
@@ -2878,6 +2876,7 @@
     <string name="place__tabs__overview">Resumen</string>
     <string name="place__tabs__reviews">Opiniones</string>
     <string name="place__tabs__visits">Visitas</string>
+    <string name="place__transit__activeVehicles">{count} {type} en servicio</string>
     <string name="place__transit__alerts__atThisStop">Avisos en esta parada</string>
     <string name="place__transit__alerts__effect__ACCESSIBILITY_ISSUE">Problema de accesibilidad</string>
     <string name="place__transit__alerts__effect__ADDITIONAL_SERVICE">Servicio adicional</string>
@@ -2906,6 +2905,7 @@
     <string name="place__transit__alerts__untilTime">Hasta las {time}</string>
     <string name="place__transit__alerts__upcoming">Próximos avisos</string>
     <string name="place__transit__checkBackLater">Vuelve más tarde o visita el sitio web del proveedor de tránsito</string>
+    <string name="place__transit__closestVehicle">El más cercano</string>
     <string name="place__transit__followRun">Seguir este trayecto</string>
     <string name="place__transit__followedRun">Hacia {destination}</string>
     <string name="place__transit__followedRunUnknown">Este {type}</string>
@@ -2913,6 +2913,7 @@
     <string name="place__transit__loadingMore">Cargando…</string>
     <string name="place__transit__min">min</string>
     <string name="place__transit__moreRuns">+{n} más</string>
+    <string name="place__transit__nearStop">Cerca de {stop}</string>
     <string name="place__transit__nearby">Cerca</string>
     <string name="place__transit__noMoreToday">No hay más servicio hoy</string>
     <string name="place__transit__noUpcomingDepartures">No hay próximas salidas disponibles</string>
@@ -2925,6 +2926,7 @@
     <string name="place__transit__providedBy">Información de transporte proporcionada por {agency}</string>
     <string name="place__transit__realTimeData">Datos en tiempo real</string>
     <string name="place__transit__routeNotFound">Línea no encontrada</string>
+    <string name="place__transit__selectVehicle">Elige un {type}</string>
     <string name="place__transit__showLaterDepartures">Ver salidas posteriores</string>
     <string name="place__transit__stopCode">ID de parada: {code}</string>
     <string name="place__transit__stopFollowing">Dejar de seguir</string>
@@ -2937,6 +2939,7 @@
     <string name="place__transit__transitStop">Parada de Tránsito</string>
     <string name="place__transit__unknownDirection">Dirección Desconocida</string>
     <string name="place__transit__upcomingDepartures">Próximas Salidas</string>
+    <string name="place__transit__updatedAgo">Actualizado {ago}</string>
     <string name="place__transit__vehicleType__bus">autobús | autobuses</string>
     <string name="place__transit__vehicleType__ferry">ferri | ferris</string>
     <string name="place__transit__vehicleType__rail">tren | trenes</string>

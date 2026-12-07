@@ -177,6 +177,38 @@ internal class MarkerRenderer(private val context: Context) {
         return bitmap
     }
 
+    /** A live vehicle (`TransitVehicleMarker`): a 24 dp disc in its line's [color] with a 2 dp white border and the white mode [icon]. */
+    fun vehicle(color: String, icon: String): Bitmap {
+        val radius = VEHICLE_SIZE / 2 * density
+        val size = ceil(2 * (radius + 3 * density)).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val c = size / 2f
+        canvas.drawCircle(c, c + density, radius, paint(PLAIN_STOP_SHADOW).apply { maskFilter = BlurMaskFilter(2f * density, BlurMaskFilter.Blur.NORMAL) })
+        canvas.drawCircle(c, c, radius, paint("#FFFFFF"))
+        canvas.drawCircle(c, c, radius - 2 * density, paint(color))
+        drawGlyph(canvas, "lucide", icon, c, 13 * density, parseCssColor("#FFFFFF") ?: 0, "BusFront")
+        return bitmap
+    }
+
+    /** The heading wedge drawn under a [vehicle], pointing up so the engine can turn it by the bearing. */
+    fun vehicleHeading(color: String): Bitmap {
+        val size = ceil(VEHICLE_HEADING_SIZE * density).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val c = size / 2f
+        val tip = 1.5f * density
+        val half = 5 * density
+        val base = c - (VEHICLE_SIZE / 2 - 3) * density
+        val wedge = android.graphics.Path().apply {
+            moveTo(c, tip)
+            lineTo(c + half, base)
+            lineTo(c - half, base)
+            close()
+        }
+        canvas.drawPath(wedge, paint("#FFFFFF").apply { style = Paint.Style.STROKE; strokeWidth = 2 * density; strokeJoin = Paint.Join.ROUND })
+        canvas.drawPath(wedge, paint(color))
+        return bitmap
+    }
+
     private fun canvas(size: Int): Pair<Bitmap, Canvas> =
         Bitmap.createBitmap(displayMetrics, size, size, Bitmap.Config.ARGB_8888).let { it to Canvas(it) }
 
@@ -205,6 +237,8 @@ internal class MarkerRenderer(private val context: Context) {
 
     companion object {
         private const val PLAIN_STOP_SHADOW = "#00000040"
+        private const val VEHICLE_SIZE = 24f
+        private const val VEHICLE_HEADING_SIZE = 40f
         @Volatile private var lucide: Typeface? = null
 
         fun lucideTypeface(context: Context): Typeface =

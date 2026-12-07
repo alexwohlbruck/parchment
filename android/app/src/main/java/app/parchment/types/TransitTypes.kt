@@ -189,6 +189,13 @@ data class TripStopTime(
 @Serializable
 data class TripStopsResponse(val stops: List<TripStopTime> = emptyList())
 
+@Serializable
+data class RouteVehiclesResponse(val vehicles: List<TransitVehiclePosition> = emptyList())
+
+/** A route's shape as `[lng, lat]` pairs, empty when the feed has none. */
+@Serializable
+data class RouteShapeResponse(val coordinates: List<List<Double>> = emptyList())
+
 /** Which lines each stop's board names now: a missing stop is unknown, an empty list is nothing running. */
 @Serializable
 data class ServiceAtStops(val running: Map<String, List<String>> = emptyMap(), val feedOnestopId: String? = null)

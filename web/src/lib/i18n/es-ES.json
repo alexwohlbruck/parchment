@@ -3067,6 +3067,11 @@
   "place": {
     "transit": {
       "viewOnTransitland": "Ver en Transitland",
+      "activeVehicles": "{count} {type} en servicio",
+      "selectVehicle": "Elige un {type}",
+      "closestVehicle": "El más cercano",
+      "nearStop": "Cerca de {stop}",
+      "updatedAgo": "Actualizado {ago}",
       "transitStop": "Parada de Tránsito",
       "upcomingDepartures": "Próximas Salidas",
       "unknownDirection": "Dirección Desconocida",

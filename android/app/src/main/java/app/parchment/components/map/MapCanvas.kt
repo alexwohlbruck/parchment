@@ -310,6 +310,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The open line page's line and stops. */
     var transitLine by mutableStateOf<TransitLineDrawing?>(null)
 
+    /** Live vehicles on a line page or a transit trip (15d). */
+    var transitVehicles by mutableStateOf<VehicleDrawing?>(null)
+
     /** Called when a stop's marker is dragged to a new point. */
     var onStopDragged: ((Int, Coordinates) -> Unit)? = null
     /** A saved place's dot or an open collection's marker was tapped. */
@@ -567,6 +570,12 @@ fun MapCanvas(
                     state.onSavedPlaceTap?.invoke(place)
                     return@addOnMapClickListener true
                 }
+                state.transitVehicles?.onTap?.let { onTap ->
+                    map.transitVehicleAt(screen, density)?.let { id ->
+                        onTap(id)
+                        return@addOnMapClickListener true
+                    }
+                }
                 map.recentPlaceAt(screen, density)?.let { id ->
                     state.onRecentPlaceTap?.invoke(id)
                     return@addOnMapClickListener true
@@ -678,6 +687,7 @@ fun MapCanvas(
     GuidanceRouteEffect(state)
     GuidanceDeckEffect(state, mapView)
     TransitLineEffect(state)
+    TransitVehiclesEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)
     RecentPlacesEffect(state)

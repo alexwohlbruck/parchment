@@ -864,6 +864,14 @@ Port both with their tests. They are pure, with an injectable clock.
 | `light-line-vehicle-selected` | one selected | `…?vehicle=<id>` |
 | `light-trip-your-vehicle` | a transit trip with your vehicle | the trip page of 14c's fixture |
 
+## Android as built
+
+- **Line page:** polls `route-vehicles` for the line and its related routes every 5 s (×3 under Battery Saver) while the screen is started, through `rememberLiveVehicles`. Vehicles in the shown direction (`vehiclesOnRoute`) draw on the map and the timeline. The picker is a 48 dp row under the direction picker: "{count} {type} active", then "Near {stop}" for the chosen one. Its menu lists each vehicle with its distance from you, the closest first and tagged. A chosen vehicle writes `?vehicle=`, grows to 1.3 with its heading wedge on the map and 1.1 with a primary ring on the timeline, and the others dim. Choosing it again, or tapping it on the map or timeline, lets it go.
+- **Map:** one `transit-vehicles` GeoJSON source with the badge and `transit-vehicles-arrow` symbol layers, re-added on top with each poll so the line's stops never cover them. Badges are drawn per colour and mode (`veh-<hex>-<icon>`). `VehicleTrackSet` keeps the web's tracks across polls: it snaps to the line's own shape, fetches `/transit/shapes` for routes it lacks, starts from `previousPosition`, and holds a vehicle that stopped. Positions update on `withFrameMillis`, at most 30 a second, and only while one moves. Under Reduce Motion vehicles step between fixes with no fade.
+- **Data colours:** Barrelman sends no `routeColor` or `routeType` on vehicles, so the line page fills them from the line.
+- **Not built yet:** your vehicle on a transit trip (item 2), the muted spine behind a selected vehicle, and the map badge's accessibility label (symbol layers have none; the picker and timeline carry the names).
+- **Screenshots** in `/tmp/pa2/shots/15d/`: `light-line-vehicles`, `light-line-vehicle-picker`, `light-line-vehicle-selected`, `dark-line-vehicles`, on the LYNX Blue Line from production.
+
 ---
 
 # Phase 15e · Transit network on the map

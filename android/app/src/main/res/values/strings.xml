@@ -1082,8 +1082,6 @@
     <string name="guidance__background__permission__continue">Continue</string>
     <string name="guidance__background__permission__deniedBody">Turn on location in Settings to get turn-by-turn directions. You can still preview the route.</string>
     <string name="guidance__background__permission__deniedTitle">Location is off for Parchment</string>
-    <string name="guidance__background__permission__indicator">A blue indicator at the top shows Parchment is using your location</string>
-    <string name="guidance__background__permission__liveActivity">The next turn stays on your Lock Screen</string>
     <string name="guidance__background__permission__notification">A notification shows the next turn</string>
     <string name="guidance__background__permission__notificationsOff">Notifications are off, so the next turn won\'t show on your lock screen.</string>
     <string name="guidance__background__permission__preciseBody">Directions need your precise location to follow the road. Turn on Precise Location in Settings.</string>
@@ -2938,6 +2936,7 @@
     <string name="place__transit__loadingMore">Loading…</string>
     <string name="place__transit__min">min</string>
     <string name="place__transit__moreRuns">+{n} more</string>
+    <string name="place__transit__nearStop">Near {stop}</string>
     <string name="place__transit__nearby">Nearby</string>
     <string name="place__transit__noMoreToday">No more service today</string>
     <string name="place__transit__noUpcomingDepartures">No upcoming departures available</string>
@@ -2963,6 +2962,7 @@
     <string name="place__transit__transitStop">Transit stop</string>
     <string name="place__transit__unknownDirection">Unknown direction</string>
     <string name="place__transit__upcomingDepartures">Upcoming departures</string>
+    <string name="place__transit__updatedAgo">Updated {ago}</string>
     <string name="place__transit__vehicleType__bus">bus | buses</string>
     <string name="place__transit__vehicleType__ferry">ferry | ferries</string>
     <string name="place__transit__vehicleType__rail">train | trains</string>

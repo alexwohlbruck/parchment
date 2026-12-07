@@ -1,5 +1,6 @@
 package app.parchment.components.transit.routes
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -73,7 +75,13 @@ class LineTimeline(
     val marker: Double?,
     val runningAt: Map<String, Set<String>>,
     val boardsRead: Set<String>,
+    /** Live vehicles at their fractional stop index (15d); [selectedVehicle] stands out and the spine mutes behind it. */
+    val vehicles: List<TimelineVehicle> = emptyList(),
+    val selectedVehicle: String? = null,
+    val onVehicle: (String) -> Unit = {},
 )
+
+data class TimelineVehicle(val id: String, val position: Double)
 
 /**
  * The line's stops in order (`TransitRouteDetailPanel.vue`'s timeline) as Google Maps lists a line: the spine and dots
@@ -175,6 +183,20 @@ private fun StopRow(
                     modifier = Modifier.alignByBaseline(),
                 )
             }
+        }
+        timeline.vehicles.filter { floor(it.position).toInt() == index && index < last }.forEach { vehicle ->
+            val selected = vehicle.id == timeline.selectedVehicle
+            val y = with(density) { (DOT_CENTER - MARKER / 2).roundToPx() } + ((vehicle.position - index) * height).roundToInt()
+            RouteVehicleDot(
+                timeline.line.routeType, timeline.line.routeColor, timeline.line.routeTextColor, MARKER,
+                Modifier
+                    .align(Alignment.TopStart)
+                    .offset { IntOffset((SIDE + COLUMN / 2 - MARKER / 2).roundToPx(), y) }
+                    .zIndex(if (selected) 2f else 1f)
+                    .graphicsLayer { scaleX = if (selected) 1.1f else 1f; scaleY = scaleX }
+                    .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                    .clickable(role = Role.Button) { timeline.onVehicle(vehicle.id) },
+            )
         }
         markerFraction?.let { fraction ->
             val y = with(density) { (DOT_CENTER - MARKER / 2).roundToPx() } + (fraction * height).roundToInt()

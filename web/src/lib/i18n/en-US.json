@@ -3101,6 +3101,8 @@
       "activeVehicles": "{count} {type} active",
       "selectVehicle": "Select a {type}",
       "closestVehicle": "Closest",
+      "nearStop": "Near {stop}",
+      "updatedAgo": "Updated {ago}",
       "followedRun": "To {destination}",
       "followedRunUnknown": "This {type}",
       "stopFollowing": "Stop following",

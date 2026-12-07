@@ -53,6 +53,7 @@ With `premium:navigation` (`richGuidance`): the banner's landmark **cue** line, 
 ### 7. Parking (`useParkingOffer.ts`, `lib/guidance/parking.ts`)
 
 - **Offer** near the end of a driving or cycling segment: car `amenity/parking` within 1,500 m of the end, searching 600 m around it; bike `amenity/bicycle_parking` within 500 m, searching 300 m. `POST /search/category`. Only when no other offer is showing.
+- **Park before arriving** (`useKnownParkingLocations`, 14d) plans the walk from a lot already, so the ride is no longer the trip's last segment and the offer never appears. That is intended: near the end of the drive, Find parking in the menu still opens the panel.
 - **Panel** (`ParkingPanel` on `PickList`): the lots with distance and walk. Picking one replans to it and adds a walk from it to the destination (`parkAt`).
 
 ### 8. Bike-share dock watch (premium, `useDockWatch.ts`, `lib/guidance/dock-watch.ts`)

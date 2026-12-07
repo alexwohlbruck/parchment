@@ -15,7 +15,7 @@ import kotlin.math.sin
 /** [direction] is the compass bearing the arrow reads along. */
 data class RoadGlyph(val glyph: String, val direction: Double, val position: Coordinates)
 
-enum class LaneSide { Left, Right, Middle }
+enum class LaneSide(val id: String) { Left("left"), Right("right"), Middle("middle") }
 
 /** "right two", "left", "middle": which lanes to use. */
 data class LaneHint(val side: LaneSide, val count: Int)

@@ -2,6 +2,8 @@ package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.geo.bearingDeg
+import app.parchment.lib.guidance.instructions.BorderCrossing
+import app.parchment.lib.guidance.instructions.borderCrossings
 import app.parchment.lib.transit.BoardingTarget
 import app.parchment.types.Coordinates
 import kotlin.math.roundToInt
@@ -11,8 +13,7 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 // The web's lib/guidance/announcements.ts: when to speak. Each maneuver gets up to three prompts whose lead distances
-// grow with speed, so a highway exit is announced a mile out and a footpath turn a few steps before it. Hazards and
-// borders arrive with 14f.
+// grow with speed, so a highway exit is announced a mile out and a footpath turn a few steps before it.
 
 enum class AnnouncementPhase(val id: String) { Prepare("prepare"), Approach("approach"), Now("now"), Continue("continue") }
 
@@ -55,8 +56,11 @@ sealed interface Announcement {
     /** [vehicle] names the mode, as in "Which train are you on?". */
     data class VehicleQuestion(val vehicle: String) : Announcement
 
-    /** Turn prompts and station steps are guidance; everything else is an alert, spoken in "alerts only" too. */
-    val isAlert: Boolean get() = this !is Maneuver && this !is StationStep
+    /** Entering another country or state: "Welcome to Canada". */
+    data class Border(val region: String) : Announcement
+
+    /** Turn prompts, station steps and border welcomes are guidance; everything else is an alert, spoken in "alerts only" too. */
+    val isAlert: Boolean get() = this !is Maneuver && this !is StationStep && this !is Border
 }
 
 /** Where to stand for the ride being waited for, and the time to walk there first. */
@@ -77,6 +81,8 @@ private const val CONTINUE_OVER_METERS = 2000.0
 private const val WALK_CONTINUE_OVER_METERS = 400.0
 /** Early prompts wait this long after the previous maneuver, so they don't talk over it. */
 private const val MIN_GAP_SEC = 8.0
+/** A border passed further back than this goes unwelcomed, as after a reroute. */
+private const val BORDER_WINDOW_METERS = 300.0
 
 fun leadDistances(mode: String, speed: Double): LeadDistances {
     val v = max(modeProfile(mode).baseSpeed, speed)
@@ -99,19 +105,26 @@ fun destinationSide(route: NavRoute, destination: Coordinates?): RoadSide? {
 /** Seconds an announcement takes to say, given the seconds available when known. */
 typealias SpeechSeconds = (announcement: Announcement, availableSeconds: Double?) -> Double
 
+/** Names a country from its alpha-3 code. */
+typealias RegionName = (country: String) -> String?
+
+/** Without [regionName], borders, state ones too, pass unannounced. */
 class Announcer(
     route: NavRoute,
     private val destination: Coordinates?,
     private val speechSeconds: SpeechSeconds = { _, _ -> 4.0 },
+    private val regionName: RegionName? = null,
 ) {
     var route: NavRoute = route
         private set
     private val fired = mutableSetOf<String>()
     private var lastStepIndex = -1
     private var speechUntil = 0.0
+    private var borders: List<BorderCrossing> = if (regionName != null) borderCrossings(route) else emptyList()
 
     fun setRoute(route: NavRoute) {
         this.route = route
+        borders = if (regionName != null) borderCrossings(route) else emptyList()
         fired.clear()
         lastStepIndex = -1
         speechUntil = 0.0
@@ -164,7 +177,16 @@ class Announcer(
     }
 
     /** Prompts due at this puck position, in speaking order. */
-    fun update(puck: PuckState): List<Announcement> = maneuvers(puck) + listOfNotNull(hazard(puck))
+    fun update(puck: PuckState): List<Announcement> = maneuvers(puck) + listOfNotNull(border(puck), hazard(puck))
+
+    private fun border(puck: PuckState): Announcement? {
+        val border = borders.firstOrNull { puck.s >= it.s && puck.s - it.s <= BORDER_WINDOW_METERS } ?: return null
+        val region = when (border) {
+            is BorderCrossing.State -> border.name
+            is BorderCrossing.Country -> regionName?.invoke(border.code)
+        } ?: return null
+        return if (once("border:${border.s.roundToInt()}")) Announcement.Border(region) else null
+    }
 
     private fun hazard(puck: PuckState): Announcement? {
         val ahead = upcomingHazard(route, puck.s, puck.speed) ?: return null

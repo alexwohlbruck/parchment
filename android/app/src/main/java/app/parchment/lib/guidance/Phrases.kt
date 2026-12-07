@@ -10,7 +10,7 @@ import app.parchment.lib.transit.waitMinutes
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-// The web's lib/guidance/phrases.ts: the words for an announcement. Hazard and border words arrive with 14f.
+// The web's lib/guidance/phrases.ts: the words for an announcement.
 
 /** Miles or kilometres as said aloud: quarters under one, halves under ten, whole beyond. */
 private fun longDistance(value: Double, unit: String, t: Translate): String {
@@ -89,6 +89,7 @@ fun announcementText(announcement: Announcement, metric: Boolean, t: Translate):
     is Announcement.Hazard -> t("guidance.voice.hazards.${announcement.hazard.kind}")
     is Announcement.Transit -> transitText(announcement, t)
     is Announcement.VehicleQuestion -> t("guidance.transit.whichVehicle.${announcement.vehicle}")
+    is Announcement.Border -> t("guidance.voice.welcome", mapOf("region" to announcement.region))
     is Announcement.Arrived -> announcement.side?.let { t("guidance.voice.arrivedSide.${it.id}") } ?: t("guidance.voice.arrived")
     is Announcement.Arrive -> {
         val args = mapOf("distance" to spokenDistance(announcement.distance, metric, t))

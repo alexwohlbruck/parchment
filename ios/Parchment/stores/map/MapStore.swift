@@ -4,7 +4,11 @@ import Observation
 
 /// What the app asks of the map engine, so the engine can be swapped behind `MapCanvas`.
 protocol MapEngine: AnyObject {
+    /// Turns the map north up and flat.
     func resetNorth()
+    func orient(bearing: Double, pitch: Double)
+    /// Snaps the bearing to north or the city grid, as the end of a rotate gesture does.
+    func snapRotation()
     func locate()
     func setBottomPadding(_ padding: CGFloat)
     func showSelectedPlace(_ place: SelectedPlace?)
@@ -44,6 +48,7 @@ final class MapStore {
     static let shared = MapStore()
 
     var bearing: Double = 0
+    var pitch: Double = 0
     var isFollowingUser = false
     var isLayerSelectorOpen = MapStore.opensLayerSelector
     /// The content sheet's top edge in screen points, while it is open.
@@ -61,6 +66,7 @@ final class MapStore {
     var screenWidth: CGFloat = 0
 
     var isRotated: Bool { abs(bearing) > 0.5 }
+    var isRotatedOrPitched: Bool { isRotated || abs(pitch) > 0.5 }
 
     /// How much of the screen the content sheet covers.
     var contentSheetCover: CGFloat {
@@ -160,5 +166,7 @@ final class MapStore {
     }
 
     func resetNorth() { engine?.resetNorth() }
+    func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }
+    func snapRotation() { engine?.snapRotation() }
     func locate() { engine?.locate() }
 }

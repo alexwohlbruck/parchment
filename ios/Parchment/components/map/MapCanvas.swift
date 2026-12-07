@@ -441,7 +441,19 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func resetNorth() {
-            mapView?.resetNorth()
+            guard let mapView else { return }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            camera.heading = 0
+            camera.pitch = 0
+            mapView.setCamera(camera, withDuration: 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
+        func orient(bearing: Double, pitch: Double) {
+            guard let mapView else { return }
+            let camera = mapView.camera.copy() as! MLNMapCamera
+            camera.heading = bearing
+            camera.pitch = min(max(pitch, 0), MapCamera.maxPitch)
+            mapView.setCamera(camera, animated: false)
         }
 
         /// Labels that guide a driver stay: places, road names and shields, water.
@@ -677,7 +689,7 @@ struct MapCanvas: UIViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + drift) { [weak self] in self?.snapRotation() }
         }
 
-        private func snapRotation() {
+        func snapRotation() {
             guard let mapView else { return }
             let center = mapView.centerCoordinate
             guard let bearing = RotationSnap.bearing(
@@ -815,6 +827,7 @@ struct MapCanvas: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
             store.bearing = mapView.direction
+            store.pitch = Double(mapView.camera.pitch)
             updateCameraProjection()
             updateSelectedPlacePoint()
         }
@@ -827,6 +840,7 @@ struct MapCanvas: UIViewRepresentable {
             }
             dayNight.setMoving(false)
             store.bearing = mapView.direction
+            store.pitch = Double(mapView.camera.pitch)
             updateCameraProjection()
             updateSelectedPlacePoint()
             applyShading()

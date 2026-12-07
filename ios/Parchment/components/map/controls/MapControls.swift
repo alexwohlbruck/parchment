@@ -27,7 +27,6 @@ struct MapControls: View {
         .padding(.top, 8)
         .padding(.bottom, bottomInset)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
-        .animation(.smooth, value: map.isRotated)
     }
 
     /// Clears the dashboard's peek, or rides just above the content sheet.

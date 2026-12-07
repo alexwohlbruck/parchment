@@ -640,6 +640,7 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "resetNorth": "Reset to north",
+      "compassNorth": "N",
       "mapInfo": "Map info",
       "swapViews": "Swap views",
       "locate": "Show my location"

@@ -633,6 +633,7 @@
       "zoomIn": "Acercar",
       "zoomOut": "Alejar",
       "resetNorth": "Orientar al norte",
+      "compassNorth": "N",
       "mapInfo": "Información del mapa",
       "swapViews": "Intercambiar vistas",
       "locate": "Mostrar mi ubicación"

@@ -6,6 +6,7 @@ import app.parchment.lib.guidance.GuidancePreferences
 import app.parchment.lib.preferences.RoutingPreferenceSlices
 import app.parchment.lib.preferences.SpeechPreferences
 import app.parchment.lib.preferences.parseRoutingPreferences
+import app.parchment.lib.preferences.withModeEnabled
 import app.parchment.stores.PreferenceStorage
 import app.parchment.types.SelectedMode
 import kotlinx.coroutines.flow.StateFlow
@@ -18,8 +19,6 @@ private val ROUTING_PREFERENCES = stringPreferencesKey("routingPreferences")
 private val ROUTING_PREFERENCES_TAB = stringPreferencesKey("routingPreferencesTab")
 private val SPEECH_PREFERENCES = stringPreferencesKey("speech-preferences")
 private val GUIDANCE_PREFERENCES = stringPreferencesKey("guidance-preferences")
-
-fun RoutingPreferenceSlices.toJson(): JsonObject = JsonObject(mapOf("general" to general, "mode" to JsonObject(mode)))
 
 /**
  * Trip planning and guidance preferences, on the device (the web's `navigation-preferences.store`). The shape
@@ -43,8 +42,7 @@ class NavigationPreferencesStore(storage: PreferenceStorage) {
     fun isModeEnabled(token: String) = token !in storedExcluded.value
 
     fun setModeEnabled(token: String, enabled: Boolean) {
-        val rest = storedExcluded.value - token
-        storedExcluded.value = if (enabled) rest else rest + token
+        storedExcluded.value = withModeEnabled(storedExcluded.value, token, enabled)
     }
 
     /** Null is the planner's own balanced order. */
@@ -52,15 +50,9 @@ class NavigationPreferencesStore(storage: PreferenceStorage) {
         storedSort.value = sort
     }
 
-    fun setGeneral(key: String, value: JsonElement) {
-        val routing = storedRouting.value
-        storedRouting.value = routing.copy(general = JsonObject(routing.general + (key to value)))
-    }
-
-    fun setModePreference(mode: String, key: String, value: JsonElement) {
-        val routing = storedRouting.value
-        val slice = routing.mode[mode] ?: JsonObject(emptyMap())
-        storedRouting.value = routing.copy(mode = routing.mode + (mode to JsonObject(slice + (key to value))))
+    /** Writes [key] to the general slice or [modeKey]'s, wherever it belongs. */
+    fun setRouting(modeKey: String, key: String, value: JsonElement) {
+        storedRouting.value = storedRouting.value.with(modeKey, key, value)
     }
 
     fun removeGeneral(key: String) {

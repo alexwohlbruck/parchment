@@ -130,6 +130,7 @@ import okhttp3.OkHttpClient
 import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.speech.SpeechService
+import app.parchment.services.place.ArrivalPointsService
 import app.parchment.stores.guidance.GuidanceSnapshot
 import app.parchment.stores.guidance.GuidanceStore
 import app.parchment.stores.preferences.NavigationPreferencesStore
@@ -218,6 +219,7 @@ class AppContainer(context: Context) {
     private val sessionCache = StoredSessionCache(storage)
     private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache)
     val placeService = PlaceService(api, scope)
+    val arrivalPointsService = ArrivalPointsService(api)
 
     /** `bootstrapAuthenticatedUser`, in the web's order, for the features the app has. */
     private val authBootstrap = AuthBootstrap(
@@ -308,6 +310,7 @@ class AppContainer(context: Context) {
         DirectionsService(api),
         placeService,
         storage,
+        navigationPreferencesStore,
         t = strings,
         userLocation = { lastKnownLocation(context) },
         curateTrips = portolanStore::withCuratedTripColors,

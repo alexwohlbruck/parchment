@@ -4,6 +4,7 @@ import app.parchment.lib.preferences.defaultRoutingPreferences
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,6 +88,31 @@ class PreferenceControlsTest {
             RoutingEngine.parseSupportedPreferences(metadata),
         )
         assertNull(RoutingEngine.parseSupportedPreferences(null))
+    }
+
+    @Test fun `lists only integrations with an active routing capability as engines`() {
+        val integrations = Json.parseToJsonElement(
+            """[
+              {"integrationId":"graphhopper","name":"GraphHopper","capabilities":[{"id":"routing","active":true,"metadata":{"supportedPreferences":{"hills":"range"}}}]},
+              {"integrationId":"valhalla","capabilities":[{"id":"routing","active":true}]},
+              {"integrationId":"off","name":"Off","capabilities":[{"id":"routing","active":false}]},
+              {"integrationId":"weather","name":"Weather","capabilities":[{"id":"weather","active":true}]}
+            ]""",
+        ).jsonArray
+        assertEquals(
+            listOf(
+                RoutingEngine("graphhopper", "GraphHopper", mapOf("hills" to PreferenceSupport.Range)),
+                RoutingEngine("valhalla", "valhalla", null),
+            ),
+            RoutingEngine.fromIntegrations(integrations),
+        )
+    }
+
+    @Test fun `accepts only an empty or object custom model`() {
+        assertNull(customModelErrorKey("  "))
+        assertNull(customModelErrorKey("""{"priority":[]}"""))
+        assertEquals("directions.preferences.customModelObject", customModelErrorKey("[1, 2]"))
+        assertEquals("directions.preferences.customModelInvalid", customModelErrorKey("{ priority"))
     }
 
     @Test fun `caps the hint at its last stop`() {

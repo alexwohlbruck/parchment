@@ -43,6 +43,8 @@ import app.parchment.services.identity.SeedStorage
 import app.parchment.stores.ConnectivityStore
 import app.parchment.stores.identity.IdentityStore
 import app.parchment.stores.IntegrationsRealtime
+import app.parchment.stores.directions.RoutingEnginesStore
+import app.parchment.services.integrations.RoutingEnginesService
 import app.parchment.stores.StoredSessionCache
 import app.parchment.stores.SyncStore
 import app.parchment.services.layers.LayersService
@@ -296,6 +298,7 @@ class AppContainer(context: Context) {
     val transitRoutesService = TransitRoutesService(api)
     val transitDeparturesService = TransitDeparturesService(api)
     val navigationPreferencesStore = NavigationPreferencesStore(storage)
+    val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))
     val speechService = SpeechService(context, api, scope)
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, RerouteService(api), appStore)
     val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)

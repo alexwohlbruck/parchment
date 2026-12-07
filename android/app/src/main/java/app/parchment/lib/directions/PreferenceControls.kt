@@ -3,6 +3,8 @@ package app.parchment.lib.directions
 import app.parchment.lib.preferences.DEFAULT_TRANSIT_BUFFER_MINUTES
 import app.parchment.lib.preferences.DEFAULT_WALKING_SPEED_KPH
 import app.parchment.types.SelectedMode
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,6 +33,16 @@ data class RoutingEngine(val integrationId: String, val name: String, val suppor
 
         fun parseSupportedPreferences(metadata: JsonObject?): Map<String, PreferenceSupport>? =
             (metadata?.get("supportedPreferences") as? JsonObject)?.mapValues { parseSupport(it.value) }
+
+        /** The integrations from `GET /integrations/configured` with an active `routing` capability. */
+        fun fromIntegrations(integrations: JsonArray): List<RoutingEngine> = integrations.mapNotNull { element ->
+            val integration = element as? JsonObject ?: return@mapNotNull null
+            val id = integration.string("integrationId") ?: return@mapNotNull null
+            val routing = (integration["capabilities"] as? JsonArray)?.firstOrNull { capability ->
+                capability is JsonObject && capability.string("id") == "routing" && capability.bool("active") == true
+            } as? JsonObject ?: return@mapNotNull null
+            RoutingEngine(id, integration.string("name") ?: id, parseSupportedPreferences(routing["metadata"] as? JsonObject))
+        }
     }
 }
 
@@ -41,6 +53,13 @@ fun selectedEngine(engines: List<RoutingEngine>, stored: String?): RoutingEngine
 /** `directions.preferences.hints.<key>.<0–4>`; the UI shows nothing where the key has no wording. */
 fun preferenceHintKey(key: String, value: Double): String =
     "directions.preferences.hints.$key.${min(Math.round(value * 4).toInt(), 4)}"
+
+/** The custom model's error as an i18n key, or null when it is empty or a JSON object. */
+fun customModelErrorKey(text: String): String? {
+    if (text.isBlank()) return null
+    val parsed = runCatching { Json.parseToJsonElement(text) }.getOrNull() ?: return "directions.preferences.customModelInvalid"
+    return if (parsed is JsonObject) null else "directions.preferences.customModelObject"
+}
 
 fun fieldLabel(name: String) = "directions.preferences.fields.$name"
 

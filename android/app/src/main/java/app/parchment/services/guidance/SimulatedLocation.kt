@@ -1,0 +1,51 @@
+package app.parchment.services.guidance
+
+import app.parchment.lib.geo.bearingDeg
+import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.geo.lerpLatLng
+import app.parchment.lib.guidance.Fix
+import app.parchment.types.Coordinates
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+// Debug builds only: drives the guided route at a steady speed, as the web's GuidanceDevTools replay does.
+
+class SimulatedLocation(private val scope: CoroutineScope, private val speedMps: Double, private val route: () -> List<Coordinates>?) {
+    private var job: Job? = null
+    private var travelled = 0.0
+
+    fun start(intervalMs: Long, onFix: (Fix) -> Unit) {
+        job?.cancel()
+        job = scope.launch {
+            while (true) {
+                val points = route()
+                if (points != null && points.size > 1) at(points, travelled)?.let { (position, heading) ->
+                    onFix(Fix(System.currentTimeMillis() / 1000.0, position, 5.0, speedMps, heading))
+                }
+                delay(intervalMs)
+                travelled += speedMps * intervalMs / 1000.0
+            }
+        }
+    }
+
+    fun stop() {
+        job?.cancel()
+        job = null
+    }
+
+    fun reset() {
+        travelled = 0.0
+    }
+
+    private fun at(points: List<Coordinates>, s: Double): Pair<Coordinates, Double>? {
+        var left = s
+        for ((a, b) in points.zipWithNext()) {
+            val length = distanceMeters(a, b)
+            if (left <= length) return lerpLatLng(a, b, if (length > 0) left / length else 0.0) to bearingDeg(a, b)
+            left -= length
+        }
+        return points.last() to bearingDeg(points[points.size - 2], points.last())
+    }
+}

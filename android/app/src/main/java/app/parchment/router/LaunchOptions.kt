@@ -103,6 +103,8 @@ data class LaunchOptions(
     /** Typed into the Settings root's search. */
     val settingsSearch: String? = null,
     val settingsPreview: SettingsPreview? = null,
+    /** Guidance drives its route at this many metres a second instead of following the device. */
+    val simulateGuidance: Double? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -155,6 +157,7 @@ data class LaunchOptions(
                 search = intent.getStringExtra("search"),
                 settingsSearch = intent.getStringExtra("settings-search"),
                 settingsPreview = SettingsPreview.entries.find { it.routeName == intent.getStringExtra("preview") },
+                simulateGuidance = intent.getStringExtra("simulate")?.toDoubleOrNull(),
             )
         }
     }

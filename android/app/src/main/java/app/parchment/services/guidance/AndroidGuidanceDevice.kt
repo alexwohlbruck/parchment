@@ -37,6 +37,9 @@ class AndroidGuidanceDevice(
     private val motion = GuidanceMotionSource(context)
     private val snapshots = GuidanceSnapshots(context)
 
+    /** Debug builds: replaces the device's fixes with a drive along the guided route. */
+    var simulation: SimulatedLocation? = null
+
     override val isForeground: Boolean
         get() = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
@@ -46,6 +49,7 @@ class AndroidGuidanceDevice(
         get() = if (context.resources.configuration.locales[0].language == "es") "es-ES" else "en-US"
 
     override fun startLocation(intervalMs: Long, onFix: (Fix) -> Unit, onAvailability: (Boolean) -> Unit) {
+        simulation?.let { return it.start(intervalMs, onFix) }
         location.onFix = onFix
         location.onAvailability = onAvailability
         try {
@@ -55,7 +59,13 @@ class AndroidGuidanceDevice(
         }
     }
 
-    override fun stopLocation() = location.stop()
+    override fun stopLocation() {
+        simulation?.run {
+            stop()
+            reset()
+        }
+        location.stop()
+    }
 
     override fun startMotion(background: Boolean, onSample: (MotionSample) -> Unit) {
         motion.onMotion = onSample

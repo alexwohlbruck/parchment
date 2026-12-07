@@ -36,10 +36,16 @@ internal fun GuidanceDeckEffect(state: MapCanvasState, mapView: MapView) {
     DisposableEffect(map, mapView, route) {
         if (map == null || route == null) return@DisposableEffect onDispose {}
         val handler = Handler(Looper.getMainLooper())
-        val rebuild = Runnable { state.deckProfile = sampleDecks(map, route) }
+        var pending = false
+        val rebuild = Runnable {
+            pending = false
+            state.deckProfile = sampleDecks(map, route)
+        }
         val decksChanged = MapView.OnDecksChangedListener {
-            handler.removeCallbacks(rebuild)
-            handler.postDelayed(rebuild, REBUILD_DELAY_MS)
+            if (!pending) {
+                pending = true
+                handler.postDelayed(rebuild, REBUILD_DELAY_MS)
+            }
         }
         val laid = MapView.OnDeckRouteLaidListener { id, spans ->
             if (id == DECK_ROUTE) state.deckHidden = spans.toList().chunked(2).map { RouteSpan(it[0], it[1]) }

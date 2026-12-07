@@ -183,9 +183,6 @@ nonisolated struct HeadsUp: Equatable, Sendable {
 
 /// The web's lib/directions/leg-heads-up.ts: what a leg's card warns about, by how the traveller moves.
 nonisolated enum LegHeadsUp {
-    /// Pushing for less than this, over a crosswalk or a curb cut, isn't worth a word (`MIN_DISMOUNT_METERS`).
-    static let minDismountMeters = 20.0
-
     private static let kinds: [String: Set<String>] = [
         "walking": ["steps", "no_sidewalk", "unlit", "uncontrolled_crossing", "rail_crossing", "ford", "flood_prone", "steep_grade", "hazard"],
         "cycling": ["dismount", "steep_grade", "rail_crossing", "tram_tracks", "tram_crossing", "rough_surface", "bike_lane_end", "steps",
@@ -206,7 +203,7 @@ nonisolated enum LegHeadsUp {
         let wanted = kinds[TravelMode.canonical(mode)] ?? []
         return hazards.filter { hazard in
             wanted.contains(hazard.kind)
-                && (hazard.kind != "dismount" || (hazard.endDistance ?? hazard.startDistance) - hazard.startDistance >= minDismountMeters)
+                && (hazard.kind != "dismount" || (hazard.endDistance ?? hazard.startDistance) - hazard.startDistance >= Hazards.minDismountMeters)
         }
     }
 
@@ -229,13 +226,8 @@ nonisolated enum LegHeadsUp {
         }.map(\.element)
     }
 
-    /// Hazards of `counted` kinds on the leg, most common first (`hazardCounts`).
+    /// Hazards of `counted` kinds on the leg, most common first.
     static func counts(_ hazards: [RouteHazard], kinds counted: [String]) -> [(kind: String, count: Int)] {
-        var counts: [(kind: String, count: Int)] = []
-        for hazard in hazards where counted.contains(hazard.kind) {
-            if let i = counts.firstIndex(where: { $0.kind == hazard.kind }) { counts[i].count += 1 } else { counts.append((hazard.kind, 1)) }
-        }
-        return counts.enumerated().sorted { $0.element.count != $1.element.count ? $0.element.count > $1.element.count : $0.offset < $1.offset }
-            .map(\.element)
+        Hazards.hazardCounts(hazards.filter { counted.contains($0.kind) })
     }
 }

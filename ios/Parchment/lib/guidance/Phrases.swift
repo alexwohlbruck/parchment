@@ -88,6 +88,8 @@ nonisolated enum Phrases {
             return handoffText(handoff, translate: translate)
         case .stationStep(let text):
             return text
+        case .hazard(let hazard, _):
+            return translate("guidance.voice.hazards.\(hazard.kind)", [:])
         case .arrived(let side):
             guard let side else { return translate("guidance.voice.arrived", [:]) }
             return translate("guidance.voice.arrivedSide.\(side.rawValue)", [:])

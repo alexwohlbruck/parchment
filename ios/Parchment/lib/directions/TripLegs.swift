@@ -35,6 +35,18 @@ nonisolated struct RouteHazard: Equatable, Sendable {
     var severity: String
     var startDistance: Double
     var endDistance: Double?
+    var coordinate: Coordinates?
+}
+
+nonisolated extension RouteHazard {
+    init?(json o: [String: JSONValue]) {
+        guard let kind = o["kind"]?.stringValue?.nilIfEmpty else { return nil }
+        let coordinate = o["coordinate"].flatMap { c in
+            c["lat"]?.numberValue.flatMap { lat in c["lng"]?.numberValue.map { Coordinates(lat: lat, lng: $0) } }
+        }
+        self.init(kind: kind, severity: o["severity"]?.stringValue?.nilIfEmpty ?? "medium", startDistance: o["startDistance"]?.numberValue ?? 0,
+                  endDistance: o["endDistance"]?.numberValue, coordinate: coordinate)
+    }
 }
 
 nonisolated struct RentalPricing: Equatable, Sendable {
@@ -113,7 +125,7 @@ nonisolated extension LegDetail {
         self.init(
             instructions: raw.objects("instructions").map(Self.instruction),
             edges: raw.objects("edgeSegments").map(Self.edge),
-            hazards: raw.objects("hazards").compactMap(Self.hazard),
+            hazards: raw.objects("hazards").compactMap(RouteHazard.init(json:)),
             elevations: (raw["geometry"]?.arrayValue ?? []).map { $0["elevation"]?.numberValue },
             totalElevationGain: raw.num("totalElevationGain"),
             vehicleName: raw.obj("vehicle")?.str("name"),
@@ -152,12 +164,6 @@ nonisolated extension LegDetail {
                          roadClass: o.str("roadClass"), cycleway: o.str("cycleway"), cycleLane: o.str("cycleLane"),
                          averageSlope: o.num("averageSlope"), bikePriority: o.num("bikePriority"),
                          bikeSuitability: o.num("bikeSuitability"), bikeFacility: o.str("bikeFacility"), getOffBike: o["getOffBike"]?.boolValue)
-    }
-
-    private static func hazard(_ o: [String: JSONValue]) -> RouteHazard? {
-        guard let kind = o.str("kind") else { return nil }
-        return RouteHazard(kind: kind, severity: o.str("severity") ?? "medium", startDistance: o.num("startDistance") ?? 0,
-                           endDistance: o.num("endDistance"))
     }
 
     private static func shared(_ o: [String: JSONValue]) -> SharedMobility {

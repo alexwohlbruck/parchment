@@ -25,6 +25,7 @@ nonisolated struct StartPrompt: Equatable, Sendable {
 
 nonisolated enum Announcement: Equatable, Sendable {
     case maneuver(ManeuverPrompt)
+    case hazard(NavHazard, distance: Double)
     case arrive(distance: Double, side: RoadSide?)
     case arrived(side: RoadSide?)
     case start(StartPrompt)

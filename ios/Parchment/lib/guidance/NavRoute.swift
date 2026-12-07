@@ -69,6 +69,17 @@ nonisolated struct NavEdge: Equatable, Sendable {
     var elevator: Bool?
 }
 
+/// `RouteHazard` rebased onto route distance, with the segment it belongs to.
+nonisolated struct NavHazard: Equatable, Sendable {
+    var kind: String
+    /// `low`, `medium` or `high`.
+    var severity: String
+    var startDistance: Double
+    var endDistance: Double?
+    var coordinate: Coordinates?
+    var segmentIndex: Int
+}
+
 nonisolated enum DrivingSide: String, Equatable, Sendable {
     case left, right
 }
@@ -86,6 +97,7 @@ nonisolated struct NavSegmentInput: Equatable, Sendable {
     var drivingSide: DrivingSide?
     /// Where the station entrance this walk uses stands, for an entrance OSM leaves unnamed.
     var entranceCorner: String?
+    var hazards: [RouteHazard] = []
 }
 
 /// How a crosswalk is crossed, and the street crossed as part of a walking maneuver; `first` when crossed before turning.
@@ -160,6 +172,8 @@ nonisolated struct NavRoute: MeasuredPolyline, Equatable, Sendable {
     var steps: [NavStep]
     /// Edge attributes rebased onto route distance, sorted by start.
     var edges: [NavEdge]
+    /// Hazards rebased onto route distance, sorted by start.
+    var hazards: [NavHazard]
     var drivingSide: DrivingSide
     /// The route drawn in its lanes; always nil until lane guidance is ported.
     var laneLine: MeasuredLine?
@@ -187,6 +201,7 @@ nonisolated extension NavRoute {
         var segments: [NavSegment] = []
         var steps: [NavStep] = []
         var edges: [NavEdge] = []
+        var hazards: [NavHazard] = []
         var offset = 0.0
 
         for (segmentIndex, input) in inputs.enumerated() {
@@ -220,6 +235,13 @@ nonisolated extension NavRoute {
                 steps.append(NavStep(index: steps.count, segmentIndex: segmentIndex, startDistance: located.distance, instruction: instruction))
             }
 
+            for hazard in input.hazards {
+                hazards.append(NavHazard(
+                    kind: hazard.kind, severity: hazard.severity, startDistance: startDistance + hazard.startDistance,
+                    endDistance: hazard.endDistance.map { startDistance + $0 }, coordinate: hazard.coordinate, segmentIndex: segmentIndex
+                ))
+            }
+
             for var edge in input.edgeSegments {
                 edge.segmentIndex = segmentIndex
                 edge.startDistance += startDistance
@@ -228,9 +250,8 @@ nonisolated extension NavRoute {
             }
         }
 
-        edges = edges.enumerated()
-            .sorted { $0.element.startDistance != $1.element.startDistance ? $0.element.startDistance < $1.element.startDistance : $0.offset < $1.offset }
-            .map(\.element)
+        edges = Self.byStart(edges, \.startDistance)
+        hazards = Self.byStart(hazards, \.startDistance)
         let measured = MeasuredLine(points: points, cumulative: distances, length: offset)
         let walk = WalkLine(line: measured, edges: edges, segments: segments)
         self.init(
@@ -240,6 +261,7 @@ nonisolated extension NavRoute {
             segments: segments,
             steps: StationSteps.apply(RampSteps.apply(WalkSteps.apply(steps, walk), walk), walk),
             edges: edges,
+            hazards: hazards,
             drivingSide: inputs.lazy.compactMap(\.drivingSide).first ?? .right,
             laneLine: nil
         )
@@ -269,6 +291,13 @@ nonisolated extension NavRoute {
         var thinned = rest.enumerated().filter { $0.offset % stride == 0 }.map(\.element)
         if let last = points.last, rest.isEmpty || (rest.count - 1) % stride != 0 { thinned.append(last) }
         return [point(at: s)] + thinned
+    }
+
+    /// Stable, so items starting together keep their planner order.
+    private static func byStart<T>(_ items: [T], _ start: (T) -> Double) -> [T] {
+        items.enumerated()
+            .sorted { start($0.element) != start($1.element) ? start($0.element) < start($1.element) : $0.offset < $1.offset }
+            .map(\.element)
     }
 
     private static func lastIndex(atOrBefore s: Double, count: Int, start: (Int) -> Double) -> Int {
@@ -376,7 +405,8 @@ nonisolated extension NavSegmentInput {
             instructions: (raw["instructions"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(NavInstruction.init(json:)) },
             edgeSegments: (raw["edgeSegments"]?.arrayValue ?? []).compactMap { $0.objectValue.map(NavEdge.init(json:)) },
             drivingSide: raw["drivingSide"]?.stringValue.flatMap(DrivingSide.init(rawValue:)),
-            entranceCorner: raw["stationEntrance"]?["cornerLabel"]?.stringValue?.nilIfEmpty
+            entranceCorner: raw["stationEntrance"]?["cornerLabel"]?.stringValue?.nilIfEmpty,
+            hazards: (raw["hazards"]?.arrayValue ?? []).compactMap { $0.objectValue.flatMap(RouteHazard.init(json:)) }
         )
         self = withBoardingStep(departureStop: segment.transitDetails?["departureStop"]?["name"]?.stringValue)
     }

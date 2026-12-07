@@ -76,27 +76,26 @@ Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.
 ## Platform differences
 
 - **iOS: status.** Built:
-  - the stages (walking to the stop, waiting, riding, missed vehicle, missed stop) from the planned stop times, with their prompts, once per stage;
+  - the race view (1): walking to the stop, a glass card under the turn banner with the departure, the reach word and the timeline from 10 min early to 5 min late;
+  - where the booked vehicle is while waiting (2), and which run you boarded from `GET /transit/boarding-candidates`, with the question when it can't tell (3);
+  - the stages from the planned stop times, with their prompts, once per stage;
+  - the ride estimate, the get-off watch with I got off, and the 5 s riding cadence (4);
   - the get-off alert: a warning haptic in the foreground, and an `AlertConfiguration` update on the Live Activity when the phone is locked;
   - what's next after getting off;
-  - Find another way (7, the replan only);
+  - missed recovery (7): the line's next run taken automatically, a sooner plan offered beside it, Next run on the missed card, and Find another way;
   - better itineraries (8);
   - the stage on the lock-screen card and in the return bar (10).
 
   Every transit library is ported with the web's tests (`TransitProgress`, `TransitStageText`, `TransitAnnouncement`, `VehicleApproach`, `VehicleSwitch`, `RideEstimator`, `Aboard`, `AlightWatch`, `AfterRide`, `RunChoices`, `MissedRecovery`, `BetterItinerary`, `StationGuide`, `StationProgress`, with `LineSequence` folded into `TransitStageText`).
 
-  Not wired yet:
-  - the race view (1);
-  - where the vehicle is (2), and which vehicle you boarded with `GET /transit/boarding-candidates` (3);
-  - the ride estimator, the alight watch and the 5 s riding cadence (4);
-  - station steps on the pedometer and barometer (5);
-  - the run picker (6);
-  - retiming onto the same line's next run (7);
-  - the live timeline in the menu (9).
-- **iOS: the stage card** takes the turn banner's place while waiting, riding or past the plan. It is the banner's green card, turning amber once it's time to get off or the plan has slipped. While waiting it shows the line's bullet → where it's heading, "Departs in 3m" large, and "From {stop} · 7:32 AM". Riding, "Get off at {stop}" is large, with "Next: {stop}" and "4 stops · 17m", then a divider and what follows ("Then walk 4 min to {place}"). Missed shows "The Blue has left" or "You passed {stop}" with an Another route capsule. Walking to the stop keeps the turn banner, with a glass chip "Departs in 3m · {stop}" under it. The road-name pill hides aboard. The web's "I got off" button isn't there yet, because the alight watch isn't wired.
+  Not wired yet: station steps on the pedometer and barometer (5), the run picker (6), and the live timeline in the menu (9).
+- **iOS: riding cadence.** Core Location takes no update interval, so `GpsCadence`'s longer intervals become a distance filter of the distance covered in one interval at the current speed (at least 10 m); every second is no filter. Driving cruise relaxes the same way.
+- **iOS: retiming** keeps the route and progress: a run moved by the feed, a boarding caught early or late, or the next run after a miss changes the leg's times and trips in place (`TimelineSegment.ride`, then `TripRebooking.cascade`), without re-laying the route.
+- **iOS: recovery and the vehicle question** are glass cards under the stage card, rows 44 pt: Finding the next way with a spinner; "Next Blue in 6m" with the arrival and how much later; "From {stop}, take the Gold" with a green Switch; or up to 3 plans to pick from, and Other routes. The question lists the likely runs as bullet, time and headsign, then None of these.
+- **iOS: the stage card** takes the turn banner's place while waiting, riding or past the plan. It is the banner's green card, turning amber once it's time to get off or the plan has slipped. While waiting it shows the line's bullet → where it's heading, "Departs in 3m" large, and "From {stop} · 7:32 AM". Riding, "Get off at {stop}" is large, with "Next: {stop}" and "4 stops · 17m", then a divider and what follows ("Then walk 4 min to {place}"). Missed shows "The Blue has left" or "You passed {stop}" with an Another route capsule. Walking to the stop keeps the turn banner, with a glass chip "Departs in 3m · {stop}" under it. The road-name pill hides aboard. Riding, the divider row ends with an I got off capsule, and a signal-bars glyph beside the stops count marks a position estimated from the timetable. Waiting, a fourth line with the vehicle's glyph says "0.3 mi away" or "At the stop" from a position under 2 min old.
 - **iOS: Find another way** stops guidance, sets From to Current location and To to the leg's end, selects All and opens Directions.
 - **iOS: better itinerary offer** uses the faster-route card ("Arrive 5m sooner", "Take the Gold", a green Switch and a 12 s ring). It pauses in the background like the other offers, and it shows in place of a faster-route offer.
-- **iOS screenshots** in `/tmp/ios-main/shots/14f2/after/`: `light-guidance-transit-approach`, `light-guidance-transit-waiting`, `light-guidance-transit-riding`, `dark-guidance-transit-riding`, `light-guidance-transit-itinerary`, `light-guidance-transit-missed` (taking a fixture itinerary whose run had left) and `light-guidance-transit-another-way`. They follow a fixture LYNX-like Blue Line trip, driven with `xcrun simctl location` and with `--simulate`.
+- **iOS screenshots** of this pass in `/tmp/ios-main/shots/14g/`: `light-guidance-transit-waiting` (the vehicle 0.3 mi away) and `light-guidance-transit-riding` (I got off); the race view and the recovery cards are not shot yet. Earlier ones in `/tmp/ios-main/shots/14f2/after/`: `light-guidance-transit-approach`, `light-guidance-transit-waiting`, `light-guidance-transit-riding`, `dark-guidance-transit-riding`, `light-guidance-transit-itinerary`, `light-guidance-transit-missed` (taking a fixture itinerary whose run had left) and `light-guidance-transit-another-way`. They follow a fixture LYNX-like Blue Line trip, driven with `xcrun simctl location` and with `--simulate`.
 - **Android: status.** Built: the stages (walking to the stop, waiting, riding, missed vehicle, missed stop) from the planned stop times, their prompts, and the ride in the return bar. Every transit library is ported with the web's tests (`TransitProgress`, `TransitStageText`, `TransitAnnouncement`, `VehicleApproach`, `VehicleSwitch`, `RideEstimator`, `Aboard`, `AlightWatch`, `AfterRide`, `RunChoices`, `MissedRecovery`, `BetterItinerary`, `StationGuide`, `StationProgress`, `LineSequence`), but not yet wired: the race view (1), where the vehicle is (2), which vehicle you boarded (3), the ride estimator and alight watch (4), station steps (5), the run picker (6), missed recovery and Find another way (7), better itineraries (8), the live timeline (9), the lock-screen stage and the get-off heads-up.
 - **Android: the stage card** takes the turn banner's place while waiting or riding: a filled primary card (tertiary when it's time to get off or the plan has slipped) with the line's bullet and where it's heading, the countdown or "Get off at {stop}" large, and the stop or "Next: {stop} · {n} stops" under it. Walking to the stop keeps the turn banner, with "Departs in {duration} · {stop}" as a chip under it. The road-name pill hides aboard.
 - **Android screenshots:** `/tmp/parchment-android-main/shots/14g/` (`light-guidance-transit-approach`, `light-guidance-transit-riding`, `dark-guidance-transit-riding`), the debug simulator walking and riding a planned LYNX Blue Line trip at a steady speed.

@@ -49,6 +49,8 @@ nonisolated struct OffRouteDetector: Sendable {
     private(set) var isOffRoute = false
     private var strikes = 0
     private var rejoinStreak = 0
+    /// Closest the traveller has come to the route while inside the departure grace.
+    private var departureOffset = Double.infinity
     var options: OffRouteOptions
 
     init(options: OffRouteOptions = .driving) {
@@ -71,8 +73,12 @@ nonisolated struct OffRouteDetector: Sendable {
         }
 
         if input.s < options.departureGrace && input.offset <= options.departureReach {
-            strikes = 0
-            return false
+            departureOffset = min(departureOffset, input.offset)
+            // Heading away from the start isn't departure noise: the route begins behind the traveller.
+            if input.offset <= departureOffset + max(options.accuracyMargin, input.accuracy) {
+                strikes = 0
+                return false
+            }
         }
 
         let wrongCourse = input.courseError.map { abs($0) > options.courseLimit } == true
@@ -97,5 +103,6 @@ nonisolated struct OffRouteDetector: Sendable {
         isOffRoute = false
         strikes = 0
         rejoinStreak = 0
+        departureOffset = .infinity
     }
 }

@@ -326,6 +326,15 @@ struct GuidanceOffRouteTests {
         #expect(fixesToLeave("driving") { $0.s = 0; $0.offset = 2000 } == 2)
     }
 
+    @Test func theDepartureGraceEndsOnceTheTravellerHeadsAwayFromTheStart() {
+        var detector = OffRouteDetector(options: .driving)
+        func at(_ offset: Double) -> Bool {
+            detector.update(OffRouteInput(offset: offset, accuracy: 5, speed: 11, courseError: 100, s: 0, distanceToManeuver: 100))
+        }
+        #expect([60, 55, 70, 60].map(at) == [false, false, false, false])
+        #expect([85, 100].map(at) == [false, true])
+    }
+
     @Test func walkingBackAlongTheRouteCountsASidewaysCourseDoesNot() {
         #expect(fixesToLeave("walking") { $0.courseError = 170 } == 6)
         #expect(fixesToLeave("walking") { $0.courseError = 90 } == nil)
@@ -351,6 +360,29 @@ struct GuidanceOffRouteTests {
 
     @Test func theSameWalkOnADrivingRouteTakes50mToLeave() {
         #expect((secondsToLeave("driving") ?? .max) >= 36)
+    }
+
+    @Test func aDriverWhoKeepsGoingAfterAWrongTurnLeavesTheNewRouteWithinAbout50m() {
+        let route = NavRoute([F.cityDrive()])
+        let engine = GuidanceEngine(route)
+        var t = 0.0
+        for s in stride(from: 0.0, through: 300, by: 11) {
+            t += 1
+            engine.pushFix(fix(t, route.point(at: s), speed: 11, heading: 0))
+        }
+        var position = route.point(at: 300)
+        func metresToLeave() -> Double? {
+            for metres in stride(from: 11.0, through: 300, by: 11) {
+                position = Geodesy.offset(position, meters: 11, headingDeg: 270)
+                t += 1
+                engine.pushFix(fix(t, position, speed: 11, heading: 270))
+                if engine.isOffRoute { return metres }
+            }
+            return nil
+        }
+        #expect((metresToLeave() ?? .infinity) <= 55)
+        engine.setRoute(NavRoute([NavSegmentInput(mode: "driving", geometry: F.polyline([(180, 300), (90, 500)], from: position))]))
+        #expect((metresToLeave() ?? .infinity) <= 55)
     }
 }
 

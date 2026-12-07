@@ -118,6 +118,7 @@ import app.parchment.lib.directions.formatClock
 import app.parchment.lib.directions.formatCost
 import app.parchment.lib.directions.legDetail
 import app.parchment.lib.directions.parseSavedTripBody
+import app.parchment.lib.directions.waypointLabel
 import app.parchment.lib.directions.savedTripKey
 import app.parchment.lib.directions.signatureSegments
 import app.parchment.lib.directions.snapshotRequest
@@ -192,6 +193,7 @@ fun TripDetail(route: Route.Trip) {
     var checked by remember(route.st) { mutableStateOf(false) }
     val list = state.trips?.trips
     val trip = list?.firstOrNull { it.id == route.id }
+        ?: state.openedTrip?.takeIf { it.id == route.id }
         ?: stored
         ?: route.sig?.takeIf { checked && !recovering }?.let { sig -> list?.firstOrNull { tripSignature(it.signatureSegments()) == sig } }
 
@@ -371,6 +373,17 @@ fun TripDetail(route: Route.Trip) {
                             LiveStatus(adviceStatus, tracking, transit.switchedNote)
                         }
                         HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceContainerLow)
+                    }
+                }
+                state.onwardLeg?.let { leg ->
+                    item(key = "onward") {
+                        OnwardLeg(
+                            place = state.filledStops.getOrNull(leg + 1)?.let(::waypointLabel).orEmpty(),
+                            onPlan = {
+                                store.setActiveLeg(leg)
+                                navigator.back()
+                            },
+                        )
                     }
                 }
                 tripBody(
@@ -662,4 +675,23 @@ private fun rememberTripLiveSlots(
         },
         walkGuidance = { i -> if (trip.segments[i].mode == "walking" && hasGuidance(i)) ({ StationGuidanceRows(guidance, i) }) else null },
     )
+}
+
+/** The leg after this trip still waits for a time (`useOnwardLeg`): where it goes, and Plan it. */
+@Composable
+private fun OnwardLeg(place: String, onPlan: () -> Unit) {
+    val t = rememberTranslate()
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t("directions.legs.next", mapOf("place" to place)), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(t("directions.legs.whenReady"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.material3.FilledTonalButton(onClick = onPlan) { Text(t("directions.legs.planNext")) }
+        }
+    }
 }

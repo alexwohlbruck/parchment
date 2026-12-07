@@ -186,6 +186,8 @@ nonisolated struct CameraFrame: Equatable, Sendable {
     var topInset: Double
     /// When to draw the next frame; at least the power budget's floor.
     var nextFrameSec: Double
+    /// Metres the centre rides above the ground, with the puck on a bridge deck.
+    var lift: Double = 0
 }
 
 /// The visible map, in the map view's points.
@@ -200,12 +202,16 @@ nonisolated struct FollowCamera: Sendable {
     private static let zoomSmoothSec = 1.2
     private static let pitchSmoothSec = 1.0
     private static let bearingSmoothSec = 0.5
+    private static let liftSmoothSec = 0.5
+    /// Below this the centre stays clamped to the ground.
+    private static let liftMinMeters = 0.5
     /// Springs step at most this far, so a long gap between frames doesn't jump the camera.
     private static let maxStepSec = 0.5
 
     private var zoom: DampedSpring
     private var pitch: DampedSpring
     private var bearing: DampedSpring
+    private var lift = DampedSpring(0)
     private var speedBands = FramingSpeed()
     private var heldZoom: Double?
     private var heldFacing: Double?
@@ -236,6 +242,7 @@ nonisolated struct FollowCamera: Sendable {
         facing: Facing?,
         budget: NavPowerBudget,
         tuning: CameraTuning = .standard,
+        lift deckLift: Double = 0,
         t: Double
     ) -> CameraFrame {
         let dt = min(Self.maxStepSec, max(0, t - (lastT ?? t)))
@@ -253,6 +260,7 @@ nonisolated struct FollowCamera: Sendable {
         zoom.step(to: held, smoothTime: Self.zoomSmoothSec, dt: dt)
         pitch.step(to: target.pitch, smoothTime: Self.pitchSmoothSec, dt: dt)
         bearing.stepAngle(to: target.bearing, smoothTime: Self.bearingSmoothSec, dt: dt)
+        lift.step(to: deckLift, smoothTime: Self.liftSmoothSec, dt: dt)
 
         let motion = CameraMotion(
             speed: puck.speed, zoom: zoom.value, lat: puck.position.lat, pitch: pitch.value,
@@ -262,7 +270,8 @@ nonisolated struct FollowCamera: Sendable {
         return CameraFrame(
             center: puck.position, zoom: zoom.value, pitch: pitch.value, bearing: bearing.value,
             topInset: CameraFraming.topInset(focal: target.focal, visibleTop: visible.top, visibleHeight: visible.height),
-            nextFrameSec: max(budget.minFrameSec, interval)
+            nextFrameSec: max(budget.minFrameSec, interval),
+            lift: lift.value > Self.liftMinMeters ? lift.value : 0
         )
     }
 }

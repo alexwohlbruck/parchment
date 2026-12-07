@@ -190,7 +190,8 @@ struct GuidanceView: View {
             if let route = store.followed, let puck = store.puck, scenePhase == .active {
                 let visible = VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
                 if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
-                                            current: map.engine?.cameraState, t: Date().timeIntervalSince1970) {
+                                            current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0,
+                                            t: Date().timeIntervalSince1970) {
                     map.engine?.setGuidanceCamera(frame, bottomInset: Self.bottomObstruction, duration: 0)
                     wait = max(frame.nextFrameSec, 1.0 / 60)
                 }

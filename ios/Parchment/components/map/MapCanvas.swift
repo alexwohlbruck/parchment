@@ -119,6 +119,8 @@ struct MapCanvas: UIViewRepresentable {
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         private var draggedStop: Int?
+        /// Whether the centre rode the ground before a deck lifted it.
+        private var centerLifted: Bool?
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -326,6 +328,7 @@ struct MapCanvas: UIViewRepresentable {
             guard let mapView, mapView.bounds.height > 0 else { return }
             let inset = UIEdgeInsets(top: frame.topInset, left: 0, bottom: bottomInset, right: 0)
             if mapView.contentInset != inset { mapView.setContentInset(inset, animated: false, completionHandler: nil) }
+            liftCenter(frame.lift, at: frame.center)
             let camera = camera(at: frame.center, zoom: frame.zoom)
             camera.pitch = frame.pitch
             camera.heading = frame.bearing
@@ -333,6 +336,19 @@ struct MapCanvas: UIViewRepresentable {
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
             } else {
                 mapView.setCamera(camera, animated: false)
+            }
+        }
+
+        /// Raises the centre to the deck under the puck, so the camera follows it up; zero puts it back on the ground.
+        func liftCenter(_ metres: Double, at center: Coordinates?) {
+            guard let mapView else { return }
+            if metres > 0, let center, let ground = mapView.terrainElevation(at: CLLocationCoordinate2D(latitude: center.lat, longitude: center.lng))?.doubleValue {
+                if centerLifted == nil { centerLifted = mapView.isCenterClampedToGround }
+                mapView.isCenterClampedToGround = false
+                mapView.setCenterAltitudeKeepingView(ground + metres)
+            } else if let clamped = centerLifted {
+                centerLifted = nil
+                mapView.isCenterClampedToGround = clamped
             }
         }
 
@@ -393,6 +409,7 @@ struct MapCanvas: UIViewRepresentable {
 
         func setGuidanceDeckRoute(_ route: NavRoute?) {
             if deckRoute.setRoute(route) { guidanceRoute.setHidden([]) }
+            if route == nil { liftCenter(0, at: nil) }
         }
 
         func deckLift(at s: Double) -> Double {

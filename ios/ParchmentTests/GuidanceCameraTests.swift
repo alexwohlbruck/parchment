@@ -121,6 +121,23 @@ struct FollowCameraTests {
                                 visible: VisibleMap(top: 0, height: 600), facing: nil, budget: .of(.extreme), t: 0)
         #expect(next.nextFrameSec >= NavPowerBudget.of(.extreme).minFrameSec)
     }
+
+    @Test func easesTheCentreOntoADeckAndBackDown() {
+        var camera = FollowCamera(zoom: 16, pitch: 45, bearing: 0)
+        let puck = puckAt(city, 300, 12)
+        let at = { (t: Double, lift: Double) in
+            camera.frame(route: city, puck: puck, mode: .follow3d, bearingMode: .straight, visible: VisibleMap(top: 0, height: 600),
+                         facing: nil, budget: .of(.off), lift: lift, t: t).lift
+        }
+        #expect(at(0, 0) == 0)
+        let first = at(0.3, 8)
+        #expect(first > 0 && first < 8)
+        var lift = first
+        for i in 4...90 { lift = at(Double(i) / 10, 8) }
+        #expect(abs(lift - 8) < 0.01)
+        for i in 91...150 { lift = at(Double(i) / 10, 0) }
+        #expect(lift == 0)
+    }
 }
 
 struct CameraGestureTests {

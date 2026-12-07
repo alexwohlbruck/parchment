@@ -33,7 +33,7 @@ enum ThemeColor: String, CaseIterable, Sendable {
     private var accentTile: (background: Color, foreground: Color) {
         let accent = Theme.primaryUIColor
         return (
-            Color(uiColor: UIColor { accent.resolvedColor(with: $0).withAlphaComponent($0.userInterfaceStyle == .dark ? 0.2 : 0.1) }),
+            Color(uiColor: UIColor { @Sendable traits in accent.resolvedColor(with: traits).withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.2 : 0.1) }),
             Theme.primary
         )
     }

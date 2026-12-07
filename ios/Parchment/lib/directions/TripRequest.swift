@@ -62,6 +62,8 @@ nonisolated struct TripRequestBody: Codable, Equatable, Sendable {
     var routingPreferences: JSONValue
     var preferredDepartureTime: String?
     var requestId: String
+    /// A later leg's vehicle still in hand; `.null` when none, left out on the first leg and single-leg trips.
+    var heldVehicle: JSONValue?
 }
 
 nonisolated enum TripRequest {

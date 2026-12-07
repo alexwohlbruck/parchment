@@ -1,6 +1,6 @@
 import Foundation
 
-// The routing defaults from the web's lib/preferences/navigation-preferences.ts. Keys left undefined there are left out here.
+// The web's lib/preferences/navigation-preferences.ts. Routing keys left undefined there are left out here.
 
 nonisolated struct RoutingPreferenceSlices: Equatable, Sendable {
     var general: [String: JSONValue]
@@ -9,7 +9,7 @@ nonisolated struct RoutingPreferenceSlices: Equatable, Sendable {
     static let routingModes = [SelectedMode.walking, SelectedMode.biking, SelectedMode.transit, SelectedMode.driving]
 
     /// Keys shared by every mode; everything else is stored per mode.
-    private static let generalKeys: Set<String> = [
+    static let generalKeys: Set<String> = [
         "ferries", "routingEngine", "useKnownVehicleLocations", "useKnownParkingLocations", "customModelOverride",
     ]
 
@@ -53,5 +53,46 @@ nonisolated struct RoutingPreferenceSlices: Equatable, Sendable {
     /// Each estimable mode's preferences, merged over the general ones (`useEstimatePreferences`).
     func forEstimates(_ modes: [String]) -> JSONValue {
         .object(modes.reduce(into: [:]) { $0[$1] = forMode($1) })
+    }
+}
+
+extension RoutingPreferenceSlices {
+    /// The JSON the store keeps and 11b syncs: `{ general, mode: { walking, biking, driving, transit } }`.
+    var json: JSONValue {
+        .object(["general": .object(general), "mode": .object(mode.mapValues { .object($0) })])
+    }
+
+    /// The general preferences under one mode's slice, as the controls read them.
+    func merged(_ mode: String) -> [String: JSONValue] {
+        general.merging(self.mode[mode] ?? [:]) { _, new in new }
+    }
+
+    /// Writes a key to the general slice or the mode's, wherever it belongs; nil removes it.
+    func setting(_ key: String, _ value: JSONValue?, mode: String) -> RoutingPreferenceSlices {
+        var next = self
+        if Self.generalKeys.contains(key) { next.general[key] = value } else { next.mode[mode, default: [:]][key] = value }
+        return next
+    }
+}
+
+nonisolated enum NavigationPreferences {
+    /// Trip mode tokens the rider can turn off (`TRIP_MODE_TOKENS`).
+    static let tripModeTokens = ["transit", "biking", "bikeshare", "rideshare", "driving"]
+    /// The ones Settings lists; rideshare is hidden.
+    static let listedModeTokens = tripModeTokens.filter { $0 != "rideshare" }
+
+    static let defaultWalkingSpeedKph = 5.1
+
+    /// The excluded list with one token turned on or off, in token order.
+    static func withModeEnabled(_ excluded: [String], token: String, enabled: Bool) -> [String] {
+        tripModeTokens.filter { $0 == token ? !enabled : excluded.contains($0) }
+    }
+
+    /// How much faster than walking the rider can run, or nil when they shouldn't be asked to.
+    static func runPace(_ routing: RoutingPreferenceSlices) -> Double? {
+        let walking = routing.mode[SelectedMode.walking] ?? [:], transit = routing.mode[SelectedMode.transit] ?? [:]
+        if walking["wheelchairAccessible"]?.boolValue == true || transit["wheelchairAccessible"]?.boolValue == true { return nil }
+        if (walking["walkingSpeed"]?.numberValue ?? defaultWalkingSpeedKph) < defaultWalkingSpeedKph { return nil }
+        return TripAdvice.runPaceFactor
     }
 }

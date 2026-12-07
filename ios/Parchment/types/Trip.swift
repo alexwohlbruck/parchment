@@ -20,10 +20,13 @@ nonisolated enum SelectedMode {
 nonisolated struct Waypoint: Codable, Sendable, Equatable {
     var point: Coordinates?
     var place: Place?
+    /// The stop's own time (14d); the origin's is the trip's departure instead.
+    var timeConstraint: WaypointTimeConstraint?
 
-    init(point: Coordinates? = nil, place: Place? = nil) {
+    init(point: Coordinates? = nil, place: Place? = nil, timeConstraint: WaypointTimeConstraint? = nil) {
         self.point = point
         self.place = place
+        self.timeConstraint = timeConstraint
     }
 }
 

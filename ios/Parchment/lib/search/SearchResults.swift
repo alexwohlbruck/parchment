@@ -1,6 +1,6 @@
 /// Port of `web/src/lib/search/search-result.ts`.
 enum SearchResults {
-    static let currentLocationId = "current-location"
+    nonisolated static let currentLocationId = "current-location"
 
     /// `createSearchResultsRoute`; empty values are left out.
     static func route(query: String? = nil, categoryId: String? = nil, categoryName: String? = nil,

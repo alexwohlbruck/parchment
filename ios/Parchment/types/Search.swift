@@ -115,6 +115,8 @@ nonisolated struct AutocompleteResult: Codable, Sendable, Equatable, Identifiabl
     var brand: BrandSearchMeta?
     var transitLine: TransitLineRef?
     var transitStop: TransitStopRef?
+    /// The preset of a place big enough to hold arrival points (an airport, a campus).
+    var arrivalPresetId: String?
 
     init(id: String, type: SearchResultType, title: String, description: String? = nil, icon: String? = nil,
          iconPack: String? = nil, iconCategory: String? = nil, lat: Double? = nil, lng: Double? = nil,
@@ -145,6 +147,7 @@ nonisolated struct AutocompleteResult: Codable, Sendable, Equatable, Identifiabl
         brand = c.lenient(BrandSearchMeta.self, .brand)
         transitLine = c.lenient(TransitLineRef.self, .transitLine)
         transitStop = c.lenient(TransitStopRef.self, .transitStop)
+        arrivalPresetId = c.lenient(String.self, .arrivalPresetId)
     }
 }
 

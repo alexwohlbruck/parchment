@@ -37,5 +37,4 @@ nonisolated final class SheetResizeTests: XCTestCase {
         XCTAssertGreaterThan(directions.frame.minY, grown + 100, "pulling down at the top shrinks the sheet")
         try save("sheet-resize-shrunk")
     }
-
 }

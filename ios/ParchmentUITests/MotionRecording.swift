@@ -57,4 +57,20 @@ nonisolated final class MotionRecording: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         sleep(2)
     }
+
+    /// A recent in the search list: the content sheet zooms out of its row, and the dashboard waits for it to finish.
+    @MainActor func testRecentZoom() throws {
+        let app = launch()
+        let search = app.textFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 15))
+        sleep(3)
+        search.tap()
+        let recent = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Romare Bearden'")).firstMatch
+        XCTAssertTrue(recent.waitForExistence(timeout: 10))
+        sleep(2)
+        recent.tap()
+        sleep(4)
+        app.buttons["Close"].firstMatch.tap()
+        sleep(3)
+    }
 }

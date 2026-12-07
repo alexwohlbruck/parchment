@@ -56,7 +56,7 @@ import java.time.format.DateTimeFormatter
 private val CONTROL_HEIGHT = 32.dp
 private val CONTROL_PADDING = PaddingValues(horizontal = 12.dp)
 
-/** The row under the stops, like the web's: When, then Sort, View and Refresh at the far end, at the compact size. */
+/** The row under the stops, like the web's: When, then Sort, View, Route preferences and Refresh at the far end, at the compact size. */
 @Composable
 fun DirectionsToolbar(
     departureTime: String?,
@@ -71,6 +71,7 @@ fun DirectionsToolbar(
     onView: (TripView) -> Unit,
     onGrouped: (Boolean) -> Unit,
     onRefresh: () -> Unit,
+    onPreferences: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val t = rememberTranslate()
@@ -94,6 +95,10 @@ fun DirectionsToolbar(
         Spacer(Modifier.weight(1f))
         SortSelect(sort, onSort)
         ViewMenu(view, grouped, onView, onGrouped)
+        val preferences = t("directions.preferences.title", emptyMap())
+        OutlinedIconButton(onClick = onPreferences, modifier = Modifier.size(CONTROL_HEIGHT).semantics { contentDescription = preferences }) {
+            LucideIcon("SlidersHorizontal", 16.dp)
+        }
         if (canRefresh) {
             val spin by rememberInfiniteTransition(label = "refresh").animateFloat(
                 0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "spin",

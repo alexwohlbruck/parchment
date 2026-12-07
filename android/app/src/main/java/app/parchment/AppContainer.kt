@@ -134,7 +134,9 @@ import app.parchment.services.guidance.RerouteService
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.place.ArrivalPointsService
 import app.parchment.stores.guidance.GuidanceSnapshot
+import app.parchment.stores.guidance.GuidancePermissionStore
 import app.parchment.stores.guidance.GuidanceStore
+import app.parchment.stores.guidance.RoutePreviewStore
 import app.parchment.stores.preferences.NavigationPreferencesStore
 
 private val Context.preferences by preferencesDataStore(name = "preferences")
@@ -302,6 +304,8 @@ class AppContainer(context: Context) {
     val speechService = SpeechService(context, api, scope)
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, RerouteService(api), appStore)
     val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)
+    val routePreviewStore = RoutePreviewStore()
+    val guidancePermissionStore = GuidancePermissionStore(storage)
 
     /** A guidance session the process lost, younger than [GUIDANCE_RESUME_MS], that a relaunch offers to continue. */
     fun resumableGuidance(): GuidanceSnapshot? = guidanceDevice.readSnapshot()?.takeIf { System.currentTimeMillis() - it.startedAt < GUIDANCE_RESUME_MS }

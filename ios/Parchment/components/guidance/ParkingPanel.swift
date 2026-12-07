@@ -15,12 +15,12 @@ struct ParkingPanel: View {
                 ForEach(0..<3, id: \.self) { _ in
                     HStack(spacing: 12) {
                         Circle().frame(width: 32, height: 32)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(verbatim: "Parking lot name")
-                            Text(verbatim: "Garage · Paid").font(.subheadline)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Capsule().frame(width: 150, height: 12)
+                            Capsule().frame(width: 90, height: 10)
                         }
                     }
-                    .redacted(reason: .placeholder)
+                    .foregroundStyle(.quaternary)
                     .frame(minHeight: 44)
                 }
             } else {

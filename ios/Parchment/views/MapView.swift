@@ -73,7 +73,8 @@ struct MapView: View {
     /// Guidance's line while it runs, greyed behind the puck to the metre; else the route being previewed.
     private var guidanceRoute: GuidanceRouteDrawing? {
         if let session = GuidanceStore.shared.session {
-            return GuidanceRouteDrawing(route: session.route, travelledMeters: (GuidanceStore.shared.puck?.s ?? 0).rounded())
+            return GuidanceRouteDrawing(route: session.route, travelledMeters: (GuidanceStore.shared.puck?.s ?? 0).rounded(),
+                                        alternative: AlternativeRoutesStore.shared.offer?.geometry ?? [])
         }
         return RoutePreviewStore.shared.route.map { GuidanceRouteDrawing(route: $0, travelledMeters: 0) }
     }

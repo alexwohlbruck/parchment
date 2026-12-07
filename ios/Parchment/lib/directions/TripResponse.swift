@@ -111,7 +111,8 @@ enum TripResponse {
         text.flatMap(ISODate.parse) ?? fallback
     }
 
-    nonisolated private static func coordinates(_ value: JSONValue?) -> [Coordinates] {
+    /// A server geometry: `{ lat, lng }` points.
+    nonisolated static func coordinates(_ value: JSONValue?) -> [Coordinates] {
         (value?.arrayValue ?? []).compactMap { point in
             guard let lat = point["lat"]?.numberValue, let lng = point["lng"]?.numberValue else { return nil }
             return Coordinates(lat: lat, lng: lng)

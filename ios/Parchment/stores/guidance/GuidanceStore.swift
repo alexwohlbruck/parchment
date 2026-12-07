@@ -283,21 +283,36 @@ final class GuidanceStore {
         lastRerouteAt = clock
         status = .rerouting
         voice?.rerouting()
-        let preferences = preferences.routing.forMode(mode == "cycling" ? SelectedMode.biking : mode)
+        let preferences = routingPreferences(for: mode)
         Task { [weak self, reroutes] in
             let fresh = try? await reroutes.reroute(position: fix.position, heading: fix.heading, speed: fix.speed,
                                                      destination: destination, mode: mode, preferences: preferences)
-            guard let self, var current = self.session, current.startedAt == session.startedAt else { return }
+            guard let self, let current = self.session, current.startedAt == session.startedAt else { return }
             self.rerouting = false
             if self.status == .rerouting { self.status = .navigating }
             guard let fresh else { return }
-            current.segments = Reroute.splice(current.segments, replaced: segmentIndex, fresh: fresh)
-            current.route = NavRoute(current.segments.map(NavSegmentInput.init))
-            self.session = current
-            self.engine?.setRoute(current.route)
-            if let lastFix = self.lastFix { self.engine?.pushFix(lastFix, now: self.clock) }
-            GuidanceSnapshot.write(current)
+            self.splice(fresh, at: segmentIndex, into: current)
         }
+    }
+
+    func routingPreferences(for mode: String) -> JSONValue {
+        preferences.routing.forMode(mode == "cycling" ? SelectedMode.biking : mode)
+    }
+
+    /// Follows another way to the end of segment `segmentIndex`, as picked from the faster-route offer.
+    func takeAlternative(_ fresh: [String: JSONValue], at segmentIndex: Int) {
+        guard let session, session.segments.indices.contains(segmentIndex) else { return }
+        splice(fresh, at: segmentIndex, into: session)
+    }
+
+    private func splice(_ fresh: [String: JSONValue], at segmentIndex: Int, into session: Session) {
+        var current = session
+        current.segments = Reroute.splice(current.segments, replaced: segmentIndex, fresh: fresh)
+        current.route = NavRoute(current.segments.map(NavSegmentInput.init))
+        self.session = current
+        engine?.setRoute(current.route)
+        if let lastFix { engine?.pushFix(lastFix, now: clock) }
+        GuidanceSnapshot.write(current)
     }
 
     // MARK: Arriving

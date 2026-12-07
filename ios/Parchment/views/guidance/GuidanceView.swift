@@ -14,6 +14,7 @@ struct GuidanceView: View {
     private let store = GuidanceStore.shared
     private let settings = GuidanceSettingsStore.shared
     private let map = MapStore.shared
+    private let alternatives = AlternativeRoutesStore.shared
     private let router = Router.shared
 
     var body: some View {
@@ -28,7 +29,12 @@ struct GuidanceView: View {
                     HazardChip(hazard: ahead.hazard, distance: ahead.distance)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
+                if let offer = alternatives.offer {
+                    AlternativeOfferCard(offer: offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
             }
+            .animation(.smooth, value: alternatives.offer)
             .padding(.horizontal, 12)
             .animation(.smooth, value: store.isSignalLost)
             .animation(.smooth, value: store.hazardAhead?.hazard)
@@ -69,7 +75,11 @@ struct GuidanceView: View {
         }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
-        .onChange(of: store.isActive) { _, active in if !active { leave() } }
+        .onChange(of: store.isActive) { _, active in
+            guard !active else { return }
+            alternatives.stop()
+            leave()
+        }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
         .task(id: camera.state) { await follow() }
         .task { await drawVehicle() }
@@ -146,10 +156,17 @@ struct GuidanceView: View {
         guard store.isActive else { return router.replace(with: .directions()) }
         UIApplication.shared.isIdleTimerDisabled = true
         map.engine?.showGuidancePuck(true)
+        alternatives.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
         camera.resume()
         #if DEBUG
         if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
+        if (LaunchOptions.expand ?? "").contains("alternative") {
+            Task {
+                try? await Task.sleep(for: .seconds(6))
+                await alternatives.check(force: true)
+            }
+        }
         for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("vehicle:") {
             let fields = part.dropFirst(8).split(separator: "/")
             guard let indicator = fields.first.flatMap({ VehicleIndicator(rawValue: String($0)) }) else { continue }

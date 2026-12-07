@@ -27,4 +27,13 @@ final class RerouteService {
         let response: JSONValue = try await api.post("/directions/reroute", body: body)
         return response["segment"]?.objectValue
     }
+
+    /// `POST /directions/alternatives`: up to three other ways to the same end, each a server segment with `metrics`.
+    func alternatives(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String,
+                      preferences: JSONValue) async throws -> [[String: JSONValue]] {
+        let body = Body(position: position, heading: heading, speed: speed, destination: destination,
+                        mode: TravelMode.canonical(mode), routingPreferences: preferences)
+        let response: JSONValue = try await api.post("/directions/alternatives", body: body)
+        return (response["alternatives"]?.arrayValue ?? []).compactMap(\.objectValue)
+    }
 }

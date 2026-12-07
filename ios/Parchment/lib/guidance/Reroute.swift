@@ -32,12 +32,7 @@ nonisolated enum Reroute {
         if let mode = fresh["mode"]?.stringValue { merged.mode = mode }
         if let duration = fresh["duration"]?.numberValue { merged.duration = duration }
         if let distance = fresh["distance"]?.numberValue { merged.distance = distance }
-        if let geometry = fresh["geometry"]?.arrayValue {
-            merged.geometry = geometry.compactMap { point in
-                guard let lat = point["lat"]?.numberValue, let lng = point["lng"]?.numberValue else { return nil }
-                return Coordinates(lat: lat, lng: lng)
-            }
-        }
+        if fresh["geometry"]?.arrayValue != nil { merged.geometry = TripResponse.coordinates(fresh["geometry"]) }
         return merged
     }
 }

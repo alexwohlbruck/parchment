@@ -15,11 +15,14 @@ struct GuidanceRouteDrawing: Equatable {
     var spans: [Span]
     /// The part travelled, as a fraction of the line.
     var travelled: Double
+    /// Another way being offered, drawn faded under the route.
+    var alternative: [Coordinates] = []
 
     static let travelledColor = "#9ca3af"
     static let travelledCaseColor = "#6b7280"
 
-    init(route: NavRoute, travelledMeters: Double) {
+    init(route: NavRoute, travelledMeters: Double, alternative: [Coordinates] = []) {
+        self.alternative = alternative
         points = route.points
         let length = max(route.length, 1)
         spans = route.segments.map {
@@ -49,6 +52,7 @@ final class GuidanceRouteLayers {
     private static let sourceId = "guidance-route"
     private static let caseId = "guidance-route-case"
     private static let lineId = "guidance-route"
+    private static let alternativeId = "guidance-alternative"
 
     private weak var style: MLNStyle?
     private var anchor: String?
@@ -84,6 +88,23 @@ final class GuidanceRouteLayers {
         }
         (style.layer(withIdentifier: Self.caseId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: true))
         (style.layer(withIdentifier: Self.lineId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: false))
+        drawAlternative(drawing.alternative, in: style)
+    }
+
+    private func drawAlternative(_ points: [Coordinates], in style: MLNStyle) {
+        var coordinates = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
+        let shape = coordinates.count > 1 ? MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count)) : nil
+        if let source = style.source(withIdentifier: Self.alternativeId) as? MLNShapeSource {
+            source.shape = shape
+            return
+        }
+        guard let shape, let routeCase = style.layer(withIdentifier: Self.caseId) else { return }
+        let source = MLNShapeSource(identifier: Self.alternativeId, shape: shape)
+        style.addSource(source)
+        let layer = line(Self.alternativeId, source, widths: [12: 4, 18: 14])
+        layer.lineColor = NSExpression(forConstantValue: UIColor(css: CSSColor("#6b7280")!))
+        layer.lineOpacity = NSExpression(forConstantValue: 0.55)
+        style.insertLayer(layer, below: routeCase)
     }
 
     private func line(_ id: String, _ source: MLNSource, widths: [Double: Double]) -> MLNLineStyleLayer {
@@ -105,8 +126,8 @@ final class GuidanceRouteLayers {
     }
 
     private func clear(_ style: MLNStyle) {
-        for id in [Self.lineId, Self.caseId] { if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) } }
-        if let source = style.source(withIdentifier: Self.sourceId) { style.removeSource(source) }
+        for id in [Self.lineId, Self.caseId, Self.alternativeId] { if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) } }
+        for id in [Self.sourceId, Self.alternativeId] { if let source = style.source(withIdentifier: id) { style.removeSource(source) } }
         drawnPoints = []
     }
 

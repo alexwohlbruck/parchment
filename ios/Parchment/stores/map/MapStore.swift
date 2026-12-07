@@ -19,6 +19,8 @@ protocol MapEngine: AnyObject {
     /// Fits bounds flat and north up, for the overview.
     func fitGuidance(_ bounds: MapBounds, top: CGFloat, bottom: CGFloat, pitch: Double, bearing: Double, duration: TimeInterval)
     func showGuidancePuck(_ shown: Bool)
+    /// The arrow puck's colour while guiding, or nil for the app's tint.
+    func setGuidancePuckColor(_ hex: String?)
     /// The 3D vehicle drawn in place of the puck, or nil for none.
     func setVehiclePuck(_ pose: VehiclePose?)
     /// The camera as it is, for following to pick up from.

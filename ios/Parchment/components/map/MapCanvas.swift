@@ -360,6 +360,12 @@ struct MapCanvas: UIViewRepresentable {
             }
         }
 
+        func setGuidancePuckColor(_ hex: String?) {
+            guard let mapView else { return }
+            let tint = hex.flatMap(CSSColor.init).map { UIColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }
+            if mapView.tintColor != tint { mapView.tintColor = tint }
+        }
+
         func setVehiclePuck(_ pose: VehiclePose?) {
             guard let mapView else { return }
             if mapView.showsUserLocation != (pose == nil) { mapView.showsUserLocation = pose == nil }

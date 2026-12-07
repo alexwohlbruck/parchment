@@ -123,7 +123,10 @@ struct GuidanceView: View {
 
     /// Poses the 3D vehicle each frame while the mode's indicator is a model.
     private func drawVehicle() async {
-        defer { map.engine?.setVehiclePuck(nil) }
+        defer {
+            map.engine?.setVehiclePuck(nil)
+            map.engine?.setGuidancePuckColor(nil)
+        }
         while !Task.isCancelled {
             let budget = camera.budget
             let choice = store.vehicle(allow3d: budget.allow3d)
@@ -131,7 +134,10 @@ struct GuidanceView: View {
                 map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing, lift: 0))
                 try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))
             } else {
-                if choice.indicator.model == nil { map.engine?.setVehiclePuck(nil) }
+                if choice.indicator.model == nil {
+                    map.engine?.setVehiclePuck(nil)
+                    map.engine?.setGuidancePuckColor(choice.color)
+                }
                 try? await Task.sleep(for: .seconds(0.25))
             }
         }

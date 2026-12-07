@@ -35,7 +35,6 @@ private const val SOURCE = "search-results-source-internal"
 private const val LAYER = "search-results-labels-internal"
 private const val PIN_LAYER = "selected-poi"
 private const val HIT_BOX_DP = 44f
-private val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
 /** Draws [MapCanvasState.searchResults] over the basemap, and again after every style load. */
 @Composable

@@ -27,7 +27,6 @@ import org.maplibre.android.style.layers.SymbolLayer
 private const val SOURCE = "recent-places-source-internal"
 private const val LAYER = "recent-places-internal"
 private const val SELECTED_PIN = "selected-poi"
-private val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
 /** The last 15 places opened, as faint badges from z12, minus saved places and the open one. Signed in only. */
 @Composable

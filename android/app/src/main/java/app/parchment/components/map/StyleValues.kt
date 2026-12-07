@@ -22,3 +22,6 @@ private fun engineValue(value: JsonElement): Any? = when (value) {
     }
     else -> null
 }
+
+/** The halo behind the app's own map labels, by style flavour. */
+internal val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")

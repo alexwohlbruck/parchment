@@ -49,7 +49,6 @@ private const val LABELS_LAYER = "collection-labels-internal"
 private const val PIN_LAYER = "selected-poi"
 private const val HIT_BOX_DP = 44f
 private val CONTRAST = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
-private val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
 /** `markerGlyphSizeForRadius`: the glyph image's scale for a circle of [radius]. */
 private fun glyphSize(radius: Float) = ((radius * 2 * MARKER_GLYPH_RATIO / MARKER_IMAGE_SIZE) * 1000).roundToInt() / 1000f

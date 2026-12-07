@@ -68,7 +68,6 @@ private const val PLAIN_IMAGE = "directions-waypoint-plain"
 private const val CONNECTOR_CASE = "#654f2c"
 private const val CONNECTOR = "#a18559"
 private const val HIT_BOX_DP = 44f
-private val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
 /** Draws [MapCanvasState.directions] after every style load, and lets a long press drag a stop's marker. */
 @Composable

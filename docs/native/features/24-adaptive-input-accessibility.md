@@ -13,6 +13,7 @@ This is not a native-only feature. The web has the wide layout, the hotkeys and 
 | **24c** · Keyboard and pointer | The web's hotkeys as native shortcuts, listed in iPad's ⌘ overlay and menu bar and in Android's keyboard shortcuts helper. Tab and arrow-key focus with visible focus rings. Hover effects. Right-click menus on rows. Scroll-wheel and trackpad zoom, pan and rotate on the map | 24b (the panel and rail are what focus moves through) |
 | **24d** · Foldables | Hinge-aware layouts. Tabletop posture (map above the hinge, controls below). Book posture. State kept across fold and unfold | 24b |
 | **24e** · Guidance dash | The web's `GuidanceDashLayout` on iPad and Android tablets, which 14e lists as not built on either platform | 24b's size classes, and 14e/14g |
+| **24f** · Command palette | The web's ⌘K palette (`CommandPalette.vue`, `command.service.ts`, `useContextualCommands.ts`): commands, contextual commands, arguments, places, recents, settings search and Ask, on iPad and Android tablets, Chromebooks and desktop windows whenever a hardware keyboard is attached or the window is wide. Hidden on phones | 24c's shortcut table and key handling |
 
 Each phase is built one platform item at a time and committed separately, iOS and Android in step, as the parity process requires.
 
@@ -507,7 +508,8 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 
 | Action | Web | iPad | Android | Label (existing key) |
 |---|---|---|---|---|
-| Focus search | `/`, `mod+k` (palette) | ⌘F, ⌘K, `/` | Ctrl+F, Ctrl+K, `/` | `palette.commands.search.name` |
+| Focus search | `/` | ⌘F, `/` | Ctrl+F, `/` | `palette.commands.search.name` |
+| Command palette (24f) | `mod+k` | ⌘K | Ctrl+K | `palette.placeholder.default` |
 | Open Settings | `mod+,` | ⌘, | Ctrl+, | `settings.title` |
 | Show or hide the panel | `s` (rail) | ⌘⌥S | Ctrl+Alt+S | `navigation.showPanel` / `hidePanel` |
 | Directions (to the open place, else Directions) | `d` on a place | ⌘D | Ctrl+D | `directions.title` |
@@ -515,7 +517,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 | Zoom in / out | `+` / `-` (MapLibre) | ⌘+ / ⌘− | Ctrl+= / Ctrl+− | `map.controls.zoomIn` / `zoomOut` |
 | Show my location | none | ⌘L (as Maps on Mac) | Ctrl+L | `map.controls.locate` |
 | Reset to north | none | ⇧⌘N | Ctrl+Shift+N | `map.controls.resetNorth` |
-| Go to a page (`mod+g` palette argument) | `mod+g` | ⌘1 Dashboard, ⌘2 Directions, ⌘3 Library, ⌘4 Lookout, ⌘5 Timeline, ⌘6 Offline maps | Ctrl+1 … Ctrl+6, same order | `palette.commands.goto.pages.*` |
+| Go to a page (`mod+g`; also the palette's goto argument) | `mod+g` | ⌘1 Dashboard, ⌘2 Directions, ⌘3 Library, ⌘4 Lookout, ⌘5 Timeline, ⌘6 Offline maps | Ctrl+1 … Ctrl+6, same order | `palette.commands.goto.pages.*` |
 | Back | browser back | ⌘[ | Alt+← (and Esc on a pushed page) | `general.back` |
 | Close the panel page or sheet | Esc | Esc | Esc | `general.close` |
 | Keyboard shortcuts | `h` | hold ⌘ (system overlay) | Meta+/ (system helper) | `palette.commands.openHotkeysMenu.name` |
@@ -823,17 +825,62 @@ None. Every string comes from 14e and 14g.
   - **iPad:** the ⌘-hold overlay and the iPadOS 26 menu bar.
   - **Android:** the Meta+/ helper.
   - **Web:** an in-app hotkeys menu (`h`), which the apps replace with the system surfaces.
-- **Command palette:** the web's ⌘K palette is a search-and-command surface. The apps map ⌘K / Ctrl+K to the search field, which is the palette's main use, and expose commands through the menus. A native palette isn't built (see *Decisions*).
+- **Command palette:** built in 24f, not skipped. It appears where a keyboard makes it useful (iPad with a keyboard, Android tablets, Chromebooks and desktop windows) and is hidden on phones.
 - **Single-letter hotkeys** become ⌘/Ctrl combinations, except `/` and Esc.
 - **Breakpoint:** the web switches at 768 px; the apps use the platform's size classes.
 - **Settings on wide layouts:** list and detail on iPad and Android expanded. The web keeps its single-column dialog.
 - **Layers on iPad:** a popover; on Android a bottom sheet, capped in width.
 - **Multiple windows:** not supported on either app; the web supports any number of tabs.
 
+
+# Phase 24f · Command palette
+
+The web's palette (`components/command/CommandPalette.vue`, `services/command/command.service.ts` and `commands/*`, `composables/command/useContextualCommands.ts`, `stores/command/command.store.ts`, `lib/command/chip-rows.ts`, `lib/fuzzy-filter.ts`) cloned as a native search-and-command surface. Port the command registry and its tests as data and pure logic (`lib/command/` on both platforms) so the palette, the menus and the shortcut table (24c) share one list.
+
+## When it's available
+
+- **Shown** when a hardware keyboard is attached (iOS: `GCKeyboard.coalesced != nil`, observed via `GCKeyboardDidConnect`; Android: `Configuration.keyboard == KEYBOARD_QWERTY` and `hardKeyboardHidden == NO`), or the window is regular width / medium-expanded, or the app runs on ChromeOS (`PackageManager.FEATURE_PC`) or in a desktop window.
+- **Hidden on phones** without a keyboard: no ⌘K/Ctrl+K handler, no menu item, no entry point. A phone with a Bluetooth keyboard gets it (the keyboard rule above).
+- **Entry points:** ⌘K / Ctrl+K; iPad's menu bar (`navigation.title` menu); Android's keyboard shortcuts helper; on tablets, a search-field accessory button in the panel. Never a floating button.
+
+## Behaviour (clone of the web)
+
+- One text field with fuzzy filtering (`fuzzy-filter` port with its tests) over: commands (global and contextual for the current route/place), places (search results as you type, same debounce and abort rules), recents, settings entries (the generated settings index, `settings-index.json`, deep-linking to the setting and scrolling to it), and the Ask / full-search options.
+- **Arguments:** a command with arguments pushes an argument step in the same surface (go to page, colour picker for collections, mode, layer, etc.), with the web's chip rows and back via Esc or ⌘[ / Alt+←.
+- Keyboard: ↑/↓ moves, Return runs, ⌘Return / Ctrl+Enter the secondary action where the web has one, Tab completes into an argument, Esc goes back one level then closes. Each row shows its shortcut (from 24c's table) right-aligned.
+- Offline: the web's `OfflineDataNotice` row and offline-capable commands only.
+
+## Native presentation
+
+- **iPad:** a centred floating glass panel over the map (not a sheet), ~640 pt wide, top third of the window, `searchable`-style field, list rows 44 pt, `.keyboardShortcut` hints rendered like the system's. Dismisses on Esc, click outside, or running a command. Zoom-in/out spring from the field per HIG; no crossfade.
+- **Android:** a centred `Surface` (surfaceContainerHigh, extra-large shape) docked under the top inset on expanded widths, M3 `SearchBar`-style input, 48 dp rows, shortcut hints in `labelMedium` with `outline` keycaps. Shared-axis Y enter/exit; predictive back closes it.
+- Pointer: hover highlights rows; click runs. Screen readers: the list is a combobox with live result counts (24a's announcement rules).
+
+## Copy
+
+Reuse the web's `palette.*` keys (placeholder, categories, commands, arguments). New keys only where the native shortcut glyph rows need text, added to the web JSON.
+
+## Acceptance checks
+
+1. iPad with a hardware keyboard: ⌘K opens the palette; typing "dir" lists Directions; Return opens it. Detach the keyboard on an iPhone-sized window: ⌘K does nothing and no palette entry point is visible.
+2. Android on a ChromeOS or desktop-window emulator and on a tablet with a keyboard: Ctrl+K opens it; on a phone without a keyboard there's no entry point.
+3. Every web command available in the apps is listed, with the same names, contextual commands, and arguments (go to page, collection colour).
+4. Settings search jumps to and highlights the setting, as the web does.
+5. Fully operable by keyboard alone, and by VoiceOver/TalkBack.
+6. The command list is shared with the menus and the shortcut helper (one source per platform); unit tests port the web's command service and fuzzy-filter tests.
+
+## Screenshots
+
+`ipad-light-palette`, `ipad-dark-palette`, `ipad-palette-argument`, `android-tablet-light-palette`, `chromeos-dark-palette`.
+
+## Dependencies
+
+24c (shortcut table, key handling, menus), 24b (panel layout on tablets), 12 (search) and 11 (settings index).
+
 ## Decisions for review
 
 1. **Multiple windows (iPad scenes, Android multi-instance) aren't built.** The router, map store and guidance session are singletons, so a second window would mirror the first. Making them per scene is its own refactor. Revisit after 24b if wanted.
-2. **No native command palette.** ⌘K focuses search, and commands live in the menus. A palette could be a 24f if the web's command list should be reachable on tablets.
+2. **Command palette: decided, built as 24f.** The user asked for it on keyboard-attached iPads and Android on Chromebooks and desktop windows; it stays hidden on phones.
 3. **No half height on the wide panel.** Two heights (collapsed, expanded) instead of three, because the panel doesn't cover the map.
 4. **The zoom control is new on both apps,** shown by default on wide layouts as on web desktop. It adds a Zoom row to Appearance → Controls.
 5. **Android handles configuration changes in process** (`configChanges` widened), so the map survives rotation, resizing and folding. This changes behaviour on phones too: rotation no longer reloads the style.

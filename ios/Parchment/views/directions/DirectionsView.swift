@@ -85,6 +85,10 @@ struct DirectionsView: View {
                 if part == "preferences" { showsPreferences = true }
                 if part.hasPrefix("time:"), let i = Int(part.dropFirst(5)) { timeStop = StopRef(id: i) }
                 if part.hasPrefix("focus:"), let i = Int(part.dropFirst(6)) { focus = i }
+                if part == "trip" {
+                    while store.chosenTrip == nil, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
+                    if let trip = store.chosenTrip { open(trip) }
+                }
             }
         }
         #endif

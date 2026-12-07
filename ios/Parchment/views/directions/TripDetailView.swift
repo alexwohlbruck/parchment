@@ -82,12 +82,21 @@ struct TripDetailView: View {
         .onChange(of: drawing(trip, details: details), initial: true) { _, drawing in store.tripPageDrawing = drawing }
         .onChange(of: redirects) { _, redirect in if redirect { Router.shared.replace(with: .directions(query)) } }
         .onDisappear(perform: leave)
+        .sheet(item: Binding(get: { GuidanceStarter.shared.prompt }, set: { GuidanceStarter.shared.prompt = $0 })) { prompt in
+            GuidancePermissionSheet(prompt: prompt, starter: GuidanceStarter.shared)
+        }
         #if DEBUG
         .onAppear {
             colorBy = LaunchOptions.colorBy.flatMap(RouteProfile.init(rawValue:))
             for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("leg:") {
                 if let leg = Int(part.dropFirst(4)) { openLegs.insert(leg) }
             }
+        }
+        .task(id: trip?.id) {
+            let parts = (LaunchOptions.expand ?? "").split(separator: ",")
+            guard let trip, parts.contains("start") || parts.contains("preview"), !LaunchOptions.consumed("start") else { return }
+            try? await Task.sleep(for: .seconds(1))
+            if parts.contains("preview") { preview(trip, leg: 0) } else { start(trip, leg: 0) }
         }
         #endif
     }
@@ -326,6 +335,7 @@ struct TripDetailView: View {
                 .monospacedDigit()
                 .contentTransition(.numericText())
             if let status { AdviceStatusLine(status: status).font(.subheadline).padding(.top, 6) }
+            startButton(trip, now: now).padding(.top, 10)
             if let note = transit.switchedNote {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote)
@@ -341,6 +351,57 @@ struct TripDetailView: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
         .animation(.smooth, value: transit.switchedNote)
+    }
+
+    // MARK: Start (14e)
+
+    /// Start, Go to or Preview, by where the traveller is (`useStartEligibility`, re-checked with the hero's tick).
+    @ViewBuilder
+    private func startButton(_ trip: TripOption, now: Date) -> some View {
+        if let leg = LegNavigation.isNavigable(trip, legIndex: 0) ? 0 : LegNavigation.nextNavigableLeg(trip, after: 0) {
+            let segments = LegNavigation.segments(trip, legIndex: leg)
+            let fix = LocationService.shared.location.map {
+                PositionFix(position: Coordinates(lat: $0.coordinate.latitude, lng: $0.coordinate.longitude),
+                            accuracy: $0.horizontalAccuracy, atMs: $0.timestamp.timeIntervalSince1970 * 1000)
+            }
+            let eligibility = StartCorridor.eligibility(segments.map(RouteSegment.init), fix: fix, nowMs: now.timeIntervalSince1970 * 1000)
+            if eligibility == .preview {
+                Button { preview(trip, leg: leg) } label: {
+                    Label("guidance.preview.action", systemImage: "map").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+            } else {
+                Button { start(trip, leg: leg) } label: {
+                    Label { Text(verbatim: startLabel(segments)) } icon: { Image(systemName: "location.north.fill") }
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.large)
+                .tint(.green)
+            }
+        }
+    }
+
+    private func startLabel(_ segments: [TimelineSegment]) -> String {
+        guard let name = segments.last.flatMap({ ($0.end ?? $0.raw["end"])?["label"]?.stringValue })?.nilIfEmpty else {
+            return t("guidance.start")
+        }
+        return t("directions.goTo", ["place": name])
+    }
+
+    private func start(_ trip: TripOption, leg: Int) {
+        Task {
+            if await GuidanceStarter.shared.start(trip: trip, legIndex: leg) { Router.shared.push(.guidance) }
+        }
+    }
+
+    private func preview(_ trip: TripOption, leg: Int) {
+        RoutePreviewStore.shared.open(trip: trip, legIndex: leg)
+        Router.shared.push(.routePreview)
     }
 
     /// Leave – arrive, then where the boarded run's times come from, then the fare.

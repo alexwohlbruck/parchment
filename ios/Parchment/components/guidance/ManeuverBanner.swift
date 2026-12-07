@@ -1,0 +1,101 @@
+import SwiftUI
+
+/// The next maneuver at the top of guidance, as `ManeuverBanner.vue` presented like Maps' guidance card: the arrow, the
+/// distance large, the road under it, and "Then" with the following turn when it comes close. A status (waiting,
+/// rerouting, off route, away, arrived, location off) replaces the maneuver with its headline.
+struct ManeuverBanner: View {
+    let store: GuidanceStore
+    var onPreviewRoute: () -> Void = {}
+
+    private let app = AppStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            content
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
+            if let then = store.summary?.then, headline == nil {
+                Divider().overlay(.white.opacity(0.2))
+                HStack(spacing: 8) {
+                    Text("guidance.banner.then").font(.subheadline.weight(.semibold))
+                    ManeuverIconView(kind: then.instruction.kind, exit: then.instruction.exitNumber, size: 22)
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .frame(height: 40)
+                .background(.black.opacity(0.12))
+            }
+        }
+        .foregroundStyle(.white)
+        .background(Self.fill, in: .rect(cornerRadius: 28, style: .continuous))
+        .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
+        .animation(.smooth, value: headline?.title)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Maps' guidance green, deeper in dark mode.
+    static let fill = Color(light: Color(red: 0.11, green: 0.42, blue: 0.27), dark: Color(red: 0.07, green: 0.30, blue: 0.19))
+
+    private var metric: Bool { app.unitSystem == .metric }
+
+    private var headline: (title: String, hint: String?)? {
+        if store.isLocationOff { return (t("guidance.background.locationOff"), t("guidance.background.locationOffHint")) }
+        if store.isWaitingForLocation { return (t("guidance.waitingForLocation"), nil) }
+        switch store.status {
+        case .arrived: return (t("guidance.banner.arrived"), nil)
+        case .away: return (t("guidance.banner.away"), t("guidance.banner.awayHint"))
+        case .rerouting: return (t("guidance.banner.rerouting"), nil)
+        case .navigating: return store.isOffRoute ? (t("guidance.banner.offRoute"), t("guidance.banner.offRouteHint")) : nil
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let headline {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: headline.title).font(.system(size: 28, weight: .bold)).lineLimit(2)
+                if let hint = headline.hint { Text(verbatim: hint).font(.body).opacity(0.85) }
+                if store.status == .away {
+                    Button("guidance.preview.previewRoute", action: onPreviewRoute)
+                        .buttonStyle(.bordered)
+                        .tint(.white)
+                        .buttonBorderShape(.capsule)
+                        .padding(.top, 4)
+                }
+                if store.isLocationOff {
+                    Button("guidance.background.openSettings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                    .buttonBorderShape(.capsule)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let next = store.summary?.next, let session = store.session {
+            HStack(alignment: .top, spacing: 16) {
+                ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let meters = store.summary?.distanceToNext {
+                        let distance = GuidanceDisplay.bannerDistance(meters, metric: metric)
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(verbatim: distance.value).font(.system(size: 42, weight: .bold)).monospacedDigit()
+                                .contentTransition(.numericText())
+                            Text(LocalizedStringKey(String("guidance.units.\(distance.unit.rawValue)"))).font(.system(size: 24, weight: .semibold))
+                        }
+                    }
+                    if let road = GuidanceText.road(GuidanceDisplay.stepRoad(session.route, next, store.puck?.s ?? 0)) {
+                        Text(verbatim: road).font(.system(size: 22, weight: .semibold)).lineLimit(2).opacity(0.92)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}
+
+extension Color {
+    init(light: Color, dark: Color) {
+        self.init(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light) })
+    }
+}

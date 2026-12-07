@@ -1,0 +1,32 @@
+import SwiftUI
+
+/// A turn's arrow from `ManeuverIcon`'s path data, so it matches the web and guidance's banner (`ManeuverIcon.vue`).
+struct ManeuverIconView: View {
+    let kind: ManeuverKind
+    var exit: Int?
+    var size: CGFloat = 24
+
+    var body: some View {
+        let glyph = ManeuverIcon.glyph(kind)
+        Canvas { context, canvas in
+            let scale = canvas.width / 24
+            let transform = glyph.mirrored
+                ? CGAffineTransform(a: -scale, b: 0, c: 0, d: scale, tx: canvas.width, ty: 0)
+                : CGAffineTransform(scaleX: scale, y: scale)
+            let style = StrokeStyle(lineWidth: ManeuverIcon.stroke * scale, lineCap: .round, lineJoin: .round)
+            if let faint = glyph.faint {
+                context.drawLayer { layer in
+                    layer.opacity = ManeuverIcon.faintOpacity
+                    layer.stroke(Path(SVGPath.cgPath(faint)).applying(transform), with: .foreground, style: style)
+                }
+            }
+            context.stroke(Path(SVGPath.cgPath(glyph.d)).applying(transform), with: .foreground, style: style)
+            if kind == .roundabout, let exit {
+                context.draw(Text(verbatim: String(exit)).font(.system(size: 5 * scale, weight: .bold)),
+                             at: CGPoint(x: 12 * scale, y: 10 * scale))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}

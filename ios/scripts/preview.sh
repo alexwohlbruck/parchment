@@ -69,6 +69,7 @@ while [[ $# -gt 0 ]]; do
     --debug-enqueue) LAUNCH_ARGS+=(-debug-enqueue "$2"); shift 2 ;;
     --language) LAUNCH_ARGS+=(-AppleLanguages "($2)"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
+    --simulate) LAUNCH_ARGS+=(-simulate "$2"); shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;

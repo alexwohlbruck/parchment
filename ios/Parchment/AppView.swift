@@ -17,6 +17,9 @@ struct AppView: View {
                 MapView(controlsVisible: controlsVisible)
                     .overlay { fullScreenRoute }
                     .overlay(alignment: .top) { RestoreNoticeBanner() }
+                    .overlay(alignment: .top) {
+                        if router.route.container != .immersive { GuidanceReturnBar() }
+                    }
                     .sheet(isPresented: .constant(showsSheets)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
@@ -32,7 +35,10 @@ struct AppView: View {
         .task(id: AccountKey(server: auth.server, signedIn: auth.isSignedIn, userId: auth.me?.id)) {
             await bootstrap.accountChanged()
         }
-        .onChange(of: scenePhase) { _, phase in bootstrap.scenePhaseChanged(to: phase) }
+        .onChange(of: scenePhase) { _, phase in
+            bootstrap.scenePhaseChanged(to: phase)
+            GuidanceStore.shared.setForeground(phase == .active)
+        }
         .onChange(of: servers.selected) { _, server in bootstrap.serverChanged(to: server) }
         .onChange(of: auth.isSignedIn) { _, signedIn in
             if !signedIn { router.home() }

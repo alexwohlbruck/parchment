@@ -38,13 +38,14 @@ struct RouterTests {
         #expect(router.route == .map)
     }
 
-    @Test func fullScreenRoutesCloseEverySheet() {
+    @Test func immersiveRoutesCoverTheSheetsAndGoBackToThem() {
         let router = Router()
         router.push(.directions())
         router.open("/navigate")
         #expect(router.route == .guidance)
         #expect(router.route.container == .immersive)
-        #expect(!router.isContentOpen)
+        router.back()
+        #expect(router.route == .directions())
         #expect(RouteParser.route(from: "/street/s1").container == .hiddenUI)
         #expect(RouteParser.route(from: "/nope").container == .page)
     }

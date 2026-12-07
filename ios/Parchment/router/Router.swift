@@ -13,10 +13,12 @@ final class Router {
     /// Settings' pages past its root, while Settings is open.
     var settingsPath: [AppRoute] = []
     private(set) var isSettingsOpen = false
+    /// Guidance or the route preview, over whatever was open, which going back returns to.
+    private(set) var immersive: AppRoute?
 
     var route: AppRoute {
         if isSettingsOpen { return settingsPath.last ?? .settings }
-        return contentStack.last ?? base
+        return immersive ?? contentStack.last ?? base
     }
 
     var isContentOpen: Bool { !contentStack.isEmpty }
@@ -40,6 +42,12 @@ final class Router {
 
     /// Like the web's `router.push`: a content view opened from another stacks on it.
     func push(_ next: AppRoute) {
+        if next.container == .immersive {
+            closeSettings()
+            immersive = next
+            return
+        }
+        immersive = nil
         switch next.container {
         case .contentSheet:
             closeSettings()
@@ -50,7 +58,7 @@ final class Router {
             base = .map
             settingsPath = next.settingsPath
             isSettingsOpen = true
-        case .dashboard, .immersive, .hiddenUI, .page:
+        case .dashboard, .hiddenUI, .page, .immersive:
             contentStack = []
             closeSettings()
             base = next == .signin ? .map : next
@@ -59,7 +67,7 @@ final class Router {
 
     /// Swaps the current content view, as switching a tab does.
     func replace(with next: AppRoute) {
-        guard isContentOpen else { return push(next) }
+        guard immersive == nil, isContentOpen else { return push(next) }
         contentStack[contentStack.count - 1] = next
     }
 
@@ -95,6 +103,10 @@ final class Router {
     }
 
     func back() {
+        if immersive != nil {
+            immersive = nil
+            return
+        }
         guard canGoBack else { return home() }
         contentStack.removeLast()
     }

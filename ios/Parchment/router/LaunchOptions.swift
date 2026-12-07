@@ -22,6 +22,14 @@ enum LaunchOptions {
     static var terrain: String? { UserDefaults.standard.string(forKey: "terrain") }
     /// `off` launches with 3D objects off; `cycle` turns them off and on every 4 seconds.
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
+    private static var used: Set<String> = []
+
+    /// True after the first ask, so a launch action runs once.
+    static func consumed(_ action: String) -> Bool {
+        !used.insert(action).inserted
+    }
+    /// Replays guidance along the route at this many times real speed, fed straight to the engine (`--simulate`).
+    static var simulate: Double? { UserDefaults.standard.object(forKey: "simulate").map { _ in max(1, UserDefaults.standard.double(forKey: "simulate")) } }
     /// Shows the Day & night layer for that launch.
     static var dayNight: Bool { UserDefaults.standard.bool(forKey: "daynight") }
     /// Opens the layer selector on this tab: `map`, `collections` or `canvases`.

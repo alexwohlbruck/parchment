@@ -1,9 +1,163 @@
 import SwiftUI
 
+/// `/navigate`, as `Guidance.vue` with the phone layout, presented like Maps' guidance: the next turn in a card at the
+/// top, the map following underneath with the road-name pill and the map buttons, and the summary sheet at the bottom.
+/// Leaving the view leaves guidance running; End stops it.
 struct GuidanceView: View {
     let route: AppRoute
 
+    @State private var camera = GuidanceCamera(mode: GuidanceSettingsStore.shared.guidance.cameraMode)
+    @State private var bannerBottom: CGFloat = 0
+    @State private var size: CGSize = .zero
+    @Environment(\.scenePhase) private var scenePhase
+
+    private let store = GuidanceStore.shared
+    private let settings = GuidanceSettingsStore.shared
+    private let map = MapStore.shared
+    private let router = Router.shared
+
     var body: some View {
-        ImmersivePlaceholder(title: "guidance.settings.title", route: route)
+        ZStack(alignment: .top) {
+            Color.clear
+            VStack(spacing: 8) {
+                ManeuverBanner(store: store, onPreviewRoute: previewRoute)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                if store.isSignalLost { chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash") }
+            }
+            .padding(.horizontal, 12)
+            .animation(.smooth, value: store.isSignalLost)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let mode = store.session?.mode {
+                GuidanceMapButtons(camera: camera, mode: mode)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, GuidanceSheet.peek + 16)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 10) {
+                if let handoff = store.handoff {
+                    HandoffCard(handoff: handoff) { }
+                        .padding(.horizontal, 12)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if let road = roadName, camera.state == .following {
+                    Text(verbatim: road)
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .glassEffect(.regular, in: .capsule)
+                }
+            }
+            .padding(.bottom, GuidanceSheet.peek + 24)
+            .animation(.smooth, value: store.handoff)
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .sheet(isPresented: .constant(store.isActive && router.route == .guidance)) {
+            GuidanceSheet(store: store, camera: camera, onEnd: end)
+        }
+        .onAppear(perform: appear)
+        .onDisappear(perform: disappear)
+        .onChange(of: store.isActive) { _, active in if !active { leave() } }
+        .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
+        .task(id: camera.state) { await follow() }
+    }
+
+    /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
+    private static let bottomObstruction = GuidanceSheet.peek + 60
+
+    private var roadName: String? {
+        guard let session = store.session, let s = store.puck?.s else { return nil }
+        return GuidanceText.road(GuidanceDisplay.roadLabel(session.route, s))
+    }
+
+    private func chip(_ key: LocalizedStringKey, systemImage: String) -> some View {
+        Label(key, systemImage: systemImage)
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glassEffect(.regular.tint(.orange.opacity(0.3)), in: .capsule)
+            .transition(.opacity)
+    }
+
+    // MARK: Camera
+
+    /// Draws the following camera at the pace the frame asks for, or frames the whole route.
+    private func follow() async {
+        if camera.state == .overview { return showOverview() }
+        while !Task.isCancelled {
+            var wait = 0.25
+            if let session = store.session, let puck = store.puck, scenePhase == .active {
+                let visible = VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
+                if let frame = camera.frame(route: session.route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
+                                            current: map.engine?.cameraState, t: Date().timeIntervalSince1970) {
+                    map.engine?.setGuidanceCamera(frame, bottomInset: Self.bottomObstruction, duration: 0)
+                    wait = max(frame.nextFrameSec, 1.0 / 60)
+                }
+            }
+            try? await Task.sleep(for: .seconds(wait))
+        }
+    }
+
+    private func showOverview() {
+        guard let route = store.session?.route, let bounds = PreviewCamera.overview(route) else { return }
+        map.engine?.fitGuidance(bounds, top: bannerBottom, bottom: GuidanceSheet.peek, pitch: 0, bearing: 0, duration: 0.9)
+    }
+
+    private func flyToDestination() {
+        camera.release()
+        guard let end = store.session?.route.points.last else { return }
+        map.engine?.setGuidanceCamera(CameraFrame(center: end, zoom: 17, pitch: map.engine?.cameraState?.pitch ?? 0,
+                                                  bearing: map.engine?.cameraState?.bearing ?? 0, topInset: bannerBottom, nextFrameSec: 1),
+                                      bottomInset: GuidanceSheet.peek, duration: 1.2)
+    }
+
+    // MARK: Lifecycle
+
+    private func appear() {
+        guard store.isActive else { return router.replace(with: .directions()) }
+        UIApplication.shared.isIdleTimerDisabled = true
+        map.engine?.showGuidancePuck(true)
+        map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
+        camera.resume()
+        #if DEBUG
+        if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
+        if (LaunchOptions.expand ?? "").contains("away") {
+            Task {
+                try? await Task.sleep(for: .seconds(8))
+                router.back()
+            }
+        }
+        #endif
+    }
+
+    private func disappear() {
+        UIApplication.shared.isIdleTimerDisabled = false
+        map.onUserCameraGesture = nil
+        map.engine?.showGuidancePuck(false)
+    }
+
+    private func previewRoute() {
+        guard let session = store.session else { return }
+        RoutePreviewStore.shared.open(trip: session.trip, legIndex: session.legIndex)
+        store.stop()
+        router.push(.routePreview)
+    }
+
+    private func end() {
+        let arrivedAtEnd = store.status == .arrived && store.nextLeg == nil
+        let destination = store.session?.segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) }
+        store.stop()
+        if arrivedAtEnd, let destination {
+            router.replace(with: PlaceRoute.route(for: destination.id))
+        } else {
+            router.back()
+        }
+    }
+
+    /// Guidance ended on its own (the auto-end after arriving): show what End would have.
+    private func leave() {
+        guard router.route == .guidance else { return }
+        router.back()
     }
 }

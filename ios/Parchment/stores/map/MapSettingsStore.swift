@@ -33,6 +33,7 @@ final class MapSettingsStore {
         static let locateFlySpeed = "map-locate-fly-speed"
         static let satelliteImagery = "map-satellite-imagery"
         static let compass = "map-compass"
+        static let compassChosen = "map-compass-chosen"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -69,7 +70,9 @@ final class MapSettingsStore {
     /// The aerial imagery, top first. Synced from the account; the apps have no editor for it yet.
     var satelliteImagery: [String] { didSet { defaults.set(satelliteImagery, forKey: Key.satelliteImagery) } }
 
-    var compass: CompassVisibility { didSet { defaults.set(compass.rawValue, forKey: Key.compass) } }
+    private(set) var compass: CompassVisibility { didSet { defaults.set(compass.rawValue, forKey: Key.compass) } }
+    /// Only a compass the user picked syncs, so a device's default never overrides another's.
+    private(set) var compassChosen: Bool { didSet { defaults.set(compassChosen, forKey: Key.compassChosen) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -96,7 +99,14 @@ final class MapSettingsStore {
         startupLocation = defaults.string(forKey: Key.startupLocation).flatMap(StartupLocation.init) ?? .lastVisited
         locateFlySpeed = defaults.string(forKey: Key.locateFlySpeed).flatMap(LocateFlySpeed.init) ?? .normal
         satelliteImagery = defaults.stringArray(forKey: Key.satelliteImagery) ?? ImageryStack.defaultStack
-        compass = defaults.string(forKey: Key.compass).flatMap(CompassVisibility.init) ?? .whileRotating
+        let compass = defaults.string(forKey: Key.compass).flatMap(CompassVisibility.init) ?? .whileRotating
+        self.compass = compass
+        compassChosen = defaults.object(forKey: Key.compassChosen) as? Bool ?? (compass != .whileRotating)
+    }
+
+    func chooseCompass(_ visibility: CompassVisibility) {
+        compass = visibility
+        compassChosen = true
     }
 
     func variant(_ flavor: MapFlavor) -> StyleVariant {

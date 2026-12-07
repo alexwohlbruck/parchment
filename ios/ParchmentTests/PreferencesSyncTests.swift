@@ -101,13 +101,27 @@ struct PreferencesSyncTests {
         #expect(map.compass == .never)
         saved.bodies = []
 
-        map.compass = .always
+        map.chooseCompass(.always)
         await settle()
         await store.sync.flush()
         #expect(lastApp?["map"]?["compass"]?.stringValue == "always")
 
         store.adopt(json(#"{"app":{"map":{"compass":"while-zooming"}}}"#))
         #expect(map.compass == .always)
+    }
+
+    @Test func keepsTheCompassDefaultOutOfTheAccountUntilItsChosen() async {
+        store.adopt(json(#"{"app":{"map":{}}}"#))
+        await store.sync.flush()
+        map.basemap = .hybrid
+        await settle()
+        await store.sync.flush()
+        #expect(lastApp?["map"]?["compass"] == nil)
+
+        map.chooseCompass(.never)
+        await settle()
+        await store.sync.flush()
+        #expect(lastApp?["map"]?["compass"]?.stringValue == "never")
     }
 
     @Test func deviceOnlySettingsAreNeitherTakenNorSent() async {

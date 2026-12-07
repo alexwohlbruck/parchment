@@ -101,14 +101,16 @@ final class PreferencesStore {
     }
 
     private var mapFields: [String: JSONValue] {
-        [
+        var fields: [String: JSONValue] = [
             "basemap": .string(map.basemap.rawValue), "mapStyle": .string(map.mapStyle), "poiStyle": .string(map.poiStyle.rawValue),
             "projection": .string(map.projection.rawValue), "poiLabels": .bool(map.poiLabels), "roadLabels": .bool(map.roadLabels),
             "transitLabels": .bool(map.transitLabels), "placeLabels": .bool(map.placeLabels), "indoorMaps": .bool(map.indoorMaps),
             "northUpSnap": .bool(map.northUpSnap), "gridSnapMode": .string(map.gridSnapMode.rawValue),
             "locateFlySpeed": .string(map.locateFlySpeed.rawValue), "startupLocation": .string(map.startupLocation.rawValue),
-            "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)), "compass": .string(map.compass.rawValue),
+            "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)),
         ]
+        if map.compassChosen { fields["compass"] = .string(map.compass.rawValue) }
+        return fields
     }
 
     private func adoptTheme(_ fields: [String: JSONValue]) {
@@ -133,7 +135,7 @@ final class PreferencesStore {
         if let value = string("locateFlySpeed").flatMap(LocateFlySpeed.init) { map.locateFlySpeed = value }
         if let value = string("startupLocation").flatMap(StartupLocation.init) { map.startupLocation = value }
         if let value = fields["satelliteImagery"]?.stringArrayValue { map.satelliteImagery = value }
-        if let value = string("compass").flatMap(CompassVisibility.init) { map.compass = value }
+        if let value = string("compass").flatMap(CompassVisibility.init) { map.chooseCompass(value) }
     }
 
     private func adoptGeneral(_ fields: [String: JSONValue]) {

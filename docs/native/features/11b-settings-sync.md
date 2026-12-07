@@ -78,7 +78,7 @@ The app keeps the account's copy of each section from the last fetch or save, as
 ### Special values
 
 - **Android Wallpaper:** `wallpaper` is not a web accent. While Wallpaper is chosen, the theme section sent carries the account's `accentColor` unchanged, and an adopted accent is stored but not shown until the user leaves Wallpaper. The scope control is hidden on the Color row while Wallpaper is chosen.
-- **`compass`:** the web's `controlSettings.compass`, which the web keeps in `map-controls` and sends inside the `map` section. The apps' default is While rotating, as the web's on a phone; a desktop browser that never chose sends Always, so a phone that wants its own keeps it on this device.
+- **`compass`:** the web's `controlSettings.compass`, which the web keeps in `map-controls` and sends inside the `map` section. The apps' default is While rotating, as the web's on a phone; a desktop browser that never chose sends Always, so a phone that wants its own keeps it on this device. As on the web (`compassChosen`), it is sent only once the user has picked one on this device or adopted one from the account; until then the account's value is left alone.
 - **`satelliteImagery`:** adopted and used to resolve the imagery stack (09), though the apps have no editor for it yet.
 - **`projection`:** a value MapLibre can't draw (`ENGINE_PROJECTIONS[maplibre]`) is dropped on adopt (`adoptMap`).
 - **`startupLocation: urlParams`:** stored as received, so it isn't overwritten, but behaves as `lastVisited` (11, open question 4).

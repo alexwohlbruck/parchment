@@ -61,7 +61,7 @@ struct AppearancePage: View {
             }
 
             SettingsSection("settings.mapSettings.controls.title", id: "controls") {
-                Picker(selection: $map.compass) {
+                Picker(selection: Binding(get: { map.compass }, set: { map.chooseCompass($0) })) {
                     ForEach(CompassVisibility.allCases, id: \.self) { visibility in
                         Text(visibility.label).tag(visibility)
                     }

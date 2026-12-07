@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,7 +61,7 @@ private val MAX_RIM = 3.dp
 @Composable
 fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
     val settings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
-    val tilted = state.isRotatedOrPitched
+    val tilted by remember(state) { derivedStateOf { state.isRotatedOrPitched } }
     var lingering by remember { mutableStateOf(false) }
     LaunchedEffect(tilted) {
         if (tilted) lingering = true

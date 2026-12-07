@@ -31,6 +31,7 @@ import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.map.camera.Rect
 import app.parchment.lib.map.camera.calculateFitPadding
+import app.parchment.lib.map.camera.ClipPlanes
 import app.parchment.types.MapBounds
 import app.parchment.stores.search.SearchMap
 import app.parchment.types.Bookmark
@@ -541,10 +542,11 @@ fun MapCanvas(
             val planView = PlanViewProjection(map, mapView)
             planView.update()
             map.addOnCameraMoveListener {
-                state.bearing = map.cameraPosition.bearing.toFloat()
-                state.pitch = map.cameraPosition.tilt.toFloat()
+                val camera = map.cameraPosition
+                state.bearing = camera.bearing.toFloat()
+                state.pitch = camera.tilt.toFloat()
                 state.cameraMoves++
-                planView.update()
+                planView.update(camera)
             }
             map.addOnCameraMoveStartedListener { reason ->
                 state.isMoving = true
@@ -716,10 +718,14 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
     private val defaultFov = map.fieldOfView
     private var globe = false
     private var lastRoofEdgeOpacity = -1.0
+    private var roofEdgeStyle: Style? = null
+    private var roofEdge: LineLayer? = null
+    private var lastPlanes: ClipPlanes? = null
+    private var planesSet = false
     private var updating = false
     private var stale = false
 
-    fun update() {
+    fun update(camera: CameraPosition = map.cameraPosition) {
         // Setting the field of view can end a camera animation, whose move event calls back in here.
         if (updating) {
             stale = true
@@ -727,34 +733,45 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
         }
         updating = true
         try {
-            do {
+            applyCamera(camera)
+            while (stale) {
                 stale = false
-                applyCamera()
-            } while (stale)
+                applyCamera(map.cameraPosition)
+            }
         } finally {
             updating = false
         }
     }
 
-    private fun applyCamera() {
-        val topDown = isTopDown(map.cameraPosition.tilt, globeRendersAt(globe, map.cameraPosition.zoom))
-        updateRoofEdge()
+    private fun applyCamera(camera: CameraPosition) {
+        val topDown = isTopDown(camera.tilt, globeRendersAt(globe, camera.zoom))
+        updateRoofEdge(camera.tilt)
         val wanted = if (topDown) ORTHO_FOV else defaultFov
-        if (abs(map.fieldOfView - wanted) >= 0.001) map.fieldOfView = wanted
+        val fov = map.fieldOfView
+        if (abs(fov - wanted) >= 0.001) map.fieldOfView = wanted
         // After the field of view: the planes scale with the camera distance it sets.
         val planes = if (topDown && view.height > 0) planClipPlanes(map.fieldOfView, viewHeightDp()) else null
+        if (planesSet && planes == lastPlanes) return
+        planesSet = true
+        lastPlanes = planes
         map.setNearFarZ(planes?.let { NearFarZ(it.nearZ, it.farZ) })
     }
 
     fun styleLoaded(globe: Boolean) {
         this.globe = globe
         lastRoofEdgeOpacity = -1.0
+        planesSet = false
         update()
     }
 
-    private fun updateRoofEdge() {
-        val layer = map.style?.getLayerAs<LineLayer>(BUILDING_ROOF_EDGE_LAYER) ?: return
-        val opacity = roofEdgeOpacity(map.cameraPosition.tilt)
+    private fun updateRoofEdge(tilt: Double) {
+        val style = map.style
+        if (style !== roofEdgeStyle) {
+            roofEdgeStyle = style
+            roofEdge = style?.getLayerAs(BUILDING_ROOF_EDGE_LAYER)
+        }
+        val layer = roofEdge ?: return
+        val opacity = roofEdgeOpacity(tilt)
         if (opacity == lastRoofEdgeOpacity) return
         lastRoofEdgeOpacity = opacity
         layer.setProperties(PropertyFactory.lineOpacity(opacity.toFloat()))

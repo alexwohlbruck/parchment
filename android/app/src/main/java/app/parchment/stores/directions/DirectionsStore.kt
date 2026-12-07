@@ -1,0 +1,526 @@
+package app.parchment.stores.directions
+
+import android.location.Location
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.parchment.lib.api.ApiException
+import app.parchment.lib.directions.CURRENT_LOCATION_ID
+import app.parchment.lib.directions.DEFAULT_TRIP_SORT
+import app.parchment.lib.directions.DirectionsUrlState
+import app.parchment.lib.directions.DirectionsUrlWaypoint
+import app.parchment.lib.directions.ESTIMATE_MODES
+import app.parchment.lib.directions.HeadingSources
+import app.parchment.lib.directions.TRIP_SORTS
+import app.parchment.lib.directions.TravelTime
+import app.parchment.lib.directions.TravelTimes
+import app.parchment.lib.directions.TripRequestInputs
+import app.parchment.lib.directions.currentLocationWaypoint
+import app.parchment.lib.directions.excludedFor
+import app.parchment.lib.directions.fastestTravelTime
+import app.parchment.lib.directions.fitsSelection
+import app.parchment.lib.directions.isCurrentLocation
+import app.parchment.lib.directions.leadTrip
+import app.parchment.lib.directions.modeSelection
+import app.parchment.lib.directions.modesToEstimate
+import app.parchment.lib.directions.parseDirectionsQuery
+import app.parchment.lib.directions.plannedMode
+import app.parchment.lib.directions.serializeDirectionsQuery
+import app.parchment.lib.directions.shareableWaypointId
+import app.parchment.lib.directions.signatureSegments
+import app.parchment.lib.directions.snapshotRequest
+import app.parchment.lib.directions.toJson
+import app.parchment.lib.directions.sharedLinkWaypoints
+import app.parchment.lib.directions.startMotion
+import app.parchment.lib.directions.travelTimeFor
+import app.parchment.lib.directions.travelTimesKey
+import app.parchment.lib.directions.tripRequest
+import app.parchment.lib.directions.tripRequestId
+import app.parchment.lib.directions.tripRequestKey
+import app.parchment.lib.directions.tripSignature
+import app.parchment.lib.directions.tripsResponse
+import app.parchment.lib.directions.withTravelTimes
+import app.parchment.lib.place.Translate
+import app.parchment.lib.place.getPlaceRoute
+import app.parchment.lib.place.placeLookup
+import app.parchment.lib.preferences.forEstimates
+import app.parchment.lib.preferences.forMode
+import app.parchment.lib.preferences.parseRoutingPreferences
+import app.parchment.lib.search.getSearchResultName
+import app.parchment.router.DirectionsQuery
+import app.parchment.services.directions.DirectionsService
+import app.parchment.services.directions.LEAVE_NOW_CACHE_TTL_MS
+import app.parchment.services.directions.PLAN_CACHE_TTL_MS
+import app.parchment.services.directions.PlanCache
+import app.parchment.services.directions.planCacheKey
+import app.parchment.services.place.PlaceService
+import app.parchment.stores.PreferenceStorage
+import app.parchment.types.Coordinates
+import app.parchment.types.Place
+import app.parchment.types.SelectedMode
+import app.parchment.types.TripOption
+import app.parchment.types.TripsResponse
+import app.parchment.types.Waypoint
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
+enum class TripView(val id: String) { Timeline("timeline"), List("list") }
+
+/**
+ * Directions' inputs and results, like the web's `directions.store` and `directions.service`. [plannedKey] and [plannedAt]
+ * name the search [trips] answers, so coming back from a trip page shows the list as it was.
+ */
+data class DirectionsState(
+    val waypoints: List<Waypoint> = listOf(Waypoint(), Waypoint()),
+    val selectedMode: String = SelectedMode.MULTI,
+    val modeMix: List<String> = emptyList(),
+    /** This search's own sort; null follows the rider's default. */
+    val sortOverride: String? = null,
+    /** "Leave after", ISO 8601; null is leave now. */
+    val departureTime: String? = null,
+    /** "Arrive by", ISO 8601, set on the destination. Never both with [departureTime]. */
+    val arriveBy: String? = null,
+    val trips: TripsResponse? = null,
+    /** The planner found trips, but none fit the modes picked. */
+    val tripsFilteredOut: Boolean = false,
+    val selectedTripId: String? = null,
+    val loading: Boolean = false,
+    val refreshing: Boolean = false,
+    val offline: Boolean = false,
+    val plannedKey: String = "",
+    val plannedAt: Long = 0,
+) {
+    val selection: List<String> get() = modeSelection(selectedMode, modeMix)
+    val filledStops: List<Waypoint> get() = waypoints.filter { it.point != null }
+    val hasFilledStop: Boolean get() = waypoints.any { it.point != null }
+
+    /** The trip drawn on the map: the chosen one, else the lead trip. */
+    val chosenTrip: TripOption?
+        get() = trips?.trips?.let { list -> list.firstOrNull { it.id == selectedTripId } ?: leadTrip(list) { it.isRecommended } }
+}
+
+/** Per-mode durations by `travelTimesKey`, from full plans and from the cheaper estimates; [pending] keys are being estimated. */
+data class TravelTimesState(
+    val planned: Map<String, TravelTimes> = emptyMap(),
+    val estimated: Map<String, TravelTimes> = emptyMap(),
+    val pending: Set<String> = emptySet(),
+)
+
+private val SELECTED_MODE = stringPreferencesKey("selectedMode")
+private val MODE_MIX = stringPreferencesKey("modeMix")
+private val TRIP_VIEW = stringPreferencesKey("tripView")
+private val GROUP_TRIPS = stringPreferencesKey("groupTrips")
+private val ROUTING_PREFERENCES = stringPreferencesKey("routingPreferences")
+private val TRIP_SORT_PREFERENCE = stringPreferencesKey("trip-sort-preference")
+private val EXCLUDED_MODES = stringPreferencesKey("excluded-modes")
+
+/**
+ * [userLocation] is the device's latest fix, or null without one or without permission; [t] names Current location.
+ */
+class DirectionsStore(
+    private val scope: CoroutineScope,
+    private val service: DirectionsService,
+    private val places: PlaceService,
+    storage: PreferenceStorage,
+    private val t: Translate,
+    private val userLocation: () -> Location?,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val storedMode = storage.persisted(SELECTED_MODE, { it?.takeIf { mode -> mode in SelectedMode.SELECTABLE } ?: SelectedMode.MULTI }, { it })
+    private val storedMix = storage.json(MODE_MIX, emptyList<String>())
+    private val storedView = storage.persisted(TRIP_VIEW, { if (it == TripView.List.id) TripView.List else TripView.Timeline }, { it.id })
+    private val storedGroup = storage.persisted(GROUP_TRIPS, { it == "true" }, { it.toString() })
+    private val storedRouting = storage.json<JsonElement?>(ROUTING_PREFERENCES, null)
+    private val storedSort = storage.persisted(TRIP_SORT_PREFERENCE, { it?.takeIf { sort -> sort in TRIP_SORTS } }, { it.orEmpty() })
+    private val storedExcluded = storage.json(EXCLUDED_MODES, emptyList<String>())
+
+    private val _state = MutableStateFlow(DirectionsState(selectedMode = storedMode.value, modeMix = storedMix.value))
+    val state: StateFlow<DirectionsState> = _state.asStateFlow()
+
+    val tripView: StateFlow<TripView> = storedView.flow
+    val groupTrips: StateFlow<Boolean> = storedGroup.flow
+
+    private val _travelTimes = MutableStateFlow(TravelTimesState())
+    val travelTimes: StateFlow<TravelTimesState> = _travelTimes.asStateFlow()
+
+    private val cache = PlanCache(now)
+    private var planJob: Job? = null
+    private var planSeq = 0
+    private var lastRequestKey = ""
+    private val hydrated = mutableSetOf<String>()
+
+    /** The rider's default sort, and the one this search uses. */
+    val defaultSort: String get() = storedSort.value ?: DEFAULT_TRIP_SORT
+    val effectiveSort: String get() = _state.value.sortOverride ?: defaultSort
+
+    private val routing get() = parseRoutingPreferences(storedRouting.value)
+    private fun routingPreferences(mode: String = _state.value.selectedMode): JsonObject = routing.forMode(mode)
+
+    /** Every estimable mode's preferences, which key the travel-time caches. */
+    val estimatePreferences: JsonObject get() = routing.forEstimates(ESTIMATE_MODES)
+
+    private fun excludedModes(state: DirectionsState = _state.value) = excludedFor(state.selection, storedExcluded.value)
+
+    // Opening
+
+    /** Restores the inputs a link carries; false when it carries no valid stop. */
+    fun applyQuery(query: DirectionsQuery): Boolean {
+        val parsed = parseDirectionsQuery(query) ?: return false
+        val stops = sharedLinkWaypoints(parsed.waypoints).toMutableList()
+        while (stops.size < 2) stops += Waypoint()
+        _state.update { s ->
+            val mode = parsed.mode?.takeIf { it in SelectedMode.SELECTABLE } ?: if (parsed.mode != null) SelectedMode.MULTI else s.selectedMode
+            s.copy(
+                waypoints = stops.take(2),
+                selectedMode = mode,
+                modeMix = if (mode == SelectedMode.MULTI) s.modeMix else emptyList(),
+                sortOverride = parsed.sort?.takeIf { it in TRIP_SORTS } ?: s.sortOverride,
+                departureTime = parsed.depart ?: s.departureTime,
+            )
+        }
+        if (parsed.mode != null) storedMode.value = _state.value.selectedMode
+        afterStopsChanged()
+        return true
+    }
+
+    /** The query the current inputs write back to the route. */
+    fun query(): DirectionsQuery {
+        val s = _state.value
+        return serializeDirectionsQuery(
+            DirectionsUrlState(
+                waypoints = s.filledStops.map { wp ->
+                    DirectionsUrlWaypoint(wp.point!!.lat, wp.point.lng, wp.place?.let(::getSearchResultName)?.ifEmpty { null }, shareableWaypointId(wp.place?.id))
+                },
+                mode = s.selectedMode,
+                sort = s.sortOverride,
+                depart = s.departureTime,
+            ),
+        )
+    }
+
+    /** A place's Directions: From becomes Current location when it's empty and there's a fix; the place becomes To. */
+    fun directionsTo(place: Place, at: Coordinates) {
+        if (_state.value.waypoints.first().point == null) currentLocationStop()?.let { setStop(0, it) }
+        setStop(1, Waypoint(at, place))
+    }
+
+    /** A place's Plan route: the place becomes From; To stays as it was. */
+    fun directionsFrom(place: Place, at: Coordinates) = setStop(0, Waypoint(at, place))
+
+    // Stops
+
+    fun currentLocationStop(): Waypoint? =
+        userLocation()?.let { currentLocationWaypoint(it.latitude, it.longitude, t("directions.currentLocation", emptyMap())) }
+
+    fun setStop(index: Int, waypoint: Waypoint) {
+        _state.update { s -> s.copy(waypoints = s.waypoints.toMutableList().also { it[index] = waypoint }) }
+        afterStopsChanged()
+    }
+
+    /** A map tap fills the first empty stop; a bare point is named once reverse geocoding answers. */
+    fun fillFromMap(point: Coordinates, place: Place?) {
+        val index = _state.value.waypoints.indexOfFirst { it.point == null }.takeIf { it >= 0 } ?: return
+        placeStop(index, point, place)
+    }
+
+    /** Dragging a marker moves that stop: its place is cleared and the new point named. */
+    fun moveStop(index: Int, point: Coordinates) = placeStop(index, point, null)
+
+    private fun placeStop(index: Int, point: Coordinates, place: Place?) {
+        setStop(index, Waypoint(point, place))
+        if (place != null) return
+        scope.launch {
+            val named = runCatching { service.reverseGeocode(point) }.getOrNull() ?: return@launch
+            if (_state.value.waypoints.getOrNull(index)?.let { it.point == point && it.place == null } == true) setStop(index, Waypoint(point, named))
+        }
+    }
+
+    fun swapStops() {
+        _state.update { s -> s.copy(waypoints = s.waypoints.reversed()) }
+        afterStopsChanged()
+    }
+
+    fun clearStop(index: Int) = setStop(index, Waypoint())
+
+    /** Drops the stops and trips, and with them the line and markers. */
+    fun clearTrip() {
+        planJob?.cancel()
+        lastRequestKey = ""
+        _state.update { DirectionsState(selectedMode = it.selectedMode, modeMix = it.modeMix) }
+    }
+
+    private fun afterStopsChanged() {
+        hydrateStops()
+        plan()
+    }
+
+    /** Looks up the full record for stops that only know an id, such as a link's stubs; the stop keeps its own point. */
+    private fun hydrateStops() {
+        _state.value.waypoints.forEachIndexed { index, wp ->
+            val id = wp.place?.id ?: return@forEachIndexed
+            if (shareableWaypointId(id) == null || !hydrated.add(id)) return@forEachIndexed
+            val params = placeLookup(getPlaceRoute(id))?.params ?: return@forEachIndexed
+            scope.launch {
+                val full = runCatching { places.fetch(params) }.getOrNull() ?: return@launch
+                val current = _state.value.waypoints.getOrNull(index)
+                if (current?.place?.id == id) {
+                    _state.update { s -> s.copy(waypoints = s.waypoints.toMutableList().also { it[index] = current.copy(place = full) }) }
+                    renamePlannedStops()
+                }
+            }
+        }
+    }
+
+    /** Keeps the planned stops showing the places the stops now hold, without re-planning. */
+    private fun renamePlannedStops() {
+        _state.update { s ->
+            val trips = s.trips ?: return@update s
+            val filled = s.filledStops
+            s.copy(trips = trips.copy(waypoints = trips.waypoints.mapIndexed { i, planned ->
+                val place = filled.getOrNull(i)?.place
+                if (place == null || place == planned.place || place.id == CURRENT_LOCATION_ID) planned
+                else planned.copy(place = place, name = getSearchResultName(place))
+            }))
+        }
+    }
+
+    // Modes, sort, time, view
+
+    fun setModeSelection(selection: List<String>) {
+        val mode = plannedMode(selection)
+        storedMode.value = mode
+        storedMix.value = if (selection.size > 1) selection else emptyList()
+        _state.update { it.copy(selectedMode = mode, modeMix = storedMix.value) }
+        plan()
+    }
+
+    /** Picking the default clears this search's override. */
+    fun setSort(sort: String) {
+        _state.update { it.copy(sortOverride = sort.takeIf { value -> value != defaultSort }) }
+        plan()
+    }
+
+    /** Leave after [departureTime], or arrive by [arriveBy]; both null is leave now. */
+    fun setTime(departureTime: String?, arriveBy: String?) {
+        _state.update { it.copy(departureTime = departureTime, arriveBy = if (departureTime != null) null else arriveBy) }
+        plan()
+    }
+
+    fun setTripView(view: TripView) {
+        storedView.value = view
+    }
+
+    fun setGroupTrips(group: Boolean) {
+        storedGroup.value = group
+    }
+
+    fun selectTrip(id: String) = _state.update { it.copy(selectedTripId = id) }
+
+    // Planning
+
+    private fun requestKey(stops: List<Waypoint>, s: DirectionsState = _state.value): String = tripRequestKey(
+        stops,
+        mode = (listOf(s.selectedMode) + s.selection).joinToString("+"),
+        sort = effectiveSort,
+        excludedModes = excludedModes(s),
+        departureTime = s.departureTime ?: s.arriveBy?.let { "arrive:$it" },
+        preferences = routingPreferences(s.selectedMode),
+    )
+
+    private fun buildRequest(stops: List<Waypoint>, s: DirectionsState = _state.value): JsonObject {
+        val fix = userLocation()
+        return tripRequest(
+            stops,
+            TripRequestInputs(
+                selectedMode = s.selectedMode,
+                sort = effectiveSort,
+                excludedModes = excludedModes(s),
+                routingPreferences = routingPreferences(s.selectedMode),
+                departureTime = s.departureTime,
+                arriveBy = s.arriveBy,
+                originMotion = fix?.let {
+                    startMotion(
+                        HeadingSources(
+                            course = it.bearing.toDouble().takeIf { _ -> it.hasBearing() },
+                            speed = it.speed.toDouble().takeIf { _ -> it.hasSpeed() },
+                            compass = null,
+                        ),
+                    )
+                },
+                requestId = tripRequestId(now()),
+            ),
+        )
+    }
+
+    /** Moves Current location stops to the latest fix. */
+    private fun refreshCurrentLocation() {
+        val fresh = currentLocationStop() ?: return
+        _state.update { s ->
+            s.copy(waypoints = s.waypoints.map { wp -> if (wp.isCurrentLocation && wp.point != fresh.point) fresh else wp })
+        }
+    }
+
+    /** Re-plans the same search in place: no spinner and no plan cache, and the list survives a failure. */
+    fun refresh() = plan(quiet = true)
+
+    /** Plans for the current inputs, unless they were planned already (`getDirections`). */
+    fun plan(quiet: Boolean = false) {
+        refreshCurrentLocation()
+        val s = _state.value
+        val stops = s.filledStops
+        if (stops.size < 2) {
+            planJob?.cancel()
+            planJob = null
+            lastRequestKey = ""
+            _state.update { it.copy(trips = null, selectedTripId = null, plannedKey = "", loading = false, refreshing = false, offline = false) }
+            return
+        }
+        val key = requestKey(stops, s)
+        if (!quiet && key == lastRequestKey) return
+        if (!quiet && key == s.plannedKey && s.trips != null) {
+            lastRequestKey = key
+            if (s.departureTime == null && now() - s.plannedAt > LEAVE_NOW_CACHE_TTL_MS) plan(quiet = true)
+            return
+        }
+        planJob?.cancel()
+        val seq = ++planSeq
+        lastRequestKey = key
+        _state.update { if (quiet) it.copy(refreshing = true) else it.copy(loading = true, offline = false) }
+        val request = buildRequest(stops, s)
+        planJob = scope.launch {
+            try {
+                val planned = fetchPlan(request, stops, timed = s.departureTime != null || s.arriveBy != null, fresh = quiet)
+                if (seq != planSeq) return@launch
+                // Only the trips that use the modes picked for this search.
+                val response = planned.copy(trips = planned.trips.filter { trip -> fitsSelection(s.selection, trip.segments.map { it.mode }) })
+                setTrips(response, keepSelection = quiet)
+                _state.update {
+                    it.copy(plannedKey = key, plannedAt = now(), offline = false, tripsFilteredOut = planned.trips.isNotEmpty() && response.trips.isEmpty())
+                }
+                recordPlannedTime(stops, s, response)
+                nameCurrentLocationOrigin(response)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (seq != planSeq) return@launch
+                lastRequestKey = ""
+                val offline = e is IOException && e !is ApiException
+                _state.update { if (quiet) it else it.copy(trips = null, selectedTripId = null, plannedKey = "", offline = offline) }
+            } finally {
+                if (seq == planSeq) _state.update { it.copy(loading = false, refreshing = false) }
+            }
+        }
+    }
+
+    /** From the plan cache when the same request was planned recently, else from the server. */
+    private suspend fun fetchPlan(request: JsonObject, stops: List<Waypoint>, timed: Boolean, fresh: Boolean): TripsResponse {
+        val key = planCacheKey(request)
+        val cached = if (fresh) null else cache.read(key, if (timed) PLAN_CACHE_TTL_MS else LEAVE_NOW_CACHE_TTL_MS)
+        return cached ?: tripsResponse(service.plan(request), stops).also { cache.write(key, it) }
+    }
+
+    /** A quiet re-plan keeps the chosen trip when the same way to go is still there. */
+    private fun setTrips(response: TripsResponse, keepSelection: Boolean) {
+        _state.update { s ->
+            val previous = if (keepSelection) s.chosenTrip else null
+            val signature = previous?.let { tripSignature(it.signatureSegments()) }
+            val kept = signature?.let { sig -> response.trips.firstOrNull { tripSignature(it.signatureSegments()) == sig } }
+            s.copy(trips = response, selectedTripId = (kept ?: leadTrip(response.trips) { it.isRecommended })?.id)
+        }
+    }
+
+    /** Names the point a current-location trip set out from; the field still reads Current location. */
+    private suspend fun nameCurrentLocationOrigin(response: TripsResponse) {
+        val origin = response.waypoints.firstOrNull()?.takeIf { it.place?.id == CURRENT_LOCATION_ID } ?: return
+        val found = runCatching { service.reverseGeocode(origin.coordinate) }.getOrNull() ?: return
+        val name = getSearchResultName(found).ifEmpty { return }
+        _state.update { s ->
+            val trips = s.trips?.takeIf { it === response } ?: return@update s
+            s.copy(trips = trips.copy(waypoints = listOf(origin.copy(name = name)) + trips.waypoints.drop(1)))
+        }
+    }
+
+    // Travel times
+
+    private fun travelKey(points: List<Coordinates>, departureTime: String?) = travelTimesKey(points, departureTime, estimatePreferences.toString())
+
+    /** The key for the stops' travel times, or null with fewer than two filled. */
+    fun stopsTravelKey(s: DirectionsState = _state.value): String? =
+        s.filledStops.mapNotNull { it.point }.takeIf { it.size >= 2 }?.let { travelKey(it, s.departureTime) }
+
+    private fun recordPlannedTime(stops: List<Waypoint>, s: DirectionsState, response: TripsResponse) {
+        val key = travelKey(stops.mapNotNull { it.point }, s.departureTime)
+        val seconds = leadTrip(response.trips) { it.isRecommended }?.totalDuration
+        _travelTimes.update { it.copy(planned = withTravelTimes(it.planned, key, mapOf(s.selectedMode to seconds))) }
+    }
+
+    /** Each mode button's time: planned beats estimated; loading while an answer is on its way. */
+    fun modeTimes(times: TravelTimesState, s: DirectionsState): Map<String, TravelTime> {
+        val key = stopsTravelKey(s) ?: return SelectedMode.SELECTABLE.associateWith { TravelTime.Unknown }
+        val planned = times.planned[key]
+        val estimated = times.estimated[key]
+        return SelectedMode.SELECTABLE.associateWith { mode ->
+            val loading = if (mode == s.selectedMode) s.loading else key in times.pending && mode in ESTIMATE_MODES
+            travelTimeFor(mode, planned, estimated, loading)
+        }
+    }
+
+    /** Asks for the modes the stops have no time for yet, leaving out the one a full plan is answering. */
+    suspend fun estimateStops() {
+        val s = _state.value
+        val key = stopsTravelKey(s) ?: return
+        val times = _travelTimes.value
+        val modes = modesToEstimate(s.selectedMode, times.planned[key], times.estimated[key])
+        estimate(key, s.filledStops.mapNotNull { it.point }, modes, s.departureTime)
+    }
+
+    /** The stored mode's time from the user to [destination]; for all modes, the quickest once every mode is known. */
+    fun placeTravelTime(times: TravelTimesState, from: Coordinates, destination: Coordinates): Pair<String, TravelTime> {
+        val key = travelKey(listOf(from, destination), null)
+        val planned = times.planned[key]
+        val estimated = times.estimated[key]
+        val mode = _state.value.selectedMode
+        val loading = key in times.pending
+        val time = if (mode == SelectedMode.MULTI && !(planned != null && mode in planned)) fastestTravelTime(planned, estimated, loading)
+        else travelTimeFor(mode, planned, estimated, loading)
+        return mode to time
+    }
+
+    suspend fun estimatePlace(from: Coordinates, destination: Coordinates) {
+        val key = travelKey(listOf(from, destination), null)
+        val times = _travelTimes.value
+        val known = times.estimated[key].orEmpty() + times.planned[key].orEmpty()
+        val mode = _state.value.selectedMode
+        val modes = (if (mode == SelectedMode.MULTI) ESTIMATE_MODES else listOf(mode).filter { it in ESTIMATE_MODES }).filter { it !in known }
+        estimate(key, listOf(from, destination), modes, null)
+    }
+
+    private suspend fun estimate(key: String, points: List<Coordinates>, modes: List<String>, departureTime: String?) {
+        if (modes.isEmpty() || key in _travelTimes.value.pending) return
+        _travelTimes.update { it.copy(pending = it.pending + key) }
+        try {
+            val estimates = service.estimates(points, modes, routing.forEstimates(modes), departureTime)
+            _travelTimes.update { it.copy(estimated = withTravelTimes(it.estimated, key, estimates)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A failed estimate leaves the button icon-only.
+        } finally {
+            _travelTimes.update { it.copy(pending = it.pending - key) }
+        }
+    }
+
+    // Opening a trip
+
+    /** Stores the trip and returns its `pt` token, or null when that fails; the trip page still finds it by signature. */
+    suspend fun snapshot(query: DirectionsQuery, sig: String, trip: TripOption): String? = runCatching {
+        service.snapshot(snapshotRequest(query, sig), trip.toJson())
+    }.getOrNull()
+}

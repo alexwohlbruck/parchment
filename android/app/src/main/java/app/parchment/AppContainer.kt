@@ -40,6 +40,8 @@ import app.parchment.stores.place.CategoryStore
 import app.parchment.stores.place.PlaceStore
 import app.parchment.stores.search.SearchStore
 import app.parchment.services.search.SearchService
+import app.parchment.services.directions.DirectionsService
+import app.parchment.stores.directions.DirectionsStore
 import app.parchment.services.system.lastKnownLocation
 import app.parchment.components.map.layers.webString
 import app.parchment.types.Coordinates
@@ -120,6 +122,14 @@ class AppContainer(context: Context) {
     ).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
     }
+    val directionsStore = DirectionsStore(
+        scope,
+        DirectionsService(api),
+        placeService,
+        storage,
+        t = { key, args -> context.webString(key, args) },
+        userLocation = { lastKnownLocation(context) },
+    )
     val whatFreeWords = WhatFreeWordsService(context.assets)
     val appPreferences = AppPreferences(
         scope, PreferencesService(api), authStore, themeStore, mapStore, appStore, layerAppearanceStore,

@@ -69,6 +69,12 @@ fun hslToHex(hue: Double, saturation: Double, lightness: Double): String {
     return "#" + listOf(r, g, b).joinToString("") { (it * 255).roundToInt().toString(16).padStart(2, '0') }
 }
 
+/** [hex] with its HSL lightness moved by [delta] points, clamped to 0–100; an unreadable colour comes back as it was. */
+fun adjustLightness(hex: String, delta: Double): String {
+    val (h, s, l) = parseColorToHsl(hex) ?: return hex
+    return hslToHex(h, s, (l + delta).coerceIn(0.0, 100.0))
+}
+
 private data class TintTarget(val l: Double, val s: Double)
 
 private data class TintTargets(val bg: TintTarget?, val fg: TintTarget, val ring: TintTarget?)

@@ -1,6 +1,7 @@
 package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.webTranslate
+import app.parchment.lib.transit.BoardingTarget
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -29,5 +30,35 @@ class PhrasesTest {
         val handoff = Handoff(from = 0, kind = HandoffKind.Park, nextMode = "walking", nextDuration = 180.0, nextEnd = "Cafe")
         assertEquals("Park, then walk 3 min to Cafe", handoffText(handoff, t))
         assertEquals("Park, then walk 3 min", announcementText(Announcement.Handoff(handoff.copy(nextEnd = null)), false, t))
+    }
+
+    private fun board(headsign: String? = null, direction: String? = null, boarding: BoardingCue? = null) =
+        announcementText(Announcement.Transit(TransitEvent.Wait, "A", headsign, direction, "42 St", boarding), false, t)
+
+    @Test fun `say the signed direction where the platform has one`() {
+        assertEquals("Board the A, Uptown & The Bronx", board(headsign = "Inwood-207 St", direction = "Uptown & The Bronx"))
+    }
+
+    @Test fun `fall back to the terminal, then the line alone`() {
+        assertEquals("Board the A toward Inwood-207 St", board(headsign = "Inwood-207 St"))
+        assertEquals("Board the A", board())
+    }
+
+    @Test fun `say where to stand and what it lines the rider up with`() {
+        val cue = BoardingCue("front", BoardingTarget("exit", "Canal St"), null)
+        assertEquals("Board the A toward Far Rockaway. Board near the front for the Canal St exit", board(headsign = "Far Rockaway", boarding = cue))
+        assertEquals("Board the A. Board near the front for the 7", board(boarding = cue.copy(target = BoardingTarget("transfer", "7"))))
+        assertEquals("Board the A. Board near the front", board(boarding = cue.copy(target = null)))
+    }
+
+    @Test fun `with minutes to spare, send the rider along the platform first`() {
+        val cue = BoardingCue("back", BoardingTarget("exit", "Canal St"), 270.0)
+        assertEquals("Board the A. You have 4 min, walk to the back of the platform for the Canal St exit", board(boarding = cue))
+        assertEquals("Board the A. You have 4 min, walk to the back of the platform", board(boarding = cue.copy(target = null)))
+    }
+
+    @Test fun `say the ride's other events with its line and stop`() {
+        assertEquals("Get off at the next stop, 42 St", announcementText(Announcement.Transit(TransitEvent.AlightNext, "A", stop = "42 St"), false, t))
+        assertEquals("Which bus are you on?", announcementText(Announcement.VehicleQuestion("bus"), false, t))
     }
 }

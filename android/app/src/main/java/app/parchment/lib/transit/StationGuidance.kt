@@ -5,6 +5,7 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.time.formatDurationShort
 import app.parchment.types.TimelineSegment
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.serialization.json.JsonArray
@@ -17,7 +18,19 @@ import kotlinx.serialization.json.doubleOrNull
 // The station guidance Barrelman attaches to transit legs (server station-guidance.types.ts), and the web's
 // lib/transit/station/* reading of it: transfers, entrances and exits, where to board, and walks inside stations.
 
-data class StationStep(val type: String, val instruction: String, val duration: Double, val levelChange: Double? = null, val landmark: String? = null)
+data class StationStep(
+    val type: String,
+    val instruction: String,
+    val duration: Double,
+    val levelChange: Double? = null,
+    val landmark: String? = null,
+    /** Metres walked in the step. */
+    val distance: Double = 0.0,
+    val fromLevel: Double? = null,
+    val toLevel: Double? = null,
+    /** Across a short gap the map does not connect. */
+    val bridged: Boolean = false,
+)
 
 /** A walk through a station; an [estimate] is a time between two ends only, with nothing to draw or narrate. */
 data class StationWalk(
@@ -70,6 +83,8 @@ data class GuidanceSegment(
     val exit: StationWalk? = null,
     val boardingPosition: BoardingPosition? = null,
     val stationEntrance: StationEntrance? = null,
+    /** The station exit a ride leaves by: its corner, else its name or ref. */
+    val exitLabel: String? = null,
 ) {
     companion object {
         fun of(segment: TimelineSegment): GuidanceSegment {
@@ -85,6 +100,7 @@ data class GuidanceSegment(
                 exit = td?.obj("exit")?.obj("walk")?.let(::stationWalk),
                 boardingPosition = td?.obj("boardingPosition")?.let(::boardingPosition),
                 stationEntrance = segment.raw.obj("stationEntrance")?.let(::entrance),
+                exitLabel = td?.obj("exit")?.let { exit -> listOf("cornerLabel", "name", "ref").firstNotNullOfOrNull { exit.str(it)?.ifEmpty { null } } },
             )
         }
     }
@@ -110,7 +126,17 @@ fun stationWalk(json: JsonObject) = StationWalk(
     },
     vertexLevels = (json["vertexLevels"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.takeUnless { p -> p is JsonNull }?.doubleOrNull },
     steps = (json["steps"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { step ->
-        StationStep(step.str("type") ?: return@mapNotNull null, step.str("instruction").orEmpty(), step.num("duration") ?: 0.0, step.num("levelChange"), step.str("landmark"))
+        StationStep(
+            type = step.str("type") ?: return@mapNotNull null,
+            instruction = step.str("instruction").orEmpty(),
+            duration = step.num("duration") ?: 0.0,
+            levelChange = step.num("levelChange"),
+            landmark = step.str("landmark"),
+            distance = step.num("distance") ?: 0.0,
+            fromLevel = step.num("fromLevel"),
+            toLevel = step.num("toLevel"),
+            bridged = step.bool("bridged") ?: false,
+        )
     },
 )
 
@@ -260,16 +286,25 @@ class StationGuidanceWriter(private val t: Translate) {
     fun boardingText(position: BoardingPosition, waitSeconds: Double? = null): Pair<String, String> {
         val section = t("directions.station.section.${position.section}")
         val headline = waitSeconds?.let {
-            t("directions.station.waitWalk", mapOf("duration" to long(max(1, (it / 60).toInt()) * 60.0), "section" to section))
+            t("directions.station.waitWalk", mapOf("duration" to long(waitMinutes(it) * 60.0), "section" to section))
         } ?: t("directions.station.boardToward", mapOf("section" to section))
-        val name = position.landmark?.split(" · ")?.first()?.removePrefix("the ")?.trim()?.ifEmpty { null }
-        if (name != null) return headline to t("directions.station.for.${position.toward}", mapOf("name" to name))
+        val target = boardingTarget(position)
+        if (target != null) return headline to t("directions.station.for.${target.kind}", mapOf("name" to target.name))
         val saves = position.savesSeconds
         return headline to t("directions.station.saves", mapOf("duration" to if (saves >= 60) long(saves) else short(saves)))
     }
 }
 
 private val TRANSFER_KINDS = mapOf("same_platform" to "crossPlatform", "in_station" to "inStation", "in_system_passage" to "passageway", "out_of_system" to "reenter")
+
+/** What boarding there lines the rider up with: the exit's corner, or the line changed to. */
+data class BoardingTarget(val kind: String, val name: String)
+
+fun boardingTarget(position: BoardingPosition): BoardingTarget? =
+    position.landmark?.split(" · ")?.first()?.removePrefix("the ")?.trim()?.ifEmpty { null }?.let { BoardingTarget(position.toward, it) }
+
+/** Whole minutes to say for a wait, never rounding up past what is left. */
+fun waitMinutes(seconds: Double): Int = max(1, floor(seconds / 60).toInt())
 
 /** The car to ride in of [cars], counted from the back. */
 fun boardingCar(position: BoardingPosition, cars: Int = 5): Int = min(cars - 1, (position.fraction * cars).toInt())

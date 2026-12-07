@@ -6,11 +6,11 @@ import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.time.formatDurationLong
+import app.parchment.lib.transit.waitMinutes
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-// The web's lib/guidance/phrases.ts: the words for an announcement. Transit, hazard and border words arrive with
-// 14f and 14g.
+// The web's lib/guidance/phrases.ts: the words for an announcement. Hazard and border words arrive with 14f.
 
 /** Miles or kilometres as said aloud: quarters under one, halves under ten, whole beyond. */
 private fun longDistance(value: Double, unit: String, t: Translate): String {
@@ -86,11 +86,46 @@ fun announcementText(announcement: Announcement, metric: Boolean, t: Translate):
     }
     is Announcement.Handoff -> handoffText(announcement.handoff, t)
     is Announcement.StationStep -> announcement.text
+    is Announcement.Transit -> transitText(announcement, t)
+    is Announcement.VehicleQuestion -> t("guidance.transit.whichVehicle.${announcement.vehicle}")
     is Announcement.Arrived -> announcement.side?.let { t("guidance.voice.arrivedSide.${it.id}") } ?: t("guidance.voice.arrived")
     is Announcement.Arrive -> {
         val args = mapOf("distance" to spokenDistance(announcement.distance, metric, t))
         announcement.side?.let { t("guidance.voice.arriveSide.${it.id}", args) } ?: t("guidance.voice.arrive", args)
     }
+}
+
+/** "Board near the front for the Canal St exit", or the walk there while the train is a few minutes off. */
+fun boardingCueText(cue: BoardingCue, t: Translate): String {
+    val section = t("directions.station.section.${cue.section}")
+    val target = cue.target?.let { t("guidance.transit.voice.target.${it.kind}", mapOf("name" to it.name)) }
+    val wait = cue.waitSeconds
+    if (wait != null) {
+        val duration = formatDurationLong(waitMinutes(wait) * 60.0, t("directions.duration.hoursLong"), t("directions.duration.minutes"))
+        return if (target != null) {
+            t("guidance.transit.voice.waitWalkFor", mapOf("duration" to duration, "section" to section, "target" to target))
+        } else {
+            t("guidance.transit.voice.waitWalk", mapOf("duration" to duration, "section" to section))
+        }
+    }
+    return if (target != null) {
+        t("guidance.transit.voice.boardNearFor", mapOf("section" to section, "target" to target))
+    } else {
+        t("guidance.transit.voice.boardNear", mapOf("section" to section))
+    }
+}
+
+private fun transitText(announcement: Announcement.Transit, t: Translate): String {
+    val line = announcement.line
+    if (announcement.event != TransitEvent.Wait) return t("guidance.transit.voice.${announcement.event.id}", mapOf("line" to line, "stop" to announcement.stop))
+    val direction = announcement.direction?.ifEmpty { null }
+    val headsign = announcement.headsign?.ifEmpty { null }
+    val board = when {
+        direction != null -> t("guidance.transit.voice.boardSigned", mapOf("line" to line, "direction" to direction))
+        headsign != null -> t("guidance.transit.voice.boardToward", mapOf("line" to line, "headsign" to headsign))
+        else -> t("guidance.transit.voice.board", mapOf("line" to line))
+    }
+    return announcement.boarding?.let { "$board. ${boardingCueText(it, t)}" } ?: board
 }
 
 private fun startText(start: Announcement.Start, metric: Boolean, t: Translate): String {

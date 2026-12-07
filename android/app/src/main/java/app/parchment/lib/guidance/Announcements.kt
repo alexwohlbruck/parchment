@@ -2,6 +2,7 @@ package app.parchment.lib.guidance
 
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.geo.bearingDeg
+import app.parchment.lib.transit.BoardingTarget
 import app.parchment.types.Coordinates
 import kotlin.math.abs
 import kotlin.math.max
@@ -10,7 +11,7 @@ import kotlin.math.sqrt
 
 // The web's lib/guidance/announcements.ts: when to speak. Each maneuver gets up to three prompts whose lead distances
 // grow with speed, so a highway exit is announced a mile out and a footpath turn a few steps before it. Hazards and
-// borders arrive with 14f, transit prompts with 14g.
+// borders arrive with 14f.
 
 enum class AnnouncementPhase(val id: String) { Prepare("prepare"), Approach("approach"), Now("now"), Continue("continue") }
 
@@ -39,9 +40,24 @@ sealed interface Announcement {
     /** A step inside a station, read as its card words it. */
     data class StationStep(val text: String) : Announcement
 
+    data class Transit(
+        val event: TransitEvent,
+        val line: String,
+        val headsign: String? = null,
+        val direction: String? = null,
+        val stop: String,
+        val boarding: BoardingCue? = null,
+    ) : Announcement
+
+    /** [vehicle] names the mode, as in "Which train are you on?". */
+    data class VehicleQuestion(val vehicle: String) : Announcement
+
     /** Turn prompts and station steps are guidance; everything else is an alert, spoken in "alerts only" too. */
     val isAlert: Boolean get() = this !is Maneuver && this !is StationStep
 }
+
+/** Where to stand for the ride being waited for, and the time to walk there first. */
+data class BoardingCue(val section: String, val target: BoardingTarget?, val waitSeconds: Double?)
 
 data class LeadDistances(
     /** Null on foot, where a turn a couple of minutes off isn't worth mentioning. */

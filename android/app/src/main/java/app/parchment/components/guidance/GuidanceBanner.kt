@@ -1,0 +1,161 @@
+package app.parchment.components.guidance
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.parchment.components.directions.ManeuverIcon
+import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.guidance.bannerDistance
+import app.parchment.lib.guidance.bannerHeadline
+import app.parchment.lib.guidance.bannerRoad
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.stores.guidance.GuidanceState
+import app.parchment.stores.guidance.GuidanceStatus
+
+/** What the banner shows in its place of precedence (`ManeuverBanner`). */
+sealed interface BannerContent {
+    data object Waiting : BannerContent
+    data class Headline(val text: String, val hint: String?) : BannerContent
+    data class TurnAround(val then: String) : BannerContent
+    data class Maneuver(val kind: ManeuverKind, val exit: Int?, val value: String, val unit: String, val road: String, val then: ManeuverKind?) : BannerContent
+}
+
+fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerContent {
+    if (state.locationOff) return BannerContent.Headline(t("guidance.background.locationOff"), t("guidance.background.locationOffHint"))
+    val progress = state.progress ?: return BannerContent.Waiting
+    val headline = bannerHeadline(state.status.id, !progress.puck.snapped, t)
+    if (headline != null) {
+        val hint = when (state.status) {
+            GuidanceStatus.Arrived -> state.destinationLabel
+            GuidanceStatus.Away -> t("guidance.banner.awayHint")
+            GuidanceStatus.Rerouting -> null
+            GuidanceStatus.Navigating -> t("guidance.banner.offRouteHint")
+        }
+        return BannerContent.Headline(headline, hint)
+    }
+    progress.turnAround?.let { cue ->
+        val heading = t("guidance.voice.headings.${cue.heading.id}")
+        return BannerContent.TurnAround(
+            cue.road?.let { t("guidance.banner.headOn", mapOf("heading" to heading, "road" to it)) } ?: t("guidance.banner.head", mapOf("heading" to heading)),
+        )
+    }
+    val next = progress.summary.next ?: return BannerContent.Waiting
+    val distance = bannerDistance(progress.summary.distanceToNext ?: 0.0, metric)
+    return BannerContent.Maneuver(
+        kind = next.kind,
+        exit = next.instruction.exitNumber,
+        value = distance.value,
+        unit = t("guidance.units.${distance.unit.id}"),
+        road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t),
+        then = progress.summary.then?.kind,
+    )
+}
+
+/**
+ * The next turn as a floating card at the top, the Google Maps way: a filled primary card with the arrow, the distance
+ * large and the road under it, and a "Then" strip for a close following turn.
+ */
+@Composable
+fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    val t = rememberTranslate()
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.primary, contentColor = colors.onPrimary, shadowElevation = 6.dp) {
+        Column {
+            when (content) {
+                BannerContent.Waiting -> Text(
+                    t("guidance.waitingForLocation"),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
+                )
+                is BannerContent.Headline -> Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                    Text(content.text, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
+                    content.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    action?.let { Row(Modifier.padding(top = 12.dp)) { it() } }
+                }
+                is BannerContent.TurnAround -> ManeuverRow(ManeuverKind.UTurn, null) {
+                    Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
+                    Text(content.then, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                is BannerContent.Maneuver -> {
+                    ManeuverRow(content.kind, content.exit) {
+                        Text(
+                            buildAnnotatedString {
+                                append(content.value)
+                                withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Normal, color = LocalMuted())) { append(" " + content.unit) }
+                            },
+                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                        )
+                        Text(
+                            content.road,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    content.then?.let { then ->
+                        HorizontalDivider(color = colors.onPrimary.copy(alpha = 0.16f))
+                        Row(
+                            Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(t("guidance.banner.then"), style = MaterialTheme.typography.bodyLarge, color = LocalMuted())
+                            ManeuverIcon(then, Modifier.size(24.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManeuverRow(kind: ManeuverKind, exit: Int?, text: @Composable () -> Unit) {
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        ManeuverIcon(kind, Modifier.size(48.dp), exit = exit)
+        Column(Modifier.weight(1f)) { text() }
+    }
+}
+
+@Composable
+private fun LocalMuted(): Color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
+
+/** The road the traveller is on, as a pill under the puck (`RoadNameLabel`). */
+@Composable
+fun RoadNamePill(name: String, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface, shadowElevation = 2.dp) {
+        Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+    }
+}
+
+/** No usable fix lately: the puck is estimated (`SignalLostChip`). */
+@Composable
+fun GuidanceNoticeChip(text: String, icon: String, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer, shadowElevation = 2.dp) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            LucideIcon(icon, 16.dp)
+            Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        }
+    }
+}

@@ -170,6 +170,9 @@ class GuidanceStore(
 
     private val nowSec get() = now() / 1000.0
 
+    /** The engine's puck now, for drawing a frame; null while nothing is guided. */
+    fun samplePuck(): PuckState? = engine?.sample(nowSec)
+
     fun legToStart(trip: TripOption): Int? = nextNavigableLeg(trip, _state.value.completedLegs[trip.id] ?: -1)
 
     /** Guides [leg] of [trip], starting the background session; call only from a visible Start tap. */

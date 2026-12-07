@@ -1,10 +1,233 @@
 package app.parchment.views.guidance
 
+import android.text.format.DateFormat
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.parchment.R
-import app.parchment.components.placeholder.ImmersivePlaceholder
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.components.guidance.ArrivalPanel
+import app.parchment.components.guidance.BannerContent
+import app.parchment.components.guidance.GuidanceBanner
+import app.parchment.components.guidance.GuidanceCameraDriver
+import app.parchment.components.guidance.GuidanceMapButtons
+import app.parchment.components.guidance.GuidanceMenu
+import app.parchment.components.guidance.GuidanceNoticeChip
+import app.parchment.components.guidance.GuidanceSteps
+import app.parchment.components.guidance.GuidanceSummary
+import app.parchment.components.guidance.GuidanceViewport
+import app.parchment.components.guidance.HandoffCard
+import app.parchment.components.guidance.RoadNamePill
+import app.parchment.components.guidance.bannerContent
+import app.parchment.components.guidance.rememberPowerBudget
+import app.parchment.lib.directions.formatClock
+import app.parchment.lib.guidance.GuidanceCameraState
+import app.parchment.lib.guidance.RoadLabel
+import app.parchment.lib.guidance.roadLabel
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.units.formatDistance
+import app.parchment.router.LocalAppNavigator
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
+import app.parchment.stores.UnitSystem
+import app.parchment.stores.guidance.GuidanceStatus
+import java.time.Instant
+import kotlinx.coroutines.launch
 
+private enum class Panel { None, Menu, Steps }
+
+/**
+ * The web's `Guidance.vue` in its phone layout: the next turn at the top, the map with the road name and the map
+ * buttons, and a sheet whose peek is the summary and which expands into the menu. Leaving doesn't stop guidance.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Guidance(route: Route) = ImmersivePlaceholder(stringResource(R.string.guidance__settings__title), route)
+fun Guidance(route: Route) {
+    val container = LocalAppContainer.current
+    val navigator = LocalAppNavigator.current
+    val canvas = LocalMapCanvasState.current
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val t = rememberTranslate()
+    val store = container.guidanceStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val prefs by container.navigationPreferencesStore.guidance.collectAsStateWithLifecycle()
+    val units by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val metric = units == UnitSystem.Metric
+    val use24Hour = DateFormat.is24HourFormat(context)
+    val budget = rememberPowerBudget()
+    val camera = remember { GuidanceCameraState() }
+    var following by remember { mutableStateOf(true) }
+    var overviewKey by remember { mutableIntStateOf(0) }
+    var panel by remember { mutableStateOf(Panel.None) }
+    var bannerBottom by remember { mutableFloatStateOf(0f) }
+    var sheetTop by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(state.isActive) { if (!state.isActive) navigator.back() }
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
+    LaunchedEffect(camera) {
+        while (true) {
+            following = camera.following
+            kotlinx.coroutines.delay(250)
+        }
+    }
+
+    val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
+    BackHandler(panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded) {
+        panel = Panel.None
+        scope.launch { sheet.bottomSheetState.partialExpand() }
+    }
+    LaunchedEffect(sheet.bottomSheetState.currentValue) {
+        if (sheet.bottomSheetState.currentValue == SheetValue.Expanded && panel == Panel.None) panel = Panel.Menu
+        if (sheet.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) panel = Panel.None
+    }
+
+    fun end() {
+        store.stop()
+    }
+
+    val travelMode = state.travelMode
+    val sound = prefs.soundMode(travelMode)
+    val banner = bannerContent(state, metric, t)
+
+    if (state.isActive) GuidanceCameraDriver(
+        store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
+        GuidanceViewport(bannerBottom, sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f, density.density),
+        overviewKey, arrived = state.status == GuidanceStatus.Arrived,
+    )
+
+    BottomSheetScaffold(
+        scaffoldState = sheet,
+        sheetPeekHeight = 120.dp,
+        containerColor = Color.Transparent,
+        sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        sheetContent = {
+            Column(Modifier.fillMaxWidth().onGloballyPositioned { sheetTop = it.boundsInRoot().top }) {
+                val progress = state.progress
+                when {
+                    state.status == GuidanceStatus.Arrived -> ArrivalPanel(
+                        destination = state.destinationLabel,
+                        arrivedAt = formatClock(Instant.now(), use24Hour),
+                        hasNext = state.nextLeg != null,
+                        onContinue = store::startNextLeg,
+                        onDone = ::end,
+                    )
+                    progress != null -> GuidanceSummary(
+                        remainingSeconds = progress.summary.remainingSeconds,
+                        arrival = formatClock(Instant.now().plusSeconds(progress.summary.remainingSeconds.toLong()), use24Hour),
+                        distance = formatDistance(progress.summary.remainingMeters, metric),
+                        onEnd = ::end,
+                        onExpand = { scope.launch { sheet.bottomSheetState.expand() } },
+                    )
+                    else -> Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                        FilledTonalButton(onClick = ::end) { Text(t("guidance.exitShort")) }
+                    }
+                }
+                when (panel) {
+                    Panel.Steps -> GuidanceSteps(
+                        steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
+                        distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
+                        onBack = { panel = Panel.Menu },
+                    )
+                    else -> GuidanceMenu(
+                        cameraMode = prefs.cameraMode,
+                        bearingMode = prefs.bearingMode,
+                        sound = sound,
+                        onSteps = { panel = Panel.Steps },
+                        onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
+                        onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
+                        onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
+                    )
+                }
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
+                    {
+                        FilledTonalButton(onClick = {
+                            val trip = state.trip ?: return@FilledTonalButton
+                            val leg = state.legIndex
+                            store.stop()
+                            container.routePreviewStore.open(trip, leg)
+                            navigator.replace(Route.RoutePreview)
+                        }) { Text(t("guidance.preview.previewRoute")) }
+                    }
+                } else null)
+                state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
+                if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
+                if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
+                if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
+            }
+            val road = state.route?.let { r -> state.progress?.puck?.let { roadLabel(r, it.s) } } as? RoadLabel.Named
+            if (road != null && following && banner is BannerContent.Maneuver) RoadNamePill(
+                road.name,
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 132.dp),
+            )
+            GuidanceMapButtons(
+                sound = sound,
+                following = following,
+                cameraMode = prefs.cameraMode,
+                onSound = store::cycleSound,
+                onOverview = {
+                    camera.overview()
+                    following = false
+                    overviewKey++
+                },
+                onCamera = {
+                    camera.pressCameraButton(prefs.cameraMode, budget)?.let { next ->
+                        container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = next) }
+                    }
+                    following = camera.following
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 136.dp),
+            )
+        }
+    }
+}

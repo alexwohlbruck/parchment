@@ -11,8 +11,8 @@ import { formatClockTime } from '@/lib/time-format'
  */
 const props = defineProps<{
   modelValue: string
-  /** Earliest selectable time, so a closing time can't precede its opening. */
-  min?: string | null
+  /** A closing time: midnight is written as OSM's 24:00 rather than 00:00. */
+  closing?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -21,28 +21,33 @@ const emit = defineEmits<{
 
 const open = ref(false)
 
-// OSM writes 24:00 for "through to midnight"; the picker only dials 00:00-23:59.
 const dialled = computed(() =>
-  props.modelValue === '24:00' ? '23:59' : props.modelValue,
+  props.modelValue === '24:00' ? '00:00' : props.modelValue,
 )
 
-const label = computed(() => formatClockTime(props.modelValue) ?? props.modelValue)
+function pick(time: string) {
+  emit('update:modelValue', props.closing && time === '00:00' ? '24:00' : time)
+}
+
+const label = computed(() => formatClockTime(dialled.value))
 </script>
 
 <template>
-  <ResponsivePopover v-model:open="open" fit-content>
+  <ResponsivePopover v-model:open="open" fit-content desktop-content-class="w-auto p-1">
     <template #trigger>
       <button
         type="button"
-        class="rounded-md border border-input px-2 py-1 text-xs tabular-nums transition-colors hover:bg-accent"
+        class="min-w-[4.75rem] rounded-md border border-input px-2 py-1 text-center text-xs tabular-nums transition-colors hover:bg-accent"
       >
         {{ label }}
       </button>
     </template>
-    <TimePicker
-      :model-value="dialled"
-      :min="min"
-      @update:model-value="emit('update:modelValue', $event)"
-    />
+    <template #content>
+      <TimePicker
+        class="w-56 border-0"
+        :model-value="dialled"
+        @update:model-value="pick"
+      />
+    </template>
   </ResponsivePopover>
 </template>

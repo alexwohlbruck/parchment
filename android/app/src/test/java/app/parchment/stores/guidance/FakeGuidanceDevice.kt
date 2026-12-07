@@ -55,9 +55,9 @@ internal class FakeGuidanceDevice : GuidanceDevice {
 }
 
 /** A store on the test clock, starting at [TEST_BASE_MS], whose keys are spoken as they are. */
-internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: TransitGuidanceService? = null): GuidanceStore {
+internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: TransitGuidanceService? = null, premium: () -> Boolean = { false }): GuidanceStore {
     val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
     val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
-    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit) { TEST_BASE_MS + testScheduler.currentTime }
+    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium) { TEST_BASE_MS + testScheduler.currentTime }
 }

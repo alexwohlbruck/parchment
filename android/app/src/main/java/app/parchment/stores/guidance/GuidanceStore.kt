@@ -57,6 +57,15 @@ import app.parchment.lib.guidance.speechWindow
 import app.parchment.lib.guidance.spliceReroute
 import app.parchment.lib.guidance.summarizeProgress
 import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.directions.LanePlan
+import app.parchment.lib.geo.countryName
+import app.parchment.lib.guidance.LaneWatch
+import app.parchment.lib.guidance.RoadGlyph
+import app.parchment.lib.guidance.RoadSide
+import app.parchment.lib.guidance.destinationSide
+import app.parchment.lib.guidance.endsAtHome
+import app.parchment.lib.guidance.instructions.RichSource
+import app.parchment.lib.guidance.instructions.speechFor
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.preferences.forMode
 import app.parchment.lib.preferences.runPaceFactor
@@ -108,6 +117,10 @@ data class GuidanceState(
     val completedLegs: Map<String, Int> = emptyMap(),
     /** Where the rider is on a transit ride: to the stop, waiting, aboard or past the plan (`transit`). */
     val transit: TransitStage? = null,
+    /** Lanes for each step whose approach has tagged or painted arrows. */
+    val lanePlans: Map<Int, LanePlan> = emptyMap(),
+    /** Premium's richer banner, steps and speech, read once when the leg starts. */
+    val richGuidance: Boolean = false,
 ) {
     val isActive: Boolean get() = route != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
@@ -159,6 +172,8 @@ class GuidanceStore(
     private val preferences: NavigationPreferencesStore,
     private val t: Translate,
     transitService: TransitGuidanceService? = null,
+    private val premium: () -> Boolean = { false },
+    private val home: () -> Coordinates? = { null },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(GuidanceState())
@@ -187,6 +202,9 @@ class GuidanceStore(
     private var rides: List<List<RideStop>?> = emptyList()
     private var furthestS = 0.0
     private val spokenTransit = mutableSetOf<String>()
+    private var laneWatch: LaneWatch? = null
+    private var headingHome = false
+    private var arrivalSide: RoadSide? = null
 
     val transit = TransitGuidance(scope, transitService, object : TransitHost {
         override val engine get() = this@GuidanceStore.engine
@@ -216,7 +234,9 @@ class GuidanceStore(
         if (_state.value.isActive) stopSession()
         startedAt = now()
         val background = device.startBackground()
-        _state.update { it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false) }
+        _state.update {
+            it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium())
+        }
         batterySaverShown = false
         follow(transit.staged(segments ?: legSegments(trip, leg)))
         startSensors()
@@ -255,6 +275,7 @@ class GuidanceStore(
         device.saveSnapshot(null)
         transit.stop()
         engine = null
+        laneWatch = null
         announcer = null
         turnAroundWatch = null
         mutedFrom = null
@@ -344,7 +365,10 @@ class GuidanceStore(
         device.stopSpeech()
         val route = buildNavRoute(parts.map(::navSegmentInput))
         engine = GuidanceEngine(route)
-        _state.update { it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null, transit = null) }
+        val lanes = LaneWatch(route).also { laneWatch = it }
+        _state.update {
+            it.copy(route = route, segments = parts, progress = null, status = GuidanceStatus.Navigating, handoff = null, transit = null, lanePlans = lanes.plans)
+        }
         placeRides(route, parts)
         furthestS = 0.0
         spokenTransit.clear()
@@ -358,12 +382,15 @@ class GuidanceStore(
         cadence.reset()
         fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
         val end = parts.lastOrNull()?.geometry?.lastOrNull()
+        headingHome = endsAtHome(end, home())
+        arrivalSide = destinationSide(route, end)
+        val regionName = if (_state.value.richGuidance) { code: String -> countryName(code, device.locale) } else null
         announcer = Announcer(route, end, speechSeconds = { announcement, available ->
-            val text = announcementText(announcement, device.metric, t)
+            val text = speechText(announcement)
             val moving = (_state.value.progress?.puck?.speed ?: 0.0) > 0.5
             val rate = navigationSpeechRate(text, preferences.speech.value.rate, available.takeIf { preferences.guidance.value.adaptiveSpeech && moving })
             speechDuration(text, rate)
-        })
+        }, regionName = regionName)
         announcer?.start()?.let { announce(it, 0.0) }
     }
 
@@ -532,7 +559,8 @@ class GuidanceStore(
     private fun reshape(next: List<TimelineSegment>) {
         device.stopSpeech()
         val route = buildNavRoute(next.map(::navSegmentInput))
-        _state.update { it.copy(route = route, segments = next, handoff = null) }
+        val lanes = LaneWatch(route).also { laneWatch = it }
+        _state.update { it.copy(route = route, segments = next, handoff = null, lanePlans = lanes.plans) }
         placeRides(route, next)
         engine?.setRoute(route)
         announcer?.setRoute(route)
@@ -546,13 +574,31 @@ class GuidanceStore(
         val route = _state.value.route ?: return
         val prefs = preferences.guidance.value
         if (!isSpoken(prefs.soundMode(travelModeAt(route, s)), announcement)) return
-        val text = announcementText(announcement, device.metric, t)
+        val text = speechText(announcement)
         val urgent = isUrgent(announcement)
         val speech = preferences.speech.value
         val speed = _state.value.progress?.puck?.speed ?: 0.0
         val delivery = speechDelivery(text, speech.rate, speechWindow(announcement, route.steps, s, speed, prefs.adaptiveSpeech))
         device.speak(text, SpeechOptions(device.locale, speech.voice(device.locale), delivery.rate, urgent, delivery.maxAgeMs.toLong()))
         if (urgent && device.isForeground) device.haptic()
+    }
+
+    /** Rich words for premium travellers where the route has more to say; else the standard phrasing, with lanes. */
+    private fun speechText(announcement: Announcement): String {
+        val s = _state.value
+        val route = s.route ?: return announcementText(announcement, device.metric, t)
+        val puck = s.progress?.puck
+        val source = RichSource(route, puck?.s ?: 0.0, puck?.speed ?: 0.0, s.lanePlans, headingHome, arrivalSide)
+        return speechFor(announcement, source, s.richGuidance, device.metric, t)
+    }
+
+    /** Reads the painted arrows before the next driving turn once its tiles are in (`useLaneGuidance`). */
+    fun lookForLanes(glyphsNear: (Coordinates) -> List<RoadGlyph>) {
+        val watch = laneWatch ?: return
+        val summary = _state.value.progress?.summary ?: return
+        val next = summary.next ?: return
+        val distance = summary.distanceToNext ?: return
+        if (watch.look(next, distance, now(), glyphsNear)) _state.update { it.copy(lanePlans = watch.plans) }
     }
 
     private fun saveSnapshot() {

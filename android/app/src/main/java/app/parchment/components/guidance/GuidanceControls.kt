@@ -47,7 +47,6 @@ import app.parchment.lib.guidance.Handoff
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.SoundMode
 import app.parchment.lib.guidance.handoffText
-import app.parchment.lib.guidance.stepText
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatDurationParts
 import app.parchment.components.directions.DURATION_UNIT_KEYS
@@ -183,7 +182,7 @@ private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) 
 
 /** The upcoming steps (`GuidanceSteps`), each with its arrow, text and distance. */
 @Composable
-fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, onBack: () -> Unit) {
+fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, text: (NavStep) -> String, onBack: () -> Unit) {
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,7 +196,7 @@ fun GuidanceSteps(steps: List<NavStep>, distance: (NavStep) -> String, onBack: (
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ManeuverIcon(step.kind, Modifier.size(24.dp), exit = step.instruction.exitNumber)
-                Text(stepText(step.instruction, t), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(text(step), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(distance(step), style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

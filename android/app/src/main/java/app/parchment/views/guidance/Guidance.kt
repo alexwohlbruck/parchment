@@ -61,6 +61,9 @@ import app.parchment.components.guidance.transit.TransitApproachPanel
 import app.parchment.components.guidance.transit.TransitLead
 import app.parchment.components.guidance.transit.TransitOffers
 import app.parchment.components.guidance.transit.transitLeads
+import app.parchment.components.guidance.LaneGuidanceEffect
+import app.parchment.lib.guidance.instructions.listedStepText
+import app.parchment.lib.guidance.stepText
 import app.parchment.lib.guidance.TransitStage
 import app.parchment.components.guidance.rememberAlternativeRoutes
 import app.parchment.components.guidance.SpeedPanel
@@ -148,6 +151,7 @@ fun Guidance(route: Route) {
 
     val travelMode = state.travelMode
     val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
+    LaneGuidanceEffect(store, canvas)
     val sound = prefs.soundMode(travelMode)
     val banner = bannerContent(state, metric, t)
 
@@ -190,6 +194,7 @@ fun Guidance(route: Route) {
                     Panel.Steps -> GuidanceSteps(
                         steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
                         distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
+                        text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
                         onBack = { panel = Panel.Menu },
                     )
                     else -> GuidanceMenu(

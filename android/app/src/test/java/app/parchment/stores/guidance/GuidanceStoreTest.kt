@@ -71,6 +71,18 @@ class GuidanceStoreTest {
     }
 
     @Test
+    fun `rich guidance is read once, when the leg starts`() = runTest {
+        var premium = false
+        val store = guidanceStore(FakeGuidanceDevice(), premium = { premium })
+        store.start(trip(), 0)
+        premium = true
+        runCurrent()
+        assertFalse(store.state.value.richGuidance)
+        store.start(trip(), 0)
+        assertTrue(store.state.value.richGuidance)
+    }
+
+    @Test
     fun `mute silences the mode and unmute restores what it was`() = runTest {
         val device = FakeGuidanceDevice()
         val store = store(device)

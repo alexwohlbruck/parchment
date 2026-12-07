@@ -23,10 +23,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerHeadline
 import app.parchment.lib.guidance.bannerRoad
+import app.parchment.lib.guidance.instructions.InstructionContext
+import app.parchment.lib.guidance.instructions.bannerCue
+import app.parchment.lib.guidance.instructions.bannerTitle
+import app.parchment.lib.guidance.instructions.richInstruction
+import app.parchment.lib.guidance.lanesAhead
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.stores.guidance.GuidanceState
@@ -37,7 +43,17 @@ sealed interface BannerContent {
     data object Waiting : BannerContent
     data class Headline(val text: String, val hint: String?) : BannerContent
     data class TurnAround(val then: String) : BannerContent
-    data class Maneuver(val kind: ManeuverKind, val exit: Int?, val value: String, val unit: String, val road: String, val then: ManeuverKind?) : BannerContent
+    /** [cue] is rich guidance's landmark line; [lanes] the approach lanes once the turn is close. */
+    data class Maneuver(
+        val kind: ManeuverKind,
+        val exit: Int?,
+        val value: String,
+        val unit: String,
+        val road: String,
+        val then: ManeuverKind?,
+        val cue: String? = null,
+        val lanes: LanePlan? = null,
+    ) : BannerContent
 }
 
 fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerContent {
@@ -60,14 +76,18 @@ fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerCo
         )
     }
     val next = progress.summary.next ?: return BannerContent.Waiting
+    val puck = progress.puck
     val distance = bannerDistance(progress.summary.distanceToNext ?: 0.0, metric)
+    val rich = state.route?.takeIf { state.richGuidance }?.let { richInstruction(it, next, InstructionContext(puck.s, puck.speed, state.lanePlans[next.index])) }
     return BannerContent.Maneuver(
         kind = next.kind,
         exit = next.instruction.exitNumber,
         value = distance.value,
         unit = t("guidance.units.${distance.unit.id}"),
-        road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t),
+        road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t, rich?.let { bannerTitle(it, t) }),
         then = progress.summary.then?.kind,
+        cue = rich?.let { bannerCue(it, t) },
+        lanes = lanesAhead(state.lanePlans, next, progress.summary.distanceToNext, puck.speed),
     )
 }
 
@@ -112,6 +132,11 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        content.cue?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    }
+                    content.lanes?.let { lanes ->
+                        HorizontalDivider(color = colors.onPrimary.copy(alpha = 0.16f))
+                        LaneStrip(lanes, content.kind)
                     }
                     content.then?.let { then ->
                         HorizontalDivider(color = colors.onPrimary.copy(alpha = 0.16f))

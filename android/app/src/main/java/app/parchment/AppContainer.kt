@@ -118,6 +118,7 @@ import app.parchment.lib.recents.committedSearchEntry
 import app.parchment.lib.library.pointAsBookmark
 import app.parchment.lib.library.savedPlaceSeed
 import app.parchment.lib.place.savedPlaceId
+import app.parchment.types.PermissionId
 import app.parchment.types.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -312,7 +313,11 @@ class AppContainer(context: Context) {
     val rerouteService = RerouteService(api)
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
-    val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService)
+    val guidanceStore = GuidanceStore(
+        scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService,
+        premium = { PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value },
+        home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
+    )
 
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double) {

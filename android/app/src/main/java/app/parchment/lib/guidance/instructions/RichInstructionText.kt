@@ -4,8 +4,11 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.CrossingWay
 import app.parchment.lib.guidance.FloorChange
 import app.parchment.lib.guidance.LaneSide
+import app.parchment.lib.guidance.NavRoute
+import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.RoadLabel
 import app.parchment.lib.guidance.inline
+import app.parchment.lib.guidance.stepText
 import app.parchment.lib.i18n.Translate
 
 // The rich half of the web's lib/guidance/instructions/instruction-text.ts: the spoken form of a structured
@@ -288,3 +291,8 @@ fun bannerCue(instruction: RichInstruction, t: Translate): String? {
     if (action is Action.Roundabout && action.exit != null && !action.through) return t("$K.cues.roundaboutExit", mapOf("exit" to action.exit.toString()))
     return toward?.let { t("$K.cues.toward", mapOf("destination" to it)) }
 }
+
+/** A step as the steps panel lists it: in rich words for premium travellers, else the router's. */
+fun listedStepText(route: NavRoute, step: NavStep, rich: Boolean, t: Translate): String =
+    if (rich && step.kind != ManeuverKind.Arrive) actionText(richInstruction(route, step, InstructionContext(step.startDistance, 0.0)), t)
+    else stepText(step.instruction, t)

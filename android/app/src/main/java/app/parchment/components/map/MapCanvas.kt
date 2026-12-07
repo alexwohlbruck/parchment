@@ -125,9 +125,6 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
  * engine is ready, so it can come from storage that loads after the first composition.
  */
 @Stable
-// terrain.21's landmark layer hangs the Android render thread; turn back on with the engine fix.
-private const val LANDMARKS_SAFE_ON_ANDROID = false
-
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     internal var map: MapLibreMap? by mutableStateOf(null)
     internal var planView: PlanViewProjection? = null
@@ -524,7 +521,7 @@ fun MapCanvas(
         val landmarks = landmarkSettings(
             loaded.source.controls.landmarks, { loaded.style.getSource(it) != null }, settings, loaded.source.mapStyle, reducedMotion,
         )
-        map.setLandmarks(landmarks?.takeIf { LANDMARKS_SAFE_ON_ANDROID }?.toLandmarkOptions())
+        map.setLandmarks(landmarks?.toLandmarkOptions())
         val models = if (shown) assets.modelPack() else null
         if (models == null || settings == null) {
             if (map.objects != null) map.setObjects(null)

@@ -8,10 +8,13 @@ struct CompassControl: View {
     /// Degrees of bearing and pitch per point dragged.
     private static let dragGain = 0.5
     private static let maxTilt = 60.0
-    /// The disc's edge, seen on the near side as it leans back with the map. Liquid Glass doesn't follow a 3D
-    /// transform, so the lean is drawn as an ellipse rather than a `rotation3DEffect`.
-    private static let thickness: CGFloat = 3
-    private static let rim = Color(light: .black.opacity(0.22), dark: .black.opacity(0.55))
+    /// The coin's edge at the 60° cap; it scales with sin(pitch) down to a hairline. Liquid Glass doesn't follow a 3D
+    /// transform, so the lean is drawn as an ellipse with its side wall below rather than a `rotation3DEffect`.
+    private static let edge: CGFloat = 7
+    private static let hairline: CGFloat = 0.5
+
+    /// A specular highlight along the face's far lip, so it reads as a raised disc.
+    private static let lip = LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0)], startPoint: .top, endPoint: .center)
 
     private let map = MapStore.shared
     @State private var shown = MapStore.shared.isRotatedOrPitched
@@ -21,19 +24,21 @@ struct CompassControl: View {
     var body: some View {
         let tilt = min(map.pitch, Self.maxTilt) * .pi / 180
         let squash = cos(tilt)
-        ZStack {
-            Ellipse()
-                .fill(Self.rim)
-                .frame(width: Self.size, height: Self.size * squash)
-                .offset(y: Self.thickness * sin(tilt))
+        let lean = sin(tilt)
+        let thickness = max(Self.hairline, Self.edge * lean / sin(Self.maxTilt * .pi / 180))
+        ZStack(alignment: .top) {
+            CoinEdge(faceHeight: Self.size * squash, thickness: thickness)
+                .frame(width: Self.size, height: Self.size * squash + thickness)
             CompassDial(north: t("map.controls.compassNorth"))
                 .rotationEffect(.degrees(-map.bearing))
                 .frame(width: Self.size, height: Self.size)
                 .scaleEffect(x: 1, y: squash)
                 .frame(width: Self.size, height: Self.size * squash)
                 .glassEffect(.regular.interactive(), in: .ellipse)
+                .overlay(Ellipse().strokeBorder(Self.lip, lineWidth: 1).opacity(lean > 0 ? 1 : 0.4))
         }
-        .shadow(color: .black.opacity(0.18), radius: 3 + 2 * sin(tilt), y: 1 + 4 * sin(tilt))
+        .offset(y: -thickness / 2)
+        .shadow(color: .black.opacity(0.14 + 0.12 * lean), radius: 2 + 4 * lean, y: 1 + thickness)
         .frame(width: Self.size, height: Self.size)
         .contentShape(.circle)
         .onTapGesture { map.resetNorth() }
@@ -69,6 +74,47 @@ struct CompassControl: View {
                 dragStart = nil
                 map.snapRotation()
             }
+    }
+}
+
+/// The coin's side wall: the band between the face's near half and the same curve `thickness` lower, shaded lighter at
+/// the lip and darker below, with fine reeding.
+private struct CoinEdge: View {
+    let faceHeight: CGFloat
+    let thickness: CGFloat
+
+    private static let top = Color(light: Color(white: 0.84), dark: Color(white: 0.36))
+    private static let bottom = Color(light: Color(white: 0.6), dark: Color(white: 0.12))
+    private static let reeds = 28
+
+    var body: some View {
+        Canvas { context, size in
+            let rx = size.width / 2, ry = faceHeight / 2
+            let cy = ry
+            let curve = { (x: CGFloat) in cy + ry * sqrt(max(0, 1 - pow((x - rx) / rx, 2))) }
+            var band = Path()
+            band.move(to: CGPoint(x: 0, y: cy))
+            for i in 0...48 {
+                let x = size.width * CGFloat(i) / 48
+                band.addLine(to: CGPoint(x: x, y: curve(x)))
+            }
+            for i in (0...48).reversed() {
+                let x = size.width * CGFloat(i) / 48
+                band.addLine(to: CGPoint(x: x, y: curve(x) + thickness))
+            }
+            band.closeSubpath()
+            context.fill(band, with: .linearGradient(Gradient(colors: [Self.top, Self.bottom]),
+                                                    startPoint: CGPoint(x: 0, y: cy), endPoint: CGPoint(x: 0, y: size.height)))
+            guard thickness > 2 else { return }
+            var reeding = Path()
+            for i in 1..<Self.reeds {
+                let angle = Double.pi * Double(i) / Double(Self.reeds)
+                let x = rx - rx * CGFloat(cos(angle))
+                reeding.move(to: CGPoint(x: x, y: curve(x) + 0.5))
+                reeding.addLine(to: CGPoint(x: x, y: curve(x) + thickness - 0.5))
+            }
+            context.stroke(reeding, with: .color(.black.opacity(0.12)), lineWidth: 0.5)
+        }
     }
 }
 

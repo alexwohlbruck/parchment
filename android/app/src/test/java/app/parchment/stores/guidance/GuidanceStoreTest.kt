@@ -1,28 +1,17 @@
 package app.parchment.stores.guidance
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.parchment.lib.guidance.Fix
-import app.parchment.lib.guidance.MotionSample
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.lerpLatLng
-import app.parchment.lib.i18n.Translate
-import app.parchment.services.speech.SpeechOptions
-import app.parchment.stores.PreferenceStorage
-import app.parchment.stores.preferences.NavigationPreferencesStore
 import app.parchment.types.Coordinates
 import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
-import java.io.File
 import java.time.Instant
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -31,7 +20,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceStoreTest {
-    private val base = 1_800_000_000_000L
+    private val base = TEST_BASE_MS
     private val start = Coordinates(35.2271, -80.8431)
     private val end = Coordinates(35.2271, -80.8331)
     private val line = (0..20).map { lerpLatLng(start, end, it / 20.0) }

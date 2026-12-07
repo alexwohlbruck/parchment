@@ -180,7 +180,7 @@ class TransitGuidance(
         lastStage = null
         stationStepsTo = null
         rideVehicle = null
-        _state.update { TransitGuidanceState(runs = RunChoices()) }
+        _state.value = TransitGuidanceState()
         boarding.clear()
         recovery.clear()
         runs.clear()

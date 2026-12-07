@@ -3,7 +3,6 @@ package app.parchment.components.library.bookmarks
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.library.DataItemIcon
-import app.parchment.components.library.SavedBadges
+import app.parchment.components.library.BadgedIcon
 import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
@@ -40,7 +39,7 @@ import app.parchment.components.ui.t
 import app.parchment.lib.library.CollectionIcon
 import app.parchment.lib.library.PlaceTypeFacet
 import app.parchment.lib.library.frequentChipMeta
-import app.parchment.lib.library.savedPlaceSeed
+import app.parchment.lib.library.bookmarkSeed
 import app.parchment.lib.place.getPlaceRouteFromExternalIds
 import app.parchment.router.AppNavigator
 import app.parchment.stores.place.PlaceStore
@@ -57,10 +56,7 @@ fun BookmarkRow(bookmark: Bookmark, badges: List<CollectionIcon>, actions: List<
         modifier = modifier,
         onClick = onOpen,
         leading = {
-            Box {
-                DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Sm)
-                if (badges.isNotEmpty()) SavedBadges(badges, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
-            }
+            BadgedIcon(badges) { DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Sm) }
         },
         headline = { Text(bookmark.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supporting = secondLine(bookmark),
@@ -128,7 +124,7 @@ fun PlaceTypeFilter(facets: List<PlaceTypeFacet>, selected: Set<String>, onToggl
 /** Opens a saved place through its external ids, seeded with its name and point so the panel paints at once. */
 fun openSavedPlace(navigator: AppNavigator, places: PlaceStore, bookmark: Bookmark) {
     val route = getPlaceRouteFromExternalIds(bookmark.externalIds) ?: return
-    savedPlaceSeed(bookmark.externalIds, bookmark.name, bookmark.address, bookmark.lat, bookmark.lng, bookmark.icon, bookmark.iconPack)?.let(places::seed)
+    bookmarkSeed(bookmark)?.let(places::seed)
     navigator.navigate(route)
 }
 

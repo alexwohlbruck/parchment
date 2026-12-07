@@ -9,14 +9,22 @@ import app.parchment.lib.place.Translate
 import app.parchment.types.QueryIntent
 import app.parchment.router.Route
 import app.parchment.types.SearchResultType
+import app.parchment.lib.library.CollectionIcon
+import app.parchment.lib.library.frequentChipMeta
+import app.parchment.lib.place.savedPlaceId
+import app.parchment.lib.recents.RECENT_SUGGESTION_LIMIT
+import app.parchment.lib.recents.RecentItem
+import app.parchment.types.Bookmark
 
-// buildSearchSuggestions from the web's services/search/search-suggestions.service.ts, as a pure function of the response.
-// Recents, frequents, bookmarks and Ask come with Library and Ask.
+// buildSearchSuggestions from the web's services/search/search-suggestions.service.ts, as a pure function of the response,
+// the saved places and the recents. Ask comes with Ask.
 
 /** The suggestion groups, in the order they show. */
 enum class SuggestionGroup(val headingKey: String) {
+    Frequents("palette.commands.search.groups.frequents"),
     SuggestedCategories("palette.commands.search.groups.suggestedCategories"),
     Browse("palette.commands.search.groups.browse"),
+    Recents("palette.commands.search.groups.recents"),
     Brands("palette.commands.search.groups.brands"),
     Categories("palette.commands.search.groups.categories"),
     Places("palette.commands.search.groups.places"),
@@ -26,14 +34,20 @@ enum class SuggestionGroup(val headingKey: String) {
 sealed interface SuggestionTarget {
     data class Brand(val brandKey: String, val name: String) : SuggestionTarget
     data class Place(val result: AutocompleteResult) : SuggestionTarget
+
+    /** A bookmark result, opened as the place it saves; [bookmark] is null when it isn't stored on this device yet. */
+    data class SavedPlace(val placeId: String, val bookmark: Bookmark?) : SuggestionTarget
+    data class Frequent(val bookmark: Bookmark) : SuggestionTarget
+    data class Recent(val item: RecentItem) : SuggestionTarget
     data class TransitStop(val name: String, val lat: Double, val lng: Double) : SuggestionTarget
     data class Category(val id: String, val title: String?, val iconCategory: String?) : SuggestionTarget
     data class Browse(val route: Route.SearchResults) : SuggestionTarget
 }
 
 /**
- * A row or a chip. [titleKey] is a web key to translate in place of [title]; [count] fills a brand's location count.
- * [iconCategory] picks the icon's colour.
+ * A row, a chip or a tile. [titleKey] is a web key to translate in place of [title]; [brandCount] fills a brand's location
+ * count. [iconCategory] picks the icon's colour, unless a saved place's [themeColor] gives it. [badges] are the
+ * collections a saved place is in.
  */
 data class Suggestion(
     val identity: String,
@@ -46,6 +60,8 @@ data class Suggestion(
     val imageUrl: String? = null,
     val titleKey: String? = null,
     val brandCount: Int? = null,
+    val themeColor: String? = null,
+    val badges: List<CollectionIcon> = emptyList(),
 )
 
 data class SuggestionSection(val group: SuggestionGroup, val items: List<Suggestion>) {
@@ -53,11 +69,23 @@ data class SuggestionSection(val group: SuggestionGroup, val items: List<Suggest
     val chips: Boolean get() = group == SuggestionGroup.SuggestedCategories || group == SuggestionGroup.Categories
 }
 
+/** The most frequents the empty query shows. */
+const val FREQUENT_SUGGESTION_LIMIT = 8
+
 /** A raw `key=value` tag, which the server sometimes sends as a description. */
 private val RAW_TAG = Regex("^\\S+=\\S+$")
 
-/** The empty query's Categories: every common category, in its order. */
-fun emptySuggestions(categories: List<CommonCategory> = COMMON_CATEGORIES): List<SuggestionSection> = listOf(
+/**
+ * The empty query: up to 8 frequents as tiles, every common category in its order, then up to 8 [recents] (newest first)
+ * with [placeBadges] on saved places.
+ */
+fun emptySuggestions(
+    frequents: List<Bookmark> = emptyList(),
+    recents: List<RecentItem> = emptyList(),
+    placeBadges: Map<String, List<CollectionIcon>> = emptyMap(),
+    categories: List<CommonCategory> = COMMON_CATEGORIES,
+): List<SuggestionSection> = listOfNotNull(
+    frequentsSection(frequents),
     SuggestionSection(
         SuggestionGroup.SuggestedCategories,
         categories.map {
@@ -71,7 +99,43 @@ fun emptySuggestions(categories: List<CommonCategory> = COMMON_CATEGORIES): List
             )
         },
     ),
+    recentsSection(recents, placeBadges),
 )
+
+private fun frequentsSection(bookmarks: List<Bookmark>): SuggestionSection? {
+    val tiles = bookmarks.filter { !it.frequentType.isNullOrEmpty() && savedPlaceId(it.externalIds) != null }.take(FREQUENT_SUGGESTION_LIMIT)
+    if (tiles.isEmpty()) return null
+    return SuggestionSection(
+        SuggestionGroup.Frequents,
+        tiles.map { bookmark ->
+            val chip = frequentChipMeta(bookmark)
+            Suggestion(
+                identity = "frequent:${bookmark.id}",
+                title = chip.title ?: bookmark.name,
+                titleKey = chip.labelKey,
+                description = bookmark.address?.takeIf { it.isNotEmpty() },
+                target = SuggestionTarget.Frequent(bookmark),
+                icon = chip.icon,
+                iconPack = chip.iconPack,
+                themeColor = chip.color,
+            )
+        },
+    )
+}
+
+private fun recentsSection(recents: List<RecentItem>, placeBadges: Map<String, List<CollectionIcon>>): SuggestionSection? {
+    if (recents.isEmpty()) return null
+    return SuggestionSection(
+        SuggestionGroup.Recents,
+        recents.take(RECENT_SUGGESTION_LIMIT).map { item ->
+            val (title, badges) = when (item) {
+                is RecentItem.PlaceItem -> item.entry.title to placeBadges[item.entry.id].orEmpty()
+                is RecentItem.SearchItem -> item.entry.query to emptyList()
+            }
+            Suggestion(item.identity, title, SuggestionTarget.Recent(item), icon = "History", badges = badges)
+        },
+    )
+}
 
 /**
  * The Browse row for a filtered browse intent: the category, each attribute, then the hours asked for, joined by ` · `.
@@ -94,20 +158,36 @@ fun browseSuggestion(intent: QueryIntent?, t: Translate, clock: (String) -> Stri
     )
 }
 
-/** A typed query's Brands, Categories and Places, each in the server's order, deduped and only when non-empty. */
-fun buildSearchSuggestions(results: List<AutocompleteResult>): List<SuggestionSection> {
-    val seen = mutableSetOf<String>()
+/**
+ * A typed query's matching [recents] (up to 8), then its Brands, Categories and Places, each in the server's order, deduped
+ * and only when non-empty. A live result for an entity a shown recent stands for is dropped. A bookmark result stands for
+ * the place it saves, in its saved look ([bookmark] looks it up by id), and a plain hit for that place is dropped.
+ */
+fun buildSearchSuggestions(
+    results: List<AutocompleteResult>,
+    recents: List<RecentItem> = emptyList(),
+    bookmark: (String) -> Bookmark? = { null },
+    placeBadges: Map<String, List<CollectionIcon>> = emptyMap(),
+): List<SuggestionSection> {
+    val recentSection = recentsSection(recents, placeBadges)
+    val seen = recentSection?.items.orEmpty().mapTo(mutableSetOf()) { it.identity }
+    val mapped = results.mapNotNull { suggestionFor(it, bookmark, placeBadges) }
+    val saved = mapped.filter { (_, it) -> it.target is SuggestionTarget.SavedPlace }.mapTo(mutableSetOf()) { (_, it) -> it.identity }
     val byGroup = linkedMapOf<SuggestionGroup, MutableList<Suggestion>>()
-    for (result in results) {
-        val (group, suggestion) = suggestionFor(result) ?: continue
+    for ((group, suggestion) in mapped) {
+        if (suggestion.target !is SuggestionTarget.SavedPlace && suggestion.identity in saved) continue
         if (!seen.add(suggestion.identity)) continue
         byGroup.getOrPut(group) { mutableListOf() }.add(suggestion)
     }
-    return listOf(SuggestionGroup.Brands, SuggestionGroup.Categories, SuggestionGroup.Places)
+    return listOfNotNull(recentSection) + listOf(SuggestionGroup.Brands, SuggestionGroup.Categories, SuggestionGroup.Places)
         .mapNotNull { group -> byGroup[group]?.let { SuggestionSection(group, it) } }
 }
 
-private fun suggestionFor(result: AutocompleteResult): Pair<SuggestionGroup, Suggestion>? {
+private fun suggestionFor(
+    result: AutocompleteResult,
+    bookmarkById: (String) -> Bookmark?,
+    placeBadges: Map<String, List<CollectionIcon>>,
+): Pair<SuggestionGroup, Suggestion>? {
     val iconCategory = result.iconCategory ?: "default"
     return when (result.type) {
         SearchResultType.BRAND -> {
@@ -153,6 +233,22 @@ private fun suggestionFor(result: AutocompleteResult): Pair<SuggestionGroup, Sug
                 icon = result.icon ?: if (route) "TrainFront" else "MapPin",
                 iconPack = result.iconPack ?: "lucide",
                 iconCategory = iconCategory,
+                badges = if (route) emptyList() else placeBadges[result.id].orEmpty(),
+            )
+        }
+        SearchResultType.BOOKMARK -> {
+            val bookmark = bookmarkById(result.id)
+            val placeId = bookmark?.let { savedPlaceId(it.externalIds) } ?: result.id
+            val chip = bookmark?.let(::frequentChipMeta)
+            SuggestionGroup.Places to Suggestion(
+                identity = "place:$placeId",
+                title = result.title,
+                description = if (bookmark != null && bookmark.frequentType.isNullOrEmpty()) bookmark.address?.takeIf { it.isNotEmpty() } else result.description,
+                target = SuggestionTarget.SavedPlace(placeId, bookmark),
+                icon = chip?.icon ?: result.icon ?: "Bookmark",
+                iconPack = chip?.iconPack ?: result.iconPack ?: "lucide",
+                themeColor = chip?.color,
+                badges = placeBadges[placeId].orEmpty(),
             )
         }
         else -> null

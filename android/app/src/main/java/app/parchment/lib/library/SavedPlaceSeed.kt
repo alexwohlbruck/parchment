@@ -3,6 +3,7 @@ package app.parchment.lib.library
 import app.parchment.lib.place.savedPlaceId
 import app.parchment.types.Address
 import app.parchment.types.AttributedValue
+import app.parchment.types.Bookmark
 import app.parchment.types.Coordinates
 import app.parchment.types.Place
 import app.parchment.types.PlaceGeometry
@@ -21,3 +22,6 @@ fun savedPlaceSeed(externalIds: Map<String, String>, name: String, address: Stri
         icon = PlaceIcon(icon = icon, iconPack = iconPack),
     )
 }
+
+fun bookmarkSeed(bookmark: Bookmark): Place? =
+    savedPlaceSeed(bookmark.externalIds, bookmark.name, bookmark.address, bookmark.lat, bookmark.lng, bookmark.icon, bookmark.iconPack)

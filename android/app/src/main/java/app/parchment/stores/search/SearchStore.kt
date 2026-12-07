@@ -133,12 +133,14 @@ private const val NEARBY_RADIUS_KM = 5.0
 
 /**
  * [t] labels the filters and sorts; [userLocation] is the fix the device already has, which Near me searches around.
+ * [record] hears every search run, and a brand's again once its header brings the logo.
  */
 class SearchStore(
     private val scope: CoroutineScope,
     private val service: SearchService,
     private val t: Translate,
     private val userLocation: () -> Coordinates?,
+    private val record: (Route.SearchResults, BrandHeader?) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(SearchState())
     val state: StateFlow<SearchState> = _state.asStateFlow()
@@ -266,6 +268,7 @@ class SearchStore(
         val user = nearby()
         val bounds = user?.let { boundsAround(it, NEARBY_RADIUS_KM) } ?: map.visibleBounds()
         val center = user ?: map.center() ?: Coordinates(0.0, 0.0)
+        record(route, null)
         job = scope.launch {
             try {
                 val outcome = when (route.kind) {
@@ -277,6 +280,7 @@ class SearchStore(
                         val response = service.searchByBrand(
                             BrandSearchBody(route.brandKey!!, route.brandName, bounds, center.lat, center.lng, BRAND_MAX_RESULTS),
                         )
+                        if (response.brand?.logoUrl != null) record(route, response.brand)
                         Outcome(response.results, brand = response.brand)
                     }
                     SearchKind.Text -> {

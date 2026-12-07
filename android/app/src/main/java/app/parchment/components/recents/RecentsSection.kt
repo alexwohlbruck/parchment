@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,11 +32,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.library.DataItemIcon
+import app.parchment.components.library.BadgedIcon
+import app.parchment.lib.library.CollectionIcon
 import app.parchment.components.library.iconPackOf
 import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.ItemIcon
@@ -43,33 +47,13 @@ import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.SectionHeader
 import app.parchment.components.ui.t
-import app.parchment.lib.place.getPlaceRoute
-import app.parchment.lib.recents.RecentPlaceEntry
-import app.parchment.lib.recents.RecentSearchEntry
-import app.parchment.lib.recents.recentPlaceIdentity
+import app.parchment.lib.recents.RecentItem
+import app.parchment.lib.recents.mergeRecentItems
 import app.parchment.lib.recents.recentSearchIcon
-import app.parchment.lib.recents.recentSearchIdentity
-import app.parchment.lib.recents.recentSearchRoute
 import app.parchment.lib.recents.recentSubtitle
 import app.parchment.router.Route
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
-
-/** A place or a search, as one interleaved row. */
-sealed interface RecentItem {
-    val at: Long
-    val identity: String
-
-    class PlaceItem(val entry: RecentPlaceEntry) : RecentItem {
-        override val at = entry.at
-        override val identity = recentPlaceIdentity(entry)
-    }
-
-    class SearchItem(val entry: RecentSearchEntry) : RecentItem {
-        override val at = entry.at
-        override val identity = recentSearchIdentity(entry)
-    }
-}
 
 /** Places and searches merged, newest first. */
 @Composable
@@ -77,7 +61,7 @@ fun rememberRecentItems(): List<RecentItem> {
     val recents = LocalAppContainer.current.recentsStore
     val places by recents.places.entries.collectAsStateWithLifecycle()
     val searches by recents.searches.entries.collectAsStateWithLifecycle()
-    return (places.map(RecentItem::PlaceItem) + searches.map(RecentItem::SearchItem)).sortedByDescending { it.at }
+    return remember(places, searches) { mergeRecentItems(places, searches) }
 }
 
 /**
@@ -99,9 +83,16 @@ fun RecentsSection(scrollState: ScrollState, onOpen: (Route) -> Unit) {
     }
 }
 
-/** One recent as a compact place row, with its remove button and swipe to dismiss. */
+/** One recent as a compact place row, with its remove button and swipe to dismiss. [badges] are a saved place's collections. */
 @Composable
-fun RecentRow(item: RecentItem, showTime: Boolean, onOpen: (Route) -> Unit) {
+fun RecentRow(
+    item: RecentItem,
+    showTime: Boolean,
+    onOpen: (Route) -> Unit,
+    badges: List<CollectionIcon> = emptyList(),
+    startPadding: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+) {
     val container = LocalAppContainer.current
     val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
     val dark = LocalDarkTheme.current
@@ -113,6 +104,7 @@ fun RecentRow(item: RecentItem, showTime: Boolean, onOpen: (Route) -> Unit) {
     }
     SwipeToDismissBox(
         state = dismiss,
+        modifier = modifier,
         backgroundContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))) },
     ) {
         when (item) {
@@ -120,12 +112,16 @@ fun RecentRow(item: RecentItem, showTime: Boolean, onOpen: (Route) -> Unit) {
                 val entry = item.entry
                 CompactListRow(
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
-                    startPadding = 0.dp,
+                    startPadding = startPadding,
                     onClick = {
                         container.recentsStore.places.record(entry.copy(at = System.currentTimeMillis()))
-                        onOpen(getPlaceRoute(entry.id))
+                        onOpen(item.route)
                     },
-                    leading = { entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor) } ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
+                    leading = {
+                        BadgedIcon(badges) {
+                            entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor) } ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
+                        }
+                    },
                     headline = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supporting = (if (showTime) recentSubtitle(entry.subtitle, entry.at, ::ago) else entry.subtitle)?.takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                     trailing = { RemoveButton { container.recentsStore.forget(item.identity) } },
@@ -136,11 +132,8 @@ fun RecentRow(item: RecentItem, showTime: Boolean, onOpen: (Route) -> Unit) {
                 val (icon, pack) = recentSearchIcon(entry)
                 CompactListRow(
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
-                    startPadding = 0.dp,
-                    onClick = {
-                        container.recentsStore.recordSearch(entry.copy(at = System.currentTimeMillis()))
-                        onOpen(recentSearchRoute(entry))
-                    },
+                    startPadding = startPadding,
+                    onClick = { onOpen(item.route) },
                     leading = {
                         ItemIcon(
                             icon,

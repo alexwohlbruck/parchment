@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,12 +38,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.map.layers.rememberTranslate
-import app.parchment.components.ui.IconPack
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
+import app.parchment.components.library.BadgedIcon
+import app.parchment.components.library.DataItemIcon
+import app.parchment.components.library.bookmarks.FrequentTile
+import app.parchment.components.library.iconPackOf
+import app.parchment.components.recents.RecentRow
 import app.parchment.lib.search.Suggestion
+import app.parchment.lib.search.SuggestionGroup
 import app.parchment.lib.search.SuggestionSection
 import app.parchment.lib.search.SuggestionTarget
 import app.parchment.lib.search.chipRows
@@ -75,11 +83,18 @@ fun SearchSuggestionList(state: SuggestionsState, onOpen: (Suggestion) -> Unit, 
         else -> LazyColumn(modifier.fillMaxSize().imePadding(), state = list) {
             state.sections.forEach { section ->
                 item(key = "heading-${section.group}") { GroupHeading(t(section.group.headingKey, emptyMap())) }
-                if (section.chips) {
-                    item(key = "chips-${section.group}") { CategoryChips(section, onOpen) }
-                } else {
-                    section.items.forEach { suggestion ->
-                        item(key = "${section.group}-${suggestion.identity}") { SuggestionRow(suggestion) { onOpen(suggestion) } }
+                when {
+                    section.chips -> item(key = "chips-${section.group}") { CategoryChips(section, onOpen) }
+                    section.group == SuggestionGroup.Frequents -> item(key = "tiles-${section.group}") { FrequentTiles(section, onOpen) }
+                    else -> section.items.forEach { suggestion ->
+                        item(key = "${section.group}-${suggestion.identity}") {
+                            val recent = (suggestion.target as? SuggestionTarget.Recent)?.item
+                            if (recent != null) {
+                                RecentRow(recent, showTime = false, onOpen = { onOpen(suggestion) }, badges = suggestion.badges, startPadding = ROW_INSET, modifier = Modifier.animateItem())
+                            } else {
+                                SuggestionRow(suggestion, Modifier.animateItem()) { onOpen(suggestion) }
+                            }
+                        }
                     }
                 }
             }
@@ -106,12 +121,12 @@ private fun suggestionColor(suggestion: Suggestion): String {
 }
 
 @Composable
-private fun SuggestionRow(suggestion: Suggestion, onClick: () -> Unit) {
+private fun SuggestionRow(suggestion: Suggestion, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val t = rememberTranslate()
     val description = suggestion.brandCount?.let { t("palette.commands.search.brand.locationsCount", mapOf("count" to it.toString())) }
         ?: if (suggestion.target is SuggestionTarget.Brand) t("palette.commands.search.brand.seeAll", emptyMap()) else suggestion.description
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(onClick = onClick)
@@ -119,20 +134,37 @@ private fun SuggestionRow(suggestion: Suggestion, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ItemIcon(
-            icon = suggestion.icon,
-            iconPack = if (suggestion.iconPack == "maki") IconPack.Maki else IconPack.Lucide,
-            customColor = suggestionColor(suggestion),
-            size = ItemIconSize.Sm,
-            variant = ItemIconVariant.Solid,
-            shape = ItemIconShape.Circle,
-            imageUrl = suggestion.imageUrl,
-        )
+        BadgedIcon(suggestion.badges) {
+            if (suggestion.themeColor != null) {
+                DataItemIcon(suggestion.icon, suggestion.iconPack, suggestion.themeColor, size = ItemIconSize.Sm, shape = ItemIconShape.Circle)
+            } else {
+                ItemIcon(
+                    icon = suggestion.icon,
+                    iconPack = iconPackOf(suggestion.iconPack),
+                    customColor = suggestionColor(suggestion),
+                    size = ItemIconSize.Sm,
+                    variant = ItemIconVariant.Solid,
+                    shape = ItemIconShape.Circle,
+                    imageUrl = suggestion.imageUrl,
+                )
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(suggestion.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             description?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
+    }
+}
+
+/** The frequents as one sideways row of tiles; a tile opens its place. */
+@Composable
+private fun FrequentTiles(section: SuggestionSection, onOpen: (Suggestion) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = ROW_INSET, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(section.items, key = { it.identity }) { suggestion ->
+            val bookmark = (suggestion.target as SuggestionTarget.Frequent).bookmark
+            FrequentTile(bookmark, onClick = { onOpen(suggestion) })
         }
     }
 }
@@ -160,7 +192,7 @@ private fun CategoryChips(section: SuggestionSection, onOpen: (Suggestion) -> Un
                         icon = {
                             ItemIcon(
                                 icon = chip.icon,
-                                iconPack = if (chip.iconPack == "maki") IconPack.Maki else IconPack.Lucide,
+                                iconPack = iconPackOf(chip.iconPack),
                                 customColor = suggestionColor(chip),
                                 size = ItemIconSize.Xs,
                                 variant = ItemIconVariant.Solid,

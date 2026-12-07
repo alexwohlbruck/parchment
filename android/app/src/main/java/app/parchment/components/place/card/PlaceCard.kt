@@ -29,7 +29,9 @@ import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.header.coral500
 import app.parchment.components.place.header.forest600
 import app.parchment.components.place.reviews.starColor
-import app.parchment.components.ui.IconPack
+import app.parchment.components.library.BadgedIcon
+import app.parchment.components.library.iconPackOf
+import app.parchment.components.library.rememberPlaceBadges
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
@@ -85,15 +87,17 @@ private fun PlaceRowContent(place: Place, modifier: Modifier) {
         verticalAlignment = if (lines > 1) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        ItemIcon(
-            icon = item.icon,
-            iconPack = if (item.iconPack == "maki") IconPack.Maki else IconPack.Lucide,
-            customColor = item.customColor,
-            size = ItemIconSize.Md,
-            variant = ItemIconVariant.Solid,
-            shape = ItemIconShape.Circle,
-            imageUrl = item.imageUrl,
-        )
+        BadgedIcon(rememberPlaceBadges()[place.id].orEmpty()) {
+            ItemIcon(
+                icon = item.icon,
+                iconPack = iconPackOf(item.iconPack),
+                customColor = item.customColor,
+                size = ItemIconSize.Md,
+                variant = ItemIconVariant.Solid,
+                shape = ItemIconShape.Circle,
+                imageUrl = item.imageUrl,
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

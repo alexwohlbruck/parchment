@@ -864,6 +864,8 @@
     <string name="library__types__work">Trabajo</string>
     <string name="palette__commands__search__groups__brands">Marcas</string>
     <string name="palette__commands__search__groups__browse">Explorar</string>
+    <string name="palette__commands__search__groups__frequents">Frecuentes</string>
+    <string name="palette__commands__search__groups__recents">Recientes</string>
     <string name="palette__commands__search__groups__categories">Categorías</string>
     <string name="palette__commands__search__groups__places">Lugares</string>
     <string name="palette__commands__search__groups__suggestedCategories">Categorías</string>

@@ -5,6 +5,7 @@ import app.parchment.lib.api.NetworkException
 import app.parchment.lib.api.OfflineRequestException
 import app.parchment.lib.recents.RecentSearchEntry
 import app.parchment.lib.recents.decodeRecentPlace
+import app.parchment.lib.recents.keepingLook
 import app.parchment.lib.recents.decodeRecentSearch
 import app.parchment.lib.recents.mergeRecents
 import app.parchment.lib.recents.recentPlaceIdentity
@@ -68,9 +69,10 @@ class RecentsList<T>(
     val entries: StateFlow<List<T>> = _entries.asStateFlow()
 
     suspend fun open(backend: RecentsBackend) {
+        val local = backend.readLocal(localKey)?.let(::parse).orEmpty()
         this.backend = backend
         hydrated = false
-        _entries.value = backend.readLocal(localKey)?.let(::parse).orEmpty()
+        _entries.value = local
     }
 
     fun close() {
@@ -198,6 +200,12 @@ class RecentsStore(
 
     fun recordSearch(entry: RecentSearchEntry) {
         if (entry.query.isNotBlank()) searches.record(entry)
+    }
+
+    /** A search the results view ran, keeping the look an earlier record of it had. */
+    fun recordCommitted(entry: RecentSearchEntry) {
+        val identity = recentSearchIdentity(entry)
+        recordSearch(entry.keepingLook(searches.entries.value.lastOrNull { recentSearchIdentity(it) == identity }))
     }
 
     /** `forget(identity)`: from whichever kind holds it. */

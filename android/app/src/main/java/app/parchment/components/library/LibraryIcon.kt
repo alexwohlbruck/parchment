@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,6 +23,7 @@ import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.color.ThemeColor
 import app.parchment.lib.library.CollectionIcon
+import app.parchment.lib.library.placeBadgesById
 
 fun iconPackOf(pack: String?) = if (pack == "maki") IconPack.Maki else IconPack.Lucide
 
@@ -62,6 +67,24 @@ fun CollectionItemIcon(icon: CollectionIcon, modifier: Modifier = Modifier, size
             ) { LucideIcon("Clock", 9.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
+}
+
+/** A place's icon wearing its collections' [badges] at the top-right corner (`BadgedPlaceIcon`). */
+@Composable
+fun BadgedIcon(badges: List<CollectionIcon>, modifier: Modifier = Modifier, icon: @Composable () -> Unit) {
+    Box(modifier) {
+        icon()
+        if (badges.isNotEmpty()) SavedBadges(badges, Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp))
+    }
+}
+
+/** Place id → the collection badges of the bookmark saving it, following the saved places as they change. */
+@Composable
+fun rememberPlaceBadges(): Map<String, List<CollectionIcon>> {
+    val container = LocalAppContainer.current
+    val bookmarks by container.bookmarksStore.bookmarks.collectAsStateWithLifecycle()
+    val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
+    return remember(bookmarks, collections) { placeBadgesById(bookmarks, collections) }
 }
 
 /** Tiny icons of a place's other collections at its icon's corner (`savedPlaceBadges`). */

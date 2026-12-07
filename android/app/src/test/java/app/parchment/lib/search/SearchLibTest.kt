@@ -4,6 +4,11 @@ import app.parchment.lib.geo.boundsAround
 import app.parchment.lib.geo.boundsContain
 import app.parchment.lib.geo.boundsOfPoints
 import app.parchment.lib.geo.newViewFraction
+import app.parchment.lib.library.CollectionIcon
+import app.parchment.lib.recents.RecentItem
+import app.parchment.lib.recents.RecentPlaceEntry
+import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.recents.RecentSearchKind
 import app.parchment.router.PlaceQuery
 import app.parchment.router.Route
 import app.parchment.stores.search.SearchKind
@@ -12,6 +17,7 @@ import app.parchment.stores.search.framedResults
 import app.parchment.stores.search.shouldRefresh
 import app.parchment.types.AttributedValue
 import app.parchment.types.AutocompleteResult
+import app.parchment.types.Bookmark
 import app.parchment.types.BrandSearchMeta
 import app.parchment.types.CategoryResult
 import app.parchment.types.Coordinates
@@ -183,7 +189,6 @@ class SearchLibTest {
                 AutocompleteResult("amenity/cafe", "category", "Cafe", iconCategory = "food_and_drink"),
                 AutocompleteResult("Q1", "brand", "Starbucks", brand = BrandSearchMeta("Q1", "Starbucks", locationCount = 12)),
                 AutocompleteResult("osm/node/1", "place", "Coffee Co"),
-                AutocompleteResult("x", "bookmark", "Home"),
             ),
         )
         assertEquals(listOf(SuggestionGroup.Brands, SuggestionGroup.Categories, SuggestionGroup.Places), sections.map { it.group })
@@ -191,6 +196,49 @@ class SearchLibTest {
         assertNull(sections.last().items.single().description)
         assertTrue(sections[1].chips)
         assertEquals(12, sections.first().items.single().brandCount)
+    }
+
+    @Test fun `a bookmark result stands for the place it saves in its saved look, dropping the plain hit`() {
+        val saved = Bookmark("b1", externalIds = mapOf("osm" to "node/1"), name = "Coffee Co", address = "1 Main St", icon = "Coffee", iconColor = "amber", collectionIds = listOf("c1"))
+        val badges = mapOf("osm/node/1" to listOf(CollectionIcon("Heart", "lucide", "coral")))
+        val sections = buildSearchSuggestions(
+            listOf(
+                AutocompleteResult("osm/node/1", "place", "Coffee Co"),
+                AutocompleteResult("b1", "bookmark", "Coffee Co", description = "Cafe"),
+                AutocompleteResult("osm/node/2", "place", "Tea Co"),
+            ),
+            bookmark = { if (it == "b1") saved else null },
+            placeBadges = badges + ("osm/node/2" to listOf(CollectionIcon("Star", "lucide", "amber"))),
+        )
+        val places = sections.single().items
+        assertEquals(listOf("place:osm/node/1", "place:osm/node/2"), places.map { it.identity })
+        assertEquals(SuggestionTarget.SavedPlace("osm/node/1", saved), places[0].target)
+        assertEquals("1 Main St", places[0].description)
+        assertEquals("amber", places[0].themeColor)
+        assertEquals("Heart", places[0].badges.single().icon)
+        assertEquals("Star", places[1].badges.single().icon)
+    }
+
+    @Test fun `matching recents lead a typed query and hide the live result for the same entity`() {
+        val recent = RecentItem.PlaceItem(RecentPlaceEntry("osm/node/1", "Coffee Co", at = 1))
+        val sections = buildSearchSuggestions(
+            listOf(AutocompleteResult("osm/node/1", "place", "Coffee Co"), AutocompleteResult("amenity/cafe", "category", "Cafe")),
+            recents = listOf(recent),
+        )
+        assertEquals(listOf(SuggestionGroup.Recents, SuggestionGroup.Categories), sections.map { it.group })
+        assertEquals(SuggestionTarget.Recent(recent), sections.first().items.single().target)
+    }
+
+    @Test fun `empty query shows frequents as tiles, then the categories, then up to 8 recents`() {
+        val home = Bookmark("h", externalIds = mapOf("osm" to "node/5"), name = "Casa", frequentType = "home")
+        val plain = Bookmark("p", externalIds = mapOf("osm" to "node/6"))
+        val unroutable = Bookmark("u", frequentType = "work")
+        val recents = (1..10).map { RecentItem.SearchItem(RecentSearchEntry("q$it", it.toLong(), kind = RecentSearchKind.TEXT)) }
+        val sections = emptySuggestions(listOf(home, plain, unroutable), recents)
+        assertEquals(listOf(SuggestionGroup.Frequents, SuggestionGroup.SuggestedCategories, SuggestionGroup.Recents), sections.map { it.group })
+        assertEquals("library.types.home", sections.first().items.single().titleKey)
+        assertEquals(8, sections.last().items.size)
+        assertEquals(listOf(SuggestionGroup.SuggestedCategories), emptySuggestions().map { it.group })
     }
 
     @Test fun `empty query offers every common category in order`() {

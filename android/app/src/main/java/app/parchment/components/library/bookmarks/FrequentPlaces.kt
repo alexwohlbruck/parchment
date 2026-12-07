@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -113,29 +114,20 @@ fun FrequentPlacesRow(modifier: Modifier = Modifier, contentPadding: PaddingValu
 
     LazyRow(modifier, contentPadding = contentPadding, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(frequents, key = { it.id }) { bookmark ->
-            val (title, subtitle) = frequentText(bookmark)
-            val chip = frequentChipMeta(bookmark)
-            var menu by remember { mutableStateOf(false) }
-            OutlinedCard(onClick = { openSavedPlace(bookmark) }, modifier = Modifier.width(TILE_WIDTH)) {
-                Row(Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost)
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    }
-                    Box {
-                        IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = title) }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-                            DropdownMenuItem(text = { Text(t("general.open")) }, onClick = { menu = false; openSavedPlace(bookmark) })
-                            DropdownMenuItem(
-                                text = { Text(t("general.remove"), color = MaterialTheme.colorScheme.error) },
-                                onClick = {
-                                    menu = false
-                                    scope.launch { container.savedPlaces.clearFrequent(bookmark.id) }
-                                },
-                            )
-                        }
+            FrequentTile(bookmark, onClick = { openSavedPlace(bookmark) }, Modifier.animateItem()) { title ->
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = title) }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+                        DropdownMenuItem(text = { Text(t("general.open")) }, onClick = { menu = false; openSavedPlace(bookmark) })
+                        DropdownMenuItem(
+                            text = { Text(t("general.remove"), color = MaterialTheme.colorScheme.error) },
+                            onClick = {
+                                menu = false
+                                scope.launch { container.savedPlaces.clearFrequent(bookmark.id) }
+                            },
+                        )
                     }
                 }
             }
@@ -143,6 +135,26 @@ fun FrequentPlacesRow(modifier: Modifier = Modifier, contentPadding: PaddingValu
         item(key = "add") { AddFrequentTile(compact = frequents.size >= 2) { setting = it } }
     }
     setting?.let { type -> SetFrequentDialog(type) { setting = null } }
+}
+
+/** A frequent's tile in its fixed look: the type or the custom name, then the address, with an optional [trailing] menu. */
+@Composable
+fun FrequentTile(bookmark: Bookmark, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable (title: String) -> Unit)? = null) {
+    val (title, subtitle) = frequentText(bookmark)
+    val chip = frequentChipMeta(bookmark)
+    OutlinedCard(onClick = onClick, modifier = modifier.width(TILE_WIDTH)) {
+        Row(
+            Modifier.heightIn(min = 56.dp).padding(start = 12.dp, end = if (trailing == null) 12.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost)
+            Column(Modifier.weight(1f).padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+            trailing?.invoke(title)
+        }
+    }
 }
 
 /** The dashed add tile, a 36 dp button once there are two or more frequents; its menu picks the type. */

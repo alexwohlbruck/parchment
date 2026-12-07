@@ -98,6 +98,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import app.parchment.lib.library.deriveExternalIds
+import app.parchment.lib.library.bookmarkSeed
+import app.parchment.lib.recents.committedSearchEntry
 import app.parchment.lib.library.pointAsBookmark
 import app.parchment.lib.library.savedPlaceSeed
 import app.parchment.lib.place.savedPlaceId
@@ -108,6 +110,7 @@ import java.io.File
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
@@ -245,6 +248,15 @@ class AppContainer(context: Context) {
         searchService,
         t = { key, args -> context.webString(key, args) },
         userLocation = { lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) } },
+        record = { route, brand ->
+            committedSearchEntry(route, route.categoryId?.let(categoryStore.categories.value::get), brand?.logoUrl)?.let { entry ->
+                // A search opened at launch can run before the signed-in account has opened.
+                scope.launch {
+                    withTimeoutOrNull(ACCOUNT_OPEN_WAIT_MS) { accountScope.current.first { it != null } } ?: return@launch
+                    recentsStore.recordCommitted(entry)
+                }
+            }
+        },
     ).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
     }
@@ -320,7 +332,7 @@ class AppContainer(context: Context) {
     private fun savedPlaceSeedFor(id: String): Place? {
         val saved = bookmarksStore.bookmarks.value.firstOrNull { savedPlaceId(it.externalIds) == id }
             ?: privatePointsStore.points.value.values.flatten().firstOrNull { savedPlaceId(it.externalIds) == id }?.let { pointAsBookmark(it, "") }
-        if (saved != null) return savedPlaceSeed(saved.externalIds, saved.name, saved.address, saved.lat, saved.lng, saved.icon, saved.iconPack)
+        if (saved != null) return bookmarkSeed(saved)
         val recent = recentsStore.places.entries.value.lastOrNull { it.id == id } ?: return null
         val lat = recent.lat ?: return null
         val lng = recent.lng ?: return null
@@ -339,6 +351,7 @@ class AppContainer(context: Context) {
         const val REALTIME_TAG = "Realtime"
         const val CONNECTIVITY_TAG = "Connectivity"
         const val LIBRARY_READ = "library:read"
+        const val ACCOUNT_OPEN_WAIT_MS = 15_000L
     }
 }
 

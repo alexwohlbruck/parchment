@@ -5,7 +5,9 @@ import androidx.compose.runtime.remember
 import app.parchment.LocalAppContainer
 import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.lib.place.commonCategory
+import app.parchment.lib.library.bookmarkSeed
 import app.parchment.lib.place.getPlaceRoute
+import app.parchment.lib.place.getPlaceRouteFromExternalIds
 import app.parchment.lib.place.getTransitStopRoute
 import app.parchment.lib.search.Suggestion
 import app.parchment.lib.search.SuggestionTarget
@@ -34,6 +36,15 @@ fun rememberSearchRoutes(): SearchRoutes {
                         container.placeStore.seed(autocompleteResultToPlace(target.result))
                         getPlaceRoute(target.result.id)
                     }
+                    is SuggestionTarget.SavedPlace -> {
+                        target.bookmark?.let(::bookmarkSeed)?.let(container.placeStore::seed)
+                        getPlaceRoute(target.placeId)
+                    }
+                    is SuggestionTarget.Frequent -> {
+                        bookmarkSeed(target.bookmark)?.let(container.placeStore::seed)
+                        getPlaceRouteFromExternalIds(target.bookmark.externalIds) ?: Route.Map
+                    }
+                    is SuggestionTarget.Recent -> target.item.route
                     is SuggestionTarget.Category -> {
                         container.categoryStore.load()
                         categoryChipRoute(

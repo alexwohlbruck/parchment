@@ -175,7 +175,7 @@ private fun PlaceRow(
 }
 
 @Composable
-private fun SuggestionRow(
+internal fun SuggestionRow(
     title: String,
     description: String?,
     icon: String,
@@ -183,13 +183,15 @@ private fun SuggestionRow(
     category: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    trailing: @Composable () -> Unit = {},
 ) {
     val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -208,5 +210,6 @@ private fun SuggestionRow(
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        trailing()
     }
 }

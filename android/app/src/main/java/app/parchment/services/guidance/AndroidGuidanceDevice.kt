@@ -14,6 +14,7 @@ import app.parchment.lib.guidance.MotionSample
 import app.parchment.lib.guidance.legSegments
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.services.speech.SpeechService
+import app.parchment.services.system.lastKnownLocation
 import app.parchment.stores.AppStore
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceDevice
@@ -102,6 +103,10 @@ class AndroidGuidanceDevice(
         reroutes.reroute(position, heading, speed, destination, mode, preferences)
 
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) = snapshots.write(snapshot)
+
+    override fun lastKnownFix(): Fix? = lastKnownLocation(context)?.let {
+        Fix(it.time / 1000.0, Coordinates(it.latitude, it.longitude), it.accuracy.toDouble(), it.speed.toDouble().takeIf { _ -> it.hasSpeed() }, it.bearing.toDouble().takeIf { _ -> it.hasBearing() })
+    }
 
     fun readSnapshot(): GuidanceSnapshot? = snapshots.read()
 }

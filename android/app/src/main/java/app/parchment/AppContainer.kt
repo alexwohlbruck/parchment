@@ -2,6 +2,7 @@ package app.parchment
 
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.parchment.lib.AppInfo
 import app.parchment.lib.api.ApiClient
@@ -156,6 +157,7 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 /** How long after a lost session a relaunch still offers to continue it. */
 private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
+private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
 class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -326,6 +328,7 @@ class AppContainer(context: Context) {
         scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService,
         premium = premiumNavigation,
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
+        rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
     )
     private val dockService = DockService(api)
     private var dockSource: DockSource = dockService

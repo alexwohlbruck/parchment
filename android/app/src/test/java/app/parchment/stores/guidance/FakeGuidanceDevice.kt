@@ -25,6 +25,7 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     var background = false
     var snapshot: GuidanceSnapshot? = null
     /** What `POST /directions/reroute` answers for a destination and mode. */
+    var lastKnown: Fix? = null
     override val isForeground = true
     override val metric = true
     override val locale = "en-US"
@@ -53,15 +54,16 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     var reroutes: (from: Coordinates, to: Coordinates, mode: String) -> JsonObject? = { _, _, _ -> null }
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? =
         reroutes(position, destination, mode)
+    override fun lastKnownFix(): Fix? = lastKnown
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) {
         this.snapshot = snapshot
     }
 }
 
 /** A store on the test clock, starting at [TEST_BASE_MS], whose keys are spoken as they are. */
-internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: TransitGuidanceService? = null, premium: () -> Boolean = { false }): GuidanceStore {
+internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: TransitGuidanceService? = null, premium: () -> Boolean = { false }, rememberFreeMode: (app.parchment.lib.guidance.FreeMode) -> Unit = {}): GuidanceStore {
     val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
     val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
-    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium, now = { TEST_BASE_MS + testScheduler.currentTime })
+    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium, now = { TEST_BASE_MS + testScheduler.currentTime }, rememberFreeMode = rememberFreeMode)
 }

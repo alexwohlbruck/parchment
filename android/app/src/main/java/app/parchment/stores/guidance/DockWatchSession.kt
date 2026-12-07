@@ -108,7 +108,7 @@ class DockWatchSession(
     }
 
     private fun watchedFor(state: GuidanceState): WatchedDock? {
-        if (!premium()) return null
+        if (!premium() || state.roam != null) return null
         val route = state.route ?: return null
         val puck = state.progress?.puck ?: return null
         return watchedDock(state.segments, segmentAt(route, puck.s)?.index ?: 0)

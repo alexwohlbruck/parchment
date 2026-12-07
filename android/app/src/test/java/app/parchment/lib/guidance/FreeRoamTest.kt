@@ -3,7 +3,18 @@ package app.parchment.lib.guidance
 import app.parchment.lib.directions.RouteHazard
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.guidance.NavRouteFixtures.cityDrive
+import app.parchment.lib.directions.CURRENT_LOCATION_ID
 import app.parchment.types.Coordinates
+import app.parchment.types.Place
+import app.parchment.types.SelectedMode
+import app.parchment.types.Waypoint
+import java.time.Instant
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -100,5 +111,46 @@ class FreeRoamTest {
     fun `counts nothing while idling or before the first position`() {
         assertEquals(0.0, odometerAdvance(from, to, 0.5), 0.0)
         assertEquals(0.0, odometerAdvance(null, to, 5.0), 0.0)
+    }
+
+    private val here = Waypoint(from, Place(id = CURRENT_LOCATION_ID))
+
+    @Test
+    fun `offers free roam from the current location with nothing else set`() {
+        assertEquals(FreeMode.Cycling, freeRoamMode(listOf(here, Waypoint()), "cycling"))
+        assertEquals(FreeMode.Driving, freeRoamMode(listOf(here, Waypoint()), SelectedMode.MULTI))
+        assertNull(freeRoamMode(listOf(here, Waypoint(to)), "walking"))
+        assertNull(freeRoamMode(listOf(Waypoint(from), Waypoint()), "walking"))
+        assertNull(freeRoamMode(listOf(here, Waypoint()), "transit"))
+    }
+
+    private val at = Instant.parse("2026-12-07T12:00:00Z")
+    private val fresh = buildJsonObject {
+        put("mode", "driving")
+        put("duration", 120.0)
+        put("distance", 900.0)
+        putJsonArray("geometry") {
+            addJsonObject { put("lat", from.lat); put("lng", from.lng) }
+            addJsonObject { put("lat", to.lat); put("lng", to.lng) }
+        }
+    }
+
+    @Test
+    fun `a picked place becomes a one-leg trip ending there`() {
+        val end = roamDestination(AddedStop("Cafe", to), placeId = "node/1")
+        val segment = roamSegment(fresh, FreeMode.Cycling, at, end)
+        assertEquals("cycling", segment.mode)
+        assertEquals(listOf(from, to), segment.geometry)
+        assertEquals(at.plusSeconds(120), segment.endTime)
+        assertEquals("Cafe", legDestination(listOf(segment)))
+        assertEquals("node/1", ((segment.end?.get("place") as JsonObject)["id"] as JsonPrimitive).content)
+        val trip = roamTrip(listOf(segment), FreeMode.Cycling, at)
+        assertEquals(listOf(segment), legSegments(trip, 0))
+        assertEquals(900.0, trip.totalDistance, 0.0)
+    }
+
+    @Test
+    fun `a destination without a place leaves the place out`() {
+        assertNull(roamDestination(AddedStop("Dropped pin", to), placeId = null)["place"])
     }
 }

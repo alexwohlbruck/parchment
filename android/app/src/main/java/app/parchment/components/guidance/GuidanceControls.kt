@@ -108,9 +108,17 @@ fun GuidanceSummary(remainingSeconds: Double, arrival: String, distance: String,
     }
 }
 
-/** Arrived: a flag, where, when, and Continue for a next leg or Done (`ArrivalPanel`). */
+/** Arrived: a flag, where, when, and Continue for a next leg or Done, with [keepGoing] after a roam (`ArrivalPanel`). */
 @Composable
-fun ArrivalPanel(destination: String?, arrivedAt: String, hasNext: Boolean, onContinue: () -> Unit, onDone: () -> Unit) {
+fun ArrivalPanel(
+    destination: String?,
+    arrivedAt: String,
+    hasNext: Boolean,
+    onContinue: () -> Unit,
+    onDone: () -> Unit,
+    keepGoing: String? = null,
+    onKeepGoing: () -> Unit = {},
+) {
     val t = rememberTranslate()
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 4.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +131,13 @@ fun ArrivalPanel(destination: String?, arrivedAt: String, hasNext: Boolean, onCo
             Text(t("guidance.arrival.at", mapOf("time" to arrivedAt)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         if (hasNext) Button(onClick = onContinue) { Text(t("guidance.arrival.continue")) }
-        else Button(onClick = onDone) { Text(t("guidance.arrival.done")) }
+        else {
+            keepGoing?.let {
+                FilledTonalButton(onClick = onKeepGoing) { Text(it, maxLines = 1) }
+                Spacer(Modifier.width(8.dp))
+            }
+            Button(onClick = onDone) { Text(t("guidance.arrival.done")) }
+        }
     }
 }
 
@@ -170,7 +184,7 @@ fun GuidanceMenu(
 }
 
 @Composable
-private fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+internal fun <T> Choice(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { heading() })
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {

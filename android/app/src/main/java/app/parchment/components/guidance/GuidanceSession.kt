@@ -64,7 +64,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
     val travelled = state.progress?.puck?.s?.let(::floor) ?: 0.0
     LaunchedEffect(state.route, travelled) {
         val route = state.route
-        if (route != null) canvas.guidance = GuidanceDrawing(route, travelled)
+        if (route != null) canvas.guidance = GuidanceDrawing(route, travelled, lineShown = state.roam == null)
         else {
             canvas.showVehiclePuck(null, 0, 0.0, 0.0, 0.0)
             if (top != Route.RoutePreview) canvas.guidance = null
@@ -143,6 +143,7 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
     val ride = stage?.let { state.segments.getOrNull(it.segmentIndex) }
     val stageText = stage?.let { stageText(it, System.currentTimeMillis().toDouble(), DateFormat.is24HourFormat(LocalContext.current), t) }
     val label = t("guidance.resume")
+    val roam = state.roam
     Surface(
         modifier.fillMaxWidth().height(56.dp).clickable { navigator.navigate(Route.Guidance) }.semantics { contentDescription = label },
         shape = MaterialTheme.shapes.extraLarge,
@@ -156,6 +157,7 @@ fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
                     ride?.lineName?.let { RouteBullet(it, ride.lineColor, ride.lineTextColor) }
                     Text(stageText.headline, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
+                roam != null -> Text(t("guidance.free.title.${roam.mode.id}"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 content is BannerContent.Maneuver -> {
                     ManeuverIcon(content.kind, Modifier.size(28.dp), exit = content.exit)
                     Text("${content.value} ${content.unit}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1)

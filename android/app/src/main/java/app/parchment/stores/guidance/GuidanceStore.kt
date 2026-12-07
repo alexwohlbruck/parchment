@@ -63,6 +63,7 @@ import app.parchment.lib.guidance.LaneWatch
 import app.parchment.lib.guidance.RoadSide
 import app.parchment.lib.guidance.destinationSide
 import app.parchment.lib.guidance.endsAtHome
+import app.parchment.lib.guidance.FreeMode
 import app.parchment.lib.guidance.StationSwitch
 import app.parchment.lib.guidance.switchStation
 import app.parchment.lib.guidance.instructions.RichSource
@@ -126,13 +127,17 @@ data class GuidanceState(
     val richGuidance: Boolean = false,
     /** The rest of the leg after a stop added mid-trip, followed once the stop is reached. */
     val continuation: List<TimelineSegment>? = null,
+    /** Free roam, following the path ahead as [route]. */
+    val roam: Roam? = null,
+    /** The leg began as a roam in this mode, which arriving offers to go back to. */
+    val keepGoing: FreeMode? = null,
 ) {
-    val isActive: Boolean get() = route != null
+    val isActive: Boolean get() = route != null || roam != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
     val destination: JsonObject? get() = segments.lastOrNull()?.end
     val destinationLabel: String? get() = legDestination(segments)
     val nextLeg: Int? get() = if (continuation != null) legIndex else trip?.let { nextNavigableLeg(it, legIndex) }
-    val travelMode: String get() = route?.let { r -> travelModeAt(r, progress?.puck?.s ?: 0.0) } ?: "driving"
+    val travelMode: String get() = route?.let { r -> travelModeAt(r, progress?.puck?.s ?: 0.0) } ?: roam?.mode?.id ?: "driving"
 }
 
 /** What the store needs from the device; Android services in the app, fakes in tests. */
@@ -155,6 +160,8 @@ interface GuidanceDevice {
     fun compassHeading(): Double?
     suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject?
     fun saveSnapshot(snapshot: GuidanceSnapshot?)
+    /** The device's last position before guidance asked for any. */
+    fun lastKnownFix(): Fix? = null
 }
 
 private const val PROGRESS_INTERVAL_MS = 250L
@@ -169,7 +176,7 @@ private const val WALKING_BACKGROUND_INTERVAL_MS = 2_000L
 
 /**
  * The web's `guidance.store` for route trips, at app scope so it runs with no view: the engine, progress every 250 ms
- * (1 s in the background), announcements, rerouting, handoffs and arrival; transit stages in [transit].
+ * (1 s in the background), announcements, rerouting, handoffs and arrival; free roam in [roaming], transit stages in [transit].
  */
 class GuidanceStore(
     private val scope: CoroutineScope,
@@ -180,6 +187,7 @@ class GuidanceStore(
     private val premium: () -> Boolean = { false },
     private val home: () -> Coordinates? = { null },
     private val now: () -> Long = System::currentTimeMillis,
+    rememberFreeMode: (FreeMode) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(GuidanceState())
     val state: StateFlow<GuidanceState> = _state.asStateFlow()
@@ -210,6 +218,7 @@ class GuidanceStore(
     private var laneWatch: LaneWatch? = null
     private var headingHome = false
     private var arrivalSide: RoadSide? = null
+    private var lastFix: Fix? = null
 
     val transit = TransitGuidance(scope, transitService, object : TransitHost {
         override val engine get() = this@GuidanceStore.engine
@@ -227,6 +236,22 @@ class GuidanceStore(
         }
     }, t, now)
 
+    val roaming = RoamSession(scope, object : RoamHost {
+        override val state get() = _state.value
+        override val engine get() = this@GuidanceStore.engine
+        override val lastFix get() = this@GuidanceStore.lastFix
+        override fun update(transform: (GuidanceState) -> GuidanceState) = _state.update(transform)
+        override fun follow(line: NavRoute) = followHorizon(line)
+        override fun announce(announcement: Announcement, s: Double) = this@GuidanceStore.announce(announcement, s)
+        override suspend fun reroute(from: RoamOrigin, destination: Coordinates, mode: FreeMode) =
+            device.reroute(from.position, from.heading, from.speed, destination, mode.id, preferences.routing.value.forMode(mode.id))
+        override fun guide(trip: TripOption, mode: FreeMode) {
+            start(trip, 0)
+            _state.update { it.copy(keepGoing = mode) }
+            lastFix?.let { engine?.pushFix(it, nowSec) }
+        }
+    }, now, rememberFreeMode)
+
     private val nowSec get() = now() / 1000.0
 
     /** The engine's puck now, for drawing a frame; null while nothing is guided. */
@@ -240,13 +265,30 @@ class GuidanceStore(
         startedAt = now()
         val background = device.startBackground()
         _state.update {
-            it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium(), continuation = null)
+            it.copy(
+                trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium(),
+                continuation = null, roam = null, keepGoing = null,
+            )
         }
         batterySaverShown = false
         follow(transit.staged(segments ?: legSegments(trip, leg)))
         startSensors()
         startTicker()
         saveSnapshot()
+    }
+
+    /** Guidance with no destination along whatever road is ahead; call only from a visible tap. */
+    fun startRoam(mode: FreeMode) {
+        if (_state.value.isActive) stopSession()
+        startedAt = now()
+        lastFix = device.lastKnownFix()
+        val background = device.startBackground()
+        batterySaverShown = false
+        _state.update { GuidanceState(completedLegs = it.completedLegs, backgroundUnavailable = !background, roam = Roam(mode, now())) }
+        fixIntervalMs = PRECISE_INTERVAL_MS.toLong()
+        startSensors()
+        startTicker()
+        roaming.begin(mode)
     }
 
     private fun startTicker() {
@@ -256,6 +298,16 @@ class GuidanceStore(
                 delay(if (device.isForeground) PROGRESS_INTERVAL_MS else BACKGROUND_INTERVAL_MS)
             }
         }
+    }
+
+    private fun followHorizon(line: NavRoute) {
+        val current = engine
+        if (current != null) current.setRoute(line)
+        else engine = GuidanceEngine(line).also { created ->
+            created.setFixInterval(fixIntervalMs.toDouble())
+            lastFix?.let { created.pushFix(it, nowSec) }
+        }
+        _state.update { it.copy(route = line) }
     }
 
     /** End, Done or the notification's End: stops and reports where to go next. */
@@ -284,6 +336,7 @@ class GuidanceStore(
         device.saveSnapshot(null)
         transit.stop()
         engine = null
+        lastFix = null
         laneWatch = null
         announcer = null
         turnAroundWatch = null
@@ -358,7 +411,10 @@ class GuidanceStore(
         engine?.setFixInterval(ms.toDouble())
         val walkingInBackground = !device.isForeground && _state.value.travelMode == "walking"
         val interval = if (walkingInBackground) maxOf(ms, WALKING_BACKGROUND_INTERVAL_MS) else ms
-        device.startLocation(interval, onFix = { fix -> engine?.pushFix(fix, nowSec) }, onAvailability = ::locationAvailability)
+        device.startLocation(interval, onFix = { fix ->
+            lastFix = fix
+            engine?.pushFix(fix, nowSec)
+        }, onAvailability = ::locationAvailability)
     }
 
     private fun locationAvailability(available: Boolean) {
@@ -410,6 +466,7 @@ class GuidanceStore(
     }
 
     private fun refreshProgress() {
+        if (_state.value.roam != null) return roaming.refresh()
         val route = _state.value.route ?: return
         val engine = engine ?: return
         if (_state.value.status == GuidanceStatus.Arrived) return

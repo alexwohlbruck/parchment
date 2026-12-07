@@ -94,6 +94,7 @@ private enum class Phase { Idle, Loading, Done, Failed }
 @Composable
 fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFound: (List<Coordinates>) -> Unit, onRelease: () -> Unit, onBack: () -> Unit, onDone: () -> Unit) {
     val t = rememberTranslate()
+    val roaming = store.state.collectAsStateWithLifecycle().value.roam != null
     val search = LocalAppContainer.current.routeSearchService
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -133,7 +134,8 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
         adding = result.place.id
         addFailed = false
         scope.launch {
-            val added = store.stops.addStop(AddedStop(getSearchResultName(result.place), location))
+            val stop = AddedStop(getSearchResultName(result.place), location)
+            val added = if (roaming) store.roaming.headTo(stop, result.place.id) else store.stops.addStop(stop)
             adding = null
             if (added) onDone() else addFailed = true
         }
@@ -150,8 +152,8 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
     GuidanceResultMarkers(results.map { it.place }) { id -> results.firstOrNull { it.place.id == id }?.let(::add) }
 
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        GuidancePanelHeader(t("guidance.ahead.title"), onBack)
-        QueryField(query, t("guidance.ahead.placeholder"), onSubmit = { submit(focus) }, onClear = { query.clearText() })
+        GuidancePanelHeader(t(if (roaming) "guidance.free.ahead.title" else "guidance.ahead.title"), onBack)
+        QueryField(query, t(if (roaming) "guidance.free.ahead.placeholder" else "guidance.ahead.placeholder"), onSubmit = { submit(focus) }, onClear = { query.clearText() })
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -175,8 +177,8 @@ fun AheadSearch(store: GuidanceStore, travelMode: String, metric: Boolean, onFou
             Phase.Idle -> Unit
             Phase.Loading -> Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             Phase.Failed -> PanelMessage("TriangleAlert", t("guidance.ahead.failed"))
-            Phase.Done -> if (results.isEmpty()) PanelMessage("Search", t("guidance.ahead.empty")) else LazyColumn(Modifier.heightIn(max = panelListHeight())) {
-                items(results, key = { it.place.id }) { result -> AheadRow(result, metric, adding, onAdd = { add(result) }) }
+            Phase.Done -> if (results.isEmpty()) PanelMessage("Search", t(if (roaming) "guidance.free.ahead.empty" else "guidance.ahead.empty")) else LazyColumn(Modifier.heightIn(max = panelListHeight())) {
+                items(results, key = { it.place.id }) { result -> AheadRow(result, metric, adding, t(if (roaming) "guidance.free.go" else "guidance.ahead.add"), onAdd = { add(result) }) }
             }
         }
     }
@@ -216,7 +218,7 @@ private fun QueryField(query: TextFieldState, placeholder: String, onSubmit: () 
 }
 
 @Composable
-private fun AheadRow(result: AheadResult, metric: Boolean, adding: String?, onAdd: () -> Unit) {
+private fun AheadRow(result: AheadResult, metric: Boolean, adding: String?, action: String, onAdd: () -> Unit) {
     val t = rememberTranslate()
     val place = result.place
     val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
@@ -242,7 +244,7 @@ private fun AheadRow(result: AheadResult, metric: Boolean, adding: String?, onAd
             )
         }
         OutlinedButton(onClick = onAdd, enabled = adding == null, modifier = Modifier.heightIn(min = 36.dp)) {
-            if (adding == place.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(t("guidance.ahead.add"))
+            if (adding == place.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Text(action)
         }
     }
 }

@@ -1,6 +1,7 @@
 package app.parchment.lib.guidance
 
 import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.Coordinates
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -66,6 +67,11 @@ sealed interface RoadLabel {
 
     /** A key under `guidance.rich.roads`: `crosswalk`, `footbridge`, `parkPath`, `road`, …. */
     data class Generic(val key: String) : RoadLabel
+}
+
+fun roadText(label: RoadLabel, t: Translate): String = when (label) {
+    is RoadLabel.Named -> label.name
+    is RoadLabel.Generic -> t("guidance.roads.${label.key}")
 }
 
 /** How far past a maneuver the label waits before naming the new road. */

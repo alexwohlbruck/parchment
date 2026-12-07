@@ -23,6 +23,8 @@ import app.parchment.lib.directions.maneuverIcon
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerHeadline
 import app.parchment.lib.guidance.bannerRoad
+import app.parchment.lib.guidance.roadLabel
+import app.parchment.lib.guidance.roadText
 import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.guidance.TransitStage
 import app.parchment.lib.guidance.alightText
@@ -33,6 +35,7 @@ import app.parchment.lib.time.formatDurationLong
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStatus
+import app.parchment.stores.guidance.Roam
 import java.text.DateFormat
 import java.util.Date
 
@@ -80,6 +83,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             progress == null -> t("guidance.waitingForLocation", emptyMap()) to null
             else -> bannerHeadline(state.status.id, false, t)?.let { it to statusHint(state.status) }
         }
+        state.roam?.let { roam -> if (headline == null) return roamContent(state, roam, muted) }
         val eta = progress?.let {
             val arrival = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(System.currentTimeMillis() + (it.summary.remainingSeconds * 1000).toLong()))
             t("guidance.background.eta", mapOf("time" to arrival)) + " · " + formatDurationLong(it.summary.remainingSeconds, t("directions.duration.hoursLong", emptyMap()), t("directions.duration.minutes", emptyMap()))
@@ -100,6 +104,14 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         val distanceText = "${distance.value} ${t("guidance.units.${distance.unit.id}", emptyMap())}"
         val road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t)
         return GuidanceNotificationContent(next.kind, distanceText, road, eta, muted, travelled, distanceText)
+    }
+
+    /** Free roam: the road under the puck and how long it has gone, in place of a maneuver. */
+    private fun roamContent(state: GuidanceState, roam: Roam, muted: Boolean): GuidanceNotificationContent {
+        val puck = state.progress?.puck?.takeIf { it.snapped }
+        val road = state.route?.let { route -> puck?.let { roadText(roadLabel(route, it.s), t) } } ?: t("guidance.free.title.${roam.mode.id}")
+        val elapsed = formatDurationLong((System.currentTimeMillis() - roam.startedAt) / 1000.0, t("directions.duration.hoursLong"), t("directions.duration.minutes"))
+        return GuidanceNotificationContent(null, road, elapsed, null, muted, null, road)
     }
 
     private fun statusHint(status: GuidanceStatus): String? = when (status) {

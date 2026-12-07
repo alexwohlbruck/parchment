@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import app.parchment.LocalAppContainer
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.guidance.FreeMode
 import app.parchment.lib.guidance.GuidancePermissionOutcome
 import app.parchment.lib.guidance.GuidancePermissionStep
 import app.parchment.lib.guidance.LocationGrant
@@ -75,6 +76,7 @@ class GuidanceStarter internal constructor(
     private val context: Context,
     private val memory: GuidancePermissionStore,
     private val onStart: (TripOption, Int, List<TimelineSegment>?) -> Unit,
+    private val onRoam: (FreeMode) -> Unit,
     private val onNotificationsOff: () -> Unit,
 ) {
     var prompt by mutableStateOf<GuidancePrompt?>(null)
@@ -84,7 +86,7 @@ class GuidanceStarter internal constructor(
     internal lateinit var locationLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>
     internal lateinit var notificationLauncher: ManagedActivityResultLauncher<String, Boolean>
 
-    private var pending: Triple<TripOption, Int, List<TimelineSegment>?>? = null
+    private var pending: (() -> Unit)? = null
     private val queue = ArrayDeque<GuidancePermissionStep>()
     private var asking: GuidancePermissionStep? = null
 
@@ -103,8 +105,13 @@ class GuidanceStarter internal constructor(
     val isLocationDenied: Boolean get() = grant == LocationGrant.Denied && !canAsk
 
     /** [segments] resumes a leg as it was last replanned rather than as the trip planned it. */
-    fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) {
-        pending = Triple(trip, leg, segments)
+    fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) = begin { onStart(trip, leg, segments) }
+
+    /** Free roam in [mode], through the same flow. */
+    fun roam(mode: FreeMode) = begin { onRoam(mode) }
+
+    private fun begin(action: () -> Unit) {
+        pending = action
         queue.clear()
         queue.addAll(guidancePermissionSteps(grant, canAsk, notificationsGranted, memory.explainerSeen))
         advance()
@@ -161,11 +168,11 @@ class GuidanceStarter internal constructor(
     }
 
     private fun finish() {
-        val (trip, leg, segments) = pending ?: return
+        val action = pending ?: return
         when (guidancePermissionOutcome(grant)) {
             GuidancePermissionOutcome.Start -> {
                 pending = null
-                onStart(trip, leg, segments)
+                action()
                 if (notificationsGranted == false && !memory.notificationsNoticeShown) {
                     memory.notificationsNoticeShown = true
                     onNotificationsOff()
@@ -188,7 +195,7 @@ class GuidanceStarter internal constructor(
     }
 }
 
-/** A starter that begins guidance on the trip and leg it's given and opens `/navigate`. Mount [GuidancePermissionSheet] with it. */
+/** A starter that begins guidance on the trip and leg it's given, or free roam, and opens `/navigate`. Mount [GuidancePermissionSheet] with it. */
 @Composable
 fun rememberGuidanceStarter(): GuidanceStarter {
     val container = LocalAppContainer.current
@@ -202,6 +209,11 @@ fun rememberGuidanceStarter(): GuidanceStarter {
             onStart = { trip, leg, segments ->
                 container.discardResumableGuidance()
                 container.guidanceStore.start(trip, leg, segments)
+                navigator.navigate(Route.Guidance)
+            },
+            onRoam = { mode ->
+                container.discardResumableGuidance()
+                container.guidanceStore.startRoam(mode)
                 navigator.navigate(Route.Guidance)
             },
             onNotificationsOff = { container.historyStore.show(t("guidance.background.permission.notificationsOff")) },

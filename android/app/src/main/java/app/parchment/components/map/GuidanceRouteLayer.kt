@@ -43,7 +43,8 @@ import org.maplibre.geojson.Point
 // The web's services/guidance/guidance-route-layer.ts: the guided route with its travelled part greyed.
 
 /** The route guidance follows, and how far along it the traveller has come, to the metre. */
-data class GuidanceDrawing(val route: NavRoute, val travelled: Double)
+/** [lineShown] is false in free roam, whose path ahead is only a guess and isn't drawn. */
+data class GuidanceDrawing(val route: NavRoute, val travelled: Double, val lineShown: Boolean = true)
 
 private const val SOURCE = "guidance-route"
 private const val CASE_LAYER = "guidance-route-case"
@@ -55,12 +56,12 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
     val context = LocalContext.current
     LaunchedEffect(state.loadedStyle, state.guidance?.route) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
-        val drawing = state.guidance ?: return@LaunchedEffect style.clearGuidanceRoute()
+        val drawing = state.guidance?.takeIf { it.lineShown } ?: return@LaunchedEffect style.clearGuidanceRoute()
         style.addGuidanceRoute(drawing.route)
     }
     LaunchedEffect(state.loadedStyle, state.guidance, state.deckHidden) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
-        val drawing = state.guidance ?: return@LaunchedEffect
+        val drawing = state.guidance?.takeIf { it.lineShown } ?: return@LaunchedEffect
         style.paintGuidanceRoute(drawing, state.deckHidden)
     }
     LaunchedEffect(state.loadedStyle, state.alternativeLine, state.guidance?.route) {

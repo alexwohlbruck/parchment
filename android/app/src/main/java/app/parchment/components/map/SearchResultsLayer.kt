@@ -59,7 +59,7 @@ internal fun SearchResultsEffect(state: MapCanvasState) {
         val dark = flavor == "dark"
         val poiLook = look.value?.takeIf { it.first === style }?.second
             ?: basemapPoiLook(style.json).also { look.value = style to it }
-        val renderer = BadgeRenderer(context, metrics)
+        val renderer = MarkerRenderer(context)
 
         val features = results.mapIndexedNotNull { index, place ->
             val center = place.geometry?.value?.center ?: return@mapIndexedNotNull null
@@ -68,7 +68,7 @@ internal fun SearchResultsEffect(state: MapCanvasState) {
             val icon = getSearchResultIconName(place)
             val pack = getSearchResultIconPack(place)
             val image = "search-badge|$pack|$icon|$category|$flavor"
-            if (style.getImage(image) == null) style.addImage(image, renderer.render(pack, icon, colors))
+            if (style.getImage(image) == null) style.addImage(image, renderer.badge(pack, icon, colors, metrics))
             val categoryColor = palette.colorFor(category, dark)
             Feature.fromGeometry(Point.fromLngLat(center.lng, center.lat)).apply {
                 addStringProperty("id", place.id)

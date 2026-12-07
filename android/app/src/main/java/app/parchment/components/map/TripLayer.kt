@@ -1,10 +1,6 @@
 package app.parchment.components.map
 
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.RectF
 import android.view.MotionEvent
@@ -86,8 +82,8 @@ internal fun TripLayerEffect(state: MapCanvasState, mapView: MapView) {
         val (badgePalette, metrics) = badges ?: return@LaunchedEffect
         val flavor = loaded.source.flavor
         val dark = flavor == "dark"
-        val renderer = BadgeRenderer(context, metrics)
-        if (style.getImage(PLAIN_IMAGE + flavor) == null) style.addImage(PLAIN_IMAGE + flavor, plainStop(context.resources.displayMetrics.density, dark))
+        val renderer = MarkerRenderer(context)
+        if (style.getImage(PLAIN_IMAGE + flavor) == null) style.addImage(PLAIN_IMAGE + flavor, renderer.plainStop(dark))
         features.list = stops.map { stop ->
             val place = stop.place
             val image: String
@@ -101,7 +97,7 @@ internal fun TripLayerEffect(state: MapCanvasState, mapView: MapView) {
                 val pack = place?.let(::getSearchResultIconPack) ?: "lucide"
                 image = "stop-badge|$pack|$icon|$category|$flavor"
                 val colors = badgePalette.colors(category, flavor) ?: badgePalette.colors("default", flavor)
-                if (style.getImage(image) == null && colors != null) style.addImage(image, renderer.render(pack, icon, colors))
+                if (style.getImage(image) == null && colors != null) style.addImage(image, renderer.badge(pack, icon, colors, metrics))
                 val color = palette.colorFor(category, dark)
                 ink = getCustomColorTint(color, TintVariant.Solid, dark)?.foreground ?: color
             }
@@ -177,28 +173,6 @@ private fun routeLine(id: String, source: String, color: String, width: Float, d
     PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
     *(if (dashed) arrayOf(PropertyFactory.lineDasharray(arrayOf(1f, 2f))) else emptyArray()),
 )
-
-/** The 16 dp ring a stop with no place of its own draws: the background with a 1.5 dp border and a soft shadow. */
-private fun plainStop(density: Float, dark: Boolean): Bitmap {
-    val radius = 8 * density
-    val pad = 4 * density
-    val size = (2 * (radius + pad)).toInt()
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    val c = size / 2f
-    val shadow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x40000000
-        maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
-    }
-    canvas.drawCircle(c, c + density, radius, shadow)
-    canvas.drawCircle(c, c, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (dark) 0xFF0D0D0D.toInt() else 0xFFFFFFFF.toInt() })
-    canvas.drawCircle(c, c, radius - 0.75f * density, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.5f * density
-        color = if (dark) 0x99F5F5F5.toInt() else 0x991A1A1A.toInt()
-    })
-    return bitmap
-}
 
 /**
  * MapLibre Android has no draggable annotation: a long press on a stop's marker picks it up, the finger moves it, and

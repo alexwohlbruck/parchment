@@ -1,9 +1,5 @@
 package app.parchment.components.map
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.PointF
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
@@ -11,14 +7,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
-import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.R
-import app.parchment.components.ui.IconResources
 import app.parchment.lib.color.ThemeColor
-import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.color.shade
 import app.parchment.lib.layers.BOOKMARKS_CIRCLES_LAYER_ID
 import app.parchment.lib.layers.BOOKMARKS_SOURCE_ID
@@ -30,11 +21,9 @@ import app.parchment.lib.library.buildCollectionMarkersGeoJSON
 import app.parchment.lib.library.collectionMarkerSpec
 import app.parchment.lib.library.drawableBookmarks
 import app.parchment.lib.library.pointAsBookmark
-import app.parchment.lib.mapmarker.MarkerImageSpec
 import app.parchment.lib.mapmarker.PlaceMark
 import app.parchment.lib.mapmarker.markerImageId
 import app.parchment.lib.mapstyle.basemapPoiLook
-import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -59,9 +48,6 @@ private const val MARKERS_LAYER = "collection-markers-internal"
 private const val LABELS_LAYER = "collection-labels-internal"
 private const val PIN_LAYER = "selected-poi"
 private const val HIT_BOX_DP = 44f
-private const val MARKER_PLATE_SIZE = 19f
-private const val MARKER_GLYPH_RATIO = 0.57f
-private const val MARKER_IMAGE_SIZE = 24f
 private val CONTRAST = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 private val LABEL_HALO = mapOf("light" to "#FFFFFF", "dark" to "#0D0D0D")
 
@@ -212,51 +198,3 @@ internal fun Style.ensureLayer(layer: Layer, below: List<String> = listOf(PIN_LA
 private val UNDER_MARKERS = listOf(MARKERS_LAYER, LABELS_LAYER, PIN_LAYER)
 
 internal fun lenientFonts(json: String): Array<String> = Regex("\"([^\"]+)\"").findAll(json).map { it.groupValues[1] }.toList().toTypedArray()
-
-/** Bakes the glyph-only and disc marker images, at the device's density so they draw at their CSS size. */
-internal class MarkerRenderer(private val context: Context) {
-    private val metrics = context.resources.displayMetrics
-    private val density = metrics.density
-
-    fun glyph(pack: String, icon: String, color: String): Bitmap {
-        val size = ceil(MARKER_IMAGE_SIZE * density).toInt()
-        val bitmap = Bitmap.createBitmap(metrics, size, size, Bitmap.Config.ARGB_8888)
-        drawGlyph(Canvas(bitmap), pack, icon, size / 2f, size.toFloat(), parseCssColor(color) ?: 0)
-        return bitmap
-    }
-
-    fun marker(spec: MarkerImageSpec): Bitmap {
-        val plate = MARKER_PLATE_SIZE / 2 * density
-        val ring = 1.5f * density
-        val size = ceil(2 * (plate + ring) + 2).toInt()
-        val bitmap = Bitmap.createBitmap(metrics, size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val c = size / 2f
-        fun paint(css: String?) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = css?.let(::parseCssColor) ?: 0 }
-        canvas.drawCircle(c, c, plate + ring, paint(spec.paint.ring))
-        spec.paint.plate?.let { canvas.drawCircle(c, c, plate, paint(it)) }
-        drawGlyph(canvas, spec.pack, spec.name, c, MARKER_PLATE_SIZE * MARKER_GLYPH_RATIO * density, parseCssColor(spec.paint.ink) ?: 0)
-        return bitmap
-    }
-
-    private fun drawGlyph(canvas: Canvas, pack: String, icon: String, c: Float, glyph: Float, ink: Int) {
-        if (icon.isEmpty()) return
-        if (pack == "maki") {
-            val drawable = ContextCompat.getDrawable(context, IconResources.maki(context, icon))?.mutate() ?: return
-            drawable.setTint(ink)
-            val half = glyph / 2
-            drawable.setBounds((c - half).toInt(), (c - half).toInt(), (c + half).toInt(), (c + half).toInt())
-            drawable.draw(canvas)
-            return
-        }
-        val text = IconResources.lucide(context).glyph(icon, fallback = "Bookmark")
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = ink
-            typeface = ResourcesCompat.getFont(context, R.font.lucide)
-            textSize = glyph
-            textAlign = Paint.Align.CENTER
-        }
-        val bounds = android.graphics.Rect().also { paint.getTextBounds(text, 0, text.length, it) }
-        canvas.drawText(text, c, c - bounds.exactCenterY(), paint)
-    }
-}

@@ -19,6 +19,7 @@ import app.parchment.lib.mapstyle.PoiBadgeColors
 import app.parchment.lib.mapstyle.PoiBadgeMetrics
 import app.parchment.lib.mapstyle.PoiBadgePalette
 import app.parchment.lib.mapstyle.PoiLook
+import app.parchment.lib.mapmarker.MarkerImageSpec
 import kotlin.math.ceil
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -91,37 +92,90 @@ private fun styleValue(name: String, json: JsonElement): Any? = when (json) {
     else -> null
 }
 
+internal const val MARKER_PLATE_SIZE = 19f
+internal const val MARKER_GLYPH_RATIO = 0.57f
+internal const val MARKER_IMAGE_SIZE = 24f
+
 /**
- * Draws a badge as `composeBadge` does: a soft lift under it, a ring outside the plate, the plate, and the glyph in the ink,
- * at the device's density so the engine draws it at [PoiBadgeMetrics.plateSize] points.
+ * Every map marker image the app bakes: search and stop badges, saved-place glyphs, collection and recent markers, and the
+ * plain stop ring. Drawn at the device's density so the engine shows them at their CSS size.
  */
-internal class BadgeRenderer(private val context: Context, private val metrics: PoiBadgeMetrics) {
+internal class MarkerRenderer(private val context: Context) {
     private val displayMetrics = context.resources.displayMetrics
     private val density = displayMetrics.density
 
-    fun render(pack: String, icon: String, colors: PoiBadgeColors): Bitmap {
+    /**
+     * A badge as `composeBadge` draws it: a soft lift under it, a ring outside the plate, the plate, and the glyph in the
+     * ink, [PoiBadgeMetrics.plateSize] points across.
+     */
+    fun badge(pack: String, icon: String, colors: PoiBadgeColors, metrics: PoiBadgeMetrics): Bitmap {
         val plate = (metrics.plateSize / 2 * density).toFloat()
         val ring = (metrics.ringWidth * density).toFloat()
         val blur = (metrics.liftBlur * density).toFloat()
         val drop = (metrics.liftDrop * density).toFloat()
         val outer = plate + ring
         val size = ceil(2 * (outer + 2 * blur + drop)).toInt()
-        val bitmap = Bitmap.createBitmap(displayMetrics, size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
+        val (bitmap, canvas) = canvas(size)
         val c = size / 2f
-        fun paint(css: String) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = parseCssColor(css) ?: 0 }
-
         canvas.drawCircle(c, c + drop, outer, paint(colors.lift).apply { if (blur > 0) maskFilter = BlurMaskFilter(2 * blur, BlurMaskFilter.Blur.NORMAL) })
         canvas.drawCircle(c, c, outer, paint(colors.ring))
         canvas.drawCircle(c, c, plate, paint(colors.plate))
-        val glyph = (metrics.plateSize * metrics.glyphRatio * density).toFloat()
-        val ink = parseCssColor(colors.ink) ?: 0
-        if (pack == "maki") drawMaki(canvas, icon, c, glyph, ink) else drawLucide(canvas, icon, c, glyph, ink)
+        drawGlyph(canvas, pack, icon, c, (metrics.plateSize * metrics.glyphRatio * density).toFloat(), parseCssColor(colors.ink) ?: 0, "MapPin")
         return bitmap
     }
 
-    private fun drawLucide(canvas: Canvas, icon: String, c: Float, glyph: Float, ink: Int) {
-        val text = IconResources.lucide(context).glyph(icon, fallback = "MapPin")
+    /** The bare glyph a saved-place dot grows into. */
+    fun glyph(pack: String, icon: String, color: String): Bitmap {
+        val size = ceil(MARKER_IMAGE_SIZE * density).toInt()
+        val (bitmap, canvas) = canvas(size)
+        drawGlyph(canvas, pack, icon, size / 2f, size.toFloat(), parseCssColor(color) ?: 0)
+        return bitmap
+    }
+
+    /** A collection or recent place marker: ring, plate unless it's a glyph marker, and the glyph. */
+    fun marker(spec: MarkerImageSpec): Bitmap {
+        val plate = MARKER_PLATE_SIZE / 2 * density
+        val ring = 1.5f * density
+        val size = ceil(2 * (plate + ring) + 2).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val c = size / 2f
+        canvas.drawCircle(c, c, plate + ring, paint(spec.paint.ring))
+        spec.paint.plate?.let { canvas.drawCircle(c, c, plate, paint(it)) }
+        drawGlyph(canvas, spec.pack, spec.name, c, MARKER_PLATE_SIZE * MARKER_GLYPH_RATIO * density, parseCssColor(spec.paint.ink) ?: 0)
+        return bitmap
+    }
+
+    /** The 16 dp ring a directions stop with no place of its own draws: the background with a 1.5 dp border and a soft shadow. */
+    fun plainStop(dark: Boolean): Bitmap {
+        val radius = 8 * density
+        val size = (2 * (radius + 4 * density)).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val c = size / 2f
+        canvas.drawCircle(c, c + density, radius, paint(PLAIN_STOP_SHADOW).apply { maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL) })
+        canvas.drawCircle(c, c, radius, paint(if (dark) "#0D0D0D" else "#FFFFFF"))
+        canvas.drawCircle(c, c, radius - 0.75f * density, paint(if (dark) "#F5F5F599" else "#1A1A1A99").apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.5f * density
+        })
+        return bitmap
+    }
+
+    private fun canvas(size: Int): Pair<Bitmap, Canvas> =
+        Bitmap.createBitmap(displayMetrics, size, size, Bitmap.Config.ARGB_8888).let { it to Canvas(it) }
+
+    private fun paint(css: String?) = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = css?.let(::parseCssColor) ?: 0 }
+
+    private fun drawGlyph(canvas: Canvas, pack: String, icon: String, c: Float, glyph: Float, ink: Int, fallback: String = "Bookmark") {
+        if (icon.isEmpty()) return
+        if (pack == "maki") {
+            val drawable = ContextCompat.getDrawable(context, IconResources.maki(context, icon))?.mutate() ?: return
+            drawable.setTint(ink)
+            val half = glyph / 2
+            drawable.setBounds((c - half).toInt(), (c - half).toInt(), (c + half).toInt(), (c + half).toInt())
+            drawable.draw(canvas)
+            return
+        }
+        val text = IconResources.lucide(context).glyph(icon, fallback = fallback)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = ink
             typeface = lucideTypeface(context)
@@ -132,15 +186,8 @@ internal class BadgeRenderer(private val context: Context, private val metrics: 
         canvas.drawText(text, c, c - bounds.exactCenterY(), paint)
     }
 
-    private fun drawMaki(canvas: Canvas, icon: String, c: Float, glyph: Float, ink: Int) {
-        val drawable = ContextCompat.getDrawable(context, IconResources.maki(context, icon))?.mutate() ?: return
-        drawable.setTint(ink)
-        val half = glyph / 2
-        drawable.setBounds((c - half).toInt(), (c - half).toInt(), (c + half).toInt(), (c + half).toInt())
-        drawable.draw(canvas)
-    }
-
     companion object {
+        private const val PLAIN_STOP_SHADOW = "#00000040"
         @Volatile private var lucide: Typeface? = null
 
         fun lucideTypeface(context: Context): Typeface =

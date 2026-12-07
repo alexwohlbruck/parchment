@@ -30,12 +30,11 @@ struct TransitStageCard: View {
                 if !(compact && isWaiting) { content(nowMs: nowMs) }
             }
             .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .padding(.vertical, compact ? 12 : 16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(.white)
-        .background(isUrgent ? Self.urgentFill : ManeuverBanner.fill, in: .rect(cornerRadius: 28, style: .continuous))
-        .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
+        .modifier(BannerCard(fill: isUrgent ? Self.urgentFill : ManeuverBanner.fill, shown: !compact))
         .accessibilityElement(children: .contain)
     }
 
@@ -67,6 +66,7 @@ struct TransitStageCard: View {
             if compact, case .wait(let boarding) = stage {
                 Spacer(minLength: 8)
                 Text(verbatim: TransitStageText.departure(boarding.departureMs, nowMs: nowMs)).font(.headline).monospacedDigit()
+                    .fixedSize()
             }
         }
     }
@@ -200,6 +200,22 @@ struct TransitStageCard: View {
             return to.map { t("guidance.transit.after.arriveAt", ["place": $0]) } ?? t("guidance.transit.after.arrive")
         case nil:
             return nil
+        }
+    }
+}
+
+/// The banner's green card; off where the card shares one with a station step above it.
+struct BannerCard: ViewModifier {
+    let fill: Color
+    var shown = true
+
+    func body(content: Content) -> some View {
+        if shown {
+            content
+                .background(fill, in: .rect(cornerRadius: 28, style: .continuous))
+                .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
+        } else {
+            content
         }
     }
 }

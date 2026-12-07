@@ -29,17 +29,14 @@ struct GuidanceView: View {
             Color.clear
             VStack(spacing: 8) {
                 if let shown = store.stationGuide.shown, let text = store.stationGuide.text {
-                    StationStepCard(shown: shown, text: text, onNext: store.nextStationStep)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { if stageCard == nil { bannerBottom = $0 } }
+                    StationStepCard(shown: shown, text: text, onNext: store.nextStationStep, below: stageCard.map { AnyView(stageView($0, compact: true)) })
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
                 }
                 if let stage = stageCard {
-                    TransitStageCard(stage: stage, segment: store.transitInputs.indices.contains(stage.segmentIndex) ? store.transitInputs[stage.segmentIndex] : nil,
-                                     after: afterRide(stage), certainty: RideEstimator.certainty(store.rideEstimate),
-                                     onAnotherWay: findAnotherWay, onGotOff: { store.alight(stage.segmentIndex) },
-                                     onNextRun: recovery.view == nil ? { Task { await recovery.catchNextRun() } } : nil,
-                                     noLaterRun: recovery.noLaterRun, approach: vehicles.approach,
-                                     compact: store.stationGuide.shown != nil, picking: runs.picking, onPickRun: { runs.picking.toggle() })
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                    if store.stationGuide.shown == nil {
+                        stageView(stage, compact: false)
+                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                    }
                     if case .wait = stage, runs.picking { runPicker(toStopSec: 0) }
                     if let view = recovery.view {
                         MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
@@ -173,15 +170,29 @@ struct GuidanceView: View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
             let nowMs = context.date.timeIntervalSince1970 * 1000
             RunPicker(choices: runs.choices(nowMs: nowMs, toStopSec: toStopSec), loading: runs.loading, nowMs: nowMs,
-                      stopNames: stopNames, onChoose: { choice in Task { await runs.choose(choice) } })
+                      stopNames: stopNames, line: bookedLine, onChoose: { choice in Task { await runs.choose(choice) } })
         }
         .transition(.move(edge: .top).combined(with: .opacity))
+    }
+
+    private var bookedLine: (color: String?, textColor: String?) {
+        guard let index = runs.segmentIndex, store.transitInputs.indices.contains(index) else { return (nil, nil) }
+        return (store.transitInputs[index].lineColor, store.transitInputs[index].lineTextColor)
     }
 
     private var stopNames: [String: String] {
         guard let index = runs.segmentIndex, let route = store.session?.route, store.transitInputs.indices.contains(index) else { return [:] }
         return Dictionary(TransitProgress.rideStops(route, segmentIndex: index, segment: store.transitInputs[index]).map { ($0.key, $0.name) },
                           uniquingKeysWith: { first, _ in first })
+    }
+
+    private func stageView(_ stage: TransitStage, compact: Bool) -> TransitStageCard {
+        TransitStageCard(stage: stage, segment: store.transitInputs.indices.contains(stage.segmentIndex) ? store.transitInputs[stage.segmentIndex] : nil,
+                         after: afterRide(stage), certainty: RideEstimator.certainty(store.rideEstimate),
+                         onAnotherWay: findAnotherWay, onGotOff: { store.alight(stage.segmentIndex) },
+                         onNextRun: recovery.view == nil ? { Task { await recovery.catchNextRun() } } : nil,
+                         noLaterRun: recovery.noLaterRun, approach: vehicles.approach,
+                         compact: compact, picking: runs.picking, onPickRun: { runs.picking.toggle() })
     }
 
     private var stageCard: TransitStage? {
@@ -317,6 +328,12 @@ struct GuidanceView: View {
             let mode = VehicleIndicators.puckMode(store.travelMode ?? "driving")
             GuidanceSettingsStore.shared.guidance.vehicle = VehicleIndicators.withVehicle(
                 GuidanceSettingsStore.shared.guidance.vehicle, mode: mode, indicator: indicator, color: fields.dropFirst().first.map { "#\($0)" })
+        }
+        if (LaunchOptions.expand ?? "").contains("runs") {
+            Task {
+                try? await Task.sleep(for: .seconds(14))
+                runs.picking = true
+            }
         }
         if (LaunchOptions.expand ?? "").contains("away") {
             Task {

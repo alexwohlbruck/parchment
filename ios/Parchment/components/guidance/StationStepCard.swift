@@ -6,8 +6,22 @@ struct StationStepCard: View {
     let shown: StationGuideStore.Shown
     let text: String
     let onNext: () -> Void
+    /// The waiting card, compact, under the step in the same card.
+    var below: AnyView?
 
     var body: some View {
+        VStack(spacing: 0) {
+            step
+            if let below {
+                Divider().overlay(.white.opacity(0.25)).padding(.horizontal, 20)
+                below
+            }
+        }
+        .foregroundStyle(.white)
+        .modifier(BannerCard(fill: ManeuverBanner.fill))
+    }
+
+    private var step: some View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
             let view = StationProgressTracker.view(shown.state, shown.target, nowMs: context.date.timeIntervalSince1970 * 1000)
             HStack(alignment: .top, spacing: 14) {
@@ -34,9 +48,6 @@ struct StationStepCard: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(.white)
-        .background(ManeuverBanner.fill, in: .rect(cornerRadius: 28, style: .continuous))
-        .glassEffect(.clear, in: .rect(cornerRadius: 28, style: .continuous))
     }
 
     /// "Big clock · 2/5 · 30 m to go".

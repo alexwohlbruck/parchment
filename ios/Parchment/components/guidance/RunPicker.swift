@@ -7,6 +7,8 @@ struct RunPicker: View {
     let loading: Bool
     let nowMs: Double
     let stopNames: [String: String]
+    /// The booked line's colours, for runs the feed sends without their own.
+    var line: (color: String?, textColor: String?) = (nil, nil)
     let onChoose: (RunChoice) -> Void
 
     @Environment(\.locale) private var locale
@@ -24,7 +26,6 @@ struct RunPicker: View {
                 if i > 0 { Divider().padding(.leading, 44) }
                 Button { onChoose(choice) } label: { row(choice) }
                     .buttonStyle(.plain)
-                    .disabled(choice.booked)
                     .accessibilityAddTraits(choice.booked ? .isSelected : [])
             }
         }
@@ -35,16 +36,17 @@ struct RunPicker: View {
 
     private func row(_ choice: RunChoice) -> some View {
         HStack(spacing: 12) {
-            RouteBullet(label: choice.candidate.line, color: choice.candidate.color, textColor: choice.candidate.textColor, size: .md)
-                .frame(width: 32)
+            RouteBullet(label: choice.candidate.line, color: choice.candidate.color ?? line.color,
+                        textColor: choice.candidate.color == nil ? line.textColor : choice.candidate.textColor, size: .md)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title(choice)).font(.body.weight(.medium)).monospacedDigit()
                     .foregroundStyle(choice.soonest ? Color.accentColor : .primary)
                 Text(verbatim: detail(choice)).font(.footnote).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
             }
+            .layoutPriority(1)
             Spacer(minLength: 8)
             let hint = hint(choice)
-            Text(verbatim: hint.word).font(.subheadline.weight(.medium)).foregroundStyle(hint.color)
+            Text(verbatim: hint.word).font(.footnote.weight(.medium)).foregroundStyle(hint.color).multilineTextAlignment(.trailing)
             if choice.booked {
                 Image(systemName: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
             }

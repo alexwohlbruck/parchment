@@ -100,6 +100,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
+private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
 private const val SNAP_EASE_MS = 300
 
@@ -141,7 +142,11 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     val isStyleLoaded: Boolean get() = loadedStyle != null
 
-    val isRotated: Boolean get() = abs(bearing) > 0.5f
+    var pitch by mutableFloatStateOf(0f)
+        internal set
+
+    /** Turned off north or tilted off flat, past the web's `TILT_EPSILON_DEG`. */
+    val isRotatedOrPitched: Boolean get() = abs(bearing) > TILT_EPSILON_DEG || abs(pitch) > TILT_EPSILON_DEG
 
     var isFollowingUser by mutableStateOf(false)
         internal set
@@ -377,8 +382,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         )
     }
 
+    /** Faces north and lays the map flat, as the web's `resetNorth`. */
     fun resetNorth() {
-        map?.animateCamera(CameraUpdateFactory.bearingTo(0.0))
+        val map = map ?: return
+        map.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder(map.cameraPosition).bearing(0.0).tilt(0.0).build()))
     }
 
     internal fun rotationEnded() {
@@ -516,6 +523,8 @@ fun MapCanvas(
             map.cameraPosition = initial.toCameraPosition()
             // CameraPosition.Builder clamps tilt to 60°; a tilt update takes the map's own maximum.
             map.moveCamera(CameraUpdateFactory.tiltTo(initial.pitch))
+            state.bearing = map.cameraPosition.bearing.toFloat()
+            state.pitch = map.cameraPosition.tilt.toFloat()
             map.uiSettings.apply {
                 isCompassEnabled = false
                 isLogoEnabled = false
@@ -524,6 +533,7 @@ fun MapCanvas(
             planView.update()
             map.addOnCameraMoveListener {
                 state.bearing = map.cameraPosition.bearing.toFloat()
+                state.pitch = map.cameraPosition.tilt.toFloat()
                 state.cameraMoves++
                 planView.update()
             }

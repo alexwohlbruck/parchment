@@ -5,6 +5,8 @@ import UIKit
 @MainActor
 enum BannerWindow {
     private static var window: UIWindow?
+    /// The banner's frame in the window, the only part that takes touches.
+    fileprivate static var bannerFrame: CGRect = .null
 
     static func install() {
         guard window == nil,
@@ -20,10 +22,11 @@ enum BannerWindow {
     }
 }
 
+/// SwiftUI draws its buttons inside the hosting view, so touches are kept by where the banner is, not by which view.
 private final class PassThroughWindow: UIWindow {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard let hit = super.hitTest(point, with: event) else { return nil }
-        return hit === rootViewController?.view ? nil : hit
+        guard BannerStore.shared.banner != nil, BannerWindow.bannerFrame.contains(point) else { return nil }
+        return super.hitTest(point, with: event)
     }
 }
 
@@ -50,6 +53,7 @@ private struct BannerOverlay: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .glassEffect(.regular, in: Capsule())
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { BannerWindow.bannerFrame = $0 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)
                 .transition(.move(edge: .bottom).combined(with: .opacity))

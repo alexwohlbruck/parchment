@@ -53,6 +53,14 @@ nonisolated enum TransitReachability {
         return .ok
     }
 
+    /// Spare time on the way to a stop under which the rider is told to hurry.
+    static let approachMarginSec = 120.0
+
+    /// How a rider walking to a stop is doing against the departure, for guidance.
+    static func approach(_ departureMs: Double, now: Double, remainingWalkSec: Double, runFactor: Double? = nil) -> State {
+        departure(departureMs, now: now, remainingWalkSec: remainingWalkSec, graceSec: approachMarginSec, runFactor: runFactor)
+    }
+
     static func isOutOfReach(_ state: State) -> Bool { state == .departed || state == .unreachable }
 
     /// Whether the rider looks to be on the run rather than to have missed it; no fix is never aboard.

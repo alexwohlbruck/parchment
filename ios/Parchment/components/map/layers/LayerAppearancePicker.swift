@@ -65,7 +65,7 @@ struct LayerAppearancePicker: View {
                 let path = paths[i % paths.count]
                 let dash = stroke.dash?.split(separator: " ").compactMap { Double($0) }.map { CGFloat($0) } ?? []
                 context.stroke(
-                    SVGPath.path(path.d).applying(scale),
+                    Path(SVGPath.cgPath(path.d)).applying(scale),
                     with: .color(Self.color(stroke.color)),
                     style: StrokeStyle(lineWidth: path.width, lineCap: .round, dash: dash)
                 )
@@ -76,41 +76,5 @@ struct LayerAppearancePicker: View {
 
     private static func color(_ css: String) -> Color {
         CSSColor(css).map { Color(uiColor: UIColor(css: $0)) } ?? .clear
-    }
-}
-
-/// The absolute `M`, `L` and `C` commands the preview paths use.
-private enum SVGPath {
-    static func path(_ d: String) -> Path {
-        var path = Path()
-        let scanner = Scanner(string: d)
-        scanner.charactersToBeSkipped = .whitespacesAndNewlines.union(CharacterSet(charactersIn: ","))
-        var command: Character = "M"
-        func point() -> CGPoint? {
-            guard let x = scanner.scanDouble(), let y = scanner.scanDouble() else { return nil }
-            return CGPoint(x: x, y: y)
-        }
-        while !scanner.isAtEnd {
-            if let letter = scanner.scanCharacter(), letter.isLetter {
-                command = letter
-            } else {
-                scanner.currentIndex = d.index(before: scanner.currentIndex)
-            }
-            switch command {
-            case "M":
-                guard let p = point() else { return path }
-                path.move(to: p)
-                command = "L"
-            case "L":
-                guard let p = point() else { return path }
-                path.addLine(to: p)
-            case "C":
-                guard let c1 = point(), let c2 = point(), let p = point() else { return path }
-                path.addCurve(to: p, control1: c1, control2: c2)
-            default:
-                return path
-            }
-        }
-        return path
     }
 }

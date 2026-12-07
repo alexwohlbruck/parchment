@@ -18,6 +18,7 @@ struct MapCanvas: UIViewRepresentable {
     var recentPlaces: [RecentPlaceEntry] = []
     var trip: TripOption?
     var tripStops: [TripStopMarker] = []
+    var tripPage: TripPageDrawing?
     var routeLine: RouteLineDrawing?
 
     func makeCoordinator() -> Coordinator {
@@ -51,7 +52,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
         context.coordinator.recentPlaces.show(recentPlaces)
-        context.coordinator.trips.show(trip: trip, stops: tripStops)
+        context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         return view
     }
@@ -65,7 +66,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
         context.coordinator.recentPlaces.show(recentPlaces)
-        context.coordinator.trips.show(trip: trip, stops: tripStops)
+        context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
     }
 

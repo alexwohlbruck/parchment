@@ -58,7 +58,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 13h | Public links | [13h-public-links](features/13h-public-links.md) | | |
 | 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |
 | 14 | Directions | [14-directions](features/14-directions.md) | built | built |
-| 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | | |
+| 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | done | |
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | | |
 | 14d | Stops and route preferences | [14d-stops-and-preferences](features/14d-stops-and-preferences.md) | | |
 | 14e | Guidance | [14e-guidance](features/14e-guidance.md) | | |

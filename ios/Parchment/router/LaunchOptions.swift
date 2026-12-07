@@ -26,8 +26,11 @@ enum LaunchOptions {
     static var dayNight: Bool { UserDefaults.standard.bool(forKey: "daynight") }
     /// Opens the layer selector on this tab: `map`, `collections` or `canvases`.
     static var layers: String? { UserDefaults.standard.string(forKey: "layers") }
-    /// A row to open expanded: a layer selector group id, or `address` and `hours` (comma-separated) on a place.
+    /// A row to open expanded: a layer selector group id, `address` and `hours` on a place, or `leg:<index>` and `turns` on
+    /// a trip (comma-separated).
     static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
+    /// Colours an open trip by this profile: `stress`, `infrastructure`, `surface` or `incline`.
+    static var colorBy: String? { UserDefaults.standard.string(forKey: "color-by") }
     /// Shows the layer selector rows the app can't draw yet.
     static var allLayers: Bool { UserDefaults.standard.bool(forKey: "all-layers") }
     /// Prints the realtime socket's state changes and frames.

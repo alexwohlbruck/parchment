@@ -34,6 +34,10 @@ final class DirectionsStore {
     /// The planner found trips, but none fit the modes picked.
     private(set) var tripsFilteredOut = false
     private(set) var selectedTripId: String?
+    /// A trip the trip page opened from a stored copy (`pt`, `st`) rather than from `trips`.
+    private(set) var openedTrip: TripOption?
+    /// What the trip page asks the map to draw over the trip: colour by per segment, instruction points, place stops.
+    var tripPageDrawing: TripPageDrawing?
     private(set) var loading = false
     private(set) var refreshing = false
     private(set) var offline = false
@@ -58,6 +62,8 @@ final class DirectionsStore {
     @ObservationIgnored private var plannedKey = ""
     @ObservationIgnored private var plannedAt = Date.distantPast
     @ObservationIgnored private var hydrated: Set<String> = []
+    /// Tokens by `savedTripKey`, so each trip is stored once however often it's opened or shared (`trip-snapshot.service`).
+    @ObservationIgnored private var snapshots: [String: Task<String?, Never>] = [:]
 
     init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, location: LocationService = .shared,
          now: @escaping () -> Date = { .now }) {
@@ -76,6 +82,9 @@ final class DirectionsStore {
     var selection: [String] { ModeSelection.selection(selectedMode: selectedMode, modeMix: modeMix) }
     var filledStops: [Waypoint] { waypoints.filter { $0.point != nil } }
     var hasFilledStop: Bool { waypoints.contains { $0.point != nil } }
+
+    /// What the map draws: a trip opened from a stored copy, else the chosen one.
+    var drawnTrip: TripOption? { openedTrip ?? chosenTrip }
 
     /// The trip drawn on the map: the chosen one, else the lead trip.
     var chosenTrip: TripOption? {
@@ -191,6 +200,8 @@ final class DirectionsStore {
         waypoints = [Waypoint(), Waypoint()]
         trips = nil
         selectedTripId = nil
+        openedTrip = nil
+        tripPageDrawing = nil
         sortOverride = nil
         departureTime = nil
         arriveBy = nil
@@ -461,8 +472,36 @@ final class DirectionsStore {
 
     // MARK: Opening a trip
 
-    /// Stores the trip and returns its `pt` token, or nil when that fails; the trip page still finds it by signature.
+    private func snapshotKey(_ trip: TripOption, query: DirectionsUrlQuery) -> String {
+        let request = TripSnapshot.request(query, signature: trip.signature).objectValue ?? [:]
+        return SavedTrips.key(request: request, segments: trip.signatureSegments, startTime: ISODate.format(trip.startTime))
+    }
+
+    /// Stores the trip once and returns its `pt` token, or nil when that fails; the trip page still finds it by signature.
     func snapshot(_ trip: TripOption, query: DirectionsUrlQuery) async -> String? {
-        try? await service.snapshot(request: TripSnapshot.request(query, signature: trip.signature), trip: trip.json)
+        let key = snapshotKey(trip, query: query)
+        let task = snapshots[key] ?? Task { [service] in
+            try? await service.snapshot(request: TripSnapshot.request(query, signature: trip.signature), trip: trip.json)
+        }
+        snapshots[key] = task
+        let token = await task.value
+        if token == nil { snapshots[key] = nil }
+        return token
+    }
+
+    /// Records a token already known to hold this trip, such as the one a link opened with.
+    func rememberSnapshot(_ trip: TripOption, query: DirectionsUrlQuery, pt: String) {
+        snapshots[snapshotKey(trip, query: query)] = Task { pt }
+    }
+
+    /// The trip a `pt` token holds, or nil when it's unknown, expired or unreadable.
+    func openSnapshot(_ pt: String) async -> TripOption? {
+        guard let json = try? await service.fetchSnapshot(pt), let object = json.objectValue else { return nil }
+        return TripResponse.stored(object, now: now())
+    }
+
+    /// Draws `trip`, opened from a stored copy, in place of the chosen trip; nil goes back to the chosen one.
+    func showOpenedTrip(_ trip: TripOption?) {
+        openedTrip = trip
     }
 }

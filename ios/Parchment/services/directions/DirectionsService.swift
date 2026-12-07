@@ -32,6 +32,14 @@ final class DirectionsService {
         return response.id
     }
 
+    /// `GET /directions/snapshots/:id`: the trip a `pt` token holds, in the web's `TripOption` shape. Throws when unknown or expired.
+    func fetchSnapshot(_ pt: String) async throws -> JSONValue {
+        let encoded = pt.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? pt
+        let response: JSONValue = try await api.get("/directions/snapshots/\(encoded)")
+        guard let trip = response["trip"], trip.objectValue != nil else { throw ApiError.emptyResponse }
+        return trip
+    }
+
     /// The place at a point, for naming a dropped or dragged stop.
     func reverseGeocode(_ point: Coordinates) async throws -> Place? {
         let response: ReverseGeocodeResponse = try await api.get("/geocoding/reverse", query: [

@@ -62,18 +62,63 @@ enum TripResponse {
         )
     }
 
-    private static func date(_ text: String?, fallback: Date) -> Date {
+    /// A trip in the web's `TripOption` shape, as a snapshot or a saved trip holds it. Its segments carry their transit
+    /// details on top; a copy this app wrote keeps the planner's `details` too.
+    nonisolated static func stored(_ trip: Object, now: Date = .now) -> TripOption? {
+        guard let id = trip.str("id"), let start = trip.str("startTime").flatMap(ISODate.parse) else { return nil }
+        let segments = trip.list("segments").enumerated().map { i, seg -> TimelineSegment in
+            var raw = seg
+            if raw.obj("details") == nil {
+                var details: Object = [:]
+                if let td = seg["transitDetails"], td.objectValue != nil { details["transitDetails"] = td }
+                if let shared = seg["sharedMobilityDetails"], shared.objectValue != nil { details["sharedMobilityDetails"] = shared }
+                raw["details"] = .object(details)
+            }
+            var mapped = mapSegment(raw, id: seg.str("id") ?? "segment-\(i)", legIndex: seg.num("legIndex").map { Int($0) } ?? 0, now: now)
+            if mapped.transitDetails == nil {
+                mapped.lineName = seg.str("lineName")
+                mapped.lineColor = seg.str("lineColor")
+                mapped.lineTextColor = seg.str("lineTextColor")
+                mapped.lineLongName = seg.str("lineLongName")
+                mapped.headsign = seg.str("headsign")
+                mapped.directionLabel = seg.str("directionLabel")
+                mapped.routeType = seg.str("routeType")
+            }
+            return mapped
+        }
+        let summary = trip.obj("summary")
+        let cost = trip.obj("cost")?.obj("total")
+        let rank = trip.num("rank").map { Int($0) } ?? 1
+        return TripOption(
+            id: id,
+            mode: TravelMode.canonical(trip.str("mode") ?? segments.first?.mode ?? "walking"),
+            vehicleType: trip.str("vehicleType") ?? "walking",
+            totalDuration: summary?.num("totalDuration") ?? trip.num("totalDuration") ?? 0,
+            totalDistance: summary?.num("totalDistance") ?? trip.num("totalDistance") ?? 0,
+            segments: segments,
+            startTime: start,
+            endTime: date(trip.str("endTime"), fallback: start),
+            isRecommended: trip["isRecommended"]?.boolValue ?? (rank == 1),
+            rank: rank,
+            cost: cost.flatMap { c in c.num("amount").flatMap { $0 != 0 ? CurrencyAmount(amount: $0, currency: c.str("currency") ?? "USD") : nil } },
+            co2Emissions: trip.num("co2Emissions"),
+            departureProfile: trip["departureProfile"].flatMap { $0 == .null ? nil : $0 },
+            vehicleInHand: trip["vehicleInHand"].flatMap { $0 == .null ? nil : $0 }
+        )
+    }
+
+    nonisolated private static func date(_ text: String?, fallback: Date) -> Date {
         text.flatMap(ISODate.parse) ?? fallback
     }
 
-    private static func coordinates(_ value: JSONValue?) -> [Coordinates] {
+    nonisolated private static func coordinates(_ value: JSONValue?) -> [Coordinates] {
         (value?.arrayValue ?? []).compactMap { point in
             guard let lat = point["lat"]?.numberValue, let lng = point["lng"]?.numberValue else { return nil }
             return Coordinates(lat: lat, lng: lng)
         }
     }
 
-    private static func mapSegment(_ seg: Object, id: String, legIndex: Int, now: Date) -> TimelineSegment {
+    nonisolated private static func mapSegment(_ seg: Object, id: String, legIndex: Int, now: Date) -> TimelineSegment {
         let mode = seg.str("mode") ?? "walking"
         let details = seg.obj("details")
         let td = details?.obj("transitDetails")

@@ -1,0 +1,156 @@
+import SwiftUI
+
+/// A ride as planned (`TransitLegCard.vue`'s static parts): the line, its direction, where to get on and off with the
+/// platform and time, the stops between, the agency, and the planner's alerts. Live times are 14c's.
+struct TransitLegCard: View {
+    let segment: TimelineSegment
+    let detail: LegDetail
+    let railAbove: Color?
+
+    @State private var showsStops = false
+
+    private var shortLine: Bool { (segment.lineName ?? "").count <= 3 }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            node
+                .padding(.top, 2)
+                .frame(width: TripRail.width)
+            VStack(alignment: .leading, spacing: 10) {
+                header
+                stopRow(detail.departureStop, action: t("directions.leg.getOn"), time: detail.departureStop?.departureTime ?? segment.startTime)
+                between
+                stopRow(detail.arrivalStop, action: t("directions.leg.getOff"), time: detail.arrivalStop?.arrivalTime ?? segment.endTime)
+                footer
+                ForEach(Array(detail.alerts.enumerated()), id: \.offset) { _, alert in AlertRow(alert: alert) }
+            }
+            .padding(.bottom, 16)
+        }
+        .background(alignment: .leading) { RailBackground(above: railAbove, below: TripRail.color(of: segment), nodeY: 16) }
+    }
+
+    @ViewBuilder
+    private var node: some View {
+        if shortLine, let line = segment.lineName {
+            RouteBadge(label: line, color: segment.lineColor, textColor: segment.lineTextColor)
+                .scaleEffect(1.3)
+                .frame(width: 28, height: 28)
+        } else {
+            SegmentIcon(segment: segment)
+        }
+    }
+
+    private var header: some View {
+        let direction = TripDisplay.rideDirection(directionLabel: segment.directionLabel, headsign: segment.headsign,
+                                                  lineLongName: segment.lineLongName)
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                if !shortLine, let line = segment.lineName {
+                    RouteBadge(label: line, color: segment.lineColor, textColor: segment.lineTextColor)
+                }
+                if detail.routeOptions.count > 1 {
+                    ForEach(Array(detail.routeOptions.enumerated()), id: \.offset) { _, option in
+                        if let name = option.shortName, name != segment.lineName {
+                            RouteBadge(label: name, color: option.color, textColor: option.textColor)
+                        }
+                    }
+                    Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)
+                }
+                if let label = direction.label {
+                    Text(verbatim: label).font(.body.weight(.semibold)).lineLimit(2)
+                }
+            }
+            let second = [direction.toward.map { t("directions.toward", ["headsign": $0]) },
+                          detail.tripShortName.map { t("directions.trainNumber", ["number": $0]) }].compactMap { $0 }
+            if !second.isEmpty {
+                Text(verbatim: second.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func stopRow(_ stop: TransitStop?, action: String, time: Date) -> some View {
+        if let stop {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: stop.name).font(.subheadline.weight(.semibold))
+                    let platform = stop.platformCode.map { " · " + t("directions.leg.platform", ["code": $0]) } ?? ""
+                    Text(verbatim: action + platform).font(.footnote).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Text(verbatim: TripDisplay.clock(time)).font(.footnote.weight(.medium)).monospacedDigit()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var between: some View {
+        let stops = detail.intermediateStops
+        if !stops.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Button { withAnimation(.smooth) { showsStops.toggle() } } label: {
+                    HStack {
+                        Text(verbatim: t("directions.leg.stops", ["n": stops.count], count: stops.count))
+                        Text(verbatim: "· " + DurationFormat.long(segment.duration - (segment.waitSeconds ?? 0))).foregroundStyle(.secondary)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .rotationEffect(.degrees(showsStops ? 180 : 0))
+                            .foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text(showsStops ? "general.collapse" : "general.expand"))
+                if showsStops {
+                    ForEach(Array(stops.enumerated()), id: \.offset) { _, stop in
+                        HStack(spacing: 10) {
+                            Circle().fill(TripRail.color(of: segment)).frame(width: 6, height: 6)
+                            Text(verbatim: stop.name).font(.footnote).lineLimit(1)
+                            Spacer(minLength: 8)
+                            if let time = stop.arrivalTime {
+                                Text(verbatim: TripDisplay.clock(time)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                            }
+                        }
+                        .frame(minHeight: 28)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var footer: some View {
+        let parts = [detail.intermediateStops.isEmpty ? DurationFormat.long(segment.duration - (segment.waitSeconds ?? 0)) : nil,
+                     detail.agencyName, detail.carryingVehicle ? t("directions.leg.bringBike") : nil].compactMap { $0 }
+        if !parts.isEmpty {
+            Text(verbatim: parts.joined(separator: " · ")).font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// An alert the planner attached to the ride, coloured by how serious it is.
+private struct AlertRow: View {
+    let alert: TransitAlert
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let header = alert.headerText {
+                Label(header, systemImage: "exclamationmark.triangle.fill").font(.footnote.weight(.semibold)).foregroundStyle(tint)
+            }
+            if let description = alert.descriptionText {
+                Text(verbatim: description).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
+            }
+        }
+    }
+
+    private var tint: Color {
+        switch alert.severity?.lowercased() {
+        case "severe": .red
+        case "warning": .orange
+        default: .secondary
+        }
+    }
+}

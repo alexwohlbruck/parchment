@@ -85,13 +85,19 @@ final class SavedTripsStore: AccountScoped {
         trips.removeAll { $0.id == trip.id }
     }
 
-    /// Undo of a delete: the trip is saved again under a new id, at the top as the server would list it.
-    func restore(_ trip: SavedTrip) async throws {
-        guard let account, let body = trip.body else { throw IdentityStore.Failure.noAccount }
-        let saved = try await service.save(name: trip.name, body: body, seed: try identity.writableSeed(), userId: account.userId,
+    /// Saves a trip, listed at the top as the server would list it.
+    func save(name: String?, body: SavedTripBody) async throws {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        let saved = try await service.save(name: name, body: body, seed: try identity.writableSeed(), userId: account.userId,
                                            server: account.server)
         guard scope.isCurrent(account) else { return }
         trips.insert(saved, at: 0)
+    }
+
+    /// Undo of a delete: the trip is saved again under a new id.
+    func restore(_ trip: SavedTrip) async throws {
+        guard let body = trip.body else { throw IdentityStore.Failure.noAccount }
+        try await save(name: trip.name, body: body)
     }
 
     func setArchived(_ trip: SavedTrip, _ archived: Bool) async throws {

@@ -75,6 +75,7 @@ extension TripOption {
             fields["cost"] = .object(["total": .object(["amount": .number(cost.amount), "currency": .string(cost.currency)])])
         }
         if let co2Emissions { fields["co2Emissions"] = .number(co2Emissions) }
+        if let vehicleInHand { fields["vehicleInHand"] = vehicleInHand }
         return .object(fields)
     }
 }

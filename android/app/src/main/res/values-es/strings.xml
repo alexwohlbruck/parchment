@@ -505,10 +505,20 @@
     <string name="directions__findingTrips">Buscando viajes…</string>
     <string name="directions__from">Desde</string>
     <string name="directions__leg__allTurns">{n} indicación | Las {n} indicaciones</string>
+    <string name="directions__leg__available__bike">{n} bici | {n} bicis</string>
+    <string name="directions__leg__available__scooter">{n} patinete | {n} patinetes</string>
+    <string name="directions__leg__bringBike">Sube la bici a bordo</string>
     <string name="directions__leg__climb" formatted="false">Subida del {pct}%</string>
     <string name="directions__leg__comfortable" formatted="false">{pct}% cómodo</string>
+    <string name="directions__leg__destination">Destino</string>
+    <string name="directions__leg__eBike">bici eléctrica</string>
+    <string name="directions__leg__getOff">Baja</string>
+    <string name="directions__leg__getOn">Sube</string>
+    <string name="directions__leg__handoff__getIn">Sube a tu {vehicle}</string>
+    <string name="directions__leg__handoff__getOn">Súbete a tu {vehicle}</string>
     <string name="directions__leg__handoff__lockUp">Aparca la bici</string>
     <string name="directions__leg__handoff__park">Aparca</string>
+    <string name="directions__leg__hazardAt">a {distance}</string>
     <string name="directions__leg__hideCompleted">Ocultar completado</string>
     <string name="directions__leg__hideTurns">Ocultar indicaciones</string>
     <string name="directions__leg__left">Quedan {distance}</string>
@@ -516,7 +526,9 @@
     <string name="directions__leg__plain__driving">Conduce</string>
     <string name="directions__leg__plain__scooter">Patinete</string>
     <string name="directions__leg__plain__walking">Camina</string>
+    <string name="directions__leg__platform">Andén {code}</string>
     <string name="directions__leg__showCompleted">Mostrar completado</string>
+    <string name="directions__leg__start">Inicio</string>
     <string name="directions__leg__stops">{n} parada | {n} paradas</string>
     <string name="directions__leg__stretchesLeft">{done} de {n} hechos</string>
     <string name="directions__leg__surface__lane">Carril bici</string>
@@ -530,6 +542,7 @@
     <string name="directions__leg__to__driving">Conduce a {place}</string>
     <string name="directions__leg__to__scooter">Ve en patinete a {place}</string>
     <string name="directions__leg__to__walking">Camina a {place}</string>
+    <string name="directions__leg__unlockIn">Desbloquear en {provider}</string>
     <string name="directions__leg__unnamed__lane">Carril bici</string>
     <string name="directions__leg__unnamed__path">Sendero</string>
     <string name="directions__leg__unnamed__protected">Ciclovía</string>
@@ -537,6 +550,8 @@
     <string name="directions__leg__unnamed__road">Calle sin nombre</string>
     <string name="directions__leg__unnamed__steps">Escaleras</string>
     <string name="directions__leg__unnamed__unknown">Vía sin nombre</string>
+    <string name="directions__leg__via">por {streets}</string>
+    <string name="directions__leg__wait">Espera {minutes} min</string>
     <string name="directions__leg__yourVehicle">tu {vehicle}</string>
     <string name="directions__modes__cycling">En bicicleta</string>
     <string name="directions__modes__driving">En coche</string>

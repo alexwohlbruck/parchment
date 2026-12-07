@@ -34,7 +34,6 @@ It clones:
 | Departure board, picking another run, the advice line, "Moved to the…" note, live delay, "may not run", service alerts and detours, the boarding-position hint, station guidance rows and entrances, tight-change warnings, in-station walks on the map, highlighting your vehicle | 14c | Live data and a 10–30 s clock |
 | Start / Go to / Preview | 14e | |
 | The onward-leg card ("Then on to…") | 14d | Multi-stop trips |
-| Save (bookmark) and opening `?st=` saved trips | [13](13-library.md)'s library crypto and [13e](13e-routes-trips.md)'s saved-trips service | 13e defers these to Directions, so they belong to this page, but they need the encrypted library. Build them here as soon as 13e has shipped (see *Save*). |
 | The offline-plan notice | Offline maps | |
 
 ## What the apps have after 14
@@ -51,10 +50,9 @@ Route `/directions/trip/:id`, with the directions query (`wp`, `wpid`, `mode`, `
 
 In order (`TripDetail.vue` `trip`):
 
-1. The id in the store's current trips.
+1. The id in the store's current trips, else `?st=<id>`: the saved trip's `body.trip` (see *Save*).
 2. `?pt=<token>`: `GET /directions/snapshots/<token>` → `{ id, request, trip, createdAt, expiresAt }`; use `trip` as is.
 3. `?sig=<signature>`: the store plans from the query (14's `applyUrlState`), and the trip whose `tripSignature` matches is used. The route's `:id` is then replaced with that trip's id (no history entry).
-4. *(`?st=` saved trip: first in the order once 13e has shipped; see *Save*.)*
 
 **States:**
 
@@ -82,7 +80,7 @@ Right, in a row:
 
 - *(Start / Preview: 14e.)*
 - **Share** (ghost icon button, `general.share`): below.
-- **Save**, after 13e (see *Save*).
+- **Save** (see *Save*).
 
 ## Strip (`TripStrip.vue`, `lib/directions/trip-strip.ts`)
 
@@ -197,7 +195,9 @@ For every segment except a transit ride with a line name.
 - **Title:** `library.trips.fromTo` ("{from} to {to}"), else `library.trips.to`, else `library.entities.trips.untitled`.
 - **Sheet:** the system share sheet with the link and the title. Cancelling does nothing. Failure: `directions.tripPage.shareFailed`.
 
-## Save (after 13e)
+## Save
+
+This page owns saving a trip and opening `?st=` ([13e](13e-routes-trips.md) defers both to Directions).
 
 - **Button:** a bookmark icon button after Share (`general.save` / `general.unsave`, filled when saved, selected trait), only with `library:write`. Disabled while saving.
 - **Saved?** when a saved trip has the same `savedTripKey` (`lib/directions/saved-trip.ts`: the stops joined by `|`, `#` the signature, `#` the start time in ms).
@@ -290,6 +290,10 @@ Same stops as 14. Open each from the list, or with `--url` and the `pt` recorded
 
 - **Hover (both):** the web grows an instruction point while the mouse is over its row and has no tap action. The apps grow it while the row is pressed (the touch equivalent of hover) and do nothing else. Framing a leg on tap is *Open questions* 4, not built until decided.
 - **Duration (both):** the hero uses `formatDurationParts` ("1 h 5 min") rather than the web's hard-coded "1h 5m".
+- **Share and Save (iOS):** they sit in the sheet's bar beside Close, as Maps puts a route card's actions, rather than in the hero; the hero holds the duration, distance and times. Share is a `ShareLink` with the link prepared on open; it shows a spinner until the snapshot returns.
+- **Turns (iOS):** each turn reads as a Maps route step: the arrow, the distance in bold, then the instruction.
+- **Signature match (iOS):** the route keeps its id after a `sig` match instead of replacing it. The app shows no URL, and changing the id would push the page again; the share link still uses the trip's own id.
+- **Chart geometry (iOS):** `chartGeometry` isn't ported; nothing on this page draws the elevation chart that uses it.
 
 ## Open questions
 

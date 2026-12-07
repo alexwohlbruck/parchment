@@ -23,6 +23,8 @@ struct TripStopMarker: Equatable {
 final class TripLayers {
     static let stopsLayerId = "trip-stops-internal"
     private static let stopsSourceId = "trip-stops-source-internal"
+    private static let instructionsLayerId = "trip-instructions-internal"
+    private static let instructionsSourceId = "trip-instructions-source-internal"
     private static let ringImage = "trip-stop-ring"
 
     private weak var style: MLNStyle?
@@ -35,6 +37,8 @@ final class TripLayers {
     private var layerIds: [String] = []
     private var sourceIds: [String] = []
     private var badges: Set<String> = []
+    private var page: TripPageDrawing?
+    private var drawnProfiles: [Int: RouteProfile] = [:]
 
     func attach(to style: MLNStyle, styleJSON: String?, dark: Bool) {
         self.style = style
@@ -45,19 +49,34 @@ final class TripLayers {
         layerIds = []
         sourceIds = []
         badges = []
-        if let layer = style.layer(withIdentifier: Self.stopsLayerId) { style.removeLayer(layer) }
+        drawnProfiles = [:]
+        for id in [Self.stopsLayerId, Self.instructionsLayerId] {
+            if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
+        }
+        if let source = style.source(withIdentifier: Self.instructionsSourceId) { style.removeSource(source) }
         drawTrip()
         drawStops()
+        drawPage()
     }
 
-    func show(trip: TripOption?, stops: [TripStopMarker]) {
+    func show(trip: TripOption?, stops: [TripStopMarker], page: TripPageDrawing? = nil) {
         if trip?.id != self.trip?.id || trip?.segments.count != self.trip?.segments.count {
             self.trip = trip
             drawTrip()
         }
-        if stops != self.stops {
-            self.stops = stops
+        let page = page?.tripId == trip?.id ? page : nil
+        let placeStops = (page?.placeStops ?? []).enumerated().map { i, stop in
+            TripStopMarker(index: -1 - i, point: stop.point, name: stop.label,
+                           icon: (SearchResults.iconName(stop.place), SearchResults.iconPack(stop.place)),
+                           category: SearchResults.category(stop.place))
+        }
+        if stops + placeStops != self.stops {
+            self.stops = stops + placeStops
             drawStops()
+        }
+        if page != self.page {
+            self.page = page
+            drawPage()
         }
     }
 
@@ -66,7 +85,8 @@ final class TripLayers {
         guard style?.layer(withIdentifier: Self.stopsLayerId) != nil else { return nil }
         let box = CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44)
         let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: [Self.stopsLayerId]).first
-        return (feature?.attribute(forKey: "index") as? NSNumber)?.intValue
+        guard let index = (feature?.attribute(forKey: "index") as? NSNumber)?.intValue, index >= 0 else { return nil }
+        return index
     }
 
     /// Follows the finger while a stop is dragged, before the drop commits it.
@@ -85,6 +105,7 @@ final class TripLayers {
         for id in sourceIds { if let source = style.source(withIdentifier: id) { style.removeSource(source) } }
         layerIds = []
         sourceIds = []
+        drawnProfiles = [:]
         drawnTripId = trip?.id
         guard let trip else { return }
         let group = "trip-\(trip.id)"
@@ -105,7 +126,9 @@ final class TripLayers {
 
     private func addLine(_ id: String, _ points: [Coordinates], in style: MLNStyle) -> MLNSource {
         var coordinates = points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
-        let source = MLNShapeSource(identifier: id, shape: MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count)))
+        // Line metrics let a segment switch to a colour-by gradient without rebuilding its source.
+        let source = MLNShapeSource(identifier: id, shape: MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count)),
+                                    options: [.lineDistanceMetrics: true])
         style.addSource(source)
         sourceIds.append(id)
         return source
@@ -126,6 +149,76 @@ final class TripLayers {
             style.addLayer(layer)
         }
         layerIds.append(id)
+    }
+
+    // MARK: Trip page
+
+    private func drawPage() {
+        guard let style else { return }
+        drawProfiles(in: style)
+        drawInstructionPoints(in: style)
+    }
+
+    /// Colour by: a coloured segment swaps its flat colours for `line-gradient`s over its edges (`setSegmentRouteProfile`).
+    private func drawProfiles(in style: MLNStyle) {
+        guard let trip, trip.id == drawnTripId else { return }
+        let profiles = page?.profiles ?? [:]
+        guard profiles != drawnProfiles else { return }
+        let group = "trip-\(trip.id)"
+        for (i, segment) in trip.segments.enumerated() where profiles[i] != drawnProfiles[i] {
+            guard let main = style.layer(withIdentifier: "\(group)-segment-layer-\(i)") as? MLNLineStyleLayer,
+                  let casing = style.layer(withIdentifier: "\(group)-segment-case-layer-\(i)") as? MLNLineStyleLayer
+            else { continue }
+            guard let profile = profiles[i] else {
+                main.lineGradient = nil
+                casing.lineGradient = nil
+                continue
+            }
+            let edges = LegDetail(segment).edges
+            let total = GeoLine.length(segment.geometry)
+            let color = TravelModeColors.segmentColor(mode: segment.mode, lineColor: segment.lineColor)
+            let caseColor = TravelModeColors.segmentCaseColor(mode: segment.mode, lineColor: segment.lineColor)
+            main.lineGradient = Self.gradient(RouteGradient.stops(edges, total: total, profile: profile, fallback: color, useCase: false))
+            casing.lineGradient = Self.gradient(RouteGradient.stops(edges, total: total, profile: profile, fallback: caseColor, useCase: true))
+        }
+        drawnProfiles = profiles
+    }
+
+    private static func gradient(_ stops: [GradientStop]) -> NSExpression {
+        let colors = Dictionary(stops.map { (NSNumber(value: $0.fraction), UIColor(css: CSSColor($0.color) ?? CSSColor("#888888")!)) }) { a, _ in a }
+        return NSExpression(forMLNInterpolating: .lineProgressVariable, curveType: .linear, parameters: nil,
+                            stops: NSExpression(forConstantValue: colors))
+    }
+
+    /// A small white dot in the mode's colour at each turn, larger while its row is pressed (`trip-instructions-layer.ts`).
+    private func drawInstructionPoints(in style: MLNStyle) {
+        let points = page?.instructionPoints ?? []
+        let features = points.map { point -> MLNPointFeature in
+            let feature = MLNPointFeature()
+            feature.coordinate = CLLocationCoordinate2D(latitude: point.point.lat, longitude: point.point.lng)
+            feature.attributes = ["color": TravelModeColors.color(point.mode), "hl": point.key == page?.highlighted]
+            return feature
+        }
+        let shape = MLNShapeCollectionFeature(shapes: features)
+        if let source = style.source(withIdentifier: Self.instructionsSourceId) as? MLNShapeSource {
+            source.shape = shape
+            return
+        }
+        guard !points.isEmpty else { return }
+        let source = MLNShapeSource(identifier: Self.instructionsSourceId, shape: shape)
+        style.addSource(source)
+        let layer = MLNCircleStyleLayer(identifier: Self.instructionsLayerId, source: source)
+        layer.circleColor = NSExpression(forConstantValue: UIColor.white)
+        layer.circleRadius = NSExpression(mglJSONObject: ["case", ["get", "hl"], 6, 3])
+        layer.circleStrokeWidth = NSExpression(mglJSONObject: ["case", ["get", "hl"], 2, 1.5])
+        layer.circleStrokeColor = NSExpression(mglJSONObject: ["to-color", ["get", "color"]])
+        if let stopsLayer = style.layer(withIdentifier: Self.stopsLayerId) {
+            style.insertLayer(layer, below: stopsLayer)
+        } else if let pin = style.layer(withIdentifier: SelectedPlaceLayers.pinLayerId) {
+            style.insertLayer(layer, below: pin)
+        } else {
+            style.addLayer(layer)
+        }
     }
 
     // MARK: Stops

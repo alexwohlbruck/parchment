@@ -8638,6 +8638,12 @@
             "state": "translated",
             "value": "{n} bike | {n} bikes"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} bici | {n} bicis"
+          }
         }
       }
     },
@@ -8649,6 +8655,12 @@
             "state": "translated",
             "value": "{n} scooter | {n} scooters"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{n} patinete | {n} patinetes"
+          }
         }
       }
     },
@@ -8659,6 +8671,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bring your bike on board"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube la bici a bordo"
           }
         }
       }
@@ -8705,6 +8723,12 @@
             "state": "translated",
             "value": "Destination"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destino"
+          }
         }
       }
     },
@@ -8715,6 +8739,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "e-bike"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bici eléctrica"
           }
         }
       }
@@ -8727,6 +8757,12 @@
             "state": "translated",
             "value": "Get off"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baja"
+          }
         }
       }
     },
@@ -8737,6 +8773,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Get on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube"
           }
         }
       }
@@ -8749,6 +8791,12 @@
             "state": "translated",
             "value": "Get in your {vehicle}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sube a tu {vehicle}"
+          }
         }
       }
     },
@@ -8759,6 +8807,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Get on your {vehicle}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbete a tu {vehicle}"
           }
         }
       }
@@ -8804,6 +8858,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "in {distance}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a {distance}"
           }
         }
       }
@@ -8935,6 +8995,12 @@
             "state": "translated",
             "value": "Platform {code}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andén {code}"
+          }
         }
       }
     },
@@ -8962,6 +9028,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
           }
         }
       }
@@ -9195,6 +9267,12 @@
             "state": "translated",
             "value": "Unlock in {provider}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear en {provider}"
+          }
         }
       }
     },
@@ -9325,6 +9403,12 @@
             "state": "translated",
             "value": "via {streets}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "por {streets}"
+          }
         }
       }
     },
@@ -9335,6 +9419,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wait {minutes} min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera {minutes} min"
           }
         }
       }

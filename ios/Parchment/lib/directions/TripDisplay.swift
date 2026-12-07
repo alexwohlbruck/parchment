@@ -30,6 +30,35 @@ nonisolated enum TripDisplay {
         max(0, (duration ?? 0) - (waitSeconds ?? 0))
     }
 
+    /// Waits under a minute are timetable noise rather than something to show.
+    static func waitMinutes(_ waitSeconds: Double?) -> Int {
+        let wait = waitSeconds ?? 0
+        return wait >= 60 ? Int((wait / 60).rounded()) : 0
+    }
+
+    /// The direction as signed ("Uptown & The Bronx") with its terminal second, else the headsign alone.
+    static func rideDirection(directionLabel: String?, headsign: String?, lineLongName: String?) -> (label: String?, toward: String?) {
+        guard let label = directionLabel?.nilIfEmpty else { return (headsign?.nilIfEmpty ?? lineLongName, nil) }
+        let toward = headsign?.nilIfEmpty.flatMap { $0.lowercased() != label.lowercased() ? $0 : nil }
+        return (label, toward)
+    }
+
+    static func currency(_ amount: Double, code: String, locale: Locale = .current) -> String {
+        amount.formatted(.currency(code: code.nilIfEmpty ?? "USD").locale(locale))
+    }
+
+    /// "≈ $12.12": the estimated single-ride fare.
+    static func rentalFare(_ pricing: RentalPricing, locale: Locale = .current) -> String {
+        t("directions.fare.estimate", ["price": currency(pricing.estimatedCost, code: pricing.currency, locale: locale)])
+    }
+
+    /// "$4.99 unlock + $0.41/min": the rate card behind the estimate.
+    static func fareBreakdown(_ pricing: RentalPricing, locale: Locale = .current) -> String {
+        let unlock = t("directions.fare.unlock", ["price": currency(pricing.unlockPrice, code: pricing.currency, locale: locale)])
+        guard pricing.perMinuteRate > 0 else { return unlock }
+        return t("directions.fare.perMinute", ["unlock": unlock, "price": currency(pricing.perMinuteRate, code: pricing.currency, locale: locale)])
+    }
+
     /// Suggestions in the planner's ranking, best first.
     static func byRank<T>(_ trips: [T], rank: (T) -> Int) -> [T] {
         trips.enumerated().sorted { a, b in

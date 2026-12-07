@@ -26,6 +26,19 @@ nonisolated enum SavedTrips {
         return (waypoints.first?.label, waypoints.last?.label)
     }
 
+    /// The trip's share and save title: "From to To", else "To To", else Untitled.
+    static func title(_ request: [String: JSONValue]) -> String {
+        let (from, to) = endpoints(request)
+        if let from = from?.nilIfEmpty, let to = to?.nilIfEmpty { return t("library.trips.fromTo", ["from": from, "to": to]) }
+        if let to = to?.nilIfEmpty { return t("library.trips.to", ["place": to]) }
+        return t("library.entities.trips.untitled")
+    }
+
+    /// A stored body's key, or nil when its trip can't be read.
+    static func key(_ body: SavedTripBody) -> String? {
+        TripResponse.stored(body.trip).map { key(request: body.request, segments: $0.signatureSegments, startTime: body.startTime) }
+    }
+
     /// The request as the router's directions query.
     static func directionsQuery(_ request: [String: JSONValue]) -> DirectionsUrlQuery {
         DirectionsUrlQuery(wp: strings(request["wp"]), wpid: strings(request["wpid"]), mode: strings(request["mode"]).first,

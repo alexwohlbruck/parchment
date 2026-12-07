@@ -1298,9 +1298,26 @@
       "handoff": {
         "lockUp": "Aparca la bici",
         "park": "Aparca",
-        "pickUp": "Recoge {vehicle}"
+        "pickUp": "Recoge {vehicle}",
+        "getIn": "Sube a tu {vehicle}",
+        "getOn": "Súbete a tu {vehicle}"
       },
-      "stops": "{n} parada | {n} paradas"
+      "stops": "{n} parada | {n} paradas",
+      "via": "por {streets}",
+      "hazardAt": "a {distance}",
+      "getOn": "Sube",
+      "getOff": "Baja",
+      "platform": "Andén {code}",
+      "start": "Inicio",
+      "destination": "Destino",
+      "bringBike": "Sube la bici a bordo",
+      "wait": "Espera {minutes} min",
+      "unlockIn": "Desbloquear en {provider}",
+      "eBike": "bici eléctrica",
+      "available": {
+        "bike": "{n} bici | {n} bicis",
+        "scooter": "{n} patinete | {n} patinetes"
+      }
     },
     "noRoutes": "No se encontraron rutas",
     "noResults": "No se encontraron resultados.",

@@ -496,7 +496,7 @@ Files mirror the web's: `views/directions/`, `components/directions/`, `services
 
 ## Screenshots
 
-Phone portrait. Web references at 390 × 844 with the same account. Fixed stops in uptown Charlotte: **A** = `35.2271,-80.8431` ("Trade & Tryon"), **B** = `35.2258,-80.8528` ("Bank of America Stadium"), **C** = a point about 8 km away with transit (record at first build).
+Phone portrait. Web references at 390 × 844 with the same account. Fixed stops in uptown Charlotte: **A** = `35.2271,-80.8431` ("Trade & Tryon"), **B** = `35.2258,-80.8528` ("Bank of America Stadium"), **C** = a point about 8 km away with transit (record at first build). Recorded by the Android build: `35.1531,-80.8296` ("SouthPark"), reached by the CATS 19 bus.
 
 | Name | State | Route |
 |---|---|---|
@@ -522,6 +522,15 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Marker drag (Android):** MapLibre Android has no draggable annotation view. Start the drag with a long press on the marker's symbol (hit-tested by `queryRenderedFeatures`), follow the finger, and commit on release.
 - **Times (both):** clock times follow the locale and 24-hour setting, as in 10. The web's `formatClock` already follows the locale, but its trip-time sheet and timeline ticks use fixed formats.
 - **Distances (both):** follow the units setting from 11.
+- **Sheet heights (Android):** Directions keeps peek and full only, so it opens full and the "half" screenshots are taken full. Writing the query back doesn't move the sheet: the content sheet keys its opening height on the view, not the route.
+- **Motion (Android):** Directions and the trip page enter and leave on M3's shared axis X ([transitions](https://m3.material.io/styles/motion/transitions/transition-patterns)), with predictive back previewing the page beneath; trip rows and suggestions animate in place with `animateItem()`, and the entrance falls back to a fade with animations off (00c).
+- **Colour (Android):** the time-zone notice sits on the tertiary container instead of the web's amber, and the Current location chip on the primary container, so both follow the Wallpaper scheme (00c). Mode, line and category colours stay data colours.
+- **Duration units (both):** the web hard-codes "min", "h", "m" and "hr" in `time-format.ts`; the apps read them from the new `directions.duration.*` keys so they translate.
+- **Empty answers (Android):** a plan with no trips at all shows "No routes found", as *Results* says; "No trips found" is kept for trips the mode filter removed. The web shows "No trips found" for both.
+- **Heading at the origin (Android):** only the GPS course is sent; the compass fallback in `start-motion.ts` waits for a heading source on Android.
+- **Route bullets (Android):** circles and word pills only; curated outlines arrive with the Transit feature.
+- **Timeline ticks (Android):** a label that would run into the one before it is left off, keeping its tick, since the 12-hour labels are wider than the gap at short trips.
+- **Route band metadata (Android):** trip layers don't carry `parchment:band`, which MapLibre Android layers can't hold; trips carry no elevation, so they stay on the ground either way.
 
 ## Known gaps
 

@@ -68,6 +68,8 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         private set
     private var strikes = 0
     private var rejoinStreak = 0
+    /** Closest the traveller has come to the route while inside the departure grace. */
+    private var departureOffset = Double.POSITIVE_INFINITY
 
     fun configure(options: OffRouteOptions) {
         this.options = options
@@ -88,8 +90,12 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         }
 
         if (input.s < options.departureGrace && input.offset <= options.departureReach) {
-            strikes = 0
-            return false
+            departureOffset = minOf(departureOffset, input.offset)
+            // Heading away from the start isn't departure noise: the route begins behind the traveller.
+            if (input.offset <= departureOffset + max(options.accuracyMargin, input.accuracy)) {
+                strikes = 0
+                return false
+            }
         }
 
         val wrongCourse = input.courseError != null && input.speed != null &&
@@ -112,5 +118,6 @@ class OffRouteDetector(private var options: OffRouteOptions = DEFAULT_OFF_ROUTE_
         isOffRoute = false
         strikes = 0
         rejoinStreak = 0
+        departureOffset = Double.POSITIVE_INFINITY
     }
 }

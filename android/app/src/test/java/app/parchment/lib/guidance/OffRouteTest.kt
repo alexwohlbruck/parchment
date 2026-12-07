@@ -57,6 +57,14 @@ class OffRouteTest {
     }
 
     @Test
+    fun `the departure grace ends once the traveller heads away from the start`() {
+        val detector = OffRouteDetector(offRouteOptionsFor("driving"))
+        fun at(offset: Double) = detector.update(onRoute.copy(s = 0.0, offset = offset, speed = 11.0, courseError = 100.0))
+        assertEquals(listOf(false, false, false, false), listOf(60.0, 55.0, 70.0, 60.0).map(::at))
+        assertEquals(listOf(false, true), listOf(85.0, 100.0).map(::at))
+    }
+
+    @Test
     fun `walking back along the route counts, a sideways course does not`() {
         assertEquals(6, fixesToLeave("walking", onRoute.copy(courseError = 170.0)))
         assertNull(fixesToLeave("walking", onRoute.copy(courseError = 90.0)))
@@ -83,5 +91,29 @@ class OffRouteTest {
     @Test
     fun `the same walk on a driving route takes 50 m to leave it`() {
         assertTrue(secondsToLeave("driving")!! >= 36)
+    }
+
+    @Test
+    fun `a driver who keeps going after a wrong turn leaves the new route within about 50 m`() {
+        val route = buildNavRoute(listOf(NavRouteFixtures.cityDrive()))
+        val engine = GuidanceEngine(route)
+        var t = 0.0
+        var s = 0.0
+        while (s <= 300) {
+            engine.pushFix(Fix(++t, pointAt(route, s), 5.0, 11.0, 0.0))
+            s += 11
+        }
+        var position = pointAt(route, 300.0)
+        fun metresToLeave(): Int? {
+            for (metres in 11..300 step 11) {
+                position = projectLatLng(position, 11.0, 270.0, 1.0)
+                engine.pushFix(Fix(++t, position, 5.0, 11.0, 270.0))
+                if (engine.isOffRoute) return metres
+            }
+            return null
+        }
+        assertTrue(metresToLeave()!! <= 55)
+        engine.setRoute(buildNavRoute(listOf(NavSegmentInput(mode = "driving", geometry = polyline(listOf(180.0 to 300.0, 90.0 to 500.0), position)))))
+        assertTrue(metresToLeave()!! <= 55)
     }
 }

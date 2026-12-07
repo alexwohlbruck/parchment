@@ -26,10 +26,11 @@ struct SettingsForm<Content: View>: View {
 }
 
 /// One of a page's sections, with the id search lands on.
-struct SettingsSection<Content: View, Header: View>: View {
+struct SettingsSection<Content: View, Header: View, Footer: View>: View {
     let id: String
     @ViewBuilder let content: Content
     @ViewBuilder let header: Header
+    var footer: Footer
 
     @Environment(\.flashingSection) private var flashing
 
@@ -39,23 +40,36 @@ struct SettingsSection<Content: View, Header: View>: View {
                 .listRowBackground(flashing == id ? Color(uiColor: .secondarySystemGroupedBackground).overlay(Theme.primary.opacity(0.18)) : nil)
         } header: {
             header.id(id)
+        } footer: {
+            footer
         }
     }
 }
 
-extension SettingsSection where Header == Text {
+extension SettingsSection where Header == Text, Footer == EmptyView {
     init(_ title: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content) {
         self.id = id
         self.content = content()
         header = Text(title)
+        footer = EmptyView()
     }
 }
 
-extension SettingsSection where Header == SyncedHeader {
+extension SettingsSection where Header == Text {
+    init(_ title: LocalizedStringKey, id: String, @ViewBuilder content: () -> Content, @ViewBuilder footer: () -> Footer) {
+        self.id = id
+        self.content = content()
+        header = Text(title)
+        self.footer = footer()
+    }
+}
+
+extension SettingsSection where Header == SyncedHeader, Footer == EmptyView {
     init(_ title: LocalizedStringKey, id: String, syncKey: String, @ViewBuilder content: () -> Content) {
         self.id = id
         self.content = content()
         header = SyncedHeader(title: title, syncKey: syncKey)
+        footer = EmptyView()
     }
 }
 
@@ -72,11 +86,12 @@ struct SyncedHeader: View {
     }
 }
 
-extension SettingsSection where Header == EmptyView {
+extension SettingsSection where Header == EmptyView, Footer == EmptyView {
     init(id: String, @ViewBuilder content: () -> Content) {
         self.id = id
         self.content = content()
         header = EmptyView()
+        footer = EmptyView()
     }
 }
 

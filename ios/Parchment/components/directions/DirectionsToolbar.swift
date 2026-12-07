@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// When, Sort, View and Refresh under the stops, as `Directions.vue`'s toolbar row: small bordered buttons, Sort and
-/// View as pull-down menus.
+/// When, Sort, View, Route preferences and Refresh under the stops, as `Directions.vue`'s toolbar row: small bordered
+/// buttons, Sort and View as pull-down menus.
 struct DirectionsToolbar: View {
     let store: DirectionsStore
     let onWhen: () -> Void
+    var onPreferences: () -> Void = {}
 
     @Environment(\.locale) private var locale
     @State private var spins = 0
@@ -19,6 +20,8 @@ struct DirectionsToolbar: View {
             Spacer(minLength: 0)
             sortMenu
             viewMenu
+            Button(action: onPreferences) { Image(systemName: "slider.horizontal.3") }
+                .accessibilityLabel(Text("directions.preferences.title"))
             if store.trips != nil {
                 Button {
                     spins += 1

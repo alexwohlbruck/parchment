@@ -16,7 +16,7 @@ struct SettingsRouteView: View {
         case .sessions: SessionsPage()
         case .behavior(let section): BehaviorPage(section: section)
         case .appearance(let section): AppearancePage(section: section)
-        case .navigationSettings: NavigationPage(route: route)
+        case .navigationSettings(let section): NavigationPage(section: section)
         case .askSettings: AskPage(route: route)
         case .connections: ConnectionsPage(route: route)
         case .users: UsersPage(route: route)

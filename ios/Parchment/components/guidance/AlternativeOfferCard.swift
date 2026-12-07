@@ -25,20 +25,7 @@ struct AlternativeOfferCard: View {
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)
             .tint(.green)
-            Button(action: onDismiss) {
-                SwiftUI.TimelineView(.animation) { context in
-                    let elapsed = min(1, context.date.timeIntervalSince(offer.shownAt) / AlternativeRoutesStore.offerSeconds)
-                    ZStack {
-                        Circle().trim(from: elapsed, to: 1)
-                            .stroke(.secondary.opacity(0.5), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        Image(systemName: "xmark").font(.subheadline.weight(.semibold))
-                    }
-                    .frame(width: 44, height: 44)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("guidance.menu.close"))
+            CountdownCloseButton(countdown: offer.countdown, action: onDismiss)
         }
         .padding(.leading, 16)
         .padding(.trailing, 8)

@@ -14,7 +14,7 @@ final class AlternativeRoutesStore {
         var reason: OfferReason
         var saved: Double
         var via: String?
-        var shownAt: Date
+        var countdown: OfferCountdown
     }
 
     private(set) var offer: Offer?
@@ -27,6 +27,7 @@ final class AlternativeRoutesStore {
     @ObservationIgnored private var checker: Task<Void, Never>?
     @ObservationIgnored private var expiry: Task<Void, Never>?
     @ObservationIgnored private var dismissedUntil = Date.distantPast
+    @ObservationIgnored private var foreground = true
 
     init(guidance: GuidanceStore = .shared, reroutes: RerouteService = .shared) {
         self.guidance = guidance
@@ -75,7 +76,7 @@ final class AlternativeRoutesStore {
         }
         guard let best = Alternatives.chooseOffer(candidates, mode: segment.mode, remainingSec: remaining) else { return }
         show(Offer(segmentIndex: span.index, segment: best.route, geometry: Self.geometry(best.route), reason: best.reason,
-                   saved: best.saved, via: best.via, shownAt: .now))
+                   saved: best.saved, via: best.via, countdown: OfferCountdown(duration: Self.offerSeconds, paused: !foreground)))
     }
 
     func accept() {
@@ -89,10 +90,35 @@ final class AlternativeRoutesStore {
         clearOffer()
     }
 
+    /// Holds an offer's countdown while the app is away and resumes it on return, if the offer still applies.
+    func setForeground(_ isForeground: Bool) {
+        guard isForeground != foreground else { return }
+        foreground = isForeground
+        guard var offer else { return }
+        expiry?.cancel()
+        expiry = nil
+        if !isForeground {
+            offer.countdown.pause()
+            self.offer = offer
+            return
+        }
+        guard guidance.status == .navigating, guidance.session?.route.segment(at: guidance.puck?.s ?? 0)?.index == offer.segmentIndex else {
+            return clearOffer()
+        }
+        offer.countdown.resume()
+        self.offer = offer
+        scheduleExpiry()
+    }
+
     private func show(_ offer: Offer) {
         self.offer = offer
+        if foreground { scheduleExpiry() }
+    }
+
+    private func scheduleExpiry() {
+        guard let left = offer?.countdown.remaining() else { return }
         expiry = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.offerSeconds))
+            try? await Task.sleep(for: .seconds(left))
             guard !Task.isCancelled else { return }
             self?.dismiss()
         }

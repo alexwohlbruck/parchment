@@ -421,3 +421,28 @@ struct AlongRouteCategoriesTests {
         #expect(AlongRouteCategories.aheadCategories(for: "transit") == AlongRouteCategories.aheadCategories(for: "driving"))
     }
 }
+
+struct OfferCountdownTests {
+    private let start = Date(timeIntervalSince1970: 1_000)
+
+    @Test func runsOutOverItsDuration() {
+        let countdown = OfferCountdown(duration: 10, now: start)
+        #expect(countdown.remaining(at: start + 4) == 6)
+        #expect(countdown.progress(at: start + 20) == 1)
+    }
+
+    @Test func holdsStillWhileAway() {
+        var countdown = OfferCountdown(duration: 10, now: start)
+        countdown.pause(at: start + 3)
+        #expect(countdown.remaining(at: start + 60) == 7)
+        countdown.resume(at: start + 60)
+        #expect(countdown.remaining(at: start + 62) == 5)
+    }
+
+    @Test func startsPausedWhenFoundInTheBackground() {
+        var countdown = OfferCountdown(duration: 10, now: start, paused: true)
+        #expect(countdown.remaining(at: start + 30) == 10)
+        countdown.resume(at: start + 30)
+        #expect(countdown.remaining(at: start + 31) == 9)
+    }
+}

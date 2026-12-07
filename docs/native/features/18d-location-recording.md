@@ -110,12 +110,11 @@ One flow, `BackgroundLocationPermission.request(reason:)`, with reason `recordin
 Run only the steps that are still undecided:
 
 1. **When In Use.** If location was never asked, ask for When In Use first, through the same prompt 14e uses (on iOS this step merges with step 3; see below).
-2. **Explainer sheet** (*Copy*: `backgroundLocation.explainer.*`), shown before the system's Always or background prompt. Its body says what will use it, what the user will see, and how to stop. On Android it's Play's *prominent disclosure* (*Store review*), so it must appear right before the system request and be accepted with a tap. One primary button, `backgroundLocation.explainer.continue`. Swiping it away cancels the request. There's no "Not now" button.
-   - The title and the first line follow the reason (`.titleRecording` / `.titleSharing`). The rest is shared and names both uses, so a user who later turns on the other use isn't asked again.
+2. **Android only: Play's prominent disclosure** (*Copy*: `backgroundLocation.explainer.*`, *Store review*). Google Play requires it right before the background request, accepted with a tap, so it stays, kept to the title, one line and one primary button, `backgroundLocation.explainer.continue`. Swiping it away cancels the request. **iOS shows no sheet** (no priming or explainer dialogs; the user asked for none): the system prompt is the first thing the user sees.
 3. **Always.**
    - **iOS:** `requestAlwaysAuthorization()`.
      - When In Use already granted (the usual case, after Directions): iOS shows the upgrade prompt straight away, "Change to Always Allow" or "Keep Only While Using".
-     - Never asked: iOS shows the When In Use prompt instead. "Allow While Using App" grants **provisional Always**: the status reads `.authorizedAlways`, Settings still shows While Using, and iOS asks the user to confirm Always later, the first time the app gets a location event in the background. The apps start recording or sharing at once, so that confirmation comes soon, and the explainer has already said a second question will follow (`backgroundLocation.explainer.iosLater`).
+     - Never asked: iOS shows the When In Use prompt instead. "Allow While Using App" grants **provisional Always**: the status reads `.authorizedAlways`, Settings still shows While Using, and iOS asks the user to confirm Always later, the first time the app gets a location event in the background. The apps start recording or sharing at once, so that confirmation comes soon,.
      - The call works **once per install**. After that, Always can only be changed in Settings, so a second request opens the *Settings sheet* instead.
    - **Android (API 31+):** `ACCESS_BACKGROUND_LOCATION` alone, after fine location is held. The system doesn't prompt. It opens the app's location page in Settings, where the user picks "Allow all the time" (the label is `PackageManager.getBackgroundPermissionOptionLabel()`, which the explainer quotes). When `shouldShowRequestPermissionRationale` is false after a denial, the system won't open it again. Open `ACTION_APPLICATION_DETAILS_SETTINGS` from the *Settings sheet* instead.
 4. **Precise.**
@@ -138,7 +137,7 @@ Run only the steps that are still undecided:
 
 **Settings sheet:** title `backgroundLocation.settings.title`, body `.body` (says what to pick: "Always" on iOS, the system's background label on Android), one primary button `backgroundLocation.settings.open` (iOS `UIApplication.openSettingsURLString`; Android `ACTION_APPLICATION_DETAILS_SETTINGS`). When the app comes back to the foreground, re-read the state. If Always is now granted, finish turning the feature on.
 
-**Asked once:** the explainer's "shown" flag is device-wide (`background-location-explainer` in device prefs), shared by both reasons. A second feature turned on later goes straight to step 3, or skips it when Always is already held.
+**Asked once:** the Android disclosure's "shown" flag is device-wide (`background-location-explainer` in device prefs), shared by both reasons. A second feature turned on later goes straight to step 3, or skips it when Always is already held.
 
 ### Losing it later
 

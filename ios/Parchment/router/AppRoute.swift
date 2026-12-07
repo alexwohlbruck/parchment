@@ -61,7 +61,7 @@ enum AppRoute: Hashable {
     case lookout
     case friendDetail(handle: String)
     case trackerDetail(id: String)
-    case transitRoute(feedId: String, routeId: String)
+    case transitRoute(feedId: String, routeId: String, query: TransitRouteQuery = TransitRouteQuery())
     case dashboard
     case timeline
     case offlineMaps
@@ -299,6 +299,23 @@ extension AppRoute {
         case .directions(let query), .trip(_, let query): query
         default: nil
         }
+    }
+}
+
+/// A line page's query: the direction shown and the run followed (`?vehicle=` is 15d's). Like `PlaceQuery`, it rides
+/// along without changing which line the route names, so writing it back never reloads the page.
+struct TransitRouteQuery: Hashable {
+    var direction: String?
+    var trip: String?
+    var vehicle: String?
+
+    static func == (_: TransitRouteQuery, _: TransitRouteQuery) -> Bool { true }
+    func hash(into _: inout Hasher) {}
+}
+
+extension AppRoute {
+    var transitRouteQuery: TransitRouteQuery? {
+        if case .transitRoute(_, _, let query) = self { query } else { nil }
     }
 }
 

@@ -52,33 +52,46 @@ struct DepartureTimes: View {
     }
 }
 
-/// One direction of a line: its bullet (when the row stands alone), where it's headed, and when it leaves.
+/// One direction of a line: its bullet (when the row stands alone), where it's headed, and when it leaves. The bullet
+/// opens the line and the rest follows the next run along it (`useOpenDeparture`), once the feed is known.
 struct DepartureRow: View {
     let route: TransitDeparture.Route
     let direction: TransitDepartures.Direction
     let now: Date
     var at: Coordinates?
+    var feedId: String?
     var showsBullet = true
     var count = 3
 
     var body: some View {
         HStack(spacing: 12) {
             if showsBullet {
-                StationRouteBullet(routeId: route.id, shortName: route.shortName, longName: route.longName, color: route.color,
-                                   textColor: route.textColor, routeType: RouteType.Value(gtfs: route.type), at: at, size: .md)
-                    .frame(minWidth: 32)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: direction.headsign).font(.body).lineLimit(1)
-                if showsBullet, let line = lineName, line != direction.headsign {
-                    Text(verbatim: line).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                TransitLineLink(feedId: feedId, routeId: route.id) {
+                    StationRouteBullet(routeId: route.id, shortName: route.shortName, longName: route.longName, color: route.color,
+                                       textColor: route.textColor, routeType: RouteType.Value(gtfs: route.type), at: at, size: .md)
+                        .frame(minWidth: 32, minHeight: 44)
+                        .contentShape(.rect)
                 }
             }
-            Spacer(minLength: 8)
-            DepartureTimes(departures: direction.departures, now: now, count: count)
+            TransitLineLink(feedId: feedId, routeId: route.id, trip: nextRun) {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: direction.headsign).font(.body).lineLimit(1)
+                        if showsBullet, let line = lineName, line != direction.headsign {
+                            Text(verbatim: line).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    DepartureTimes(departures: direction.departures, now: now, count: count)
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var lineName: String? { route.longName?.nilIfEmpty ?? route.shortName?.nilIfEmpty }
+
+    private var nextRun: String? { direction.departures.first.flatMap { TransitLine.runTrip($0.departure, feedId: feedId) } }
 }

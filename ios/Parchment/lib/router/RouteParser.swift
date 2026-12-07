@@ -84,7 +84,8 @@ enum RouteParser {
         case .lookout: build("lookout")
         case .friendDetail(let handle): build("lookout", "friend", handle)
         case .trackerDetail(let id): build("lookout", "tracker", id)
-        case .transitRoute(let feedId, let routeId): build("transit", "route", feedId, routeId)
+        case .transitRoute(let feedId, let routeId, let q):
+            build("transit", "route", feedId, routeId, query: ["direction": q.direction, "vehicle": q.vehicle, "trip": q.vehicle == nil ? q.trip : nil])
         case .dashboard: build("dashboard")
         case .timeline: build("timeline")
         case .offlineMaps: build("offline-maps")
@@ -132,7 +133,10 @@ enum RouteParser {
         }
         if let m = p.match("place", ":", ":") { return .place(type: m[0], id: m[1], query: place) }
         if p.match("location") != nil { return .myLocation }
-        if let m = p.match("transit", "route", ":", ":") { return .transitRoute(feedId: m[0], routeId: m[1]) }
+        if let m = p.match("transit", "route", ":", ":") {
+            let query = TransitRouteQuery(direction: p.query["direction"], trip: p.query["trip"], vehicle: p.query["vehicle"])
+            return .transitRoute(feedId: m[0], routeId: m[1], query: query)
+        }
         if p.match("note", "create") != nil { return .noteCreate }
         if let m = p.match("note", ":") { return .note(id: m[0]) }
         if p.match("edit", "new") != nil { return .quickEditNew }

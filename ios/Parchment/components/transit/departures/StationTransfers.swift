@@ -7,6 +7,7 @@ struct StationTransfers: View {
     let routes: [TransitStopInfo.StationRoute]
     let now: Date
     var at: Coordinates?
+    var feedId: String?
 
     private let router = Router.shared
 
@@ -25,7 +26,7 @@ struct StationTransfers: View {
                             PlaceSection {
                                 ForEach(station.groups, id: \.routeKey) { group in
                                     ForEach(group.directions, id: \.headsign) { direction in
-                                        DepartureRow(route: group.route, direction: direction, now: now, at: at, count: 2)
+                                        DepartureRow(route: group.route, direction: direction, now: now, at: at, feedId: feedId, count: 2)
                                     }
                                 }
                             }
@@ -55,18 +56,22 @@ struct StationTransfers: View {
     }
 
     private func lineRow(_ line: TransitStopInfo.StationRoute) -> some View {
-        HStack(spacing: 12) {
-            StationRouteBullet(routeId: line.id, shortName: line.shortName, longName: line.longName, color: line.color,
-                               textColor: line.textColor, routeType: RouteType.Value(gtfs: line.type), at: at, size: .md)
-                .frame(minWidth: 32)
-            Text(verbatim: line.longName?.nilIfEmpty ?? line.shortName ?? "").font(.body).lineLimit(1)
-            Spacer(minLength: 8)
-            if let distance = line.distanceM {
-                Text(verbatim: DistanceFormat.format(meters: distance, units: AppStore.shared.unitSystem))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
+        TransitLineLink(feedId: feedId, routeId: line.id) {
+            HStack(spacing: 12) {
+                StationRouteBullet(routeId: line.id, shortName: line.shortName, longName: line.longName, color: line.color,
+                                   textColor: line.textColor, routeType: RouteType.Value(gtfs: line.type), at: at, size: .md)
+                    .frame(minWidth: 32)
+                Text(verbatim: line.longName?.nilIfEmpty ?? line.shortName ?? "").font(.body).lineLimit(1)
+                Spacer(minLength: 8)
+                if let distance = line.distanceM {
+                    Text(verbatim: DistanceFormat.format(meters: distance, units: AppStore.shared.unitSystem))
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
             }
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 }

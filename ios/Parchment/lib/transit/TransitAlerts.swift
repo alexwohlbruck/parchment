@@ -32,6 +32,7 @@ nonisolated enum TransitAlerts {
         "STOP_MOVED", "ACCESSIBILITY_ISSUE",
     ]
     private static let skipEffects: Set<String> = ["NO_SERVICE", "DETOUR"]
+    private static let serveEffects: Set<String> = ["MODIFIED_SERVICE", "ADDITIONAL_SERVICE"]
 
     /// The feed's severity, else what the effect implies.
     static func rank(_ alert: ServiceAlert) -> Int {
@@ -128,6 +129,21 @@ nonisolated enum TransitAlerts {
                 return checked > 0
             }
         }
+    }
+
+    /// `alertServiceOverrides`: the stops one line's in-effect alerts say it serves or skips. Only an entity naming both
+    /// the line and a stop counts.
+    static func serviceOverrides(_ alerts: [ServiceAlert], routeId: String) -> ServedStops.Overrides {
+        var overrides = ServedStops.Overrides()
+        for alert in alerts {
+            let serves = serveEffects.contains(alert.effect)
+            guard serves || skipEffects.contains(alert.effect) else { continue }
+            for entity in alert.informedEntities where entity.routeId == routeId {
+                guard let stop = entity.stopId else { continue }
+                if serves { overrides.serves.insert(stop) } else { overrides.skips.insert(stop) }
+            }
+        }
+        return overrides
     }
 
     /// `alertStopSkips`: every (stop, route) the in-effect skip alerts name.

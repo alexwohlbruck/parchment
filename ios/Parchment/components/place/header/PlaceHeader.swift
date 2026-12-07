@@ -134,18 +134,28 @@ struct PlaceHeader: View {
 
 /// The name as the card's heading, wrapping before Back, which sits on its first line beside the sheet's Close as a
 /// Maps place card's buttons do.
-struct PlaceTitleRow: View {
+struct PlaceTitleRow<Leading: View>: View {
     let title: String
+    var subtitle: String?
+    @ViewBuilder var leading: Leading
 
     private let router = Router.shared
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Text(verbatim: title)
-                .font(.title2.bold())
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 12) {
+                leading
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(.title2.bold())
+                        .lineLimit(subtitle == nil ? 2 : 1)
+                        .accessibilityAddTraits(.isHeader)
+                    if let subtitle {
+                        Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             if router.canGoBack {
                 Button { router.back() } label: {
                     Image(systemName: "chevron.backward").font(.system(size: 17, weight: .medium))
@@ -158,5 +168,11 @@ struct PlaceTitleRow: View {
             }
             Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size).accessibilityHidden(true)
         }
+    }
+}
+
+extension PlaceTitleRow where Leading == EmptyView {
+    init(title: String) {
+        self.init(title: title) { EmptyView() }
     }
 }

@@ -188,18 +188,3 @@ nonisolated enum TripStrip {
         return runs
     }
 }
-
-/// The web's lib/geo/geo-line.ts distance.
-nonisolated enum GeoLine {
-    static func haversineMeters(_ lat1: Double, _ lng1: Double, _ lat2: Double, _ lng2: Double) -> Double {
-        let r = 6_371_000.0, rad = Double.pi / 180
-        let dLat = (lat2 - lat1) * rad, dLng = (lng2 - lng1) * rad
-        let a = pow(sin(dLat / 2), 2) + cos(lat1 * rad) * cos(lat2 * rad) * pow(sin(dLng / 2), 2)
-        return 2 * r * asin(sqrt(a))
-    }
-
-    /// Cumulative distance along a line, the length a `line-progress` gradient spans.
-    static func length(_ points: [Coordinates]) -> Double {
-        zip(points, points.dropFirst()).reduce(0) { $0 + haversineMeters($1.0.lat, $1.0.lng, $1.1.lat, $1.1.lng) }
-    }
-}

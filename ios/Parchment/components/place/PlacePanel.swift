@@ -208,7 +208,7 @@ struct PlacePanel: View {
     private func stationLines(_ board: StopBoardModel) -> some View {
         SwiftUI.TimelineView(.everyMinute) { context in
             let lines = board.stationLines(context.date)
-            if !lines.isEmpty { StationLineBullets(lines: lines, at: board.info.point) }
+            if !lines.isEmpty { StationLineBullets(lines: lines, at: board.info.point, feedId: board.info.feedId) }
         }
     }
 

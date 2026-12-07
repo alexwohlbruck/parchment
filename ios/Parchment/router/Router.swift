@@ -80,6 +80,13 @@ final class Router {
         }
     }
 
+    /// Rewrites a line page's direction or followed run in place, as the web replaces its query.
+    func setQuery(_ query: TransitRouteQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route), case .transitRoute(let feedId, let routeId, _) = contentStack[index]
+        else { return }
+        contentStack[index] = .transitRoute(feedId: feedId, routeId: routeId, query: query)
+    }
+
     /// Rewrites a search view's filter params in place, as `syncFiltersToUrl` replaces the query.
     func setFilterParams(_ params: [String: String], for route: AppRoute) {
         guard let index = contentStack.lastIndex(of: route), case .searchResults(var query) = contentStack[index] else { return }

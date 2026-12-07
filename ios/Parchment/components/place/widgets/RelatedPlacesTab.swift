@@ -30,7 +30,7 @@ struct RelatedPlacesTab: View {
     }
 
     private var items: [Place] {
-        data.strategy == .children ? children : data.parents.map(RelatedPlaces.place)
+        data.strategy == .children ? RelatedPlaces.children(children) : data.parents.map(RelatedPlaces.place)
     }
 
     /// A failed page is dropped; the next scroll to the end tries again.

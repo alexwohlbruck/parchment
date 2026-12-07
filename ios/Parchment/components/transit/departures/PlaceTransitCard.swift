@@ -22,7 +22,7 @@ struct PlaceTransitCard: View {
                         }
                         ForEach(stop.groups, id: \.routeKey) { group in
                             ForEach(group.directions, id: \.headsign) { direction in
-                                DepartureRow(route: group.route, direction: direction, now: now, at: board.info.point)
+                                DepartureRow(route: group.route, direction: direction, now: now, at: board.info.point, feedId: board.info.feedId)
                             }
                         }
                     }
@@ -32,7 +32,7 @@ struct PlaceTransitCard: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                StationTransfers(stations: stop.transferStations, routes: board.info.routes, now: now, at: board.info.point)
+                StationTransfers(stations: stop.transferStations, routes: board.info.routes, now: now, at: board.info.point, feedId: board.info.feedId)
             }
         }
     }

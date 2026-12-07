@@ -836,6 +836,7 @@
     <string name="friends__detail__syncFailed">Couldn\'t sync keys</string>
     <string name="friends__detail__syncKeys">Sync keys</string>
     <string name="friends__detail__syncingKeys">Syncing keys…</string>
+    <string name="friends__detail__trustFailed">Couldn\'t trust the new keys</string>
     <string name="friends__detail__trustNewKeys">Numbers match</string>
     <string name="friends__detail__verified">Verified</string>
     <string name="friends__done">Done</string>
@@ -885,6 +886,11 @@
     <string name="friends__map__accuracy">±{meters}m</string>
     <string name="friends__map__lastSeen">Last seen</string>
     <string name="friends__map__updated">Updated</string>
+    <string name="friends__pins__reset">Start over</string>
+    <string name="friends__pins__resetDescription">Parchment will forget the keys it saved and trust the ones your friends have now. Compare safety numbers afterwards to be sure.</string>
+    <string name="friends__pins__resetTitle">Start over with friends\' keys?</string>
+    <string name="friends__pins__unreadableDescription">Your saved keys for friends won\'t open on this device, so nothing is shared until they\'re checked. Unlock with your current keys and try again.</string>
+    <string name="friends__pins__unreadableTitle">We couldn\'t check your friends\' keys</string>
     <string name="friends__remoteLocationUnavailable">Not available with friends on other servers yet</string>
     <string name="friends__removeFriend">Remove friend</string>
     <string name="friends__rotateKeys__action">Rotate keys</string>
@@ -2900,11 +2906,13 @@
     <string name="place__transit__operatedBy">Operated by {agency}</string>
     <string name="place__transit__providedBy">Transit information provided by {agency}</string>
     <string name="place__transit__realTimeData">Real-time data</string>
+    <string name="place__transit__routeNotFound">Route not found</string>
     <string name="place__transit__selectVehicle">Select a {type}</string>
     <string name="place__transit__showLaterDepartures">Show later departures</string>
     <string name="place__transit__stopCode">Stop ID: {code}</string>
     <string name="place__transit__stopFollowing">Stop following</string>
     <string name="place__transit__stops">Stops</string>
+    <string name="place__transit__toStop">To {stop}</string>
     <string name="place__transit__tomorrow">Tomorrow</string>
     <string name="place__transit__tonight">Tonight</string>
     <string name="place__transit__transfer">transfer</string>

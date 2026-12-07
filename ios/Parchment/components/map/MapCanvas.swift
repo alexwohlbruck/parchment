@@ -20,6 +20,7 @@ struct MapCanvas: UIViewRepresentable {
     var tripStops: [TripStopMarker] = []
     var tripPage: TripPageDrawing?
     var routeLine: RouteLineDrawing?
+    var transitRoute: TransitRouteOverlay?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -54,6 +55,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.recentPlaces.show(recentPlaces)
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
+        context.coordinator.transitRoute.show(transitRoute)
         return view
     }
 
@@ -68,6 +70,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.recentPlaces.show(recentPlaces)
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
+        context.coordinator.transitRoute.show(transitRoute)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -104,6 +107,7 @@ struct MapCanvas: UIViewRepresentable {
         let recentPlaces = RecentPlacesLayers()
         let trips = TripLayers()
         let routeLine = RouteLineLayers()
+        let transitRoute = TransitRouteLayers()
         private var draggedStop: Int?
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
@@ -556,6 +560,7 @@ struct MapCanvas: UIViewRepresentable {
             recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             routeLine.attach(to: style, styleJSON: styleJSON)
+            transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
 

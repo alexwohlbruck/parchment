@@ -49,7 +49,7 @@ struct StopDeparturesTab: View {
                         .disabled(board.isLoadingMore)
                     }
                 }
-                StationTransfers(stations: stop.transferStations, routes: board.info.routes, now: now, at: board.info.point)
+                StationTransfers(stations: stop.transferStations, routes: board.info.routes, now: now, at: board.info.point, feedId: board.info.feedId)
                 footer
             }
             .animation(.smooth, value: stop.groups.map(\.routeKey))
@@ -59,20 +59,27 @@ struct StopDeparturesTab: View {
         let route = group.route
         let alert = TransitAlerts.worst(TransitAlerts.alerts(board.inEffect(now), routeId: route.id))
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                StationRouteBullet(routeId: route.id, shortName: route.shortName, longName: route.longName, color: route.color,
-                                   textColor: route.textColor, routeType: RouteType.Value(gtfs: route.type), at: board.info.point, size: .md)
-                Text(verbatim: route.longName?.nilIfEmpty ?? route.shortName ?? "")
-                    .font(.headline)
-                    .lineLimit(1)
-                if let alert { ServiceAlertBadge(alert: alert) }
+            TransitLineLink(feedId: board.info.feedId, routeId: route.id) {
+                HStack(spacing: 8) {
+                    StationRouteBullet(routeId: route.id, shortName: route.shortName, longName: route.longName, color: route.color,
+                                       textColor: route.textColor, routeType: RouteType.Value(gtfs: route.type), at: board.info.point, size: .md)
+                    Text(verbatim: route.longName?.nilIfEmpty ?? route.shortName ?? "")
+                        .font(.headline)
+                        .lineLimit(1)
+                    if let alert { ServiceAlertBadge(alert: alert) }
+                    if board.info.feedId != nil {
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
             PlaceSection {
                 ForEach(group.directions, id: \.headsign) { direction in
                     VStack(alignment: .leading, spacing: 2) {
-                        DepartureRow(route: route, direction: direction, now: now, showsBullet: false, count: 2)
+                        DepartureRow(route: route, direction: direction, now: now, feedId: board.info.feedId, showsBullet: false, count: 2)
                         if direction.departures.count > 2 { later(direction.departures, now: now) }
                     }
                 }

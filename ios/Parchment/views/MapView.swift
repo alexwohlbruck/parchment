@@ -22,7 +22,8 @@ struct MapView: View {
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
-                  trip: directions.drawnTrip, tripStops: tripStops, tripPage: directions.tripPageDrawing, routeLine: routeLine)
+                  trip: directions.drawnTrip, tripStops: tripStops, tripPage: directions.tripPageDrawing, routeLine: routeLine,
+                  transitRoute: TransitRouteStore.shared.overlay)
             .ignoresSafeArea()
             .overlay {
                 MapControls()

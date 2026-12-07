@@ -24,7 +24,9 @@ struct RelatedPlacesInfo {
         }
     }
 
-    private var itemCount: Int { data.strategy == .children ? data.children.count : data.parents.count }
+    private var children: [Place] { RelatedPlaces.children(data.children) }
+
+    private var itemCount: Int { data.strategy == .children ? children.count : data.parents.count }
 
     /// Shown when there is more than the preview holds, with `+` when the server has more.
     var countBadge: String? {
@@ -34,7 +36,7 @@ struct RelatedPlacesInfo {
 
     /// Up to three children, or every parent.
     var preview: [Place] {
-        data.strategy == .children ? Array(data.children.prefix(3)) : data.parents.map(RelatedPlaces.place)
+        data.strategy == .children ? Array(children.prefix(3)) : data.parents.map(RelatedPlaces.place)
     }
 }
 

@@ -3049,7 +3049,9 @@
       "stopCode": "ID de parada: {code}",
       "moreRuns": "+{n} más",
       "operatedBy": "Operado por {agency}",
-      "providedBy": "Información de transporte proporcionada por {agency}"
+      "providedBy": "Información de transporte proporcionada por {agency}",
+      "toStop": "Hacia {stop}",
+      "routeNotFound": "Línea no encontrada"
     },
     "header": {
       "showMore": "Ver más",

@@ -811,6 +811,7 @@
     <string name="friends__detail__syncFailed">No se pudieron sincronizar las claves</string>
     <string name="friends__detail__syncKeys">Sincronizar claves</string>
     <string name="friends__detail__syncingKeys">Sincronizando claves…</string>
+    <string name="friends__detail__trustFailed">No se pudieron aceptar las claves nuevas</string>
     <string name="friends__detail__trustNewKeys">Los números coinciden</string>
     <string name="friends__detail__verified">Verificado</string>
     <string name="friends__done">Listo</string>
@@ -860,6 +861,11 @@
     <string name="friends__map__accuracy">±{meters}m</string>
     <string name="friends__map__lastSeen">Visto por última vez</string>
     <string name="friends__map__updated">Actualizado</string>
+    <string name="friends__pins__reset">Empezar de nuevo</string>
+    <string name="friends__pins__resetDescription">Parchment olvidará las claves guardadas y confiará en las que tus amigos tienen ahora. Después compara los números de seguridad para estar seguro.</string>
+    <string name="friends__pins__resetTitle">¿Empezar de nuevo con las claves de tus amigos?</string>
+    <string name="friends__pins__unreadableDescription">Las claves guardadas de tus amigos no se abren en este dispositivo, así que no se comparte nada hasta comprobarlas. Desbloquea con tus claves actuales y vuelve a intentarlo.</string>
+    <string name="friends__pins__unreadableTitle">No pudimos comprobar las claves de tus amigos</string>
     <string name="friends__remoteLocationUnavailable">Aún no disponible con amigos de otros servidores</string>
     <string name="friends__removeFriend">Eliminar amigo</string>
     <string name="friends__rotateKeys__action">Rotar claves</string>
@@ -2854,8 +2860,10 @@
     <string name="place__transit__operatedBy">Operado por {agency}</string>
     <string name="place__transit__providedBy">Información de transporte proporcionada por {agency}</string>
     <string name="place__transit__realTimeData">Datos en tiempo real</string>
+    <string name="place__transit__routeNotFound">Línea no encontrada</string>
     <string name="place__transit__showLaterDepartures">Ver salidas posteriores</string>
     <string name="place__transit__stopCode">ID de parada: {code}</string>
+    <string name="place__transit__toStop">Hacia {stop}</string>
     <string name="place__transit__tomorrow">Mañana</string>
     <string name="place__transit__tonight">Esta noche</string>
     <string name="place__transit__transfer">transbordo</string>

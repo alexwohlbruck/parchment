@@ -14063,6 +14063,23 @@
         }
       }
     },
+    "friends.detail.trustFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't trust the new keys"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron aceptar las claves nuevas"
+          }
+        }
+      }
+    },
     "friends.detail.trustNewKeys": {
       "extractionState": "manual",
       "localizations": {
@@ -14892,6 +14909,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actualizado"
+          }
+        }
+      }
+    },
+    "friends.pins.reset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar de nuevo"
+          }
+        }
+      }
+    },
+    "friends.pins.resetDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment will forget the keys it saved and trust the ones your friends have now. Compare safety numbers afterwards to be sure."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment olvidará las claves guardadas y confiará en las que tus amigos tienen ahora. Después compara los números de seguridad para estar seguro."
+          }
+        }
+      }
+    },
+    "friends.pins.resetTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start over with friends' keys?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Empezar de nuevo con las claves de tus amigos?"
+          }
+        }
+      }
+    },
+    "friends.pins.unreadableDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved keys for friends won't open on this device, so nothing is shared until they're checked. Unlock with your current keys and try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las claves guardadas de tus amigos no se abren en este dispositivo, así que no se comparte nada hasta comprobarlas. Desbloquea con tus claves actuales y vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "friends.pins.unreadableTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't check your friends' keys"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pudimos comprobar las claves de tus amigos"
           }
         }
       }
@@ -49025,6 +49127,23 @@
         }
       }
     },
+    "place.transit.routeNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea no encontrada"
+          }
+        }
+      }
+    },
     "place.transit.selectVehicle": {
       "extractionState": "manual",
       "localizations": {
@@ -49088,6 +49207,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stops"
+          }
+        }
+      }
+    },
+    "place.transit.toStop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To {stop}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacia {stop}"
           }
         }
       }

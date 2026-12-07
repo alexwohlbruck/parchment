@@ -3095,7 +3095,9 @@
       "stopCode": "Stop ID: {code}",
       "moreRuns": "+{n} more",
       "operatedBy": "Operated by {agency}",
-      "providedBy": "Transit information provided by {agency}"
+      "providedBy": "Transit information provided by {agency}",
+      "toStop": "To {stop}",
+      "routeNotFound": "Route not found"
     },
     "header": {
       "showMore": "Show more",

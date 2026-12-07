@@ -133,13 +133,13 @@ final class MapStore {
     }
 
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
-    func fit(_ points: [Coordinates], maxZoom: Double) {
+    func fit(_ points: [Coordinates], maxZoom: Double, duration: Double = 1) {
         guard let first = points.first else { return }
         let box = points.dropFirst().reduce(PlaceGeometry.Bounds(minLat: first.lat, minLng: first.lng, maxLat: first.lat, maxLng: first.lng)) {
             PlaceGeometry.Bounds(minLat: min($0.minLat, $1.lat), minLng: min($0.minLng, $1.lng),
                                  maxLat: max($0.maxLat, $1.lat), maxLng: max($0.maxLng, $1.lng))
         }
-        engine?.frame(.fit(box, maxZoom: maxZoom, duration: 1), sheetCover: screenHeight / 2)
+        engine?.frame(.fit(box, maxZoom: maxZoom, duration: duration), sheetCover: screenHeight / 2)
     }
 
     func resetNorth() { engine?.resetNorth() }

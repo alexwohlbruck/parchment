@@ -67,6 +67,9 @@ class LayersStore(
     /** The overrides switches wrote for layers and filters, by id. */
     val layerVisibility: StateFlow<Map<String, Boolean>> = layerOverrides.flow
 
+    /** The overrides group switches wrote, including virtual groups such as saved places. */
+    val groupVisibility: StateFlow<Map<String, Boolean>> = groupOverrides.flow
+
     override suspend fun open(account: AccountSession) {
         this.account = account
         defaultState.value = account.documents.get(DEFAULT_STATE)?.let { decode<List<DefaultStateRow>>(it) }.orEmpty()

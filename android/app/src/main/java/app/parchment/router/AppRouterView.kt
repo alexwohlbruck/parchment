@@ -19,6 +19,8 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.identity.RecoveryWordsDialog
 import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.identity.RestoreNoticeHost
+import app.parchment.components.library.bookmarks.openSavedPlace
+import app.parchment.components.shell.HistoryNoticeHost
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
 import app.parchment.components.sheet.SheetDetent
@@ -43,7 +45,11 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     val placeStore = LocalAppContainer.current.placeStore
     DisposableEffect(mapCanvasState, navigator) {
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
-        onDispose { mapCanvasState.onPoiTap = null }
+        mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
+        onDispose {
+            mapCanvasState.onPoiTap = null
+            mapCanvasState.onSavedPlaceTap = null
+        }
     }
 
     CompositionLocalProvider(
@@ -72,6 +78,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         }
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
+            HistoryNoticeHost()
         }
         launch.identityDialog?.let { mode -> LaunchIdentityDialog(mode) }
     }

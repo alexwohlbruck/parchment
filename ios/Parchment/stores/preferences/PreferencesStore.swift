@@ -107,7 +107,7 @@ final class PreferencesStore {
             "transitLabels": .bool(map.transitLabels), "placeLabels": .bool(map.placeLabels), "indoorMaps": .bool(map.indoorMaps),
             "northUpSnap": .bool(map.northUpSnap), "gridSnapMode": .string(map.gridSnapMode.rawValue),
             "locateFlySpeed": .string(map.locateFlySpeed.rawValue), "startupLocation": .string(map.startupLocation.rawValue),
-            "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)),
+            "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)), "compass": .string(map.compass.rawValue),
         ]
     }
 
@@ -133,6 +133,7 @@ final class PreferencesStore {
         if let value = string("locateFlySpeed").flatMap(LocateFlySpeed.init) { map.locateFlySpeed = value }
         if let value = string("startupLocation").flatMap(StartupLocation.init) { map.startupLocation = value }
         if let value = fields["satelliteImagery"]?.stringArrayValue { map.satelliteImagery = value }
+        if let value = string("compass").flatMap(CompassVisibility.init) { map.compass = value }
     }
 
     private func adoptGeneral(_ fields: [String: JSONValue]) {
@@ -188,6 +189,7 @@ final class PreferencesStore {
                 "locateFlySpeed": SettingValidators.oneOf(LocateFlySpeed.allCases.map(\.rawValue)),
                 "startupLocation": SettingValidators.oneOf(StartupLocation.allCases.map(\.rawValue)),
                 "satelliteImagery": SettingValidators.isStringArray,
+                "compass": SettingValidators.oneOf(CompassVisibility.allCases.map(\.rawValue)),
             ]
         }
     }

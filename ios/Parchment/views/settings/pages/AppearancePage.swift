@@ -60,6 +60,17 @@ struct AppearancePage: View {
                 toggle("settings.mapSettings.configuration.placeLabels", systemImage: "mappin", syncKey: "app.map.placeLabels", isOn: $map.placeLabels)
             }
 
+            SettingsSection("settings.mapSettings.controls.title", id: "controls") {
+                Picker(selection: $map.compass) {
+                    ForEach(CompassVisibility.allCases, id: \.self) { visibility in
+                        Text(visibility.label).tag(visibility)
+                    }
+                } label: {
+                    SettingsItem(title: "settings.mapSettings.controls.compass", systemImage: "safari", syncKey: "app.map.compass")
+                }
+                .pickerStyle(.menu)
+            }
+
             SettingsSection("settings.mapSettings.style.title", id: "style") {
                 Picker(selection: $map.mapStyle) {
                     ForEach(styles.styleNames(), id: \.id) { style in
@@ -116,6 +127,16 @@ private extension ShadowMode {
         case .off: "settings.mapSettings.configuration.shadows.values.off"
         case .tilted: "settings.mapSettings.configuration.shadows.values.tilted"
         case .always: "settings.mapSettings.configuration.shadows.values.always"
+        }
+    }
+}
+
+private extension CompassVisibility {
+    var label: LocalizedStringKey {
+        switch self {
+        case .always: "settings.mapSettings.controls.visibility.always"
+        case .whileRotating: "settings.mapSettings.controls.visibility.whileRotating"
+        case .never: "settings.mapSettings.controls.visibility.never"
         }
     }
 }

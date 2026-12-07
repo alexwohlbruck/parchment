@@ -70,7 +70,7 @@ nonisolated enum SettingsSearch {
     static let shippedSections: Set<String> = [
         "account.user", "account.sessions", "account.passkeys",
         "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.home-screen",
-        "appearance.app-theme", "appearance.configuration", "appearance.style",
+        "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
     ]
 
     /// Rows of shipped sections that the app leaves out.
@@ -79,6 +79,12 @@ nonisolated enum SettingsSearch {
         "settings.appearance.appTheme.radius.title",
         "settings.appearance.appTheme.uiScale.title",
         "settings.mapSettings.style.imagery.title",
+        "settings.mapSettings.controls.zoom",
+        "settings.mapSettings.controls.scale",
+        "settings.mapSettings.controls.streetView",
+        "settings.mapSettings.controls.locate",
+        "settings.mapSettings.controls.weather",
+        "settings.mapSettings.controls.camera",
     ]
 
     /// One entry per shipped section and per rendered item, in index order. `translate` is nil for a missing key.

@@ -17,6 +17,7 @@ struct CompassControl: View {
     private static let lip = LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0)], startPoint: .top, endPoint: .center)
 
     private let map = MapStore.shared
+    private let settings = MapSettingsStore.shared
     @State private var shown = MapStore.shared.isRotatedOrPitched
     @State private var dragStart: (bearing: Double, pitch: Double)?
 
@@ -51,10 +52,10 @@ struct CompassControl: View {
         .accessibilityLabel(Text("map.controls.resetNorth"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { map.resetNorth() }
-        .accessibilityHidden(!shown)
-        .allowsHitTesting(shown)
-        .opacity(shown ? 1 : 0)
-        .animation(.easeInOut(duration: 0.25), value: shown)
+        .accessibilityHidden(!visible)
+        .allowsHitTesting(visible)
+        .opacity(visible ? 1 : 0)
+        .animation(.easeInOut(duration: 0.25), value: visible)
         .task(id: map.isRotatedOrPitched || dragStart != nil) {
             if map.isRotatedOrPitched || dragStart != nil {
                 shown = true
@@ -62,6 +63,14 @@ struct CompassControl: View {
                 try? await Task.sleep(for: Self.hideDelay)
                 if !Task.isCancelled { shown = false }
             }
+        }
+    }
+
+    private var visible: Bool {
+        switch settings.compass {
+        case .always: true
+        case .whileRotating: shown
+        case .never: false
         }
     }
 

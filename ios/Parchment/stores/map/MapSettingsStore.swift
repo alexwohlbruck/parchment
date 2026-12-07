@@ -32,6 +32,7 @@ final class MapSettingsStore {
         static let startupLocation = "map-startup-location"
         static let locateFlySpeed = "map-locate-fly-speed"
         static let satelliteImagery = "map-satellite-imagery"
+        static let compass = "map-compass"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -68,6 +69,8 @@ final class MapSettingsStore {
     /// The aerial imagery, top first. Synced from the account; the apps have no editor for it yet.
     var satelliteImagery: [String] { didSet { defaults.set(satelliteImagery, forKey: Key.satelliteImagery) } }
 
+    var compass: CompassVisibility { didSet { defaults.set(compass.rawValue, forKey: Key.compass) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -93,6 +96,7 @@ final class MapSettingsStore {
         startupLocation = defaults.string(forKey: Key.startupLocation).flatMap(StartupLocation.init) ?? .lastVisited
         locateFlySpeed = defaults.string(forKey: Key.locateFlySpeed).flatMap(LocateFlySpeed.init) ?? .normal
         satelliteImagery = defaults.stringArray(forKey: Key.satelliteImagery) ?? ImageryStack.defaultStack
+        compass = defaults.string(forKey: Key.compass).flatMap(CompassVisibility.init) ?? .whileRotating
     }
 
     func variant(_ flavor: MapFlavor) -> StyleVariant {

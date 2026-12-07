@@ -95,6 +95,21 @@ struct PreferencesSyncTests {
         #expect(saved.bodies.last?["origin"]?.stringValue == PreferencesService.origin)
     }
 
+    @Test func syncsWhenTheCompassShowsInTheMapSection() async {
+        store.adopt(json(#"{"app":{"map":{"compass":"never"}}}"#))
+        await store.sync.flush()
+        #expect(map.compass == .never)
+        saved.bodies = []
+
+        map.compass = .always
+        await settle()
+        await store.sync.flush()
+        #expect(lastApp?["map"]?["compass"]?.stringValue == "always")
+
+        store.adopt(json(#"{"app":{"map":{"compass":"while-zooming"}}}"#))
+        #expect(map.compass == .always)
+    }
+
     @Test func deviceOnlySettingsAreNeitherTakenNorSent() async {
         map.mapStyle = "chart"
         deviceOnly.setDeviceOnly("app.map.mapStyle", true)

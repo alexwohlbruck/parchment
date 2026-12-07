@@ -68,7 +68,13 @@ fun MissedRecoveryCard(view: RecoveryView, nowMs: Double, use24Hour: Boolean, on
                             if (view.delayMs >= 60_000) "$it (${t("guidance.recovery.later", mapOf("duration" to rideDuration(view.delayMs / 1000, t)))})" else it
                         }
                         val lead = formatDurationCompact(max(0.0, (view.departureMs - nowMs) / 1000))
-                        Text("${t("guidance.recovery.next", mapOf("line" to view.line, "duration" to lead))} · $arrive", style = tnum)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(t("guidance.recovery.next", mapOf("line" to view.line, "duration" to lead)), style = MaterialTheme.typography.titleSmall)
+                                Text(arrive, style = tnum, color = muted)
+                            }
+                            TextButton(onClick = onOtherRoutes, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("guidance.recovery.otherRoutes")) }
+                        }
                     }
                 }
                 is RecoveryView.Choose -> Column {
@@ -98,7 +104,7 @@ fun MissedRecoveryCard(view: RecoveryView, nowMs: Double, use24Hour: Boolean, on
                     }
                 }
             }
-            if (view != RecoveryView.Pending) {
+            if (view != RecoveryView.Pending && !(view is RecoveryView.Retimed && view.better == null)) {
                 TextButton(onClick = onOtherRoutes, modifier = Modifier.heightIn(min = 48.dp)) { Text(t("guidance.recovery.otherRoutes")) }
             }
         }

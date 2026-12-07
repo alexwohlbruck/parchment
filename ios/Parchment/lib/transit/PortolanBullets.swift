@@ -106,9 +106,10 @@ nonisolated enum PortolanBullets {
             if case .object(var details)? = segment.transitDetails, case .array(let options)? = details["routeOptions"] {
                 details["routeOptions"] = .array(options.map { option in
                     guard case .object(var fields) = option,
-                          let color = curated(fields["id"]?.stringValue, fields["shortName"]?.stringValue)?.color else { return option }
-                    fields["color"] = .string(color)
+                          let own = curated(fields["id"]?.stringValue, fields["shortName"]?.stringValue) else { return option }
+                    fields["color"] = own.color.map(JSONValue.string) ?? .null
                     fields["textColor"] = .null
+                    fields["shape"] = own.shape.map(JSONValue.string) ?? .null
                     return .object(fields)
                 })
                 segment.transitDetails = .object(details)

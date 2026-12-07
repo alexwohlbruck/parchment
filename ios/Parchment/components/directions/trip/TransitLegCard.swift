@@ -50,7 +50,7 @@ struct TransitLegCard: View {
                 if detail.routeOptions.count > 1 {
                     ForEach(Array(detail.routeOptions.enumerated()), id: \.offset) { _, option in
                         if let name = option.shortName, name != segment.lineName {
-                            RouteBullet(label: name, color: option.color, textColor: option.textColor)
+                            RouteBullet(label: name, color: option.color, textColor: option.textColor, shape: option.shape)
                         }
                     }
                     Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)

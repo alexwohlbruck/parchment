@@ -1302,6 +1302,7 @@ No new endpoints. It reuses 15c's route detail and served stops, and 14's trips.
 - **Android (15): the directions bar keeps its 20 dp bullets** and the leg card's rail its 28 dp ones, so they sit in the bar and rail 14 laid out; both now take the curated shape (`TimelineSegment.lineShape`, and `shape` on each interchangeable route) with the curated colour.
 - **Android (15): a pill bullet in a search row is wider than the 32 dp icon slot**, so that row's text starts a little further in. Results take the same bullet at 40 dp.
 - **Android (15): the bullet gallery** is the debug launch route `--es route route-bullets`. Search stops open through `osmForStop` after `ensureStopIndexAt`, so the suggestion tap waits for the stop index (one fetch per feed per session).
+- **iOS (15), as Android:** each interchangeable route on a leg card takes its curated shape with its colour, and `transit_route` rows in the search results list wear the same `md` bullet as suggestions, so a pill there starts the row text a little further in.
 
 ## Dependencies (outside the apps)
 

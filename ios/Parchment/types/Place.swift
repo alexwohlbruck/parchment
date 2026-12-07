@@ -235,6 +235,8 @@ nonisolated struct Place: Codable, Sendable, Equatable {
     var brand: PlaceBrand?
     /// Set on a GTFS-only stop, which opens by name and point.
     var transitStop: TransitStopRef?
+    /// Set on a transit line result, which wears its bullet.
+    var transitLine: TransitLineRef?
 
     // Read by later phases (10c, Library, Transit, Ask); kept so the decoder's shape doesn't change.
     var placeActions: JSONValue?
@@ -281,6 +283,7 @@ nonisolated struct Place: Codable, Sendable, Equatable {
         nearbyCategories = c.lenientArray(NearbyCategory.self, .nearbyCategories)
         brand = c.lenient(PlaceBrand.self, .brand)
         transitStop = c.lenient(TransitStopRef.self, .transitStop)
+        transitLine = c.lenient(TransitLineRef.self, .transitLine)
         unmapped = c.lenient(JSONValue.self, .unmapped)
         bookmark = c.lenient(JSONValue.self, .bookmark)
         collectionIds = c.lenient([String].self, .collectionIds)

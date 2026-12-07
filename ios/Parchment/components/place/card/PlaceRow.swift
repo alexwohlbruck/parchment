@@ -22,16 +22,8 @@ struct PlaceRow: View {
             PlaceService.shared.open(place, route: destination)
         } label: {
             HStack(alignment: lines.count > 1 ? .top : .center, spacing: 12) {
-                ItemIcon(
-                    display.icon,
-                    iconPack: display.iconPack,
-                    size: .sm,
-                    variant: .solid,
-                    customColor: palette.color(display.category, dark: colorScheme == .dark),
-                    shape: .circle,
-                    imageURL: display.imageURL
-                )
-                .padding(.top, lines.count > 1 ? 2 : 0)
+                icon(display)
+                    .padding(.top, lines.count > 1 ? 2 : 0)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 8) {
                         Text(verbatim: display.title)
@@ -50,6 +42,20 @@ struct PlaceRow: View {
         }
         .buttonStyle(PressedRowStyle())
         .pushZoomSource(Self.zoomID(place))
+    }
+
+    /// A transit line with a short name wears its bullet, curated at the result's point.
+    @ViewBuilder
+    private func icon(_ display: PlaceDisplay) -> some View {
+        if let line = place.transitLine, line.shortName?.isEmpty == false {
+            StationRouteBullet(routeId: line.routeId, shortName: line.shortName, longName: line.longName, color: line.color,
+                               textColor: line.textColor, routeType: RouteType.Value(gtfs: line.routeType),
+                               at: place.geometry?.value.center, size: .md)
+                .frame(minWidth: ItemIcon.Size.sm.tile)
+        } else {
+            ItemIcon(display.icon, iconPack: display.iconPack, size: .sm, variant: .solid,
+                     customColor: palette.color(display.category, dark: colorScheme == .dark), shape: .circle, imageURL: display.imageURL)
+        }
     }
 
     private static func zoomID(_ place: Place) -> String { "place-row:\(place.id)" }

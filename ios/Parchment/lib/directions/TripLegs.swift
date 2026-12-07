@@ -72,6 +72,7 @@ nonisolated struct RouteOption: Equatable, Sendable {
     var shortName: String?
     var color: String?
     var textColor: String?
+    var shape: String?
 }
 
 /// Where a segment ends, with the place there when the planner knows it.
@@ -125,7 +126,7 @@ nonisolated extension LegDetail {
             arrivalStop: Self.stop(td?.obj("arrivalStop")),
             intermediateStops: Array((td?.objects("stops") ?? []).dropFirst().dropLast()).compactMap(Self.stop),
             routeOptions: (td?.objects("routeOptions") ?? []).map {
-                RouteOption(shortName: $0.str("shortName"), color: $0.str("color"), textColor: $0.str("textColor"))
+                RouteOption(shortName: $0.str("shortName"), color: $0.str("color"), textColor: $0.str("textColor"), shape: $0.str("shape"))
             },
             tripShortName: td?.obj("trip")?.str("shortName"),
             agencyName: td?.obj("route")?.obj("agency")?.str("name"),

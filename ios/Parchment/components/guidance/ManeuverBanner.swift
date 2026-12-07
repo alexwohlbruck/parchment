@@ -91,7 +91,7 @@ struct ManeuverBanner: View {
                         }
                     }
                     let rich = store.nextInstruction
-                    if let road = rich.map({ InstructionText.bannerTitle($0) }) ?? GuidanceText.road(GuidanceDisplay.stepRoad(session.route, next, store.puck?.s ?? 0)) {
+                    if let road = GuidanceText.nextRoad(session.route, next, s: store.puck?.s ?? 0, rich: rich, destination: session.destination) {
                         Text(verbatim: road).font(.system(size: 22, weight: .semibold)).lineLimit(2).opacity(0.92)
                     }
                     if let cue = rich.flatMap({ InstructionText.bannerCue($0) }) {

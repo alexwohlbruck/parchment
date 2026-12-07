@@ -54,7 +54,7 @@ struct GuidanceReturnBar: View {
                         Text(verbatim: GuidanceText.distance(GuidanceDisplay.bannerDistance(meters, metric: app.unitSystem == .metric)))
                             .font(.headline).monospacedDigit()
                     }
-                    if let session = store.session, let road = GuidanceText.road(GuidanceDisplay.stepRoad(session.route, next, store.puck?.s ?? 0)) {
+                    if let session = store.session, let road = GuidanceText.nextRoad(session.route, next, s: store.puck?.s ?? 0, rich: store.nextInstruction, destination: session.destination) {
                         Text(verbatim: road).font(.subheadline).lineLimit(1).opacity(0.9)
                     }
                 }

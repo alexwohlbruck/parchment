@@ -53,6 +53,20 @@ struct GuidanceRouteDrawingTests {
     }
 }
 
+struct NextRoadTests {
+    @Test func namesTheDestinationNotTheArrivalWhileOnTheWay() {
+        let geometry = GuidanceFixtures.polyline([(270, 700)])
+        let route = NavRoute([NavSegmentInput(mode: "driving", geometry: geometry, instructions: [
+            GuidanceFixtures.instruction("start", geometry[0], text: "Head west", streetName: "Freedom Drive"),
+            GuidanceFixtures.instruction("destination", geometry.last!, text: "You have arrived"),
+        ])])
+        let arrival = route.steps[1]
+        #expect(GuidanceText.nextRoad(route, arrival, s: 0, destination: "Stadium") == "Stadium")
+        let rich = RichInstruction(action: .arrive(side: nil, home: false), maneuver: .arrive)
+        #expect(GuidanceText.nextRoad(route, arrival, s: 0, rich: rich, destination: "Stadium") == "Stadium")
+    }
+}
+
 struct GuidanceSnapshotTests {
     @Test @MainActor func offersToResumeOnlyWithinHalfAnHour() throws {
         let defaults = try #require(UserDefaults(suiteName: "guidance-snapshot-\(UUID())"))

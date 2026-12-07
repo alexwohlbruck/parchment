@@ -65,7 +65,7 @@ nonisolated enum GuidanceActivityContent {
     /// The card's content from progress, formatted as the banner formats it.
     @MainActor
     static func make(status: GuidanceActivityAttributes.Status, summary: ProgressSummary?, route: NavRoute, puck: PuckState?,
-                     arrival: Date, muted: Bool, metric: Bool = AppStore.shared.unitSystem == .metric) -> GuidanceActivityAttributes.ContentState {
+                     arrival: Date, muted: Bool, destination: String? = nil, metric: Bool = AppStore.shared.unitSystem == .metric) -> GuidanceActivityAttributes.ContentState {
         let next = summary?.next
         let distance = summary?.distanceToNext.map { GuidanceDisplay.bannerDistance($0, metric: metric) }
         let headline: String? = switch status {
@@ -77,7 +77,7 @@ nonisolated enum GuidanceActivityContent {
         case .away: t("guidance.banner.away")
         case .arrived: t("guidance.banner.arrived")
         }
-        let road = next.map { GuidanceDisplay.stepRoad(route, $0, puck?.s ?? 0) }.flatMap(GuidanceText.road)
+        let road = next.flatMap { GuidanceText.nextRoad(route, $0, s: puck?.s ?? 0, destination: destination) }
         let remaining = summary.map { DurationFormat.long($0.remainingSeconds) } ?? ""
         return GuidanceActivityAttributes.ContentState(
             status: status, maneuver: next?.instruction.kind.rawValue ?? ManeuverKind.straight.rawValue,
@@ -99,5 +99,11 @@ nonisolated enum GuidanceText {
         case .named(let name, let ref): ref.map { "\(name) (\($0))" } ?? name
         case .generic(let key): t("guidance.roads.\(key)")
         }
+    }
+
+    /// What the banner names under the distance to `next`: the destination when it's the arrival.
+    static func nextRoad(_ route: NavRoute, _ next: NavStep, s: Double, rich: RichInstruction? = nil, destination: String?) -> String? {
+        if next.instruction.kind == .arrive { return InstructionText.bannerRoad(next.instruction, destination: destination) }
+        return rich.map { InstructionText.bannerTitle($0) } ?? road(GuidanceDisplay.stepRoad(route, next, s))
     }
 }

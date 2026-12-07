@@ -335,7 +335,7 @@ final class GuidanceStore {
         var content = GuidanceActivityContent.make(
             status: activityStatus, summary: summary, route: session.route, puck: puck,
             arrival: Date.now.addingTimeInterval(summary?.remainingSeconds ?? 0),
-            muted: voice?.isMuted(session.mode) ?? false
+            muted: voice?.isMuted(session.mode) ?? false, destination: session.destination
         )
         if status == .navigating, let transit, let headline = TransitStageText.headline(transit, nowMs: Date.now.timeIntervalSince1970 * 1000) {
             content.headline = headline

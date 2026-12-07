@@ -48,7 +48,10 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     }
     override val gpsOffWithScreen = false
     override fun compassHeading(): Double? = null
-    override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? = null
+    /** Answers reroutes from one point to another by mode; none by default. */
+    var reroutes: (from: Coordinates, to: Coordinates, mode: String) -> JsonObject? = { _, _, _ -> null }
+    override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? =
+        reroutes(position, destination, mode)
     override fun saveSnapshot(snapshot: GuidanceSnapshot?) {
         this.snapshot = snapshot
     }

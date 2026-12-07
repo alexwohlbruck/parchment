@@ -120,12 +120,14 @@ data class GuidanceState(
     val lanePlans: Map<Int, LanePlan> = emptyMap(),
     /** Premium's richer banner, steps and speech, read once when the leg starts. */
     val richGuidance: Boolean = false,
+    /** The rest of the leg after a stop added mid-trip, followed once the stop is reached. */
+    val continuation: List<TimelineSegment>? = null,
 ) {
     val isActive: Boolean get() = route != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
     val destination: JsonObject? get() = segments.lastOrNull()?.end
     val destinationLabel: String? get() = legDestination(segments)
-    val nextLeg: Int? get() = trip?.let { nextNavigableLeg(it, legIndex) }
+    val nextLeg: Int? get() = if (continuation != null) legIndex else trip?.let { nextNavigableLeg(it, legIndex) }
     val travelMode: String get() = route?.let { r -> travelModeAt(r, progress?.puck?.s ?: 0.0) } ?: "driving"
 }
 
@@ -234,7 +236,7 @@ class GuidanceStore(
         startedAt = now()
         val background = device.startBackground()
         _state.update {
-            it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium())
+            it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium(), continuation = null)
         }
         batterySaverShown = false
         follow(transit.staged(segments ?: legSegments(trip, leg)))
@@ -283,6 +285,12 @@ class GuidanceStore(
     /** Arrived at a leg with another to go: guides the next one. */
     fun startNextLeg() {
         val s = _state.value
+        s.continuation?.let { rest ->
+            endTimer?.cancel()
+            _state.update { it.copy(continuation = null) }
+            follow(rest)
+            return saveSnapshot()
+        }
         val trip = s.trip ?: return
         val leg = s.nextLeg ?: return
         start(trip, leg)
@@ -496,7 +504,7 @@ class GuidanceStore(
     private fun arrive() {
         val trip = _state.value.trip
         _state.update { s ->
-            s.copy(status = GuidanceStatus.Arrived, completedLegs = if (trip != null) s.completedLegs + (trip.id to s.legIndex) else s.completedLegs)
+            s.copy(status = GuidanceStatus.Arrived, completedLegs = if (trip != null && s.continuation == null) s.completedLegs + (trip.id to s.legIndex) else s.completedLegs)
         }
         val final = _state.value.nextLeg == null
         endTimer?.cancel()
@@ -553,6 +561,17 @@ class GuidanceStore(
         reshape(spliceReroute(_state.value.segments, index, segment))
         turnAroundWatch = TurnAroundWatch()
     }
+
+    val stops = GuidanceStops(object : StopsHost {
+        override val state get() = _state.value
+        override fun samplePuck() = this@GuidanceStore.samplePuck()
+        override suspend fun reroute(from: Coordinates, heading: Double?, speed: Double?, to: Coordinates, mode: String) =
+            device.reroute(from, heading, speed, to, mode, preferences.routing.value.forMode(mode))
+        override fun replace(segments: List<TimelineSegment>, continuation: List<TimelineSegment>?) {
+            _state.update { it.copy(continuation = continuation) }
+            reshape(segments)
+        }
+    })
 
     /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
     private fun reshape(next: List<TimelineSegment>) {

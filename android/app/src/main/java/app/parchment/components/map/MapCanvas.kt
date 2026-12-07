@@ -532,7 +532,7 @@ fun MapCanvas(
             if (map.objects != null) map.setObjects(null)
             return@LaunchedEffect
         }
-        map.setObjects(ObjectOptions(models).withDark(settings.dark).withSeasons(settings.seasons, settings.year).withOpacity(settings.opacity))
+        map.setObjects(ObjectOptions(models).withDark(settings.dark).withSeasons(settings.seasons, settings.year).withOpacity(settings.opacity).withReducedMotion(reducedMotion))
     }
 
     val wantsGlobeSky = globeSky != null

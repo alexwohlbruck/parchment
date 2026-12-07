@@ -79,6 +79,9 @@ import org.maplibre.android.maps.GlobeSkyOptions
 import org.maplibre.android.maps.LandmarkOptions
 import org.maplibre.android.maps.ObjectOptions
 import org.maplibre.android.maps.VehiclePuck
+import app.parchment.lib.guidance.DeckProfile
+import app.parchment.lib.guidance.RouteSpan
+import app.parchment.lib.guidance.liftAt
 import java.time.LocalDate
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -230,6 +233,15 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** The route guidance or its preview follows; while set, Directions' trip lines stay hidden. */
     var guidance by mutableStateOf<GuidanceDrawing?>(null)
+
+    /** The guided route's height over the ground along its bridge decks, for the puck. */
+    internal var deckProfile: DeckProfile? = null
+
+    /** Where the decks lay the guided route, so the flat line leaves those stretches undrawn. */
+    internal var deckHidden by mutableStateOf<List<RouteSpan>>(emptyList())
+
+    /** Metres the guided route runs above the ground at route distance [s], on a bridge deck. */
+    fun deckLiftAt(s: Double): Double = liftAt(deckProfile, s)
 
     /** Another way to finish the guided segment, drawn faded while it's offered. */
     var alternativeLine by mutableStateOf<List<Coordinates>?>(null)
@@ -648,6 +660,7 @@ fun MapCanvas(
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
     GuidanceRouteEffect(state)
+    GuidanceDeckEffect(state, mapView)
     TransitLineEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)

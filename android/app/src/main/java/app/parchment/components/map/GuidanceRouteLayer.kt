@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import app.parchment.lib.directions.getSegmentCaseColor
 import app.parchment.lib.directions.getSegmentColor
 import app.parchment.lib.guidance.NavRoute
+import app.parchment.lib.guidance.RouteSpan
 import app.parchment.types.Coordinates
 import app.parchment.lib.guidance.StepGradient
 import app.parchment.lib.guidance.TRAVELLED_CASE_COLOR
@@ -57,10 +58,10 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
         val drawing = state.guidance ?: return@LaunchedEffect style.clearGuidanceRoute()
         style.addGuidanceRoute(drawing.route)
     }
-    LaunchedEffect(state.loadedStyle, state.guidance) {
+    LaunchedEffect(state.loadedStyle, state.guidance, state.deckHidden) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         val drawing = state.guidance ?: return@LaunchedEffect
-        style.paintGuidanceRoute(drawing)
+        style.paintGuidanceRoute(drawing, state.deckHidden)
     }
     LaunchedEffect(state.loadedStyle, state.alternativeLine, state.guidance?.route) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
@@ -105,11 +106,11 @@ private fun guidanceLine(id: String, width: Expression, offset: Expression?) = L
     *listOfNotNull(offset?.let(PropertyFactory::lineOffset)).toTypedArray(),
 )
 
-private fun Style.paintGuidanceRoute(drawing: GuidanceDrawing) {
+private fun Style.paintGuidanceRoute(drawing: GuidanceDrawing, hidden: List<RouteSpan>) {
     val route = drawing.route
     val progress = route.laneLine?.let(::drawnProgress)
-    val main = routeGradient(route, drawing.travelled, { getSegmentColor(it.mode, it.lineColor) }, TRAVELLED_COLOR, progress)
-    val case = routeGradient(route, drawing.travelled, { getSegmentCaseColor(it.mode, it.lineColor) }, TRAVELLED_CASE_COLOR, progress)
+    val main = routeGradient(route, drawing.travelled, { getSegmentColor(it.mode, it.lineColor) }, TRAVELLED_COLOR, progress, hidden)
+    val case = routeGradient(route, drawing.travelled, { getSegmentCaseColor(it.mode, it.lineColor) }, TRAVELLED_CASE_COLOR, progress, hidden)
     getLayer(LINE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(main)))
     getLayer(CASE_LAYER)?.setProperties(PropertyFactory.lineGradient(step(case)))
 }

@@ -75,7 +75,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         val puck = state.progress?.puck ?: return@LaunchedEffect
         val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
         val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
-        drawGuidancePuck(canvas, choice, shown.lat, shown.lng, puck.bearing)
+        drawGuidancePuck(canvas, choice, shown.lat, shown.lng, puck.bearing, canvas.deckLiftAt(puck.s))
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
     LaunchedEffect(store) {
@@ -104,10 +104,10 @@ private fun returnToTrip(navigator: AppNavigator, trip: TripOption, directions: 
 }
 
 /** Draws the traveller: the chosen 3D vehicle where one applies, else the platform's puck (`useGuidanceVehicle`). */
-fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, lat: Double, lng: Double, bearing: Double) {
+fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, lat: Double, lng: Double, bearing: Double, lift: Double) {
     val model = VEHICLE_MODELS[choice.indicator]
     val color = android.graphics.Color.parseColor(choice.color)
-    canvas.showVehiclePuck(model, color, lat, lng, bearing)
+    canvas.showVehiclePuck(model, color, lat, lng, bearing, lift)
     canvas.showGuidancePuck?.invoke(if (model == null) lat else Double.NaN, lng, bearing, color)
 }
 

@@ -1,8 +1,11 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.geo.projectLatLng
+import app.parchment.lib.guidance.NavRouteFixtures.polyline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class OffRouteTest {
@@ -57,5 +60,28 @@ class OffRouteTest {
     fun `walking back along the route counts, a sideways course does not`() {
         assertEquals(6, fixesToLeave("walking", onRoute.copy(courseError = 170.0)))
         assertNull(fixesToLeave("walking", onRoute.copy(courseError = 90.0)))
+    }
+
+    private fun secondsToLeave(mode: String): Int? {
+        val route = buildNavRoute(listOf(NavSegmentInput(mode = mode, geometry = polyline(0.0 to 600.0))))
+        val engine = GuidanceEngine(route)
+        for (t in 1..60) engine.pushFix(Fix(t.toDouble(), pointAt(route, 1.4 * t), 8.0, 1.4, 0.0))
+        var position = pointAt(route, 1.4 * 60)
+        for (t in 1..40) {
+            position = projectLatLng(position, 1.4, 90.0, 1.0)
+            engine.pushFix(Fix(60.0 + t, position, 8.0, 1.4, 90.0))
+            if (engine.isOffRoute) return t
+        }
+        return null
+    }
+
+    @Test
+    fun `a walker turning off the route is noticed once about 24 m away`() {
+        assertTrue(secondsToLeave("walking")!! in 15..18)
+    }
+
+    @Test
+    fun `the same walk on a driving route takes 50 m to leave it`() {
+        assertTrue(secondsToLeave("driving")!! >= 36)
     }
 }

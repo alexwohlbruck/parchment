@@ -52,21 +52,17 @@ import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.card.PlaceListItem
 import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.EmptyState
-import app.parchment.components.ui.IconPack
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.shimmer
-import app.parchment.lib.place.commonCategory
 import app.parchment.lib.search.categoryIdTitle
 import app.parchment.router.Route
-import app.parchment.stores.place.colorFor
 import app.parchment.stores.search.SearchKind
 import app.parchment.stores.search.SearchState
 import app.parchment.stores.search.kind
-import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.Place
 import coil3.compose.AsyncImage
 import java.text.NumberFormat
@@ -100,7 +96,7 @@ fun SearchResultsPanel(
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         item(key = "header") {
             Box(Modifier.onSizeChanged { onPeek(with(density) { it.height.toDp() } + PEEK_MARGIN) }) {
-                Header(route, state, results.firstOrNull())
+                Header(route, state)
             }
         }
         above?.invoke(this)
@@ -157,15 +153,12 @@ private fun PageWhenNearEnd(list: LazyListState, state: SearchState, onLoadMore:
 }
 
 @Composable
-private fun Header(route: Route.SearchResults, state: SearchState, first: Place?) {
+private fun Header(route: Route.SearchResults, state: SearchState) {
     val t = rememberTranslate()
     val container = LocalAppContainer.current
     val categories by container.categoryStore.categories.collectAsStateWithLifecycle()
-    val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
-    val dark = LocalDarkTheme.current
     val kind = route.kind
     val stored = route.categoryId?.let { categories[it] }
-    val common = route.categoryId?.let(::commonCategory)
     val title = when (kind) {
         SearchKind.Category -> route.categoryName ?: stored?.name ?: categoryIdTitle(route.categoryId!!)
         SearchKind.Brand -> state.brand?.name?.takeIf { it.isNotEmpty() } ?: route.brandName.orEmpty()
@@ -178,29 +171,12 @@ private fun Header(route: Route.SearchResults, state: SearchState, first: Place?
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (showHeading) when (kind) {
-            SearchKind.Category -> {
-                val icon = stored?.iconName ?: common?.icon
-                if (icon != null) {
-                    val category = route.categoryIconCategory ?: stored?.iconCategory ?: first?.icon?.category ?: "default"
-                    ItemIcon(
-                        icon = icon,
-                        iconPack = if ((stored?.iconPack ?: "lucide") == "maki" && stored?.iconName != null) IconPack.Maki else IconPack.Lucide,
-                        customColor = palette.colorFor(category, dark),
-                        size = ItemIconSize.Md,
-                        variant = ItemIconVariant.Solid,
-                        shape = ItemIconShape.Circle,
-                    )
-                }
-            }
-            SearchKind.Brand -> BrandLogo(state.brand?.logoUrl)
-            SearchKind.Text -> Unit
-        }
+        if (showHeading && kind == SearchKind.Brand) BrandLogo(state.brand?.logoUrl)
         Column(Modifier.weight(1f)) {
             if (showHeading) {
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },

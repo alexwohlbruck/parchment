@@ -3,8 +3,10 @@ package app.parchment.components.search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -54,10 +57,9 @@ private const val MENU_OPTION_LIMIT = 15
 private data class ActiveValue(val id: String, val label: String, val without: List<String>)
 
 /**
- * The results' controls, like the web's `SearchFilterChips`: Sort, This area or Near me, Hours and Filters as Material chips,
- * then a row of removable chips for each active filter with Clear all.
+ * The results' controls, like the web's `SearchFilterChips`: Sort, This area or Near me, Hours and Filters as one scrolling
+ * row of Material chips, then a scrolling row of removable chips for each active filter with Clear all.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchFilterBar(
     defs: List<FilterDef>,
@@ -77,9 +79,8 @@ fun SearchFilterBar(
     val t = rememberTranslate()
     val menuDefs = defs.filter { it.id != HOURS_FILTER_ID }
     val active = menuDefs.flatMap { activeValues(it, filters[it.id].orEmpty()) }
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        // Each chip's 48 dp touch target leaves 8 dp around its 32 dp pill, so rows need no gap of their own.
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth()) {
+        ChipRow {
             SortChip(sorts, sortBy, onSort)
             if (hasLocation) {
                 val nearby = context == SearchContext.Nearby
@@ -97,7 +98,7 @@ fun SearchFilterBar(
             )
             if (menuDefs.isNotEmpty()) FiltersChip(menuDefs, filters, active.size, onFilter)
         }
-        if (active.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (active.isNotEmpty()) ChipRow {
             active.forEach { value ->
                 InputChip(
                     selected = false,
@@ -109,6 +110,17 @@ fun SearchFilterBar(
             TextButton(onClick = onClearAll) { Text(t("search.filters.clearAll", emptyMap())) }
         }
     }
+}
+
+/** One row of chips that scrolls sideways, as Google Maps' filter bar does, inset 16 dp at both ends. */
+@Composable
+private fun ChipRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 @Composable

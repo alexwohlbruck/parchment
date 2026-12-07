@@ -110,6 +110,9 @@ struct MapCanvas: UIViewRepresentable {
             self.store = store
             self.styles = styles
             self.settings = settings
+            super.init()
+            NotificationCenter.default.addObserver(self, selector: #selector(reduceMotionDidChange),
+                                                   name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
         }
 
         /// Trees, furniture and raised decks belong to the drawn map, not to aerial imagery.
@@ -216,6 +219,7 @@ struct MapCanvas: UIViewRepresentable {
             guard isStyleLoaded, let mapView, let basemap else { return }
             guard objectsShown, let models = Self.modelPack else {
                 if mapView.objects != nil { mapView.objects = nil }
+                applyLandmarks(objects: nil)
                 return
             }
             let settings = MapObjects.options(flavor: basemap.variant.flavor, seasons: seasonsOn, date: .now,
@@ -226,6 +230,25 @@ struct MapCanvas: UIViewRepresentable {
             options.year = settings.year
             options.opacity = settings.opacity
             mapView.objects = options
+            applyLandmarks(objects: settings)
+        }
+
+        private var landmarksApplied: Landmarks.Options?
+
+        /// The engine fetches the models beside the source's tiles and hides the buildings they replace itself.
+        private func applyLandmarks(objects: MapObjects.Options?) {
+            guard let mapView, let basemap else { return }
+            let style = mapView.style
+            let wanted = Landmarks.options(controls: styles.landmarkControls(), hasSource: { style?.source(withIdentifier: $0) != nil },
+                                           objects: objects, mapStyle: basemap.variant.mapStyle,
+                                           reducesMotion: UIAccessibility.isReduceMotionEnabled)
+            guard wanted != landmarksApplied || (wanted == nil) != (mapView.landmarks == nil) else { return }
+            landmarksApplied = wanted
+            mapView.landmarks = wanted.map(MLNLandmarkOptions.init(landmarks:))
+        }
+
+        @objc func reduceMotionDidChange() {
+            applyObjects()
         }
 
         // MARK: Globe sky
@@ -512,6 +535,7 @@ struct MapCanvas: UIViewRepresentable {
         /// A new style brings every layer back as exported, so everything over it is applied again, as `map.service.ts` does.
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             roofEdgeOpacity = nil
+            landmarksApplied = nil
             isStyleLoaded = true
             groupVisibility = [:]
             buildingsRaised = nil
@@ -747,6 +771,26 @@ private final class EngineDeckMap: DeckMap {
             options.objectsDrawn = $0.objects
             return options
         }
+    }
+}
+
+private extension MLNLandmarkOptions {
+    convenience init(landmarks: Landmarks.Options) {
+        self.init()
+        sourceIdentifier = landmarks.sourceId
+        sourceLayer = landmarks.sourceLayer
+        dark = landmarks.dark
+        opacity = landmarks.opacity
+        reducesMotion = landmarks.reducesMotion
+        guard let surfaces = landmarks.surfaces else { return }
+        func color(_ rgb: [Double]) -> MLNShadingColor { MLNShadingColorMake(rgb[0], rgb[1], rgb[2]) }
+        hasSurfaceColors = true
+        foliageColor = color(surfaces.foliage)
+        foliageAltColor = color(surfaces.foliageAlt)
+        barkColor = color(surfaces.bark)
+        grassColor = color(surfaces.grass)
+        pathColor = color(surfaces.path)
+        pathCasingColor = color(surfaces.pathCasing)
     }
 }
 

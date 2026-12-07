@@ -76,3 +76,55 @@ struct MapObjectsTests {
         #expect(!MapObjects.shown(objects3d: false, basemap: .standard))
     }
 }
+
+struct LandmarksTests {
+    private let floats = (0..<18).map { Double($0) / 100 }
+    private var controls: Landmarks.Controls {
+        let summer = floats, winter = floats.map { $0 + 0.5 }
+        return .init(sourceId: "landmarks", sourceLayer: "landmarks",
+                     surfaces: ["charlotte": ["light": .init(held: floats, seasonal: [summer, winter])]])
+    }
+    private let objects = MapObjects.Options(dark: false, followsSeasons: false, year: MapObjects.midsummer, opacity: 1)
+
+    @Test func readsTheExportAndToleratesOldOnes() throws {
+        let data = Data(#"{"landmarks":{"sourceId":"landmarks","sourceLayer":"landmarks","surfaces":{"charlotte":{"light":{"held":[1],"seasonal":[]}}}}}"#.utf8)
+        #expect(try Landmarks.Controls.parse(controls: data)?.surfaces["charlotte"]?["light"]?.held == [1])
+        #expect(try Landmarks.Controls.parse(controls: Data("{}".utf8)) == nil)
+    }
+
+    @Test func splitsTheEighteenFloatsInEngineOrder() throws {
+        let surfaces = try #require(Landmarks.Surfaces(floats: floats))
+        #expect(surfaces.foliage == [0, 0.01, 0.02])
+        #expect(surfaces.pathCasing == [0.15, 0.16, 0.17])
+        #expect(Landmarks.Surfaces(floats: [1, 2]) == nil)
+    }
+
+    @Test func seasonsOffHoldsAndSeasonsOnInterpolatesAndWraps() {
+        #expect(Landmarks.surfaces(controls, mapStyle: "charlotte", flavor: .light, seasons: false, year: 0.7)?.foliage == [0, 0.01, 0.02])
+        let quarter = Landmarks.surfaces(controls, mapStyle: "charlotte", flavor: .light, seasons: true, year: 0.25)
+        #expect(zip(quarter?.foliage ?? [], [0.25, 0.26, 0.27]).allSatisfy { abs($0 - $1) < 1e-9 })
+        let wrapped = Landmarks.surfaces(controls, mapStyle: "charlotte", flavor: .light, seasons: true, year: 0.75)
+        #expect(abs((wrapped?.foliage[0] ?? 0) - 0.25) < 1e-9)
+    }
+
+    @Test func unknownStyleLeavesTheEngineDefaults() {
+        #expect(Landmarks.surfaces(controls, mapStyle: "chart", flavor: .light, seasons: false, year: 0) == nil)
+    }
+
+    @Test func rideOnObjectsAndTheSource() {
+        #expect(Landmarks.options(controls: controls, hasSource: { _ in true }, objects: nil, mapStyle: "charlotte", reducesMotion: false) == nil)
+        #expect(Landmarks.options(controls: controls, hasSource: { _ in false }, objects: objects, mapStyle: "charlotte", reducesMotion: false) == nil)
+        #expect(Landmarks.options(controls: nil, hasSource: { _ in true }, objects: objects, mapStyle: "charlotte", reducesMotion: false) == nil)
+        let options = Landmarks.options(controls: controls, hasSource: { _ in true }, objects: objects, mapStyle: "charlotte", reducesMotion: true)
+        #expect(options?.reducesMotion == true)
+        #expect(options?.dark == false)
+        #expect(options?.surfaces?.grass == [0.09, 0.1, 0.11])
+    }
+
+    @Test func darkThemeReadsTheDarkFlavor() {
+        let dark = MapObjects.Options(dark: true, followsSeasons: false, year: 0, opacity: 1)
+        let options = Landmarks.options(controls: controls, hasSource: { _ in true }, objects: dark, mapStyle: "charlotte", reducesMotion: false)
+        #expect(options?.dark == true)
+        #expect(options?.surfaces == nil)
+    }
+}

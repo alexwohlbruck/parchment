@@ -112,6 +112,10 @@ final class BasemapStyleService {
         controls().flatMap { try? DeckControls.parse(controls: $0) }
     }
 
+    func landmarkControls() -> Landmarks.Controls? {
+        controls().flatMap { try? Landmarks.Controls.parse(controls: $0) }
+    }
+
     func buildingControls() -> BuildingControls? {
         controls().flatMap { try? BuildingControls.parse(controls: $0) }
     }

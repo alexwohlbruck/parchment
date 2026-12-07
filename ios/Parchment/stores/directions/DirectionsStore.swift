@@ -16,9 +16,6 @@ final class DirectionsStore {
         static let modeMix = "modeMix"
         static let tripView = "tripView"
         static let groupTrips = "groupTrips"
-        static let routingPreferences = "routingPreferences"
-        static let sort = "trip-sort-preference"
-        static let excludedModes = "excluded-modes"
     }
 
     var waypoints: [Waypoint] = [Waypoint(), Waypoint()]
@@ -28,8 +25,6 @@ final class DirectionsStore {
     private(set) var sortOverride: String?
     /// "Leave after", ISO 8601; nil is leave now.
     private(set) var departureTime: String?
-    /// "Arrive by", ISO 8601, set on the destination. Never both with `departureTime`.
-    private(set) var arriveBy: String?
     private(set) var trips: TripsResponse?
     /// The planner found trips, but none fit the modes picked.
     private(set) var tripsFilteredOut = false
@@ -55,6 +50,8 @@ final class DirectionsStore {
     @ObservationIgnored private let service: DirectionsService
     @ObservationIgnored private let location: LocationService
     @ObservationIgnored private let portolan: PortolanStore
+    @ObservationIgnored let preferences: NavigationPreferencesStore
+    @ObservationIgnored private var legPlanner: LegPlanner!
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let cache: PlanCache
     @ObservationIgnored private var planTask: Task<Void, Never>?
@@ -67,11 +64,12 @@ final class DirectionsStore {
     @ObservationIgnored private var snapshots: [String: Task<String?, Never>] = [:]
 
     init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, location: LocationService = .shared,
-         portolan: PortolanStore = .shared, now: @escaping () -> Date = { .now }) {
+         portolan: PortolanStore = .shared, preferences: NavigationPreferencesStore = .shared, now: @escaping () -> Date = { .now }) {
         self.defaults = defaults
         self.service = service
         self.location = location
         self.portolan = portolan
+        self.preferences = preferences
         self.now = now
         cache = PlanCache(now: now)
         let mode = defaults.string(forKey: Key.selectedMode)
@@ -79,7 +77,16 @@ final class DirectionsStore {
         modeMix = defaults.stringArray(forKey: Key.modeMix) ?? []
         tripView = TripView(rawValue: defaults.string(forKey: Key.tripView) ?? "") ?? .timeline
         groupTrips = defaults.bool(forKey: Key.groupTrips)
+        legPlanner = LegPlanner(
+            legKey: { [unowned self] pair in requestKey(pair, timed: false) },
+            fetchLeg: { [unowned self] leg, fresh in try await fetchLeg(leg, fresh: fresh) },
+            departureTime: { [unowned self] in departureTime },
+            onShow: { [unowned self] listing in showLegs(listing) }
+        )
     }
+
+    /// Plans a trip with stops in between a leg at a time (14d).
+    var legs: LegPlanner { legPlanner }
 
     var selection: [String] { ModeSelection.selection(selectedMode: selectedMode, modeMix: modeMix) }
     var filledStops: [Waypoint] { waypoints.filter { $0.point != nil } }
@@ -88,25 +95,36 @@ final class DirectionsStore {
     /// What the map draws: a trip opened from a stored copy, else the chosen one.
     var drawnTrip: TripOption? { openedTrip ?? chosenTrip }
 
+    /// "Arrive by", ISO 8601: the last stop's time when it is one. Never both with `departureTime`.
+    var arriveBy: String? {
+        guard let last = waypoints.last?.timeConstraint, last.mode == .arriveBy else { return nil }
+        return last.time
+    }
+
+    /// The trip as the rider will take it, so far as it has been chosen.
+    var journey: TripOption? { legs.isActive ? legs.journey : chosenTrip }
+
+    /// Each stop's time; the origin's is the trip's departure.
+    var constraints: [WaypointTimeConstraint?] {
+        waypoints.enumerated().map { i, waypoint in
+            i > 0 ? waypoint.timeConstraint : departureTime.map { WaypointTimeConstraint(mode: .departAfter, time: $0) }
+        }
+    }
+
     /// The trip drawn on the map: the chosen one, else the lead trip.
     var chosenTrip: TripOption? {
         guard let list = trips?.trips else { return nil }
         return list.first { $0.id == selectedTripId } ?? ModeEstimates.leadTrip(list, isRecommended: \.isRecommended)
     }
 
-    var defaultSort: String {
-        defaults.string(forKey: Key.sort).flatMap { TripRequest.sorts.contains($0) ? $0 : nil } ?? TripRequest.defaultSort
-    }
+    var defaultSort: String { preferences.defaultSort }
 
     var effectiveSort: String { sortOverride ?? defaultSort }
 
-    private var routing: RoutingPreferenceSlices {
-        let stored = defaults.data(forKey: Key.routingPreferences).flatMap { try? JSONDecoder().decode(JSONValue.self, from: $0) }
-        return RoutingPreferenceSlices.parse(stored)
-    }
+    private var routing: RoutingPreferenceSlices { preferences.routing }
 
     private var excludedModes: [String] {
-        ModeSelection.excluded(for: selection, standing: defaults.stringArray(forKey: Key.excludedModes) ?? [])
+        ModeSelection.excluded(for: selection, standing: preferences.excludedModes)
     }
 
     // MARK: Opening
@@ -117,7 +135,7 @@ final class DirectionsStore {
         guard let parsed = DirectionsUrl.parse(query) else { return false }
         var stops = Waypoints.sharedLink(parsed.waypoints)
         while stops.count < 2 { stops.append(Waypoint()) }
-        waypoints = Array(stops.prefix(2))
+        waypoints = stops
         if let mode = parsed.mode {
             selectedMode = SelectedMode.selectable.contains(mode) ? mode : SelectedMode.multi
             if selectedMode != SelectedMode.multi { modeMix = [] }
@@ -157,14 +175,19 @@ final class DirectionsStore {
         return Waypoints.currentLocation(lat: here.lat, lng: here.lng, name: String(localized: "directions.currentLocation"))
     }
 
+    /// A filled stop keeps the time already set on it.
     func setStop(_ index: Int, _ waypoint: Waypoint) {
         guard waypoints.indices.contains(index) else { return }
-        waypoints[index] = waypoint
+        var next = waypoint
+        if next.point != nil, next.timeConstraint == nil { next.timeConstraint = waypoints[index].timeConstraint }
+        waypoints[index] = next
         afterStopsChanged()
     }
 
-    /// A map tap fills the first empty stop; a bare point is named once reverse geocoding answers.
+    /// A map tap fills the first empty stop, or adds one when every stop is filled; a bare point is named once
+    /// reverse geocoding answers.
     func fillFromMap(_ point: Coordinates, place: Place?) {
+        if !waypoints.contains(where: { $0.point == nil }) { waypoints.append(Waypoint()) }
         guard let index = waypoints.firstIndex(where: { $0.point == nil }) else { return }
         placeStop(index, point, place)
     }
@@ -185,18 +208,60 @@ final class DirectionsStore {
         }
     }
 
-    func swapStops() {
-        waypoints.reverse()
+    /// Swaps a stop with the one after it.
+    func swapStops(_ index: Int = 0) {
+        guard index + 1 < waypoints.count else { return }
+        waypoints.swapAt(index, index + 1)
         afterStopsChanged()
     }
 
+    func moveStop(from source: Int, to destination: Int) {
+        guard waypoints.indices.contains(source), waypoints.indices.contains(destination), source != destination else { return }
+        waypoints.insert(waypoints.remove(at: source), at: destination)
+        afterStopsChanged()
+    }
+
+    /// Appends an empty stop; returns its index.
+    @discardableResult
+    func addStop() -> Int {
+        waypoints.append(Waypoint())
+        return waypoints.count - 1
+    }
+
+    /// Removes the stop when there are more than two; else empties it.
     func clearStop(_ index: Int) {
-        setStop(index, Waypoint())
+        guard waypoints.indices.contains(index) else { return }
+        if waypoints.count > 2 {
+            waypoints.remove(at: index)
+            afterStopsChanged()
+        } else {
+            waypoints[index] = Waypoint()
+            afterStopsChanged()
+        }
+    }
+
+    /// Sets one stop's time, then moves whatever it made impossible (`updateTimeConstraint`).
+    func setConstraint(_ index: Int, _ constraint: WaypointTimeConstraint?) {
+        var pending = constraints
+        guard pending.indices.contains(index) else { return }
+        pending[index] = constraint
+        let settled = LegSchedule.cascade(journey, pending, changedIndex: index)
+        departureTime = settled[0]?.time
+        for i in waypoints.indices.dropFirst() where settled[i] != waypoints[i].timeConstraint {
+            waypoints[i].timeConstraint = settled[i]
+        }
+        plan()
+    }
+
+    /// The rider is at the stop starting this leg and sets off now.
+    func leaveNow(_ leg: Int) {
+        legs.leaveNow(leg)
     }
 
     /// Drops the stops and trips, and with them the line and markers.
     func clearTrip() {
         planTask?.cancel()
+        legs.clear()
         lastRequestKey = ""
         plannedKey = ""
         waypoints = [Waypoint(), Waypoint()]
@@ -206,7 +271,6 @@ final class DirectionsStore {
         tripPageDrawing = nil
         sortOverride = nil
         departureTime = nil
-        arriveBy = nil
         loading = false
         refreshing = false
         offline = false
@@ -267,7 +331,8 @@ final class DirectionsStore {
     /// Leave after `departureTime`, or arrive by `arriveBy`; both nil is leave now.
     func setTime(departureTime: String?, arriveBy: String?) {
         self.departureTime = departureTime
-        self.arriveBy = departureTime == nil ? arriveBy : nil
+        let arrival = departureTime == nil ? arriveBy.map { WaypointTimeConstraint(mode: .arriveBy, time: $0) } : nil
+        if let last = waypoints.indices.last { waypoints[last].timeConstraint = arrival }
         plan()
     }
 
@@ -277,18 +342,19 @@ final class DirectionsStore {
 
     // MARK: Planning
 
-    private func requestKey(_ stops: [Waypoint]) -> String {
+    /// Identifies a search; a leg's key leaves its timing out, which the planner keys apart.
+    private func requestKey(_ stops: [Waypoint], timed: Bool = true) -> String {
         TripRequest.key(
             points: stops.compactMap(\.point),
             mode: ([selectedMode] + selection).joined(separator: "+"),
             sort: effectiveSort,
             excludedModes: excludedModes,
-            departureTime: departureTime ?? arriveBy.map { "arrive:\($0)" },
+            departureTime: timed ? departureTime ?? arriveBy.map { "arrive:\($0)" } : nil,
             preferences: routing.forMode(selectedMode)
         )
     }
 
-    private func requestBody(_ stops: [Waypoint]) -> TripRequestBody {
+    private func requestBody(_ stops: [Waypoint], departAt: String?, arriveBy: String?) -> TripRequestBody {
         TripRequest.body(
             Waypoints.tripStops(stops, arriveBy: arriveBy, originMotion: location.startMotion),
             TripRequestInputs(
@@ -296,10 +362,44 @@ final class DirectionsStore {
                 sort: effectiveSort,
                 excludedModes: excludedModes,
                 routingPreferences: routing.forMode(selectedMode),
-                departureTime: departureTime,
+                departureTime: departAt,
                 requestId: TripRequest.newId(now: now())
             )
         )
+    }
+
+    /// One leg: its stops untimed, the timing applied, and what the rider still holds after the first leg.
+    private func fetchLeg(_ leg: LegRequest, fresh: Bool) async throws -> TripsResponse {
+        var stops = leg.waypoints
+        for i in stops.indices { stops[i].timeConstraint = nil }
+        var body = requestBody(stops, departAt: leg.timing.departAt, arriveBy: leg.timing.arriveBy)
+        body.heldVehicle = leg.heldVehicle
+        let response = try await fetchPlan(body, stops: stops, timed: leg.timing != LegTiming(), fresh: fresh)
+        var fitting = response
+        fitting.trips = response.trips.filter { ModeSelection.fits(selection: selection, modes: $0.segments.map(\.mode)) }
+        return fitting
+    }
+
+    private func showLegs(_ listing: LegListing) {
+        switch listing {
+        case .unchanged(let isLoading):
+            loading = isLoading
+        case .trips(let response, let isLoading, let selectedId):
+            loading = isLoading
+            trips = response
+            selectedTripId = selectedId ?? response.flatMap { ModeEstimates.leadTrip($0.trips, isRecommended: \.isRecommended)?.id }
+            tripsFilteredOut = false
+            if response != nil { framingRequest += 1 }
+        }
+    }
+
+    /// Takes a listed trip. With stops in between, true when that moves on to the next leg instead of opening it.
+    func choose(_ trip: TripOption) -> Bool {
+        guard legs.isActive else {
+            selectTrip(trip.id)
+            return false
+        }
+        return legs.choose(trip.id)
     }
 
     /// Moves Current location stops to the latest fix.
@@ -319,6 +419,19 @@ final class DirectionsStore {
     func plan(quiet: Bool = false) {
         refreshCurrentLocation()
         let stops = filledStops
+        if stops.count > 2 {
+            planTask?.cancel()
+            planTask = nil
+            lastRequestKey = ""
+            plannedKey = ""
+            offline = false
+            legs.plan(stops, fresh: quiet)
+            return
+        }
+        if legs.isActive {
+            legs.clear()
+            trips = nil
+        }
         guard stops.count >= 2 else {
             planTask?.cancel()
             planTask = nil
@@ -343,7 +456,7 @@ final class DirectionsStore {
         let seq = planSeq
         lastRequestKey = key
         if quiet { refreshing = true } else { loading = true; offline = false }
-        let body = requestBody(stops)
+        let body = requestBody(stops, departAt: departureTime, arriveBy: arriveBy)
         let timed = departureTime != nil || arriveBy != nil
         let selection = selection
         let mode = selectedMode
@@ -524,20 +637,7 @@ final class DirectionsStore {
         trips = list
     }
 
-    /// The rider's arrive-early margin, from the transit slice itself.
-    var transitBufferMinutes: Double {
-        routing.mode[SelectedMode.transit]?["transitBufferMinutes"]?.numberValue ?? TripAdvice.defaultBufferMinutes
-    }
-
-    /// `runPaceFactor`: how much faster than walking the rider can run, or nil when they shouldn't be asked to.
-    var runPace: Double? {
-        let walking = routing.mode[SelectedMode.walking] ?? [:], transit = routing.mode[SelectedMode.transit] ?? [:]
-        if walking["wheelchairAccessible"]?.boolValue == true || transit["wheelchairAccessible"]?.boolValue == true { return nil }
-        if (walking["walkingSpeed"]?.numberValue ?? 5.1) < 5.1 { return nil }
-        return TripAdvice.runPaceFactor
-    }
-
     var transitPrefs: TripTransitModel.Prefs {
-        TripTransitModel.Prefs(bufferMinutes: transitBufferMinutes, runPace: runPace, departureTime: departureTime)
+        TripTransitModel.Prefs(bufferMinutes: preferences.transitBufferMinutes, runPace: preferences.runPace, departureTime: departureTime)
     }
 }

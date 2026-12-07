@@ -1,46 +1,71 @@
 import SwiftUI
 
-/// From and To, as `WaypointInput.vue` in its two-stop form: a grouped card of text fields with a marker each, a
-/// connector between them, a `⋯` menu per stop and Swap beside them.
+/// The stops, as `WaypointInput.vue`: a grouped card of text fields with a marker each and a connector between them, a
+/// `⋯` menu per stop, Swap between each pair, the leg row under each stop a multi-stop trip reaches, and Add Stop as the
+/// card's last row, as Maps lists it. A stop's marker drags it to another place in the order.
 struct WaypointInput: View {
     let waypoints: [Waypoint]
     @Binding var texts: [String]
     /// The stop being typed in, kept by the caller; the field's own focus follows it both ways.
     @Binding var focused: Int?
     let canUseCurrentLocation: Bool
+    /// Under each stop, the leg arriving at it while the trip is planned leg by leg.
+    var legRows: [LegRow?] = []
+    var activeLeg = 0
     let onCurrentLocation: (Int) -> Void
     let onClear: (Int) -> Void
-    let onSwap: () -> Void
+    let onSwap: (Int) -> Void
+    var onMove: (Int, Int) -> Void = { _, _ in }
+    var onTime: ((Int) -> Void)?
+    /// Whether the trip already has a departure, which is the origin's time.
+    var hasDeparture = false
+    var onAddStop: (() -> Void)?
+    var onLeg: (Int) -> Void = { _ in }
     let onSubmit: () -> Void
 
-    @State private var swapTurns = 0.0
+    @State private var swapTurns: [Int: Double] = [:]
+    @State private var dropTarget: Int?
     @FocusState private var focus: Int?
     @Environment(\.colorScheme) private var colorScheme
 
     private static let markerColumn: CGFloat = 20
+    private static let swapColumn: CGFloat = 44
+    private static let rowHeight: CGFloat = 44
+
+    struct LegRow: Equatable {
+        var index: Int
+        var status: String
+        var chips: [TripChip]
+    }
 
     var body: some View {
-        HStack(spacing: 4) {
-            VStack(spacing: 0) {
-                row(0)
-                Divider().padding(.leading, Self.markerColumn + 12)
-                row(1)
+        VStack(spacing: 0) {
+            ForEach(waypoints.indices, id: \.self) { index in
+                if index > 0 { divider(after: index - 1) }
+                row(index)
+                if index < legRows.count, let leg = legRows[index] { legRow(leg) }
             }
-            .overlay(alignment: .leading) { connector }
-            swap
+            if let onAddStop {
+                Divider().padding(.leading, Self.markerColumn + 24)
+                addStop(onAddStop)
+            }
         }
         .padding(.leading, 12)
-        .padding(.trailing, 4)
         .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
         .onChange(of: focus) { _, focus in if focused != focus { focused = focus } }
         .onChange(of: focused) { _, focused in if focus != focused { focus = focused } }
     }
 
+    // MARK: Rows
+
     private func row(_ index: Int) -> some View {
         let waypoint = waypoints[index]
         let showsChip = Waypoints.isCurrentLocation(waypoint) && texts[index].isEmpty
         return HStack(spacing: 12) {
-            marker(waypoint).frame(width: Self.markerColumn)
+            marker(waypoint, index: index)
+                .frame(width: Self.markerColumn, height: Self.rowHeight)
+                .contentShape(.rect)
+                .draggable(String(index)) { marker(waypoint, index: index) }
             ZStack(alignment: .leading) {
                 TextField(showsChip ? "" : (index == 0 ? "directions.from" : "directions.to"), text: $texts[index])
                     .focused($focus, equals: index)
@@ -59,30 +84,101 @@ struct WaypointInput: View {
                 }
             }
             menu(index, waypoint: waypoint)
+            Color.clear.frame(width: Self.swapColumn - 4)
         }
-        .frame(minHeight: 44)
+        .frame(minHeight: Self.rowHeight)
+        .background(alignment: .top) {
+            if dropTarget == index { Rectangle().fill(Theme.primary).frame(height: 2) }
+        }
+        .dropDestination(for: String.self) { items, _ in
+            guard let from = items.first.flatMap(Int.init), from != index else { return false }
+            onMove(from, index)
+            return true
+        } isTargeted: { dropTarget = $0 ? index : (dropTarget == index ? nil : dropTarget) }
         .animation(.smooth, value: showsChip)
     }
 
     private func menu(_ index: Int, waypoint: Waypoint) -> some View {
         Menu {
-            if waypoint.point == nil, canUseCurrentLocation {
+            if let onTime, waypoint.point != nil || waypoint.timeConstraint != nil {
+                let hasTime = index == 0 ? hasDeparture : waypoint.timeConstraint != nil
+                Button(hasTime ? "directions.waypointTime.editTime" : "directions.waypointTime.setTime", systemImage: "clock") {
+                    onTime(index)
+                }
+            }
+            if texts[index].isEmpty, waypoint.point == nil || !Waypoints.isCurrentLocation(waypoint), canUseCurrentLocation {
                 Button("directions.currentLocation", systemImage: "location") { onCurrentLocation(index) }
             }
-            Button("general.clear", systemImage: "xmark.circle") { onClear(index) }
-                .disabled(waypoint.point == nil && texts[index].isEmpty)
+            Divider()
+            Button("general.clear", systemImage: waypoints.count > 2 ? "minus.circle" : "xmark.circle") { onClear(index) }
+                .disabled(waypoints.count <= 2 && waypoint.point == nil && texts[index].isEmpty)
         } label: {
             Image(systemName: "ellipsis")
                 .foregroundStyle(.secondary)
-                .frame(width: 32, height: 44)
+                .frame(width: 32, height: Self.rowHeight)
                 .contentShape(.rect)
         }
         .accessibilityLabel(Text("general.more"))
     }
 
+    /// The leg arriving at a stop: its chips and times, or what it's waiting for. The active one is marked.
+    private func legRow(_ leg: LegRow) -> some View {
+        let active = leg.index == activeLeg
+        return Button { onLeg(leg.index) } label: {
+            HStack(spacing: 8) {
+                if !leg.chips.isEmpty { TripLegChips(chips: leg.chips).frame(maxWidth: .infinity, alignment: .leading) }
+                Text(verbatim: leg.status)
+                    .font(.footnote.weight(active ? .medium : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(active ? .primary : .secondary)
+                    .frame(maxWidth: leg.chips.isEmpty ? .infinity : nil, alignment: .leading)
+                    .lineLimit(1)
+            }
+            .padding(.leading, Self.markerColumn + 12)
+            .padding(.trailing, 12)
+            .frame(height: 32)
+            .background(active ? Theme.primary.opacity(0.1) : .clear)
+            .overlay(alignment: .leading) {
+                if active { Capsule().fill(Theme.primary).frame(width: 2).padding(.vertical, 6) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, -12)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
+    private func divider(after index: Int) -> some View {
+        ZStack(alignment: .trailing) {
+            Divider().padding(.leading, Self.markerColumn + 12).padding(.trailing, Self.swapColumn)
+            swap(index)
+        }
+        .frame(height: 0)
+        .overlay(alignment: .leading) { connector }
+        .zIndex(1)
+    }
+
+    private func addStop(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "plus")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(Theme.primary, in: .circle)
+                    .frame(width: Self.markerColumn)
+                Text("directions.addStop").foregroundStyle(Theme.primary)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Self.rowHeight)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
     /// The stop's place in its category colour, or a hollow ring for Current location and an empty stop.
     @ViewBuilder
-    private func marker(_ waypoint: Waypoint) -> some View {
+    private func marker(_ waypoint: Waypoint, index: Int) -> some View {
         if let place = waypoint.place, !Waypoints.isCurrentLocation(waypoint) {
             ItemIcon(SearchResults.iconName(place), iconPack: SearchResults.iconPack(place), size: .xs, variant: .solid,
                      customColor: CategoryPaletteStore.shared.color(SearchResults.category(place), dark: colorScheme == .dark),
@@ -103,15 +199,15 @@ struct WaypointInput: View {
             .accessibilityHidden(true)
     }
 
-    private var swap: some View {
+    private func swap(_ index: Int) -> some View {
         Button {
-            withAnimation(.smooth) { swapTurns += 180 }
-            onSwap()
+            withAnimation(.smooth) { swapTurns[index, default: 0] += 180 }
+            onSwap(index)
         } label: {
             Image(systemName: "arrow.up.arrow.down")
                 .font(.body.weight(.medium))
-                .rotationEffect(.degrees(swapTurns))
-                .frame(width: 44, height: 44)
+                .rotationEffect(.degrees(swapTurns[index, default: 0]))
+                .frame(width: Self.swapColumn, height: Self.swapColumn)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)

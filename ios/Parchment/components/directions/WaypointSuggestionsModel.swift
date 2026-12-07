@@ -8,10 +8,13 @@ final class WaypointSuggestionsModel {
     private(set) var results: [AutocompleteResult] = []
     private(set) var isLoading = false
     private(set) var query = ""
+    private(set) var mode = SelectedMode.multi
+    let arrivals = SuggestionArrivalsModel()
 
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    func update(_ text: String) {
+    func update(_ text: String, mode: String) {
+        self.mode = mode
         task?.cancel()
         query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else {
@@ -29,6 +32,7 @@ final class WaypointSuggestionsModel {
             guard !Task.isCancelled, let self else { return }
             results = (response?.results ?? []).filter { $0.type != .currentLocation && $0.lat != nil && $0.lng != nil }
             isLoading = false
+            arrivals.load(results, mode: mode)
         }
     }
 

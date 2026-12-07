@@ -9,6 +9,8 @@ struct DirectionsView: View {
     @State private var focus: Int?
     @State private var suggestions = WaypointSuggestionsModel()
     @State private var showsTime = false
+    @State private var timeStop: StopRef?
+    @State private var showsPreferences = false
     @State private var hasOpened = false
     /// A stop waiting for the first fix to become Current location.
     @State private var awaitingLocation: Int?
@@ -16,6 +18,9 @@ struct DirectionsView: View {
     @State private var stopsHeight: CGFloat = 0
     @State private var lastQuietPlan = Date.distantPast
     @State private var lastMissedReplan = Date.distantPast
+    /// Fields the rider has typed in since focusing them.
+    @State private var edited: Set<Int> = []
+    @State private var destination = DestinationArrivalsModel()
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
 
@@ -35,8 +40,10 @@ struct DirectionsView: View {
                             WaypointSuggestions(
                                 model: suggestions,
                                 offersCurrentLocation: !store.waypoints.contains(where: Waypoints.isCurrentLocation) && !location.isDenied,
+                                destination: destinationArrivals(focus),
                                 onCurrentLocation: { useCurrentLocation(focus) },
-                                onPick: { pick($0, at: focus) }
+                                onPick: { pick($0, at: focus) },
+                                onPickPlace: { pick($0, at: focus) }
                             )
                             .transition(.opacity)
                         } else {
@@ -44,7 +51,7 @@ struct DirectionsView: View {
                                 store.setModeSelection($0)
                             }
                             .padding(.horizontal, Self.inset)
-                            DirectionsToolbar(store: store) { showsTime = true }
+                            DirectionsToolbar(store: store, onWhen: { showsTime = true }, onPreferences: { showsPreferences = true })
                                 .padding(.horizontal, Self.inset)
                             results
                         }
@@ -68,6 +75,8 @@ struct DirectionsView: View {
         .sheet(isPresented: $showsTime) {
             TripTimeSheet(departureTime: store.departureTime, arriveBy: store.arriveBy) { store.setTime(departureTime: $0, arriveBy: $1) }
         }
+        .sheet(item: $timeStop) { timeSheet($0.id) }
+        .sheet(isPresented: $showsPreferences) { RoutingPreferencesSheet(selectedMode: store.selectedMode) }
         .onAppear(perform: open)
         .onDisappear(perform: leave)
         .onChange(of: store.query) { _, query in
@@ -76,22 +85,35 @@ struct DirectionsView: View {
             Router.shared.setQuery(next, for: route)
         }
         .onChange(of: labels, initial: true) { _, labels in
+            if texts.count != labels.count {
+                texts = labels.indices.map { $0 == focus && $0 < texts.count ? texts[$0] : labels[$0] }
+                return
+            }
             for index in labels.indices where focus != index { texts[index] = labels[index] }
         }
         .onChange(of: focus) { old, new in
-            if let old, old < texts.count { texts[old] = labels[old] }
-            if let new { suggestions.update(texts[new]) } else { suggestions.cancel() }
+            if let old, old < texts.count, old < labels.count { texts[old] = labels[old] }
+            if let new, new < texts.count {
+                edited.remove(new)
+                suggestions.update(showsArrivalChoice(new) ? "" : texts[new], mode: store.selectedMode)
+            } else {
+                suggestions.cancel()
+            }
         }
         .onChange(of: texts) { _, texts in
-            guard let focus, texts[focus] != labels[focus] else { return }
-            suggestions.update(texts[focus])
+            guard let focus, focus < texts.count, focus < labels.count, texts[focus] != labels[focus] else { return }
+            edited.insert(focus)
+            suggestions.update(texts[focus], mode: store.selectedMode)
         }
+        .task(id: destinationKey) { await loadDestinationArrivals() }
         .onChange(of: location.coordinates) { _, _ in
             guard let index = awaitingLocation, let here = store.currentLocationStop() else { return }
             awaitingLocation = nil
             store.setStop(index, here)
         }
         .onChange(of: store.framingRequest) { _, _ in frameTrip() }
+        .onChange(of: store.preferences.routing) { _, _ in store.plan() }
+        .onChange(of: store.preferences.excludedModes) { _, _ in store.plan() }
         .task(id: estimateKey) {
             guard showsTimes, estimateKey != nil else { return }
             try? await Task.sleep(for: .milliseconds(400))
@@ -107,12 +129,27 @@ struct DirectionsView: View {
             texts: $texts,
             focused: $focus,
             canUseCurrentLocation: !location.isDenied,
+            legRows: legRows,
+            activeLeg: store.legs.activeLeg,
             onCurrentLocation: useCurrentLocation,
             onClear: { index in
-                texts[index] = ""
+                if focus == index { focus = nil }
+                if store.waypoints.count > 2 { texts.remove(at: index) } else { texts[index] = "" }
                 store.clearStop(index)
             },
-            onSwap: { store.swapStops() },
+            onSwap: { index in
+                texts.swapAt(index, index + 1)
+                store.swapStops(index)
+            },
+            onMove: { from, to in
+                focus = nil
+                texts.insert(texts.remove(at: from), at: to)
+                store.moveStop(from: from, to: to)
+            },
+            onTime: { timeStop = StopRef(id: $0) },
+            hasDeparture: store.departureTime != nil,
+            onAddStop: addStop,
+            onLeg: { store.legs.activeLeg = $0 },
             onSubmit: submit
         )
         .padding(.horizontal, Self.inset)
@@ -128,7 +165,9 @@ struct DirectionsView: View {
 
     @ViewBuilder
     private var results: some View {
-        if store.loading {
+        if let waiting = waitingAt {
+            waitingState(waiting)
+        } else if store.loading {
             DirectionsLoading().transition(.opacity)
         } else if let response = store.trips, !response.trips.isEmpty {
             SwiftUI.TimelineView(.periodic(from: .now, by: TripListAdvice.tick)) { context in
@@ -265,7 +304,8 @@ struct DirectionsView: View {
     }
 
     private func open(_ trip: TripOption) {
-        store.selectTrip(trip.id)
+        if store.choose(trip) { return }
+        guard let trip = store.legs.isActive ? store.journey : trip else { return }
         let url = store.query
         var query = DirectionsQuery(url: url, sig: trip.signature)
         let page = AppRoute.trip(id: trip.id, query: query)
@@ -304,4 +344,126 @@ struct DirectionsView: View {
         let peek = min((navigationInset + stopsHeight + 12 - bottom).rounded(), half - 24)
         if sheets.measuredPeek[route] != peek { sheets.measuredPeek[route] = peek }
     }
+
+    // MARK: Stops in between (14d)
+
+    private func addStop() {
+        texts.append("")
+        focus = store.addStop()
+    }
+
+    /// Under each stop a multi-stop trip reaches, the leg arriving at it.
+    private var legRows: [WaypointInput.LegRow?] {
+        guard store.legs.isActive else { return [] }
+        let plans = store.legs.plans
+        var leg = -1
+        return store.waypoints.map { waypoint in
+            guard waypoint.point != nil else { return nil }
+            defer { leg += 1 }
+            guard leg >= 0, leg < plans.count else { return nil }
+            let plan = plans[leg]
+            if let pick = plan.pick {
+                return .init(index: leg, status: TripDisplay.timeRange(pick.startTime, pick.endTime), chips: TripChips.chips(pick.chipSegments))
+            }
+            let key = switch plan.status {
+            case .waiting: "directions.legs.whenReady"
+            case .failed: "directions.noTrips"
+            default: "directions.legs.planning"
+            }
+            return .init(index: leg, status: String(localized: String.LocalizationValue(key)), chips: [])
+        }
+    }
+
+    /// The stop the active leg leaves from, while nothing says when the rider leaves it.
+    private var waitingAt: String? {
+        let legs = store.legs
+        guard legs.activeLeg < legs.plans.count, legs.plans[legs.activeLeg].status == .waiting else { return nil }
+        let stops = store.filledStops
+        guard legs.activeLeg < stops.count else { return nil }
+        return Waypoints.label(stops[legs.activeLeg]).nilIfEmpty ?? String(localized: "directions.currentLocation")
+    }
+
+    /// Leaving now only once the rider can be there.
+    private var canLeaveNow: Bool {
+        let legs = store.legs
+        guard legs.activeLeg > 0, legs.activeLeg - 1 < legs.plans.count, let arrival = legs.plans[legs.activeLeg - 1].pick?.endTime
+        else { return true }
+        return arrival <= .now
+    }
+
+    private func waitingState(_ place: String) -> some View {
+        ContentUnavailableView {
+            Label { Text(verbatim: t("directions.legs.waitingTitle", ["place": place])) } icon: { Image(systemName: "clock") }
+        } description: {
+            Text("directions.legs.waitingBody")
+        } actions: {
+            if canLeaveNow {
+                Button("directions.legs.leaveNow") { store.leaveNow(store.legs.activeLeg) }
+                    .buttonStyle(.borderedProminent)
+            }
+            Button("directions.legs.setTime", systemImage: "clock") {
+                let stops = store.waypoints.indices.filter { store.waypoints[$0].point != nil }
+                if store.legs.activeLeg < stops.count { timeStop = StopRef(id: stops[store.legs.activeLeg]) }
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(minHeight: 240)
+        .transition(.opacity)
+    }
+
+    private func timeSheet(_ index: Int) -> some View {
+        let constraints = store.constraints
+        let windows = LegSchedule.stopWindows(store.journey, constraints)
+        let handoffs = LegSchedule.handoffTimes(store.journey)
+        let at = { (i: Int) in constraints.indices.contains(i) ? constraints[i] : nil }
+        return StopTimeSheet(
+            role: WaypointTime.role(index, count: store.waypoints.count),
+            constraint: at(index),
+            previous: at(index - 1),
+            next: at(index + 1),
+            arrivesAt: handoffs[index],
+            window: windows.indices.contains(index) ? windows[index] : StopWindow(),
+            label: index < texts.count ? texts[index] : ""
+        ) { store.setConstraint(index, $0) }
+    }
+
+    // MARK: Arrival points
+
+    private var destinationIndex: Int? {
+        guard let last = store.waypoints.lastIndex(where: { $0.point != nil }), last > 0 else { return nil }
+        return last
+    }
+
+    private var destinationKey: String {
+        guard let index = destinationIndex, let target = ArrivalPoints.target(store.waypoints[index]) else { return "" }
+        return "\(target.id ?? "")|\(target.lat),\(target.lng)|\(store.selectedMode)"
+    }
+
+    private func loadDestinationArrivals() async {
+        guard let index = destinationIndex, let target = ArrivalPoints.target(store.waypoints[index]) else {
+            return destination.clear()
+        }
+        await destination.load(target, mode: store.selectedMode)
+    }
+
+    /// An untouched destination lists where to arrive at its place instead of searching for its own name.
+    private func showsArrivalChoice(_ index: Int) -> Bool {
+        index == destinationIndex && !destination.points.isEmpty && !edited.contains(index)
+    }
+
+    private func destinationArrivals(_ index: Int) -> WaypointSuggestions.Destination? {
+        guard showsArrivalChoice(index), let parent = destination.parent else { return nil }
+        return .init(parent: parent, points: destination.points, selectedId: store.waypoints[index].place?.id)
+    }
+
+    private func pick(_ place: Place, at index: Int) {
+        guard let center = place.geometry?.value.center else { return }
+        store.setStop(index, Waypoint(point: center, place: place))
+        focus = nil
+    }
+}
+
+/// A stop's index, for presenting its time sheet.
+private struct StopRef: Identifiable {
+    let id: Int
 }

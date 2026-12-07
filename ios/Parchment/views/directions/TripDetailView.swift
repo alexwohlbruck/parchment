@@ -36,6 +36,7 @@ struct TripDetailView: View {
     private var trip: TripOption? {
         let list = store.trips?.trips
         if let byId = list?.first(where: { $0.id == id }) { return byId }
+        if store.legs.isActive, let journey = store.journey, journey.id == id { return journey }
         if let stored { return stored }
         guard let sig = query.sig else { return nil }
         return list?.first { $0.signature == sig }
@@ -127,6 +128,40 @@ struct TripDetailView: View {
         let stack = Router.shared.contentStack
         guard !stack.contains(route), !stack.contains(where: { if case .directions = $0 { true } else { false } }) else { return }
         store.clearTrip()
+    }
+
+    // MARK: Onward leg (14d)
+
+    /// The leg after the active one while it waits for the rider to say when they leave, and where it goes.
+    private var onwardLeg: (leg: Int, place: String)? {
+        let legs = store.legs
+        let next = legs.activeLeg + 1
+        guard legs.isActive, next < legs.plans.count, legs.plans[next].status == .waiting else { return nil }
+        let stops = store.filledStops
+        guard next + 1 < stops.count else { return nil }
+        return (next, Waypoints.label(stops[next + 1]))
+    }
+
+    private func onwardCard(_ onward: (leg: Int, place: String)) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "arrow.turn.down.right")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: t("directions.legs.next", ["place": onward.place])).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text("directions.legs.whenReady").font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+            Button("directions.legs.planNext") {
+                store.legs.activeLeg = onward.leg
+                Router.shared.back()
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     // MARK: Live transit
@@ -346,6 +381,7 @@ struct TripDetailView: View {
                 premium: auth.hasPermission(.only(.premiumNavigation)),
                 live: liveContext(trip)
             ))
+            if let onward = onwardLeg { onwardCard(onward) }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)

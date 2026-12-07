@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Maps' compass: a glass dial whose face turns and tilts with the camera. Tap to face north and flatten; drag to
+/// Maps' compass: a glass disc that leans back with the map's pitch while its face turns with the bearing. Tap to face north and flatten; drag to
 /// rotate and tilt (`CompassControl.vue`).
 struct CompassControl: View {
     private static let size: CGFloat = 44
@@ -8,37 +8,53 @@ struct CompassControl: View {
     /// Degrees of bearing and pitch per point dragged.
     private static let dragGain = 0.5
     private static let maxTilt = 60.0
+    /// The disc's edge, seen on the near side as it leans back with the map. Liquid Glass doesn't follow a 3D
+    /// transform, so the lean is drawn as an ellipse rather than a `rotation3DEffect`.
+    private static let thickness: CGFloat = 3
+    private static let rim = Color(light: .black.opacity(0.22), dark: .black.opacity(0.55))
 
     private let map = MapStore.shared
     @State private var shown = MapStore.shared.isRotatedOrPitched
     @State private var dragStart: (bearing: Double, pitch: Double)?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        CompassDial(north: t("map.controls.compassNorth"))
-            .rotationEffect(.degrees(-map.bearing))
-            .rotation3DEffect(.degrees(min(map.pitch, Self.maxTilt)), axis: (x: 1, y: 0, z: 0), perspective: 0.6)
-            .frame(width: Self.size, height: Self.size)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .contentShape(.circle)
-            .onTapGesture { map.resetNorth() }
-            .gesture(drag)
-            .accessibilityElement()
-            .accessibilityLabel(Text("map.controls.resetNorth"))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { map.resetNorth() }
-            .accessibilityHidden(!shown)
-            .allowsHitTesting(shown)
-            .scaleEffect(shown ? 1 : 0.6)
-            .opacity(shown ? 1 : 0)
-            .animation(.smooth(duration: 0.25), value: shown)
-            .task(id: map.isRotatedOrPitched || dragStart != nil) {
-                if map.isRotatedOrPitched || dragStart != nil {
-                    shown = true
-                } else {
-                    try? await Task.sleep(for: Self.hideDelay)
-                    if !Task.isCancelled { shown = false }
-                }
+        let tilt = min(map.pitch, Self.maxTilt) * .pi / 180
+        let squash = cos(tilt)
+        ZStack {
+            Ellipse()
+                .fill(Self.rim)
+                .frame(width: Self.size, height: Self.size * squash)
+                .offset(y: Self.thickness * sin(tilt))
+            CompassDial(north: t("map.controls.compassNorth"))
+                .rotationEffect(.degrees(-map.bearing))
+                .frame(width: Self.size, height: Self.size)
+                .scaleEffect(x: 1, y: squash)
+                .frame(width: Self.size, height: Self.size * squash)
+                .glassEffect(.regular.interactive(), in: .ellipse)
+        }
+        .shadow(color: .black.opacity(0.18), radius: 3 + 2 * sin(tilt), y: 1 + 4 * sin(tilt))
+        .frame(width: Self.size, height: Self.size)
+        .contentShape(.circle)
+        .onTapGesture { map.resetNorth() }
+        .gesture(drag)
+        .accessibilityElement()
+        .accessibilityLabel(Text("map.controls.resetNorth"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { map.resetNorth() }
+        .accessibilityHidden(!shown)
+        .allowsHitTesting(shown)
+        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
+        .opacity(shown ? 1 : 0)
+        .animation(.smooth(duration: 0.25), value: shown)
+        .task(id: map.isRotatedOrPitched || dragStart != nil) {
+            if map.isRotatedOrPitched || dragStart != nil {
+                shown = true
+            } else {
+                try? await Task.sleep(for: Self.hideDelay)
+                if !Task.isCancelled { shown = false }
             }
+        }
     }
 
     private var drag: some Gesture {

@@ -195,7 +195,8 @@ struct GuidanceView: View {
             let budget = camera.budget
             let choice = store.vehicle(allow3d: budget.allow3d)
             if let model = choice.indicator.model, scenePhase == .active, let puck = store.framePuck() {
-                map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing, lift: 0))
+                map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing,
+                                                                 lift: map.engine?.deckLift(at: puck.s) ?? 0))
                 try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))
             } else {
                 if choice.indicator.model == nil {

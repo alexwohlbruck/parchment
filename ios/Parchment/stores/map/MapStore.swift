@@ -25,6 +25,8 @@ protocol MapEngine: AnyObject {
     func setGuidancePuckColor(_ hex: String?)
     /// The 3D vehicle drawn in place of the puck, or nil for none.
     func setVehiclePuck(_ pose: VehiclePose?)
+    /// Metres the guided route runs above the ground on a deck, `s` metres along it.
+    func deckLift(at s: Double) -> Double
     /// The camera as it is, for following to pick up from.
     var cameraState: (zoom: Double, pitch: Double, bearing: Double)? { get }
 }

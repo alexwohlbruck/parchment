@@ -22,6 +22,8 @@ struct MapCanvas: UIViewRepresentable {
     var routeLine: RouteLineDrawing?
     var transitRoute: TransitRouteOverlay?
     var guidanceRoute: GuidanceRouteDrawing?
+    /// The route guidance follows, laid over the 3D bridge decks it rides.
+    var guidanceDeckRoute: NavRoute?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -41,6 +43,7 @@ struct MapCanvas: UIViewRepresentable {
         view.toleranceForSnappingToNorth = 0
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
+        context.coordinator.deckRoute.mapView = view
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.observeRotation(of: view)
@@ -57,7 +60,8 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
-        context.coordinator.guidanceRoute.show(guidanceRoute)
+        context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
+        context.coordinator.showGuidanceRoute(guidanceRoute)
         return view
     }
 
@@ -73,7 +77,8 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
-        context.coordinator.guidanceRoute.show(guidanceRoute)
+        context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
+        context.coordinator.showGuidanceRoute(guidanceRoute)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -112,6 +117,7 @@ struct MapCanvas: UIViewRepresentable {
         let routeLine = RouteLineLayers()
         let transitRoute = TransitRouteLayers()
         let guidanceRoute = GuidanceRouteLayers()
+        let deckRoute = GuidanceDeckRoute()
         private var draggedStop: Int?
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
@@ -378,6 +384,27 @@ struct MapCanvas: UIViewRepresentable {
             guard let mapView else { return }
             let tint = hex.flatMap(CSSColor.init).map { UIColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }
             if mapView.tintColor != tint { mapView.tintColor = tint }
+        }
+
+        func showGuidanceRoute(_ drawing: GuidanceRouteDrawing?) {
+            guidanceRoute.show(drawing)
+            if let drawing { deckRoute.update(travelled: drawing.travelled, colors: drawing.colors(at: drawing.travelled)) }
+        }
+
+        func setGuidanceDeckRoute(_ route: NavRoute?) {
+            if deckRoute.setRoute(route) { guidanceRoute.setHidden([]) }
+        }
+
+        func deckLift(at s: Double) -> Double {
+            deckRoute.lift(at: s)
+        }
+
+        func mapViewDidChangeDecks(_ mapView: MLNMapView) {
+            deckRoute.decksChanged()
+        }
+
+        func mapView(_ mapView: MLNMapView, didLayDeckRoute identifier: String, spans: [MLNDeckRouteSpan]) {
+            guidanceRoute.setHidden(spans.map { DeckLift.Span(start: $0.start, end: $0.end) })
         }
 
         func setVehiclePuck(_ pose: VehiclePose?) {

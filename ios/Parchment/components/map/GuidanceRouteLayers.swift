@@ -5,45 +5,66 @@ import UIKit
 /// `middle` slot, each segment in its mode's colour and the part already travelled in grey.
 struct GuidanceRouteDrawing: Equatable {
     struct Span: Equatable {
+        /// Metres along the route.
         var start: Double
         var color: String
         var caseColor: String
     }
 
     var points: [Coordinates]
-    /// Each segment's start as a fraction of the line.
+    var length: Double
     var spans: [Span]
-    /// The part travelled, as a fraction of the line.
+    /// Metres travelled.
     var travelled: Double
     /// Another way being offered, drawn faded under the route.
     var alternative: [Coordinates] = []
 
     static let travelledColor = "#9ca3af"
     static let travelledCaseColor = "#6b7280"
+    static let hiddenColor = "rgba(0, 0, 0, 0)"
 
     init(route: NavRoute, travelledMeters: Double, alternative: [Coordinates] = []) {
         self.alternative = alternative
         points = route.points
-        let length = max(route.length, 1)
+        length = route.length
         spans = route.segments.map {
-            Span(start: $0.startDistance / length, color: TravelModeColors.segmentColor(mode: $0.mode, lineColor: $0.lineColor),
+            Span(start: $0.startDistance, color: TravelModeColors.segmentColor(mode: $0.mode, lineColor: $0.lineColor),
                  caseColor: TravelModeColors.segmentCaseColor(mode: $0.mode, lineColor: $0.lineColor))
         }
-        travelled = min(max(travelledMeters / length, 0), 1)
+        travelled = min(max(travelledMeters, 0), route.length)
     }
 
-    /// `step` stops along line-progress: grey up to the travelled point, then each segment's colour.
-    func stops(useCase: Bool) -> (first: String, stops: [Double: String]) {
+    /// The segment colour at `s`, as the deck overlay lays it.
+    func colors(at s: Double) -> (color: String, caseColor: String)? {
+        (spans.last { $0.start <= s } ?? spans.first).map { ($0.color, $0.caseColor) }
+    }
+
+    /// `step` stops along line-progress, as the web's `routeGradient`: grey up to the travelled point, then each
+    /// segment's colour, and transparent where the route is laid over a deck instead.
+    func stops(useCase: Bool, hidden: [DeckLift.Span] = []) -> (first: String, stops: [Double: String]) {
+        let total = max(length, 1)
         let grey = useCase ? Self.travelledCaseColor : Self.travelledColor
-        let colour = { (span: Span) in useCase ? span.caseColor : span.color }
-        var stops: [Double: String] = [:]
-        for span in spans where span.start > travelled { stops[span.start] = colour(span) }
-        let current = spans.last { $0.start <= travelled } ?? spans.first
-        if travelled > 0, let current { stops[travelled] = colour(current) }
-        let first = travelled > 0 ? grey : current.map(colour) ?? grey
+        func colorAt(_ d: Double) -> String {
+            if hidden.contains(where: { d >= $0.start && d < $0.end }) { return Self.hiddenColor }
+            if d < travelled { return grey }
+            guard let span = spans.last(where: { $0.start <= d }) ?? spans.first else { return grey }
+            return useCase ? span.caseColor : span.color
+        }
+        let breaks = ([travelled] + spans.map(\.start) + hidden.flatMap { [$0.start, $0.end] })
+            .filter { $0 > 0 && $0 < length }
+            .sorted()
+        let first = colorAt(0)
+        var ordered: [(at: Double, color: String)] = []
+        for d in breaks {
+            let at = min(max(d / total, 0), 1)
+            let color = colorAt(d)
+            if color == (ordered.last?.color ?? first) { continue }
+            // A step needs strictly ascending stops: one landing on its predecessor replaces it.
+            if let last = ordered.last, at <= last.at { ordered[ordered.count - 1].color = color } else { ordered.append((at, color)) }
+        }
         // A step expression needs at least one stop.
-        if stops.isEmpty { stops[1] = current.map(colour) ?? first }
-        return (first, stops)
+        if ordered.isEmpty { ordered = [(1, first)] }
+        return (first, Dictionary(ordered.map { ($0.at, $0.color) }, uniquingKeysWith: { $1 }))
     }
 }
 
@@ -58,6 +79,7 @@ final class GuidanceRouteLayers {
     private var anchor: String?
     private var drawing: GuidanceRouteDrawing?
     private var drawnPoints: [Coordinates] = []
+    private var hidden: [DeckLift.Span] = []
 
     func attach(to style: MLNStyle, styleJSON: String?) {
         self.style = style
@@ -69,6 +91,14 @@ final class GuidanceRouteLayers {
     func show(_ drawing: GuidanceRouteDrawing?) {
         guard drawing != self.drawing else { return }
         self.drawing = drawing
+        draw()
+    }
+
+    /// Leaves the stretches laid over bridge decks to them, as the web's `setHidden`.
+    func setHidden(_ spans: [DeckLift.Span]) {
+        let key = { (list: [DeckLift.Span]) in list.map { [$0.start.rounded(), $0.end.rounded()] } }
+        guard key(spans) != key(hidden) else { return }
+        hidden = spans
         draw()
     }
 
@@ -86,8 +116,8 @@ final class GuidanceRouteLayers {
             insert(line(Self.lineId, source, widths: [12: 4, 18: 16]), in: style)
             drawnPoints = drawing.points
         }
-        (style.layer(withIdentifier: Self.caseId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: true))
-        (style.layer(withIdentifier: Self.lineId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: false))
+        (style.layer(withIdentifier: Self.caseId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: true, hidden: hidden))
+        (style.layer(withIdentifier: Self.lineId) as? MLNLineStyleLayer)?.lineGradient = Self.gradient(drawing.stops(useCase: false, hidden: hidden))
         drawAlternative(drawing.alternative, in: style)
     }
 

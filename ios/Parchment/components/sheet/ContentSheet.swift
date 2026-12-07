@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentSheet: View {
     @Bindable private var router = Router.shared
     @State private var detent: PresentationDetent
+    @Namespace private var pushZoom
 
     private let map = MapStore.shared
     private let sheets = SheetStore.shared
@@ -39,6 +40,8 @@ struct ContentSheet: View {
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { detent = route.sheet.initial.detent }
         }
+        .onChange(of: router.contentStack) { _, stack in SheetZoom.shared.keep(stack) }
+        .environment(\.pushZoomNamespace, pushZoom)
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
         }
@@ -60,6 +63,7 @@ struct ContentSheet: View {
         MapRouteView(route: route)
             .toolbarTitleDisplayMode(.inlineLarge)
             .sheetActionButtons()
+            .pushZoomTransition(for: route, in: pushZoom)
     }
 
     /// The views pushed above the root, so the system back button and swipe pop the router too.

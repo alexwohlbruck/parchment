@@ -246,7 +246,9 @@ struct PlacePanel: View {
     @ViewBuilder
     private var copyBanner: some View {
         if let copied {
-            Label(copied, systemImage: "checkmark.circle.fill")
+            Label { Text(copied) } icon: {
+                Image(systemName: "checkmark.circle.fill").symbolEffect(.bounce, value: copyCount)
+            }
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)

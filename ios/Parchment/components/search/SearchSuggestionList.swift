@@ -94,7 +94,7 @@ struct SearchSuggestionList: View {
         return row(icon: look?.icon ?? result.icon ?? "Bookmark", pack: look?.iconPack ?? (result.iconPack == "maki" ? .maki : .lucide),
                    category: "default", title: result.title,
                    subtitle: bookmark.map { $0.frequentType == nil ? $0.address : nil } ?? result.description,
-                   themeColor: look?.color, badges: bookmark.map(badges) ?? []) {
+                   themeColor: look?.color, badges: bookmark.map(badges) ?? [], zoomID: "suggestion:\(result.id)") {
             onOpen()
             if let bookmark, let (place, route) = BookmarkSeed.place(bookmark) {
                 PlaceService.shared.open(place, route: route, router: router)
@@ -119,7 +119,8 @@ struct SearchSuggestionList: View {
             icon: SearchSuggestions.iconName(result), pack: result.iconPack == "maki" ? .maki : .lucide,
             category: SearchSuggestions.iconCategory(result), title: SearchSuggestions.title(result), subtitle: subtitle,
             imageURL: result.brand?.logoUrl.flatMap(URL.init(string:)),
-            badges: result.type == .place ? savedBadges(placeId: result.id) : []
+            badges: result.type == .place ? savedBadges(placeId: result.id) : [],
+            zoomID: result.type == .place ? "suggestion:\(result.id)" : nil
         ) { open(result) }
     }
 
@@ -134,9 +135,12 @@ struct SearchSuggestionList: View {
     }
 
     private func row(icon: String, pack: IconPack = .lucide, category: String, title: String, subtitle: String?,
-                     imageURL: URL? = nil, themeColor: String? = nil, badges: [IconLook] = [],
+                     imageURL: URL? = nil, themeColor: String? = nil, badges: [IconLook] = [], zoomID: String? = nil,
                      action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            SheetZoom.shared.sourceID = zoomID
+            action()
+        } label: {
             HStack(spacing: 12) {
                 Group {
                     if let themeColor {
@@ -165,6 +169,7 @@ struct SearchSuggestionList: View {
             }
             .contentShape(.rect)
         }
+        .sheetZoomSource(zoomID ?? "")
         .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
     }

@@ -35,6 +35,7 @@ struct SearchView: View {
             rows
         }
         .listStyle(.plain)
+        .animation(.smooth, value: places.map(\.id))
         .scrollContentBackground(.hidden)
         .overlay { emptyState }
         .navigationTitle(title)

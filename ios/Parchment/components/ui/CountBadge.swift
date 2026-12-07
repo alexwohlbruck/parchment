@@ -8,6 +8,8 @@ struct CountBadge: View {
         Text(verbatim: count)
             .font(.system(size: 10, weight: .bold))
             .monospacedDigit()
+            .contentTransition(.numericText())
+            .animation(.smooth, value: count)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)

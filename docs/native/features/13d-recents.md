@@ -208,7 +208,7 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 - **No save before the merge (iOS):** a list recorded before the server's copy has loaded (offline, or the identity not ready here) is merged first and only then saved, so it never replaces entries other devices saved. The web saves its local list as it stands. When the identity is restored on this device, the lists load and anything waiting is sent.
 - **No realtime owner (iOS):** personal blobs have no event in 13a's catalogue, so recents load once per account per launch, as the spec says, and there is no `RecentsRealtime`.
 - **Dashboard list (iOS):** the dashboard is one plain `List`, so recents rows get the system swipe and context menu. The tile grids sit in list rows without separators, 24 pt apart, with every header, tile and card at the sheet's 12 pt inset.
-- **Zoom into the place (iOS):** opening a recent or a frequent zooms the content sheet out of its glyph (00c). The dashboard waits until the zoom has run (0.6 s) before collapsing to peek, so the glyph stays on screen while the sheet grows out of it.
+- **Zoom into the place (iOS):** opening a recent or a frequent zooms the content sheet out of its glyph (00c). The dashboard collapses to peek only once the content sheet's presentation has finished (UIKit's `viewDidAppear` on the presented sheet, which SwiftUI doesn't report), so the glyph stays on screen while the sheet grows out of it, however long the zoom runs.
 - **Transit lines (iOS):** `transitRouteToRecentPlace` isn't ported yet; the app has no transit route type to build one from. Entries the web recorded still show with their bullet.
 
 ## Open questions

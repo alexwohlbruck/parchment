@@ -28,6 +28,7 @@ struct CollectionsView: View {
             }
         }
         .listStyle(.plain)
+        .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.collections"))
         .toolbar {

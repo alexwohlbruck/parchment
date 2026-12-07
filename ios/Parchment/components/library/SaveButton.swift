@@ -19,6 +19,7 @@ struct SaveButton: View {
                 Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                     .font(.body.weight(.semibold))
                     .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: isSaved)
                     .overlay(alignment: .topTrailing) { badge(ids).offset(x: 10, y: -6) }
             } label: {
                 Text(isSaved ? "general.saved" : "general.save")

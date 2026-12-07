@@ -5,6 +5,7 @@ struct PlaceGallery: View {
     let place: Place
 
     @Namespace private var zoom
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var opened: OpenedPhoto?
     /// The photo the viewer shows, which it closes back into.
     @State private var currentIndex = 0
@@ -45,7 +46,7 @@ struct PlaceGallery: View {
                     currentIndex = current
                     withAnimation { scrolledIndex = current }
                 }
-                .navigationTransition(.zoom(sourceID: currentIndex, in: zoom))
+                .zoomTransition(sourceID: currentIndex, in: zoom, reduceMotion: reduceMotion)
             }
         }
     }

@@ -16,8 +16,10 @@ struct PlaceRow: View {
     var body: some View {
         let display = PlaceDisplay(place, locale: locale)
         let lines = Lines(display, density: density)
+        let destination = route ?? RelatedPlaces.route(place.id)
         Button {
-            PlaceService.shared.open(place, route: route ?? RelatedPlaces.route(place.id))
+            SheetZoom.shared.push(destination, from: Self.zoomID(place))
+            PlaceService.shared.open(place, route: destination)
         } label: {
             HStack(alignment: lines.count > 1 ? .top : .center, spacing: 12) {
                 ItemIcon(
@@ -47,7 +49,10 @@ struct PlaceRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(PressedRowStyle())
+        .pushZoomSource(Self.zoomID(place))
     }
+
+    private static func zoomID(_ place: Place) -> String { "place-row:\(place.id)" }
 
     @ViewBuilder
     private func details(_ display: PlaceDisplay, _ lines: Lines) -> some View {

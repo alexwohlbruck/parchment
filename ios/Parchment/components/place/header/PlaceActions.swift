@@ -127,19 +127,23 @@ private struct PlaceDirectionsLabel: View {
 
     var body: some View {
         let travel = travelTime
-        Group {
-            if let travel, case .ready(let seconds) = travel.time {
-                ActionTile(prominent: true) {
-                    LucideGlyph(name: travel.mode == SelectedMode.multi ? "CornerUpRight" : TravelModeIcons.modeIcons[travel.mode] ?? "CornerUpRight",
-                                size: 18)
-                } label: {
-                    Text(verbatim: DurationFormat.long(seconds)).contentTransition(.numericText(value: seconds))
-                }
-                .accessibilityLabel(Text(verbatim: "\(String(localized: "directions.directions")), \(DurationFormat.long(seconds))"))
+        let seconds: Double? = if case .ready(let seconds)? = travel?.time { seconds } else { nil }
+        ActionTile(prominent: true) {
+            if let seconds, let travel {
+                LucideGlyph(name: travel.mode == SelectedMode.multi ? "CornerUpRight" : TravelModeIcons.modeIcons[travel.mode] ?? "CornerUpRight",
+                            size: 18)
+                    .transition(.opacity)
             } else {
-                ActionLabel(title: "directions.directions", systemImage: "arrow.turn.up.right", prominent: true)
+                Image(systemName: "arrow.turn.up.right").font(.body.weight(.semibold)).transition(.opacity)
+            }
+        } label: {
+            if let seconds {
+                Text(verbatim: DurationFormat.long(seconds)).contentTransition(.numericText(value: seconds))
+            } else {
+                Text("directions.directions")
             }
         }
+        .accessibilityElement(children: .combine)
         .animation(.smooth, value: travel?.time)
         .task(id: requestKey) {
             guard let from = location.coordinates, let destination, isPremium else { return }

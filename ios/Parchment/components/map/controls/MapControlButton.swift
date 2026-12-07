@@ -9,6 +9,7 @@ struct MapControlButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.system(size: 17, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width: 28, height: 28)
         }
         .buttonStyle(.glass)

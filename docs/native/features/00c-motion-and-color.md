@@ -30,6 +30,14 @@ Navigation should show where the user went and how to get back. A plain crossfad
 | Sheet detents, rows inserted or removed, chips | spring animations from the system (`.animation(.smooth)`), list insert and delete animations, `symbolEffect` for state changes on SF Symbols |
 | Numbers that change (counts, distances, times) | `.contentTransition(.numericText())` |
 
+### iOS implementation
+
+- **Zoom sources** live in `components/sheet/SheetZoom.swift`. A dashboard row (recent, frequent, search suggestion) marks itself with `sheetZoomSource` and sets `SheetZoom.sourceID`; the content sheet zooms out of it. A row inside the content sheet (search result, related place, collection bookmark, any `PlaceRow`) marks itself with `pushZoomSource` and registers the route it opens with `SheetZoom.push(_:from:)`; the pushed page zooms out of it and back into it on pop. With Reduce Motion both fall back to the system transition.
+- **The dashboard collapses after the presentation**, not after a delay: the content sheet reports `viewDidAppear` once it has finished presenting, and only then does the dashboard drop to peek.
+- **Photo viewer** zooms from its thumbnail (`zoomTransition`), with the same Reduce Motion fallback.
+- **Numbers** (travel times, durations, counts, library tab counts) use `.contentTransition(.numericText())`; **lists** that change under the user (search results, collections, bookmarks, recents) animate inserts and removals with `.smooth`; **symbols** change with `symbolEffect` (Save fills and bounces, the copy check bounces, Refresh turns, Locate fills).
+- **Disclosures** grow from the top inside their own row (`disclosureReveal`), clipped, with no edge move.
+
 ### Both
 
 - **Respect Reduce Motion:** fall back to fades, using `accessibilityReduceMotion` on iOS and the animator duration scale / `LocalReduceMotion` on Android.

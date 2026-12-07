@@ -42,7 +42,7 @@ struct MobileNavigation: View {
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
             ContentSheet()
-                .sheetZoomTransition(in: zoom)
+                .sheetZoomTransition(in: zoom) { if router.isContentOpen { detent = .peek } }
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
@@ -50,18 +50,14 @@ struct MobileNavigation: View {
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
-                Task { await collapseUnderContent() }
+                // A zoom needs its source on screen until the sheet has grown out of it, so the sheet collapses the
+                // dashboard once presented.
+                if SheetZoom.shared.sourceID == nil { detent = .peek }
             } else if let restingDetent {
                 detent = restingDetent
                 self.restingDetent = nil
             }
         }
-    }
-
-    /// A zoom needs its source on screen until the content sheet has grown out of it.
-    private func collapseUnderContent() async {
-        if SheetZoom.shared.sourceID != nil { try? await Task.sleep(for: .milliseconds(600)) }
-        if router.isContentOpen { detent = .peek }
     }
 
     private var contentPresented: Binding<Bool> {

@@ -44,6 +44,7 @@ struct CollectionView: View {
                             }
                             if collection.canWrite { removeButton(bookmark, collection) }
                         }
+                        .pushZoomSource(Self.zoomID(bookmark))
                     }
                 }
             } else if !loaded {
@@ -52,6 +53,7 @@ struct CollectionView: View {
             }
         }
         .listStyle(.plain)
+        .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.bookmarks"))
         .toolbar {
@@ -195,8 +197,11 @@ struct CollectionView: View {
         }
     }
 
+    private static func zoomID(_ bookmark: Bookmark) -> String { "bookmark:\(bookmark.id)" }
+
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
+        SheetZoom.shared.push(route, from: Self.zoomID(bookmark))
         PlaceService.shared.open(place, route: route)
     }
 

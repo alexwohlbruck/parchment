@@ -63,7 +63,8 @@ struct LibraryView: View {
             HStack(spacing: 6) {
                 Text(kind.tabTitle)
                 if count > 0 {
-                    Text(verbatim: "\(count)").monospacedDigit().opacity(0.7)
+                    Text(count, format: .number).monospacedDigit().opacity(0.7)
+                        .contentTransition(.numericText(value: Double(count)))
                 }
             }
         }

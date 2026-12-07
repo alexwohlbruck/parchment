@@ -2846,6 +2846,9 @@
     <string name="place__transit__alerts__untilTime">Hasta las {time}</string>
     <string name="place__transit__alerts__upcoming">Próximos avisos</string>
     <string name="place__transit__checkBackLater">Vuelve más tarde o visita el sitio web del proveedor de tránsito</string>
+    <string name="place__transit__followRun">Seguir este trayecto</string>
+    <string name="place__transit__followedRun">Hacia {destination}</string>
+    <string name="place__transit__followedRunUnknown">Este {type}</string>
     <string name="place__transit__live">EN VIVO</string>
     <string name="place__transit__loadingMore">Cargando…</string>
     <string name="place__transit__min">min</string>
@@ -2862,8 +2865,11 @@
     <string name="place__transit__providedBy">Información de transporte proporcionada por {agency}</string>
     <string name="place__transit__realTimeData">Datos en tiempo real</string>
     <string name="place__transit__routeNotFound">Línea no encontrada</string>
+    <string name="place__transit__routeUnavailable">No se pudo cargar esta línea</string>
     <string name="place__transit__showLaterDepartures">Ver salidas posteriores</string>
     <string name="place__transit__stopCode">ID de parada: {code}</string>
+    <string name="place__transit__stopFollowing">Dejar de seguir</string>
+    <string name="place__transit__stops">Paradas</string>
     <string name="place__transit__toStop">Hacia {stop}</string>
     <string name="place__transit__tomorrow">Mañana</string>
     <string name="place__transit__tonight">Esta noche</string>
@@ -2872,6 +2878,12 @@
     <string name="place__transit__transitStop">Parada de Tránsito</string>
     <string name="place__transit__unknownDirection">Dirección Desconocida</string>
     <string name="place__transit__upcomingDepartures">Próximas Salidas</string>
+    <string name="place__transit__vehicleType__bus">autobús | autobuses</string>
+    <string name="place__transit__vehicleType__ferry">ferri | ferris</string>
+    <string name="place__transit__vehicleType__rail">tren | trenes</string>
+    <string name="place__transit__vehicleType__subway">tren | trenes</string>
+    <string name="place__transit__vehicleType__tram">tranvía | tranvías</string>
+    <string name="place__transit__vehicleType__vehicle">vehículo | vehículos</string>
     <string name="place__transit__viewOnTransitland">Ver en Transitland</string>
     <string name="place__unavailable__description">No pudimos cargar este lugar</string>
     <string name="place__unavailable__title">Lugar no disponible</string>

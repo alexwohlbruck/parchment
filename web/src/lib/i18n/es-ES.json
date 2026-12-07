@@ -3009,6 +3009,19 @@
       "noMoreToday": "No hay más servicio hoy",
       "showLaterDepartures": "Ver salidas posteriores",
       "loadingMore": "Cargando…",
+      "vehicleType": {
+        "tram": "tranvía | tranvías",
+        "subway": "tren | trenes",
+        "rail": "tren | trenes",
+        "bus": "autobús | autobuses",
+        "ferry": "ferri | ferris",
+        "vehicle": "vehículo | vehículos"
+      },
+      "followedRun": "Hacia {destination}",
+      "followedRunUnknown": "Este {type}",
+      "stopFollowing": "Dejar de seguir",
+      "followRun": "Seguir este trayecto",
+      "stops": "Paradas",
       "alerts": {
         "title": "Aviso de servicio",
         "onThisLine": "Avisos en esta línea",
@@ -3052,7 +3065,8 @@
       "operatedBy": "Operado por {agency}",
       "providedBy": "Información de transporte proporcionada por {agency}",
       "toStop": "Hacia {stop}",
-      "routeNotFound": "Línea no encontrada"
+      "routeNotFound": "Línea no encontrada",
+      "routeUnavailable": "No se pudo cargar esta línea"
     },
     "header": {
       "showMore": "Ver más",

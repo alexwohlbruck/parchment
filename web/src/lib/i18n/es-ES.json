@@ -2991,6 +2991,10 @@
       "channel": {
         "name": "Indicaciones",
         "description": "El próximo giro mientras navegas"
+      },
+      "alertChannel": {
+        "name": "Avisos para bajarte",
+        "description": "Cuándo bajarte mientras viajas en transporte público"
       }
     }
   },

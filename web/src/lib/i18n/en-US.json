@@ -2996,6 +2996,10 @@
       "channel": {
         "name": "Directions",
         "description": "The next turn while you navigate"
+      },
+      "alertChannel": {
+        "name": "Get-off alerts",
+        "description": "When to get off while you ride transit"
       }
     }
   },

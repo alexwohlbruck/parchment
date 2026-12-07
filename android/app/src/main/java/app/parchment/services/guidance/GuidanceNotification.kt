@@ -23,6 +23,11 @@ import app.parchment.lib.directions.maneuverIcon
 import app.parchment.lib.guidance.bannerDistance
 import app.parchment.lib.guidance.bannerHeadline
 import app.parchment.lib.guidance.bannerRoad
+import app.parchment.lib.color.parseCssColor
+import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.alightText
+import app.parchment.lib.guidance.stageNotice
+import app.parchment.lib.transit.bulletTextColor
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.stores.UnitSystem
@@ -40,7 +45,11 @@ data class GuidanceNotificationContent(
     val muted: Boolean,
     val progress: Int?,
     val shortText: String?,
+    /** The ride's line, drawn as its bullet in the maneuver's place. */
+    val line: NotificationLine? = null,
 )
+
+data class NotificationLine(val name: String, val color: String?, val textColor: String?)
 
 /** The navigation notification mirroring the banner, promoted to a Live Update where the system allows it. */
 class GuidanceNotification(private val context: Context, private val t: Translate, private val units: UnitSystem) {
@@ -53,6 +62,11 @@ class GuidanceNotification(private val context: Context, private val t: Translat
                 description = t("guidance.background.channel.description", emptyMap())
                 setSound(null, null)
                 enableVibration(false)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(ALERT_CHANNEL, t("guidance.background.alertChannel.name", emptyMap()), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = t("guidance.background.alertChannel.description", emptyMap())
             },
         )
     }
@@ -71,6 +85,13 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             t("guidance.background.eta", mapOf("time" to arrival)) + " · " + formatDurationLong(it.summary.remainingSeconds, t("directions.duration.hoursLong", emptyMap()), t("directions.duration.minutes", emptyMap()))
         }
         val travelled = route?.takeIf { it.length > 0 }?.let { r -> ((progress?.puck?.s ?: 0.0) / r.length * 100).toInt().coerceIn(0, 100) }
+        val stage = state.transit
+        if (headline == null && stage != null) {
+            val ride = state.segments.getOrNull(stage.segmentIndex)
+            val (title, text) = stageNotice(stage, ride?.lineName, System.currentTimeMillis().toDouble(), t)
+            val line = ride?.lineName?.let { NotificationLine(it, ride.lineColor, ride.lineTextColor) }
+            return GuidanceNotificationContent(null, title, text, eta, muted, travelled, title, line)
+        }
         val next = progress?.summary?.next
         if (headline != null || next == null || progress.summary.distanceToNext == null) {
             return GuidanceNotificationContent(null, headline?.first ?: state.destinationLabel.orEmpty(), headline?.second, eta, muted, travelled, null)
@@ -110,12 +131,52 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             .addAction(Notification.Action.Builder(null, t("guidance.exitShort", emptyMap()), end).build())
             .addAction(Notification.Action.Builder(null, t(if (content.muted) "guidance.background.unmute" else "guidance.background.mute", emptyMap()), mute).build())
         content.kind?.let { builder.setLargeIcon(glyph(it)) }
+        content.line?.let { builder.setLargeIcon(bullet(it)) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && manager.canPostPromotedNotifications()) {
             builder.setRequestPromotedOngoing(true)
             content.shortText?.let(builder::setShortCriticalText)
             content.progress?.let { builder.setStyle(Notification.ProgressStyle().setProgress(it).setStyledByProgress(true)) }
         }
         return builder.build()
+    }
+
+    /** The get-off prompt as a heads-up, for when the phone is locked or another app is in front. */
+    fun alertToGetOff(stage: TransitStage.Riding) {
+        val open = PendingIntent.getActivity(
+            context, 3,
+            Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW).putExtra(EXTRA_OPEN_GUIDANCE, true)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val alert = Notification.Builder(context, ALERT_CHANNEL)
+            .setSmallIcon(R.drawable.ic_navigation)
+            .setContentTitle(alightText(stage, t))
+            .setContentText(stage.alight)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(ALERT_TIMEOUT_MS)
+            .setCategory(Notification.CATEGORY_NAVIGATION)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .build()
+        manager.notify(ALERT_ID, alert)
+    }
+
+    private fun bullet(line: NotificationLine): Bitmap {
+        val bitmap = createBitmap(iconPx, iconPx)
+        val canvas = Canvas(bitmap)
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = line.color?.let { parseCssColor("#" + it.removePrefix("#")) } ?: context.getColor(android.R.color.system_accent1_600)
+        }
+        val radius = iconPx / 2f
+        canvas.drawCircle(radius, radius, radius, fill)
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = parseCssColor(bulletTextColor(line.color, line.textColor)) ?: android.graphics.Color.WHITE
+            textAlign = Paint.Align.CENTER
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            textSize = iconPx * if (line.name.length <= 2) 0.5f else 0.32f
+        }
+        canvas.drawText(line.name, radius, radius - (ink.descent() + ink.ascent()) / 2, ink)
+        return bitmap
     }
 
     private fun glyph(kind: ManeuverKind): Bitmap {
@@ -141,7 +202,10 @@ class GuidanceNotification(private val context: Context, private val t: Translat
 
     companion object {
         const val ID = 1401
+        const val ALERT_ID = 1402
         const val CHANNEL = "guidance"
+        const val ALERT_CHANNEL = "guidance-alerts"
+        private const val ALERT_TIMEOUT_MS = 3 * 60_000L
         const val EXTRA_OPEN_GUIDANCE = "app.parchment.OPEN_GUIDANCE"
     }
 }

@@ -1068,6 +1068,8 @@
     <string name="guidance__arrival__continue">Continue</string>
     <string name="guidance__arrival__destination">Your destination</string>
     <string name="guidance__arrival__done">Done</string>
+    <string name="guidance__background__alertChannel__description">When to get off while you ride transit</string>
+    <string name="guidance__background__alertChannel__name">Get-off alerts</string>
     <string name="guidance__background__batterySaver">Battery Saver turns off location when the screen is off</string>
     <string name="guidance__background__channel__description">The next turn while you navigate</string>
     <string name="guidance__background__channel__name">Directions</string>

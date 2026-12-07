@@ -1058,6 +1058,8 @@
     <string name="guidance__arrival__continue">Continuar</string>
     <string name="guidance__arrival__destination">Tu destino</string>
     <string name="guidance__arrival__done">Listo</string>
+    <string name="guidance__background__alertChannel__description">Cuándo bajarte mientras viajas en transporte público</string>
+    <string name="guidance__background__alertChannel__name">Avisos para bajarte</string>
     <string name="guidance__background__batterySaver">El ahorro de batería apaga la ubicación con la pantalla apagada</string>
     <string name="guidance__background__channel__description">El próximo giro mientras navegas</string>
     <string name="guidance__background__channel__name">Indicaciones</string>

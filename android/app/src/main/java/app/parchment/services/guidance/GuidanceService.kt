@@ -16,6 +16,12 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
+import app.parchment.lib.guidance.TransitEvent
+import app.parchment.lib.guidance.TransitStage
+import app.parchment.lib.guidance.stageEvent
 import kotlinx.coroutines.launch
 
 private const val ACTION_END = "app.parchment.guidance.END"
@@ -66,6 +72,19 @@ class GuidanceService : Service() {
                     delay(UPDATE_GAP_MS)
                 }
         }
+        scope.launch {
+            store.state.map { getOffKey(it.transit) }.distinctUntilChanged().collect { key ->
+                val riding = store.state.value.transit as? TransitStage.Riding
+                val away = !ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                if (key != null && riding != null && away) notifications.alertToGetOff(riding)
+            }
+        }
+    }
+
+    /** One per ride and prompt: the stop before, then the stop itself. */
+    private fun getOffKey(stage: TransitStage?): String? {
+        val event = (stage as? TransitStage.Riding)?.let(::stageEvent) ?: return null
+        return if (event == TransitEvent.AlightNext || event == TransitEvent.AlightNow) "${stage.segmentIndex}:${event.id}" else null
     }
 
     override fun onDestroy() {

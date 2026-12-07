@@ -294,6 +294,12 @@ Same stops as 14. Open each from the list, or with `--url` and the `pt` recorded
 - **Turns (iOS):** each turn reads as a Maps route step: the arrow, the distance in bold, then the instruction.
 - **Signature match (iOS):** the route keeps its id after a `sig` match instead of replacing it. The app shows no URL, and changing the id would push the page again; the share link still uses the trip's own id.
 - **Chart geometry (iOS):** `chartGeometry` isn't ported; nothing on this page draws the elevation chart that uses it.
+- **Stop rows (Android):** a compact row (name, type or address, time) stands in for `PlaceCard`, whose Android form is the rich outlined card; the place's icon sits on the rail.
+- **Hazard marks (Android):** drawn above the bar whenever a self-powered leg has a heads-up hazard, as this spec lists them; the web draws them only over the elevation silhouette.
+- **Walk into a ride (Android):** the closing turn reads `directions.arriveAtStop`; the station's sign text needs 14c's station guidance.
+- **Leaving for Directions (Android):** the "list moved on" redirect and Plan again replace the trip page rather than push, so Back doesn't return to a trip that is gone.
+- **Framing (Android):** opening the page frames the trip above the sheet with 14's framing when it doesn't already fill the view.
+- **Colour by (Android):** Color by is a text button opening a `DropdownMenu` with a check on the current option. M3: [Menus](https://m3.material.io/components/menus/overview).
 
 ## Open questions
 

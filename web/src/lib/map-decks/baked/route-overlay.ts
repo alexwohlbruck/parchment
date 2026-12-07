@@ -79,8 +79,11 @@ export function routeOverlay(mesh: Mesh, lines: RouteLine[], surfaces: DeckSurfa
     let span: RouteSpan | null = null
     for (let i = 1; i < line.length; i++) {
       if (!hits[i - 1] || !hits[i] || along[i - 1] < 0 || along[i] < 0) span = null
-      else if (span) span[1] = Math.max(span[1], along[i])
-      else laid[runs[k].line].push((span = [Math.min(along[i - 1], along[i]), Math.max(along[i - 1], along[i])]))
+      // Either way along the measure, as a route drawn against it runs.
+      else if (span) {
+        span[0] = Math.min(span[0], along[i])
+        span[1] = Math.max(span[1], along[i])
+      } else laid[runs[k].line].push((span = [Math.min(along[i - 1], along[i]), Math.max(along[i - 1], along[i])]))
     }
     for (const [width, lift, material] of [[4.4, 0.06, 16], [3, 0.08, 15]]) {
       for (let i = 1; i < line.length; i++) {

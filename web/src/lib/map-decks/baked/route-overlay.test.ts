@@ -57,6 +57,12 @@ describe('which stretches a route rides', () => {
     expect(span[1]).toBeCloseTo(90, 0)
   })
 
+  test('a route drawn against its measure reports the whole stretch it was laid over', () => {
+    const [[span]] = routeOverlay(deckMeshOut(), [{ points: [at(90), at(10)], measure }], [surface], origin)
+    expect(span[0]).toBeCloseTo(10, 0)
+    expect(span[1]).toBeCloseTo(90, 0)
+  })
+
   test('a route rides the deck only where it may', () => {
     const [spans] = routeOverlay(deckMeshOut(), [{ points: [at(10), at(90)], measure, rides: s => s < 50 }], [surface], origin)
     expect(spans).toHaveLength(1)

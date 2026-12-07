@@ -497,20 +497,30 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setCamera(camera, animated: false)
         }
 
-        /// Labels that guide a driver stay: places, road names and shields, water.
-        private static let guidanceKeptSourceLayers: Set<String> = ["place", "transportation_name", "transportation", "water_name", "label"]
         private var isGuidanceDecluttered = false
+        private var guidanceStationStep = false
         private var guidanceHidden: [String] = []
+
+        func showStationSigns(_ shown: Bool) {
+            guard shown != guidanceStationStep else { return }
+            guidanceStationStep = shown
+            if isGuidanceDecluttered { applyGuidanceDeclutter() }
+        }
 
         /// As Maps does while navigating: points of interest, stations and pins give way to the road.
         private func applyGuidanceDeclutter() {
             guard isStyleLoaded, let style = mapView?.style else { return }
             if isGuidanceDecluttered {
-                for case let layer as MLNSymbolStyleLayer in style.layers
-                where layer.isVisible && !layer.identifier.hasPrefix("guidance") && !layer.identifier.hasPrefix("search-results")
-                    && !Self.guidanceKeptSourceLayers.contains(layer.sourceLayerIdentifier ?? "") {
-                    layer.isVisible = false
-                    if !guidanceHidden.contains(layer.identifier) { guidanceHidden.append(layer.identifier) }
+                for case let layer as MLNSymbolStyleLayer in style.layers {
+                    let id = layer.identifier
+                    if GuidanceDeclutter.hides(id, sourceLayer: layer.sourceLayerIdentifier, stationStep: guidanceStationStep) {
+                        guard layer.isVisible else { continue }
+                        layer.isVisible = false
+                        if !guidanceHidden.contains(id) { guidanceHidden.append(id) }
+                    } else if let index = guidanceHidden.firstIndex(of: id) {
+                        layer.isVisible = true
+                        guidanceHidden.remove(at: index)
+                    }
                 }
             } else if !guidanceHidden.isEmpty {
                 for id in guidanceHidden { style.layer(withIdentifier: id)?.isVisible = true }

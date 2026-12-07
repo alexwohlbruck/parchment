@@ -23,6 +23,8 @@ protocol MapEngine: AnyObject {
     /// Fits bounds flat and north up, for the overview.
     func fitGuidance(_ bounds: MapBounds, top: CGFloat, bottom: CGFloat, pitch: Double, bearing: Double, duration: TimeInterval)
     func showGuidancePuck(_ shown: Bool)
+    /// Brings the entrance and door signs back over the decluttered map for a station step.
+    func showStationSigns(_ shown: Bool)
     /// Turn arrows painted on the road near a point, from the detail tiles already loaded.
     func roadGlyphs(near: Coordinates) -> [RoadGlyph]
     /// The signed level names of the indoor venue at a point, from the indoor tiles already loaded.

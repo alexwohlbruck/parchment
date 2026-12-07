@@ -855,3 +855,18 @@ struct StationGuideStoreTests {
         #expect(spoken.count == 2)
     }
 }
+
+struct GuidanceDeclutterTests {
+    @Test func hidesPlacesAndStationsButKeepsRoadNames() {
+        #expect(GuidanceDeclutter.hides("poi-level-1", sourceLayer: "poi", stationStep: false))
+        #expect(!GuidanceDeclutter.hides("road-label", sourceLayer: "transportation_name", stationStep: false))
+        #expect(!GuidanceDeclutter.hides("guidance-arrow", sourceLayer: nil, stationStep: false))
+    }
+
+    @Test func bringsTheDoorSignsBackForAStationStepOnly() {
+        let signs = ["Fixture dots", "Fixtures", "Indoor fixtures"]
+        #expect(signs.allSatisfy { GuidanceDeclutter.hides($0, sourceLayer: "fixtures", stationStep: false) })
+        #expect(signs.allSatisfy { !GuidanceDeclutter.hides($0, sourceLayer: "fixtures", stationStep: true) })
+        #expect(GuidanceDeclutter.hides("poi-level-1", sourceLayer: "poi", stationStep: true))
+    }
+}

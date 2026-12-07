@@ -154,6 +154,7 @@ struct GuidanceView: View {
         .task { await drawVehicle() }
         .task { await watchLanes() }
         .task(id: store.stationGuide.shown?.target.key) { await readStationLevels() }
+        .onChange(of: store.stationGuide.shown != nil, initial: true) { _, step in map.engine?.showStationSigns(step) }
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
@@ -378,6 +379,7 @@ struct GuidanceView: View {
     private func disappear() {
         UIApplication.shared.isIdleTimerDisabled = false
         map.onUserCameraGesture = nil
+        map.engine?.showStationSigns(false)
         map.engine?.showGuidancePuck(false)
     }
 

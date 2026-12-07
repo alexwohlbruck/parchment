@@ -544,10 +544,6 @@ Save each one with its web reference under `/tmp/parchment-native/web/`.
 - **iOS: no brand logo tile.** A Maps place card has none beside the name, so the logo photo isn't shown in the header.
 - **iOS: the at-a-glance strip hides when it would hold only Hours**, which the status line under the name already says.
 - **iOS: Details keeps the web's order** (Address, Hours, Phone, Website, Email, then cuisine, amenities and the server's chips) rather than Maps' Hours-first order. Captions reuse web keys (`search.hours.label`, `measure.distance`, `palette.commands.place.call.name`); the section title is the new `place.details.title`, added to both web locales.
-- **iOS: the name is the sheet's navigation title** (`.inlineLarge`), with the system Back and Close buttons in its toolbar. This replaces the earlier "controls sit in the header" and New York entries above.
-- **iOS: no brand logo tile.** A Maps place card has none beside the name, so the logo photo isn't shown in the header.
-- **iOS: the at-a-glance strip hides when it would hold only Hours**, which the status line under the name already says.
-- **iOS: Details keeps the web's order** (Address, Hours, Phone, Website, Email, then cuisine, amenities and the server's chips) rather than Maps' Hours-first order. Captions reuse web keys (`search.hours.label`, `measure.distance`, `palette.commands.place.call.name`); the section title is the new `place.details.title`, added to both web locales.
 
 ## Known gaps
 

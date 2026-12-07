@@ -61,4 +61,13 @@ struct RotationSnapTests {
         #expect(RotationSnap.bearing(31, center: center, northUpSnap: true, gridSnapMode: .off, cities: [manhattan]) == nil)
         #expect(RotationSnap.bearing(121, center: center, northUpSnap: true, gridSnapMode: .northUp, cities: [manhattan]) == nil)
     }
+
+    @Test func aHairWestOfNorthIsNorthUp() {
+        #expect(!MapCamera.isRotatedOrPitched(bearing: 359.8, pitch: 0.3))
+        #expect(MapCamera.isRotatedOrPitched(bearing: 358, pitch: 0))
+        #expect(MapCamera.isRotatedOrPitched(bearing: 0, pitch: 1))
+        #expect(MapCamera.settledBearing(359.8) == 0)
+        #expect(MapCamera.settledBearing(12) == 12)
+        #expect(MapCamera.settledPitch(0.2) == 0)
+    }
 }

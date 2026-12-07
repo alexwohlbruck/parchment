@@ -67,8 +67,8 @@ final class MapStore {
     var topInset: CGFloat = 0
     var screenWidth: CGFloat = 0
 
-    var isRotated: Bool { abs(bearing) > 0.5 }
-    var isRotatedOrPitched: Bool { isRotated || abs(pitch) > 0.5 }
+    var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
+    var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
 
     /// How much of the screen the content sheet covers.
     var contentSheetCover: CGFloat {

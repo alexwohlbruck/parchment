@@ -585,11 +585,11 @@ struct MapCanvas: UIViewRepresentable {
             switch framing {
             case .fit(let bounds, let maxZoom, let fitDuration):
                 target = FitCamera.fit(bounds, viewport: size, padding: MapPadding.fit(visible: visible, width: size.width, height: size.height),
-                                       contentInset: engineInset, maxZoom: maxZoom, bearing: mapView.direction)
+                                       contentInset: engineInset, maxZoom: maxZoom, bearing: MapCamera.settledBearing(mapView.direction))
                 duration = fitDuration
             case .fly(let center, let zoom):
                 target = FitCamera.center(center, at: CGPoint(x: visible.midX, y: visible.midY), zoom: zoom, viewport: size,
-                                          contentInset: engineInset, bearing: mapView.direction)
+                                          contentInset: engineInset, bearing: MapCamera.settledBearing(mapView.direction))
                 duration = 0
             }
             let camera = camera(at: target.center, zoom: target.zoom)
@@ -714,6 +714,8 @@ struct MapCanvas: UIViewRepresentable {
             let latitude = mapView.centerCoordinate.latitude
             camera.altitude *= pow(2, mapView.zoomLevel - zoom) * cos(center.lat * .pi / 180) / cos(latitude * .pi / 180)
             camera.centerCoordinate = CLLocationCoordinate2D(latitude: center.lat, longitude: center.lng)
+            camera.heading = MapCamera.settledBearing(camera.heading)
+            camera.pitch = MapCamera.settledPitch(camera.pitch)
             return camera
         }
 

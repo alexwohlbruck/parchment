@@ -1,3 +1,5 @@
+import Foundation
+
 nonisolated struct MapCamera: Equatable, Sendable {
     var latitude: Double
     var longitude: Double
@@ -10,6 +12,20 @@ nonisolated struct MapCamera: Equatable, Sendable {
 
     /// The web's `MAX_PITCH`; the engine stops at 60 unless told otherwise.
     static let maxPitch = 85.0
+
+    /// The web's `TILT_EPSILON_DEG`: less bearing or pitch than this reads as north-up and flat.
+    static let tiltEpsilon = 0.5
+
+    static func isRotated(bearing: Double) -> Bool { abs(remainder(bearing, 360)) > tiltEpsilon }
+
+    static func isRotatedOrPitched(bearing: Double, pitch: Double) -> Bool {
+        isRotated(bearing: bearing) || abs(pitch) > tiltEpsilon
+    }
+
+    /// The engine reports a hair west of north as 359.9°, so this rounds it to exactly 0.
+    static func settledBearing(_ bearing: Double) -> Double { isRotated(bearing: bearing) ? bearing : 0 }
+
+    static func settledPitch(_ pitch: Double) -> Double { abs(pitch) > tiltEpsilon ? pitch : 0 }
 
     /// `lat,lng,zoom[,bearing,pitch]`, or nil for anything else.
     init?(argument: String) {

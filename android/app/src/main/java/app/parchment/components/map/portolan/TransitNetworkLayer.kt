@@ -1,6 +1,7 @@
 package app.parchment.components.map.portolan
 
 import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
@@ -160,13 +161,13 @@ fun TransitNetworkEffect(
         val net = network
         val map = state.map
         if (net == null || map == null) return@DisposableEffect onDispose {}
-        val listener = MapLibreMap.OnMapClickListener { latLng ->
-            val path = net.stationAt(map, map.projection.toScreenLocation(latLng), TAP_BOX_DP * density)
+        val tap: (PointF) -> Boolean = { at ->
+            val path = net.stationAt(map, at, TAP_BOX_DP * density)
             path?.let(currentOnStation)
             path != null
         }
-        map.addOnMapClickListener(listener)
-        onDispose { map.removeOnMapClickListener(listener) }
+        state.onPriorityTap = tap
+        onDispose { if (state.onPriorityTap === tap) state.onPriorityTap = null }
     }
 }
 
@@ -289,7 +290,7 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
 }
 
 /** The station under a tap, as the place path it opens; null when no station is there. */
-private fun MountedNetwork.stationAt(map: MapLibreMap, at: android.graphics.PointF, box: Float): String? {
+private fun MountedNetwork.stationAt(map: MapLibreMap, at: PointF, box: Float): String? {
     val ids = layers.stopClickLayers.filter { style.getLayer(it) != null }.toTypedArray()
     if (ids.isEmpty()) return null
     val half = box / 2

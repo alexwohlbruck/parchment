@@ -230,6 +230,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** While set, a single tap goes here instead of opening a place: the POI under it, if any, and where it landed. */
     var onMapTap: ((TappedPoi?, Coordinates) -> Unit)? = null
 
+    /** Asked before search results, saved places and POIs (after [onMapTap]); true when it took the tap at that screen point. */
+    var onPriorityTap: ((PointF) -> Boolean)? = null
+
     /** The trip and stops Directions draws, or null when it draws none. */
     var directions by mutableStateOf<DirectionsDrawing?>(null)
 
@@ -577,6 +580,7 @@ fun MapCanvas(
                     onTap(tap?.first, tap?.second ?: Coordinates(latLng.latitude, latLng.longitude))
                     return@addOnMapClickListener true
                 }
+                if (state.onPriorityTap?.invoke(screen) == true) return@addOnMapClickListener true
                 map.searchResultAt(screen, density)?.let { id ->
                     state.onSearchResultTap?.invoke(id)
                     return@addOnMapClickListener true

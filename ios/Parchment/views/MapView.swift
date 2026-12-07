@@ -22,8 +22,9 @@ struct MapView: View {
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
-                  trip: directions.drawnTrip, tripStops: tripStops, tripPage: directions.tripPageDrawing, routeLine: routeLine,
-                  transitRoute: TransitRouteStore.shared.overlay)
+                  trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
+                  tripPage: directions.tripPageDrawing, routeLine: routeLine,
+                  transitRoute: TransitRouteStore.shared.overlay, guidanceRoute: guidanceRoute)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -67,6 +68,14 @@ struct MapView: View {
             return TripStopMarker(index: index, point: point, name: place.map(SearchResults.name),
                                   icon: icon, category: place.map(SearchResults.category) ?? "default")
         }
+    }
+
+    /// Guidance's line while it runs, greyed behind the puck to the metre; else the route being previewed.
+    private var guidanceRoute: GuidanceRouteDrawing? {
+        if let session = GuidanceStore.shared.session {
+            return GuidanceRouteDrawing(route: session.route, travelledMeters: (GuidanceStore.shared.puck?.s ?? 0).rounded())
+        }
+        return RoutePreviewStore.shared.route.map { GuidanceRouteDrawing(route: $0, travelledMeters: 0) }
     }
 
     private var routeLine: RouteLineDrawing? {

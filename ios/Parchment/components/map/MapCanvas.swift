@@ -21,6 +21,7 @@ struct MapCanvas: UIViewRepresentable {
     var tripPage: TripPageDrawing?
     var routeLine: RouteLineDrawing?
     var transitRoute: TransitRouteOverlay?
+    var guidanceRoute: GuidanceRouteDrawing?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -56,6 +57,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
+        context.coordinator.guidanceRoute.show(guidanceRoute)
         return view
     }
 
@@ -71,6 +73,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
+        context.coordinator.guidanceRoute.show(guidanceRoute)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -108,6 +111,7 @@ struct MapCanvas: UIViewRepresentable {
         let trips = TripLayers()
         let routeLine = RouteLineLayers()
         let transitRoute = TransitRouteLayers()
+        let guidanceRoute = GuidanceRouteLayers()
         private var draggedStop: Int?
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
@@ -310,6 +314,48 @@ struct MapCanvas: UIViewRepresentable {
         private func applyTerrain() {
             guard isStyleLoaded, let mapView, let style = mapView.style, let controls = styles.terrainControls() else { return }
             Terrain3d.apply(terrainOn, controls: controls, to: EngineTerrainMap(mapView: mapView, style: style))
+        }
+
+        func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval) {
+            guard let mapView, mapView.bounds.height > 0 else { return }
+            let inset = UIEdgeInsets(top: frame.topInset, left: 0, bottom: bottomInset, right: 0)
+            if mapView.contentInset != inset { mapView.setContentInset(inset, animated: false, completionHandler: nil) }
+            let camera = camera(at: frame.center, zoom: frame.zoom)
+            camera.pitch = frame.pitch
+            camera.heading = frame.bearing
+            if duration > 0 {
+                mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+            } else {
+                mapView.setCamera(camera, animated: false)
+            }
+        }
+
+        func fitGuidance(_ bounds: MapBounds, top: CGFloat, bottom: CGFloat, pitch: Double, bearing: Double, duration: TimeInterval) {
+            guard let mapView else { return }
+            mapView.setContentInset(.zero, animated: false, completionHandler: nil)
+            let box = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: bounds.south, longitude: bounds.west),
+                                          ne: CLLocationCoordinate2D(latitude: bounds.north, longitude: bounds.east))
+            let padding = UIEdgeInsets(top: top + 24, left: 40, bottom: bottom + 24, right: 40)
+            let camera = mapView.cameraThatFitsCoordinateBounds(box, edgePadding: padding)
+            camera.pitch = pitch
+            camera.heading = bearing
+            mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
+        var cameraState: (zoom: Double, pitch: Double, bearing: Double)? {
+            guard let mapView else { return nil }
+            return (mapView.zoomLevel, Double(mapView.camera.pitch), mapView.direction)
+        }
+
+        /// Shows the system puck pointing along the course, as guidance's position marker until 14f.
+        func showGuidancePuck(_ shown: Bool) {
+            guard let mapView else { return }
+            mapView.showsUserLocation = true
+            mapView.showsUserHeadingIndicator = shown
+            if !shown {
+                mapView.setContentInset(.zero, animated: false, completionHandler: nil)
+                setBottomPadding(store.bottomPadding)
+            }
         }
 
         func resetNorth() {
@@ -561,6 +607,7 @@ struct MapCanvas: UIViewRepresentable {
             recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             routeLine.attach(to: style, styleJSON: styleJSON)
+            guidanceRoute.attach(to: style, styleJSON: styleJSON)
             transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
@@ -651,6 +698,9 @@ struct MapCanvas: UIViewRepresentable {
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             isCameraMoving = animated
             if reason.contains(.gesturePan) { store.isFollowingUser = false }
+            if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]) {
+                store.onUserCameraGesture?()
+            }
             dayNight.setMoving(true)
         }
 

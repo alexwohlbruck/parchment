@@ -14,6 +14,13 @@ protocol MapEngine: AnyObject {
     var userLocation: Coordinates? { get }
     var center: Coordinates? { get }
     func visibleBounds(sheetCover: CGFloat?) -> MapBounds?
+    /// Puts the camera where guidance's frame says, with the map covered by `bottomInset` points at the bottom.
+    func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval)
+    /// Fits bounds flat and north up, for the overview.
+    func fitGuidance(_ bounds: MapBounds, top: CGFloat, bottom: CGFloat, pitch: Double, bearing: Double, duration: TimeInterval)
+    func showGuidancePuck(_ shown: Bool)
+    /// The camera as it is, for following to pick up from.
+    var cameraState: (zoom: Double, pitch: Double, bearing: Double)? { get }
 }
 
 /// The open place as the map draws it: a pin at its centre and the outline of an area or line.
@@ -76,6 +83,8 @@ final class MapStore {
     @ObservationIgnored var onMapTap: ((Coordinates, TappedPoi?) -> Void)?
     /// Called when a stop marker is dragged to a new point.
     @ObservationIgnored var onStopDrag: ((Int, Coordinates) -> Void)?
+    /// Called when the user pans, pinches or rotates the map, which frees guidance's camera.
+    @ObservationIgnored var onUserCameraGesture: (() -> Void)?
 
     /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {

@@ -35,7 +35,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.components.directions.ManeuverIcon
-import app.parchment.components.map.controls.COMPASS_NORTH
 import app.parchment.components.map.controls.CompassNeedle
 import app.parchment.components.guidance.panels.GuidanceMenuRow
 import app.parchment.components.guidance.panels.GuidancePanelHeader
@@ -76,7 +75,7 @@ fun GuidanceMapButtons(
         val camera = if (following) t("guidance.camera.modes.${cameraMode.id}") else t("guidance.camera.resume")
         MapControlButton(onCamera, Modifier.semantics { contentDescription = camera }) {
             if (following && cameraMode == CameraMode.NorthUp) {
-                CompassNeedle(COMPASS_NORTH, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(22.dp))
+                CompassNeedle(Modifier.size(22.dp))
             } else LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", 22.dp)
         }
     }

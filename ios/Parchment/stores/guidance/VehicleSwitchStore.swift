@@ -95,12 +95,17 @@ final class VehicleSwitchStore {
     }
 
     /// The rider's own pick of run for ride `segmentIndex`, before boarding.
-    func choose(_ segmentIndex: Int, candidate: VehicleCandidate, known: [String]) async {
+    func choose(_ segmentIndex: Int, candidate: VehicleCandidate, known: [String],
+                early: (exit: EarlyExit, walk: [String: JSONValue])? = nil) async {
         if let current, current.segmentIndex == segmentIndex {
             current.plannedTripId = candidate.tripId
             current.chosen = true
         }
-        await guidance.retargetRide(segmentIndex, candidate: candidate, known: known)
+        if let early {
+            guidance.rideToExit(segmentIndex, candidate: candidate, known: known, exit: early.exit, walk: early.walk)
+        } else {
+            await guidance.retargetRide(segmentIndex, candidate: candidate, known: known)
+        }
     }
 
     private func watch(for index: Int) -> Watch? {

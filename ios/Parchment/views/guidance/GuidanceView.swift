@@ -336,6 +336,14 @@ struct GuidanceView: View {
                 runs.picking = true
             }
         }
+        if (LaunchOptions.expand ?? "").contains("take-early") {
+            Task {
+                try? await Task.sleep(for: .seconds(40))
+                if let early = runs.choices(nowMs: Date.now.timeIntervalSince1970 * 1000, toStopSec: 0).first(where: { $0.exit != nil }) {
+                    await runs.choose(early)
+                }
+            }
+        }
         if (LaunchOptions.expand ?? "").contains("away") {
             Task {
                 try? await Task.sleep(for: .seconds(8))

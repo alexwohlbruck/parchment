@@ -128,6 +128,28 @@ extension TimelineSegment {
         syncRaw()
     }
 
+    /// Ends the ride at intermediate stop `exit`, from `stops` as planned, along the shape cut to it. Follows `ride(_:)`,
+    /// which drops the stops after it.
+    nonisolated mutating func endRide(at exit: TransitStopInput, plannedStops stops: JSONValue?, geometry: [Coordinates], distance: Double) {
+        self.geometry = geometry
+        self.distance = distance
+        raw["geometry"] = .array(geometry.map { .object(["lat": .number($0.lat), "lng": .number($0.lng)]) })
+        raw["distance"] = .number(distance)
+        guard case .object(var fields)? = transitDetails else { return syncRaw() }
+        let time = { (ms: Double?) in ms.map { JSONValue.string(ISODate.format(Date(timeIntervalSince1970: $0 / 1000))) } ?? .null }
+        var stop = stops?.arrayValue?.first { ($0["id"]?.stringValue?.nilIfEmpty ?? $0["name"]?.stringValue) == exit.key }?.objectValue
+            ?? ["name": .string(exit.name)]
+        stop["arrivalTime"] = time(exit.arrivalMs)
+        stop["departureTime"] = time(exit.departureMs)
+        fields["arrivalStop"] = .object(stop)
+        if case .array(var kept)? = fields["stops"], !kept.isEmpty {
+            kept[kept.count - 1] = .object(stop)
+            fields["stops"] = .array(kept)
+        }
+        transitDetails = .object(fields)
+        syncRaw()
+    }
+
     /// Keeps the planner object the snapshot stores in step with the fields.
     private nonisolated mutating func syncRaw() {
         raw["startTime"] = .string(ISODate.format(startTime))

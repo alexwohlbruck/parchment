@@ -608,6 +608,17 @@ final class GuidanceStore {
         await rideRun(index, candidate: candidate, known: known, in: session)
     }
 
+    /// Rides `candidate` on segment `index` only as far as `exit`, then walks the rest of the way along `walk`.
+    func rideToExit(_ index: Int, candidate: VehicleCandidate, known: [String], exit: EarlyExit, walk: [String: JSONValue]) {
+        guard let session, session.segments.indices.contains(index),
+              let ride = VehicleSwitch.endedAt(VehicleSwitch.retargetedRide(TransitSegmentInput(session.segments[index]), candidate: candidate,
+                                                                            known: known), exit: exit.stop, atMs: exit.timeMs),
+              let leg = Reroute.alightEarly(session.segments, index: index, ride: ride, walk: walk)
+        else { return }
+        reshape(leg, in: session)
+        spokenTransit = []
+    }
+
     /// Moves the booked run on segment `index` to the times the feed now predicts for it.
     func retimeRide(_ index: Int, candidate: VehicleCandidate, known: [String]) async {
         guard let session, transitInputs.indices.contains(index), transitInputs[index].tripId == candidate.tripId else { return }

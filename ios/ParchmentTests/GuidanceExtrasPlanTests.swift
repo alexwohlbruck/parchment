@@ -547,3 +547,43 @@ struct AdoptItineraryTests {
         #expect(leg[0].end == nil)
     }
 }
+
+struct AlightEarlyTests {
+    private func stop(_ id: String, _ lat: Double, _ seconds: Double) -> JSONValue {
+        .object(["id": .string(id), "name": .string("Stop \(id)"), "location": .object(["lat": .number(lat), "lng": .number(0)]),
+                 "arrivalTime": .string(ISODate.format(Date(timeIntervalSince1970: seconds))),
+                 "departureTime": .string(ISODate.format(Date(timeIntervalSince1970: seconds)))])
+    }
+
+    private var leg: [TimelineSegment] {
+        var ride = F.segment("transit", geometry: (0...4).map { Coordinates(lat: Double($0) * 0.01, lng: 0) }, duration: 400)
+        ride.lineName = "4"
+        ride.transitDetails = .object(["departureStop": stop("a", 0, 0), "arrivalStop": stop("e", 0.04, 400),
+                                       "stops": .array([stop("a", 0, 0), stop("b", 0.01, 100), stop("c", 0.02, 200), stop("d", 0.03, 300),
+                                                        stop("e", 0.04, 400)])])
+        return [F.segment("walking"), ride, F.segment("walking", duration: 120)]
+    }
+
+    @Test func ridesToTheExitAndWalksOnFromWhenItGetsIn() throws {
+        let segments = leg
+        let candidate = VehicleCandidate(tripId: "t2", line: "2", departureMs: 0, calls: [.init(stop: "b", timeMs: 90_000),
+                                                                                           .init(stop: "c", timeMs: 180_000)])
+        let ride = try #require(VehicleSwitch.endedAt(VehicleSwitch.retargetedRide(TransitSegmentInput(segments[1]), candidate: candidate,
+                                                                                    known: ["b", "c", "d", "e"]), exit: "c", atMs: 180_000))
+        let walk: [String: JSONValue] = ["geometry": .array([.object(["lat": .number(0.02), "lng": .number(0.001)])]), "duration": .number(420)]
+        let result = try #require(Reroute.alightEarly(segments, index: 1, ride: ride, walk: walk))
+
+        #expect(result.map { $0.lineName ?? $0.mode } == ["walking", "2", "walking"])
+        let cut = TransitSegmentInput(result[1])
+        #expect(cut.arrivalStop?.key == "c" && cut.arrivalStop?.location?.lat == 0.02)
+        #expect(cut.intermediateStops.map(\.key) == ["b"])
+        #expect(result[1].endTime == Date(timeIntervalSince1970: 180))
+        #expect(result[1].geometry.last?.lat == 0.02)
+        #expect(result[2].duration == 420 && result[2].endTime == Date(timeIntervalSince1970: 600))
+    }
+
+    @Test func onlyWhenAWalkToTheEndFollowsTheRide() {
+        let ride = TransitSegmentInput(leg[1])
+        #expect(Reroute.alightEarly(Array(leg.prefix(2)), index: 1, ride: ride, walk: [:]) == nil)
+    }
+}

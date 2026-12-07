@@ -82,6 +82,23 @@ nonisolated enum Reroute {
     }
 }
 
+nonisolated extension Reroute {
+    /// The leg once the ride at `index` ends early at `ride`'s arrival stop and the closing walk follows `walk` from
+    /// there; nil unless only that walk follows the ride.
+    static func alightEarly(_ segments: [TimelineSegment], index: Int, ride: TransitSegmentInput, walk: [String: JSONValue]) -> [TimelineSegment]? {
+        guard segments.indices.contains(index), index + 2 == segments.count, segments[index + 1].mode == "walking",
+              let exit = ride.arrivalStop
+        else { return nil }
+        var cut = segments[index]
+        cut.ride(ride)
+        cut.endRide(at: exit, plannedStops: segments[index].transitDetails?["stops"], geometry: ride.geometry, distance: ride.distance ?? cut.distance)
+        var walking = merge(segments[index + 1], walk)
+        walking.mode = "walking"
+        walking.retime(start: cut.endTime, end: cut.endTime + walking.duration, duration: walking.duration, wait: nil)
+        return Array(segments.prefix(index)) + [cut, walking]
+    }
+}
+
 /// A place joined to the route mid-trip.
 nonisolated struct AddedStop: Equatable, Sendable {
     var label: String?

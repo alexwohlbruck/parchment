@@ -133,6 +133,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.SimulatedLocation
+import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.place.ArrivalPointsService
 import app.parchment.stores.guidance.GuidanceSnapshot
@@ -306,7 +307,8 @@ class AppContainer(context: Context) {
     val speechService = SpeechService(context, api, scope)
     val rerouteService = RerouteService(api)
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
-    val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings)
+    private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
+    val guidanceStore = GuidanceStore(scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService)
 
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double) {

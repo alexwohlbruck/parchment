@@ -5,6 +5,7 @@ import app.parchment.lib.directions.travellerHeading
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.Announcer
 import app.parchment.lib.guidance.CadenceInput
+import app.parchment.lib.guidance.CadenceRide
 import app.parchment.lib.guidance.Cardinal
 import app.parchment.lib.guidance.Fix
 import app.parchment.lib.guidance.GpsCadence
@@ -30,7 +31,6 @@ import app.parchment.lib.guidance.rideStops
 import app.parchment.lib.guidance.stageEvent
 import app.parchment.lib.guidance.transitAnnouncement
 import app.parchment.lib.guidance.transitSegmentInput
-import app.parchment.lib.guidance.transitStage
 import app.parchment.lib.guidance.announcementText
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.cardinal
@@ -59,6 +59,8 @@ import app.parchment.lib.guidance.summarizeProgress
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.preferences.forMode
+import app.parchment.lib.preferences.runPaceFactor
+import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.canReroute
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.stores.preferences.NavigationPreferencesStore
@@ -156,6 +158,7 @@ class GuidanceStore(
     private val device: GuidanceDevice,
     private val preferences: NavigationPreferencesStore,
     private val t: Translate,
+    transitService: TransitGuidanceService? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow(GuidanceState())
@@ -185,6 +188,22 @@ class GuidanceStore(
     private var furthestS = 0.0
     private val spokenTransit = mutableSetOf<String>()
 
+    val transit = TransitGuidance(scope, transitService, object : TransitHost {
+        override val engine get() = this@GuidanceStore.engine
+        override val state get() = _state.value
+        override val inputs get() = transitInputs
+        override val rides get() = this@GuidanceStore.rides
+        override var furthestS
+            get() = this@GuidanceStore.furthestS
+            set(value) { this@GuidanceStore.furthestS = value }
+        override val runPace get() = runPaceFactor(preferences.routing.value)
+        override fun announce(announcement: Announcement, s: Double) = this@GuidanceStore.announce(announcement, s)
+        override fun replace(segments: List<TimelineSegment>) = reshape(segments)
+        override fun forgetSpoken(predicate: (String) -> Boolean) {
+            spokenTransit.removeAll(predicate)
+        }
+    }, t, now)
+
     private val nowSec get() = now() / 1000.0
 
     /** The engine's puck now, for drawing a frame; null while nothing is guided. */
@@ -199,7 +218,7 @@ class GuidanceStore(
         val background = device.startBackground()
         _state.update { it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false) }
         batterySaverShown = false
-        follow(segments ?: legSegments(trip, leg))
+        follow(transit.staged(segments ?: legSegments(trip, leg)))
         startSensors()
         ticker = scope.launch {
             while (true) {
@@ -234,6 +253,7 @@ class GuidanceStore(
         device.releaseSpeech()
         device.stopBackground()
         device.saveSnapshot(null)
+        transit.stop()
         engine = null
         announcer = null
         turnAroundWatch = null
@@ -328,6 +348,7 @@ class GuidanceStore(
         placeRides(route, parts)
         furthestS = 0.0
         spokenTransit.clear()
+        transit.reset()
         lastRerouteAt = 0
         joined = false
         lastJoinFixAt = null
@@ -361,9 +382,9 @@ class GuidanceStore(
         if (status == GuidanceStatus.Away || _state.value.locationOff) return
         if (puck.snapped) updateHandoff(route, puck)
         if (rides.any { it != null }) updateTransit(route, puck)
-        if (puck.snapped) announcer?.update(puck)?.forEach { announce(it, puck.s) }
+        if (puck.snapped && !transit.mutesTurns(_state.value.transit)) announcer?.update(puck)?.forEach { announce(it, puck.s) }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) arrive()
-        else if (!puck.snapped) scope.launch { reroute() }
+        else if (!puck.snapped && !transit.holdsReroute(_state.value.transit)) scope.launch { reroute() }
     }
 
     private fun updateTurnAround(route: NavRoute, puck: PuckState): TurnAroundCue? {
@@ -387,7 +408,7 @@ class GuidanceStore(
                 mode = travelModeAt(route, puck.s),
                 speed = puck.speed,
                 distanceToManeuver = distanceToManeuver,
-                ride = null,
+                ride = (_state.value.transit as? TransitStage.Riding)?.let { CadenceRide(it.stopsLeft, it.remaining) },
             ),
         ).toLong()
         if (interval != fixIntervalMs) applyInterval(interval)
@@ -434,10 +455,11 @@ class GuidanceStore(
 
     /** The web's `updateTransit`: the stage from the furthest point reached, and its prompt once per stage. */
     private fun updateTransit(route: NavRoute, puck: PuckState) {
-        if (puck.snapped) furthestS = maxOf(furthestS, puck.s)
+        if (puck.snapped && engine?.holding != true) furthestS = maxOf(furthestS, puck.s)
         val nowMs = now().toDouble()
-        val stage = transitStage(route, transitInputs, rides, puck.copy(s = maxOf(puck.s, furthestS)), nowMs)
+        val stage = transit.track(route, puck.copy(s = maxOf(puck.s, furthestS)), nowMs)
         _state.update { it.copy(transit = stage) }
+        transit.settle(route, stage, puck, nowMs)
         val event = stage?.let(::stageEvent) ?: return
         if (!spokenTransit.add("${stage.segmentIndex}:${event.id}")) return
         val segment = transitInputs.getOrNull(stage.segmentIndex)

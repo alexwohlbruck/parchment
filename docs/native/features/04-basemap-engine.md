@@ -31,11 +31,11 @@ The fork's `FORK.md` feature table is the detailed record; this table tracks the
 | B5 | Hiding without reload: muted layers, symbol clip, negative-height extrusions | — | done |
 | B6 | Shading: sun shadows, ground occlusion, lamplight, terrain relief shading | B4, B5 | done (`…-terrain.14` relief, `…-terrain.15` shadows and lamplight) |
 | B7 | Upstream globe (`upstream/feature/globe`) and the globe sky | terrain | done (`…-terrain.16`); terrain and shading pause on the globe |
-| B8 | Performance items | profile first | in progress (label placement) |
+| B8 | Performance items, and label placement matched to the web | profile first | label placement done (`…-terrain.17`: line-label sizes at zoom 18, GL JS's perspective cut-off, per-tile vector cover under terrain with DEM tiles for far symbols); open: tile placement order, offset line-label collision along projected paths, variable tile zoom past 60° without terrain, and the performance items |
 | B9a | 3D bridge decks and tunnel cuts: plan in [04b-decks-tunnels](04b-decks-tunnels.md) | terrain, B5 | P0–P4 done (`…-terrain.13`); P5–P9 open |
 | B9 | Other app-side 3D layers as shared C++ custom layers: objects and landmarks, vehicle puck, indoor terrain carving | B6 | |
 
 ## App notes
 
 - **Terrain camera.** When the apps turn terrain on, they must also turn on `centerClampedToGround` (`MLNMapView.centerClampedToGround` on iOS, `MapLibreMap.setCenterClampedToGround(true)` on Android). GL JS clamps the camera centre to the ground by default; upstream Native leaves it off. With it on, horizon, scale and road placement match the web.
-- **Label density.** At pitched views, native places more labels than the web, for example creek names and repeated road shields. This should narrow once horizon fade, isolated collision layers and the placement changes are ported (B3 and B8).
+- **Label density.** Since `…-terrain.17`, pitched views place the same labels as the web where neighbours don't collide: Grandfather Mountain matches exactly, with terrain and without, and the extra creek names and road shields are gone. In dense scenes (Lower Manhattan, the Brooklyn Bridge) native still keeps a different label in a few collisions, mostly across tile edges and on offset line labels such as ferry names. Pass the style's isolated collision layers (the POI dots) as the web does, or the dots crowd out building and road labels.

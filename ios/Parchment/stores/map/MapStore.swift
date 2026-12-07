@@ -25,6 +25,8 @@ protocol MapEngine: AnyObject {
     func showGuidancePuck(_ shown: Bool)
     /// Turn arrows painted on the road near a point, from the detail tiles already loaded.
     func roadGlyphs(near: Coordinates) -> [RoadGlyph]
+    /// The signed level names of the indoor venue at a point, from the indoor tiles already loaded.
+    func venueLevelNames(at: Coordinates) -> [Double: String]
     /// The arrow puck's colour while guiding, or nil for the app's tint.
     func setGuidancePuckColor(_ hex: String?)
     /// The 3D vehicle drawn in place of the puck, or nil for none.

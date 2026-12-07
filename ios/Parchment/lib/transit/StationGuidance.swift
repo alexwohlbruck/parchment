@@ -210,6 +210,11 @@ nonisolated enum StationGuidance {
         return steps[i].instruction
     }
 
+    /// The level a step leads to, by the name the station's signs give it, else how many levels up or down.
+    static func stepLevelLabel(_ step: Step, names: [Double: String]) -> String? {
+        step.toLevel.flatMap { names[$0] } ?? levelChangeText(step.levelChange)
+    }
+
     static func levelChangeText(_ change: Double?) -> String? {
         guard let change, change != 0 else { return nil }
         let n = Int(abs(change))

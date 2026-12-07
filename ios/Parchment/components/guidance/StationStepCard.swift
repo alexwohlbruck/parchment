@@ -5,6 +5,8 @@ import SwiftUI
 struct StationStepCard: View {
     let shown: StationGuideStore.Shown
     let text: String
+    /// The station's own names for its levels, where its signs give them.
+    var levelNames: [Double: String] = [:]
     let onNext: () -> Void
     /// The waiting card, compact, under the step in the same card.
     var below: AnyView?
@@ -29,7 +31,7 @@ struct StationStepCard: View {
                     .font(.system(size: 30, weight: .semibold))
                     .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 4) {
-                    if let level = StationGuidance.levelChangeText(view.step.levelChange) {
+                    if let level = StationGuidance.stepLevelLabel(view.step, names: levelNames) {
                         Text(verbatim: level).font(.footnote.weight(.semibold)).opacity(0.85)
                     }
                     Text(verbatim: text).font(.system(size: 22, weight: .semibold)).lineLimit(3)

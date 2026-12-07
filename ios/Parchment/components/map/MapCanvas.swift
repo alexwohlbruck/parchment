@@ -400,6 +400,20 @@ struct MapCanvas: UIViewRepresentable {
             }
         }
 
+        func venueLevelNames(at point: Coordinates) -> [Double: String] {
+            guard isStyleLoaded, let source = mapView?.style?.source(withIdentifier: "indoor") as? MLNVectorTileSource else { return [:] }
+            let s = 0.0002
+            let area = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: point.lat - s, longitude: point.lng - s),
+                                           ne: CLLocationCoordinate2D(latitude: point.lat + s, longitude: point.lng + s))
+            let levels = source.features(sourceLayerIdentifiers: ["indoor_venues"], in: area, predicate: nil).lazy
+                .map { feature in
+                    let text = { (key: String) in feature.attribute(forKey: key).map { "\($0)" } }
+                    return IndoorVenue.levels(text("levels"), names: text("level_names"))
+                }
+                .first { !$0.isEmpty }
+            return levels.map(IndoorVenue.signedNames) ?? [:]
+        }
+
         func setGuidancePuckColor(_ hex: String?) {
             guard let mapView else { return }
             let tint = hex.flatMap(CSSColor.init).map { UIColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }

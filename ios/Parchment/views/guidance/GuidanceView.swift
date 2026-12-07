@@ -10,6 +10,7 @@ struct GuidanceView: View {
     @State private var bannerBottom: CGFloat = 0
     @State private var size: CGSize = .zero
     @State private var panels = GuidancePanels()
+    @State private var stationLevelNames: [Double: String] = [:]
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = GuidanceStore.shared
@@ -29,7 +30,7 @@ struct GuidanceView: View {
             Color.clear
             VStack(spacing: 8) {
                 if let shown = store.stationGuide.shown, let text = store.stationGuide.text {
-                    StationStepCard(shown: shown, text: text, onNext: store.nextStationStep, below: stageCard.map { AnyView(stageView($0, compact: true)) })
+                    StationStepCard(shown: shown, text: text, levelNames: stationLevelNames, onNext: store.nextStationStep, below: stageCard.map { AnyView(stageView($0, compact: true)) })
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
                 }
                 if let stage = stageCard {
@@ -152,6 +153,7 @@ struct GuidanceView: View {
         .task(id: camera.state) { await follow() }
         .task { await drawVehicle() }
         .task { await watchLanes() }
+        .task(id: store.stationGuide.shown?.target.key) { await readStationLevels() }
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
@@ -283,6 +285,17 @@ struct GuidanceView: View {
         }
     }
 
+    /// The station's level names, once its indoor tiles are in.
+    private func readStationLevels() async {
+        stationLevelNames = [:]
+        guard let point = store.stationGuide.shown?.target.walk.geometry.first, point.count >= 2 else { return }
+        for _ in 0..<10 where !Task.isCancelled {
+            stationLevelNames = map.engine?.venueLevelNames(at: Coordinates(lat: point[1], lng: point[0])) ?? [:]
+            if !stationLevelNames.isEmpty { return }
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
     private func showOverview() {
         guard let route = store.followed, let bounds = PreviewCamera.overview(route) else { return }
         map.engine?.fitGuidance(bounds, top: bannerBottom, bottom: GuidanceSheet.peek, pitch: 0, bearing: 0, duration: 0.9)
@@ -341,6 +354,15 @@ struct GuidanceView: View {
                 try? await Task.sleep(for: .seconds(40))
                 if let early = runs.choices(nowMs: Date.now.timeIntervalSince1970 * 1000, toStopSec: 0).first(where: { $0.exit != nil }) {
                     await runs.choose(early)
+                }
+            }
+        }
+        for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("station-next:") {
+            Task {
+                while store.stationGuide.shown == nil { try? await Task.sleep(for: .seconds(1)) }
+                for _ in 0..<(Int(part.dropFirst(13)) ?? 0) {
+                    try? await Task.sleep(for: .seconds(2))
+                    store.nextStationStep()
                 }
             }
         }

@@ -1,5 +1,9 @@
 package app.parchment.views.place
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import app.parchment.components.place.LocalPlaceTransition
+import app.parchment.components.place.placeContainer
 import android.content.ClipData
 import android.content.Context
 import android.location.Location
@@ -150,7 +154,9 @@ fun Place(route: PlaceRoute) {
         )
     }
 
+    CompositionLocalProvider(LocalPlaceTransition provides key) {
     PlacePanel(
+        modifier = Modifier.placeContainer(key),
         travelTime = placeTravelTime(place?.geometry?.value?.center),
         place = place,
         loading = current?.loading ?: true,
@@ -162,6 +168,7 @@ fun Place(route: PlaceRoute) {
         actions = actions,
         onPeek = { reportPeek(route, it) },
     )
+    }
 }
 
 /**

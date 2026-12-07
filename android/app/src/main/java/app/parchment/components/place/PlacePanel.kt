@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.PrimaryScrollableTabRow
+import app.parchment.components.ui.LocalTabShift
+import app.parchment.components.ui.rememberTabShift
+import app.parchment.components.ui.tabShift
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -71,6 +74,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -152,6 +156,7 @@ fun PlacePanel(
     actions: PlacePanelActions,
     onPeek: (Dp) -> Unit,
     travelTime: PlaceTravelTime? = null,
+    modifier: Modifier = Modifier,
 ) {
     val t = rememberTranslate()
     val density = LocalDensity.current
@@ -176,7 +181,9 @@ fun PlacePanel(
     val activeRelated = related.firstOrNull { it.tabId == active }
     val pager = activeRelated?.let { remember(it.data, it.descriptor) { RelatedPager(it.data, it.descriptor, service) } }
 
-    Box(Modifier.fillMaxSize()) {
+    val tabShift = rememberTabShift(tabs.indexOfFirst { it.id == active }.coerceAtLeast(0))
+    Box(modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalTabShift provides tabShift) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             when {
                 place != null -> {
@@ -223,7 +230,7 @@ fun PlacePanel(
                         val photos = galleryPhotos(place)
                         if (photos.isNotEmpty()) section("gallery") { PlaceGallery(photos, place.name?.value.orEmpty()) }
                         when {
-                            active == REVIEWS -> section("reviews") { ReviewsSection(place, actions.details.openUrl) }
+                            active == REVIEWS -> section("reviews", tabbed = true) { ReviewsSection(place, actions.details.openUrl) }
                             pager != null -> {
                                 item(key = "related-top") { Spacer(Modifier.height(4.dp)) }
                                 relatedPlacesTab(pager, actions.onOpenPlace)
@@ -244,13 +251,14 @@ fun PlacePanel(
             }
             item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
+        }
         if (place == null) Box(Modifier.align(Alignment.TopEnd).padding(end = 4.dp)) { SheetHeaderControls() }
     }
 }
 
-/** An item [BLOCK_GAP] below the one before it. */
-private fun LazyListScope.section(key: String, content: @Composable () -> Unit) = item(key = key) {
-    Box(Modifier.padding(top = BLOCK_GAP)) { content() }
+/** An item [BLOCK_GAP] below the one before it; a [tabbed] one belongs to the open tab and moves when it changes. */
+private fun LazyListScope.section(key: String, tabbed: Boolean = false, content: @Composable () -> Unit) = item(key = key) {
+    Box(Modifier.padding(top = BLOCK_GAP).then(if (tabbed) Modifier.tabShift() else Modifier)) { content() }
 }
 
 /** Details, the server's widgets in its order, See all brand, then Find nearby, each group divided from the next. */
@@ -265,7 +273,7 @@ private fun LazyListScope.overview(
 ) {
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {
-        if (underTabs) Box(Modifier.padding(top = 8.dp)) { DetailsList(place, actions.details, actions.onChip) }
+        if (underTabs) Box(Modifier.padding(top = 8.dp).tabShift()) { DetailsList(place, actions.details, actions.onChip) }
         else DividedSection { DetailsList(place, actions.details, actions.onChip) }
     }
     descriptors.forEach { descriptor ->
@@ -290,10 +298,10 @@ private fun LazyListScope.overview(
             }
             null -> null
         }
-        content?.let { item(key = "widget-$key") { DividedSection(it) } }
+        content?.let { item(key = "widget-$key") { DividedSection(content = it) } }
     }
-    item(key = "saved-in") { PlaceCollections(place, Modifier.padding(start = SIDE, end = SIDE, top = BLOCK_GAP)) }
-    placeBrand(place)?.let { brand -> section("brand") { BrandSeeAllChip(brand, { actions.onBrand(brand) }, Modifier.padding(horizontal = SIDE)) } }
+    item(key = "saved-in") { PlaceCollections(place, Modifier.padding(start = SIDE, end = SIDE, top = BLOCK_GAP).tabShift()) }
+    placeBrand(place)?.let { brand -> section("brand", tabbed = true) { BrandSeeAllChip(brand, { actions.onBrand(brand) }, Modifier.padding(horizontal = SIDE)) } }
     place.nearbyCategories?.takeIf { it.isNotEmpty() }?.let { categories ->
         item(key = "nearby") { DividedSection { NearbyCategories(categories, actions.onNearby, Modifier.padding(horizontal = SIDE)) } }
     }
@@ -302,7 +310,7 @@ private fun LazyListScope.overview(
 /** A group under a divider, as the Details groups are. */
 @Composable
 private fun DividedSection(content: @Composable () -> Unit) {
-    Column {
+    Column(Modifier.tabShift()) {
         HorizontalDivider(Modifier.padding(top = BLOCK_GAP, bottom = 8.dp))
         content()
     }

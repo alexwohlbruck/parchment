@@ -1,5 +1,7 @@
 package app.parchment.views.library
 
+import androidx.compose.animation.AnimatedContent
+import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,13 +71,20 @@ fun Library(route: Route.Library) {
                 )
             }
         }
-        Box(Modifier.weight(1f)) {
-            when (route.tab) {
+        val axis = rememberSharedAxisX()
+        AnimatedContent(
+            route,
+            transitionSpec = { axis.between(ahead = targetState.tab.ordinal > initialState.tab.ordinal) },
+            contentKey = { it.tab },
+            label = "library-tab",
+            modifier = Modifier.weight(1f),
+        ) { shown ->
+            when (shown.tab) {
                 LibraryKind.Collections -> Collections()
-                LibraryKind.Routes -> Routes(route)
-                LibraryKind.Layers -> Layers(route)
-                LibraryKind.Canvases -> Canvases(route)
-                LibraryKind.Trips -> Trips(route)
+                LibraryKind.Routes -> Routes(shown)
+                LibraryKind.Layers -> Layers(shown)
+                LibraryKind.Canvases -> Canvases(shown)
+                LibraryKind.Trips -> Trips(shown)
             }
         }
         val archivedCount = archived[route.tab] ?: 0

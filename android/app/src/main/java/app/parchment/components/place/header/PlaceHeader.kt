@@ -1,5 +1,7 @@
 package app.parchment.components.place.header
 
+import app.parchment.components.place.LocalPlaceTransition
+import app.parchment.components.place.placeTitle
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -127,7 +129,7 @@ fun PlaceHeader(
                 style = MaterialTheme.typography.headlineSmall,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier.weight(1f).placeTitle(LocalPlaceTransition.current).semantics { heading() },
             )
             Box(Modifier.onFirstLine()) { trailing() }
         }

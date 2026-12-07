@@ -1,5 +1,7 @@
 package app.parchment.components.auth
 
+import app.parchment.lib.color.PaletteHue
+import app.parchment.lib.color.shade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +53,8 @@ import app.parchment.lib.api.ServerUrl
 import app.parchment.lib.api.ServerUrlCheck
 import kotlinx.coroutines.launch
 
-private val CONNECTED = Color(0xFF34A853)
+/** The status green the place view uses for open. */
+private val CONNECTED = Color(PaletteHue.Forest.shade(500))
 
 /** The sign-in screen's server field: the saved servers, whether each answers, and a way to add one. */
 @OptIn(ExperimentalMaterial3Api::class)

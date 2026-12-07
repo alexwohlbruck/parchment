@@ -1,5 +1,7 @@
 package app.parchment.router
 
+import androidx.compose.animation.AnimatedContent
+import app.parchment.components.ui.rememberSharedAxisX
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,7 +78,11 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             layersPreview = launch.layers,
             initialSearch = launch.search,
         )
-        if (base.container == RouteContainer.Immersive || base.container == RouteContainer.Page) RouteContent(base)
+        val page = base.takeIf { it.container == RouteContainer.Immersive || it.container == RouteContainer.Page }
+        val axis = rememberSharedAxisX()
+        AnimatedContent(page, transitionSpec = { axis.between(ahead = targetState != null) }, label = "page") { shown ->
+            shown?.let { RouteContent(it) }
+        }
 
         BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1) { navigator.back() }
 

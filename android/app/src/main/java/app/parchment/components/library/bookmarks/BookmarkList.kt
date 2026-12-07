@@ -42,6 +42,9 @@ import app.parchment.lib.library.frequentChipMeta
 import app.parchment.lib.library.bookmarkSeed
 import app.parchment.lib.place.getPlaceRouteFromExternalIds
 import app.parchment.router.AppNavigator
+import app.parchment.router.PlaceRoute
+import app.parchment.components.place.placeContainer
+import app.parchment.components.place.placeTitle
 import app.parchment.stores.place.PlaceStore
 import app.parchment.types.Bookmark
 
@@ -52,13 +55,14 @@ class BookmarkAction(val label: String, val icon: String, val destructive: Boole
 @Composable
 fun BookmarkRow(bookmark: Bookmark, badges: List<CollectionIcon>, actions: List<BookmarkAction>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val chip = frequentChipMeta(bookmark)
+    val route = remember(bookmark.externalIds) { getPlaceRouteFromExternalIds(bookmark.externalIds) as? PlaceRoute }
     CompactListRow(
-        modifier = modifier,
+        modifier = modifier.placeContainer(route),
         onClick = onOpen,
         leading = {
             BadgedIcon(badges) { DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Sm) }
         },
-        headline = { Text(bookmark.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headline = { Text(bookmark.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.placeTitle(route)) },
         supporting = secondLine(bookmark),
         trailing = if (actions.isEmpty()) null else { { BookmarkMenu(actions) } },
     )

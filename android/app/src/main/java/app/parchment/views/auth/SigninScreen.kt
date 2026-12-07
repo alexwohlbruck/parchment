@@ -1,9 +1,7 @@
 package app.parchment.views.auth
 
+import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,7 +89,8 @@ fun SigninScreen(preview: SigninPreview? = null) {
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         Header()
                         val step = codeServer ?: selectedServer.takeIf { previewCode }
-                        AnimatedContent(step, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "step") { server ->
+                        val axis = rememberSharedAxisX()
+                        AnimatedContent(step, transitionSpec = { axis.between(ahead = targetState != null) }, label = "step") { server ->
                             if (server == null) {
                                 SigninForm(
                                     email = email,

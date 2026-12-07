@@ -1,6 +1,10 @@
 package app.parchment.components.sheet
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.FlingBehavior
@@ -116,8 +120,17 @@ fun BottomSheet(
     val expandLabel = stringResource(R.string.sheet_expand)
     val collapseLabel = stringResource(R.string.sheet_collapse)
 
-    BackHandler(enabled = collapseOnBack && state.detent != SheetDetent.Peek) {
-        scope.launch { state.animateTo(SheetDetent.Peek) }
+    // The sheet shrinks toward its bottom edge as the back gesture tracks the finger, then settles at its peek.
+    val backProgress = remember { Animatable(0f) }
+    PredictiveBackHandler(enabled = collapseOnBack && state.detent != SheetDetent.Peek) { events ->
+        try {
+            events.collect { backProgress.snapTo(it.progress) }
+            scope.launch { state.animateTo(SheetDetent.Peek) }
+            backProgress.animateTo(0f)
+        } catch (e: CancellationException) {
+            scope.launch { backProgress.animateTo(0f) }
+            throw e
+        }
     }
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
@@ -165,6 +178,12 @@ fun BottomSheet(
                             true
                         },
                     )
+                }
+                .graphicsLayer {
+                    val progress = backProgress.value
+                    scaleX = 1f - progress * PREDICTIVE_BACK_SHRINK_X.toPx() / size.width
+                    scaleY = 1f - progress * PREDICTIVE_BACK_SHRINK_Y.toPx() / size.height
+                    transformOrigin = TransformOrigin(0.5f, 1f)
                 }
                 .nestedScroll(nestedScroll)
                 .anchoredDraggable(state.draggable, Orientation.Vertical, flingBehavior = flingBehavior),
@@ -230,3 +249,6 @@ private class SheetNestedScrollConnection(
         with(flingBehavior) { scope.performFling(velocity) }
     }
 }
+
+internal val PREDICTIVE_BACK_SHRINK_X = 48.dp
+internal val PREDICTIVE_BACK_SHRINK_Y = 24.dp

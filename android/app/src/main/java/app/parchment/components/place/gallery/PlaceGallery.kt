@@ -57,7 +57,7 @@ fun PlaceGallery(photos: List<PlacePhoto>, placeName: String, modifier: Modifier
     if (photos.isEmpty()) return
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    var viewing by remember { mutableStateOf<Int?>(null) }
+    val viewer = LocalPhotoViewer.current
     LazyRow(
         state = listState,
         flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
@@ -67,19 +67,16 @@ fun PlaceGallery(photos: List<PlacePhoto>, placeName: String, modifier: Modifier
     ) {
         itemsIndexed(photos, key = { index, photo -> "$index:${photo.url}" }) { index, photo ->
             val label = stringResource(R.string.place_gallery_viewPhoto, (index + 1).toString(), photos.size.toString())
-            Thumbnail(photo, label) { viewing = index }
-        }
-    }
-    viewing?.let { start ->
-        PhotoViewer(photos, start, placeName) { last ->
-            viewing = null
-            scope.launch { listState.animateScrollToItem(last) }
+            val key = photoKey(index, photo)
+            Thumbnail(photo, label, Modifier.sharedPhoto(key, visible = viewer?.current != key)) {
+                viewer?.open(PhotoViewing(photos, index, placeName) { last -> scope.launch { listState.animateScrollToItem(last) } })
+            }
         }
     }
 }
 
 @Composable
-private fun Thumbnail(photo: PlacePhoto, label: String, onClick: () -> Unit) {
+private fun Thumbnail(photo: PlacePhoto, label: String, shared: Modifier, onClick: () -> Unit) {
     val painter = rememberAsyncImagePainter(photo.url)
     val state by painter.state.collectAsState()
     val known = photo.width?.let { w -> photo.height?.takeIf { it > 0 }?.let { h -> (w / h).toFloat() } }
@@ -95,7 +92,7 @@ private fun Thumbnail(photo: PlacePhoto, label: String, onClick: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         when (state) {
-            is AsyncImagePainter.State.Success -> Image(painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            is AsyncImagePainter.State.Success -> Image(painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(shared))
             is AsyncImagePainter.State.Error -> Text(
                 stringResource(R.string.place_gallery_failedToLoad),
                 style = MaterialTheme.typography.bodySmall,

@@ -1,6 +1,12 @@
 package app.parchment.components.ui
 
+import android.provider.Settings
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -10,17 +16,46 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.abs
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 
-/** M3's shared axis X (00c): a 30 dp slide with a fade, on the theme's expressive springs. */
-class SharedAxisX(private val slidePx: Int, private val spatial: FiniteAnimationSpec<IntOffset>, private val effects: FiniteAnimationSpec<Float>) {
-    fun forward(): ContentTransform =
-        (slideInHorizontally(spatial) { slidePx } + fadeIn(effects)) togetherWith (slideOutHorizontally(spatial) { -slidePx } + fadeOut(effects))
+/**
+ * M3's shared axis X (00c): a 30 dp slide with a fade, on the theme's expressive springs. With Reduce Motion ([reduced])
+ * it's the fade alone.
+ */
+class SharedAxisX(
+    private val slidePx: Int,
+    private val spatial: FiniteAnimationSpec<IntOffset>,
+    private val effects: FiniteAnimationSpec<Float>,
+    private val reduced: Boolean = false,
+) {
+    fun forward(): ContentTransform = transform(slidePx)
 
-    fun backward(): ContentTransform =
-        (slideInHorizontally(spatial) { -slidePx } + fadeIn(effects)) togetherWith (slideOutHorizontally(spatial) { slidePx } + fadeOut(effects))
+    fun backward(): ContentTransform = transform(-slidePx)
+
+    /** [forward] when [ahead] moves to a later neighbour, else [backward]: for tabs and steps. */
+    fun between(ahead: Boolean): ContentTransform = if (ahead) forward() else backward()
+
+    private fun transform(offset: Int): ContentTransform {
+        if (reduced) return fadeIn(effects) togetherWith fadeOut(effects)
+        val enter: EnterTransition = slideInHorizontally(spatial) { offset } + fadeIn(effects)
+        val exit: ExitTransition = slideOutHorizontally(spatial) { -offset } + fadeOut(effects)
+        return enter togetherWith exit
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -28,5 +63,78 @@ class SharedAxisX(private val slidePx: Int, private val spatial: FiniteAnimation
 fun rememberSharedAxisX(): SharedAxisX {
     val slide = with(LocalDensity.current) { 30.dp.roundToPx() }
     val scheme = MaterialTheme.motionScheme
-    return SharedAxisX(slide, scheme.defaultSpatialSpec(), scheme.defaultEffectsSpec())
+    val reduced = rememberReduceMotion()
+    return SharedAxisX(slide, scheme.defaultSpatialSpec(), scheme.defaultEffectsSpec(), reduced)
+}
+
+/** Reduce Motion on Android: animations turned off in the developer or accessibility settings. */
+@Composable
+fun rememberReduceMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+}
+
+/** The layout shared elements move within; null where there's none, such as a dialog. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
+
+/** The page transition of the stack this content sits in; null outside one. */
+val LocalPageTransitionScope = compositionLocalOf<AnimatedContentScope?> { null }
+
+/** A container transform between pages: this bounds grows into the matching [key]'s on the page pushed or popped. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedPageContainer(key: Any): Modifier {
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val page = LocalPageTransitionScope.current ?: return this
+    if (rememberReduceMotion()) return this
+    return with(shared) {
+        this@sharedPageContainer.sharedBounds(rememberSharedContentState(key), page, resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds)
+    }
+}
+
+/** One element, such as a title or an icon, that moves between pages to the matching [key]. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.sharedPageElement(key: Any): Modifier {
+    val shared = LocalSharedTransitionScope.current ?: return this
+    val page = LocalPageTransitionScope.current ?: return this
+    if (rememberReduceMotion()) return this
+    return with(shared) { this@sharedPageElement.sharedElement(rememberSharedContentState(key), page) }
+}
+
+/**
+ * Shared axis X for tab content that lives in a lazy list, where `AnimatedContent` can't wrap it: the new tab's items
+ * slide in from the side of the tab they come from as they fade up. Nothing moves with Reduce Motion.
+ */
+@Stable
+class TabShift internal constructor(internal val offset: Animatable<Float, AnimationVector1D>, internal val slidePx: Float)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun rememberTabShift(index: Int): TabShift? {
+    if (rememberReduceMotion()) return null
+    val slide = with(LocalDensity.current) { 30.dp.toPx() }
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val shift = remember { TabShift(Animatable(0f), slide) }
+    var shown by remember { mutableIntStateOf(index) }
+    LaunchedEffect(index) {
+        if (index == shown) return@LaunchedEffect
+        shift.offset.snapTo(if (index > shown) slide else -slide)
+        shown = index
+        shift.offset.animateTo(0f, spec)
+    }
+    return shift
+}
+
+val LocalTabShift = compositionLocalOf<TabShift?> { null }
+
+/** Moves with the surrounding [LocalTabShift]. */
+@Composable
+fun Modifier.tabShift(): Modifier {
+    val shift = LocalTabShift.current ?: return this
+    return graphicsLayer {
+        translationX = shift.offset.value
+        alpha = 1f - abs(shift.offset.value) / shift.slidePx
+    }
 }

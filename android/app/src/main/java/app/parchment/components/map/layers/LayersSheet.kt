@@ -1,5 +1,7 @@
 package app.parchment.components.map.layers
 
+import androidx.compose.animation.AnimatedContent
+import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -116,6 +118,8 @@ fun LayersSheet(
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Column(Modifier.fillMaxWidth().onSizeChanged { contentHeight = it.height }) {
+                    val axis = rememberSharedAxisX()
+                    AnimatedContent(tab, transitionSpec = { axis.between(ahead = targetState.ordinal > initialState.ordinal) }, label = "layers-tab") { tab ->
                     when (tab) {
                         LayersTab.Map -> LayersMapTab(expand, showAllLayers)
                         LayersTab.Collections -> LayersCollectionsTab {
@@ -130,6 +134,7 @@ fun LayersSheet(
                             R.string.canvases_empty_title,
                             R.string.canvases_empty_description,
                         )
+                    }
                     }
                 }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))

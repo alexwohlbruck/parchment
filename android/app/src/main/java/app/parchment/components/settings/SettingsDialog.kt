@@ -1,5 +1,6 @@
 package app.parchment.components.settings
 
+import app.parchment.components.ui.rememberSharedAxisX
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -35,9 +36,13 @@ fun <T : Any> SettingsDialog(
         SystemBarAppearance()
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         AnimatedVisibility(shown, enter = slideInVertically { it / 10 } + fadeIn()) {
+            val axis = rememberSharedAxisX()
             NavDisplay(
                 backStack = pages,
                 onBack = onBack,
+                transitionSpec = { axis.forward() },
+                popTransitionSpec = { axis.backward() },
+                predictivePopTransitionSpec = { axis.backward() },
                 entryProvider = { page -> NavEntry(page) { content(page) } },
             )
         }

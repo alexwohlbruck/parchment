@@ -43,7 +43,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
+import androidx.compose.animation.SharedTransitionLayout
+import app.parchment.components.ui.LocalPageTransitionScope
+import app.parchment.components.place.gallery.LocalPhotoTransitionScope
+import app.parchment.components.place.gallery.LocalPhotoViewer
+import app.parchment.components.place.gallery.PhotoViewerOverlay
+import app.parchment.components.place.gallery.PhotoViewerState
+import app.parchment.components.ui.LocalSharedTransitionScope
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.layers.LayersSheet
@@ -104,6 +112,9 @@ fun MapScreen(
 
     ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
 
+    val photoViewer = remember { PhotoViewerState() }
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalPhotoViewer provides photoViewer, LocalPhotoTransitionScope provides this) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
         SideEffect { mapCanvasState.bottomInset = (containerHeight - dashboardState.offsets.peek).roundToInt() }
@@ -170,14 +181,23 @@ fun MapScreen(
             ) {
                 CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
                 val axis = rememberSharedAxisX()
-                NavDisplay(
-                    backStack = shown,
-                    onBack = navigator::back,
-                    transitionSpec = { axis.forward() },
-                    popTransitionSpec = { axis.backward() },
-                    predictivePopTransitionSpec = { axis.backward() },
-                    entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
-                )
+                SharedTransitionLayout {
+                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                        NavDisplay(
+                            backStack = shown,
+                            onBack = navigator::back,
+                            sharedTransitionScope = this,
+                            transitionSpec = { axis.forward() },
+                            popTransitionSpec = { axis.backward() },
+                            predictivePopTransitionSpec = { axis.backward() },
+                            entryProvider = { route ->
+                                NavEntry(route, contentKey = sheetEntryKey(route)) {
+                                    CompositionLocalProvider(LocalPageTransitionScope provides LocalNavAnimatedContentScope.current) { routeContent(route) }
+                                }
+                            },
+                        )
+                    }
+                }
                 }
             }
         }
@@ -189,6 +209,9 @@ fun MapScreen(
             full = layersPreview.full,
             onDismiss = { layersOpen = false },
         )
+    }
+    PhotoViewerOverlay(photoViewer)
+    }
     }
 }
 

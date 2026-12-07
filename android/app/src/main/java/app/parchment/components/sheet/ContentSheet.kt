@@ -31,8 +31,6 @@ import app.parchment.types.SheetMeta
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private val PREDICTIVE_BACK_SHRINK_X = 48.dp
-private val PREDICTIVE_BACK_SHRINK_Y = 24.dp
 
 /** How much of the handle's 22 dp lower padding a view with [SheetMeta.headerControls] overlaps with its header row. */
 private val HANDLE_OVERLAP = 14.dp

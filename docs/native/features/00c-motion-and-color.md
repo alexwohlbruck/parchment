@@ -61,3 +61,12 @@ Check each screen in light and dark with Wallpaper on, using two wallpapers with
 3. **Reduce Motion:** with it on, both apps use fades only.
 4. **Wallpaper colours:** with Wallpaper on and two different wallpapers, every Android surface changes tint. No grey or Parchment-brown literal remains.
 5. **Recordings:** a short screen recording per platform of: dashboard → search → result → place → photo → back × 3, and Settings → page → subpage → back.
+
+## Platform differences (Android)
+
+- **Container transform:** the place sheet's header has no category icon, so only the title and the row's bounds are shared. It runs from rows inside the content sheet: search results, related places and collection rows. Recents and suggestions in the dashboard sheet open the place in the other sheet, with its own rise.
+- **Place tabs:** the tabs' content lives in the place's lazy list, so the new tab's rows slide in from their side and fade up (shared axis X on enter only).
+- **Photo viewer:** an overlay in the main window rather than a dialog, so the photo can fly between thumbnail and viewer. Back shrinks it as the gesture tracks.
+- **Sign-in to app:** stays a crossfade, as it swaps the whole root rather than moving between screens.
+- **Reduce Motion:** read from the animator duration scale. At 0, Compose already skips animation, so shared axis drops its slide and shared elements are skipped.
+- **Literal colours that stay:** map content (the off-screen pin, marker images), brand logo plates (white so logos read), the photo viewer's counter on the black scrim, and status colours (open, closed, connected, stars, the amber warning) from the palette.

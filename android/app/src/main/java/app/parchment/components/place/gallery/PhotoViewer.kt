@@ -1,6 +1,17 @@
 package app.parchment.components.place.gallery
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.staticCompositionLocalOf
+import app.parchment.components.ui.rememberReduceMotion
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -37,8 +48,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.types.PlacePhoto
@@ -49,67 +58,141 @@ import kotlinx.coroutines.launch
 private const val MAX_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 
-/** A full-screen pager over [photos] from [start]: pinch and double-tap to zoom, drag down or close to dismiss. */
+/** What the viewer shows: [photos] opened at [start], and [onClose] told the photo it closed on. */
+class PhotoViewing(val photos: List<PlacePhoto>, val start: Int, val placeName: String, val onClose: (current: Int) -> Unit)
+
+/** Opens the app's one photo viewer, which lies over everything in the main window so a photo can fly from its thumbnail. */
+@Stable
+class PhotoViewerState {
+    var viewing by mutableStateOf<PhotoViewing?>(null)
+        private set
+
+    /** The photo on screen, which its thumbnail hides while it's open. */
+    var current by mutableStateOf<String?>(null)
+        internal set
+
+    fun open(viewing: PhotoViewing) {
+        current = photoKey(viewing.start, viewing.photos[viewing.start])
+        this.viewing = viewing
+    }
+
+    internal fun close(page: Int) {
+        val open = viewing ?: return
+        viewing = null
+        current = null
+        open.onClose(page)
+    }
+}
+
+val LocalPhotoViewer = staticCompositionLocalOf<PhotoViewerState?> { null }
+
+/** The layout a photo moves in between its thumbnail and the viewer. */
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalPhotoTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+
+internal fun photoKey(index: Int, photo: PlacePhoto) = "photo:$index:${photo.url}"
+
+/** A photo that is the same element in its thumbnail and the viewer, shown where [visible]. */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun PhotoViewer(photos: List<PlacePhoto>, start: Int, placeName: String, onClose: (current: Int) -> Unit) {
-    val pager = rememberPagerState(initialPage = start) { photos.size }
+internal fun Modifier.sharedPhoto(key: String, visible: Boolean): Modifier {
+    val scope = LocalPhotoTransitionScope.current ?: return this
+    if (rememberReduceMotion()) return this
+    return with(scope) { this@sharedPhoto.sharedElementWithCallerManagedVisibility(rememberSharedContentState(key), visible) }
+}
+
+/**
+ * The full-screen pager over the open photos: pinch and double-tap to zoom, drag down, close or go back to dismiss.
+ * The back gesture shrinks the photo as it tracks the finger.
+ */
+@Composable
+fun PhotoViewerOverlay(state: PhotoViewerState) {
+    val viewing = state.viewing
+    var last by remember { mutableStateOf<PhotoViewing?>(null) }
+    if (viewing != null) last = viewing
+    AnimatedVisibility(viewing != null, enter = fadeIn(), exit = fadeOut()) {
+        last?.let { ViewerContent(it, open = viewing != null, state) }
+    }
+}
+
+@Composable
+private fun ViewerContent(viewing: PhotoViewing, open: Boolean, state: PhotoViewerState) {
+    val photos = viewing.photos
+    val pager = rememberPagerState(initialPage = viewing.start) { photos.size }
     val scope = rememberCoroutineScope()
     val dismiss = remember { Animatable(0f) }
-    val close = { onClose(pager.currentPage) }
-    Dialog(
-        onDismissRequest = close,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        BackHandler(onBack = close)
-        val fade = 1f - (abs(dismiss.value) / 1200f).coerceIn(0f, 0.7f)
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = fade))) {
-            HorizontalPager(pager, modifier = Modifier.fillMaxSize().graphicsLayer { translationY = dismiss.value }) { page ->
-                ZoomableImage(
-                    photos[page],
-                    placeName,
-                    onDrag = { delta -> scope.launch { dismiss.snapTo(dismiss.value + delta) } },
-                    onDragEnd = {
-                        scope.launch {
-                            if (abs(dismiss.value) > 240f) close() else dismiss.animateTo(0f)
-                        }
-                    },
-                )
+    val back = remember { Animatable(0f) }
+    val close = { state.close(pager.currentPage) }
+    LaunchedEffect(pager.currentPage, open) { if (open) state.current = photoKey(pager.currentPage, photos[pager.currentPage]) }
+    PredictiveBackHandler(enabled = open) { events ->
+        try {
+            events.collect { back.snapTo(it.progress) }
+            close()
+        } catch (e: CancellationException) {
+            back.animateTo(0f)
+            throw e
+        }
+    }
+    val fade = 1f - (abs(dismiss.value) / 1200f).coerceIn(0f, 0.7f) - back.value * 0.5f
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = fade))) {
+        HorizontalPager(
+            pager,
+            modifier = Modifier.fillMaxSize().graphicsLayer {
+                translationY = dismiss.value
+                val shrink = 1f - back.value * 0.15f
+                scaleX = shrink
+                scaleY = shrink
+            },
+        ) { page ->
+            ZoomableImage(
+                photos[page],
+                viewing.placeName,
+                shared = Modifier.sharedPhoto(photoKey(page, photos[page]), visible = open && page == pager.currentPage),
+                onDrag = { delta -> scope.launch { dismiss.snapTo(dismiss.value + delta) } },
+                onDragEnd = {
+                    scope.launch {
+                        if (abs(dismiss.value) > 240f) close() else dismiss.animateTo(0f)
+                    }
+                },
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "${pager.currentPage + 1} / ${photos.size}",
+                color = PHOTO_CHROME,
+                modifier = Modifier.weight(1f).padding(start = 8.dp),
+            )
+            FilledTonalIconButton(onClick = close) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_close))
             }
-            Row(
-                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        }
+        if (photos.size > 1) Row(
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+        ) {
+            FilledTonalIconButton(
+                onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                enabled = pager.currentPage > 0,
             ) {
-                Text(
-                    "${pager.currentPage + 1} / ${photos.size}",
-                    color = Color.White,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
-                )
-                FilledTonalIconButton(onClick = close) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_close))
-                }
+                Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.place_gallery_previousPhoto))
             }
-            if (photos.size > 1) Row(
-                Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(16.dp),
+            FilledTonalIconButton(
+                onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                enabled = pager.currentPage < photos.lastIndex,
             ) {
-                FilledTonalIconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
-                    enabled = pager.currentPage > 0,
-                ) {
-                    Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.place_gallery_previousPhoto))
-                }
-                FilledTonalIconButton(
-                    onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                    enabled = pager.currentPage < photos.lastIndex,
-                ) {
-                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.place_gallery_nextPhoto))
-                }
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.place_gallery_nextPhoto))
             }
         }
     }
 }
 
+/** The viewer's counter sits on the scrim, which is black in every scheme. */
+private val PHOTO_CHROME = Color.White
+
 @Composable
-private fun ZoomableImage(photo: PlacePhoto, placeName: String, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
+private fun ZoomableImage(photo: PlacePhoto, placeName: String, shared: Modifier, onDrag: (Float) -> Unit, onDragEnd: () -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Box(
@@ -152,7 +235,7 @@ private fun ZoomableImage(photo: PlacePhoto, placeName: String, onDrag: (Float) 
         AsyncImage(
             model = photo.url,
             contentDescription = photo.alt?.takeIf { it.isNotBlank() } ?: placeName,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
+            modifier = Modifier.fillMaxSize().then(shared).graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 translationX = offset.x

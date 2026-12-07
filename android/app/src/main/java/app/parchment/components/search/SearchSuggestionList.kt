@@ -164,7 +164,7 @@ private fun FrequentTiles(section: SuggestionSection, onOpen: (Suggestion) -> Un
     LazyRow(contentPadding = PaddingValues(horizontal = ROW_INSET, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(section.items, key = { it.identity }) { suggestion ->
             val bookmark = (suggestion.target as SuggestionTarget.Frequent).bookmark
-            FrequentTile(bookmark, onClick = { onOpen(suggestion) })
+            FrequentTile(bookmark, onClick = { onOpen(suggestion) }, Modifier.animateItem())
         }
     }
 }

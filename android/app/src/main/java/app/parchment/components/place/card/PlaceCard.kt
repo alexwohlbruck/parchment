@@ -36,7 +36,12 @@ import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
+import app.parchment.components.place.placeContainer
+import app.parchment.components.place.placeTitle
 import app.parchment.lib.place.OpenState
+import app.parchment.lib.place.getResultPlaceRoute
+import app.parchment.lib.search.getSearchResultName
+import app.parchment.router.PlaceRoute
 import app.parchment.lib.place.PlaceDisplay
 import app.parchment.lib.place.placeToDisplay
 import app.parchment.stores.place.colorFor
@@ -64,19 +69,25 @@ fun rememberPlaceDisplay(place: Place): PlaceDisplay {
  */
 @Composable
 fun PlaceCard(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        PlaceRowContent(place, Modifier.padding(12.dp))
+    val route = rememberPlaceRoute(place)
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth().placeContainer(route)) {
+        PlaceRowContent(place, route, Modifier.padding(12.dp))
     }
 }
 
 /** The same place as a list row, for a vertical list of places. */
 @Composable
 fun PlaceListItem(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PlaceRowContent(place, modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp))
+    val route = rememberPlaceRoute(place)
+    PlaceRowContent(place, route, modifier.fillMaxWidth().placeContainer(route).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp))
 }
 
+/** The place view a row opens, which its container transform meets. */
 @Composable
-private fun PlaceRowContent(place: Place, modifier: Modifier) {
+private fun rememberPlaceRoute(place: Place): PlaceRoute? = remember(place.id) { getResultPlaceRoute(place, getSearchResultName(place)) as? PlaceRoute }
+
+@Composable
+private fun PlaceRowContent(place: Place, route: PlaceRoute?, modifier: Modifier) {
     val t = rememberTranslate()
     val item = rememberPlaceDisplay(place)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -100,7 +111,7 @@ private fun PlaceRowContent(place: Place, modifier: Modifier) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(item.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).placeTitle(route))
                 item.rating?.let { Rating(it, item.reviewCount) }
             }
             if (hoursRow) {

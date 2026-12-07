@@ -1,5 +1,6 @@
 package app.parchment.components.identity
 
+import app.parchment.components.ui.rememberSharedAxisX
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.LocalActivity
@@ -104,7 +105,13 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
             snackbarHost = { SnackbarHost(snackbar) },
             modifier = Modifier.fillMaxSize(),
         ) { padding ->
-            AnimatedContent(step, label = "recovery-step", modifier = Modifier.padding(padding).imePadding()) { current ->
+            val axis = rememberSharedAxisX()
+            AnimatedContent(
+                step,
+                transitionSpec = { axis.between(ahead = targetState.ordinal > initialState.ordinal) },
+                label = "recovery-step",
+                modifier = Modifier.padding(padding).imePadding(),
+            ) { current ->
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),

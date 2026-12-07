@@ -1,5 +1,6 @@
 package app.parchment.components.place.widgets
 
+import app.parchment.components.ui.tabShift
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,8 +124,10 @@ class RelatedPager(private val data: RelatedPlacesData, private val descriptor: 
 /** The tab's list rows, as items of the panel's own list so they scroll with the sheet. */
 fun LazyListScope.relatedPlacesTab(pager: RelatedPager, onOpenPlace: (Place) -> Unit) {
     itemsIndexed(pager.items, key = { _, place -> "related-${place.id}" }) { i, place ->
-        if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp))
-        PlaceListItem(place, onClick = { onOpenPlace(place) })
+        Column(Modifier.animateItem().tabShift()) {
+            if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp))
+            PlaceListItem(place, onClick = { onOpenPlace(place) })
+        }
     }
     if (pager.loading) {
         items(3, key = { "related-skeleton-$it" }) {

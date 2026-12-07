@@ -122,9 +122,11 @@ fun SearchResultsPanel(
                 }
             }
             else -> itemsIndexed(results, key = { _, place -> place.id }) { index, place ->
-                if (sectionBreak?.first == index) SectionBreak(sectionBreak.second, first = index == 0)
-                else if (index > 0) HorizontalDivider(Modifier.padding(start = SIDE + 40.dp + 16.dp))
-                PlaceListItem(place, onClick = { onOpenPlace(place) })
+                Column(Modifier.animateItem()) {
+                    if (sectionBreak?.first == index) SectionBreak(sectionBreak.second, first = index == 0)
+                    else if (index > 0) HorizontalDivider(Modifier.padding(start = SIDE + 40.dp + 16.dp))
+                    PlaceListItem(place, onClick = { onOpenPlace(place) })
+                }
             }
         }
         if (state.loadingMore) item(key = "more") {

@@ -1,0 +1,842 @@
+# 24 · Adaptive layouts, input and accessibility
+
+This spec covers iPad, Android tablets, foldables, hardware keyboards, mice and trackpads, and every assistive technology. The web already has a desktop layout (a left panel beside the map, plus the map controls) and keyboard shortcuts. The apps clone that behaviour and present it the way Apple Maps on iPad and Google Maps on tablets do.
+
+This is not a native-only feature. The web has the wide layout, the hotkeys and accessible names. The fold postures and the platform assistive APIs are native-only *capabilities*, so they're recorded under *Platform differences* rather than in parity.md's native-only table.
+
+## Phases
+
+| Phase | What it adds | Depends on |
+|---|---|---|
+| **24a** · Accessibility | Labels, traits and actions for every control. The map's features as accessible elements. Dynamic Type and font scale up to the largest sizes. Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and contrast checks. Touch targets. Screen-reader announcements during guidance. Switch Control, Voice Control and Voice Access names | nothing. Build it first: it has the most user impact |
+| **24b** · Tablet layouts | iPad (regular width): a floating leading panel in place of the bottom sheets. Android (medium and expanded widths): a side panel, plus a NavigationRail on expanded. Map controls in the web's desktop positions. Settings as list and detail. Stage Manager, Split View, Slide Over and desktop windowing | 24a's label work, so the new containers ship labelled |
+| **24c** · Keyboard and pointer | The web's hotkeys as native shortcuts, listed in iPad's ⌘ overlay and menu bar and in Android's keyboard shortcuts helper. Tab and arrow-key focus with visible focus rings. Hover effects. Right-click menus on rows. Scroll-wheel and trackpad zoom, pan and rotate on the map | 24b (the panel and rail are what focus moves through) |
+| **24d** · Foldables | Hinge-aware layouts. Tabletop posture (map above the hinge, controls below). Book posture. State kept across fold and unfold | 24b |
+| **24e** · Guidance dash | The web's `GuidanceDashLayout` on iPad and Android tablets, which 14e lists as not built on either platform | 24b's size classes, and 14e/14g |
+
+Each phase is built one platform item at a time and committed separately, iOS and Android in step, as the parity process requires.
+
+## Clones
+
+- **Layout:**
+  - `web/src/views/Map.vue` (desktop branch: `LeftSheet`, `mapLeftObstruction`, the four control corners)
+  - `components/sheet/LeftSheet.vue` (416 px wide, `md:w-104`)
+  - `components/shell/nav/DesktopNavigation.vue` (the nav items, the `s` / `mod+k` / `mod+,` hotkeys, the 240 px rail)
+  - `composables/useResponsive.ts` (`isMobileScreen` is width < 768)
+- **Map controls:**
+  - `components/map/controls/ZoomControl.vue`, `CompassControl.vue`, `LayerControl.vue` and `LocateControl.vue`
+  - `stores/map.store.ts` → `getDefaultControlSettings` (zoom and compass `always` above 768 px)
+- **Hotkeys:**
+  - `composables/useHotkeys.ts` and `stores/command/hotkey.store.ts`
+  - `services/command/commands/*-commands.ts` (`/`, `mod+g`, `h`, `t`, `c`, `e`, `p`)
+  - `components/place/PlacePanel.vue` (`d`)
+  - `App.vue` (`mod+z`, `mod+shift+z`, `mod+y`)
+  - `components/command/HotkeysMenu.vue` and `CommandPalette.vue`
+- **Guidance dash:** `components/guidance/layouts/GuidanceDashLayout.vue`, and `views/guidance/Guidance.vue` (`isMobileScreen ? Phone : Dash`)
+- **Accessible names:** every `aria-label` and `:label` on the web's icon-only buttons
+- **Contrast:**
+  - `lib/color/contrast.ts` (`contrastRatio`, `relativeLuminance`)
+  - `styles/themes.test.ts` (filled-button text at WCAG AA, commit `b5943b1fa`)
+
+## What the apps have today
+
+Measured on `feature/native-apps` at `40a6cee16`.
+
+| | iOS | Android |
+|---|---|---|
+| Accessibility labels | 69 `accessibilityLabel`, against 131 `Image(systemName:)` | 271 `contentDescription`, of which 133 are `null` (many decorative and correct, some on icon-only buttons) |
+| Custom actions | 3 `accessibilityAction` | 2 `customActions` |
+| Announcements | none | 4 `liveRegion` |
+| Fixed text sizes | 46 `.font(.system(size:))` in 30 files; 24 `.frame(height:)` | 18 literal `fontSize = n.sp` in 9 files; 40 literal `.height(n.dp)` |
+| Dynamic Type limits | no `dynamicTypeSize` anywhere; 1 `@ScaledMetric` | none |
+| Reduce Motion | 9 views read `accessibilityReduceMotion`, plus the zoom fallbacks (00c) | animator scale (00c) |
+| Reduce Transparency, Increase Contrast | not read | system contrast not read |
+| Size classes | `horizontalSizeClass` is never read; on iPad every sheet becomes a centred form sheet | no window size class; no `material3-adaptive` dependency |
+| Keyboard and pointer | no `keyboardShortcut`, no `hoverEffect`; 16 `.contextMenu` (so long-press, and right-click on iPad, already work there) | no `onKeyEvent`, no hover modifiers; 4 `combinedClickable` |
+| Orientation and resizing | portrait and both landscapes, with no upside-down on iPad (Stage Manager wants all four) | `configChanges="locale\|layoutDirection"`, so folding, resizing or plugging in a keyboard recreates the activity and the map |
+| Map controls | compass, layers and locate; no zoom buttons | same |
+| Command palette | none | none |
+| Contrast | accent button text ported from the web fix (`AccentThemes.swift` / `.kt`) without its test | same |
+
+## Rules for every phase
+
+- **No dialogs.** No explainer, priming or "new on tablet" notices. Layouts change silently with the window.
+- **System components first.**
+  - iPad: `NavigationSplitView`, `.inspector`, `.contextMenu`, `.hoverEffect`, `.keyboardShortcut` and `.commands`.
+  - Android: `material3-adaptive`, `NavigationRail`, `ListDetailPaneScaffold`, `DropdownMenu` and the M3 focus and hover states.
+  - Custom only where no system component does the job, as with the floating map panel.
+- **Strings** only from `web/src/lib/i18n/en-US.json` and `es-ES.json`, then regenerate (00b). Labels reuse the web's keys wherever the web already names the control. The new keys are listed in each phase's *Copy*.
+- **Same behaviour on both apps.** A shortcut, label or breakpoint that exists on one exists on the other, unless *Platform differences* says why not.
+- **Hot shared files:** the root layout (`AppView.swift`, `AppRouterView.kt`), `MobileNavigation`, `App` / `AppContainer`, `MapCanvas`, the Router and the manifests (`Info.plist`, `project.yml`, `AndroidManifest.xml`). Before restructuring any of them, tell the iOS and Android main agents and wait for a go-ahead. 24b and 24d touch most of them.
+- **Device load.**
+  - Do layout work in previews and snapshot tests:
+    - SwiftUI `#Preview` with `.environment(\.horizontalSizeClass, .regular)` and `.environment(\.dynamicTypeSize, .accessibility5)`
+    - Compose `@PreviewScreenSizes`, `@PreviewFontScale`, `@Preview(device = Devices.PIXEL_TABLET)` and the fold devices
+  - Boot one device only for the design pass:
+    - iOS: the "Parchment iPad" simulator (iPad Pro 13-inch, iOS 26)
+    - Android: the "Parchment_Tablet" AVD on the Pixel 9 Pro Fold profile. It covers compact (folded), expanded (unfolded), tabletop and book. Drive the hinge with `adb emu sensor set hinge-angle0 <deg>`, `adb emu fold` and `adb emu unfold`.
+  - Always set `ANDROID_SERIAL`. Shut the device down afterwards.
+
+---
+
+# Phase 24a · Accessibility
+
+## Scope
+
+Every screen built so far (features 00 to 14g, 15 to 15c), on phone and, once 24b lands, tablet layouts. Later features follow these rules in their own specs.
+
+## Labels, traits and values
+
+1. **Every interactive element has an accessible name.**
+   - Icon-only buttons use the web's key for the same control: the web's `aria-label`, or its `:label` on `MapControlButton` and friends. When the web has no name, see *Copy*.
+   - A button with visible text takes that text and nothing else. The accessible name starts with the visible words, so Voice Control's "Tap Save" works (WCAG 2.5.3, Label in Name).
+2. **Decorative images are hidden:**
+   - iOS: `.accessibilityHidden(true)`, or `Image(decorative:)`
+   - Android: `contentDescription = null` on an element whose parent is merged
+   - Every `null` that sits on its own clickable is a defect.
+3. **Rows are one element.**
+   - A list row (place, recent, collection, route, trip, step, departure, setting) reads as one stop. The name comes first, then the secondary line, then the trailing value: for example "Blue Bottle Coffee, Café, 0.4 mi, Open until 6 PM".
+   - iOS: `.accessibilityElement(children: .combine)`. Android: `Modifier.semantics(mergeDescendants = true)`, or `clickable` on the whole row, which merges.
+   - Trailing buttons inside a row (save, more) become the row's custom actions, so swiping through a list doesn't stop on each button.
+4. **Traits and roles:**
+   - Buttons are buttons, links are links, and headers are headers: sheet titles and section headings get `.isHeader` / `heading()`.
+   - Selected chips, tabs and segments are selected: `.isSelected` / `selected = true` or `Role.Tab`.
+   - Toggles are toggles.
+   - Images that carry content are images, with a description.
+5. **Values for state.**
+   - **Live counts and times** read as values: departure countdowns, the guidance ETA, sync state (`settings.sync.*`).
+   - **Sliders and steppers** are adjustable: the Layers time slider (09), the star rating input (10c) and the sheet height (below).
+   - **Star ratings** read "4.5 stars" with the existing rating strings, not five separate images.
+6. **Transit bullets** read the line's name ("Line 6"), not its glyph. The route colour is never the only signal.
+7. **Sheets and panels:**
+   - **Pane title:**
+     - iOS: each sheet's `NavigationStack` title is announced on presentation by the system.
+     - Android: each `BottomSheet`, the side panel (24b) and the Settings dialog set `paneTitle` to the view's title, so TalkBack announces it as it opens.
+   - **Height:** the sheet's height is adjustable.
+     - Android's custom `BottomSheet` exposes `expand` / `collapse` semantics actions (`general.expand` / `general.collapse`), and a `stateDescription` of the current height.
+     - iOS system sheets already do this. The iPad panel (24b) must add `.accessibilityAdjustableAction`.
+   - **Close and back** are always reachable: they're never hidden behind a gesture only.
+     - iOS: `.accessibilityAction(.escape)` (two-finger Z) closes the top sheet or panel page.
+     - Android: back does the same.
+8. **Reordering** (directions stops, collection order, canvas layers) has Move up and Move down custom actions (`general.moveUp` / `general.moveDown`), so no task needs a drag.
+9. **Focus order** follows reading order: the search field, then the sheet's content top to bottom, then the map controls.
+   - When a sheet or page opens, focus lands on its title.
+   - When it closes, focus returns to the control that opened it.
+   - iOS: `@AccessibilityFocusState`. Android: `FocusRequester` with `semantics { traversalIndex }` where order differs from layout.
+
+## The map as accessible content
+
+The map is drawn by the GL engine, so neither screen reader sees anything in it. The apps add an accessibility layer over the canvas, built from the app's own data rather than from the rendered tiles. Engine-generated feature elements from MapLibre aren't used: they read basemap labels, not the user's results, and Android has no equivalent.
+
+**The map element** (label `map.title`):
+
+- **Zoom:** one level per step, as `map.controls.zoomIn` / `zoomOut`. iOS makes the map adjustable (swipe up or down). Android adds the two as custom actions.
+- **Custom actions:**
+  - `map.controls.panNorth` / `panSouth` / `panEast` / `panWest`: a third of the viewport each
+  - `map.controls.resetNorth`, shown when the map is rotated
+  - `map.controls.locate`
+- **Android:** `semantics { scrollBy { … } }` on the map node, so TalkBack's scroll gestures pan it.
+
+**Feature elements:** invisible, focusable views positioned at each feature's projected point, 44 pt / 48 dp square, in this order:
+
+1. the selected place
+2. the trip's stops, in order
+3. search results, in list order
+4. saved places (from open collections)
+5. recents on the map
+6. transit vehicles, nearest the centre first
+
+| Feature | Label | Activate | Custom actions |
+|---|---|---|---|
+| Place pin (result, saved, recent, selected) | Name, then category, then distance when known (the row's own text) | Opens the place, as a tap does | Directions (`directions.directionsHere`), and Save / Manage (`general.save` / `library.entities.collections.manage`) |
+| Trip stop | `directions.waypointName.stop` or the place's name, then From / To (`directions.from` / `to`) | Focuses that stop's row | none |
+| Route line | `map.features.route`, then the trip's duration and distance, with the existing formatters | Opens the trip detail (14b) | none |
+| Transit vehicle | Line name and `directions.toward` with the headsign, then `guidance.transit.vehicleAway` or `vehicleAtStop` when known | Opens the line (15) | none |
+| Friend or tracker (20) | As 20 specifies (name, `general.updated` / `lastSeen`) | Opens the detail | none |
+
+**Limits:**
+
+- At most 30 elements, the visible ones only, nearest the centre after the selected place and the stops.
+- Rebuilt on camera idle, never every frame, so panning stays smooth.
+- Clusters read as their count ("12 places") and activate as a tap does.
+
+**Rotors and groups:**
+
+- **iOS:** `.accessibilityRotor` entries on the map element: Results (`search.results.title`), Saved places (`map.features.saved`), Stops (`map.features.stops`) and Vehicles (`map.features.vehicles`). Each entry moves VoiceOver to its element.
+- **Android:** each kind is a `semantics { isTraversalGroup = true; paneTitle = … }` container, so TalkBack's navigation by containers walks the same groups.
+
+**Where it lives:**
+
+- iOS: `components/map/accessibility/MapAccessibilityLayer.swift`, an overlay in `MapView`, fed by `MapStore`'s projection (`mapView.convert(_:toPointTo:)`) on `regionDidChange`.
+- Android: `components/map/accessibility/MapAccessibilityLayer.kt`, a `Box` over the `AndroidView`, fed by `MapCanvasState`'s projection on `OnCameraIdleListener`.
+- The pure ordering and capping go in `lib/map/accessibility` on both platforms, with a test.
+
+## Dynamic Type and font scale
+
+- **Every text style is semantic.**
+  - iOS: `.font(.body)`, `.headline`, `.caption` and the rest. Each of the 46 `.font(.system(size:))` calls becomes a text style, or `.system(size:relativeTo:)` / `@ScaledMetric` when the design needs an exact base size: the guidance banner's 42 pt distance, map control glyphs, `ItemIcon` glyphs.
+  - Android: `MaterialTheme.typography` roles. The 18 literal `n.sp` stay `sp`, so they scale. Android 14's nonlinear scaling applies.
+- **No clipping.**
+  - **Heights grow with the text.** Fixed heights around text become minimums: `.frame(minHeight: 44)` / `Modifier.heightIn(min = 48.dp)`. This applies to the 24 iOS `.frame(height:)` and 40 Android `.height(n.dp)` sites wherever they hold text.
+  - **Lines wrap instead of truncating** at accessibility sizes, except a single-line title with a full-text value for the screen reader.
+  - **Wide rows re-flow.** Horizontal rows that can't fit switch to vertical stacks at accessibility sizes. iOS: `ViewThatFits`, or `dynamicTypeSize.isAccessibilitySize`. Android: `fontScale >= 1.5f`, or `FlowRow`. This covers:
+    - the place "at a glance" strip
+    - trip result rows
+    - departure rows
+    - the dashboard's Library and Navigation grids, which drop from four columns to two
+- **Sizes tested.**
+  - iOS: up to `accessibility5` (AX5).
+  - Android: up to font scale 2.0 with display size at its largest.
+- **Where capping is allowed.** Glanceable chrome that is already large stops growing and shows its full size another way:
+  - **Map control glyphs** cap at `.xxxLarge`. The button still grows to keep its target, and the iOS large content viewer (`.accessibilityShowsLargeContentViewer()`) shows its label on long press.
+  - **The guidance banner's distance and road** cap at `.accessibility2`, with the large content viewer on iOS. At arm's length in a car mount it's already 42 pt.
+  - **Route bullets and `ItemIcon`** scale only to `.accessibility1`; their label carries the meaning.
+  - On Android, the same elements cap via `LocalDensity` with a clamped `fontScale` (max 1.5). Android has no large content viewer, so these elements must keep their `contentDescription`.
+- **Sheets at large sizes.**
+  - The dashboard's peek height grows with the search field's height: `MobileNavigation.peekHeight` is computed from the scaled field, not the constant 48.
+  - The half detent stays measured from content (02).
+
+## Display settings
+
+| Setting | iOS | Android | What changes |
+|---|---|---|---|
+| Reduce Motion | `accessibilityReduceMotion` | animator duration scale 0, `Settings.Global.TRANSITION_ANIMATION_SCALE` | 00c's fallbacks. **Verify** every 00c transition (zoom, container transform, shared axis, photo flight) and the camera: map flights to a place or route become jumps (`setCamera` instead of `fly`/`ease`), and guidance's camera follow keeps moving but without its easing overshoot |
+| Reduce Transparency | `accessibilityReduceTransparency` | none (no system setting) | System Liquid Glass already frosts. Custom materials (`.ultraThinMaterial`, `glassEffect` on custom shapes, the iPad panel) switch to the opaque `systemBackground` / `secondarySystemBackground` |
+| Increase Contrast | `colorSchemeContrast == .increased` | `UiModeManager.getContrast()` (API 34+): standard, medium or high | iOS: hairlines and separators go to `.separator` at full opacity, and secondary text uses `.primary`. Glass adds its own border. Android: non-Wallpaper accent schemes are generated at the matching contrast level (material-color-utilities `contrastLevel` 0 / 0.5 / 1). Wallpaper schemes follow the system already (**verify** on API 34+) |
+| Bold Text | `legibilityWeight == .bold` | `Configuration.fontWeightAdjustment` | System fonts follow automatically. **Verify** the two custom faces: the Lucide icon font isn't affected (icons are labelled), and any remaining display face uses its bold cut |
+| Button Shapes (iOS) | `accessibilityShowButtonShapes` | none | Text-only buttons in sheets show the system's underline or shape; custom plain buttons use `.buttonStyle(.borderless)` so the system can draw it |
+| Colour filters, Smart Invert | `accessibilityInvertColors` | colour inversion | The map canvas, photos and `ItemIcon` plates set `.accessibilityIgnoresInvertColors()` so they aren't inverted twice (Android has no per-view opt-out; nothing to do) |
+
+### Colour contrast
+
+- Port `contrastRatio` and `relativeLuminance` from `web/src/lib/color/contrast.ts` into `lib/color` on both apps, with the web's test cases.
+- Add the web's `themes.test.ts` check as a unit test over `AccentThemes`: every accent's filled-button text reaches 4.5:1 in light and dark.
+- Add two more checks:
+  - secondary text on every sheet surface reaches 4.5:1
+  - map control glyphs on their surface reach 3:1 (non-text contrast)
+- On Android, the second check runs over the scheme roles (`onSurfaceVariant` on `surfaceContainerLow`), for the accent schemes and one Wallpaper sample.
+- Data colours (categories, transit lines) are exempt as fills but not as text: text drawn on a data colour picks black or white by `contrastRatio`, as the web's route bullets do. **Verify** `RouteBullet` and `ItemIcon` use it.
+
+## Touch targets
+
+- **Minimum target:** 44 × 44 pt on iOS and 48 × 48 dp on Android, for every interactive element, including:
+  - the inline icon buttons in rows
+  - chips, the sheet close button and map controls
+  - the drag handle
+  - transit bullets that open a line
+- **A smaller visual** keeps its size and grows its hit area:
+  - iOS: `.contentShape(Rectangle())` with `.frame(minWidth: 44, minHeight: 44)`
+  - Android: `Modifier.minimumInteractiveComponentSize()`, already on M3 components; add it to custom `clickable`s.
+- **Adjacent targets** don't overlap.
+- **Density rule (parity.md step 4):** compact rows stay at exactly the minimum target, not above it.
+
+## Announcements
+
+- **Guidance prompts:** a screen reader user hears every prompt once.
+  - **When the guidance voice is on**, it speaks the prompt and nothing extra is announced; the two would talk over each other.
+  - **When the voice is muted or off and a screen reader is running**, the text the voice would have spoken is announced at the same trigger. It comes from the same prompt pipeline (`SpeechStore` on iOS, the guidance speech queue on Android), so the timing and wording match. This includes 14g's transit prompts.
+    - iOS: `AccessibilityNotification.Announcement` with an `AttributedString` whose `accessibilitySpeechAnnouncementPriority` is `.high` for maneuvers and `.default` for status.
+    - Android: a hidden node with `liveRegion = LiveRegionMode.Assertive` whose text is set to the prompt. `View.announceForAccessibility` is deprecated from API 36 and isn't used.
+  - **The banner** is marked `.updatesFrequently` (iOS) / `liveRegion = Polite` (Android) on its distance only, so focusing it reads the live value without interrupting on every metre.
+- **Other announcements** (polite, never during guidance):
+  - search finished: `search.results.count` with the count, or `directions.noResults` / the existing empty text
+  - trip results loaded: `directions.tripCount`
+  - saved or removed: the existing toast text. Toasts already render visually; they must also be announced.
+  - offline or online changes: the existing connectivity banner text
+- **Detecting a screen reader:**
+  - iOS: `UIAccessibility.isVoiceOverRunning`, observing `voiceOverStatusDidChangeNotification`
+  - Android: `AccessibilityManager.isTouchExplorationEnabled` with a listener
+  - Only the guidance fallback depends on it. Labels and actions are always present.
+
+## Switch Control, Voice Control and Voice Access
+
+- Every action reachable by gesture alone also has a button or a custom action:
+  - swipe to dismiss → Close
+  - drag to reorder → Move up / Move down
+  - long-press menus → the row's actions
+  - pinch to zoom → the map's adjustable action and the zoom buttons
+- Voice Control and Voice Access use the accessible name. Where the name is long and users would say something shorter, iOS adds `accessibilityInputLabels`, the visible text first:
+  - the locate button: "Show my location", then "Locate"
+  - the compass: "Reset to north", then "North"
+  - Android's Voice Access uses the visible text and `contentDescription` only, so no extra work is needed there.
+- Switch Control's item scanning follows the focus order above; groups (`.accessibilityElement(children: .contain)` / `isTraversalGroup`) keep it from stepping through every map feature.
+
+## Platform APIs
+
+| Need | iOS (SwiftUI, iOS 26) | Android (Compose, M3 1.5) |
+|---|---|---|
+| Name, value, hint | `accessibilityLabel`, `accessibilityValue`, `accessibilityHint` (sparingly) | `contentDescription`, `stateDescription`, `onClick(label = …)` |
+| Traits and roles | `accessibilityAddTraits(.isButton / .isHeader / .isSelected / .updatesFrequently)` | `role`, `heading()`, `selected`, `liveRegion` |
+| Grouping | `accessibilityElement(children: .combine / .contain)` | `semantics(mergeDescendants = true)`, `isTraversalGroup` |
+| Actions | `accessibilityAction(named:)`, `accessibilityAdjustableAction`, `.escape` | `customActions`, `expand`, `collapse`, `scrollBy`, `dismiss` |
+| Rotors | `accessibilityRotor` | `paneTitle` containers |
+| Focus | `@AccessibilityFocusState` | `FocusRequester`, `traversalIndex` |
+| Announcements | `AccessibilityNotification.Announcement` | `liveRegion` |
+| Text scaling | text styles, `@ScaledMetric`, `.dynamicTypeSize(...)`, `ViewThatFits` | typography roles, `fontScale`, `FlowRow` |
+| Large content | `accessibilityShowsLargeContentViewer` | n/a |
+| Voice names | `accessibilityInputLabels` | visible text |
+| Settings | `accessibilityReduceMotion`, `…ReduceTransparency`, `colorSchemeContrast`, `legibilityWeight` | animator scale, `UiModeManager.getContrast()`, `fontWeightAdjustment` |
+| Audits | `XCUIApplication.performAccessibilityAudit()` (UI tests) | `ComposeUiTest.enableAccessibilityChecks()` (Accessibility Test Framework) |
+
+## Copy
+
+**Reused (already in the web JSON):**
+
+- Map: `map.title`, `map.controls.zoomIn` / `zoomOut` / `resetNorth` / `locate`, `map.returnToPlace`
+- Shell:
+  - `layers.title`, `search.results.title`, `library.entities.collections.manage`
+  - `navigation.showPanel` / `hidePanel` (24b)
+  - `palette.commands.*` and `palette.categories.*` (24c)
+- General: `general.close` / `back` / `more` / `save` / `expand` / `collapse` / `clearSearch` / `share` / `edit` / `delete`
+- Directions: `directions.directionsHere` / `from` / `to` / `toward` / `waypointName.stop` / `swap` / `addStop`
+- Guidance: `guidance.transit.vehicleAway` / `vehicleAtStop`, `guidance.banner.*` and every voice prompt key
+
+**New** (add to `en-US.json` and `es-ES.json`, then regenerate):
+
+| Key | en-US | es-ES |
+|---|---|---|
+| `map.controls.panNorth` | Move north | Mover al norte |
+| `map.controls.panSouth` | Move south | Mover al sur |
+| `map.controls.panEast` | Move east | Mover al este |
+| `map.controls.panWest` | Move west | Mover al oeste |
+| `map.features.route` | Route | Ruta |
+| `map.features.saved` | Saved places | Lugares guardados |
+| `map.features.stops` | Stops | Paradas |
+| `map.features.vehicles` | Vehicles | Vehículos |
+| `map.features.cluster` | {n} place \| {n} places | {n} lugar \| {n} lugares |
+| `search.results.count` | {n} result \| {n} results | {n} resultado \| {n} resultados |
+| `directions.tripCount` | {n} trip \| {n} trips | {n} viaje \| {n} viajes |
+| `general.moveUp` | Move up | Subir |
+| `general.moveDown` | Move down | Bajar |
+
+**Before adding a key, grep both JSON files for an existing one.** The web should use the new keys too where it has the same gap: its map has no pan actions, and its sortable lists have no move actions. File that as a web follow-up rather than a native-only key.
+
+## Acceptance checks
+
+1. **Audit passes:** `performAccessibilityAudit()` (iOS UI test) and `enableAccessibilityChecks()` (Android UI test) report no issues on these screens:
+   - dashboard at peek and at full
+   - search results
+   - place
+   - directions with results
+   - trip detail
+   - collection
+   - Settings root
+   - layers sheet
+
+   Run them at the default size and at AX5 / font scale 2.0. Known false positives are listed in the test with a reason.
+2. **No unnamed controls:** a test walks the semantics tree (Android: `onAllNodes(hasClickAction())`; iOS: `XCUIElementQuery` over buttons) and fails on any clickable without a name.
+3. **VoiceOver and TalkBack walk:** from the dashboard, search "coffee" → open a result → Directions → choose a trip → back to the map, using only swipe navigation and double-tap. Every stop is read meaningfully, and no stop reads an icon name or "button" alone.
+4. **The map:** with results on the map, the Results rotor (iOS) or container navigation (Android) reaches each visible pin. Activating one opens the place, and its Directions action opens directions to it. The map's adjustable action zooms; the pan actions pan.
+5. **Text size:** at AX5 / 2.0, every screen in check 1 shows all its text with nothing clipped or overlapping. The dashboard grids drop to two columns. The guidance banner's distance stops growing at its cap, and long-press shows the large content viewer on iOS.
+6. **Display settings:**
+   - Reduce Motion: no zoom or slide, and camera flights jump.
+   - Reduce Transparency: no translucent custom panel.
+   - Increase Contrast / high contrast: separators and secondary text darken, and the Android accent scheme regenerates.
+   - Bold Text: system text is bold.
+7. **Contrast tests:** the contrast unit tests pass for every accent in light and dark.
+8. **Targets:** a test asserts every clickable node is at least 48 × 48 dp (Android, ATF's touch target check). A UI test does the same at 44 × 44 pt (iOS).
+9. **Guidance with voice muted** and a screen reader on: each prompt is announced once, at the moment the voice would have spoken it. With the voice on, nothing is announced twice.
+10. **Close everywhere:** two-finger Z (iOS) and back (Android) close the top sheet; no gesture-only action remains.
+11. **Voice Control:** "Tap Show my location", "Tap Locate", "Tap Close" and "Tap Directions" work on iOS. "Tap Directions" works in Voice Access.
+
+## Screenshots
+
+Shot at phone width on our own devices: the iPad in a compact (Slide Over) window and the Fold folded. The main agents' phones are theirs.
+
+`light-a11y-dashboard-ax5`, `dark-a11y-place-ax5`, `light-a11y-trip-results-ax5`, `light-a11y-guidance-banner-cap`, `light-a11y-increase-contrast-place`, `light-a11y-reduce-transparency-dashboard`, plus an Accessibility Inspector / TalkBack overlay capture of the map's feature elements (`light-a11y-map-elements`).
+
+## Dependencies
+
+- Android UI tests: `androidx.compose.ui:ui-test-junit4` with Accessibility Test Framework checks (part of Compose UI test 1.8+; no new artifact if the BOM is current).
+- Android contrast-level schemes: `com.google.android.material:material-color-utilities` (or the same code already used to build `AccentThemes`, if it's generated offline: then generate the medium and high variants offline as well).
+
+---
+
+# Phase 24b · Tablet layouts
+
+## When the wide layout applies
+
+| | Phone layout (today) | Wide layout |
+|---|---|---|
+| iOS | `horizontalSizeClass == .compact` | `horizontalSizeClass == .regular` (iPad full screen, two-thirds Split View, wide Stage Manager windows) |
+| Android | `WindowWidthSizeClass` compact (< 600 dp) | medium (600–839 dp) and expanded (≥ 840 dp), from `currentWindowAdaptiveInfo().windowSizeClass` |
+
+The web switches at 768 px. The apps use the platform's class instead, so they match the system's own apps in Split View and Stage Manager. The class is read once at the root and passed down as `LayoutMode.phone` / `.wide`: iOS through an environment value, Android through a composition local. Views never measure the window themselves.
+
+## iPad: the floating panel
+
+Apple Maps on iPad keeps one floating panel at the leading edge over a full-bleed map. Parchment does the same, in place of the dashboard sheet and the content sheet.
+
+- **Container:**
+  - **Shape:** a glass panel (`glassEffect(.regular, in: .rect(cornerRadius: 24))`, opaque under Reduce Transparency), inset 12 pt from the leading, top and bottom safe-area edges.
+  - **Width:** `clamp(320, 32% of window width, 420)` pt. That's 420 on a 13-inch iPad in landscape and 320 in narrow Stage Manager windows still in regular width. The web's `LeftSheet` is 416 px.
+  - **Lives in:** `components/shell/nav/SidebarPanel.swift`, an overlay in `AppView`, not a `.sheet`.
+- **Contents:** one `NavigationStack`.
+  - The root is `DashboardHome`, with the same search row, Library, Navigation and Recents.
+  - **Content views push onto the same stack**, with the system push or 00c's zoom from the row. They don't stack a second panel.
+  - The back button pops; the close button (`SheetCloseButton`) clears the stack to the dashboard. Both follow 02's rule: close always shown on content, back when there's a content view to go back to.
+  - Directions, Library, Place and the rest are unchanged inside.
+- **Heights:** two, both dragged with the panel's grabber or set with the toolbar button.
+  - **Collapsed:** the search row, or the content view's title row, sitting at the top.
+  - **Expanded:** the full window height minus the insets.
+  - The half detent doesn't exist on iPad. Its job, a glimpse of content over a visible map, is done by the panel being beside the map. Content routes whose sheet is limited to 40% (the canvas editor) or half (offline areas) open expanded; the map beside them is unobstructed.
+- **Hiding:** a toolbar button in the panel's header (`sidebar.leading`, `navigation.hidePanel`), and ⌘⌥S once 24c lands, hide the panel completely. A floating glass button at the top leading corner (`navigation.showPanel`) brings it back. Hidden state is per launch, not stored.
+- **Map padding:**
+  - The leading padding is the panel's trailing edge plus 12 pt, as the web's `mapLeftObstruction`. Bottom padding is zero.
+  - Fitting a place or route uses that padding, so nothing lands under the panel.
+  - The padding animates with the panel's hide and show.
+- **Map controls,** in the web's desktop corners, in glass:
+  - top trailing: zoom in and out (new, see below), then the compass
+  - bottom trailing: layers, then locate
+  - bottom leading, beside the panel: attribution
+  - Controls never fade with the panel as they do with the phone sheet: the panel doesn't cover them.
+- **Zoom control (new on both apps):**
+  - Two stacked glass buttons, `plus` / `minus`, labelled `map.controls.zoomIn` / `zoomOut`.
+  - Shown on wide layouts by default, as the web's `getDefaultControlSettings` does above 768 px. Hidden on phones.
+  - A Zoom row joins Appearance → Controls, as `settings.mapSettings.controls.zoom` (existing key), with Always and Never (`settings.mapSettings.controls.visibility.*`) and synced as `app.map.zoom`. Its default depends on the layout, as the web's does.
+- **Layers:** a `.popover` from the Layers button in place of the bottom sheet, with the same content (Maps on iPad presents its map modes the same way).
+- **Settings:** stays modal, presented with `.presentationSizing(.page)`, and becomes a `NavigationSplitView`: the Settings root list as the sidebar, the selected page as the detail, as iPadOS Settings does. The first page (Account) is selected on open. On compact width it collapses to today's stack automatically.
+- **Immersive and hidden-UI routes** (guidance, route preview, street view) hide the panel as they hide the sheets today. Guidance on iPad is 24e's dash.
+- **Place card on iPad:** the place opens in the panel. A second inspector for details isn't added: Maps uses one panel, and two would squeeze the map.
+
+### Resizing, multitasking and windows
+
+- **Orientations:** add `UIInterfaceOrientationPortraitUpsideDown` to `UISupportedInterfaceOrientations~ipad` in `project.yml`, so iPadOS allows every window shape. `UIRequiresFullScreen` stays unset (deprecated in iPadOS 26).
+- **Resizing:** every window size from the smallest Stage Manager window up works.
+  - **Across the size class boundary,** the layout switches live without losing state: the route, the content stack, scroll positions where SwiftUI keeps them, and the search query all live in `Router` and the stores, not in the containers.
+  - **Detents map across the switch:**
+    - phone peek ↔ panel collapsed
+    - phone half or full ↔ panel expanded
+    - The dashboard's resting detent is restored when going back to compact.
+- **Slide Over and narrow Split View** are compact width: the phone layout with sheets, unchanged.
+- **Multiple windows (scenes):** not enabled. `Router.shared`, `MapStore.shared` and the guidance session are process singletons, so a second window would mirror the first rather than be independent. Making them per scene is a larger refactor than this phase; see *Decisions*.
+
+## Android: the side panel and rail
+
+Google Maps on tablets has a navigation rail at the start edge and a floating panel beside it over a full-bleed map. Parchment does the same.
+
+- **Medium width (600–839 dp)**, for example a portrait tablet, an unfolded Fold in portrait, or a narrow desktop window:
+  - **Container:**
+    - **Shape:** a floating side panel at the start edge, the M3 standard side sheet presented detached. It's a `Surface` in `surfaceContainerLow` with `shapes.extraLarge` corners and `tonalElevation` 1, inset 12 dp.
+    - **Width:** `clamp(320, 40% of width, 400)` dp.
+    - **Lives in:** `components/shell/nav/SidePanel.kt`.
+  - **Contents:** the dashboard is the panel's root. Content views are the same Navigation 3 `NavDisplay` with shared axis X and predictive back (00c), now inside the panel.
+  - **Heights:** collapsed (the search row or title) and expanded (full height), as on iPad. A drag on the panel's handle or `expand` / `collapse` actions moves between them.
+  - **No rail:** the dashboard keeps its Navigation section.
+- **Expanded width (≥ 840 dp)**, for example a landscape tablet, an unfolded Fold in landscape, or a desktop window:
+  - **Rail:** a `NavigationRail` at the start edge with the web's `DesktopNavigation` items, in its order:
+    - Search, which focuses the panel's search field (`palette.commands.search.name`)
+    - Directions (`directions.title`)
+    - Ask (`ask.title`, only when offered)
+    - Library (`library.title`)
+    - Lookout (`palette.commands.goto.pages.lookout`)
+    - Timeline (`timeline.title`)
+    - Offline maps (`offlineMaps.title`)
+    - Settings at the bottom (`settings.title`), as the web's footer
+  - The account avatar sits at the rail's top, as the web's footer `AccountDropdown`, using the same dropdown.
+  - The rail's selected item follows the route's module.
+  - The dashboard's Navigation section is hidden, as on the web's desktop, because the rail carries it.
+  - **The side panel** sits beside the rail, at `clamp(360, 32% of width, 412)` dp.
+- **Map padding:** the start padding is the panel's end edge plus 12 dp. The bottom padding is zero.
+- **Map controls,** in the web's desktop corners, all in `surfaceContainer` with `onSurface` glyphs (00c):
+  - top end: zoom, then compass
+  - bottom end: layers, then locate
+  - bottom start beside the panel: attribution
+  - The phone layout's fade-with-sheet doesn't apply.
+- **Layers:** today's `LayersSheet` stays a modal bottom sheet; M3 caps its width at 640 dp on large screens. A side sheet was considered and rejected: Google Maps uses a bottom sheet for layers on tablets too.
+- **Settings:** on medium and expanded, the full-screen dialog becomes a large dialog (`Dialog(properties = DialogProperties(usePlatformDefaultWidth = false))`, 90% of the window up to 1040 × 800 dp, `shapes.extraLarge`).
+  - Inside it is a `ListDetailPaneScaffold` (material3-adaptive): the Settings root list and the selected page side by side on expanded, one at a time on medium. Back and predictive back go through `rememberListDetailPaneScaffoldNavigator`.
+  - Compact keeps the full-screen dialog (M3: full-screen dialogs are for compact windows only).
+- **Why not `SupportingPaneScaffold` for the map:** a pane scaffold lays panes side by side and resizes the map whenever the panel opens or closes, which reloads tiles and moves the camera. Google Maps floats its panel over the map instead. The scaffold's directive is still used to place the panel: `calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())` gives the hinge to avoid (24d) and the gutters.
+
+### Resizing and desktop windowing
+
+- **Resizability:** at `targetSdk 36`, Android 16 ignores orientation and resizability restrictions on large screens, so the app must work at every size and aspect. Set `android:resizeableActivity="true"` explicitly, and give `<layout android:minWidth="360dp" android:minHeight="480dp"/>` for freeform windows on ChromeOS and desktop windowing.
+- **No activity recreation:** add `orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation` to `MainActivity`'s `configChanges`, so resizing, folding, rotating and attaching a keyboard keep the activity and the map. Compose recomposes from the new configuration. Recreating MapLibre's `MapView` reloads the style and all sources, which is the stutter users see today on rotation.
+- **State:** the navigator is already `rememberSaveable`. The panel's height and the dashboard's resting detent map across the phone/wide switch as on iPad.
+- **Caption bar insets:** desktop windowing draws a caption bar. Use `WindowInsets.safeDrawing`, which includes `captionBar`, for the panel's and controls' top inset instead of `statusBars` alone.
+- **Multi-window and multi-instance:** split screen works through resizing. `android:documentLaunchMode` / multi-instance isn't enabled, for the same singleton reason as iOS (`AppContainer`).
+
+## Platform APIs
+
+| Need | iOS | Android |
+|---|---|---|
+| Breakpoint | `@Environment(\.horizontalSizeClass)` | `currentWindowAdaptiveInfo().windowSizeClass` (`androidx.compose.material3.adaptive:adaptive`) |
+| Panel | custom overlay + `NavigationStack` + `glassEffect` | custom `Surface` + `NavDisplay`; `calculatePaneScaffoldDirective` for gutters and the hinge |
+| Rail | none (Maps on iPad has none) | `NavigationRail` / `WideNavigationRail` (M3 1.5 Expressive) |
+| Settings | `NavigationSplitView`, `.presentationSizing(.page)` | `ListDetailPaneScaffold` |
+| Layers | `.popover` | `ModalBottomSheet` |
+| Window | `UISupportedInterfaceOrientations~ipad` | `resizeableActivity`, `<layout>`, `configChanges`, `WindowInsets.captionBar` |
+
+## Copy
+
+No new keys. Reused: `navigation.showPanel` / `hidePanel`, `map.controls.zoomIn` / `zoomOut`, `settings.mapSettings.controls.zoom` and `.visibility.*`, the rail labels listed above, `settings.title`, and `palette.commands.goto.pages.lookout`. The web's own desktop rail hard-codes "Lookout"; it should use the same key (web follow-up).
+
+## Acceptance checks
+
+1. **iPad:** in full screen, the panel sits at the leading edge with the dashboard, and no bottom sheet appears. Opening a place pushes it into the panel; close returns to the dashboard; back pops. The map's leading padding keeps fitted places clear of the panel.
+2. **iPad:** dragging a Stage Manager window from wide to narrow switches to the phone layout mid-drag and back, keeping the open place, the content stack and the search query.
+3. **iPad:** Slide Over and one-third Split View show the phone layout. Upside-down portrait works.
+4. **iPad:** hiding the panel moves the map's padding to zero; showing it restores the padding.
+5. **Android medium:** the side panel without a rail; the dashboard shows its Navigation section.
+6. **Android expanded:** a rail with the web's items in order, and the dashboard's Navigation section is hidden. The rail's selection follows the open module.
+7. **Android:** rotating, resizing a desktop window and folding (24d) don't recreate the activity (no style reload in the log), and keep the content stack.
+8. **Both:** the zoom control shows on wide layouts and not on phones. Appearance → Controls → Zoom hides it. The setting syncs.
+9. **Both:** Settings on wide layouts shows its list and page side by side (iPad, Android expanded). Android medium shows them one at a time with predictive back.
+10. **Both:** the immersive and hidden-UI routes hide the panel, the rail and the controls.
+11. **Both:** every 24a check still passes in the wide layout. The panel has a pane title and expand/collapse actions; the rail items have names.
+
+## Screenshots
+
+On "Parchment iPad" and "Parchment_Tablet" (unfolded for expanded; rotated to portrait for medium), light and dark, before and after:
+
+`light-wide-dashboard`, `dark-wide-dashboard`, `light-wide-place`, `dark-wide-place`, `light-wide-directions`, `light-wide-settings`, `dark-wide-settings`, `light-wide-layers`, `light-wide-panel-hidden`, `light-medium-dashboard` (Android only), `light-wide-stage-manager-narrow` (iPad only).
+
+## Dependencies
+
+- `androidx.compose.material3.adaptive:adaptive`, `adaptive-layout` and `adaptive-navigation`: latest stable at build time, pinned in `libs.versions.toml`. They bring `androidx.window`.
+- Hot files: `AppView.swift`, `MobileNavigation.swift`, `MapView.swift`, `ContentSheet.swift`, `project.yml`; `AppRouterView.kt`, `MapScreen.kt`, `MobileNavigation.kt`, `ContentSheet.kt`, `AndroidManifest.xml`. Coordinate with the main agents before the restructure (see *Rules*).
+
+---
+
+# Phase 24c · Keyboard and pointer
+
+## Shortcuts
+
+The web's single-letter hotkeys are a browser convention. The apps keep `/` and Escape, and move the rest to ⌘ (iPad) / Ctrl (Android) combinations, as the HIG and Android's keyboard guidance expect. Every shortcut is a real menu command, so it's discoverable.
+
+| Action | Web | iPad | Android | Label (existing key) |
+|---|---|---|---|---|
+| Focus search | `/`, `mod+k` (palette) | ⌘F, ⌘K, `/` | Ctrl+F, Ctrl+K, `/` | `palette.commands.search.name` |
+| Open Settings | `mod+,` | ⌘, | Ctrl+, | `settings.title` |
+| Show or hide the panel | `s` (rail) | ⌘⌥S | Ctrl+Alt+S | `navigation.showPanel` / `hidePanel` |
+| Directions (to the open place, else Directions) | `d` on a place | ⌘D | Ctrl+D | `directions.title` |
+| Layers | none | ⇧⌘L | Ctrl+Shift+L | `layers.title` |
+| Zoom in / out | `+` / `-` (MapLibre) | ⌘+ / ⌘− | Ctrl+= / Ctrl+− | `map.controls.zoomIn` / `zoomOut` |
+| Show my location | none | ⌘L (as Maps on Mac) | Ctrl+L | `map.controls.locate` |
+| Reset to north | none | ⇧⌘N | Ctrl+Shift+N | `map.controls.resetNorth` |
+| Go to a page (`mod+g` palette argument) | `mod+g` | ⌘1 Dashboard, ⌘2 Directions, ⌘3 Library, ⌘4 Lookout, ⌘5 Timeline, ⌘6 Offline maps | Ctrl+1 … Ctrl+6, same order | `palette.commands.goto.pages.*` |
+| Back | browser back | ⌘[ | Alt+← (and Esc on a pushed page) | `general.back` |
+| Close the panel page or sheet | Esc | Esc | Esc | `general.close` |
+| Keyboard shortcuts | `h` | hold ⌘ (system overlay) | Meta+/ (system helper) | `palette.commands.openHotkeysMenu.name` |
+| Pan the map | arrows (MapLibre) | arrows, when the map has focus | arrows, when the map has focus | not listed |
+| Rotate / tilt | Shift+arrows (MapLibre) | ⇧ + arrows, when the map has focus | Shift + arrows, when the map has focus | not listed |
+
+**Not carried over:**
+
+| Web shortcut | Why |
+|---|---|
+| `t` (toggle theme) | The apps follow the system appearance, or Appearance → App theme |
+| `e` (map engine) and `p` (projection) | The apps have one engine. Projection lives in the layers sheet, which ⇧⌘L opens |
+| `c` (camera control) | That control isn't built in the apps |
+| `mod+z` / `mod+shift+z` / `mod+y` | Undo arrives with 18c, which binds ⌘Z / ⇧⌘Z and Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y then |
+
+**Rules:**
+
+- Shortcuts that type a character (`/`) don't fire while a text field has focus. ⌘/Ctrl combinations do, as the web's `allowInInput` allows for view-level keys. Esc in the search field clears and then unfocuses it, as the system search field does.
+- Shortcuts are disabled in immersive routes except Esc. Guidance has no shortcuts in this phase.
+- Each platform defines the table once (`lib/shortcuts/AppShortcuts.swift` / `.kt`): action, key, modifiers and label key. The menu, the overlay, the helper and the handlers all read it.
+
+**iPad discoverability:**
+
+- `.commands { }` on the `WindowGroup`:
+  - a `CommandMenu` titled `map.title` (zoom, locate, reset north, layers)
+  - a `CommandMenu` titled `navigation.title` (go to page, back, Directions, Settings)
+  - `CommandGroup(after: .sidebar)` for show or hide the panel
+- These appear in the ⌘-hold overlay and in iPadOS 26's menu bar.
+
+**Android discoverability:**
+
+- `MainActivity.onProvideKeyboardShortcuts` returns two `KeyboardShortcutGroup`s with the same titles and items, so Meta+/ lists them.
+- The keys are handled in a root `Modifier.onPreviewKeyEvent` in `AppRouterView` (hot file).
+
+## Focus navigation
+
+- **Tab order:** Tab and Shift+Tab move between the regions: the panel (or sheet), the map controls, and the rail on Android expanded. Within a region, they move through its controls.
+- **Arrow keys:** arrows move within lists and grids, and Return or Space activates.
+- **iPad:**
+  - **Regions:**
+    - The panel's `NavigationStack` root and each map control column are `.focusSection()`s.
+    - Lists use `List` with `selection` so arrows move a selection highlight and Return opens it, as Maps' search results do.
+    - Buttons outside lists are reachable with Tab only when Full Keyboard Access is on. That's the system's behaviour, kept on purpose.
+  - **Fields:** `@FocusState` drives the search field for ⌘F. Esc unfocuses it.
+  - **Focus rings:** the system halo (`focusEffect`), never disabled. Custom glass buttons give it their shape with `.contentShape(.focusEffect, Circle())`.
+- **Android:**
+  - **Regions:**
+    - Compose's default focus traversal handles Tab. Arrow keys move focus in `LazyColumn` and grids.
+    - Each region is a `Modifier.focusGroup()`. The map element is focusable, and arrow keys pan it only while it has focus.
+    - Enter and Space activate `clickable`s, which they already do.
+  - **Focus rings:**
+    - M3 components draw their focus state layer, which is too faint on map controls and tiles over the map. Custom surfaces add `Modifier.focusOutline()` (`components/ui`): a 3 dp `colorScheme.secondary` outline offset by 2 dp, drawn only when `LocalInputModeManager.current.inputMode == InputMode.Keyboard`.
+    - It applies to the map controls, dashboard tiles, `ItemIcon` rows, route bullets and the panel handle.
+  - **Fields:** a `FocusRequester` on the search field handles Ctrl+F.
+- **After navigation:** opening a content view moves focus to its first control after the title, and closing returns focus to the row that opened it (24a's rule 9).
+
+## Pointer
+
+- **Hover:**
+  - **iPad:**
+    - System buttons, glass buttons and `List` rows get the system highlight automatically.
+    - Custom tappables (`onTapGesture` rows, `ItemIcon` tiles, transit bullets, map controls) become `Button`s with `.hoverEffect(.highlight)`, or `.lift` for floating controls, and `.contentShape(.hoverEffect, …)` matching their shape.
+    - No custom cursors: the system pointer morphs into each shape.
+  - **Android:**
+    - M3 components and `clickable` with the default ripple indication show the hover state layer.
+    - Custom `pointerInput` tappables move to `clickable`, or add `Modifier.hoverable(interactionSource)` with the indication.
+    - `Modifier.pointerHoverIcon(PointerIcon.Hand)` goes on links. Rows keep the default arrow, as Google Maps does.
+- **Tooltips:**
+  - Icon-only buttons show their accessible name on hover.
+    - iPad: `.help(Text(…))`.
+    - Android: M3 `TooltipBox` with `PlainTooltip` on hover and long-press.
+  - This replaces the web's `title` and hover tooltips on icon buttons.
+- **Right-click and context menus:**
+  - **Rows with menus:** every row that already has a menu offers it on secondary click.
+    - The rows:
+      - place rows (search results, recents, bookmarks, related)
+      - collection, route, trip, canvas and layer rows
+      - recents on the dashboard
+    - The menu items come from that row's existing actions: open, directions, save or manage, share, rename, delete, as each feature's spec lists them. Rows without a menu today get none.
+    - iPad: `.contextMenu` already handles right-click and long-press; add it where only a ⋯ button exists today, reusing the same `Menu` content.
+    - Android: a shared `Modifier.contextClick(onContextClick)` in `components/ui` opens the row's `DropdownMenu` at the pointer. It fires on `PointerEvent.buttons.isSecondaryPressed` and on long-press.
+  - **On the map:**
+    - Right-click on the map opens the same menu as a long-press there. That menu (`ContextMenu.vue`) is its own feature, deferred by 10, 14, 17 and 19.
+    - Until it lands, right-click on the map does nothing. When it lands, both triggers ship together.
+    - Right-click on a pin opens the pin's row menu.
+- **Map gestures:**
+  - **iPad:**
+    - Trackpad pinch and rotate already arrive as `UIPinchGestureRecognizer` / `UIRotationGestureRecognizer` in MapLibre Native. **Verify** both.
+    - Two-finger trackpad scroll pans the map, as Maps does. Set the map's pan recognizer `allowedScrollTypesMask = .continuous` in `MapCanvas`'s coordinator, through the public `gestureRecognizers`: no fork change.
+    - A mouse scroll wheel (`.discrete`) zooms about the pointer. Add a `UIPanGestureRecognizer` limited to `.discrete` scrolls, one zoom level per 3 wheel notches, eased.
+    - ⌥ + drag rotates, and ⇧ + drag tilts.
+  - **Android:**
+    - MapLibre's `MapView.onGenericMotionEvent` zooms on `ACTION_SCROLL`. **Verify** it zooms about the pointer, at one level per notch.
+    - Trackpad pinch (`CLASSIFICATION_PINCH`) and two-finger swipe (`CLASSIFICATION_TWO_FINGER_SWIPE`) reach the gesture detector as touches on Android 14+. **Verify** they pan and zoom; fix in the fork only if they don't (an engine change, so it goes in `FORK.md`).
+    - Ctrl + drag rotates, and Shift + drag tilts.
+- **Sheets and the panel with a pointer:**
+  - The handle shows a resize hover effect.
+  - Scrolling with a wheel over a phone-layout sheet scrolls its list. It never resizes the sheet, because nested scroll's grow-first rule applies to touch only. iOS `.presentationContentInteraction(.resizes)` already ignores wheel scrolls (**verify**); Android's `BottomSheet` nested scroll must skip `PointerType.Mouse`.
+
+## ChromeOS and desktop windowing (Android)
+
+- Freeform resizing, the caption bar and minimum size come from 24b.
+- Keyboard focus on launch lands on the search field when a hardware keyboard is attached (`Configuration.keyboard != KEYBOARD_NOKEYS`), as ChromeOS apps do. Touch launches don't focus it.
+- Mouse-only use works throughout:
+  - every swipe-only action has a click equivalent (24a)
+  - the sheets' and panel's handles respond to click: a click toggles collapsed and expanded
+
+## Platform APIs
+
+| Need | iOS | Android |
+|---|---|---|
+| Shortcuts | `.keyboardShortcut`, `.commands`, `CommandMenu`, `CommandGroup` | `onPreviewKeyEvent`, `onProvideKeyboardShortcuts`, `KeyboardShortcutGroup` |
+| Focus | `.focusable`, `@FocusState`, `.focusSection`, `List(selection:)`, `focusEffect` | `focusable`, `focusGroup`, `FocusRequester`, `InputModeManager` |
+| Hover | `.hoverEffect`, `.contentShape(.hoverEffect, …)`, `.help` | `hoverable`, indication, `pointerHoverIcon`, `TooltipBox` |
+| Context menu | `.contextMenu` | `DropdownMenu` + secondary-button detection |
+| Map | `UIPanGestureRecognizer.allowedScrollTypesMask` | `onGenericMotionEvent`, `MotionEvent.classification` |
+
+## Copy
+
+No new keys. The menu titles reuse `map.title` and `navigation.title`; every item reuses its action's existing label (table above).
+
+## Acceptance checks
+
+1. **Discoverability:** holding ⌘ on iPad shows every shortcut in the table under Map and Navigation. iPadOS 26's menu bar shows the same menus. Meta+/ on Android lists the same groups and items.
+2. **Every shortcut** in the table works on both apps with a hardware keyboard, including in a text field for the ⌘/Ctrl ones. `/` doesn't fire while typing.
+3. **Keyboard-only walk:** with Full Keyboard Access on iPad, and with only a keyboard on Android, get from launch to a place's directions:
+   - Ctrl/⌘F, type, arrow to a result, Return, ⌘D, choose a trip with the arrows, Esc back to the map.
+   - The focus ring is visible on every step.
+4. **Focus on close:** closing a content view returns focus to the row that opened it.
+5. **Hover:** every tappable shows a hover state with a mouse or trackpad on both apps, and icon-only buttons show their name.
+6. **Right-click:** right-clicking each listed row opens its menu at the pointer, with the same items as long-press.
+7. **Map with a pointer:**
+   - The wheel zooms about the pointer, and trackpad two-finger scroll pans (iPad).
+   - Pinch zooms, and rotate rotates.
+   - Modifier-drag rotates and tilts.
+8. **Wheel over a sheet:** scrolling a phone-layout sheet with the wheel scrolls its list without resizing it.
+
+## Screenshots
+
+`light-keyboard-shortcuts-overlay` (iPad ⌘ hold), `light-keyboard-shortcuts-helper` (Android Meta+/), `light-focus-ring-results`, `dark-focus-ring-map-controls`, `light-hover-row`, `light-context-menu-row`, `light-ipad-menu-bar`.
+
+## Dependencies
+
+24b. The map context menu feature, for right-click on the map. 18c, for undo shortcuts.
+
+---
+
+# Phase 24d · Foldables
+
+Android only: UIKit exposes no hinge or posture API. iOS gets 24b's size-class behaviour, which covers any iPad window shape.
+
+## Postures
+
+Read with Jetpack WindowManager's `FoldingFeature`, through `currentWindowAdaptiveInfo().windowPosture`: `isTabletop`, `hingeList`, and each hinge's `isSeparating`, `isOccluding` and `bounds`.
+
+| Posture | Detected as | Layout |
+|---|---|---|
+| Folded (outer screen) | compact width | phone layout |
+| Flat, unfolded | medium or expanded width, no separating hinge | 24b's wide layout |
+| **Tabletop** | `isTabletop`: half-opened with a horizontal hinge | The map fills the top half, above the hinge. The panel or sheet fills the bottom half, below it, at full width, with the map controls in a row along its top edge. Nothing straddles the hinge |
+| **Book** | half-opened with a vertical, separating hinge | The panel is exactly the start half: its width is the hinge's start edge minus the gutter. The map is the end half. The rail is hidden in book posture; the dashboard shows its Navigation section |
+| Flat with a separating vertical hinge (dual-screen devices) | `isSeparating` with a vertical hinge | as book |
+
+**Rules:**
+
+- **Hinge avoidance:** no control, row or text is laid out across a hinge's `bounds`. The panel and the map padding use `calculatePaneScaffoldDirective(...).excludedBounds`.
+- **Tabletop in detail:**
+  - The bottom half shows whatever the sheet showed, at full height for that half: the dashboard, a content view, or Settings, which stays modal.
+  - The phone sheet's drag-to-resize is disabled; the hinge is the boundary.
+  - Map padding is zero, because the map has its own half.
+- **Guidance in tabletop:** the banner and map are on top, and the guidance sheet (summary and menu) is on the bottom half. This is the natural "dashboard on a table" use and needs no extra work beyond the rule above.
+- **Video and photo viewers** (the place gallery) go full screen across both halves only when flat. In tabletop, the photo is on top and the counter and controls below.
+
+## Continuity
+
+- Folding and unfolding never lose state: the route, the content stack, the search query, an in-progress guidance session, and the map camera are all kept. 24b's `configChanges` means the activity isn't recreated. The posture is just another recomposition.
+- **The camera across a change:**
+  - **Kept:** the centre, zoom, bearing and pitch.
+  - **Padding:** the change animates to the new padding, keeping the selected place or route in view.
+  - **Folding to the outer screen:** a route or place fitted on the inner screen is re-fitted to the outer screen's padding.
+- A text field focused on the inner screen stays focused on the outer screen, with the keyboard shown if it was shown.
+- **Continue on the outer screen** (the system's "continue apps on fold" setting) works because the activity survives; nothing to opt in to.
+
+## Platform APIs
+
+`androidx.compose.material3.adaptive` (`currentWindowAdaptiveInfo`, `WindowAdaptiveInfo.windowPosture`, `calculatePaneScaffoldDirective`), which brings `androidx.window` (`FoldingFeature`, `WindowInfoTracker`). Compose previews: `@Preview(device = "spec:width=673dp,height=841dp")` for a vertical hinge, and the `Devices.FOLDABLE` presets. The posture itself is tested with `WindowLayoutInfoPublisherRule` in instrumented tests rather than on a device.
+
+## Copy
+
+None.
+
+## Acceptance checks
+
+1. **Tabletop:** half-folding the unfolded emulator with the hinge horizontal (hinge angle 90°, `adb emu sensor set hinge-angle0 90`, landscape) puts the map on top and the dashboard or open content below. No control sits on the hinge.
+2. **Book:** half-folding with the hinge vertical puts the panel in the start half and the map in the end half, split at the hinge.
+3. **Continuity:** with a place open and the map rotated, unfolding then folding keeps the place, the content stack and the camera. The place is re-fitted to the outer screen. The log shows no activity recreation or style reload.
+4. **Guidance:** a guidance session survives fold and unfold, and in tabletop shows the banner on top and the sheet below.
+5. **Tests:** an instrumented test with `WindowLayoutInfoPublisherRule` asserts the tabletop and book layouts from a fake `FoldingFeature`.
+
+## Screenshots
+
+On "Parchment_Tablet" (Pixel 9 Pro Fold profile): `light-fold-tabletop-dashboard`, `dark-fold-tabletop-guidance`, `light-fold-book-place`, `light-fold-folded-place` (the same place after folding).
+
+## Dependencies
+
+24b (the adaptive dependency, `configChanges` and the wide layout).
+
+---
+
+# Phase 24e · Guidance dash (iPad and Android tablets)
+
+14e specs the dash for both apps and lists it as not built on either; this phase builds it. It clones `components/guidance/layouts/GuidanceDashLayout.vue` and its pick in `views/guidance/Guidance.vue`.
+
+## When it applies
+
+- **The web's rule:** it picks the dash whenever it isn't on a phone (`isMobileScreen` false, width ≥ 768).
+- **The apps follow the web,** not 14e's "in landscape" note: regular width on iPad, and medium or expanded width on Android, in either orientation. A portrait 13-inch iPad is 1032 pt wide, and the web would give it the dash.
+- **14e's *Platform differences* line** is updated to this rule when 24e is built.
+- **"Roomy"** (`height >= 600`) selects the larger sizes: the banner's `dash` sizes, `SpeedPanel`'s `dash` sizes, and large map buttons. A short window (an iPad in a short Stage Manager window, an Android desktop window under 600 dp tall) gets the column without the large sizes.
+
+## Layout
+
+Over the full-screen map:
+
+- **The column:** at the leading edge, `min(416, 44% of width)` pt/dp wide (26 rem), inset by the leading and top safe areas plus 16. From the top:
+  1. **The banner** (`InstructionCard` → `ManeuverBanner`): 14e's banner with the `dash` sizes when roomy. 14e's issue 8 notes the web never passes `dash` to `GuidanceEta` and `FreeRoamSummary`; the apps match the web, so they don't pass it either.
+  2. **The hazard chip and signal-lost chip**, centred in the column.
+- **The sheet:** the guidance sheet (`GuidanceSheet`) sits in the same column, aligned to its leading edge and as wide as the column. Its ceiling is the banner's bottom (`:ceiling="bannerBottom"`): expanding it never covers the banner.
+  - **Speed panel:** the `SpeedPanel` sits above the sheet in its `above` slot, with `dash` sizes when roomy.
+  - **Presentation:**
+    - iOS: the sheet is the panel container from 24b, holding 14e's sheet content (summary at peek, menu expanded), not a system sheet.
+    - Android: 24b's side panel surface holds the same `GuidanceSheet` content.
+  - **Heights:** the same as 14e: peek is the summary, and expanded opens the menu panel up to the ceiling.
+- **The road-name pill** (`RoadNameLabel`) sits under the puck, centred in the map area right of the column.
+- **Map buttons** (`GuidanceMapButtons`) at the bottom trailing corner, inset by the safe areas plus 16, large when roomy.
+- **Map padding:**
+  - Leading: the column's trailing edge, which the web measures as the `guidance-column` obstruction.
+  - Bottom: zero.
+  - The puck sits in the centre of the area right of the column, at 14e's vertical position.
+- **The rail and the dashboard panel** are hidden: guidance is immersive (02).
+- **Transit guidance (14g):** its stage cards, live timeline and station steps live in the same sheet; nothing moves to a second column.
+- **Foldables (24d):**
+  - Tabletop: the phone layout's banner and map go on top, and the sheet below.
+  - Book: the column fills the start half.
+
+## Behaviour
+
+- Identical to 14e and 14g; only the arrangement changes.
+- **Switching live:** a window that crosses the breakpoint mid-guidance changes layout without restarting guidance, re-routing or losing the open menu panel.
+- **24a applies:** the banner's announcements, its large content viewer, and the map buttons' names.
+- **24c applies:** Esc closes an open menu panel. No other guidance shortcuts.
+
+## Platform APIs
+
+- **iOS:** `views/guidance/GuidanceView.swift` picks `GuidancePhoneLayout` or `GuidanceDashLayout` (new, `components/guidance/layouts/`) by `horizontalSizeClass`, with `verticalSizeClass` / the window height for roomy.
+- **Android:** `views/guidance/Guidance.kt` picks by `currentWindowAdaptiveInfo().windowSizeClass`, with the height for roomy.
+- **Both:** the column width and roomy test are pure functions in `lib/guidance` with a test, mirroring the web's `w-[min(26rem,44vw)]` and `height >= 600`.
+
+## Copy
+
+None. Every string comes from 14e and 14g.
+
+## Acceptance checks
+
+1. **iPad (landscape and portrait full screen) and Android expanded / medium:** guidance shows the leading column with the banner on top and the sheet below it. The sheet never rises over the banner, and the road-name pill is centred in the map area right of the column.
+2. **Roomy:** at ≥ 600 pt/dp tall, the banner, speed panel and map buttons use their large sizes. In a short Stage Manager window they don't.
+3. **Switching:** narrowing the window mid-guidance switches to the phone layout. The session, the current maneuver and any open menu panel are kept, and widening switches back.
+4. **Transit guidance:** a transit trip in the dash shows its stage cards and live timeline in the column's sheet.
+5. **Foldables:** tabletop shows the banner and map above the hinge and the sheet below. Book puts the column in the start half.
+6. **Tests:** the column width and roomy functions pass the web's values (for example 1366 × 1024 → 416 and roomy; 900 × 500 → 396 and not roomy).
+
+## Screenshots
+
+`light-guidance-dash`, `dark-guidance-dash`, `light-guidance-dash-portrait`, `light-guidance-dash-menu`, `light-guidance-dash-transit`, `dark-guidance-dash-tabletop` (Android). Shoot with `--simulate` / `--es simulate`, as 14e's screenshots are.
+
+## Dependencies
+
+24b, 14e and 14g.
+
+---
+
+## Native design
+
+- **iPad panel:**
+  - **Look:** Apple Maps on iPadOS 26. One Liquid Glass panel at the leading edge, rounded 24 pt, with the system grabber at its bottom edge when collapsed.
+  - **Toolbar:** the panel's toolbar holds the hide button (leading) and Close (trailing) on content pages.
+  - **Motion:** the panel slides in from the leading edge on show and out on hide, with the system's `.smooth` spring. Content pages push inside it (00c).
+- **Android panel and rail:**
+  - **Look:** Google Maps on tablets. The `NavigationRail` sits on `surface`; the floating side panel is `surfaceContainerLow` with `shapes.extraLarge`.
+  - **Motion:** the panel's show and hide is a shared-axis X slide; content inside uses 00c's transitions and predictive back.
+  - **Colour:** every colour comes from the scheme (00c).
+- **Controls on wide layouts:** the same buttons as on phones, in the desktop corners. The zoom pair is one vertical capsule split by a hairline, as Maps' and Google Maps' zoom controls are.
+- **Focus rings and hover:** system only on iPad. On Android, M3 states, plus the one custom outline for surfaces over the map.
+
+## Platform differences
+
+- **Foldable postures:** Android only; UIKit has no posture API.
+- **Navigation rail:** Android expanded only. Apple Maps on iPad has no rail, so the iPad keeps the Navigation section in the dashboard.
+- **Large content viewer:** iOS only. Android keeps `contentDescription` on capped elements instead.
+- **Reduce Transparency and Button Shapes:** iOS only; Android has no such settings.
+- **Increase Contrast:**
+  - **iOS:** system colours and glass adapt.
+  - **Android:** the app regenerates its non-Wallpaper accent schemes at the system contrast level (API 34+).
+- **Discoverability:**
+  - **iPad:** the ⌘-hold overlay and the iPadOS 26 menu bar.
+  - **Android:** the Meta+/ helper.
+  - **Web:** an in-app hotkeys menu (`h`), which the apps replace with the system surfaces.
+- **Command palette:** the web's ⌘K palette is a search-and-command surface. The apps map ⌘K / Ctrl+K to the search field, which is the palette's main use, and expose commands through the menus. A native palette isn't built (see *Decisions*).
+- **Single-letter hotkeys** become ⌘/Ctrl combinations, except `/` and Esc.
+- **Breakpoint:** the web switches at 768 px; the apps use the platform's size classes.
+- **Settings on wide layouts:** list and detail on iPad and Android expanded. The web keeps its single-column dialog.
+- **Layers on iPad:** a popover; on Android a bottom sheet, capped in width.
+- **Multiple windows:** not supported on either app; the web supports any number of tabs.
+
+## Decisions for review
+
+1. **Multiple windows (iPad scenes, Android multi-instance) aren't built.** The router, map store and guidance session are singletons, so a second window would mirror the first. Making them per scene is its own refactor. Revisit after 24b if wanted.
+2. **No native command palette.** ⌘K focuses search, and commands live in the menus. A palette could be a 24f if the web's command list should be reachable on tablets.
+3. **No half height on the wide panel.** Two heights (collapsed, expanded) instead of three, because the panel doesn't cover the map.
+4. **The zoom control is new on both apps,** shown by default on wide layouts as on web desktop. It adds a Zoom row to Appearance → Controls.
+5. **Android handles configuration changes in process** (`configChanges` widened), so the map survives rotation, resizing and folding. This changes behaviour on phones too: rotation no longer reloads the style.
+6. **The dash follows the web's width-only rule,** not 14e's "landscape" note, so a portrait iPad gets the dash.
+7. **Guidance announcements only replace a muted voice,** so screen-reader users never hear a prompt twice.
+8. **13 new strings** (24a *Copy*). The web should adopt the pan and move keys as follow-ups.

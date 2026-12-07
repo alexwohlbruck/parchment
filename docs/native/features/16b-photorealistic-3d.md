@@ -1,0 +1,213 @@
+# 16b · Photorealistic 3D
+
+Premium users can put Google's Photorealistic 3D Tiles at the top of the satellite imagery stack. Hybrid and Aerial then show the city as a textured 3D mesh from z12, with the raster imagery beneath it while tiles load and when zoomed out. This is the second phase of [16](16-street-view.md). It also brings the **imagery stack editor** that [09](09-layers.md) and [11](11-settings.md) deferred, since that editor is the only way to pick the source. This phase clones:
+
+- `web/src/lib/imagery/imagery-stack.ts`: `availableImagery`, `resolveImageryStack`, `photorealisticSource`, `imageryStyle` and `PHOTOREALISTIC_MIN_ZOOM`. The raster half is already ported in 09; this adds the `3d-tiles` kind.
+- `lib/imagery/photorealistic-layer.ts` (`PhotorealisticLayer`, `ProxyPathsPlugin`) and `lib/imagery/photorealistic-camera.ts` (`enuToMercator`, `splitViewProjection`)
+- in `services/map/strategies/maplibre-strategy.ts`: `setSatelliteImagery`, `applyPhotorealistic`, `labelsOnMesh`, `decksWanted`, `objectsShown`, `swapImagery`, `firstAboveImagery` and `roadsOnly`
+- `components/map/imagery/ImageryStackSettings.vue`, placed in `views/settings/pages/AppearancePage.vue`
+- `components/map/controls/AttributionControl.vue` (the `imagery:credits` part)
+- Server: `controllers/tiles/tile-proxy.controller.ts` (`/google/3dtiles/*`), `services/tiles/provider-tile-proxy.service.ts` (`proxyGoogle3dTile`), `lib/tiles/tile-path.ts` (`isGoogle3dPath`), `constants/default-layers/imagery.ts` (`default:imagery-google-3d`), `services/integrations/core/upstream-budget.ts` (`GOOGLE_3D_TILES`: 50,000 requests a day), and the `premium:photorealistic_3d` permission (`constants/permissions.ts`, `roles.ts`)
+
+## Scope
+
+**In this feature:**
+
+1. The imagery stack editor in Settings → Appearance → Style: reorder, add and remove sources.
+2. Drawing Photorealistic 3D Tiles over Hybrid and Aerial, from z12, aligned to the map's ground, under the labels.
+3. Google's data credits in the map attribution while the mesh is drawn.
+4. The premium gate.
+
+**Deferred:**
+
+| What | Waits for | Why |
+|---|---|---|
+| "New source…" in the editor (`settings.mapSettings.style.imagery.create`, the layer editor with `?imagery=1`) | The layer editor ([13f](13f-layers-canvases.md)) | It opens the custom layer editor |
+| Battery saver's roads-only mode (`roadsOnly`, `usePowerStore().saver === 'extreme'`) | Battery saver | Until it lands, roads-only is always false |
+
+## Behaviour
+
+### The stack editor (`ImageryStackSettings.vue`)
+
+**Row:** `settings.mapSettings.style.imagery.title`, with `.description` and the `Satellite` icon, under Style. It has an **Add** menu (`.add`) listing the available sources that aren't in the stack, by template name.
+
+**Available sources** (`availableImagery`):
+
+- every `imagery` layer with a `raster` or `3d-tiles` source
+- `3d-tiles` only when the user has `premium:photorealistic_3d`
+
+**The stack:**
+
+- An ordered list, top source first, numbered from 1.
+- Each row has a drag handle, its number, its name, and a remove button (`.remove`).
+- Dragging reorders it.
+- Empty, it shows `.empty`.
+
+**Saving:** every change writes `satelliteImagery` (09; synced by 11b) and restyles the map.
+
+**Losing the permission:** a stored `default:imagery-google-3d` that the user can no longer pick stays stored, but `resolveImageryStack` runs over `availableImagery` and drops it. The stored choice comes back if the permission returns.
+
+### Drawing (`applyPhotorealistic`)
+
+**When the mesh is drawn:** all of these must hold.
+
+- The basemap is Hybrid or Aerial.
+- Roads-only is off.
+- The resolved stack contains a `3d-tiles` source. The topmost one wins (`photorealisticSource`), since a mesh hides everything below it.
+
+**Rasters under the mesh** (`imageryStyle`): while a mesh is in the stack, every raster imagery layer gets `maxzoom` 12, so the rasters stop where the mesh takes over. Below z12 (`PHOTOREALISTIC_MIN_ZOOM`) the mesh isn't drawn and its credits clear.
+
+**Position in the style:** directly above the imagery layers and below everything else (`firstAboveImagery`). Hybrid's labels draw over it.
+
+**Labels on the mesh** (`labelsOnMesh`):
+
+- On Hybrid with a mesh, the decks' source is loaded but the decks aren't drawn, so road names rise onto bridges in the mesh.
+- Changing whether that applies reloads the style. Any other stack change swaps the imagery in place (`swapImagery`).
+
+**3D objects:** trees, furniture and landmarks stay off over imagery (`objectsShown` needs Standard). The mesh already contains them.
+
+**The tiles:**
+
+- The root tileset is `{PROXY_URL}/google/3dtiles/root.json`.
+- Child URLs in the tilesets name Google's host (`https://tile.googleapis.com/v1/3dtiles/…`). Rewrite them to the proxy beside the root (`ProxyPathsPlugin`), keeping the query, which carries Google's `session`.
+- Every request carries the user's bearer token, because the proxy enforces the permission.
+- Honour `Cache-Control`, `ETag` and `Expires`. Google requires it, and the proxy passes them through.
+- Send `If-None-Match` on revalidation. The proxy forwards it and returns 304.
+- No other on-disk caching: Google's terms don't allow storing tiles beyond what the headers permit.
+
+**Level of detail:** traverse by screen-space error from the map's own camera and field of view (`splitViewProjection`), so the mesh sharpens at the same rate the map does.
+
+**Placing the mesh:**
+
+- The mesh is drawn in a local east-north-up frame around the map centre (`enuToMercator`).
+- The frame re-anchors when the centre drifts more than 2,000 m.
+
+**Ground alignment** (`measureGround`):
+
+1. Every 30 frames, cast nine rays straight down from 20,000 m, on a grid of −150, 0 and 150 m east and north of the origin.
+2. Take the lowest hit, which is the street, not a roof.
+3. Shift the mesh so that hit meets the map's ground there: the terrain height when terrain is on, otherwise 0.
+4. Ignore any shift larger than 150 m. That comes from a coarse tile cutting under the ellipsoid, and finer tiles will correct it.
+
+**Depth:** clear depth before drawing the mesh, so its streets don't sink under the terrain where the two disagree. Clear it again after, so labels draw over towers.
+
+**Unloading:** unload tiles outside the view (`UnloadTilesPlugin`). Draco and KTX2/Basis-compressed content must decode (`GLTFExtensionsPlugin` with Draco, `TileCompressionPlugin`).
+
+**Errors:**
+
+- 501 (Google Maps not configured), 403 (no permission) and 429 (the daily `GOOGLE_3D_TILES` budget is spent): stop requesting until the next style load. The rasters stay.
+- Other failures retry with the renderer's own backoff.
+
+### Credits (`AttributionControl.vue`)
+
+- While the mesh is drawn, show its data credits: the tiles' `copyright` attributions, de-duplicated and joined with `; `. Show them in the map's attribution beside the style's own credits.
+- Clear them when the mesh stops, or below z12.
+- Google's terms also require the Google logo with the 3D Tiles. Show it in the attribution while the mesh is drawn (see *Open questions*).
+
+## Renderer
+
+**Recommendation:** an **engine feature in the MapLibre Native fork**, built on [Cesium Native](https://github.com/CesiumGS/cesium-native) (Apache 2.0, C++). Cesium Native handles 3D Tiles traversal, glTF and Draco/KTX2 decoding, and screen-space-error selection. The fork draws the result through its own Metal and OpenGL ES backends as a style layer type (or a C++ custom layer), with one implementation for both apps.
+
+### Why
+
+- **It matches the plan.** The app-side WebGL layers become shared C++ in the fork (the native fork's `FORK.md`; decks and tunnels went the same way). The core already has `CustomLayerRenderParameters::depthRangeFor3D`, so a 3D layer can share the depth range under terrain.
+- **One camera.** Inside the engine, the mesh reads the exact transform, terrain height (`groundAt`) and depth state of the frame being drawn. A separate 3D view over the map would drift during gestures, and couldn't put labels above towers or imagery below them.
+- **Cesium Native is the reference implementation** of the same work `3d-tiles-renderer` does on the web: traversal, Google's session and credits, and Draco. It's maintained, Apache 2.0, and already used inside native engines (Unreal and Unity).
+
+### Rejected
+
+| Option | Why not |
+|---|---|
+| RealityKit (iOS) / Filament or SceneView (Android) over the map | Two separate implementations, a second GPU context, camera sync lag, and no shared depth with the map, so labels can't sit over the mesh or imagery under it |
+| Port `3d-tiles-renderer`'s traversal into Swift and Kotlin | Two hand-ports of a large, subtle library (tileset refinement, implicit tiling, Google's session handling) |
+| Google's mobile Maps SDK 3D | Google's map instead of ours. Its terms forbid mixing with a non-Google map. |
+| A web view with three.js | Not native. It breaks the map's gestures and memory budget. |
+
+### Engine API
+
+The fork gets a style-spec addition. Document it in the fork's `FORK.md` in the same pull request, with formulas and constants from *Behaviour*.
+
+- **Source** `{ type: "3d-tiles", url, minzoom }`, plus a request-header hook so the app can add the bearer token. Use `ResourceOptions` / `HTTPFileSource` on iOS and the OkHttp interceptor on Android, both of which already exist for the API.
+- **Layer** `{ type: "mesh-3d", source }`, placed by `before` like any layer.
+- **Credits:** reported back to the app through an attribution callback.
+
+Port it to the web fork's `FORK.md` too, if the web later moves its custom layer into the engine.
+
+### Cost
+
+This is the heaviest item in the street view feature. Budget it as a fork project with its own render tests (fixed tiles checked in as fixtures, not live Google data), separate from the app work. The stack editor and the gate can ship before it, hiding `3d-tiles` sources in `availableImagery` until the engine supports them.
+
+## Data
+
+| Call | Auth | Used for |
+|---|---|---|
+| `GET <server>/proxy/google/3dtiles/root.json` and `…/datasets/<id>/files/<name>.(json\|glb)` | Bearer token with `premium:photorealistic_3d`. 501 when the Google Maps integration isn't configured; 429 once the daily budget is spent. | The tilesets and glTF content. The server replaces the key placeholder with its own key. |
+| `GET /library/layers/defaults` (09) | public | The `default:imagery-google-3d` template (`integrationId: google-maps`, filtered by `/integrations/configured`) |
+| `GET /users/me` permissions (01) | signed in | `premium:photorealistic_3d` |
+| `satelliteImagery` (09, 11b) | synced preference | The stack |
+
+## Native design
+
+### iOS
+
+- **Editor:** a `Section` in the Appearance `Form`:
+  - a `NavigationLink` row "Satellite imagery" with the stack's top source as its value
+  - pushing a page with an editable `List` (`.onMove`, `.onDelete`, `EditButton`) and an **Add** `Menu` in the toolbar
+  - Empty: `ContentUnavailableView` with `.empty`.
+- **Icons:** `square.2.layers.3d`; add `plus`.
+- **HIG:** [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Settings](https://developer.apple.com/design/human-interface-guidelines/settings).
+
+### Android
+
+- **Editor:** a settings row "Satellite imagery" (`satellite_alt`) with the top source as supporting text, opening a page with a reorderable `LazyColumn`. Each row has a drag handle (`drag_indicator`, long-press drag) and a remove `IconButton` (`close`).
+- **Add:** a `DropdownMenu` from a top app bar action (`add`). Empty: the standard empty state.
+- **M3:** [Lists](https://m3.material.io/components/lists/overview), [Menus](https://m3.material.io/components/menus/overview).
+
+### Both
+
+- The mesh itself has no chrome.
+- The credits use the existing attribution control (03), which expands to show them.
+
+## Copy
+
+All keys exist in both locales: `settings.mapSettings.style.imagery.title` / `.description` / `.add` / `.remove` / `.empty` ("Satellite imagery" / "Higher sources win; lower ones fill the gaps" / "Add" / "Remove" / "No sources, so satellite shows a blank map").
+
+Source names come from the server templates, in English only. This is the same gap as 09's open question 4.
+
+## Acceptance checks
+
+1. **Gate.**
+   - Without `premium:photorealistic_3d`, the Add menu has no "Google Photorealistic 3D".
+   - With it, adding the source and choosing Aerial at uptown Charlotte z16, pitch 60, shows the mesh.
+   - Revoking the permission drops it from the map without changing the stored stack.
+2. **Zoom handover.** Zooming out past z12 hides the mesh and shows the raster stack. Zooming in brings it back, with no gap or double imagery.
+3. **Ground.** With terrain on and off, the mesh's streets meet the map's labels and route lines with no visible float or sink at street level.
+4. **Labels.** On Hybrid, road names draw over the mesh and rise onto bridges.
+5. **Credits.** The attribution shows Google's data credits and logo while the mesh draws, and drops them below z12 or on Standard.
+6. **Budget.** With the proxy returning 429, the map keeps the rasters and stops requesting tiles until the style reloads.
+7. **Editor.** Reordering and removing persist across launches and sync to the web (11b).
+8. **Render tests (fork):** fixed tilesets render the same on iOS and Android, within the fork's diff threshold.
+9. **Unit tests:** `availableImagery` with and without the permission, `photorealisticSource`, `imageryStyle`'s `maxzoom` under a mesh (port `imagery-stack.test.ts`), `enuToMercator` and `splitViewProjection` (port `photorealistic-camera.test.ts`), and the proxy URL rewrite.
+
+## Screenshots
+
+Web references at 390 × 844 with a premium account.
+
+| Name | State | Web reference |
+|---|---|---|
+| `light-photorealistic-aerial` | Aerial, mesh, uptown `--camera 35.2271,-80.8431,16.5` pitch 60, bearing 30 | `/`, same camera |
+| `light-photorealistic-hybrid` | as above, Hybrid with labels | same |
+| `dark-photorealistic-hybrid` | as above, dark | same |
+| `light-photorealistic-z11` | Aerial at z11: rasters only | same, z11 |
+| `light-imagery-editor` | the stack editor with three sources | `/settings/appearance` |
+| `light-imagery-editor-add` | Add menu open | same |
+
+## Platform differences
+
+- **Editor on its own page (both).** The web edits the stack inline on the Appearance page with drag handles. The apps push a page with the platform's reorderable list, which is the idiom for editing an ordered list.
+
+## Open questions
+
+1. **Google logo.** The web shows the tiles' text credits but not the Google logo that the Map Tiles API policies require next to Photorealistic 3D Tiles. The apps show it. Should the web?
+2. **No proxy path for refreshed sessions.** `GoogleCloudAuthPlugin` is given the fake token `proxy` with `autoRefreshToken`. If Google's session expires mid-view, the plugin re-requests the root through the proxy. Confirm the proxy's `isGoogle3dPath` allows every URL the refresh produces.
+3. **Raster cap with the mesh hidden.** Under a mesh, rasters stop at z12, even when the mesh fails (403, 429 or 501). That leaves Aerial blank above z12 after a failure. Should the cap lift when the mesh stops?

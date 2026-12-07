@@ -82,9 +82,6 @@ struct TripDetailView: View {
         .onChange(of: drawing(trip, details: details), initial: true) { _, drawing in store.tripPageDrawing = drawing }
         .onChange(of: redirects) { _, redirect in if redirect { Router.shared.replace(with: .directions(query)) } }
         .onDisappear(perform: leave)
-        .sheet(item: Binding(get: { GuidanceStarter.shared.prompt }, set: { GuidanceStarter.shared.prompt = $0 })) { prompt in
-            GuidancePermissionSheet(prompt: prompt, starter: GuidanceStarter.shared)
-        }
         #if DEBUG
         .onAppear {
             colorBy = LaunchOptions.colorBy.flatMap(RouteProfile.init(rawValue:))
@@ -336,6 +333,7 @@ struct TripDetailView: View {
                 .contentTransition(.numericText())
             if let status { AdviceStatusLine(status: status).font(.subheadline).padding(.top, 6) }
             startButton(trip, now: now).padding(.top, 10)
+            if let blocker = GuidanceStarter.shared.activeBlocker { LocationBlockedNotice(blocker: blocker).padding(.top, 4) }
             if let note = transit.switchedNote {
                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                     .font(.footnote)

@@ -1,31 +1,33 @@
 import CoreLocation
 import Observation
 
-/// Start / Go to: runs the one permission flow for the steps still undecided, then starts guidance. Never asks for
-/// Always; that is 18d's flow.
+/// Start / Go to: asks the system for what's still undecided, then starts guidance. A denial leaves a small notice
+/// where Start was, never a sheet. Never asks for Always; that is 18d's flow.
 @Observable
 final class GuidanceStarter {
     static let shared = GuidanceStarter()
 
-    enum Prompt: String, Identifiable {
-        case explainer, denied, precise
-        var id: String { rawValue }
+    enum Blocker: Equatable {
+        case denied, precise
     }
 
-    /// The sheet the flow is showing.
-    var prompt: Prompt?
+    /// Why the last Start couldn't begin, until the next one.
+    private(set) var blocker: Blocker?
+
+    /// The blocker, while it still holds: turning location back on in Settings clears it.
+    var activeBlocker: Blocker? {
+        switch blocker {
+        case .denied: grant == .denied ? .denied : nil
+        case .precise: guidance.location.accuracy == .fullAccuracy ? nil : .precise
+        case nil: nil
+        }
+    }
 
     @ObservationIgnored private let guidance: GuidanceStore
-    @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var explainerAnswer: CheckedContinuation<Bool, Never>?
-    private static let explainerSeenKey = "guidance-permission-explainer-seen"
 
-    init(guidance: GuidanceStore = .shared, defaults: UserDefaults = .standard) {
+    init(guidance: GuidanceStore = .shared) {
         self.guidance = guidance
-        self.defaults = defaults
     }
-
-    var isLocationDenied: Bool { grant == .denied }
 
     private var grant: LocationGrant {
         switch guidance.location.authorization {
@@ -42,7 +44,7 @@ final class GuidanceStarter {
         await start { guidance.start(trip: trip, legIndex: legIndex) }
     }
 
-    /// Free roam from Directions, through the same permission flow.
+    /// Free roam from Directions, through the same prompts.
     @discardableResult
     func roam(_ mode: FreeMode) async -> Bool {
         await start { guidance.startRoam(mode) }
@@ -50,12 +52,8 @@ final class GuidanceStarter {
 
     private func start(_ begin: () -> Void) async -> Bool {
         let location = guidance.location
-        for step in GuidancePermissionPlan.steps(grant: grant, precise: location.accuracy == .fullAccuracy,
-                                                 explainerSeen: defaults.bool(forKey: Self.explainerSeenKey)) {
+        for step in GuidancePermissionPlan.steps(grant: grant, precise: location.accuracy == .fullAccuracy) {
             switch step {
-            case .explainer:
-                defaults.set(true, forKey: Self.explainerSeenKey)
-                guard await askExplainer(), grant != .denied else { return false }
             case .requestLocation:
                 _ = await location.requestWhenInUse()
             case .requestPrecise:
@@ -65,29 +63,15 @@ final class GuidanceStarter {
         }
         switch GuidancePermissionPlan.outcome(grant: grant, precise: location.accuracy == .fullAccuracy) {
         case .denied:
-            prompt = .denied
+            blocker = .denied
             return false
         case .approximate:
-            prompt = .precise
+            blocker = .precise
             return false
         case .start:
+            blocker = nil
             begin()
             return true
         }
-    }
-
-    private func askExplainer() async -> Bool {
-        await withCheckedContinuation { continuation in
-            explainerAnswer = continuation
-            prompt = .explainer
-        }
-    }
-
-    /// The explainer's Continue, or its dismissal or Open Settings, which cancel Start.
-    func answerExplainer(_ proceed: Bool) {
-        let answer = explainerAnswer
-        explainerAnswer = nil
-        if prompt == .explainer { prompt = nil }
-        answer?.resume(returning: proceed)
     }
 }

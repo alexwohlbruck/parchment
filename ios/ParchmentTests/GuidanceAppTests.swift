@@ -4,15 +4,12 @@ import Testing
 
 /// The app side of guidance: the permission flow's steps, the route line's colours and the resume snapshot.
 struct GuidancePermissionPlanTests {
-    @Test func explainsOnceThenAsksWhatIsStillUndecided() {
-        #expect(GuidancePermissionPlan.steps(grant: .undecided, precise: false, explainerSeen: false) == [.explainer, .requestLocation, .requestPrecise])
-        #expect(GuidancePermissionPlan.steps(grant: .undecided, precise: false, explainerSeen: true) == [.requestLocation, .requestPrecise])
-        #expect(GuidancePermissionPlan.steps(grant: .whenInUse, precise: true, explainerSeen: false) == [.explainer])
-        #expect(GuidancePermissionPlan.steps(grant: .whenInUse, precise: true, explainerSeen: true).isEmpty)
-        #expect(GuidancePermissionPlan.steps(grant: .whenInUse, precise: false, explainerSeen: true) == [.requestPrecise])
-        #expect(GuidancePermissionPlan.steps(grant: .always, precise: true, explainerSeen: true).isEmpty)
-        #expect(GuidancePermissionPlan.steps(grant: .denied, precise: true, explainerSeen: false) == [.explainer])
-        #expect(GuidancePermissionPlan.steps(grant: .denied, precise: true, explainerSeen: true).isEmpty)
+    @Test func asksOnlyWhatIsStillUndecided() {
+        #expect(GuidancePermissionPlan.steps(grant: .undecided, precise: false) == [.requestLocation, .requestPrecise])
+        #expect(GuidancePermissionPlan.steps(grant: .whenInUse, precise: true).isEmpty)
+        #expect(GuidancePermissionPlan.steps(grant: .whenInUse, precise: false) == [.requestPrecise])
+        #expect(GuidancePermissionPlan.steps(grant: .always, precise: true).isEmpty)
+        #expect(GuidancePermissionPlan.steps(grant: .denied, precise: true).isEmpty)
     }
 
     @Test func startsOnlyWithAPreciseGrant() {

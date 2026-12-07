@@ -18335,40 +18335,6 @@
         }
       }
     },
-    "guidance.background.permission.indicator": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A blue indicator at the top shows Parchment is using your location"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un indicador azul arriba muestra que Parchment usa tu ubicación"
-          }
-        }
-      }
-    },
-    "guidance.background.permission.liveActivity": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The next turn stays on your Lock Screen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El próximo giro se queda en la pantalla de bloqueo"
-          }
-        }
-      }
-    },
     "guidance.background.permission.notification": {
       "extractionState": "manual",
       "localizations": {

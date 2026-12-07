@@ -334,18 +334,17 @@ Core Location has no interval, so walking stays at 1 Hz on iOS. Low Power Mode a
 
 ### Asking for permission
 
-One flow, run from the Start tap. Directions ([14](14-directions.md)) asks for When In Use as soon as it opens, so by the time Start is tapped the location prompt has usually been answered; the flow runs the explainer once and then only the steps that are still undecided. No step asks for "Always" or background location: that is [18d](18d-location-recording.md)'s shared flow, run only when the user turns on location history or sharing. If Always is already held, guidance works the same way.
+One flow, run from the Start tap. Directions ([14](14-directions.md)) asks for When In Use as soon as it opens, so by the time Start is tapped the location prompt has usually been answered; the flow asks the system only for what is still undecided, at that moment. There is no priming or explainer sheet and no one-time notice. No step asks for "Always" or background location: that is [18d](18d-location-recording.md)'s shared flow, run only when the user turns on location history or sharing. If Always is already held, guidance works the same way.
 
-1. **Explainer sheet**, once per install, on the first Start of guidance, whatever the current permission. Title `guidance.background.permission.title`, body `.body` (guidance keeps going with the screen locked or another app open, and stops at End), then a row per thing the user will see while away: iOS `.liveActivity` (only when Live Activities are on) and `.indicator` (the blue location indicator); Android `.notification`. One primary button `.continue`. If location is denied, a `.deniedBody` row is added and the button becomes `guidance.background.openSettings`, which opens Settings and cancels Start. The sheet can be swiped away, which cancels Start; it has no "Not now" button. It is marked seen when shown, so the next Start goes straight to the remaining steps.
-2. **Location:** iOS `requestWhenInUseAuthorization()`; Android `ACCESS_FINE_LOCATION` with `ACCESS_COARSE_LOCATION` in one `RequestMultiplePermissions`.
-3. **Precise location**, when the grant is approximate: iOS `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Guidance")`; Android asks for `ACCESS_FINE_LOCATION` again, which the system shows as an upgrade to precise.
-4. **Notifications**, Android 13+ only: `POST_NOTIFICATIONS`. iOS Live Activities need no notification permission.
-5. **Motion:** iOS's motion prompt on first `CMMotionActivityManager` / `CMPedometer` use; Android `ACTIVITY_RECOGNITION` (*Dependencies* 3).
+1. **Location:** iOS `requestWhenInUseAuthorization()`; Android `ACCESS_FINE_LOCATION` with `ACCESS_COARSE_LOCATION` in one `RequestMultiplePermissions`.
+2. **Precise location**, when the grant is approximate: iOS `requestTemporaryFullAccuracyAuthorization(withPurposeKey: "Guidance")`; Android asks for `ACCESS_FINE_LOCATION` again, which the system shows as an upgrade to precise.
+3. **Notifications**, Android 13+ only: `POST_NOTIFICATIONS`. iOS Live Activities need no notification permission.
+4. **Motion:** iOS's motion prompt on first `CMMotionActivityManager` / `CMPedometer` use; Android `ACTIVITY_RECOGNITION` (*Dependencies* 3).
 
 Outcomes:
 
-- **Location denied:** Start doesn't happen. A sheet `guidance.background.permission.deniedTitle` / `.deniedBody` with `guidance.background.openSettings` (iOS `UIApplication.openSettingsURLString`; Android `ACTION_APPLICATION_DETAILS_SETTINGS`). Preview still works.
-- **Still approximate:** Start doesn't happen; `guidance.background.permission.preciseTitle` / `.preciseBody` with Open settings. Kilometre-wide fixes can't be matched to a road.
+- **Location denied:** Start doesn't happen. A small inline row where Start is, `guidance.background.permission.deniedTitle` with `guidance.background.openSettings`, never a sheet (iOS `UIApplication.openSettingsURLString`; Android `ACTION_APPLICATION_DETAILS_SETTINGS`). Preview still works.
+- **Still approximate:** Start doesn't happen; the same inline row with `guidance.background.permission.preciseTitle` and Open settings. Kilometre-wide fixes can't be matched to a road.
 - **Notifications denied (Android):** guidance starts with no notice of its own. The service still runs; its notification lives only in the task manager.
 - **Motion denied:** guidance starts; dead reckoning falls back to the coast speed, as it does on devices without the sensors.
 - **"Allow Once" (iOS) / "Only this time" (Android)** covers the whole guidance session: iOS counts a running background location session as in use, and Android keeps a one-time grant while a foreground service started from a visible activity runs.
@@ -457,7 +456,7 @@ Background guidance also uses `guidance.background.*` and `systemPermissions.*`,
      - `systemPermissions.preciseLocation.guidance` → `NSLocationTemporaryUsageDescriptionDictionary` › `Guidance`
      - `systemPermissions.motion` → `NSMotionUsageDescription`
    - **In-app:**
-     - `guidance.background.permission.{title, body, liveActivity, indicator, notification, continue}`: the explainer
+     - `guidance.background.permission.{title, body, notification, continue}`: Android's explainer, being removed there too
      - `guidance.background.permission.{deniedTitle, deniedBody, preciseTitle, preciseBody, notificationsOff}`
      - `guidance.background.openSettings`
      - `guidance.background.{locationOff, locationOffHint}`: the banner and lock-screen status
@@ -492,8 +491,8 @@ The in-app `--simulate` replay feeds the engine directly and bypasses the OS loc
 14. **Other app.** Start, go Home, open Settings. Same as 13; on return the camera jumps to the current position with no fly-in and the travelled line is up to date.
 15. **Live Activity** (iPhone simulator with a Dynamic Island): the lock screen and the compact, minimal and expanded island show the next maneuver, distance and arrival time, matching the banner; Mute silences the next prompt; End ends guidance and the activity.
 16. **Notification** (emulator API 34 and 36): the guidance notification shows the maneuver icon, distance, road and arrival time; Mute and End work; on API 36 it's promoted with the status-bar chip. `adb shell dumpsys activity services app.parchment` shows the service with type `location` only while guidance runs.
-17. **Permission flow.** On a fresh install, the first Start shows the explainer, even when Directions already got When In Use; Continue runs any prompts still undecided (and notifications on Android 13+), and guidance starts. With location denied, the explainer's button is Open Settings and guidance doesn't start; a later Start shows the Open settings sheet. Choosing approximate shows the precise sheet. A second Start shows no explainer.
-18. **No background permission asked.** On a fresh install, starting guidance never shows 18d's explainer or an Always / "Allow all the time" prompt. Settings shows the app's location as While using until the user turns on location history or sharing. A device that already granted Always guides the same way.
+17. **Permission flow.** On a fresh install, Start shows only the system prompts still undecided (and notifications on Android 13+), with no sheet of the app's own, and guidance starts. With location denied, guidance doesn't start and an inline row with Open Settings appears where Start is; it goes once location is back on. Choosing approximate shows the same row for precise location.
+18. **No background permission asked.** On a fresh install, starting guidance never shows an Always / "Allow all the time" prompt. Settings shows the app's location as While using until the user turns on location history or sharing. A device that already granted Always guides the same way.
 19. **Doze** (emulator): during the drive with the screen off, `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`. Fixes keep arriving, prompts speak and a reroute succeeds over the network.
 20. **Revoked mid-route** (emulator): `adb shell pm revoke app.parchment android.permission.ACCESS_FINE_LOCATION` kills the process and removes the notification; relaunching within 30 min offers "Continue to {place}", which re-asks and resumes. Turning location off in quick settings shows Location off in the banner and notification instead.
 21. **Swipe from Recents** (emulator): guidance keeps speaking and the notification stays; End from the notification stops both.
@@ -529,7 +528,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 | `light-guidance-steps` | steps panel |
 | `light-guidance-return-bar` | the return bar over a place page |
 | `light-route-preview-step` | preview on step 3 |
-| `light-guidance-permission` | the background explainer sheet |
+| `light-trip-location-off` | the inline Location is off row under Start |
 | `light-guidance-live-activity` | iOS lock screen, drive, 300 ft before a right turn |
 | `light-guidance-island-expanded` | iOS Dynamic Island expanded, same point |
 | `light-guidance-notification` | Android notification shade, same point (API 36: the Live Update) |
@@ -557,7 +556,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 - **iOS: the route through buildings** draws at half strength, as on the web: `lineOcclusionOpacity` 0.5 on `guidance-route` and `guidance-route-case`, set before the layers are added (engine terrain.30). Shots: `/tmp/ios-main/shots/occlusion/`.
 - **iOS: the camera rides the deck with the puck,** as the web's `liftCenter` does: `FollowCamera` springs the deck lift (0.5 s, zero under 0.5 m) into `CameraFrame.lift`, and each frame turns off `centerClampedToGround` and calls `setCenterAltitudeKeepingView(terrain + lift)` before setting the camera; the clamp comes back when the lift drops to zero or the route clears. The engine ignores altitude changes under 1 m, so the centre climbs in 1 m steps where the web's is continuous; at street zoom that is about a point on screen.
 - **iOS: driving GPS cadence** relaxes to 3 s while cruising (`GpsCadence`, the same rule as the web's Tauri path). Core Location has no interval, so it is a `distanceFilter` of speed × 3 s (at least 10 m), back to none near a maneuver; the web's browser path stays at 1 s because it can't set an interval. Accepted as parity.
-- **iOS: the explainer** is a medium-detent sheet in the style of Apple's feature sheets: a blue location badge, the title and body, then 44 pt rows with a tinted symbol (Live Activity, blue indicator, and location off when denied) and one glass prominent capsule.
+- **iOS: no explainer.** Start asks the system directly. When location is off or approximate, a 44 pt row under Start (and under Directions' free roam button) says so with an Open Settings button; it clears itself once Settings fixes it.
 - **iOS: background session** is `CLServiceSession(authorization: .whenInUse, fullAccuracyPurposeKey: "Guidance")` plus `CLBackgroundActivitySession`, with `allowsBackgroundLocationUpdates` on only while guidance runs; `UIBackgroundModes` `location` and `audio`; no Always request anywhere in 14e.
 - **iOS: usage strings** come from the web's `systemPermissions.*` keys, exported to a generated `InfoPlist.xcstrings`; `project.yml` keeps the English text as the base value.
 - **iOS: not yet built** in this phase: the iPad dash layout, the 15 min leg-end timeout's return-to-trip-page handoff, and relaunching in the background after system termination (the snapshot and resume offer are built). `--simulate` replays route-drive fixes through the realistic fix model (correlated error, dropouts, spikes, latency), as the web's simulator does.
@@ -594,7 +593,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 9. **Duplicate 8 s auto-end** in `Guidance.vue` and `useBackgroundGuidance.ts`.
 10. **`line-rounded-corner-distance` on a LineString.** Both forks document it as rounding polygon rings; on the guidance route (a line) it likely does nothing. Confirm, and drop it or extend the fork.
 11. **CarPlay / Android Auto** aren't on the web. Planned as 14h on top of the background session; it needs its own spec.
-12. **Directions asks for location before the explainer can.** Decided: Directions keeps asking on open, and the explainer becomes the first-Start sheet, shown once whatever the permission (*Asking for permission* step 1).
+12. **Directions asks for location before guidance can.** Decided: Directions keeps asking on open; guidance has no explainer of its own, so Start only runs what's still undecided.
 13. **Off route is slow on a clean wrong turn.** Fixed on the web, iOS and (to port) Android. The wrong turn itself was flagged within about 30 m; the slow part was the reroute that followed. A new route starting behind the traveller kept its match at the start, where the departure grace forgave every fix until the offset passed `departureReach`. The grace now holds only while the traveller isn't heading away from the start (the offset stays within `max(accuracyMargin, accuracy)` of its closest), so the second flag comes within about 55 m.
 14. **iOS neural voice delivery.** The model comes from Hugging Face through FluidAudio's downloader. The intended delivery is an Apple-hosted asset pack (Background Assets, iOS 26) holding the compiled `.mlmodelc` layout, set to download on Wi-Fi after install; it needs App Store Connect setup and a copy into the writable `neural-voices/` folder, since FluidAudio writes caches beside the models.
 15. **iOS neural voice on a phone.** Timings are from an M-series Mac; FluidAudio marks the v3 pipeline as unvalidated on physical iOS. Check render time, memory and background playback on an iPhone 15-class device, and have guidance call `SpeechService.prepare` for the next announcement so prompts render before they're due.

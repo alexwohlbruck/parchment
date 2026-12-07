@@ -72,9 +72,6 @@ struct DirectionsView: View {
             navigationInset = $0
             updatePeek()
         }
-        .sheet(item: Binding(get: { GuidanceStarter.shared.prompt }, set: { GuidanceStarter.shared.prompt = $0 })) { prompt in
-            GuidancePermissionSheet(prompt: prompt, starter: GuidanceStarter.shared)
-        }
         .sheet(isPresented: $showsTime) {
             TripTimeSheet(departureTime: store.departureTime, arriveBy: store.arriveBy) { store.setTime(departureTime: $0, arriveBy: $1) }
         }
@@ -214,6 +211,7 @@ struct DirectionsView: View {
             }
             .transition(.opacity)
         } else if let mode = freeRoamMode {
+            VStack(spacing: 8) {
             Button {
                 Task { if await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) } }
             } label: {
@@ -224,6 +222,8 @@ struct DirectionsView: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
+            if let blocker = GuidanceStarter.shared.activeBlocker { LocationBlockedNotice(blocker: blocker).padding(.horizontal, 20) }
+            }
             .frame(maxWidth: .infinity, minHeight: 120)
         } else if store.offline && store.hasFilledStop {
             ContentUnavailableView {

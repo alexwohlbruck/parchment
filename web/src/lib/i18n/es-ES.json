@@ -2987,8 +2987,6 @@
       "permission": {
         "title": "Indicaciones que no se detienen",
         "body": "Parchment te sigue guiando con la pantalla bloqueada u otra app abierta, y se detiene cuando terminas el viaje.",
-        "liveActivity": "El próximo giro se queda en la pantalla de bloqueo",
-        "indicator": "Un indicador azul arriba muestra que Parchment usa tu ubicación",
         "notification": "Una notificación muestra el próximo giro",
         "continue": "Continuar",
         "deniedTitle": "La ubicación está desactivada para Parchment",

@@ -198,6 +198,10 @@ Without `library:read`, recents stay local only and nothing syncs. That matches 
 - **Swipe to remove (both):** recents rows can also be swiped away, the platforms' list idiom. The X stays.
 - **Local copy (both):** kept in app-private storage with file protection; the web keeps it in plain `localStorage`.
 - **Background flush (both):** pending saves are flushed when the app goes to the background; the web flushes on the next change or before unload.
+- **Background flush (Android):** the flush runs on the app's coroutine scope from `ON_STOP`, without a `WorkManager` job; the save is one small request and usually lands before Android 15 cuts a background app's network (13a). One that doesn't stays pending for the next change or foreground.
+- **Swipe to remove (Android):** `SwipeToDismissBox` in either direction, over the error container; the 28 dp X stays. M3: [Lists](https://m3.material.io/components/lists/overview).
+- **Paging (Android):** the dashboard is one scrolling column, so the next 10 rows appear when its scroll comes within 200 dp of the end rather than from a `LazyColumn`'s last visible index.
+- **Opening a recent search (Android):** records it again straight away, moving it to the top, since Search's commit hook doesn't record yet.
 
 ## Open questions
 

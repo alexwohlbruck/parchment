@@ -233,6 +233,7 @@ struct MapCanvas: UIViewRepresentable {
             options.followsSeasons = settings.followsSeasons
             options.year = settings.year
             options.opacity = settings.opacity
+            options.reducesMotion = UIAccessibility.isReduceMotionEnabled
             mapView.objects = options
             applyLandmarks(objects: settings)
         }

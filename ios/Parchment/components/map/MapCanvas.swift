@@ -399,11 +399,13 @@ struct MapCanvas: UIViewRepresentable {
                 where layer.isVisible && !layer.identifier.hasPrefix("guidance")
                     && !Self.guidanceKeptSourceLayers.contains(layer.sourceLayerIdentifier ?? "") {
                     layer.isVisible = false
-                    guidanceHidden.append(layer.identifier)
+                    if !guidanceHidden.contains(layer.identifier) { guidanceHidden.append(layer.identifier) }
                 }
-            } else {
+            } else if !guidanceHidden.isEmpty {
                 for id in guidanceHidden { style.layer(withIdentifier: id)?.isVisible = true }
                 guidanceHidden = []
+                groupVisibility = [:]
+                if let layers { apply(layers, force: true) }
             }
         }
 
@@ -675,6 +677,7 @@ struct MapCanvas: UIViewRepresentable {
             for (id, visible) in state.overlays {
                 style.layer(withIdentifier: id)?.isVisible = visible
             }
+            if isGuidanceDecluttered { applyGuidanceDeclutter() }
             applyBuildings(state.buildings3d, style: style)
             applyShading()
             dayNight.update(visible: state.dayNight, time: state.time)

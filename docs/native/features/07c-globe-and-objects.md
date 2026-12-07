@@ -1,6 +1,6 @@
 # 07c · Globe, globe sky and 3D objects in the apps
 
-The engine draws the globe and the web's globe sky from `…-terrain.16`, and 3D objects from `…-terrain.18`. The apps turn them on the way the web's `maplibre-strategy.ts` does. The exact engine calls are in the native fork's `FORK.md`, in the "Globe" and "3D objects" sections, under "What the apps must call".
+The engine draws the globe and the web's globe sky from `…-terrain.16`, 3D objects from `…-terrain.18`, and landmarks from `…-terrain.21`. The apps turn them on the way the web's `maplibre-strategy.ts` does. The exact engine calls are in the native fork's `FORK.md`, in the "Globe", "3D objects" and "3D landmarks" sections, under "What the apps must call".
 
 ## Globe
 
@@ -24,7 +24,33 @@ The engine draws the globe and the web's globe sky from `…-terrain.16`, and 3D
   - Draw-under layer: as `FORK.md` says.
 - **Off:** pass nil/null when `objects3d` is off. The engine then unmutes the flat tree and furniture layers.
 - **Re-apply:** after every style load and theme change.
-- **Not yet in the engine:** landmarks, plant growth animation, lamp light pools, objects standing on bridge decks, the vehicle marker. Each follows its own engine step.
+- **Not yet in the engine:** plant growth animation, lamp light pools, objects standing on bridge decks, the vehicle marker. Each follows its own engine step.
+
+## Landmarks
+
+The engine draws the web's 3D landmarks from `…-terrain.21`: hand-made models placed from Barrelman's `landmarks` tiles, each replacing the buildings it stands in for. The engine calls are in `FORK.md`'s "3D landmarks" section, under "What the apps must call".
+
+- **Turning them on:** call `setLandmarks` (iOS `MLNMapView.landmarks`, Android `MapLibreMap.setLandmarks`) while 3D objects (`objects3d`, 08) are on and the style has the `landmarks` source. Pass nil/null otherwise. Leave the model URL empty: the engine fetches models from beside the source's tiles (`<tiles>/landmarks/models/<file>`), through the map's resource transform, as the web does.
+- **Options**, as the web's `applyLandmarks` and `landmarkFlavor` set them:
+  - `dark`: from the theme.
+  - `opacity`: the buildings' opacity (1 in the apps, which have no indoor basement fade).
+  - `reducedMotion`: the system's reduce-motion setting, so moving parts hold still.
+  - `indoorBuildings`: the OSM refs of buildings whose floor plan is showing, so their landmark steps aside.
+  - `surfaces`: the web's `landmarkFlavor(...).surfaces`, with grass and path from the theme and foliage and bark from the object palette. Unset, the engine uses the flavor's defaults.
+- **Re-apply:** after every style load and whenever the theme, the indoor building or reduce motion changes.
+- **The style hides what a landmark replaces.** Keep the exported style as it is: every building, `buildings_3d` and coaster-track layer wraps its height, opacity or width in the web's `hidingReplaced` (feature states `replaced` and `inside`), and the `detail` source keeps `promoteId: {"buildings_3d": "id"}`. The engine sets and clears `replaced` itself. `export-map-styles.ts` already emits both, through `buildMapStyle`. Don't call `setFeatureState` for `replaced`.
+- **Model credits:** some model licences ask for a credit while the model is on screen. The engine adds each credit to the SDK's attribution sheet (iOS) and dialog (Android) after the sources' credits, so the apps' attribution button shows them with no extra code. An app that replaces that UI must show `landmarkCredits` (iOS) or `getLandmarkCredits()` (Android) while the list isn't empty.
+- **Not yet in the engine:** a terrain fill under landmarks (on terrain a model stands whole on the lowest ground under it), light pools and bulb glows from lamps, objects standing on landmark lawns, and a landmark lingering as it leaves the view.
+
+### Landmark acceptance checks
+
+The engine's render tests use these views, with the web's renders as `expected.png` (`metrics/integration/render-tests/landmarks/real-*`). Check each in the apps with 3D objects on:
+
+1. **Empire State Building** (−73.98407, 40.75102; z15.15, pitch 55, bearing 30): the model stands in place of its flat building. No extrusion shows through it, and the neighbours stay.
+2. **Chrysler Building** (−73.97618, 40.75337; z15.6, pitch 55, bearing −20): the crown's steel and the windows match the web. Switching to the dark theme lights the windows and the crown.
+3. **Statue of Liberty** (−74.04427, 40.68890; z17.1, pitch 58, bearing 150): the statue stands on her pedestal, lit and shadowed like the web.
+4. **3D objects off:** the landmarks go and the replaced buildings come back.
+5. **Credits:** with a credited model on screen, its credit is listed in the attribution sheet or dialog, and is removed once the model leaves the view.
 
 ## Acceptance checks
 

@@ -53,7 +53,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 13c | Saving places | [13c-saving-places](features/13c-saving-places.md) | in progress | in progress |
 | 13d | Recents | [13d-recents](features/13d-recents.md) | in progress | in progress |
 | 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | done | |
-| 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | | |
+| 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | done | |
 | 13g | Sharing | [13g-sharing](features/13g-sharing.md) | | |
 | 13h | Public links | [13h-public-links](features/13h-public-links.md) | | |
 | 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |

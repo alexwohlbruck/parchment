@@ -31,4 +31,21 @@ nonisolated enum DefaultLayerState {
             basemapGroup: template.basemapGroup
         )
     }
+
+    /// A sidecar patch on the row, as the server applies it: `null` clears a field, `archived` stamps `archivedAt`.
+    static func apply(_ patch: [String: JSONValue], to row: inout DefaultStateRow) {
+        for (key, value) in patch {
+            switch key {
+            case "hidden": row.hidden = value.boolValue
+            case "visible": row.visible = value.boolValue
+            case "enabled": row.enabled = value.boolValue
+            case "showInLayerSelector": row.showInLayerSelector = value.boolValue
+            case "order": row.order = value.numberValue
+            case "groupId": row.groupId = value.stringValue
+            case "parentGroupId": row.parentGroupId = value.stringValue
+            case "archived": row.archivedAt = value.boolValue == true ? (row.archivedAt ?? ISODate.format(.now)) : nil
+            default: break
+            }
+        }
+    }
 }

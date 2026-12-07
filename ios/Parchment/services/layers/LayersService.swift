@@ -58,4 +58,72 @@ final class LayersService {
         try? await account.database.setDocument(Key.defaultState, state)
         return state
     }
+
+    // MARK: the user's own layers (`layer-crud.service.ts`)
+
+    func fetchUserLayers(server: URL) async throws -> [UserLayer] {
+        let rows: [JSONValue] = try await api.get("library/layers", server: server)
+        return rows.compactMap(UserLayer.init)
+    }
+
+    func fetchUserGroups(server: URL) async throws -> [UserLayerGroup] {
+        let rows: [JSONValue] = try await api.get("library/layers/groups", server: server)
+        return rows.compactMap(UserLayerGroup.init)
+    }
+
+    func createLayer(_ fields: [String: JSONValue], server: URL) async throws -> UserLayer {
+        let json: JSONValue = try await api.post("library/layers", body: JSONValue.object(fields), server: server)
+        guard let layer = UserLayer(json: json) else { throw ApiError.emptyResponse }
+        return layer
+    }
+
+    func updateLayer(_ id: String, _ fields: [String: JSONValue], server: URL) async throws -> UserLayer {
+        let json: JSONValue = try await api.put("library/layers/\(id)", body: JSONValue.object(fields), server: server)
+        guard let layer = UserLayer(json: json) else { throw ApiError.emptyResponse }
+        return layer
+    }
+
+    func deleteLayer(_ id: String, server: URL) async throws {
+        try await api.delete("library/layers/\(id)", server: server)
+    }
+
+    func createGroup(_ fields: [String: JSONValue], server: URL) async throws -> UserLayerGroup {
+        let json: JSONValue = try await api.post("library/layers/groups", body: JSONValue.object(fields), server: server)
+        guard let group = UserLayerGroup(json: json) else { throw ApiError.emptyResponse }
+        return group
+    }
+
+    func updateGroup(_ id: String, _ fields: [String: JSONValue], server: URL) async throws -> UserLayerGroup {
+        let json: JSONValue = try await api.put("library/layers/groups/\(id)", body: JSONValue.object(fields), server: server)
+        guard let group = UserLayerGroup(json: json) else { throw ApiError.emptyResponse }
+        return group
+    }
+
+    func deleteGroup(_ id: String, server: URL) async throws {
+        try await api.delete("library/layers/groups/\(id)", server: server)
+    }
+
+    /// A template's sidecar row: only the fields given change.
+    func patchDefaultState(_ templateId: String, type: DefaultStateRow.Kind, _ patch: [String: JSONValue], server: URL) async throws {
+        var body = patch
+        body["templateId"] = .string(templateId)
+        body["type"] = .string(type.rawValue)
+        _ = try await api.put("library/layers/default-state", body: JSONValue.object(body), server: server)
+    }
+
+    func reorder(_ updates: [LayerReorder.OwnedUpdate], server: URL) async throws {
+        _ = try await api.put("library/layers/reorder", body: JSONValue.object(["items": .array(updates.map(\.json))]), server: server)
+    }
+
+    func moveLayer(_ id: String, to groupId: String?, order: Int, server: URL) async throws {
+        _ = try await api.put("library/layers/\(id)/move", body: JSONValue.object([
+            "targetGroupId": groupId.map(JSONValue.string) ?? .null, "targetOrder": .number(Double(order)),
+        ]), server: server)
+    }
+
+    func moveGroup(_ id: String, to parentId: String?, order: Int, server: URL) async throws {
+        _ = try await api.put("library/layers/groups/\(id)/move", body: JSONValue.object([
+            "targetParentGroupId": parentId.map(JSONValue.string) ?? .null, "targetOrder": .number(Double(order)),
+        ]), server: server)
+    }
 }

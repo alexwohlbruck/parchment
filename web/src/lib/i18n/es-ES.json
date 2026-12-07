@@ -813,7 +813,8 @@
       "editGroup": "Editar Grupo",
       "deleteGroup": "Eliminar Grupo",
       "deleteLayer": "Eliminar Capa",
-      "ungroupLayer": "Desagrupar Capa"
+      "ungroupLayer": "Desagrupar Capa",
+      "moveToGroup": "Mover a un grupo"
     },
     "empty": {
       "message": "No hay capas configuradas",

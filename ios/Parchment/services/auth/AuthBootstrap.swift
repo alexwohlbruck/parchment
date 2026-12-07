@@ -42,7 +42,7 @@ final class AuthBootstrap {
 
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
-                                        SavedTripsStore.shared]
+                                        SavedTripsStore.shared, CanvasesStore.shared]
         for member in members { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         PreferencesStore.shared.follow(auth)
@@ -131,7 +131,8 @@ final class AuthBootstrap {
             async let recents: Void = RecentsStore.shared.hydrate()
             async let routes: Void = RoutesStore.shared.refresh()
             async let trips: Void = SavedTripsStore.shared.refresh()
-            _ = await (bookmarks, collections, recents, routes, trips)
+            async let canvases: Void = CanvasesStore.shared.refresh()
+            _ = await (bookmarks, collections, recents, routes, trips, canvases)
         }
         Task { await palette.refreshIfStale() }
         #if DEBUG

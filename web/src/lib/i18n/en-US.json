@@ -793,7 +793,8 @@
       "editGroup": "Edit group",
       "deleteGroup": "Delete group",
       "deleteLayer": "Delete layer",
-      "ungroupLayer": "Ungroup layer"
+      "ungroupLayer": "Ungroup layer",
+      "moveToGroup": "Move to group"
     },
     "empty": {
       "message": "No layers configured",

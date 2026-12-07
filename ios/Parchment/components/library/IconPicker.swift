@@ -3,12 +3,17 @@ import SwiftUI
 /// `IconPicker.vue` as a pushed page: the theme colours, then Lucide or Maki icons with a search.
 struct IconPicker: View {
     @Binding var look: IconLook
+    /// Layer groups and canvases take a Lucide icon only; groups take no colour either.
+    var showsColors = true
+    var lucideOnly = false
     @State private var query = ""
     @State private var pack: IconPack
 
-    init(look: Binding<IconLook>) {
+    init(look: Binding<IconLook>, showsColors: Bool = true, lucideOnly: Bool = false) {
         _look = look
-        _pack = State(initialValue: look.wrappedValue.iconPack)
+        self.showsColors = showsColors
+        self.lucideOnly = lucideOnly
+        _pack = State(initialValue: lucideOnly ? .lucide : look.wrappedValue.iconPack)
     }
 
     /// `THEME_COLORS`, in the web's order.
@@ -18,6 +23,25 @@ struct IconPicker: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                if showsColors { colors }
+                if !lucideOnly {
+                    Picker("general.icon", selection: $pack) {
+                        Text(verbatim: "Lucide").tag(IconPack.lucide)
+                        Text(verbatim: "Maki").tag(IconPack.maki)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                }
+                icons
+            }
+            .padding(.vertical, 12)
+        }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
+        .navigationTitle("general.icon")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var colors: some View {
                 ScrollView(.horizontal) {
                     HStack(spacing: 10) {
                         ForEach(Self.colors, id: \.self) { color in
@@ -43,14 +67,9 @@ struct IconPicker: View {
                     .padding(.vertical, 4)
                 }
                 .scrollIndicators(.hidden)
+    }
 
-                Picker("general.icon", selection: $pack) {
-                    Text(verbatim: "Lucide").tag(IconPack.lucide)
-                    Text(verbatim: "Maki").tag(IconPack.maki)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-
+    private var icons: some View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 8)], spacing: 8) {
                     ForEach(names, id: \.self) { name in
                         let selected = look.icon == name && look.iconPack == pack
@@ -71,12 +90,6 @@ struct IconPicker: View {
                     }
                 }
                 .padding(.horizontal, 16)
-            }
-            .padding(.vertical, 12)
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
-        .navigationTitle("general.icon")
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private var names: [String] {

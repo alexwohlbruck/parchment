@@ -3,12 +3,15 @@
 nonisolated struct LayerLibrary: Equatable, Sendable {
     var layers: [Layer] = []
     var groups: [LayerGroup] = []
+    /// Archived layers and groups, outermost only: a group stands for what's inside it.
+    var archived: [LayerItem] = []
 
     static let empty = LayerLibrary()
 
-    init(layers: [Layer] = [], groups: [LayerGroup] = []) {
+    init(layers: [Layer] = [], groups: [LayerGroup] = [], archived: [LayerItem] = []) {
         self.layers = layers
         self.groups = groups
+        self.archived = archived
     }
 
     init(
@@ -16,7 +19,9 @@ nonisolated struct LayerLibrary: Equatable, Sendable {
         state: [DefaultStateRow],
         configuredIntegrations: [String],
         layerOverrides: [String: Bool],
-        groupOverrides: [String: Bool]
+        groupOverrides: [String: Bool],
+        userLayers: [UserLayer] = [],
+        userGroups: [UserLayerGroup] = []
     ) {
         var index: [String: DefaultStateRow] = [:]
         for row in state { index["\(row.templateId)|\(row.type.rawValue)"] = row }
@@ -29,16 +34,28 @@ nonisolated struct LayerLibrary: Equatable, Sendable {
         let layers = templates.layers
             .filter { LayerTemplates.isLayerAdded($0, layerState: layerState, addedGroupIds: addedGroups, groupTemplateIds: groupTemplateIds) }
             .map { DefaultLayerState.project($0, state: layerState($0.templateId), visibilityOverride: layerOverrides[$0.templateId]) }
+            + userLayers.map { user in
+                var layer = user.layer
+                layer.visible = layerOverrides[layer.id] ?? layer.visible
+                return layer
+            }
         let groups = templates.groups
             .filter { addedGroups.contains($0.templateId) }
             .map { DefaultLayerState.project($0, state: groupState($0.templateId), visibilityOverride: groupOverrides[$0.templateId]) }
+            + userGroups.map { user in
+                var group = user.group
+                group.visible = groupOverrides[group.id] ?? group.visible
+                return group
+            }
 
         let available = Self.integrationFilter(configuredIntegrations)
-        let kept = LayerArchive.partition(
-            layers: layers.filter { available($0.integrationId) },
-            groups: groups.filter { available($0.integrationId) }
-        )
-        self.init(layers: kept.layers, groups: kept.groups)
+        let availableLayers = layers.filter { available($0.integrationId) }
+        let availableGroups = groups.filter { available($0.integrationId) }
+        let kept = LayerArchive.partition(layers: availableLayers, groups: availableGroups)
+        let archived = kept.archived.compactMap { id in
+            availableGroups.first { $0.id == id }.map(LayerItem.group) ?? availableLayers.first { $0.id == id }.map(LayerItem.layer)
+        }
+        self.init(layers: kept.layers, groups: kept.groups, archived: archived)
     }
 
     /// Keeps whatever needs no integration, and what needs one configured on the server, whatever the user's role.

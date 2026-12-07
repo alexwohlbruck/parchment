@@ -9,6 +9,7 @@ enum PermissionId: String, Codable, Sendable {
     case searchAutoRefresh = "search:auto_refresh"
     case libraryRead = "library:read"
     case libraryWrite = "library:write"
+    case layersDelete = "layers:delete"
     case premiumNavigation = "premium:navigation"
 }
 

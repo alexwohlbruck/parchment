@@ -90,3 +90,58 @@ nonisolated struct RouteRepository: Sendable {
         return StoredRow(id: row.id, row: row.json, columns: ["archived_at": row.archivedAt, "updated_at": row.updatedAt])
     }
 }
+
+/// The `user_layers` and `user_layer_groups` tables: the rows as the server sends them, in list order.
+nonisolated struct UserLayerRepository: Sendable {
+    let layers: RowTable
+    let groups: RowTable
+
+    init(account: AccountSession) {
+        layers = account.table("user_layers")
+        groups = account.table("user_layer_groups")
+    }
+
+    func load() async throws -> ([UserLayer], [UserLayerGroup]) {
+        (try await layers.load().compactMap { UserLayer(json: $0.row) }, try await groups.load().compactMap { UserLayerGroup(json: $0.row) })
+    }
+
+    func replaceLayers(_ rows: [UserLayer]) async throws {
+        try await layers.replaceAll(rows.map { StoredRow(id: $0.id, row: $0.json) })
+    }
+
+    func replaceGroups(_ rows: [UserLayerGroup]) async throws {
+        try await groups.replaceAll(rows.map { StoredRow(id: $0.id, row: $0.json) })
+    }
+}
+
+/// The `canvases` table: a private canvas's envelopes, never what they open to.
+nonisolated struct CanvasRepository: Sendable {
+    let table: RowTable
+
+    init(account: AccountSession) {
+        table = account.table("canvases", columns: ["scheme", "archived_at", "updated_at"])
+    }
+
+    func load() async throws -> [SavedCanvas] {
+        try await table.load().compactMap { SavedCanvas(json: $0.row) }
+    }
+
+    func replaceAll(_ canvases: [SavedCanvas]) async throws {
+        try await table.replaceAll(canvases.map(Self.stored))
+    }
+
+    func upsert(_ canvas: SavedCanvas) async throws {
+        try await table.upsert(Self.stored(canvas))
+    }
+
+    func remove(_ id: String) async throws {
+        try await table.remove(id)
+    }
+
+    private static func stored(_ canvas: SavedCanvas) -> StoredRow {
+        let row = CanvasEnvelope.persistable(canvas)
+        return StoredRow(id: row.id, row: row.json, columns: [
+            "scheme": row.scheme.rawValue, "archived_at": row.archivedAt, "updated_at": row.updatedAt,
+        ])
+    }
+}

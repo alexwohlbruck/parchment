@@ -4,6 +4,7 @@ import Foundation
 nonisolated struct LayerTemplate: Codable, Hashable, Sendable {
     var templateId: String
     var name: String
+    var description: String?
     var type: String?
     var icon: String?
     var showInLayerSelector: Bool?
@@ -20,6 +21,7 @@ nonisolated struct LayerTemplate: Codable, Hashable, Sendable {
 nonisolated struct LayerGroupTemplate: Codable, Hashable, Sendable {
     var templateId: String
     var name: String
+    var description: String?
     var icon: String?
     var showInLayerSelector: Bool?
     var visible: Bool?
@@ -78,6 +80,8 @@ nonisolated struct Layer: Identifiable, Hashable, Sendable {
     var integrationId: String?
     var archivedAt: String?
     var configuration: JSONValue?
+    /// The user's own layer, not a template (`origin: 'custom'`).
+    var isCustom = false
 }
 
 /// A layer group with the user's state applied, as the web's `LayerGroup`.
@@ -92,4 +96,51 @@ nonisolated struct LayerGroup: Identifiable, Hashable, Sendable {
     var integrationId: String?
     var archivedAt: String?
     var basemapGroup: String?
+    var isCustom = false
+}
+
+/// A layer the user owns (`GET /library/layers`), kept as the raw row so Undo can make it again with every field.
+nonisolated struct UserLayer: Identifiable, Hashable, Sendable {
+    var row: [String: JSONValue]
+
+    init?(json: JSONValue) {
+        guard let row = json.objectValue, row["id"]?.stringValue != nil else { return nil }
+        self.row = row
+    }
+
+    var id: String { row["id"]?.stringValue ?? "" }
+    var json: JSONValue { .object(row) }
+
+    var layer: Layer {
+        Layer(id: id, name: row["name"]?.stringValue ?? "", type: row["type"]?.stringValue ?? "custom", icon: row["icon"]?.stringValue,
+              showInLayerSelector: row["showInLayerSelector"]?.boolValue ?? true, visible: row["visible"]?.boolValue ?? true,
+              order: row["order"]?.numberValue ?? 0, groupId: row["groupId"]?.stringValue, isSubLayer: row["isSubLayer"]?.boolValue ?? false,
+              integrationId: row["integrationId"]?.stringValue, archivedAt: row["archivedAt"]?.stringValue,
+              configuration: row["configuration"], isCustom: true)
+    }
+
+    /// Its own fields without its identity, to make it again (`newLayerOf`).
+    var fields: [String: JSONValue] {
+        row.filter { !["id", "userId", "createdAt", "updatedAt", "archivedAt"].contains($0.key) }
+    }
+}
+
+/// A layer group the user owns (`GET /library/layers/groups`).
+nonisolated struct UserLayerGroup: Identifiable, Hashable, Sendable {
+    var row: [String: JSONValue]
+
+    init?(json: JSONValue) {
+        guard let row = json.objectValue, row["id"]?.stringValue != nil else { return nil }
+        self.row = row
+    }
+
+    var id: String { row["id"]?.stringValue ?? "" }
+    var json: JSONValue { .object(row) }
+
+    var group: LayerGroup {
+        LayerGroup(id: id, name: row["name"]?.stringValue ?? "", icon: row["icon"]?.stringValue,
+                   showInLayerSelector: row["showInLayerSelector"]?.boolValue ?? true, visible: row["visible"]?.boolValue ?? true,
+                   order: row["order"]?.numberValue ?? 0, parentGroupId: row["parentGroupId"]?.stringValue,
+                   integrationId: row["integrationId"]?.stringValue, archivedAt: row["archivedAt"]?.stringValue, isCustom: true)
+    }
 }

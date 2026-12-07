@@ -278,6 +278,12 @@ Each is in its group by `order`. Archived items are left out. The virtual groups
 - **Layer store confirmation (Android):** "Added {name} to your library" goes to the app's snackbar, which sits under the full-screen store; inside the store the card turning to Added is the confirmation.
 - **Group icon (Android):** the icon picker opens in its Lucide-only mode, without the colour row or the Maki tab, as the web's Lucide picker.
 - **Canvas errors (Android):** create, rename and delete failures show `canvases.createFailed` / `.saveFailed` / `.deleteFailed` (new keys; the web hard-codes "Failed to … canvas"). Deleting a canvas confirms with `history.deleted` and Undo, which makes it again under a new id with its stack, as the web's `recordDelete`.
+- **Reordering (iOS):** the toolbar's **Edit** puts the list in edit mode, and rows drag by their handles among their siblings, at any depth; **Move to group** (new key `layers.actions.moveToGroup`) and **Ungroup layer** change a row's group. Searching hides Edit and turns moving off ([HIG: Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
+- **Groups (iOS):** a `DisclosureGroup`'s chevron sits at the row's trailing edge, after the switch, as iOS places it. Rows with a switch are taller than 44 pt for the same reason as Android's.
+- **Group icon, canvas errors, canvas Undo (iOS):** as Android's entries above. The canvas dialog's icon opens the Lucide picker with the colour row; the group form's without it.
+- **Layer store (iOS):** a sheet with its own navigation stack; a card pushes its detail, which keeps the system back button (titled with the store) rather than `layers.store.back`, so the edge swipe still works. "Added {name} to your library" shows in the banner above the sheet.
+- **A canvas that won't open (iOS):** the lock icon, "Untitled canvas" and `library.privacy.needsIdentity` as its second line, as private collections do.
+- **Layers count (iOS):** the tab counts unarchived layers, virtual ones left out (open question 1).
 
 ## Open questions
 

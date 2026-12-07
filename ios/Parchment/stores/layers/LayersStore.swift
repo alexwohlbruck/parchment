@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The user's layers and their visibility, as the web's layers store merges them. Rows come only from the
-/// default templates until the Library feature brings user-owned layers.
+/// The user's layers and their visibility, as the web's layers store merges them: the default templates with the
+/// user's sidecar state, and the layers and groups the user owns.
 @Observable
 final class LayersStore: AccountScoped {
     static let shared = LayersStore()
@@ -14,6 +14,9 @@ final class LayersStore: AccountScoped {
 
     private(set) var sources: LayerSources? { didSet { rebuild() } }
     private(set) var library = LayerLibrary.empty
+    private(set) var userLayers: [UserLayer] = [] { didSet { rebuild() } }
+    private(set) var userGroups: [UserLayerGroup] = [] { didSet { rebuild() } }
+    private(set) var isLoading = false
 
     /// Device-only visibility, keyed by template id. Never sent to the server.
     private(set) var layerOverrides: [String: Bool] {
@@ -27,6 +30,8 @@ final class LayersStore: AccountScoped {
     @ObservationIgnored private let scope: AccountScope
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var server: URL?
+    @ObservationIgnored private var account: AccountSession?
+    @ObservationIgnored private var repository: UserLayerRepository?
 
     init(service: LayersService = .shared, scope: AccountScope = .shared, defaults: UserDefaults = .standard) {
         self.service = service
@@ -49,6 +54,8 @@ final class LayersStore: AccountScoped {
                 LayerSources(server: server, configuredIntegrations: $0.configuredIntegrations, templates: $0.templates, state: state)
             }
         }
+        isLoading = sources == nil
+        defer { if self.server == server { isLoading = false } }
         do {
             async let templates = service.fetchTemplates(server: server)
             let configured = try await service.fetchConfiguredIntegrations(server: server)
@@ -59,6 +66,57 @@ final class LayersStore: AccountScoped {
         } catch {
             // The cached copy stays.
         }
+        if let account { await refreshOwned(account) }
+    }
+
+    /// The user's own layers and groups; a failure keeps what's painted.
+    private func refreshOwned(_ account: AccountSession) async {
+        guard let (layers, groups) = try? await (service.fetchUserLayers(server: account.server), service.fetchUserGroups(server: account.server)),
+              scope.isCurrent(account)
+        else { return }
+        setUserLayers(layers)
+        setUserGroups(groups)
+    }
+
+    /// After a write fails: the server's copy wins again.
+    func reload() async {
+        guard let account else { return }
+        await load(server: account.server, account: account)
+    }
+
+    var accountServer: URL? { account?.server }
+    var templates: DefaultTemplates { sources?.templates ?? DefaultTemplates(layers: [], groups: []) }
+    var state: [DefaultStateRow] { sources?.state ?? [] }
+    var isIntegrationAvailable: (String?) -> Bool { LayerLibrary.integrationFilter(sources?.configuredIntegrations ?? []) }
+
+    func stateRow(_ templateId: String, _ type: DefaultStateRow.Kind) -> DefaultStateRow? {
+        state.first { $0.templateId == templateId && $0.type == type }
+    }
+
+    func setUserLayers(_ layers: [UserLayer]) {
+        userLayers = layers
+        guard let repository else { return }
+        Task { try? await repository.replaceLayers(layers) }
+    }
+
+    func setUserGroups(_ groups: [UserLayerGroup]) {
+        userGroups = groups
+        guard let repository else { return }
+        Task { try? await repository.replaceGroups(groups) }
+    }
+
+    /// Applies a sidecar patch locally as the server will (`upsertLocalState`), and keeps it for the next launch.
+    func upsertState(_ templateId: String, _ type: DefaultStateRow.Kind, _ patch: [String: JSONValue]) {
+        guard var sources else { return }
+        var row = sources.state.first { $0.templateId == templateId && $0.type == type } ?? DefaultStateRow(templateId: templateId, type: type)
+        DefaultLayerState.apply(patch, to: &row)
+        if let index = sources.state.firstIndex(where: { $0.templateId == templateId && $0.type == type }) {
+            sources.state[index] = row
+        } else {
+            sources.state.append(row)
+        }
+        self.sources = sources
+        if let account { Task { [state = sources.state] in try? await account.database.setDocument(LayersService.Key.defaultState, state) } }
     }
 
     /// `integration:updated` and reconnects: only the configured list changed.
@@ -96,13 +154,24 @@ final class LayersStore: AccountScoped {
         groupOverrides[id] = visible
     }
 
-    /// The bootstrap loads the account's layers; there's nothing to paint before it.
-    func open(_ account: AccountSession) async {}
+    /// Paints the user's own layers from the account's database; the bootstrap loads the rest.
+    func open(_ account: AccountSession) async {
+        self.account = account
+        let repository = UserLayerRepository(account: account)
+        self.repository = repository
+        guard let (layers, groups) = try? await repository.load(), self.account === account else { return }
+        userLayers = layers
+        userGroups = groups
+    }
 
     /// The state belongs to the account; the signed-out defaults load once it has closed.
     func close() {
         server = nil
         sources = nil
+        account = nil
+        repository = nil
+        userLayers = []
+        userGroups = []
     }
 
     private func rebuild() {
@@ -112,7 +181,9 @@ final class LayersStore: AccountScoped {
             state: sources.state,
             configuredIntegrations: sources.configuredIntegrations,
             layerOverrides: layerOverrides,
-            groupOverrides: groupOverrides
+            groupOverrides: groupOverrides,
+            userLayers: userLayers,
+            userGroups: userGroups
         )
     }
 

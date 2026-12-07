@@ -11,6 +11,8 @@ struct LibraryView: View {
     private let collections = CollectionsStore.shared
     private let routes = RoutesStore.shared
     private let trips = SavedTripsStore.shared
+    private let layers = LayersStore.shared
+    private let canvases = CanvasesStore.shared
 
     var body: some View {
         Group {
@@ -40,8 +42,8 @@ struct LibraryView: View {
         case .collections: CollectionsView()
         case .routes: RoutesView()
         case .trips: TripsView()
-        case .layers: ScrollView { LayersView(route: route).padding(.horizontal, 20) }
-        case .canvases: ScrollView { CanvasesView(route: route).padding(.horizontal, 20) }
+        case .layers: LayersView()
+        case .canvases: CanvasesView()
         }
     }
 
@@ -84,7 +86,8 @@ struct LibraryView: View {
         case .collections: collections.unarchived.count
         case .routes: routes.unarchived.count
         case .trips: trips.unarchived.count
-        case .layers, .canvases: 0
+        case .layers: layers.library.layers.filter { !$0.id.hasPrefix("virtual:") }.count
+        case .canvases: canvases.unarchived.count
         }
     }
 
@@ -93,7 +96,8 @@ struct LibraryView: View {
         case .collections: collections.archived.count
         case .routes: routes.archived.count
         case .trips: trips.archived.count
-        case .layers, .canvases: 0
+        case .layers: layers.library.archived.count
+        case .canvases: canvases.archived.count
         }
     }
 

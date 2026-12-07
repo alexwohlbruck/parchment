@@ -25,6 +25,35 @@ nonisolated enum LayerItem: Equatable, Sendable {
         case .group(let group): group.order
         }
     }
+
+    var name: String {
+        switch self {
+        case .layer(let layer): layer.name
+        case .group(let group): group.name
+        }
+    }
+
+    var icon: String? {
+        switch self {
+        case .layer(let layer): layer.icon
+        case .group(let group): group.icon
+        }
+    }
+
+    var isCustom: Bool {
+        switch self {
+        case .layer(let layer): layer.isCustom
+        case .group(let group): group.isCustom
+        }
+    }
+
+    var isLayer: Bool { if case .layer = self { true } else { false } }
+
+    /// A default template's id (`isTemplateId`): its state lives in the user's sidecar row.
+    var isTemplate: Bool { id.hasPrefix("default:") }
+
+    /// Saved places and canvases: virtual groups with no server row (`isVirtualLayerId`).
+    var isVirtual: Bool { id.hasPrefix("virtual:") }
 }
 
 /// Shapes the flat layer and group lists into trees and orderings (`layer-tree.ts`).

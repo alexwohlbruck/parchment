@@ -37,7 +37,9 @@ import app.parchment.components.library.bookmarks.openSavedPlace
 import app.parchment.components.shell.HistoryNoticeHost
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.settings.SettingsDialog
+import app.parchment.components.map.portolan.TransitNetworkSession
 import app.parchment.components.sheet.SheetDetent
+import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.place.TappedPoi
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.poiPartialPlace
@@ -55,7 +57,7 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
  * route's sheets, an immersive or full-screen page in their place, and Settings over all of it.
  */
 @Composable
-fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
+fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transitNetwork: PortolanLayers? = null) {
     val navigator = rememberSaveable(saver = AppNavigator.Saver) { AppNavigator(launch.route) }
     val placeStore = LocalAppContainer.current.placeStore
     val savedPlaces = LocalAppContainer.current.savedPlaces
@@ -78,6 +80,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     ) {
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
+        TransitNetworkSession(mapCanvasState, transitNetwork, navigator)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 

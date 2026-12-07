@@ -29,6 +29,7 @@ import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.mapstyle.LayerGroups
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.groupedLayerVisibility
+import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.services.map.BasemapStyle
 import app.parchment.stores.MapSettings
 import java.time.LocalDate
@@ -48,6 +49,7 @@ class MapStyleSource(
     val layerGroups: LayerGroups,
     val overlayLayerIds: Map<String, String>,
     val runtimeLayers: RuntimeLayers,
+    val portolan: PortolanLayers? = null,
 )
 
 /** A loaded basemap style with the day/night overlay in it, and what overlays added at runtime anchor to. */
@@ -145,6 +147,7 @@ fun rememberMapStyleSource(
             layerGroups = current.style.layerGroups,
             overlayLayerIds = dayNightLayer + drawn.associate { (templateId, layer) -> templateId to layer.id },
             runtimeLayers = runtimeLayers,
+            portolan = current.style.portolan,
         )
     }
 }

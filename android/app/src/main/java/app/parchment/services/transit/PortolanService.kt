@@ -5,6 +5,8 @@ import app.parchment.lib.transit.PortolanBullet
 import app.parchment.lib.transit.PortolanIndexEntry
 import app.parchment.lib.transit.RouteIndex
 import app.parchment.lib.transit.StopIndex
+import app.parchment.lib.transit.portolan.MergedTier
+import app.parchment.lib.transit.portolan.parseMergedTier
 import java.net.URLEncoder
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -26,6 +28,19 @@ class PortolanService(private val api: ApiClient) {
     /** `<feed>/stops.json`; null when the feed publishes none. */
     suspend fun stopIndex(feed: String): StopIndex? =
         (fetch("${encode(feed)}/stops.json") as? JsonObject)?.mapNotNull { (key, osm) -> (osm as? JsonPrimitive)?.takeIf { it.isString }?.let { key to it.content } }?.toMap()
+
+    /** `ensureMerged`'s fetch: a merged tier's manifest and class style, or null when the server has none. */
+    suspend fun mergedTier(tier: String): Pair<MergedTier, JsonObject?>? {
+        val tiles = fetch("$tier/tiles.json") as? JsonObject ?: return null
+        val merged = parseMergedTier(tier, tiles) ?: return null
+        return merged to feedStyle(tier)
+    }
+
+    /** `<feed>/style.json`: the feed's per-class widths and opacities. */
+    suspend fun feedStyle(feed: String): JsonObject? = fetch("${encode(feed)}/style.json") as? JsonObject
+
+    /** Where the network's tiles are served, for the engine to fetch directly. */
+    val proxyBase: String get() = api.baseUrl.trimEnd('/') + BASE
 
     private suspend fun fetch(path: String): JsonElement? = try {
         api.get<JsonElement>("$BASE/$path")

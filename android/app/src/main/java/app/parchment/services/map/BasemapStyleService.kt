@@ -10,6 +10,7 @@ import app.parchment.lib.mapstyle.resolvePlaceholders
 import app.parchment.lib.mapstyle.skyFogColor
 import app.parchment.lib.mapstyle.withDeckTiles
 import app.parchment.lib.mapstyle.withProjection
+import app.parchment.lib.transit.portolan.PortolanLayers
 import java.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -22,6 +23,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 private const val STYLES_PATH = "styles/v1"
+private const val PORTOLAN_LAYERS = "portolan-layers.json"
 
 /**
  * A style ready for the engine, the layer groups its toggles switch, the sources its other toggles add,
@@ -36,6 +38,8 @@ class BasemapStyle(
     val fogColor: Int?,
     val deckPieces: Boolean,
     val overlays: Map<String, JsonObject> = emptyMap(),
+    /** The transit network's layers for this variant (15e); null when the export predates them. */
+    val portolan: PortolanLayers? = null,
 )
 
 /**
@@ -84,6 +88,7 @@ class BasemapStyleService(
                 controls = controls,
                 deckPieces = deckPieces,
                 overlays = manifest.overlaysFile?.let { parseOverlays(read(it), if (variant.dark) "dark" else "light") }.orEmpty(),
+                portolan = portolanLayers(manifest)?.let { PortolanLayers.parse(it, variant.key) },
             )
         }
 
@@ -143,6 +148,11 @@ class BasemapStyleService(
             manifest.files[key]?.let { find("$STYLES_PATH/$it") }
         }?.open()?.use { it.reader().readText() }
     }
+
+    /** Optional, so a refreshed manifest from an origin without it still serves styles: the bundle's copy stands in. */
+    private fun portolanLayers(manifest: StyleManifest): String? =
+        manifest.files[PORTOLAN_LAYERS]?.let { name -> find("$STYLES_PATH/$name")?.open()?.use { it.reader().readText() } }
+            ?: bundledDataFile(PORTOLAN_LAYERS)
 
     private fun parseOverlays(text: String, flavor: String): Map<String, JsonObject> =
         Json.parseToJsonElement(text).jsonObject.mapNotNull { (templateId, flavors) ->

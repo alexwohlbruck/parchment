@@ -1,0 +1,68 @@
+package app.parchment.lib.transit.portolan
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StationSymbolsTest {
+    private val awake = "f".repeat(42)
+    private val asleep = "0".repeat(42)
+    private val rows = { name: String -> name.split(' ').size }
+
+    private fun station(name: String, routes: String, extra: Map<String, Any?> = emptyMap()): SymbolProps = mapOf(
+        "ftype" to "station", "name" to name, "routes" to routes, "labels" to routes,
+        "route_colors" to routes.split(',').joinToString(",") { "2850AD" }, "gtfs_ids" to "f-x-nyc:$name",
+    ) + extra
+
+    @Test
+    fun `gives a station its bullet strip and wrap count`() {
+        val p = prepareSymbol(station("Times Sq", "A,C"), null, emptySet(), rows)
+        assertEquals("row-blt-2850AD--A|blt-2850AD--C", p["brow"])
+        assertEquals(2, p["nrows"])
+    }
+
+    @Test
+    fun `draws a marker as dots, or as a pill when its lines fill the bundle`() {
+        assertEquals("dots-FCCC0A@2", prepareSymbol(mapOf("ftype" to "marker", "dots" to "FCCC0A@2"), null, emptySet(), rows)["icon"])
+        assertEquals("pill-12", prepareSymbol(mapOf("ftype" to "marker", "span_px" to 12.0), null, emptySet(), rows)["icon"])
+    }
+
+    @Test
+    fun `skips buses, regional rail and express variants in a strip`() {
+        val p = station("Hub", "6,6X,M15,LIRR", mapOf("modes" to "metro,metro,bus,regional"))
+        assertEquals(listOf("blt-2850AD--6"), bulletIdsOf(p))
+    }
+
+    @Test
+    fun `fades the lines not running at the hour, and hides a station with none`() {
+        val p = station("Two", "A,C", mapOf("acts" to "$awake;$asleep"))
+        val at = ServiceHour(0, 3)
+        assertEquals("row-blt-2850AD--A|blt-2850AD--C~", prepareSymbol(p, at, emptySet(), rows)["brow"])
+        assertTrue(stationVisible(p, at, emptySet()))
+        assertFalse(stationVisible(station("Night", "C", mapOf("acts" to asleep)), at, emptySet()))
+    }
+
+    @Test
+    fun `a class switched off takes its stations and their bullets`() {
+        val bus = station("Stop", "M15", mapOf("modes" to "bus"))
+        assertEquals(emptyList<String>(), shownSymbols(listOf(1 to bus), null, setOf("bus"), rows).map { it.second["name"] })
+        assertEquals(listOf("Stop"), shownSymbols(listOf(1 to bus), null, emptySet(), rows).map { it.second["name"] })
+    }
+
+    @Test
+    fun `opens the whole complex, as its OSM station or else its first Transitland stop`() {
+        assertEquals("/place/node/42?complex=1", stopTargetPath(mapOf("osm" to "node/42", "gtfs_ids" to "f-x:1")))
+        assertEquals("/place/provider/transitland/f-x-nyc:A12?complex=1", stopTargetPath(mapOf("gtfs_ids" to "bad;f-x-nyc:A12;f-y:2")))
+        assertNull(stopTargetPath(mapOf("name" to "Nowhere")))
+    }
+
+    @Test
+    fun `wraps a name only when it clearly overruns, and never past its break points`() {
+        assertEquals(1, estRows("Short") { 500.0 })
+        assertEquals(1, estRows("Unbreakablename") { 3000.0 })
+        assertEquals(2, estRows("Long Name Here") { 1500.0 })
+        assertEquals(1, estRows("Just Over") { 1100.0 })
+    }
+}

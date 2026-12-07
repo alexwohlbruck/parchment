@@ -129,7 +129,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
-        AppRouterView(mapCanvasState, launch)
+        AppRouterView(mapCanvasState, launch, source?.portolan)
     }
 }
 

@@ -7,11 +7,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.guidance.ALTERNATIVES_CHECK_INTERVAL_MS
+import app.parchment.lib.guidance.AlternativeCandidate
 import app.parchment.lib.guidance.AlternativeOffer
+import app.parchment.lib.guidance.currentCandidate
 import app.parchment.lib.guidance.OfferReason
 import app.parchment.lib.guidance.alternativeCandidate
 import app.parchment.lib.guidance.chooseOffer
@@ -26,7 +29,10 @@ import app.parchment.services.guidance.canReroute
 import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.stores.guidance.GuidanceStore
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -36,15 +42,63 @@ private const val DISMISSED_FOR_MS = 10 * 60_000L
 /** A faster way to finish segment [segmentIndex], on offer. */
 data class RouteOffer(val segmentIndex: Int, val offer: AlternativeOffer<JsonObject>)
 
+/** Every way to finish segment [segmentIndex] the Routes panel lists, and the one already followed. */
+data class RouteChoices(val segmentIndex: Int, val candidates: List<AlternativeCandidate<JsonObject>>, val current: AlternativeCandidate<JsonObject>?, val remaining: Double)
+
 @Stable
-class AlternativeRoutes internal constructor(private val store: GuidanceStore, private val canvas: MapCanvasState) {
+class AlternativeRoutes internal constructor(
+    private val store: GuidanceStore,
+    private val canvas: MapCanvasState,
+    private val service: RerouteService,
+    private val scope: CoroutineScope,
+) {
     var offer by mutableStateOf<RouteOffer?>(null)
         private set
     internal var dismissedUntil = 0L
 
+    var choices by mutableStateOf<RouteChoices?>(null)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+    private var fetching: Job? = null
+
     internal fun show(next: RouteOffer?) {
         offer = next
-        canvas.alternativeLine = (next?.offer?.route?.get("geometry") as? JsonArray)?.let(::coordinates)
+        preview(next?.offer?.route)
+    }
+
+    /** Draws [route] faded beside the one followed, or clears it with null. */
+    fun preview(route: JsonObject?) {
+        canvas.alternativeLine = (route?.get("geometry") as? JsonArray)?.let(::coordinates)
+    }
+
+    /** Asks for every way to finish the segment now, for the Routes panel. */
+    fun fetchChoices() {
+        fetching?.cancel()
+        choices = null
+        loading = true
+        fetching = scope.launch {
+            try {
+                choices = candidates(store, service, gated = false)
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun closeChoices() {
+        fetching?.cancel()
+        choices = null
+        preview(offer?.offer?.route)
+    }
+
+    fun takeChoice(candidate: AlternativeCandidate<JsonObject>) {
+        val list = choices ?: return
+        closeChoices()
+        if (candidate !== list.current) {
+            show(null)
+            store.takeAlternative(list.segmentIndex, candidate.route)
+        }
     }
 
     fun dismiss() {
@@ -65,7 +119,8 @@ class AlternativeRoutes internal constructor(private val store: GuidanceStore, p
  */
 @Composable
 fun rememberAlternativeRoutes(store: GuidanceStore, canvas: MapCanvasState, service: RerouteService): AlternativeRoutes {
-    val routes = remember(store, canvas) { AlternativeRoutes(store, canvas) }
+    val scope = rememberCoroutineScope()
+    val routes = remember(store, canvas) { AlternativeRoutes(store, canvas, service, scope) }
     DisposableEffect(routes) { onDispose { canvas.alternativeLine = null } }
     LaunchedEffect(store.state.value.route) { routes.show(null) }
     LaunchedEffect(routes) {
@@ -78,6 +133,13 @@ fun rememberAlternativeRoutes(store: GuidanceStore, canvas: MapCanvasState, serv
 }
 
 private suspend fun check(store: GuidanceStore, service: RerouteService): RouteOffer? {
+    val choices = candidates(store, service, gated = true) ?: return null
+    val mode = store.state.value.segments.getOrNull(choices.segmentIndex)?.mode ?: return null
+    return chooseOffer(choices.candidates, mode, choices.remaining)?.let { RouteOffer(choices.segmentIndex, it) }
+}
+
+/** Other ways to finish the segment being followed; [gated] holds back on short stretches or near a turn, as offers do. */
+private suspend fun candidates(store: GuidanceStore, service: RerouteService, gated: Boolean): RouteChoices? {
     val state = store.state.value
     val route = state.route ?: return null
     val progress = state.progress ?: return null
@@ -90,7 +152,7 @@ private suspend fun check(store: GuidanceStore, service: RerouteService): RouteO
     val length = span.endDistance - span.startDistance
     val remaining = segment.duration * (if (length > 0) ((span.endDistance - puck.s) / length).coerceAtLeast(0.0) else 0.0)
     val toManeuver = progress.summary.distanceToNext?.takeIf { puck.speed > 0.5 }?.let { it / puck.speed } ?: Double.POSITIVE_INFINITY
-    if (!shouldCheckAlternatives(remaining, toManeuver)) return null
+    if (gated && !shouldCheckAlternatives(remaining, toManeuver)) return null
     val origin = puckOrigin(puck)
     val found = try {
         service.alternatives(origin.position, puck.bearing, puck.speed, end, segment.mode)
@@ -101,7 +163,7 @@ private suspend fun check(store: GuidanceStore, service: RerouteService): RouteO
     }
     if (store.state.value.route !== route) return null
     val candidates = found.mapNotNull { alternativeCandidate(it, route, puck.s) }
-    return chooseOffer(candidates, segment.mode, remaining)?.let { RouteOffer(span.index, it) }
+    return RouteChoices(span.index, candidates, currentCandidate(candidates), remaining)
 }
 
 /** `AlternativeOffer`: what the other way gains and via which street, in the shared offer card. */

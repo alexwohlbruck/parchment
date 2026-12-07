@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.R
 import app.parchment.components.directions.ManeuverIcon
+import app.parchment.components.map.controls.COMPASS_NORTH
+import app.parchment.components.map.controls.CompassNeedle
 import app.parchment.components.map.controls.MapControlButton
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.guidance.BearingMode
@@ -46,12 +48,13 @@ import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.Handoff
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.SoundMode
+import app.parchment.lib.guidance.VehicleChoice
 import app.parchment.lib.guidance.handoffText
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatDurationParts
 import app.parchment.components.directions.DURATION_UNIT_KEYS
 
-private val CAMERA_ICONS = mapOf(CameraMode.Follow3d to "Box", CameraMode.HeadingUp to "Navigation2", CameraMode.NorthUp to "Compass")
+private val CAMERA_ICONS = mapOf(CameraMode.Follow3d to "Box", CameraMode.HeadingUp to "Navigation2")
 
 private val SOUND_ICONS = mapOf(SoundMode.All to "Volume2", SoundMode.Alerts to "BellRing", SoundMode.Silent to "VolumeX")
 
@@ -74,7 +77,9 @@ fun GuidanceMapButtons(
         MapControlButton(onOverview, Modifier.semantics { contentDescription = overview }) { LucideIcon("Route", 22.dp) }
         val camera = if (following) t("guidance.camera.modes.${cameraMode.id}") else t("guidance.camera.resume")
         MapControlButton(onCamera, Modifier.semantics { contentDescription = camera }) {
-            LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", 22.dp)
+            if (following && cameraMode == CameraMode.NorthUp) {
+                CompassNeedle(COMPASS_NORTH, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(22.dp))
+            } else LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", 22.dp)
         }
     }
 }
@@ -136,13 +141,16 @@ fun HandoffCard(handoff: Handoff, onGo: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** The expanded sheet (`GuidanceMenu`): Steps, then map view, map faces and sound. */
+/** The expanded sheet (`GuidanceMenu`): Routes, Steps and the marker, then map view, map faces and sound. */
 @Composable
 fun GuidanceMenu(
     cameraMode: CameraMode,
     bearingMode: BearingMode,
     sound: SoundMode,
+    marker: VehicleChoice,
+    onRoutes: (() -> Unit)?,
     onSteps: () -> Unit,
+    onMarker: () -> Unit,
     onCameraMode: (CameraMode) -> Unit,
     onBearingMode: (BearingMode) -> Unit,
     onSound: (SoundMode) -> Unit,
@@ -150,19 +158,28 @@ fun GuidanceMenu(
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         HorizontalDivider()
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onSteps).padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            LucideIcon("ListOrdered", 20.dp)
-            Text(t("guidance.menu.steps"), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        onRoutes?.let { MenuRow(t("guidance.menu.routes"), { LucideIcon("Route", 20.dp) }, onClick = it) }
+        MenuRow(t("guidance.menu.steps"), { LucideIcon("ListOrdered", 20.dp) }, onClick = onSteps)
+        MenuRow(t("guidance.vehicle.title"), { VehicleSwatch(marker) }, t("guidance.vehicle.indicators.${marker.indicator.id}"), onMarker)
         HorizontalDivider()
         Choice(t("guidance.settings.cameraMode"), CameraMode.entries, cameraMode, { t("guidance.camera.modes.${it.id}") }, onCameraMode)
         Choice(t("guidance.settings.bearingMode"), BearingMode.entries, bearingMode, { t("guidance.camera.bearing.${it.id}") }, onBearingMode)
         Choice(t("guidance.sound.title"), SoundMode.entries, sound, { t("guidance.sound.${it.id}") }, onSound)
+    }
+}
+
+/** A 48 dp row of the guidance menu that opens a panel or a picker. */
+@Composable
+fun MenuRow(label: String, leading: @Composable () -> Unit, value: String? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { leading() }
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        value?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

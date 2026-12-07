@@ -67,4 +67,11 @@ class AlternativesTest {
         assertEquals(AheadCategory.BikeRepair, aheadCategoriesFor("biking")[2])
         assertEquals(aheadCategoriesFor("driving"), aheadCategoriesFor("transit"))
     }
+
+    @Test
+    fun `routes within 30 s read as the same time, the rest as faster or slower`() {
+        assertEquals(RouteChoiceDelta.Same, routeChoiceDelta(1020.0, 1000.0))
+        assertEquals(RouteChoiceDelta.Faster(120.0), routeChoiceDelta(880.0, 1000.0))
+        assertEquals(RouteChoiceDelta.Slower(30.0), routeChoiceDelta(1030.0, 1000.0))
+    }
 }

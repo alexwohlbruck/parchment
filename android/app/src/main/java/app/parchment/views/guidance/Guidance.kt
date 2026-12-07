@@ -66,6 +66,14 @@ import app.parchment.lib.guidance.stepText
 import app.parchment.lib.guidance.TransitStage
 import app.parchment.components.guidance.rememberAlternativeRoutes
 import app.parchment.components.guidance.SpeedPanel
+import app.parchment.components.guidance.RoutesPanel
+import app.parchment.components.guidance.VehiclePickerSheet
+import app.parchment.components.ui.rememberSharedAxisX
+import app.parchment.lib.guidance.vehicleChoice
+import app.parchment.lib.guidance.withVehicle
+import app.parchment.lib.guidance.puckMode
+import app.parchment.services.guidance.canReroute
+import androidx.compose.animation.AnimatedContent
 import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
 import app.parchment.components.guidance.rememberPowerBudget
@@ -85,7 +93,7 @@ import app.parchment.stores.guidance.GuidanceStatus
 import java.time.Instant
 import kotlinx.coroutines.launch
 
-private enum class Panel { None, Menu, Steps }
+private enum class Panel { None, Menu, Steps, Routes }
 
 /** Room under the puck for the road-name pill above the sheet. */
 private val ROAD_PILL_ROOM = 56.dp
@@ -138,9 +146,20 @@ fun Guidance(route: Route) {
     val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
     val sheetTop = runCatching { sheet.bottomSheetState.requireOffset() }.getOrDefault(0f)
     BackHandler(panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded) {
-        panel = Panel.None
-        scope.launch { sheet.bottomSheetState.partialExpand() }
+        if (panel == Panel.Steps || panel == Panel.Routes) panel = Panel.Menu
+        else {
+            panel = Panel.None
+            scope.launch { sheet.bottomSheetState.partialExpand() }
+        }
     }
+    val axis = rememberSharedAxisX()
+    var pickingMarker by remember { mutableStateOf(false) }
+    if (pickingMarker) VehiclePickerSheet(
+        mode = puckMode(state.travelMode),
+        choice = vehicleChoice(prefs.vehicle, state.travelMode),
+        onPick = { indicator, color -> container.navigationPreferencesStore.updateGuidance { it.copy(vehicle = withVehicle(it.vehicle, puckMode(state.travelMode), indicator, color)) } },
+        onDismiss = { pickingMarker = false },
+    )
     LaunchedEffect(sheet.bottomSheetState.currentValue) {
         if (sheet.bottomSheetState.currentValue == SheetValue.Expanded && panel == Panel.None) panel = Panel.Menu
         if (sheet.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) panel = Panel.None
@@ -188,22 +207,28 @@ fun Guidance(route: Route) {
                     }
                 }
                 if (panel == Panel.Menu) LiveTripTimeline(state)
-                when (panel) {
-                    Panel.Steps -> GuidanceSteps(
-                        steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
-                        distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
-                        text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
-                        onBack = { panel = Panel.Menu },
-                    )
-                    else -> GuidanceMenu(
-                        cameraMode = prefs.cameraMode,
-                        bearingMode = prefs.bearingMode,
-                        sound = sound,
-                        onSteps = { panel = Panel.Steps },
-                        onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
-                        onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
-                        onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
-                    )
+                AnimatedContent(panel, transitionSpec = { axis.between(ahead = targetState.ordinal > initialState.ordinal) }, label = "guidance-panel") { shown ->
+                    when (shown) {
+                        Panel.Steps -> GuidanceSteps(
+                            steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
+                            distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
+                            text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
+                            onBack = { panel = Panel.Menu },
+                        )
+                        Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
+                        else -> GuidanceMenu(
+                            cameraMode = prefs.cameraMode,
+                            bearingMode = prefs.bearingMode,
+                            sound = sound,
+                            marker = vehicleChoice(prefs.vehicle, travelMode),
+                            onRoutes = { panel = Panel.Routes }.takeIf { canReroute(travelMode) },
+                            onSteps = { panel = Panel.Steps },
+                            onMarker = { pickingMarker = true },
+                            onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
+                            onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
+                            onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
+                        )
+                    }
                 }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -240,11 +265,12 @@ fun Guidance(route: Route) {
             val puck = state.progress?.puck?.takeIf { it.snapped }
             val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { if (it is RoadLabel.Named) it.name else t("guidance.roads.${(it as RoadLabel.Generic).key}") }
             val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
-            if (road != null && following && state.transit !is TransitStage.Riding) RoadNamePill(
+            val sheetOpen = sheet.bottomSheetState.targetValue == SheetValue.Expanded
+            if (road != null && following && !sheetOpen && state.transit !is TransitStage.Riding) RoadNamePill(
                 road,
                 Modifier.align(Alignment.BottomCenter).padding(start = 88.dp, end = 88.dp, bottom = sheetGap + 12.dp),
             )
-            state.progress?.let { progress ->
+            if (!sheetOpen) state.progress?.let { progress ->
                 SpeedPanel(
                     speedMps = progress.puck.speed,
                     limitKmh = progress.summary.speedLimitKmh,
@@ -254,7 +280,7 @@ fun Guidance(route: Route) {
                     modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = sheetGap + 16.dp),
                 )
             }
-            GuidanceMapButtons(
+            if (!sheetOpen) GuidanceMapButtons(
                 sound = sound,
                 following = following,
                 cameraMode = prefs.cameraMode,

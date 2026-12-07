@@ -106,3 +106,21 @@ fun alternativeCandidate(segment: JsonObject, route: NavRoute, fromS: Double): A
         overlap = overlapShare(geometry, route, fromS),
     )
 }
+
+/** How a route compares with the one followed, for the Routes panel. */
+sealed interface RouteChoiceDelta {
+    data object Same : RouteChoiceDelta
+    data class Faster(val seconds: Double) : RouteChoiceDelta
+    data class Slower(val seconds: Double) : RouteChoiceDelta
+}
+
+private const val SAME_TIME_SEC = 30.0
+
+fun routeChoiceDelta(duration: Double, baseline: Double): RouteChoiceDelta {
+    val delta = duration - baseline
+    return when {
+        kotlin.math.abs(delta) < SAME_TIME_SEC -> RouteChoiceDelta.Same
+        delta < 0 -> RouteChoiceDelta.Faster(-delta)
+        else -> RouteChoiceDelta.Slower(delta)
+    }
+}

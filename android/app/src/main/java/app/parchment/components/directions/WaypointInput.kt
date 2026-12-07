@@ -3,7 +3,8 @@ package app.parchment.components.directions
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -30,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,8 +47,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +64,10 @@ import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.ConstraintSummary
+import app.parchment.lib.directions.LegPlan
+import app.parchment.lib.directions.LegStatus
+import app.parchment.lib.directions.SummaryTone
 import app.parchment.lib.directions.isCurrentLocation
 import app.parchment.lib.directions.waypointLabel
 import app.parchment.lib.i18n.rememberTranslate
@@ -69,96 +77,120 @@ import app.parchment.lib.search.getSearchResultIconPack
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.Waypoint
-import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val ROW_HEIGHT = 48.dp
 private val ROW_GAP = 8.dp
+private val LEG_ROW_HEIGHT = 32.dp
 private val MARKER_SLOT = 24.dp
 
+/** A leg row under a stop: the leg's chosen option or its status, and whether it's the one listed. */
+data class LegRow(val index: Int, val plan: LegPlan, val active: Boolean, val times: String?)
+
+/** What a stop's field can do; [onMove] reorders by dragging a marker. */
+class WaypointActions(
+    val onEdit: (Int?) -> Unit,
+    val onQuery: (String) -> Unit,
+    val onCurrentLocation: (Int) -> Unit,
+    val onClear: (Int) -> Unit,
+    val onSwap: () -> Unit,
+    val onMove: (from: Int, to: Int) -> Unit,
+    val onTime: (Int) -> Unit,
+    val onLeg: (Int) -> Unit,
+    val onAddStop: () -> Unit,
+)
+
 /**
- * The web's `WaypointInput` for two stops: From and To fields with a marker each, joined by a thin line, a `⋮` menu on each
- * (Current location when empty, Clear) and swap beside them. [onQuery] reports what's typed in the field being edited.
+ * The web's `WaypointInput`: a field per stop with its marker on one line, a `⋮` menu on each (Current location when
+ * empty, a time, Clear or Remove), swap beside two stops, a leg row under each stop planned leg by leg, and Add stop.
  */
 @Composable
 fun WaypointInput(
     waypoints: List<Waypoint>,
     editing: Int?,
-    onEdit: (Int?) -> Unit,
-    onQuery: (String) -> Unit,
-    onCurrentLocation: (Int) -> Unit,
-    onClear: (Int) -> Unit,
-    onSwap: () -> Unit,
+    summaries: List<ConstraintSummary?>,
+    legs: Map<Int, LegRow>,
+    actions: WaypointActions,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val line = MaterialTheme.colorScheme.outlineVariant
+    val t = rememberTranslate()
     var turns by remember { mutableIntStateOf(0) }
     val rotation by animateFloatAsState(turns * 180f, label = "swap")
-    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(
-            Modifier.weight(1f).drawBehind {
-                val x = with(density) { (MARKER_SLOT / 2).toPx() }
-                val top = with(density) { (ROW_HEIGHT / 2 + 12.dp).toPx() }
-                val bottom = with(density) { (ROW_HEIGHT * 1.5f + ROW_GAP - 12.dp).toPx() }
-                drawLine(line, Offset(x, top), Offset(x, bottom), strokeWidth = with(density) { 1.5.dp.toPx() })
-            },
-            verticalArrangement = Arrangement.spacedBy(ROW_GAP),
-        ) {
-            waypoints.take(2).forEachIndexed { index, waypoint ->
-                StopRow(
-                    index = index,
-                    waypoint = waypoint,
-                    editing = editing == index,
-                    onEdit = onEdit,
-                    onQuery = onQuery,
-                    onCurrentLocation = { onCurrentLocation(index) },
-                    onClear = { onClear(index) },
-                    onReorder = {
+    val pair = waypoints.size == 2
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.padding(start = 16.dp, end = if (pair) 4.dp else 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                waypoints.forEachIndexed { index, waypoint ->
+                    Column {
+                        StopRow(
+                            index = index,
+                            count = waypoints.size,
+                            waypoint = waypoint,
+                            editing = editing == index,
+                            summary = summaries.getOrNull(index),
+                            joined = legs[index] != null,
+                            actions = actions,
+                            onReorder = { to ->
+                                if (pair) turns++
+                                actions.onMove(index, to)
+                            },
+                        )
+                        legs[index]?.let { LegRowView(it, last = index == waypoints.lastIndex) { actions.onLeg(it.index) } }
+                    }
+                }
+            }
+            if (pair) {
+                val swap = t("directions.swap")
+                IconButton(
+                    onClick = {
                         turns++
-                        onSwap()
+                        actions.onSwap()
                     },
-                )
+                    modifier = Modifier.semantics { contentDescription = swap },
+                ) {
+                    Box(Modifier.rotate(rotation)) { LucideIcon("ArrowUpDown", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
             }
         }
-        val swap = rememberTranslate()("directions.swap", emptyMap())
-        IconButton(
-            onClick = {
-                turns++
-                onSwap()
-            },
-            modifier = Modifier.semantics { contentDescription = swap },
-        ) {
-            Box(Modifier.rotate(rotation)) { LucideIcon("ArrowUpDown", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        AddStopRow(actions.onAddStop)
     }
 }
 
 @Composable
 private fun StopRow(
     index: Int,
+    count: Int,
     waypoint: Waypoint,
     editing: Boolean,
-    onEdit: (Int?) -> Unit,
-    onQuery: (String) -> Unit,
-    onCurrentLocation: () -> Unit,
-    onClear: () -> Unit,
-    onReorder: () -> Unit,
+    summary: ConstraintSummary?,
+    joined: Boolean,
+    actions: WaypointActions,
+    onReorder: (Int) -> Unit,
 ) {
     val t = rememberTranslate()
     val label = waypointLabel(waypoint)
     val state = rememberTextFieldState(label)
     val focus = remember { FocusRequester() }
     val currentEditing by rememberUpdatedState(editing)
-    val report by rememberUpdatedState(onQuery)
+    val report by rememberUpdatedState(actions.onQuery)
     LaunchedEffect(label, editing) {
         if (!editing && state.text.toString() != label) state.setTextAndPlaceCursorAtEnd(label)
     }
+    LaunchedEffect(editing) { if (editing) runCatching { focus.requestFocus() } }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }.collect { if (currentEditing) report(it) }
     }
+    var drag by remember { mutableFloatStateOf(0f) }
     val chip = waypoint.isCurrentLocation
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        StopMarker(waypoint, Modifier.reorderDrag(index, onReorder))
+    val shape = if (joined) RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp) else MaterialTheme.shapes.extraSmall
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.graphicsLayer { translationY = drag }) {
+        StopMarker(
+            waypoint,
+            top = index > 0,
+            bottom = index < count - 1,
+            joined = joined,
+            modifier = Modifier.reorderDrag(index, count, onDrag = { drag = it }, onReorder = onReorder),
+        )
         Spacer(Modifier.width(12.dp))
         OutlinedTextField(
             state = state,
@@ -166,51 +198,167 @@ private fun StopRow(
                 .weight(1f)
                 .height(ROW_HEIGHT)
                 .focusRequester(focus)
-                .onFocusChanged { if (it.isFocused) onEdit(index) else if (currentEditing) onEdit(null) },
+                .onFocusChanged { if (it.isFocused) actions.onEdit(index) else if (currentEditing) actions.onEdit(null) },
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyLarge,
+            shape = shape,
             contentPadding = PaddingValues(horizontal = 12.dp),
             placeholder = {
-                if (chip) CurrentLocationChip(t("directions.currentLocation", emptyMap()))
-                else Text(t(if (index == 0) "directions.from" else "directions.to", emptyMap()), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (chip) CurrentLocationChip(t("directions.currentLocation"))
+                else Text(t(if (index == 0) "directions.from" else "directions.to"), maxLines = 1, overflow = TextOverflow.Ellipsis)
             },
-            trailingIcon = { StopMenu(empty = waypoint.point == null, onCurrentLocation = onCurrentLocation, onClear = onClear) },
+            trailingIcon = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    summary?.takeIf { !editing }?.let { TimeBadge(it) }
+                    StopMenu(
+                        empty = waypoint.point == null,
+                        timed = summary?.tone == SummaryTone.Set,
+                        removes = count > 2,
+                        onCurrentLocation = { actions.onCurrentLocation(index) },
+                        onTime = { actions.onTime(index) },
+                        onClear = { actions.onClear(index) },
+                    )
+                }
+            },
         )
     }
 }
 
-/** Dragging a marker past the other row reorders the stops, which with two is a swap. */
-private fun Modifier.reorderDrag(index: Int, onReorder: () -> Unit) = pointerInput(index) {
+@Composable
+private fun TimeBadge(summary: ConstraintSummary) {
+    val set = summary.tone == SummaryTone.Set
+    Text(
+        summary.text,
+        style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        color = if (set) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+    )
+}
+
+/** Long-press a marker and drag it past other rows to move the stop there. */
+private fun Modifier.reorderDrag(index: Int, count: Int, onDrag: (Float) -> Unit, onReorder: (Int) -> Unit) = pointerInput(index, count) {
+    val pitch = (ROW_HEIGHT + ROW_GAP).toPx()
     var travelled = 0f
-    val threshold = (ROW_HEIGHT / 2).toPx()
-    detectVerticalDragGestures(
+    detectDragGesturesAfterLongPress(
         onDragStart = { travelled = 0f },
-        onDragEnd = { if (abs(travelled) > threshold && (travelled > 0) == (index == 0)) onReorder() },
-    ) { _, dy -> travelled += dy }
+        onDragEnd = {
+            val to = (index + (travelled / pitch).roundToInt()).coerceIn(0, count - 1)
+            onDrag(0f)
+            if (to != index) onReorder(to)
+        },
+        onDragCancel = { onDrag(0f) },
+    ) { change, amount ->
+        change.consume()
+        travelled += amount.y
+        onDrag(travelled)
+    }
+}
+
+/** The leg into a stop, joined to its field: the chosen option's chips and times, or where planning stands. */
+@Composable
+private fun LegRowView(row: LegRow, last: Boolean, onClick: () -> Unit) {
+    val t = rememberTranslate()
+    val colors = MaterialTheme.colorScheme
+    val pick = row.plan.pick
+    val bar = colors.primary
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(MARKER_SLOT).height(LEG_ROW_HEIGHT).connector(!last, colors.outlineVariant))
+        Spacer(Modifier.width(12.dp))
+        Row(
+            Modifier
+                .weight(1f)
+                .height(LEG_ROW_HEIGHT)
+                .background(if (row.active) colors.secondaryContainer else colors.surfaceContainerHigh, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                .drawBehind { if (row.active) drawRect(bar, size = size.copy(width = 2.dp.toPx())) }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val status = when (row.plan.status) {
+                LegStatus.Waiting -> t("directions.legs.whenReady")
+                LegStatus.Failed -> t("directions.noTrips")
+                LegStatus.Loading, LegStatus.Pending -> t("directions.legs.planning")
+                LegStatus.Ready -> null
+            }
+            if (pick != null) {
+                TripLegChips(pick, Modifier.weight(1f))
+                row.times?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant, maxLines = 1) }
+            } else {
+                Text(
+                    status.orEmpty(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (row.active) colors.onSecondaryContainer else colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddStopRow(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(ROW_HEIGHT)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(MARKER_SLOT), contentAlignment = Alignment.Center) { LucideIcon("Plus", 20.dp, tint = colors.primary) }
+        Spacer(Modifier.width(12.dp))
+        Text(rememberTranslate()("directions.addStop"), style = MaterialTheme.typography.labelLarge, color = colors.primary)
+    }
+}
+
+/** The line joining the markers through a leg row, on to the next stop's gap. */
+private fun Modifier.connector(shown: Boolean, color: Color) = drawBehind {
+    if (!shown) return@drawBehind
+    val x = size.width / 2
+    drawLine(color, Offset(x, 0f), Offset(x, size.height + ROW_GAP.toPx()), 1.5.dp.toPx())
 }
 
 /** The stop's place as a small solid icon in its category colour; a hollow ring for Current location or an empty stop. */
 @Composable
-private fun StopMarker(waypoint: Waypoint, modifier: Modifier = Modifier) {
+private fun StopMarker(waypoint: Waypoint, top: Boolean, bottom: Boolean, joined: Boolean, modifier: Modifier = Modifier) {
     val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
     val place = waypoint.place
-    Box(modifier.size(MARKER_SLOT), contentAlignment = Alignment.Center) {
-        if (place == null || waypoint.isCurrentLocation) {
-            Box(
-                Modifier
-                    .size(16.dp)
-                    .background(MaterialTheme.colorScheme.surface, CircleShape)
-                    .border(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), CircleShape),
-            )
-        } else {
-            ItemIcon(
-                icon = getSearchResultIconName(place),
-                iconPack = if (getSearchResultIconPack(place) == "maki") IconPack.Maki else IconPack.Lucide,
-                customColor = palette.colorFor(getSearchResultCategory(place), LocalDarkTheme.current),
-                size = ItemIconSize.Xs,
-                variant = ItemIconVariant.Solid,
-                shape = ItemIconShape.Circle,
-            )
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Box(
+        modifier
+            .width(MARKER_SLOT)
+            .height(ROW_HEIGHT)
+            .drawBehind {
+                val x = size.width / 2
+                val stroke = 1.5.dp.toPx()
+                val gap = 12.dp.toPx()
+                val mid = size.height / 2
+                if (top) drawLine(line, Offset(x, -ROW_GAP.toPx()), Offset(x, mid - gap), stroke)
+                if (bottom) drawLine(line, Offset(x, mid + gap), Offset(x, size.height + if (joined) 0f else ROW_GAP.toPx()), stroke)
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (place == null || waypoint.isCurrentLocation) {
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .background(MaterialTheme.colorScheme.surface, CircleShape)
+                        .border(1.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), CircleShape),
+                )
+            } else {
+                ItemIcon(
+                    icon = getSearchResultIconName(place),
+                    iconPack = if (getSearchResultIconPack(place) == "maki") IconPack.Maki else IconPack.Lucide,
+                    customColor = palette.colorFor(getSearchResultCategory(place), LocalDarkTheme.current),
+                    size = ItemIconSize.Xs,
+                    variant = ItemIconVariant.Solid,
+                    shape = ItemIconShape.Circle,
+                )
+            }
         }
     }
 }
@@ -227,31 +375,33 @@ private fun CurrentLocationChip(label: String) {
 }
 
 @Composable
-private fun StopMenu(empty: Boolean, onCurrentLocation: () -> Unit, onClear: () -> Unit) {
+private fun StopMenu(empty: Boolean, timed: Boolean, removes: Boolean, onCurrentLocation: () -> Unit, onTime: () -> Unit, onClear: () -> Unit) {
     val t = rememberTranslate()
     var open by remember { mutableStateOf(false) }
+    fun pick(action: () -> Unit) {
+        open = false
+        action()
+    }
     Box {
         IconButton(onClick = { open = true }) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more", emptyMap()))
+            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more"))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (empty) DropdownMenuItem(
-                text = { Text(t("directions.currentLocation", emptyMap())) },
+                text = { Text(t("directions.currentLocation")) },
                 leadingIcon = { LucideIcon("LocateFixed", 20.dp) },
-                onClick = {
-                    open = false
-                    onCurrentLocation()
-                },
+                onClick = { pick(onCurrentLocation) },
+            )
+            else DropdownMenuItem(
+                text = { Text(t(if (timed) "directions.waypointTime.editTime" else "directions.waypointTime.setTime")) },
+                leadingIcon = { LucideIcon("Clock", 20.dp) },
+                onClick = { pick(onTime) },
             )
             DropdownMenuItem(
-                text = { Text(t("general.clear", emptyMap())) },
+                text = { Text(t(if (removes) "general.remove" else "general.clear")) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_close), contentDescription = null) },
-                onClick = {
-                    open = false
-                    onClear()
-                },
+                onClick = { pick(onClear) },
             )
         }
     }
 }
-

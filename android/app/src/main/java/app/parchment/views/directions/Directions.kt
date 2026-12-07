@@ -1,6 +1,30 @@
 package app.parchment.views.directions
 
 import android.text.format.DateFormat
+import app.parchment.components.directions.LegRow
+import app.parchment.components.directions.DestinationArrivals
+import app.parchment.components.directions.destinationArrivals
+import app.parchment.lib.directions.arrivalTarget
+import app.parchment.lib.directions.offersArrivalPoints
+import app.parchment.types.Place
+import app.parchment.components.directions.StopTimeSheet
+import app.parchment.components.directions.StopTimeTarget
+import app.parchment.components.directions.WaypointActions
+import app.parchment.components.directions.preferences.RoutingPreferencesSheet
+import app.parchment.lib.directions.ClockStyle
+import app.parchment.lib.directions.ConstraintSummary
+import app.parchment.lib.directions.LegStatus
+import app.parchment.lib.directions.StopWindow
+import app.parchment.lib.directions.constraintSummary
+import app.parchment.lib.directions.legHandoffTimes
+import app.parchment.lib.directions.stopWindows
+import app.parchment.lib.directions.waypointLabel
+import app.parchment.lib.directions.waypointRole
+import app.parchment.lib.i18n.Translate
+import app.parchment.types.WaypointTimeConstraint
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -114,6 +138,9 @@ private const val PREMIUM_NAVIGATION = "premium:navigation"
 private const val SUGGEST_DEBOUNCE_MS = 150L
 private const val ESTIMATE_DEBOUNCE_MS = 400L
 
+/** Only the top few big places get their points listed; past that the list is noise. */
+private const val MAX_ARRIVAL_PARENTS = 2
+
 /**
  * The web's `Directions.vue`: the heading and modes row, then the stop fields and toolbar pinned while the trips scroll
  * beneath them. A link's query fills the stops; every change writes the query back. While open, a map tap fills a stop.
@@ -168,6 +195,8 @@ fun Directions(route: Route.Directions) {
     var suggestions by remember { mutableStateOf(WaypointSuggestions(false, emptyList(), loading = false)) }
     var pendingLocation by remember { mutableStateOf<Int?>(null) }
     var timeOpen by remember { mutableStateOf(false) }
+    var stopTimeIndex by remember { mutableStateOf<Int?>(null) }
+    var preferencesOpen by remember { mutableStateOf(false) }
 
     fun fillCurrentLocation(index: Int) {
         val stop = store.currentLocationStop()
@@ -199,6 +228,30 @@ fun Directions(route: Route.Directions) {
         suggestions = WaypointSuggestions(offerLocation, results.filter { it.lat != null && it.lng != null }, loading = false)
     }
 
+    var pointsByResult by remember { mutableStateOf<Map<String, List<Place>>>(emptyMap()) }
+    var expandedPoints by remember { mutableStateOf(setOf<String>()) }
+    LaunchedEffect(suggestions.results, state.selectedMode) {
+        val mode = state.selectedMode
+        suggestions.results.filter { offersArrivalPoints(it, mode) }.take(MAX_ARRIVAL_PARENTS).forEach { result ->
+            val key = "$mode:${result.id}"
+            if (key in pointsByResult) return@forEach
+            runCatching { container.arrivalPointsService.fetch(result.id, mode) }.onSuccess { pointsByResult = pointsByResult + (key to it.places) }
+        }
+    }
+    val destinationIndex = state.waypoints.indexOfLast { it.point != null }.takeIf { it > 0 }
+    val destinationTarget = destinationIndex?.let { arrivalTarget(state.waypoints[it]) }
+    var destinationArrivals by remember { mutableStateOf<DestinationArrivals?>(null) }
+    LaunchedEffect(destinationTarget, state.selectedMode) {
+        destinationArrivals = destinationTarget?.let { target ->
+            runCatching { container.arrivalPointsService.fetch(target, state.selectedMode) }.getOrNull()
+                ?.let { DestinationArrivals(it.parent, it.places, state.waypoints[destinationIndex].place?.id) }
+        }
+    }
+    fun pickPlace(index: Int, place: Place) {
+        store.setStop(index, Waypoint(place.geometry?.value?.center ?: return, place))
+        focus.clearFocus()
+    }
+
     val list = rememberLazyListState()
     val pan = rememberScrollState()
     val sheetWidth = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
@@ -219,8 +272,10 @@ fun Directions(route: Route.Directions) {
     KeepLeaveNowFresh(store, state)
     val showAxis = editing == null && view == TripView.Timeline && !state.loading && layout != null && !trips?.trips.isNullOrEmpty()
 
-    fun openTrip(trip: TripOption) {
-        store.selectTrip(trip.id)
+    fun openTrip(listed: TripOption) {
+        if (state.legs != null && store.chooseTrip(listed.id)) return
+        val trip = if (state.legs != null) store.state.value.journey ?: listed else listed
+        store.selectTrip(listed.id)
         val sig = tripSignature(trip.signatureSegments())
         val tripRoute = Route.Trip(trip.id, query, sig)
         navigator.navigate(tripRoute)
@@ -230,6 +285,7 @@ fun Directions(route: Route.Directions) {
         }
     }
 
+    val stops = rememberStopTimes(store, state, use24Hour, t)
     LazyColumn(Modifier.fillMaxSize(), state = list) {
         item(key = "heading") {
             Row(
@@ -257,14 +313,26 @@ fun Directions(route: Route.Directions) {
                     WaypointInput(
                         waypoints = state.waypoints,
                         editing = editing,
-                        onEdit = { index ->
-                            editing = index
-                            typed = ""
-                        },
-                        onQuery = { typed = it },
-                        onCurrentLocation = ::fillCurrentLocation,
-                        onClear = store::clearStop,
-                        onSwap = store::swapStops,
+                        summaries = stops.summaries,
+                        legs = stops.legs,
+                        actions = WaypointActions(
+                            onEdit = { index ->
+                                editing = index
+                                typed = ""
+                            },
+                            onQuery = { typed = it },
+                            onCurrentLocation = ::fillCurrentLocation,
+                            onClear = store::clearStop,
+                            onSwap = store::swapStops,
+                            onMove = store::moveStopOrder,
+                            onTime = { stopTimeIndex = it },
+                            onLeg = store::setActiveLeg,
+                            onAddStop = {
+                                store.addStop()
+                                editing = store.state.value.waypoints.lastIndex
+                                typed = ""
+                            },
+                        ),
                     )
                     DirectionsToolbar(
                         departureTime = state.departureTime,
@@ -279,12 +347,16 @@ fun Directions(route: Route.Directions) {
                         onView = store::setTripView,
                         onGrouped = store::setGroupTrips,
                         onRefresh = store::refresh,
+                        onPreferences = { preferencesOpen = true },
                     )
                 }
                 if (showAxis) TimeAxis(layout!!, pan)
             }
         }
-        if (editing != null) {
+        val arrivals = destinationArrivals?.takeIf { editing == destinationIndex && typed.isEmpty() && (it.parent != null || it.points.isNotEmpty()) }
+        if (editing != null && arrivals != null) {
+            destinationArrivals(arrivals, "destination" in expandedPoints, { expandedPoints = expandedPoints + "destination" }) { pickPlace(editing!!, it) }
+        } else if (editing != null) {
             waypointSuggestions(
                 suggestions,
                 onCurrentLocation = { fillCurrentLocation(editing!!) },
@@ -293,12 +365,36 @@ fun Directions(route: Route.Directions) {
                     store.setStop(index, Waypoint(Coordinates(result.lat!!, result.lng!!), autocompleteResultToPlace(result)))
                     focus.clearFocus()
                 },
+                pointsFor = { id -> pointsByResult["${state.selectedMode}:$id"].orEmpty() },
+                expanded = expandedPoints,
+                onExpand = { expandedPoints = expandedPoints + it },
+                onPickPoint = { place -> editing?.let { pickPlace(it, place) } },
             )
         } else {
-            results(state, store::plan, layout, pan, view, grouped, statuses, tip, ::openTrip)
+            val waiting = state.legs?.let { board -> board.plans.getOrNull(board.activeLeg)?.takeIf { it.status == LegStatus.Waiting }?.let { board.activeLeg } }
+            if (waiting != null) item(key = "waiting") {
+                LegWaiting(
+                    place = state.filledStops.getOrNull(waiting)?.let(::waypointLabel).orEmpty(),
+                    canLeaveNow = state.legs?.plans?.getOrNull(waiting - 1)?.pick?.endTime?.let { !it.isAfter(Instant.now()) } ?: true,
+                    onLeaveNow = { store.leaveNow(waiting) },
+                    onSetTime = { stopTimeIndex = state.waypoints.indexOf(state.filledStops[waiting]) },
+                )
+            } else results(state, store::plan, layout, pan, view, grouped, statuses, tip, ::openTrip)
         }
         item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
     }
+
+    stopTimeIndex?.let { index ->
+        StopTimeSheet(
+            target = stops.target(index, state),
+            onApply = { constraint ->
+                store.setStopTime(index, constraint)
+                stopTimeIndex = null
+            },
+            onDismiss = { stopTimeIndex = null },
+        )
+    }
+    if (preferencesOpen) RoutingPreferencesSheet(state.selectedMode, onDismiss = { preferencesOpen = false })
 
     if (timeOpen) TripTimeSheet(
         departureTime = state.departureTime,
@@ -417,6 +513,72 @@ private fun KeepLeaveNowFresh(store: DirectionsStore, state: DirectionsState) {
                     return@repeatOnLifecycle
                 }
                 delay(ADVICE_TICK_MS)
+            }
+        }
+    }
+}
+
+/** Each stop's time badge and window, and the leg rows under the stops, for the fields and the time sheet. */
+private class StopTimes(
+    val summaries: List<ConstraintSummary?>,
+    val legs: Map<Int, LegRow>,
+    private val constraints: List<WaypointTimeConstraint?>,
+    private val windows: List<StopWindow>,
+    private val arrivals: Map<Int, Instant>,
+) {
+    fun target(index: Int, state: DirectionsState) = StopTimeTarget(
+        index = index,
+        role = waypointRole(index, state.waypoints.size),
+        label = state.waypoints.getOrNull(index)?.let(::waypointLabel),
+        constraint = constraints.getOrNull(index),
+        previous = constraints.getOrNull(index - 1),
+        next = constraints.getOrNull(index + 1),
+        arrivesAt = arrivals[index],
+        earliest = windows.getOrNull(index)?.earliest,
+        latest = windows.getOrNull(index)?.latest,
+    )
+}
+
+@Composable
+private fun rememberStopTimes(store: DirectionsStore, state: DirectionsState, use24Hour: Boolean, t: Translate): StopTimes =
+    remember(state.waypoints, state.departureTime, state.legs, state.trips, state.selectedTripId, use24Hour) {
+        val constraints = store.stopConstraints(state)
+        val journey = state.journey
+        val arrivals = legHandoffTimes(journey)
+        val style = ClockStyle(use24Hour)
+        val board = state.legs
+        val legs = board?.plans?.mapIndexed { i, plan ->
+            val times = plan.pick?.let { "${style.clock(it.startTime)} – ${style.clock(it.endTime)}" }
+            (i + 1) to LegRow(i, plan, active = i == board.activeLeg, times = times)
+        }?.toMap().orEmpty()
+        val summaries = state.waypoints.mapIndexed { i, wp ->
+            if (wp.point == null) null else constraintSummary(constraints[i], arrivals[i].takeIf { i !in legs }, t, style = style)
+        }
+        StopTimes(summaries, legs, constraints, stopWindows(journey, constraints), arrivals)
+    }
+
+/** The active leg waits for the rider to say when they leave: Leaving now once they can be there, or a time. */
+@Composable
+private fun LegWaiting(place: String, canLeaveNow: Boolean, onLeaveNow: () -> Unit, onSetTime: () -> Unit) {
+    val t = rememberTranslate()
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(t("directions.legs.waitingTitle", mapOf("place" to place)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+        Text(
+            t("directions.legs.waitingBody"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (canLeaveNow) Button(onClick = onLeaveNow) { Text(t("directions.legs.leaveNow")) }
+            OutlinedButton(onClick = onSetTime) {
+                LucideIcon("Clock", 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(t("directions.legs.setTime"))
             }
         }
     }

@@ -129,7 +129,7 @@ private fun TimelineSegment.withEnd(end: JsonObject?): TimelineSegment =
     copy(end = end, raw = JsonObject(if (end == null) raw - "end" else raw + ("end" to end)))
 
 /** [patch]'s fields over the segment's own, both in its raw object and the typed fields read from it. */
-private fun TimelineSegment.patched(patch: JsonObject): TimelineSegment {
+internal fun TimelineSegment.patched(patch: JsonObject): TimelineSegment {
     val mode = patch.str("mode")
     return copy(
         legIndex = patch.num("legIndex")?.toInt() ?: legIndex,

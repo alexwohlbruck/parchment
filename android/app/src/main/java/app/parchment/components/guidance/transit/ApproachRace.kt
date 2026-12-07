@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -34,6 +35,7 @@ import app.parchment.lib.directions.formatClock
 import app.parchment.lib.directions.spareZones
 import app.parchment.lib.guidance.raceSpareText
 import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.styles.LocalDarkTheme
 import java.time.Instant
 import kotlin.math.floor
 import kotlin.math.max
@@ -51,16 +53,17 @@ private const val BLEND = 0.04f
 /** Where a spare time sits on the track: the earliest arrival at the left. */
 private fun at(spareMs: Double) = ((EARLIEST - min(EARLIEST, max(LATEST, spareMs))) / (EARLIEST - LATEST)).toFloat()
 
+/** The web's zone data colours, light then dark. */
+private val ZONE_COLORS = mapOf(
+    RaceZoneKind.Calm to (Color(0xFF2A9D8F) to Color(0xFF5CC8B8)),
+    RaceZoneKind.Leave to (Color(0xFF3F9B5A) to Color(0xFF6FCF7F)),
+    RaceZoneKind.Hurry to (Color(0xFFE0A100) to Color(0xFFF5C542)),
+    RaceZoneKind.Run to (Color(0xFFE86A1C) to Color(0xFFFF8A3D)),
+    RaceZoneKind.TooFar to (Color(0xFFD93B3B) to Color(0xFFFF5C5C)),
+)
+
 @Composable
-private fun zoneColor(kind: RaceZoneKind): Color = with(MaterialTheme.colorScheme) {
-    when (kind) {
-        RaceZoneKind.Calm -> secondary
-        RaceZoneKind.Leave -> primary
-        RaceZoneKind.Hurry -> tertiary
-        RaceZoneKind.Run -> error.copy(alpha = 0.7f)
-        RaceZoneKind.TooFar -> error
-    }
-}
+private fun zoneColor(kind: RaceZoneKind): Color = ZONE_COLORS.getValue(kind).let { (light, dark) -> if (LocalDarkTheme.current) dark else light }
 
 /**
  * The web's `ApproachRace`: when the rider reaches the stop, on a fixed timeline from 10 minutes early to 5 late around
@@ -87,7 +90,7 @@ fun ApproachRace(race: Race, nowMs: Double, lineName: String?, use24Hour: Boolea
     val tnum = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     Column(modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label }) {
         Positioned(marker) { Text(raceSpareText(race, t), style = tnum.copy(fontWeight = FontWeight.Medium)) }
-        BoxWithConstraints(Modifier.fillMaxWidth().height(18.dp), contentAlignment = Alignment.CenterStart) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 4.dp).height(18.dp), contentAlignment = Alignment.CenterStart) {
             val width = maxWidth
             if (stops.size >= 2) Box(Modifier.fillMaxWidth().height(6.dp).background(Brush.horizontalGradient(*stops.toTypedArray()), RoundedCornerShape(3.dp)))
             Box(Modifier.offset(x = width * at(0.0) - 1.dp).width(2.dp).height(14.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), RoundedCornerShape(1.dp)))
@@ -116,8 +119,11 @@ fun ApproachRace(race: Race, nowMs: Double, lineName: String?, use24Hour: Boolea
 private fun Dot(x: Dp) {
     val colors = MaterialTheme.colorScheme
     Box(
-        Modifier.offset(x = x - 7.dp).size(14.dp).background(colors.primary, CircleShape).border(2.dp, colors.surface, CircleShape),
-    )
+        Modifier.offset(x = x - 10.dp).size(20.dp).background(colors.primary.copy(alpha = 0.25f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(14.dp).background(colors.primary, CircleShape).border(2.dp, Color.White, CircleShape))
+    }
 }
 
 /** Lays [content] out at [fraction] of the width, [anchor] of its own width left of that point, kept inside the row. */

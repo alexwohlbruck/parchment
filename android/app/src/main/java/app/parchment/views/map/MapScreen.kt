@@ -1,5 +1,7 @@
 package app.parchment.views.map
 
+import app.parchment.components.ui.rememberSharedAxisX
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -167,9 +169,13 @@ fun MapScreen(
                 contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
             ) {
                 CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
+                val axis = rememberSharedAxisX()
                 NavDisplay(
                     backStack = shown,
                     onBack = navigator::back,
+                    transitionSpec = { axis.forward() },
+                    popTransitionSpec = { axis.backward() },
+                    predictivePopTransitionSpec = { axis.backward() },
                     entryProvider = { route -> NavEntry(route, contentKey = sheetEntryKey(route)) { routeContent(route) } },
                 )
                 }

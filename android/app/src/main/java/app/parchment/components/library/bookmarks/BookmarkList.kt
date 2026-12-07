@@ -51,9 +51,10 @@ class BookmarkAction(val label: String, val icon: String, val destructive: Boole
 
 /** `BookmarkCard` (`PlaceCard variant="row"`): the place's icon with its other collections, name, type and address. */
 @Composable
-fun BookmarkRow(bookmark: Bookmark, badges: List<CollectionIcon>, actions: List<BookmarkAction>, onOpen: () -> Unit) {
+fun BookmarkRow(bookmark: Bookmark, badges: List<CollectionIcon>, actions: List<BookmarkAction>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val chip = frequentChipMeta(bookmark)
     CompactListRow(
+        modifier = modifier,
         onClick = onOpen,
         leading = {
             Box {

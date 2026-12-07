@@ -79,7 +79,7 @@ fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modi
                         .semantics { contentDescription = color.id },
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(18.dp))
                 }
             }
         }

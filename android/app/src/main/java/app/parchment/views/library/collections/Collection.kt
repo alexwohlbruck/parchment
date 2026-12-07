@@ -192,6 +192,7 @@ fun Collection(route: Route.Collection) {
                         remove.takeIf { writable },
                     ),
                     onOpen = { openSavedPlace(place) },
+                    modifier = Modifier.animateItem(),
                 )
             }
         }

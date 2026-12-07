@@ -161,6 +161,7 @@ fun CollectionPicker(fields: CreateBookmarkParams, showFrequents: Boolean, onDis
                 }
                 items(listed, key = { it.id }) { collection ->
                     CompactListRow(
+                        modifier = Modifier.animateItem(),
                         onClick = { toggle(collection) },
                         leading = { CollectionItemIcon(collectionIcon(collection), size = ItemIconSize.Sm, lastSaved = collection.id == lastSaved) },
                         headline = {

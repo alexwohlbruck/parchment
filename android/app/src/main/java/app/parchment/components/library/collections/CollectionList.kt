@@ -102,6 +102,7 @@ fun CollectionList(header: LazyListScope.() -> Unit = {}) {
                     lastSaved = collection.id == lastSaved,
                     onOpen = { navigator.navigate(Route.Collection(collection.id)) },
                     onEdit = { form = FormTarget(collection) },
+                    modifier = Modifier.animateItem(),
                 )
             }
         }

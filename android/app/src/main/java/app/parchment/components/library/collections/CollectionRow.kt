@@ -39,9 +39,10 @@ import kotlinx.coroutines.launch
 
 /** `CollectionCard` as a compact M3 list row: icon, name with a lock for private, description, More. */
 @Composable
-fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit, onEdit: () -> Unit, onDeleted: () -> Unit = {}) {
+fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier, onDeleted: () -> Unit = {}) {
     val store = LocalAppContainer.current.collectionsStore
     CompactListRow(
+        modifier = modifier,
         onClick = onOpen,
         leading = {
             CollectionItemIcon(collectionIcon(collection), lastSaved = lastSaved, modifier = Modifier.labelled(if (lastSaved) t("library.entities.collections.lastSaved") else null))

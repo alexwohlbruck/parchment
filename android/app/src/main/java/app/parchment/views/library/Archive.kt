@@ -45,7 +45,7 @@ fun Archive(route: Route.LibraryArchive) {
         LazyColumn(Modifier.fillMaxWidth()) {
             if (archived.isEmpty()) item { EmptyState(t("library.archive.empty"), null) { LucideIcon("Archive", 32.dp, tint = LocalContentColor.current) } }
             items(archived, key = { it.id }) { collection ->
-                CollectionRow(collection, lastSaved = false, onOpen = { navigator.navigate(Route.Collection(collection.id)) }, onEdit = { editing = collection })
+                CollectionRow(collection, lastSaved = false, onOpen = { navigator.navigate(Route.Collection(collection.id)) }, onEdit = { editing = collection }, modifier = Modifier.animateItem())
             }
         }
     }

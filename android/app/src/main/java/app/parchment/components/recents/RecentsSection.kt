@@ -1,6 +1,7 @@
 package app.parchment.components.recents
 
 import android.text.format.DateUtils
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,7 +93,7 @@ fun RecentsSection(scrollState: ScrollState, onOpen: (Route) -> Unit) {
     LaunchedEffect(scrollState.value, scrollState.maxValue, items.size) {
         if (shown < items.size && scrollState.maxValue - scrollState.value <= margin) shown += PAGE_SIZE
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.animateContentSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionHeader(t("general.recents"))
         items.take(shown).forEach { item -> key(item.identity) { RecentRow(item, showTime = true, onOpen = onOpen) } }
     }

@@ -59,6 +59,9 @@ class VehicleTrackSet {
 
     fun positions(now: Long): Map<String, Coordinates> = tracks.mapValues { (_, track) -> predictTransit(track, now) }
 
+    /** True while any vehicle is still gliding; once none is, a frame loop can stop until the next fix. */
+    fun isMoving(now: Long): Boolean = tracks.values.any { isGliding(it, now) }
+
     fun clear() = tracks.clear()
 
     /** The first sighting starts from the feed's previous snapshot when it's recent, so it moves before a second poll. */

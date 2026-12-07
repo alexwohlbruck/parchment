@@ -3,6 +3,7 @@ package app.parchment.lib.transit
 import app.parchment.types.Coordinates
 import app.parchment.types.TransitVehiclePosition
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -47,5 +48,15 @@ class VehicleTrackSetTest {
         set.update(listOf(vehicle("a", 35.20, t0)), t0)
         set.update(listOf(vehicle("a", 35.200001, t0 + 5_000)), t0 + 5_000)
         assertEquals(35.20, set.positions(t0 + 20_000)["a"]!!.lat, 1e-4)
+    }
+
+    @Test
+    fun `moves while a vehicle glides from its last fix and settles after its coast`() {
+        val set = VehicleTrackSet()
+        set.addShape("f", "blue", listOf(listOf(-80.85, 35.19), listOf(-80.85, 35.23)))
+        set.update(listOf(vehicle("a", 35.200, t0)), t0)
+        set.update(listOf(vehicle("a", 35.201, t0 + 10_000)), t0 + 10_000)
+        assertTrue(set.isMoving(t0 + 10_500))
+        assertFalse(set.isMoving(t0 + 10_000 + 180_000))
     }
 }

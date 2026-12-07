@@ -16,6 +16,7 @@ import app.parchment.lib.transit.routeHex
 import app.parchment.types.Coordinates
 import app.parchment.types.TransitVehiclePosition
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
@@ -48,7 +49,7 @@ private const val STALE_MS = 120_000L
 private const val FRAME_MS = 1000L / 30
 private const val HIT_BOX_DP = 32f
 
-/** Glides [MapCanvasState.transitVehicles] between polls, one `setGeoJson` a frame while any moves. */
+/** Glides [MapCanvasState.transitVehicles] between polls at up to 30 fps while any moves, and stops once they settle. */
 @Composable
 internal fun TransitVehiclesEffect(state: MapCanvasState) {
     val context = LocalContext.current
@@ -93,14 +94,9 @@ internal fun TransitVehiclesEffect(state: MapCanvasState) {
             tracks.addShape(feed, route, shape)
         }
         if (reduced) return@LaunchedEffect
-        var lastFrame = 0L
-        while (true) {
-            withFrameMillis { frame ->
-                if (frame - lastFrame >= FRAME_MS) {
-                    lastFrame = frame
-                    render(System.currentTimeMillis())
-                }
-            }
+        while (tracks.isMoving(System.currentTimeMillis())) {
+            delay(FRAME_MS)
+            withFrameMillis { render(System.currentTimeMillis()) }
         }
     }
 }

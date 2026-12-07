@@ -206,6 +206,13 @@ fun stopDistOnShape(
     return snapToPolyline(Coordinates(stop.lat, stop.lng), polyline, cumulativeDistances, totalLength).fraction * totalLength
 }
 
+/** Whether [predictTransit] still moves the vehicle: inside its blend from the last fix, or coasting on. */
+fun isGliding(track: TransitTrack, now: Long): Boolean {
+    val elapsed = now - track.transitionStartMs
+    if (elapsed < track.transitionDurationMs) return true
+    return track.smoothedSpeed * track.drConfidence >= MIN_DR_SPEED && (elapsed - track.transitionDurationMs) / 1000.0 < MAX_COAST_SEC
+}
+
 fun predictTransit(track: TransitTrack, now: Long): Coordinates = when (track) {
     is ConstrainedTransitTrack -> predictConstrained(track, now)
     is FreeTransitTrack -> predictFree(track, now)

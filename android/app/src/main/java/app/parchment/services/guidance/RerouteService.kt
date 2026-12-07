@@ -14,6 +14,8 @@ private val SERVER_ROUTE_MODES = mapOf("walking" to "walking", "cycling" to "cyc
 
 fun canReroute(mode: String): Boolean = mode in SERVER_ROUTE_MODES
 
+fun serverRouteMode(mode: String): String = SERVER_ROUTE_MODES[mode] ?: mode
+
 class RerouteService(private val api: ApiClient) {
     /** `POST /directions/reroute`: the server's fresh segment from [position] to [destination], or null when there's no route. */
     suspend fun reroute(
@@ -29,7 +31,7 @@ class RerouteService(private val api: ApiClient) {
             heading?.let { put("heading", it) }
             speed?.let { put("speed", it.coerceAtLeast(0.0)) }
             putJsonObject("destination") { put("lat", destination.lat); put("lng", destination.lng) }
-            put("mode", SERVER_ROUTE_MODES[mode] ?: mode)
+            put("mode", serverRouteMode(mode))
             routingPreferences?.let { put("routingPreferences", it) }
         }
         return api.post<JsonObject?>("/directions/reroute", body.toString())?.get("segment") as? JsonObject
@@ -42,7 +44,7 @@ class RerouteService(private val api: ApiClient) {
             heading?.let { put("heading", it) }
             speed?.let { put("speed", it.coerceAtLeast(0.0)) }
             putJsonObject("destination") { put("lat", destination.lat); put("lng", destination.lng) }
-            put("mode", SERVER_ROUTE_MODES[mode] ?: mode)
+            put("mode", serverRouteMode(mode))
         }
         val response = api.post<JsonObject?>("/directions/alternatives", body.toString())
         return (response?.get("alternatives") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()

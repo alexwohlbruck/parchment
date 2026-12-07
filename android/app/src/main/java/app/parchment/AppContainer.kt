@@ -134,6 +134,7 @@ import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.RerouteService
+import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
@@ -311,6 +312,7 @@ class AppContainer(context: Context) {
     val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))
     val speechService = SpeechService(context, api, scope)
     val rerouteService = RerouteService(api)
+    val routeSearchService = RouteSearchService(api, searchService)
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)

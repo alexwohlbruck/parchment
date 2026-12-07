@@ -3,7 +3,10 @@ package app.parchment.lib.guidance
 import app.parchment.lib.geo.boundsOfPoints
 import app.parchment.types.Coordinates
 import app.parchment.types.GeometryBounds
+import app.parchment.lib.geo.METERS_PER_DEGREE
+import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.min
 
 // The framing maths of the web's composables/guidance/useRoutePreviewCamera.ts: a previewed leg whole, or one
 // maneuver seen on approach.
@@ -28,3 +31,17 @@ fun previewFocus(route: NavRoute, step: NavStep): PreviewCameraTarget {
         bearing = smoothedBearingAt(drawnLine(route), max(0.0, s - APPROACH_METERS), APPROACH_METERS),
     )
 }
+
+/** The closest flat, north-up view that holds [bounds] in a [width] × [height] window, [margin] in from each edge. */
+fun fitFlat(bounds: GeometryBounds, width: Double, height: Double, margin: Double = 32.0, maxZoom: Double = 17.0): PreviewCameraTarget {
+    val center = Coordinates((bounds.minLat + bounds.maxLat) / 2, (bounds.minLng + bounds.maxLng) / 2)
+    val tall = (bounds.maxLat - bounds.minLat) * METERS_PER_DEGREE
+    val wide = (bounds.maxLng - bounds.minLng) * METERS_PER_DEGREE * cos(Math.toRadians(center.lat))
+    val zoom = min(
+        zoomForGroundSpan(max(tall, MIN_FIT_METERS), height - 2 * margin, center.lat, 0.0),
+        zoomForGroundSpan(max(wide, MIN_FIT_METERS), width - 2 * margin, center.lat, 0.0),
+    )
+    return PreviewCameraTarget(center, min(zoom, maxZoom), 0.0, 0.0)
+}
+
+private const val MIN_FIT_METERS = 50.0

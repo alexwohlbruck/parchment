@@ -90,6 +90,7 @@ struct MapCanvas: UIViewRepresentable {
         private var styleJSON: String?
         private var defaultFieldOfView: CGFloat?
         private var roofEdgeOpacity: Double?
+        private var nearFarZ: MLNNearFarZ?
         private var hasPlacedCamera = false
         private var isUpdatingProjection = false
         private var isStyleLoaded = false
@@ -707,6 +708,7 @@ struct MapCanvas: UIViewRepresentable {
         /// A new style brings every layer back as exported, so everything over it is applied again, as `map.service.ts` does.
         func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
             roofEdgeOpacity = nil
+            nearFarZ = nil
             landmarksApplied = nil
             isStyleLoaded = true
             groupVisibility = [:]
@@ -829,8 +831,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
-            store.bearing = mapView.direction
-            store.pitch = Double(mapView.camera.pitch)
+            publishOrientation(mapView)
             updateCameraProjection()
             updateSelectedPlacePoint()
         }
@@ -842,13 +843,20 @@ struct MapCanvas: UIViewRepresentable {
                 setBottomPadding(padding)
             }
             dayNight.setMoving(false)
-            store.bearing = mapView.direction
-            store.pitch = Double(mapView.camera.pitch)
+            publishOrientation(mapView)
             updateCameraProjection()
             updateSelectedPlacePoint()
             applyShading()
             store.onCameraIdle?(!reason.contains(.programmatic))
             if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
+        }
+
+        /// Observation notifies on every write, equal or not, so a pan would redraw the compass each frame.
+        private func publishOrientation(_ mapView: MLNMapView) {
+            let bearing = mapView.direction
+            let pitch = Double(mapView.camera.pitch)
+            if store.bearing != bearing { store.bearing = bearing }
+            if store.pitch != pitch { store.pitch = pitch }
         }
 
         private func currentCamera(_ mapView: MLNMapView) -> MapCamera {
@@ -873,7 +881,11 @@ struct MapCanvas: UIViewRepresentable {
             let wanted = topDown ? CGFloat(PlanView.orthoFOV) : defaultFieldOfView
             if abs(current - wanted) >= 0.001 { mapView.fieldOfView = wanted }
             // After the field of view: the planes scale with the camera distance it decides.
-            mapView.nearFarZ = topDown ? planClipPlanes(mapView) : MLNNearFarZ()
+            let planes = topDown ? planClipPlanes(mapView) : MLNNearFarZ()
+            if planes.nearZ != nearFarZ?.nearZ || planes.farZ != nearFarZ?.farZ {
+                nearFarZ = planes
+                mapView.nearFarZ = planes
+            }
         }
 
         private func planClipPlanes(_ mapView: MLNMapView) -> MLNNearFarZ {

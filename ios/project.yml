@@ -72,6 +72,8 @@ targets:
         NSMotionUsageDescription: Parchment uses motion to keep your position steady in tunnels and when the signal drops.
         UIBackgroundModes: [location, audio]
         NSSupportsLiveActivities: true
+        # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
+        CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment
             CFBundleURLSchemes: [parchment]

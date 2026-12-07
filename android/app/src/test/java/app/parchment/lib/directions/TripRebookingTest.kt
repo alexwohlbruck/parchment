@@ -54,4 +54,13 @@ class TripRebookingTest {
         assertEquals(base.plusSeconds(900).toString(), moved.transitDetails!!["departureStop"]!!.jsonObject["departureTime"]!!.jsonPrimitive.content)
         assertEquals(base.plusSeconds(900).toString(), moved.raw["startTime"]!!.jsonPrimitive.content)
     }
+
+    @Test
+    fun `boarding earlier pulls the walk's end and the ride forward, leaving the walk itself`() {
+        val moved = moveBoarding(listOf(seg("walking", 0.0, 10.0, wait = 240.0), seg("transit", 10.0, 30.0)), 1, ms(7.0))
+        assertEquals(7.0, minutes(moved[0].endTime), 0.0)
+        assertEquals(60.0, moved[0].waitSeconds!!, 0.0)
+        assertEquals(7.0 to 27.0, minutes(moved[1].startTime) to minutes(moved[1].endTime))
+    }
 }
+

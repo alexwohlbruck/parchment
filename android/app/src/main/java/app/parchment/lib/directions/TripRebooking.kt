@@ -65,6 +65,22 @@ suspend fun cascade(input: List<TimelineSegment>, index: Int, next: NextDepartur
     return segments
 }
 
+/** `moveBoarding`: ride [index] leaving at [departureMs], the walk before it ending as much earlier or later. */
+fun moveBoarding(segments: List<TimelineSegment>, index: Int, departureMs: Double): List<TimelineSegment> {
+    val moved = segments.toMutableList()
+    val ride = moved[index]
+    val delta = departureMs - ms(ride.startTime)
+    val prev = moved.getOrNull(index - 1)
+    if (prev != null && prev.mode != "transit") {
+        val endMs = max(ms(prev.startTime), ms(prev.endTime) + delta)
+        val moving = prev.duration - (prev.waitSeconds ?: 0.0)
+        val duration = (endMs - ms(prev.startTime)) / 1000
+        moved[index - 1] = prev.retimed(prev.startTime, instant(endMs), duration, max(0.0, duration - moving))
+    }
+    moved[index] = ride.shifted(delta)
+    return moved
+}
+
 private fun rolledUp(trip: TripOption, segments: List<TimelineSegment>): TripOption {
     val first = segments.first()
     val last = segments.last()

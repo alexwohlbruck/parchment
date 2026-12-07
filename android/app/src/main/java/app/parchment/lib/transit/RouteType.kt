@@ -29,6 +29,9 @@ fun gtfsRouteType(type: Int): String = when {
     else -> "bus"
 }
 
+/** A route type as a segment carries it, a GTFS number or a planner name, in text. */
+fun routeTypeValue(type: String?): RouteTypeValue? = type?.ifEmpty { null }?.let { it.toIntOrNull()?.let(RouteTypeValue::Gtfs) ?: RouteTypeValue.Planner(it) }
+
 /** The `place.transit.vehicleType.*` key naming a route's mode. */
 fun getRouteTypeKey(type: RouteTypeValue?): String = when (type) {
     null -> "vehicle"

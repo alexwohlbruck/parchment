@@ -119,4 +119,39 @@ class TripAdviceTest {
         assertEquals(setOf("b"), missedTrips(mixed, 2))
         assertEquals(emptySet<String>(), missedTrips(mapOf("b" to TripAdvice(AdviceState.Gone, null, false)), 1))
     }
+
+    private val min = 60_000.0
+
+    @Test
+    fun `marks where along the walk each piece of advice begins`() {
+        val zones = raceZones(Race(0.0, 0.0, 0.0, 2 * min, 1.5), 10 * min)
+        assertEquals(
+            listOf(RaceZoneKind.Calm to (0.0 to 5.0), RaceZoneKind.Leave to (5.0 to 8.0), RaceZoneKind.Hurry to (8.0 to 10.0), RaceZoneKind.Run to (10.0 to 15.0), RaceZoneKind.TooFar to (15.0 to Double.POSITIVE_INFINITY)),
+            zones.map { it.kind to (it.fromMs / min to it.toMs / min) },
+        )
+        assertEquals(listOf(RaceZoneKind.Hurry, RaceZoneKind.TooFar), raceZones(Race(0.0, 0.0, 0.0, 2 * min, null), min).map { it.kind })
+    }
+
+    @Test
+    fun `the approach race counts the walk left against the departure`() {
+        assertEquals(Race(10 * min, 7 * min, 3 * min, 2 * min, 1.5), approachRace(10 * min, 0.0, 420.0, 1.5))
+        assertEquals(-3 * min, approachRace(5 * min, 0.0, 480.0, null).spareMs, 0.0)
+    }
+
+    @Test
+    fun `spare zones run from late to early`() {
+        val zones = spareZones(approachRace(10 * min, 0.0, 0.0, 1.5), 0.0)
+        assertEquals(
+            listOf(RaceZoneKind.TooFar to (Double.NEGATIVE_INFINITY to -5.0), RaceZoneKind.Run to (-5.0 to 0.0), RaceZoneKind.Hurry to (0.0 to 2.0), RaceZoneKind.Leave to (2.0 to 5.0), RaceZoneKind.Calm to (5.0 to 10.0)),
+            zones.map { it.kind to (it.fromMs / min to it.toMs / min) },
+        )
+    }
+
+    @Test
+    fun `the arrival zone is early with over five minutes spare`() {
+        assertEquals(RaceZoneKind.Calm, arrivalZone(approachRace(12 * min, 0.0, 180.0, null), 0.0))
+        assertEquals(RaceZoneKind.Leave, arrivalZone(approachRace(8 * min, 0.0, 300.0, null), 0.0))
+        assertEquals(RaceZoneKind.Hurry, arrivalZone(approachRace(8 * min, 0.0, 420.0, null), 0.0))
+        assertEquals(RaceZoneKind.Run, arrivalZone(approachRace(8 * min, 0.0, 600.0, 1.5), 0.0))
+    }
 }

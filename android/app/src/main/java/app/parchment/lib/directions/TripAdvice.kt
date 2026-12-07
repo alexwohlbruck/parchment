@@ -1,5 +1,6 @@
 package app.parchment.lib.directions
 
+import app.parchment.lib.transit.APPROACH_MARGIN_SEC
 import app.parchment.lib.transit.Reach
 import app.parchment.lib.transit.departureReachability
 import app.parchment.lib.transit.parseInstant
@@ -201,6 +202,42 @@ fun tripAdvice(profile: DepartureProfile?, now: Double, options: AdviceOptions =
         else -> AdviceState.Missed(run.departAt, runs[target].departAt <= now)
     }
     return TripAdvice(state, tightTransfer(run), run.live)
+}
+
+/** Walking to the stop: [toStopSec] of walk left against a departure at [departAtMs]. */
+fun approachRace(departAtMs: Double, nowMs: Double, toStopSec: Double, runFactor: Double?): Race {
+    val walkMs = max(0.0, toStopSec) * 1000
+    return Race(departAtMs, walkMs, departAtMs - nowMs - walkMs, APPROACH_MARGIN_SEC * 1000, runFactor)
+}
+
+enum class RaceZoneKind { Calm, Leave, Hurry, Run, TooFar }
+
+data class RaceZone(val kind: RaceZoneKind, val fromMs: Double, val toMs: Double)
+
+/** What arriving at each point along the walk would mean, given [leadMs] until the train leaves. */
+fun raceZones(race: Race, leadMs: Double): List<RaceZone> {
+    val leaveFrom = max(0.0, leadMs - LEAVE_LEAD_MIN * 60_000)
+    val hurryFrom = max(leaveFrom, leadMs - race.bufferMs)
+    val runTo = race.runFactor?.let { leadMs * it } ?: leadMs
+    return listOf(
+        RaceZone(RaceZoneKind.Calm, 0.0, leaveFrom),
+        RaceZone(RaceZoneKind.Leave, leaveFrom, hurryFrom),
+        RaceZone(RaceZoneKind.Hurry, hurryFrom, leadMs),
+        RaceZone(RaceZoneKind.Run, leadMs, runTo),
+        RaceZone(RaceZoneKind.TooFar, runTo, Double.POSITIVE_INFINITY),
+    ).filter { it.toMs > it.fromMs }
+}
+
+/** The zone the rider reaches the stop in. */
+fun arrivalZone(race: Race, nowMs: Double): RaceZoneKind {
+    val leadMs = max(0.0, race.departAtMs - nowMs)
+    return raceZones(race, leadMs).firstOrNull { race.walkMs <= it.toMs }?.kind ?: RaceZoneKind.TooFar
+}
+
+/** The race's zones by spare time at the stop, late to early: positive is early, negative is late. */
+fun spareZones(race: Race, nowMs: Double): List<RaceZone> {
+    val leadMs = max(0.0, race.departAtMs - nowMs)
+    return raceZones(race, leadMs).map { RaceZone(it.kind, leadMs - it.toMs, leadMs - it.fromMs) }.reversed()
 }
 
 /** A plan for more than 20 minutes ahead names its leave time rather than counting down. */

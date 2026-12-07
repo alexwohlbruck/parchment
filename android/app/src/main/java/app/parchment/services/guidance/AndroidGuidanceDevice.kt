@@ -1,5 +1,6 @@
 package app.parchment.services.guidance
 
+import app.parchment.lib.i18n.appLocaleTag
 import android.content.Context
 import android.os.PowerManager
 import android.os.VibrationEffect
@@ -10,6 +11,7 @@ import app.parchment.lib.directions.toJson
 import app.parchment.lib.directions.tripOptionFromJson
 import app.parchment.lib.guidance.Fix
 import app.parchment.lib.guidance.MotionSample
+import app.parchment.lib.guidance.legSegments
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.services.speech.SpeechService
 import app.parchment.stores.AppStore
@@ -23,7 +25,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /** The guidance store's hands on Android: location, sensors, speech, the foreground service and the snapshot file. */
@@ -46,7 +49,7 @@ class AndroidGuidanceDevice(
     override val metric: Boolean get() = appStore.unitSystem.value == UnitSystem.Metric
 
     override val locale: String
-        get() = if (context.resources.configuration.locales[0].language == "es") "es-ES" else "en-US"
+        get() = appLocaleTag(context.resources.configuration.locales[0])
 
     override fun startLocation(intervalMs: Long, onFix: (Fix) -> Unit, onAvailability: (Boolean) -> Unit) {
         simulation?.let { return it.start(intervalMs, onFix) }
@@ -108,31 +111,34 @@ class GuidanceSnapshots(context: Context) {
     private val file = File(context.filesDir, "guidance-snapshot.json")
 
     fun write(snapshot: GuidanceSnapshot?) {
-        if (snapshot == null) {
-            file.delete()
-            return
-        }
-        val json = buildJsonObject {
-            put("trip", snapshot.trip.toJson())
-            put("legIndex", snapshot.legIndex)
-            put("startedAt", snapshot.startedAt)
-            snapshot.destinationLabel?.let { put("destination", it) }
-        }
-        runCatching { file.writeText(json.toString()) }
+        if (snapshot == null) file.delete() else runCatching { file.writeText(encodeGuidanceSnapshot(snapshot).toString()) }
     }
 
-    fun read(): GuidanceSnapshot? = runCatching {
-        val json = Json.parseToJsonElement(file.readText()) as JsonObject
-        val trip = tripOptionFromJson(json["trip"] as JsonObject) ?: return null
-        GuidanceSnapshot(
-            trip,
-            json["legIndex"]!!.jsonPrimitive.content.toInt(),
-            json["startedAt"]!!.jsonPrimitive.long,
-            (json["destination"] as? JsonPrimitive)?.content,
-        )
-    }.getOrNull()
+    fun read(): GuidanceSnapshot? = runCatching { decodeGuidanceSnapshot(Json.parseToJsonElement(file.readText()) as JsonObject) }.getOrNull()
 
     fun clear() {
         file.delete()
     }
+}
+
+/** The snapshot as JSON; the guided segments ride as a copy of the trip's so their reroutes keep every field. */
+internal fun encodeGuidanceSnapshot(snapshot: GuidanceSnapshot): JsonObject = buildJsonObject {
+    put("trip", snapshot.trip.toJson())
+    put("route", snapshot.trip.copy(segments = snapshot.segments).toJson())
+    put("legIndex", snapshot.legIndex)
+    put("startedAt", snapshot.startedAt)
+    snapshot.destinationLabel?.let { put("destination", it) }
+}
+
+internal fun decodeGuidanceSnapshot(json: JsonObject): GuidanceSnapshot? {
+    val trip = tripOptionFromJson(json["trip"] as? JsonObject ?: return null) ?: return null
+    val legIndex = json["legIndex"]?.jsonPrimitive?.intOrNull ?: return null
+    val segments = (json["route"] as? JsonObject)?.let(::tripOptionFromJson)?.segments ?: legSegments(trip, legIndex)
+    return GuidanceSnapshot(
+        trip,
+        legIndex,
+        segments,
+        json["startedAt"]?.jsonPrimitive?.longOrNull ?: return null,
+        (json["destination"] as? JsonPrimitive)?.content,
+    )
 }

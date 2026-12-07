@@ -2,6 +2,8 @@ package app.parchment.router
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import app.parchment.lib.router.RoutePath
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
@@ -63,6 +65,14 @@ class AppNavigator(initial: Route? = null) {
 
     private fun popTo(route: Route) {
         while (current != route) back()
+    }
+
+    companion object {
+        /** Keeps the history through activity recreation (dark mode, language), as the web's survives a reload. */
+        val Saver = listSaver<AppNavigator, String>(
+            save = { navigator -> navigator.backStack.map(RoutePath::format) },
+            restore = { paths -> AppNavigator().apply { backStack.addAll(paths.drop(1).map { RoutePath.parse(it) }) } },
+        )
     }
 
     /** Pages a Settings page opens from, so back from a deep link walks up the tree. */

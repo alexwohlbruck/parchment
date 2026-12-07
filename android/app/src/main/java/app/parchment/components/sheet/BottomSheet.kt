@@ -32,6 +32,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val DETENT_GAP = 24.dp
+
+/** Space a bar takes under the status bar, such as guidance's return bar: sheets stop below it at full. */
+val LocalTopBarInset = compositionLocalOf { 0.dp }
 private val MAX_WIDTH = 640.dp
 
 @Stable
@@ -115,7 +119,7 @@ fun BottomSheet(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val topInset = WindowInsets.statusBars.getTop(density)
+    val topInset = WindowInsets.statusBars.getTop(density) + with(density) { LocalTopBarInset.current.roundToPx() }
     val bottomInset = WindowInsets.navigationBars.getBottom(density)
     val expandLabel = stringResource(R.string.general__expand)
     val collapseLabel = stringResource(R.string.general__collapse)

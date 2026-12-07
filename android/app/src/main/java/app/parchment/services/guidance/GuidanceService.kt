@@ -36,7 +36,7 @@ class GuidanceService : Service() {
         val store = container.guidanceStore
         when (intent?.action) {
             ACTION_END -> {
-                store.stop()
+                store.end()
                 return START_NOT_STICKY
             }
             ACTION_MUTE -> store.toggleMute()

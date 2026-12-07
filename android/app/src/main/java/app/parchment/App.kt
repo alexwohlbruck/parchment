@@ -95,9 +95,11 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
     )
     // The basemap's own POIs stand down while search results or a collection show (`effectivePoiLabels`); the setting never changes.
     val openCollection by container.collectionsStore.openId.collectAsStateWithLifecycle()
-    val poisStandDown = !mapCanvasState.searchResults.isNullOrEmpty() || openCollection != null
-    val visibility = remember(source, settings, library, poisStandDown) {
-        source?.let { layerVisibility(it, settings.copy(poiLabels = settings.poiLabels && !poisStandDown), library) }.orEmpty()
+    val quiet = mapCanvasState.quietBasemap
+    val poisStandDown = !mapCanvasState.searchResults.isNullOrEmpty() || openCollection != null || quiet
+    val visibility = remember(source, settings, library, poisStandDown, quiet) {
+        val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
+        source?.let { layerVisibility(it, shown, library) }.orEmpty()
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {

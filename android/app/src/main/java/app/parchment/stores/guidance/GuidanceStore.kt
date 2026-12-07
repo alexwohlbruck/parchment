@@ -76,8 +76,8 @@ data class TurnAroundCue(val heading: Cardinal, val road: String?)
 
 data class GuidanceProgress(val puck: PuckState, val summary: ProgressSummary, val turnAround: TurnAroundCue?)
 
-/** How a session ended without the rider pressing End: what End would have shown. */
-data class GuidanceEnded(val arrived: Boolean, val destination: JsonObject?)
+/** How a session ended, by End or by itself, so the app can show what End shows: the destination or the trip. */
+data class GuidanceEnded(val arrived: Boolean, val destination: JsonObject?, val trip: TripOption?)
 
 data class GuidanceState(
     val trip: TripOption? = null,
@@ -176,14 +176,14 @@ class GuidanceStore(
 
     fun legToStart(trip: TripOption): Int? = nextNavigableLeg(trip, _state.value.completedLegs[trip.id] ?: -1)
 
-    /** Guides [leg] of [trip], starting the background session; call only from a visible Start tap. */
-    fun start(trip: TripOption, leg: Int) {
+    /** Guides [leg] of [trip], or [segments] when resuming it as last replanned; call only from a visible Start tap. */
+    fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) {
         if (_state.value.isActive) stopSession()
         startedAt = now()
         val background = device.startBackground()
         _state.update { it.copy(trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false) }
         batterySaverShown = false
-        follow(legSegments(trip, leg))
+        follow(segments ?: legSegments(trip, leg))
         startSensors()
         ticker = scope.launch {
             while (true) {
@@ -194,6 +194,13 @@ class GuidanceStore(
         saveSnapshot()
     }
 
+    /** End, Done or the notification's End: stops and reports where to go next. */
+    fun end() {
+        val s = _state.value
+        if (s.isActive) end(arrived = s.status == GuidanceStatus.Arrived && s.nextLeg == null)
+    }
+
+    /** Stops without reporting an end, for a caller that goes somewhere itself. */
     fun stop() {
         stopSession()
         _state.update { GuidanceState(completedLegs = it.completedLegs) }
@@ -414,9 +421,9 @@ class GuidanceStore(
     }
 
     private fun end(arrived: Boolean) {
-        val destination = _state.value.destination
+        val s = _state.value
+        _ended.tryEmit(GuidanceEnded(arrived, s.destination, s.trip))
         stop()
-        _ended.tryEmit(GuidanceEnded(arrived, destination))
     }
 
     private suspend fun reroute(joinSegment: Int? = null, from: Fix? = null) {
@@ -483,9 +490,9 @@ class GuidanceStore(
     private fun saveSnapshot() {
         val s = _state.value
         val trip = s.trip ?: return
-        device.saveSnapshot(GuidanceSnapshot(trip, s.legIndex, startedAt, s.destinationLabel))
+        device.saveSnapshot(GuidanceSnapshot(trip, s.legIndex, s.segments, startedAt, s.destinationLabel))
     }
 }
 
-/** What a session leaves on disk so a relaunch after the process died can offer to resume it. */
-data class GuidanceSnapshot(val trip: TripOption, val legIndex: Int, val startedAt: Long, val destinationLabel: String?)
+/** What a session leaves on disk so a relaunch after the process died can resume it, reroutes included. */
+data class GuidanceSnapshot(val trip: TripOption, val legIndex: Int, val segments: List<TimelineSegment>, val startedAt: Long, val destinationLabel: String?)

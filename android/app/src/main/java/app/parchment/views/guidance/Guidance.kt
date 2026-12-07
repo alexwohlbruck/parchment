@@ -57,6 +57,8 @@ import app.parchment.components.guidance.HandoffCard
 import app.parchment.components.guidance.RoadNamePill
 import app.parchment.components.guidance.bannerContent
 import app.parchment.components.guidance.rememberPowerBudget
+import app.parchment.components.map.StatusBarScrim
+import app.parchment.components.map.coversMapBottom
 import app.parchment.lib.directions.formatClock
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.RoadLabel
@@ -72,6 +74,9 @@ import java.time.Instant
 import kotlinx.coroutines.launch
 
 private enum class Panel { None, Menu, Steps }
+
+/** Room under the puck for the road-name pill above the sheet. */
+private val ROAD_PILL_ROOM = 56.dp
 
 /**
  * The web's `Guidance.vue` in its phone layout: the next turn at the top, the map with the road name and the map
@@ -102,10 +107,14 @@ fun Guidance(route: Route) {
     var bannerBottom by remember { mutableFloatStateOf(0f) }
     var sheetTop by remember { mutableFloatStateOf(0f) }
 
-    LaunchedEffect(state.isActive) { if (!state.isActive) navigator.back() }
-    DisposableEffect(view) {
+    LaunchedEffect(state.isActive) { if (!state.isActive && navigator.current == Route.Guidance) navigator.back() }
+    DisposableEffect(view, canvas) {
         view.keepScreenOn = true
-        onDispose { view.keepScreenOn = false }
+        canvas.quietBasemap = true
+        onDispose {
+            view.keepScreenOn = false
+            canvas.quietBasemap = false
+        }
     }
     LaunchedEffect(camera) {
         while (true) {
@@ -124,9 +133,7 @@ fun Guidance(route: Route) {
         if (sheet.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) panel = Panel.None
     }
 
-    fun end() {
-        store.stop()
-    }
+    fun end() = store.end()
 
     val travelMode = state.travelMode
     val sound = prefs.soundMode(travelMode)
@@ -134,7 +141,7 @@ fun Guidance(route: Route) {
 
     if (state.isActive) GuidanceCameraDriver(
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
-        GuidanceViewport(bannerBottom, sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f, density.density),
+        GuidanceViewport(bannerBottom, (sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
         overviewKey, arrived = state.status == GuidanceStatus.Arrived,
         vehicle = { container.navigationPreferencesStore.guidance.value.unread["vehicle"] },
     )
@@ -145,7 +152,7 @@ fun Guidance(route: Route) {
         containerColor = Color.Transparent,
         sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         sheetContent = {
-            Column(Modifier.fillMaxWidth().onGloballyPositioned { sheetTop = it.boundsInRoot().top }) {
+            Column(Modifier.fillMaxWidth().coversMapBottom(canvas).onGloballyPositioned { sheetTop = it.boundsInRoot().top }) {
                 val progress = state.progress
                 when {
                     state.status == GuidanceStatus.Arrived -> ArrivalPanel(
@@ -187,6 +194,7 @@ fun Guidance(route: Route) {
         },
     ) {
         Box(Modifier.fillMaxSize()) {
+            StatusBarScrim()
             Column(
                 Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
                 verticalArrangement = Arrangement.spacedBy(8.dp),

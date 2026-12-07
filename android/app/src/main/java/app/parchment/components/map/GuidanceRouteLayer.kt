@@ -2,9 +2,14 @@ package app.parchment.components.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.location.Location
 import android.os.SystemClock
 import org.maplibre.android.location.LocationComponentActivationOptions
+import org.maplibre.android.location.LocationComponentOptions
 import org.maplibre.android.location.engine.LocationEngineDefault
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.location.modes.RenderMode
@@ -61,6 +66,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         state.showGuidancePuck = if (state.guidance != null) puckDrawer(context, map, style) else {
             map.locationComponent.takeIf { it.isLocationComponentActivated }?.apply {
+                applyStyle(LocationComponentOptions.builder(context).build())
                 locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
                 renderMode = RenderMode.NORMAL
             }
@@ -115,19 +121,32 @@ private fun Style.clearGuidanceRoute() {
     removeSource(SOURCE)
 }
 
-/** The platform's own puck in course mode, placed where the engine puts the traveller rather than at the raw fix. */
+/** The platform's puck as a course arrow in the vehicle colour, placed where the engine puts the traveller rather than at the raw fix. */
 @SuppressLint("MissingPermission")
-private fun puckDrawer(context: Context, map: MapLibreMap, style: Style): (Double, Double, Double) -> Unit {
+private fun puckDrawer(context: Context, map: MapLibreMap, style: Style): (Double, Double, Double, Int) -> Unit {
     val component = map.locationComponent
     if (!component.isLocationComponentActivated) component.activateLocationComponent(LocationComponentActivationOptions.builder(context, style).build())
+    style.addImage(NO_IMAGE, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
     component.locationEngine = null
     component.isLocationComponentEnabled = true
     component.cameraMode = CameraMode.NONE
-    component.renderMode = RenderMode.NORMAL
+    component.renderMode = RenderMode.GPS
+    var drawnColor: Int? = null
     var lastAt = 0L
-    return draw@{ lat, lng, bearing ->
+    return draw@{ lat, lng, bearing, color ->
         component.isLocationComponentEnabled = !lat.isNaN()
         if (lat.isNaN()) return@draw
+        if (color != drawnColor) {
+            drawnColor = color
+            style.addImage(ARROW_IMAGE, courseArrow(color, context.resources.displayMetrics.density))
+            component.applyStyle(
+                LocationComponentOptions.builder(context)
+                    .gpsName(ARROW_IMAGE).foregroundStaleName(ARROW_IMAGE)
+                    .backgroundName(NO_IMAGE).backgroundStaleName(NO_IMAGE)
+                    .accuracyAlpha(0f)
+                    .build(),
+            )
+        }
         val now = SystemClock.elapsedRealtime()
         if (now - lastAt < PUCK_UPDATE_MS) return@draw
         lastAt = now
@@ -142,6 +161,35 @@ private fun puckDrawer(context: Context, map: MapLibreMap, style: Style): (Doubl
             },
         )
     }
+}
+
+private const val ARROW_IMAGE = "guidance-course-arrow"
+private const val NO_IMAGE = "guidance-course-none"
+private const val ARROW_SIZE_DP = 44f
+
+/** A navigation arrow pointing up, filled with [color] inside a white outline, as Google Maps draws the traveller. */
+private fun courseArrow(color: Int, density: Float): Bitmap {
+    val size = (ARROW_SIZE_DP * density).toInt()
+    val unit = size / 28f
+    val path = Path().apply {
+        moveTo(14f * unit, 4f * unit)
+        lineTo(22f * unit, 23f * unit)
+        lineTo(14f * unit, 19f * unit)
+        lineTo(6f * unit, 23f * unit)
+        close()
+    }
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = android.graphics.Color.WHITE
+        style = Paint.Style.FILL_AND_STROKE
+        strokeWidth = 3.5f * unit
+        strokeJoin = Paint.Join.ROUND
+        setShadowLayer(2f * unit, 0f, 0.5f * unit, 0x55000000)
+    }
+    canvas.drawPath(path, outline)
+    canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    return bitmap
 }
 
 /** The component animates between updates over their interval, so a frame's worth of updates would never let it move. */

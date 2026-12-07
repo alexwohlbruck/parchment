@@ -58,6 +58,7 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import app.parchment.stores.guidance.GuidancePermissionStore
+import app.parchment.types.TimelineSegment
 import app.parchment.types.TripOption
 import kotlinx.coroutines.launch
 
@@ -73,7 +74,7 @@ enum class GuidancePrompt { Explainer, Denied, Precise }
 class GuidanceStarter internal constructor(
     private val context: Context,
     private val memory: GuidancePermissionStore,
-    private val onStart: (TripOption, Int) -> Unit,
+    private val onStart: (TripOption, Int, List<TimelineSegment>?) -> Unit,
     private val onNotificationsOff: () -> Unit,
 ) {
     var prompt by mutableStateOf<GuidancePrompt?>(null)
@@ -83,7 +84,7 @@ class GuidanceStarter internal constructor(
     internal lateinit var locationLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>
     internal lateinit var notificationLauncher: ManagedActivityResultLauncher<String, Boolean>
 
-    private var pending: Pair<TripOption, Int>? = null
+    private var pending: Triple<TripOption, Int, List<TimelineSegment>?>? = null
     private val queue = ArrayDeque<GuidancePermissionStep>()
     private var asking: GuidancePermissionStep? = null
 
@@ -101,8 +102,9 @@ class GuidanceStarter internal constructor(
     /** Location is refused and the system won't ask again, so only Settings can turn it on. */
     val isLocationDenied: Boolean get() = grant == LocationGrant.Denied && !canAsk
 
-    fun start(trip: TripOption, leg: Int) {
-        pending = trip to leg
+    /** [segments] resumes a leg as it was last replanned rather than as the trip planned it. */
+    fun start(trip: TripOption, leg: Int, segments: List<TimelineSegment>? = null) {
+        pending = Triple(trip, leg, segments)
         queue.clear()
         queue.addAll(guidancePermissionSteps(grant, canAsk, notificationsGranted, memory.explainerSeen))
         advance()
@@ -159,11 +161,11 @@ class GuidanceStarter internal constructor(
     }
 
     private fun finish() {
-        val (trip, leg) = pending ?: return
+        val (trip, leg, segments) = pending ?: return
         when (guidancePermissionOutcome(grant)) {
             GuidancePermissionOutcome.Start -> {
                 pending = null
-                onStart(trip, leg)
+                onStart(trip, leg, segments)
                 if (notificationsGranted == false && !memory.notificationsNoticeShown) {
                     memory.notificationsNoticeShown = true
                     onNotificationsOff()
@@ -197,9 +199,9 @@ fun rememberGuidanceStarter(): GuidanceStarter {
         GuidanceStarter(
             context = context.applicationContext,
             memory = container.guidancePermissionStore,
-            onStart = { trip, leg ->
+            onStart = { trip, leg, segments ->
                 container.discardResumableGuidance()
-                container.guidanceStore.start(trip, leg)
+                container.guidanceStore.start(trip, leg, segments)
                 navigator.navigate(Route.Guidance)
             },
             onNotificationsOff = { container.historyStore.show(t("guidance.background.permission.notificationsOff")) },

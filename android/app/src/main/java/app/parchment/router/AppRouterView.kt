@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import app.parchment.components.guidance.GuidanceReturnBar
+import app.parchment.components.guidance.RETURN_BAR_INSET
+import app.parchment.components.guidance.returnBarShown
+import app.parchment.components.sheet.LocalTopBarInset
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.widthIn
 import app.parchment.components.guidance.GuidanceSession
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
@@ -17,6 +22,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import app.parchment.components.directions.DirectionsSession
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -50,7 +56,7 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
  */
 @Composable
 fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
-    val navigator = remember { AppNavigator(launch.route) }
+    val navigator = rememberSaveable(saver = AppNavigator.Saver) { AppNavigator(launch.route) }
     val placeStore = LocalAppContainer.current.placeStore
     val savedPlaces = LocalAppContainer.current.savedPlaces
     DisposableEffect(mapCanvasState, navigator) {
@@ -75,6 +81,8 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
+        val topBar by animateDpAsState(if (returnBarShown(navigator)) RETURN_BAR_INSET else 0.dp, label = "topBar")
+        CompositionLocalProvider(LocalTopBarInset provides topBar) {
         MapScreen(
             mapCanvasState = mapCanvasState,
             initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
@@ -84,13 +92,16 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
             layersPreview = launch.layers,
             initialSearch = launch.search,
         )
+        }
         val page = base.takeIf { it.container == RouteContainer.Immersive || it.container == RouteContainer.Page }
         val axis = rememberSharedAxisX()
         AnimatedContent(page, transitionSpec = { axis.between(ahead = targetState != null) }, label = "page") { shown ->
             shown?.let { RouteContent(it) }
         }
 
-        GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 16.dp, end = 72.dp, top = 8.dp))
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
+        }
 
         BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1) { navigator.back() }
 

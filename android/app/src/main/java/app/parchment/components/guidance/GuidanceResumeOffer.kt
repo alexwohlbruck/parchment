@@ -62,7 +62,7 @@ fun GuidanceResumeOffer(modifier: Modifier = Modifier) {
         val offer = snapshot ?: return@AnimatedVisibility
         SwipeToDismissBox(state = dismiss, backgroundContent = {}) {
             Surface(
-                onClick = { starter.start(offer.trip, offer.legIndex) },
+                onClick = { starter.start(offer.trip, offer.legIndex, offer.segments) },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.extraLarge,
                 color = MaterialTheme.colorScheme.primary,

@@ -2,7 +2,6 @@ package app.parchment.views.map
 
 import app.parchment.components.ui.rememberSharedAxisX
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,8 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -68,12 +65,15 @@ import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
 import app.parchment.components.guidance.GuidanceResumeOffer
+import app.parchment.components.map.StatusBarScrim
+import app.parchment.components.sheet.LocalTopBarInset
 import app.parchment.components.search.SearchThisArea
 import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
 import app.parchment.router.sheet
 import app.parchment.components.sheet.of
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -127,12 +127,13 @@ fun MapScreen(
         }
         val contentCovers by rememberUpdatedState(contentShown)
         LaunchedEffect(containerHeight) {
-            snapshotFlow { if (contentCovers) containerHeight - contentState.top else 0f }
+            snapshotFlow { max(if (contentCovers) containerHeight - contentState.top else 0f, mapCanvasState.coveredBottom.toFloat()) }
                 .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
         }
         if (uiHidden) return@BoxWithConstraints
+        val topBar = LocalTopBarInset.current
         OffscreenMarkerHint(mapCanvasState)
-        SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp))
+        SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp + topBar))
 
         val sheetTop = { if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top }
         val alpha = { chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance) }
@@ -151,7 +152,7 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp, end = CONTROL_MARGIN),
+                .padding(top = 8.dp + topBar, end = CONTROL_MARGIN),
         )
         if (chromeVisible) Column(
             chrome
@@ -171,7 +172,7 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp, start = 12.dp, end = 12.dp)
+                .padding(top = 8.dp + topBar, start = 12.dp, end = 12.dp)
                 .widthIn(max = 560.dp),
         )
         MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
@@ -284,19 +285,6 @@ private fun sheetEntryKey(route: Route): Any = when (route) {
     // A signature match rewrites the trip's id in place.
     is Route.Trip -> "trip"
     else -> route.toString()
-}
-
-/** Keeps the status bar legible over any map, like the web's `safe-area-blur`. */
-@Composable
-private fun StatusBarScrim() {
-    val surface = MaterialTheme.colorScheme.surface
-    val height = with(LocalDensity.current) { (WindowInsets.statusBars.getTop(this) * 1.5f).toDp() }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
-            .background(Brush.verticalGradient(listOf(surface.copy(alpha = 0.7f), Color.Transparent))),
-    )
 }
 
 /**

@@ -25,13 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +40,7 @@ import app.parchment.R
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.directions.longDuration
 import app.parchment.components.map.GuidanceDrawing
+import app.parchment.components.map.coversMapBottom
 import app.parchment.lib.guidance.PREVIEW_FLY_MS
 import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.guidance.previewFocus
@@ -92,16 +88,9 @@ fun RoutePreview(@Suppress("UNUSED_PARAMETER") route: Route) {
         canvas.guidance = GuidanceDrawing(navRoute, previous)
     }
 
-    // The map's padding keeps the route above the card; the map screen sets it only when its sheets move.
-    var cardHeight by remember { mutableIntStateOf(0) }
-    LaunchedEffect(cardHeight) {
-        if (cardHeight == 0) return@LaunchedEffect
-        snapshotFlow { canvas.bottomPadding }.collect { if (it != cardHeight) canvas.bottomPadding = cardHeight }
-    }
-    DisposableEffect(Unit) { onDispose { canvas.bottomPadding = 0 } }
-
-    LaunchedEffect(navRoute, state.stepIndex, cardHeight > 0) {
-        if (navRoute == null || cardHeight == 0) return@LaunchedEffect
+    val framed = canvas.bottomPadding > 0
+    LaunchedEffect(navRoute, state.stepIndex, framed) {
+        if (navRoute == null || !framed) return@LaunchedEffect
         val step = state.step
         if (step == null) {
             previewOverview(navRoute)?.let { canvas.fitVisible(it, OVERVIEW_MAX_ZOOM, PREVIEW_FLY_MS.toInt(), flat = true, north = true) }
@@ -125,7 +114,7 @@ fun RoutePreview(@Suppress("UNUSED_PARAMETER") route: Route) {
                 .padding(CARD_MARGIN)
                 .widthIn(max = 560.dp)
                 .fillMaxWidth()
-                .onSizeChanged { cardHeight = it.height },
+                .coversMapBottom(canvas),
         )
     }
 }

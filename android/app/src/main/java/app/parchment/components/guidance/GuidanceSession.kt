@@ -40,6 +40,8 @@ import app.parchment.lib.place.getPlaceRoute
 import app.parchment.router.AppNavigator
 import app.parchment.router.Route
 import app.parchment.stores.UnitSystem
+import app.parchment.stores.directions.DirectionsStore
+import app.parchment.types.TripOption
 import kotlin.math.floor
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -76,17 +78,34 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
     LaunchedEffect(store) {
         store.ended.collect { ended ->
             val id = ((ended.destination?.get("place") as? JsonObject)?.get("id") as? JsonPrimitive)?.content
-            if (!ended.arrived || id == null) return@collect
-            if (navigator.current == Route.Guidance) navigator.replace(getPlaceRoute(id)) else navigator.navigate(getPlaceRoute(id))
+            when {
+                ended.arrived && id != null -> navigator.show(getPlaceRoute(id))
+                ended.trip != null -> returnToTrip(navigator, ended.trip, container.directionsStore)
+            }
         }
     }
+}
+
+/** Opens [route] in guidance's place, or over whatever is open when guidance ended elsewhere. */
+private fun AppNavigator.show(route: Route) = if (current == Route.Guidance) replace(route) else navigate(route)
+
+/** Back to the trip guidance was started from, or the trip opened afresh when it isn't in the history. */
+private fun returnToTrip(navigator: AppNavigator, trip: TripOption, directions: DirectionsStore) {
+    val index = navigator.backStack.indexOfLast { it is Route.Trip }
+    if (index >= 0) {
+        repeat(navigator.backStack.lastIndex - index) { navigator.back() }
+        return
+    }
+    directions.showOpenedTrip(trip)
+    navigator.show(Route.Trip(trip.id))
 }
 
 /** Draws the traveller: the chosen 3D vehicle where one applies, else the platform's puck (`useGuidanceVehicle`). */
 fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, lat: Double, lng: Double, bearing: Double) {
     val model = VEHICLE_MODELS[choice.indicator]
-    canvas.showVehiclePuck(model, android.graphics.Color.parseColor(choice.color), lat, lng, bearing)
-    canvas.showGuidancePuck?.invoke(if (model == null) lat else Double.NaN, lng, bearing)
+    val color = android.graphics.Color.parseColor(choice.color)
+    canvas.showVehiclePuck(model, color, lat, lng, bearing)
+    canvas.showGuidancePuck?.invoke(if (model == null) lat else Double.NaN, lng, bearing, color)
 }
 
 private val VEHICLE_MODELS = mapOf(
@@ -96,15 +115,25 @@ private val VEHICLE_MODELS = mapOf(
     VehicleIndicator.Bike to VehiclePuck.MODEL_BIKE,
 )
 
-/** A capsule over the map while guidance runs elsewhere: the next turn or the status, and a way back. */
+/** The return bar's height and the gaps above and below it, which the map screen's sheets and controls stay under. */
+val RETURN_BAR_INSET = 72.dp
+
+/** Whether guidance runs while another screen shows, so the return bar is up. */
+@Composable
+fun returnBarShown(navigator: AppNavigator): Boolean {
+    val state by LocalAppContainer.current.guidanceStore.state.collectAsStateWithLifecycle()
+    val top = navigator.backStack.last()
+    return state.isActive && top != Route.Guidance && top != Route.RoutePreview
+}
+
+/** A capsule under the status bar while guidance runs elsewhere: the next turn or the status, and a way back. */
 @Composable
 fun GuidanceReturnBar(navigator: AppNavigator, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
     val state by container.guidanceStore.state.collectAsStateWithLifecycle()
     val units by container.appStore.unitSystem.collectAsStateWithLifecycle()
     val t = rememberTranslate()
-    val top = navigator.backStack.last()
-    if (!state.isActive || top == Route.Guidance || top == Route.RoutePreview) return
+    if (!returnBarShown(navigator)) return
     val content = bannerContent(state, units == UnitSystem.Metric, t)
     val label = t("guidance.resume")
     Surface(

@@ -52,6 +52,8 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatDurationParts
 import app.parchment.components.directions.DURATION_UNIT_KEYS
 
+private val CAMERA_ICONS = mapOf(CameraMode.Follow3d to "Box", CameraMode.HeadingUp to "Navigation2", CameraMode.NorthUp to "Compass")
+
 private val SOUND_ICONS = mapOf(SoundMode.All to "Volume2", SoundMode.Alerts to "BellRing", SoundMode.Silent to "VolumeX")
 
 /** Sound, Overview and the camera mode, stacked bottom-right (`GuidanceMapButtons`). */
@@ -73,12 +75,7 @@ fun GuidanceMapButtons(
         MapControlButton(onOverview, Modifier.semantics { contentDescription = overview }) { LucideIcon("Route", 22.dp) }
         val camera = if (following) t("guidance.camera.modes.${cameraMode.id}") else t("guidance.camera.resume")
         MapControlButton(onCamera, Modifier.semantics { contentDescription = camera }) {
-            when {
-                !following -> LucideIcon("LocateFixed", 22.dp)
-                cameraMode == CameraMode.NorthUp -> LucideIcon("Compass", 22.dp)
-                cameraMode == CameraMode.HeadingUp -> LucideIcon("Navigation", 22.dp)
-                else -> Text(t("guidance.camera.modes.follow-3d"), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
-            }
+            LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", 22.dp)
         }
     }
 }

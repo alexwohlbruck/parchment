@@ -14,6 +14,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -152,6 +153,23 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Pixels a sheet covers at the bottom, which the camera centres above. */
     var bottomPadding by mutableIntStateOf(0)
 
+    private val coverings = mutableStateMapOf<Any, Int>()
+
+    /** The most any full-screen view reports covering at the bottom, in pixels; the map screen pads by it. */
+    val coveredBottom: Int get() = coverings.values.maxOrNull() ?: 0
+
+    /** Reports [pixels] of the map's bottom covered by [owner]'s UI, until [uncover]. See [coversMapBottom]. */
+    fun cover(owner: Any, pixels: Int) {
+        if (coverings[owner] != pixels) coverings[owner] = pixels
+    }
+
+    fun uncover(owner: Any) {
+        coverings.remove(owner)
+    }
+
+    /** While true, the basemap's places and transit labels stand down, as Google Maps quiets them while navigating. */
+    var quietBasemap by mutableStateOf(false)
+
     /** The map view's size in pixels, once laid out. */
     var size: Pair<Double, Double>? = null
         internal set
@@ -213,8 +231,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The route guidance or its preview follows; while set, Directions' trip lines stay hidden. */
     var guidance by mutableStateOf<GuidanceDrawing?>(null)
 
-    /** Moves the guidance puck to a latitude, longitude and bearing; null while no guidance route is drawn. */
-    var showGuidancePuck: ((Double, Double, Double) -> Unit)? = null
+    /** Moves the guidance arrow to a latitude, longitude and bearing in an ARGB colour; NaN latitude hides it. Null while no guidance route is drawn. */
+    var showGuidancePuck: ((Double, Double, Double, Int) -> Unit)? = null
         internal set
 
     private var vehiclePuck: VehiclePuck? = null

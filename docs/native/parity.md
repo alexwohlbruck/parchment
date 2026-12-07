@@ -79,12 +79,12 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | done | done |
 | 14d | Stops and route preferences | [14d-stops-and-preferences](features/14d-stops-and-preferences.md) | done | done |
 | 14e | Guidance | [14e-guidance](features/14e-guidance.md) | built, with its own neural voice (iOS only, see *Platform differences*); device checks open | done; design pass shot; device checks open |
-| 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | built | built (lanes from planner plans only) |
-| 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | built; design pass shot on real plans (vehicle question not shot) | built |
+| 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | built (painted lanes on) | built (lanes from planner plans only) |
+| 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | built, leftovers done; design pass shot on real plans (vehicle question not shot) | built |
 | 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | | |
-| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b, 15c built | 15, 15b, 15c, 15d built; 15e built (taps and Live at night not run on a device) |
+| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b, 15c built; 15d on the line page and trips | 15, 15b, 15c, 15d built; 15e built (taps and Live at night not run on a device) |
 | 16 | Street view | [16-street-view](features/16-street-view.md) | | |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | | |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |

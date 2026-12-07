@@ -24,7 +24,7 @@ struct MapView: View {
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine,
-                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles, guidanceRoute: guidanceRoute,
+                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
             .overlay {
@@ -50,6 +50,9 @@ struct MapView: View {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
             }
+            .task(id: scenePhase == .active ? focusedTrip.map(TransitFocus.legs) : nil) {
+                if scenePhase == .active, let segments = focusedTrip { await TripVehiclesStore.shared.follow(segments) }
+            }
             .task(id: mapTime.isActive && mapTime.isLive) {
                 guard mapTime.isActive && mapTime.isLive else { return }
                 while !Task.isCancelled {
@@ -57,6 +60,11 @@ struct MapView: View {
                     mapTime.advance()
                 }
             }
+    }
+
+    /// The trip whose vehicles are yours: guidance's leg, else the trip page's.
+    private var focusedTrip: [TimelineSegment]? {
+        GuidanceStore.shared.session?.segments ?? (directions.tripPageDrawing == nil ? nil : directions.drawnTrip?.segments)
     }
 
     /// The filled stops; From without a place of its own (Current location, a dropped point) is a plain ring.

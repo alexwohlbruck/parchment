@@ -1,5 +1,6 @@
 package app.parchment.components.directions.trip
 
+import app.parchment.components.transit.trip.TransitLegLive
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,14 @@ class TripTimelineUi(
     val clock: (Instant) -> String,
     val placeDisplay: (TripPlaceStop) -> PlaceDisplay?,
     val onUnlock: (String) -> Unit,
+    val live: TripLiveSlots? = null,
+)
+
+/** 14c's additions by segment index: a note above a ride, a ride's live parts, and the station guidance on a walk. */
+class TripLiveSlots(
+    val aboveRide: @Composable (Int) -> Unit,
+    val ride: (Int) -> TransitLegLive?,
+    val walkGuidance: (Int) -> (@Composable () -> Unit)?,
 )
 
 /**
@@ -88,7 +97,10 @@ fun LazyListScope.tripTimeline(
                     val segment = trip.segments[entry.segmentIndex]
                     val detail = details[entry.segmentIndex]
                     if (segment.mode == "transit" && !segment.lineName.isNullOrEmpty()) {
-                        TransitLegCard(segment, detail, railAbove.takeIf { i > 0 }, padding)
+                        Column {
+                            ui.live?.aboveRide?.invoke(entry.segmentIndex)
+                            TransitLegCard(segment, detail, railAbove.takeIf { i > 0 }, padding, ui.live?.ride?.invoke(entry.segmentIndex))
+                        }
                     } else {
                         LegCard(
                             segment = segment,
@@ -106,6 +118,7 @@ fun LazyListScope.tripTimeline(
                             arrival = walkArrival(details, trip, entry.segmentIndex, t),
                             onUnlock = ui.onUnlock,
                             modifier = padding,
+                            guidance = ui.live?.walkGuidance?.invoke(entry.segmentIndex),
                         )
                     }
                 }

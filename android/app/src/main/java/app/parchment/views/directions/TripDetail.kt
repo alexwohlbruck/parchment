@@ -1,5 +1,45 @@
 package app.parchment.views.directions
 
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import app.parchment.components.directions.AdviceStatusLine
+import app.parchment.components.directions.adviceToneColor
+import app.parchment.components.directions.rememberNowMs
+import app.parchment.components.directions.trip.CONTENT_START
+import app.parchment.components.directions.trip.Fix
+import app.parchment.components.directions.trip.RAIL_COLUMN
+import app.parchment.components.directions.trip.Tracking
+import app.parchment.components.directions.trip.TripLiveSlots
+import app.parchment.components.directions.trip.TripTransitState
+import app.parchment.components.transit.alerts.ServiceAlerts
+import app.parchment.components.transit.departures.DelayText
+import app.parchment.components.transit.departures.DepartureBoard
+import app.parchment.components.transit.departures.RealtimeMark
+import app.parchment.components.transit.departures.TransitAlerts
+import app.parchment.components.transit.trip.BoardingHint
+import app.parchment.components.transit.trip.StationGuidanceRows
+import app.parchment.components.transit.trip.TransitLegLive
+import app.parchment.lib.directions.ADVICE_TICK_MS
+import app.parchment.lib.directions.AdviceStatus
+import app.parchment.lib.directions.AdviceSurface
+import app.parchment.lib.directions.AdviceTone
+import app.parchment.lib.directions.AdviceWriter
+import app.parchment.lib.directions.adviceReach
+import app.parchment.lib.directions.formatClockCompact
+import app.parchment.lib.directions.tightChanges
+import app.parchment.lib.transit.BOARD_REFRESH_MS
+import app.parchment.lib.transit.BoardLeg
+import app.parchment.lib.transit.GuidanceSegment
+import app.parchment.lib.transit.isCurrentDeparture
+import app.parchment.lib.transit.stationTransfer
+import app.parchment.lib.transit.stationWalksAt
+import app.parchment.lib.transit.waitWalkSeconds
+import app.parchment.services.system.lastKnownLocation
+import app.parchment.types.Coordinates
 import android.content.Intent
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
@@ -195,6 +235,47 @@ fun TripDetail(route: Route.Trip) {
 
     FrameTrip(trip?.id, trip = { trip }, stops = { store.state.value.filledStops.mapNotNull { it.point } })
 
+    // Live transit (14c): boards every 30 s and advice every 10 s while the page is in the foreground.
+    val transit = remember {
+        TripTransitState(
+            container.transitDeparturesService,
+            container.transitAlertsStore,
+            location = { lastKnownLocation(context)?.let { Fix(Coordinates(it.latitude, it.longitude), it.accuracy.toDouble().takeIf { _ -> it.hasAccuracy() }) } },
+            onChange = { moved ->
+                store.replaceTrip(moved)
+                if (stored?.id == moved.id) stored = moved
+            },
+        )
+    }
+    val now = rememberNowMs()
+    val clock = remember(use24Hour) { { at: java.time.Instant -> formatClockCompact(at, use24Hour) } }
+    val writer = remember(t, clock) { AdviceWriter(t, clock) }
+    val currentTrip by rememberUpdatedState(trip)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(trip?.id) {
+        val opened = currentTrip ?: return@LaunchedEffect
+        if (opened.segments.none { it.mode == "transit" }) return@LaunchedEffect
+        transit.reset(opened)
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch {
+                while (true) {
+                    currentTrip?.let { transit.load(it, store.advicePrefs, System.currentTimeMillis().toDouble()) }
+                    delay(BOARD_REFRESH_MS)
+                }
+            }
+            while (true) {
+                delay(ADVICE_TICK_MS)
+                currentTrip?.let { current ->
+                    val start = current.segments.firstOrNull()?.geometry?.firstOrNull()
+                    transit.tick(current, store.advicePrefs, System.currentTimeMillis().toDouble(), start, t, clock)
+                }
+            }
+        }
+    }
+    val advice = trip?.let { transit.advice(it, store.advicePrefs, now) }
+    val adviceStatus = advice?.let { writer.status(it, now, AdviceSurface.Header) }
+    val tracking = trip?.let { transit.tracking(it, advice) }
+
     // Colour by: the trip-wide choice wins on the legs it covers; an open cycling leg shows comfort on its own.
     var colorBy by remember { mutableStateOf<RouteProfileType?>(null) }
     val openLegs = remember(trip?.id) { mutableStateListOf<Int>() }
@@ -280,12 +361,15 @@ fun TripDetail(route: Route.Trip) {
     val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
     val dark = LocalDarkTheme.current
 
+    val liveSlots = trip?.let { rememberTripLiveSlots(it, transit, advice, now, store.advicePrefs, clock, scope) }
     LazyColumn(Modifier.fillMaxSize().tripContainer(route.id), state = listState) {
         when {
             trip != null -> {
                 stickyHeader(key = "hero") {
                     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).onSizeChanged { heroHeight = it.height }) {
-                        Hero(trip, use24Hour, metric, canSave, savedTrip != null, saving, onShare = ::share, onSave = ::toggleSaved)
+                        Hero(trip, use24Hour, metric, canSave, savedTrip != null, saving, onShare = ::share, onSave = ::toggleSaved) {
+                            LiveStatus(adviceStatus, tracking, transit.switchedNote)
+                        }
                         HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceContainerLow)
                     }
                 }
@@ -307,6 +391,7 @@ fun TripDetail(route: Route.Trip) {
                         clock = { formatClock(it, use24Hour) },
                         placeDisplay = { stop -> placeStopDisplay(stop) { place -> placeToDisplay(place, t, { palette.colorFor(it, dark) }, use24Hour) } },
                         onUnlock = { href -> runCatching { uriHandler.openUri(href) } },
+                        live = liveSlots,
                     ),
                     t = t,
                 )
@@ -381,6 +466,7 @@ private fun Hero(
     saving: Boolean,
     onShare: () -> Unit,
     onSave: () -> Unit,
+    live: @Composable () -> Unit = {},
 ) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -408,6 +494,7 @@ private fun Hero(
                 color = muted,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            live()
         }
         IconButton(onClick = onShare) {
             Icon(painterResource(R.drawable.ic_share), contentDescription = t("general.share"))
@@ -467,4 +554,112 @@ private fun Gone(onPlanAgain: () -> Unit) {
             Text(t("directions.tripPage.planAgain"))
         }
     }
+}
+
+/** The advice under the hero's times, where the boarded run's times come from, and why the trip moved runs. */
+@Composable
+private fun LiveStatus(status: AdviceStatus?, tracking: Tracking?, switched: String?) {
+    val t = rememberTranslate()
+    if (status == null && switched == null) return
+    Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        status?.let {
+            val suffix = when (tracking) {
+                Tracking.Scheduled -> t("directions.advice.status.scheduled")
+                Tracking.MayNotRun -> t("directions.advice.status.mayNotRun")
+                else -> null
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AdviceStatusLine(it, Modifier.weight(1f, fill = false))
+                suffix?.let { text ->
+                    Text(
+                        " · $text",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (tracking == Tracking.MayNotRun) adviceToneColor(AdviceTone.Doubt) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        switched?.let {
+            Row(
+                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape).padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                LucideIcon("RefreshCw", 14.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/** 14c's parts of the timeline: the tight-change note, each ride's board, live time, hint, guidance and alerts. */
+@Composable
+private fun rememberTripLiveSlots(
+    trip: TripOption,
+    transit: TripTransitState,
+    advice: app.parchment.lib.directions.TripAdvice?,
+    now: Double,
+    prefs: app.parchment.lib.directions.AdvicePrefs,
+    clock: (java.time.Instant) -> String,
+    scope: kotlinx.coroutines.CoroutineScope,
+): TripLiveSlots {
+    val t = rememberTranslate()
+    val context = LocalContext.current
+    val guidance = remember(trip) { trip.segments.map(GuidanceSegment::of) }
+    val tight = remember(trip) { tightChanges(trip.segments) }
+    val instant = java.time.Instant.ofEpochMilli(now.toLong())
+    val reach = advice?.let { adviceReach(it.state) }
+    fun hasGuidance(i: Int) = stationTransfer(guidance, i) != null || stationWalksAt(guidance, i).isNotEmpty() || guidance[i].stationEntrance != null
+    return TripLiveSlots(
+        aboveRide = { i ->
+            tight[i]?.let {
+                Text(
+                    t("directions.advice.tightChangeHere", mapOf("minutes" to it.minutes.toString())),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = adviceToneColor(AdviceTone.Hurry),
+                    modifier = Modifier.padding(start = 16.dp + RAIL_COLUMN, bottom = 6.dp),
+                )
+            }
+        },
+        ride = { i ->
+            val segment = trip.segments[i]
+            val runs = transit.board(i)
+            val current = runs.firstOrNull { isCurrentDeparture(segment, it.ms) }
+            val alerts = transit.legAlertsAt(i, instant)
+            val position = guidance[i].boardingPosition
+            TransitLegLive(
+                getOn = current?.takeIf { it.realTime }?.let { run ->
+                    {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RealtimeMark()
+                            run.delaySec?.let { DelayText(it.toInt()) }
+                        }
+                    }
+                },
+                board = if (runs.size > 1) {
+                    {
+                        DepartureBoard(
+                            transit.chips(trip, i, prefs, now, reach, t, clock),
+                            BoardLeg.of(segment),
+                            transit.rebooking,
+                            onChoose = { ms -> scope.launch { transit.pick(trip, i, ms) } },
+                            contentPadding = PaddingValues(start = CONTENT_START, end = 14.dp),
+                        )
+                    }
+                } else null,
+                footer = if (position != null || hasGuidance(i) || alerts.isNotEmpty()) {
+                    {
+                        Column(Modifier.padding(start = CONTENT_START, end = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            position?.let { BoardingHint(it, segment.lineColor, current?.let { run -> waitWalkSeconds(it, run.ms, now) }) }
+                            if (hasGuidance(i)) StationGuidanceRows(guidance, i)
+                            if (alerts.isNotEmpty()) ServiceAlerts(TransitAlerts(alerts, instant), instant, null, { url -> CustomTabsIntent.Builder().build().launchUrl(context, android.net.Uri.parse(url)) })
+                        }
+                    }
+                } else null,
+                feedAlerts = transit.alerts[i].orEmpty().isNotEmpty(),
+            )
+        },
+        walkGuidance = { i -> if (trip.segments[i].mode == "walking" && hasGuidance(i)) ({ StationGuidanceRows(guidance, i) }) else null },
+    )
 }

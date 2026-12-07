@@ -56,17 +56,31 @@ import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.TimelineSegment
 import java.time.Instant
 
+/** A ride's live parts on the trip page (14c); [feedAlerts] hides the planner's alerts when the feed has its own. */
+class TransitLegLive(
+    val getOn: (@Composable () -> Unit)? = null,
+    val board: (@Composable () -> Unit)? = null,
+    val footer: (@Composable () -> Unit)? = null,
+    val feedAlerts: Boolean = false,
+)
+
 /** The rail is one bullet wide: longer names get the line's mode icon there and their bullet in the title. */
 private const val RAIL_GLYPHS = 3
 
 /**
  * The web's `TransitLegCard` as planned (14b): the line on the rail, which way it runs, where you get on and off with the
- * platform and time, the stops in between, the agency, and the planner's own alerts. Live times and the departure board are
- * 14c's.
+ * platform and time, the stops in between, the agency, and the planner's own alerts. [live] adds 14c's live time on the
+ * get-on row, the departure board under it, and the boarding hint, station guidance and feed alerts at the foot.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color?, modifier: Modifier = Modifier) {
+fun TransitLegCard(
+    segment: TimelineSegment,
+    detail: LegDetail,
+    railAbove: Color?,
+    modifier: Modifier = Modifier,
+    live: TransitLegLive? = null,
+) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
@@ -105,7 +119,8 @@ fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color
                 }
             }
             Column(Modifier.padding(top = 6.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                detail.departureStop?.let { StopRow(it, t("directions.leg.getOn"), formatClock(segment.startTime, use24Hour), line) }
+                detail.departureStop?.let { StopRow(it, t("directions.leg.getOn"), formatClock(segment.startTime, use24Hour), line, live?.getOn) }
+                live?.board?.invoke()
                 if (detail.intermediateStops.isNotEmpty()) {
                     Column {
                         HorizontalDivider(Modifier.padding(start = CARD_START), color = MaterialTheme.colorScheme.outlineVariant)
@@ -143,7 +158,8 @@ fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color
                         Text(t("directions.leg.bringBike"), style = MaterialTheme.typography.bodySmall, color = bike)
                     }
                 }
-                detail.alerts.forEach { alert ->
+                live?.footer?.invoke()
+                if (live?.feedAlerts != true) detail.alerts.forEach { alert ->
                     val warning = warningColors()
                     val (ink, container) = when (alert.severity) {
                         "severe" -> MaterialTheme.colorScheme.onErrorContainer to MaterialTheme.colorScheme.errorContainer
@@ -168,7 +184,7 @@ fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color
 
 /** Where you get on or off: a stop dot on the rail, the stop, what you do there and the platform, and the time. */
 @Composable
-private fun StopRow(stop: TransitStop, verb: String, time: String, line: Color) {
+private fun StopRow(stop: TransitStop, verb: String, time: String, line: Color, trailing: (@Composable () -> Unit)? = null) {
     val t = rememberTranslate()
     Box(Modifier.fillMaxWidth()) {
         RailDot(line, 10.dp, top = 5.dp)
@@ -181,7 +197,10 @@ private fun StopRow(stop: TransitStop, verb: String, time: String, line: Color) 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(time, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(time, style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.SemiBold)
+                trailing?.invoke()
+            }
         }
     }
 }

@@ -93,5 +93,5 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | | |
 | 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | | |
-| 24 | Adaptive layouts, input and accessibility (phases 24a–24e in one spec) | [24-adaptive-input-accessibility](features/24-adaptive-input-accessibility.md) | 24a–24e specced | 24a–24e specced |
 | 23 | Platform integrations (native only; phases 23a–23f) | [23-platform-integrations](features/23-platform-integrations.md) | specced | specced |
+| 24 | Adaptive layouts, input and accessibility (phases 24a–24e in one spec) | [24-adaptive-input-accessibility](features/24-adaptive-input-accessibility.md) | 24a–24e specced | 24a–24e specced |

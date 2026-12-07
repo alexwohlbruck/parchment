@@ -104,6 +104,10 @@ final class BasemapStyleService {
         controls().flatMap { try? TerrainControls.parse(controls: $0) }
     }
 
+    func globeSkyControls() -> GlobeSky.Controls {
+        controls().flatMap { try? GlobeSky.Controls.parse(controls: $0) } ?? .none
+    }
+
     func deckControls() -> DeckControls? {
         controls().flatMap { try? DeckControls.parse(controls: $0) }
     }

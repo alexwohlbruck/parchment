@@ -5,7 +5,7 @@
 #                      [--url <path>] [--search <query>] [--route <app-route>] [--sheet peek|half|full]
 #                      [--session-token <token>] [--server <url>]
 #                      [--camera <lat>,<lng>,<zoom>[,<bearing>,<pitch>]] [--pitch-cycle]
-#                      [--terrain off|cycle] [--objects off|cycle]
+#                      [--terrain off|cycle] [--objects off|cycle] [--daynight]
 #                      [--layers map|collections|canvases] [--expand <groupId>] [--all-layers]
 #                      [--map-time <day>,<minutes>] [--accent <accent>] [--settings-search <query>]
 #                      [--avatar-crop <image path>]
@@ -17,7 +17,8 @@
 # --session-token signs in with that session without storing it. --server selects a
 # server. --camera opens the map at that camera. --pitch-cycle animates the pitch 0 → 30 → 0
 # every 3 seconds. --terrain off launches with 3D terrain off; cycle turns it off and on every
-# 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --layers opens the
+# 4 seconds. --objects does the same for 3D objects (bridge decks, tunnel cuts). --daynight shows the
+# Day & night layer. --layers opens the
 # layer selector on a tab, --expand opens one of its rows, and --all-layers shows the rows the app
 # can't draw yet. --map-time fixes the layers' time (day 0 is Monday). --accent launches with that
 # accent colour (e.g. cobalt) without storing it. --settings-search types into Settings' search.
@@ -51,6 +52,7 @@ while [[ $# -gt 0 ]]; do
     --pitch-cycle) LAUNCH_ARGS+=(-pitch-cycle YES); shift ;;
     --terrain) LAUNCH_ARGS+=(-terrain "$2"); shift 2 ;;
     --objects) LAUNCH_ARGS+=(-objects "$2"); shift 2 ;;
+    --daynight) LAUNCH_ARGS+=(-daynight YES); shift ;;
     --layers) LAUNCH_ARGS+=(-layers "$2"); shift 2 ;;
     --expand) LAUNCH_ARGS+=(-expand "$2"); shift 2 ;;
     --all-layers) LAUNCH_ARGS+=(-all-layers YES); shift ;;
@@ -67,7 +69,7 @@ while [[ $# -gt 0 ]]; do
     --debug-enqueue) LAUNCH_ARGS+=(-debug-enqueue "$2"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
-    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done

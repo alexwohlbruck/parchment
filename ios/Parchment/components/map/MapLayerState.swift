@@ -11,4 +11,5 @@ struct MapLayerState: Equatable {
     var overlays: [String: Bool]
     var dayNight: Bool
     var time: Date
+    var isLiveTime: Bool
 }

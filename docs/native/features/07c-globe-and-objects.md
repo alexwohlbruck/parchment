@@ -38,3 +38,13 @@ The engine draws the globe and the web's globe sky from `…-terrain.16`, and 3D
 ## Screenshots
 
 `light-globe-world`, `dark-globe-world`, `light-globe-tilted`, `light-globe-daynight`, `light-objects-street`, `dark-objects-street`, `light-objects-park`.
+
+## Platform differences
+
+- **iOS: the globe sky images ship at 2048 px wide for every device.** The export script halves the 4096-wide night lights and Milky Way and takes clouds and the ocean mask to 2048; the engine then holds about 34 MB instead of about 100 MB. No per-device size class: the smallest supported iPhone still fills a world view with more pixels than 1024 would give.
+- **iOS: Hidden space comes from `controls.json`.** The export writes `globeSky.hiddenStyles` (the engraved map styles, from `themeEngraved`) so the app needn't hard-code which styles float the globe on the page. An older export without it shows space on every style.
+- **iOS: Seasons is a device setting on Appearance**, next to 3D objects, like the web's toggle; `objects3d` isn't synced in the apps yet either. Plant day (the web's developer override) isn't ported.
+- **iOS: object opacity is always 1.** The web fades it with the indoor basement view, which the apps don't have.
+- **iOS: occlusion only affects the off-screen hint.** Pins, badges and markers are style layers, which the engine already hides behind the globe; the only view placed over the map, the selected place's off-screen hint, hides while its pin is behind the globe ([HIG: Maps](https://developer.apple.com/design/human-interface-guidelines/maps)).
+- **iOS: no live cloud feed.** Clouds come from the bundled composite (the engine takes images once), where the web refreshes them every 3 hours.
+- **iOS screenshots:** the tile server was the production proxy, so `light-objects-street` and `light-objects-park` show Union Square and Washington Square Park rather than the engine fixture behind `objects-street-web.png`. `light-objects-off` is extra, for check 5. Debug builds take `--daynight` to show the Day & night layer at launch.

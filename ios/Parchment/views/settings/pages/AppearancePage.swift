@@ -39,6 +39,7 @@ struct AppearancePage: View {
             SettingsSection("settings.mapSettings.configuration.title", id: "configuration") {
                 toggle("settings.mapSettings.configuration.3dBuildings", systemImage: "building.2", isOn: $map.buildings3d)
                 toggle("settings.mapSettings.configuration.3dObjects", systemImage: "tree", isOn: $map.objects3d)
+                toggle("settings.mapSettings.configuration.season.toggle", systemImage: "leaf", isOn: $map.seasons)
                 Picker(selection: $map.shadows) {
                     ForEach(ShadowMode.allCases, id: \.self) { mode in
                         Text(mode.label).tag(mode)

@@ -18,7 +18,7 @@ struct MapView: View {
     private let directions = DirectionsStore.shared
 
     var body: some View {
-        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent,
+        MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState, accent: accent,
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
@@ -105,8 +105,9 @@ struct MapView: View {
             buildings3d: settings.buildings3d,
             shadows: settings.shadows,
             overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible) }, uniquingKeysWith: { $1 }),
-            dayNight: layers.isVisible(groupId: DayNight.groupId),
-            time: mapTime.time
+            dayNight: dayNight,
+            time: mapTime.time,
+            isLiveTime: mapTime.isLive
         )
     }
 
@@ -115,6 +116,13 @@ struct MapView: View {
         if LaunchOptions.terrain == "off" { return false }
         #endif
         return settings.terrain3d
+    }
+
+    private var dayNight: Bool {
+        #if DEBUG
+        if LaunchOptions.dayNight { return true }
+        #endif
+        return layers.isVisible(groupId: DayNight.groupId)
     }
 
     private var objects: Bool {

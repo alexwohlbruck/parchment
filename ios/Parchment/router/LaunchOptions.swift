@@ -22,6 +22,8 @@ enum LaunchOptions {
     static var terrain: String? { UserDefaults.standard.string(forKey: "terrain") }
     /// `off` launches with 3D objects off; `cycle` turns them off and on every 4 seconds.
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
+    /// Shows the Day & night layer for that launch.
+    static var dayNight: Bool { UserDefaults.standard.bool(forKey: "daynight") }
     /// Opens the layer selector on this tab: `map`, `collections` or `canvases`.
     static var layers: String? { UserDefaults.standard.string(forKey: "layers") }
     /// A row to open expanded: a layer selector group id, or `address` and `hours` (comma-separated) on a place.

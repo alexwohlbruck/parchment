@@ -6,6 +6,7 @@ struct MapCanvas: UIViewRepresentable {
     var basemap: BasemapSelection
     var terrain: Bool
     var objects: Bool
+    var seasons: Bool
     var layers: MapLayerState
     /// The accent as the current appearance resolves it, for the open place's outline.
     var accent: UIColor
@@ -42,7 +43,8 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
         context.coordinator.setTerrain(terrain)
-        context.coordinator.setObjects(objects)
+        context.coordinator.setObjects(objects, seasons: seasons)
+        context.coordinator.loadGlobeSkyImages()
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
         context.coordinator.searchResults.show(searchResults)
@@ -55,7 +57,7 @@ struct MapCanvas: UIViewRepresentable {
     func updateUIView(_ view: CanvasMapView, context: Context) {
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.setTerrain(terrain)
-        context.coordinator.setObjects(objects)
+        context.coordinator.setObjects(objects, seasons: seasons)
         context.coordinator.load(basemap)
         context.coordinator.apply(layers)
         context.coordinator.searchResults.show(searchResults)
@@ -78,6 +80,7 @@ struct MapCanvas: UIViewRepresentable {
         private var isStyleLoaded = false
         private var terrainOn = false
         private var objectsOn = false
+        private var seasonsOn = true
         private var styleHasDecks = false
         private var layers: MapLayerState?
         /// The grouped layers' visibility as last set, so a change touches only what moved.
@@ -105,7 +108,14 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         /// Trees, furniture and raised decks belong to the drawn map, not to aerial imagery.
-        private var objectsShown: Bool { objectsOn && basemap?.variant.basemap ?? .standard == .standard }
+        private var objectsShown: Bool { MapObjects.shown(objects3d: objectsOn, basemap: basemap?.variant.basemap ?? .standard) }
+
+        private var isGlobe: Bool { basemap?.projection == .globe }
+
+        private var isGlobeRendering: Bool {
+            guard let mapView else { return false }
+            return PlanView.globeRendersAt(globeProjection: isGlobe, zoom: mapView.zoomLevel)
+        }
 
         func load(_ selection: BasemapSelection) {
             let decks = Decks3d.wanted(terrain: terrainOn, objects: objectsOn && selection.variant.basemap == .standard)
@@ -169,7 +179,7 @@ struct MapCanvas: UIViewRepresentable {
             Timer.scheduledTimer(withTimeInterval: 4, repeats: true) { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    self.setObjects(!self.objectsOn)
+                    self.setObjects(!self.objectsOn, seasons: self.seasonsOn)
                 }
             }
         }
@@ -182,10 +192,67 @@ struct MapCanvas: UIViewRepresentable {
             decksDidChange()
         }
 
-        func setObjects(_ on: Bool) {
+        func setObjects(_ on: Bool, seasons: Bool) {
+            if seasons != seasonsOn {
+                seasonsOn = seasons
+                applyObjects()
+            }
             guard on != objectsOn else { return }
             objectsOn = on
+            applyObjects()
             decksDidChange()
+        }
+
+        /// The model pack is read once and handed over as the same bytes, which the engine parses once.
+        private static let modelPack = Bundle.main.url(forResource: "objects", withExtension: "pack").flatMap { try? Data(contentsOf: $0) }
+
+        /// Off hands the engine nil, which brings back the flat trees and furniture.
+        private func applyObjects() {
+            guard isStyleLoaded, let mapView, let basemap else { return }
+            guard objectsShown, let models = Self.modelPack else {
+                if mapView.objects != nil { mapView.objects = nil }
+                return
+            }
+            let settings = MapObjects.options(flavor: basemap.variant.flavor, seasons: seasonsOn, date: .now,
+                                              latitude: mapView.centerCoordinate.latitude)
+            let options = MLNObjectOptions(models: models)
+            options.dark = settings.dark
+            options.followsSeasons = settings.followsSeasons
+            options.year = settings.year
+            options.opacity = settings.opacity
+            mapView.objects = options
+        }
+
+        // MARK: Globe sky
+
+        /// Downscaled by the export script; decoded off the main thread and handed to the engine once.
+        func loadGlobeSkyImages() {
+            Task { [weak self] in
+                let images = await Task.detached(priority: .utility) {
+                    GlobeSky.images.map { name in Bundle.main.url(forResource: name, withExtension: nil).flatMap { UIImage(contentsOfFile: $0.path) } }
+                }.value
+                guard let mapView = self?.mapView else { return }
+                for (index, image) in images.enumerated() {
+                    guard let image, let kind = MLNGlobeSkyImage(rawValue: UInt(index)) else { continue }
+                    mapView.setGlobeSkyImage(image, forKind: kind)
+                }
+            }
+        }
+
+        private func applyGlobeSky() {
+            guard let mapView, let basemap, let layers else { return }
+            guard isGlobe else {
+                if mapView.globeSky != nil { mapView.globeSky = nil }
+                return
+            }
+            let sky = GlobeSky.options(basemap: basemap.variant.basemap, mapStyle: basemap.variant.mapStyle, dayNight: layers.dayNight,
+                                       fixedTime: layers.isLiveTime ? nil : layers.time, controls: styles.globeSkyControls())
+            let options = MLNGlobeSkyOptions()
+            options.satellite = sky.satellite
+            options.hidden = sky.hidden
+            options.lighting = sky.lighting
+            options.date = sky.date
+            mapView.globeSky = options
         }
 
         /// The deck pieces are asked for in the style itself, so a change of gate rebuilds it.
@@ -236,9 +303,10 @@ struct MapCanvas: UIViewRepresentable {
         /// Where the pin sits on screen, for the off-screen hint.
         private func updateSelectedPlacePoint() {
             guard let mapView else { return }
-            let point = store.selectedPlace.map {
-                mapView.convert(CLLocationCoordinate2D(latitude: $0.center.lat, longitude: $0.center.lng), toPointTo: mapView)
-            }
+            // Behind the globe a pin has no edge to point from.
+            let point = store.selectedPlace
+                .map { CLLocationCoordinate2D(latitude: $0.center.lat, longitude: $0.center.lng) }
+                .flatMap { mapView.isCoordinateOccluded($0) ? nil : mapView.convert($0, toPointTo: mapView) }
             if point != store.selectedPlacePoint { store.selectedPlacePoint = point }
             if store.topInset != mapView.safeAreaInsets.top { store.topInset = mapView.safeAreaInsets.top }
             if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
@@ -446,11 +514,12 @@ struct MapCanvas: UIViewRepresentable {
             applyTerrain()
             applyDecks()
             updateCameraProjection()
+            applyObjects()
             if !hasLoadedStyle {
                 hasLoadedStyle = true
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
             }
-            dayNight.attach(to: style)
+            dayNight.attach(to: style, globe: isGlobe)
             selectedPlace.attach(to: style, styleJSON: styleJSON)
             selectedPlace.show(store.selectedPlace)
             searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
@@ -479,6 +548,7 @@ struct MapCanvas: UIViewRepresentable {
             applyBuildings(state.buildings3d, style: style)
             applyShading()
             dayNight.update(visible: state.dayNight, time: state.time)
+            applyGlobeSky()
         }
 
         // MARK: Shading
@@ -586,7 +656,7 @@ struct MapCanvas: UIViewRepresentable {
             self.defaultFieldOfView = defaultFieldOfView
 
             let pitch = Double(mapView.camera.pitch)
-            let topDown = PlanView.isTopDown(pitch: pitch, globeRendering: store.isGlobeRendering)
+            let topDown = PlanView.isTopDown(pitch: pitch, globeRendering: isGlobeRendering)
             updateRoofEdge(pitch: pitch)
             let wanted = topDown ? CGFloat(PlanView.orthoFOV) : defaultFieldOfView
             if abs(current - wanted) >= 0.001 { mapView.fieldOfView = wanted }

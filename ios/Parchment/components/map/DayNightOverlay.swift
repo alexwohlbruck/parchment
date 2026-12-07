@@ -27,13 +27,14 @@ final class DayNightOverlay {
     private var rendering: Task<Void, Never>?
 
     /// A new style has no overlay; it goes on top, as the web adds it without an anchor.
-    func attach(to style: MLNStyle) {
+    /// With the globe sky lighting the dark side, the overlay leaves the globe's low zooms to it.
+    func attach(to style: MLNStyle, globe: Bool) {
         self.style = style
         drawnFor = nil
         let source = MLNImageSource(identifier: DayNight.sourceId, coordinateQuad: Self.quad, image: Self.blank)
         style.addSource(source)
         let layer = MLNRasterStyleLayer(identifier: DayNight.layerId, source: source)
-        layer.rasterOpacity = NSExpression(mglJSONObject: DayNight.opacity(globe: false))
+        layer.rasterOpacity = NSExpression(mglJSONObject: DayNight.opacity(globe: globe))
         layer.rasterFadeDuration = NSExpression(forConstantValue: 0)
         layer.isVisible = visible
         style.addLayer(layer)

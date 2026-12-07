@@ -18894,6 +18894,23 @@
         }
       }
     },
+    "settings.mapSettings.configuration.season.toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seasonal colors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores de temporada"
+          }
+        }
+      }
+    },
     "settings.mapSettings.configuration.shadows.title": {
       "extractionState": "manual",
       "localizations": {

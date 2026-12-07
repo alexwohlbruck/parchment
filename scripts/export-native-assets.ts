@@ -1,7 +1,8 @@
 // Copies the web's icon packs and colours into the native apps: Lucide as its font plus a name → codepoint table
 // keyed by every name the web's `resolveLucideIcon` accepts, Maki as vector assets, and as source the colour ramps
 // (`lib/color/palette.ts`), each accent's surface tokens (`styles/themes.css`), the what3words data the server's
-// encoder reads and the BIP-39 list the recovery words use. Run from the repo root:
+// encoder reads, the BIP-39 list the recovery words use, the globe sky's images (downscaled) and the 3D objects'
+// model pack. Run from the repo root:
 //   bun scripts/export-native-assets.ts
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -9,6 +10,8 @@ import { palette } from '../web/src/lib/color/palette'
 import { hslToHex } from '../web/src/lib/color/color-tint'
 import { ACCENT_COLORS } from '../web/src/lib/theme/themes'
 import { wordlist } from '../web/node_modules/@scure/bip39/wordlists/english.js'
+import sharp from '../web/node_modules/sharp'
+import modelPack from '../web/src/lib/map-objects/model-pack.json'
 
 const root = join(import.meta.dir, '..')
 const modules = join(root, 'web/node_modules')
@@ -182,6 +185,25 @@ function writeRecoveryWordList() {
   writeFileSync(join(android, 'assets/bip39-english.txt'), text)
 }
 
+/** The engine keeps each image as RGBA, about 100 MB at the web's sizes; half the width keeps a quarter of that. */
+const GLOBE_SKY_MAX_WIDTH = 2048
+const GLOBE_SKY_IMAGES = ['night-lights.webp', 'milky-way.webp', 'transmittance.png', 'clouds.webp', 'ocean-mask.webp', 'moon.webp']
+
+async function writeGlobeSky(dir: string) {
+  mkdirSync(dir, { recursive: true })
+  const source = join(root, 'web/src/assets/map-globe')
+  for (const file of GLOBE_SKY_IMAGES) {
+    const image = sharp(join(source, file)).resize({ width: GLOBE_SKY_MAX_WIDTH, withoutEnlargement: true })
+    const out = join(dir, `globe-sky-${file}`)
+    await (file.endsWith('.png') ? image.png() : image.webp({ quality: 90 })).toFile(out)
+  }
+}
+
+function copyModelPack(dir: string) {
+  mkdirSync(dir, { recursive: true })
+  cpSync(join(root, 'web/public/models', modelPack.file), join(dir, 'objects.pack'))
+}
+
 const names = lucideNames()
 const maki = makiIcons()
 writeIos(names, maki)
@@ -190,4 +212,6 @@ writePalette()
 writeAccentThemes()
 copyWhatFreeWords()
 writeRecoveryWordList()
+await writeGlobeSky(join(ios, 'Resources/globe-sky'))
+copyModelPack(join(ios, 'Resources/models'))
 console.log(`Lucide: ${Object.keys(names).length} names. Maki: ${maki.length} icons.`)

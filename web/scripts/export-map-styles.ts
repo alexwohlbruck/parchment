@@ -25,6 +25,7 @@ import { BRIDGE_DECK_TILES, DETAIL_SOURCE, TUNNEL_CUT_TILES, objectLabelAnchor }
 import { setBarrelmanBuildingsReady } from '@/lib/map-style/barrelman-buildings'
 import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { chartPattern } from '@/lib/map-style/chart-engraving'
+import { themeEngraved } from '@/lib/map-style/themes'
 import { GLOBE_SOURCE } from '@/lib/map-style/globe-layers'
 import { INDOOR_LAYER_PREFIX, indoorImage } from '@/lib/map-style/indoor-layers'
 import { basemapGroup, labelGroups, layerGroups } from '@/lib/map-style/layer-groups'
@@ -51,7 +52,7 @@ import { GRIDDED_CITIES } from '@/lib/geo/gridded-cities'
 import { themeHslToHex } from '@/lib/color/color-convert'
 import { DEFAULT_ACCENT_COLOR } from '@/lib/theme/themes'
 import type { FlavorId } from '@/lib/map-style/tokens'
-import { MAP_STYLE_NAMES, type Layer } from '@/types/map.types'
+import { MAP_STYLE_IDS, MAP_STYLE_NAMES, type Layer } from '@/types/map.types'
 import { categoryPalette } from '@server/lib/category/category-palette'
 import { DEFAULT_LAYER_TEMPLATES } from '@server/constants/default-layers'
 import { packSprite, spritePng } from './lib/sprite-sheet.mjs'
@@ -248,6 +249,7 @@ function controlsFile() {
     shadowModes: shadowModesFile(),
     layerAppearances: { paths: PREVIEW_PATHS, groups: hexAppearances() },
     temporalLayers: TEMPORAL_LAYERS,
+    globeSky: { hiddenStyles: MAP_STYLE_IDS.filter(themeEngraved) },
   }
 }
 

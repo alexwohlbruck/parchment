@@ -3,8 +3,10 @@ import type { StyleSpecification } from 'maplibre-gl'
 import { MAP_STYLE_IDS, ShadowMode } from '@/types/map.types'
 import { TILT_FADE_PITCH } from '@/lib/map/lighting/shadow-mode'
 import { categoryPalette } from '@server/lib/category/category-palette'
-import { placeholderUrl, poiBadgeColorsFile, shadingFile, shadowModesFile, spriteKey, styleVariants, withPlaceholders } from './style-export'
+import { LANDMARK_SURFACE_SAMPLES, landmarksFile, placeholderUrl, poiBadgeColorsFile, shadingFile, shadowModesFile, spriteKey, styleVariants, withPlaceholders } from './style-export'
 import { poiBadgeColors } from './tokens'
+import { MIDSUMMER } from '@/lib/map-objects/seasons'
+import { seasonalLandmarkFlavor } from '@/lib/map-objects/landmarks/landmark-flavor'
 
 const TILES = 'https://tiles.example'
 
@@ -121,5 +123,31 @@ describe('shadowModesFile', () => {
       [ShadowMode.TILTED]: { visibilityPitchRamp: [...TILT_FADE_PITCH] },
       [ShadowMode.ALWAYS]: {},
     })
+  })
+})
+
+describe('landmarksFile', () => {
+  const file = landmarksFile()
+
+  it('gives every style and flavor 18 surface floats, held and through the year', () => {
+    for (const style of MAP_STYLE_IDS) for (const flavor of ['light', 'dark'] as const) {
+      const { held, seasonal } = file.surfaces[style][flavor]
+      expect(held).toHaveLength(18)
+      expect(seasonal).toHaveLength(LANDMARK_SURFACE_SAMPLES)
+      for (const sample of seasonal) expect(sample).toHaveLength(18)
+    }
+  })
+
+  it('orders the floats as the engine reads them, from the web flavor', () => {
+    const { surfaces } = seasonalLandmarkFlavor('dark', 'cupertino', false, MIDSUMMER)
+    const held = file.surfaces.cupertino.dark.held
+    expect(held.slice(0, 3)).toEqual(surfaces.foliage.map(c => Math.round(c * 1e4) / 1e4))
+    expect(held.slice(9, 12)).toEqual(surfaces.grass.map(c => Math.round(c * 1e4) / 1e4))
+    expect(held.slice(15, 18)).toEqual(surfaces.pathCasing.map(c => Math.round(c * 1e4) / 1e4))
+  })
+
+  it('turns the lawns with the year when seasonal', () => {
+    const { seasonal } = file.surfaces.charlotte.light
+    expect(seasonal[0].slice(9, 12)).not.toEqual(seasonal[12].slice(9, 12))
   })
 })

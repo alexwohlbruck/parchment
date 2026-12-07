@@ -157,7 +157,6 @@ import {
   DECIDUOUS,
   MIDSUMMER,
   dayOfYear,
-  rampAt,
   seasonRamps,
   yearAt,
 } from '@/lib/map-objects/seasons'
@@ -165,7 +164,8 @@ import { objectPalette } from '@/lib/map-objects/object-palette'
 import { LandmarkLayer } from '@/lib/map-objects/landmarks/landmark-layer'
 import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
 import { themeEngraved, themeShading } from '@/lib/map-style/themes'
-import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { INSIDE_STATE, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { seasonalLandmarkFlavor } from '@/lib/map-objects/landmarks/landmark-flavor'
 import { FURNITURE_OBJECTS } from '@/lib/map-objects/kinds/furniture'
 import {
   terrainSource,
@@ -980,12 +980,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   /** The landmarks' flavor in this map style: their trees the object layer's and their lawns the basemap's grass, both in the plants' season. */
   private landmarkFlavor(flavor: FlavorId) {
-    const style = this.options.mapStyle
-    const year = this.plantYear()
-    const leaves = Object.entries(seasonRamps(flavor, this.seasons)).flatMap(([role, ramp]) =>
-      [[role, rampAt(ramp, year, 0).color], [`${role}-alt`, rampAt(ramp, year, 1).color]])
-    const grass = this.seasons ? groundColor('Grass', flavor, year, style) : baseGroundColor('Grass', flavor, style)
-    return landmarkFlavor(flavor, style, { ...objectPalette(flavor), ...Object.fromEntries(leaves) }, grass)
+    return seasonalLandmarkFlavor(flavor, this.options.mapStyle, this.seasons, this.plantYear())
   }
 
   private deckPalette(flavor: FlavorId) {

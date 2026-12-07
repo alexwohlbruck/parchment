@@ -36,6 +36,7 @@ import {
   POI_BADGE_METRICS,
   categoryColors,
   poiBadgeColorsFile,
+  landmarksFile,
   shadingFile,
   shadowModesFile,
   spriteKey,
@@ -250,6 +251,7 @@ function controlsFile() {
     layerAppearances: { paths: PREVIEW_PATHS, groups: hexAppearances() },
     temporalLayers: TEMPORAL_LAYERS,
     globeSky: { hiddenStyles: MAP_STYLE_IDS.filter(themeEngraved) },
+    landmarks: landmarksFile(),
   }
 }
 

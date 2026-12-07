@@ -10,6 +10,10 @@ import { themeShading } from './themes'
 import { LIGHT_INTENSITY, flavorShading } from '@/lib/map/lighting/building-shade'
 import { FACADE_FLAVOR } from '@/lib/map/lighting/facade-shader'
 import { shadowModeShading } from '@/lib/map/lighting/shadow-mode'
+import { LANDMARK_SOURCE, LANDMARK_TILES } from './detail-layers'
+import { MIDSUMMER } from '@/lib/map-objects/seasons'
+import type { LandmarkSurfaces } from '@/lib/map-objects/landmarks/landmarks'
+import { seasonalLandmarkFlavor } from '@/lib/map-objects/landmarks/landmark-flavor'
 
 /** Stands for `<server>/proxy/barrelman`; the native app substitutes it per server. */
 export const TILES_PLACEHOLDER = '{{tiles}}'
@@ -144,4 +148,31 @@ export function shadingFile() {
 /** Each shadow mode as the engine's visibility settings. */
 export function shadowModesFile() {
   return Object.fromEntries(Object.values(ShadowMode).map(mode => [mode, shadowModeShading(mode)]))
+}
+
+/** Points through the plants' year at which the landmarks' seasonal surfaces are sampled; the apps interpolate between them. */
+export const LANDMARK_SURFACE_SAMPLES = 24
+
+const SURFACE_ORDER: (keyof LandmarkSurfaces)[] = ['foliage', 'foliageAlt', 'bark', 'grass', 'path', 'pathCasing']
+
+/** The engine's 18 surface floats: foliage, foliage alt, bark, grass, path and path casing, sRGB 0-1. */
+export function surfaceFloats(surfaces: LandmarkSurfaces): number[] {
+  return SURFACE_ORDER.flatMap(key => surfaces[key].map(c => Math.round(c * 1e4) / 1e4))
+}
+
+/** The landmarks' source and, per map style and flavor, their surfaces with seasons off (`held`) and through the year (`seasonal`). */
+export function landmarksFile() {
+  const surfaces = (flavor: FlavorId, style: MapStyleId, seasons: boolean, year: number) =>
+    surfaceFloats(seasonalLandmarkFlavor(flavor, style, seasons, year).surfaces)
+  return {
+    sourceId: LANDMARK_SOURCE,
+    sourceLayer: LANDMARK_TILES,
+    surfaces: Object.fromEntries(MAP_STYLE_IDS.map(style => [
+      style,
+      Object.fromEntries(FLAVORS.map(flavor => [flavor, {
+        held: surfaces(flavor, style, false, MIDSUMMER),
+        seasonal: Array.from({ length: LANDMARK_SURFACE_SAMPLES }, (_, i) => surfaces(flavor, style, true, i / LANDMARK_SURFACE_SAMPLES)),
+      }])),
+    ])),
+  }
 }

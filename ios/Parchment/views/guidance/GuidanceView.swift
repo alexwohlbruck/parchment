@@ -19,6 +19,8 @@ struct GuidanceView: View {
     private let parking = ParkingStore.shared
     private let docks = DockWatchStore.shared
     private let itinerary = BetterItineraryStore.shared
+    private let recovery = MissedRecoveryStore.shared
+    private let vehicles = VehicleSwitchStore.shared
     private let router = Router.shared
 
     var body: some View {
@@ -27,8 +29,18 @@ struct GuidanceView: View {
             VStack(spacing: 8) {
                 if let stage = stageCard {
                     TransitStageCard(stage: stage, segment: store.transitInputs.indices.contains(stage.segmentIndex) ? store.transitInputs[stage.segmentIndex] : nil,
-                                     after: afterRide(stage), onAnotherWay: findAnotherWay)
+                                     after: afterRide(stage), certainty: RideEstimator.certainty(store.rideEstimate),
+                                     onAnotherWay: findAnotherWay, onGotOff: { store.alight(stage.segmentIndex) },
+                                     onNextRun: recovery.view == nil ? { Task { await recovery.catchNextRun() } } : nil,
+                                     noLaterRun: recovery.noLaterRun, approach: vehicles.approach)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                    if let view = recovery.view {
+                        MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    } else if let question = vehicles.question {
+                        VehicleQuestionCard(question: question, onAnswer: vehicles.answer)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                 } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
                     ManeuverBanner(store: store, onPreviewRoute: previewRoute)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
@@ -41,6 +53,9 @@ struct GuidanceView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .glassEffect(.regular, in: .capsule)
+                        if let view = recovery.view {
+                            MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
+                        }
                     }
                 } else {
                     Color.clear.frame(height: 1)
@@ -117,6 +132,8 @@ struct GuidanceView: View {
             alternatives.stop()
             docks.stop()
             itinerary.stop()
+            recovery.stop()
+            vehicles.stop()
             leave()
         }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
@@ -237,6 +254,8 @@ struct GuidanceView: View {
         alternatives.start()
         docks.start()
         itinerary.start()
+        recovery.start()
+        vehicles.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
         camera.resume()
         #if DEBUG

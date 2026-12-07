@@ -6,7 +6,14 @@ struct TransitStageCard: View {
     let stage: TransitStage
     let segment: TransitSegmentInput?
     let after: AfterRide?
+    var certainty: RideCertainty?
     let onAnotherWay: () -> Void
+    var onGotOff: () -> Void = {}
+    /// Missed: the line's next run, nil while recovery shows its own way on.
+    var onNextRun: (() -> Void)?
+    var noLaterRun = false
+    /// Where the booked vehicle is, while waiting for it.
+    var approach: VehicleSwitchStore.BoardingApproach?
 
     @Environment(\.locale) private var locale
 
@@ -58,29 +65,71 @@ struct TransitStageCard: View {
                 .font(.system(size: 34, weight: .bold)).monospacedDigit()
             Text(verbatim: "\(t("guidance.transit.from", ["stop": boarding.stop])) · \(TripDisplay.clock(Date(timeIntervalSince1970: boarding.departureMs / 1000), locale: locale))")
                 .font(.body).opacity(0.85).lineLimit(1)
+            if case .wait = stage, let text = vehicleNow(nowMs: nowMs) {
+                Label(text, systemImage: RouteVehicleDot.symbol(RouteType.key(segment?.routeType.map { .planner($0) }))).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(1)
+            }
         case .riding(let ride):
             Text(verbatim: TransitStageText.alight(ride)).font(.system(size: 30, weight: .bold)).lineLimit(2)
             if !ride.alighting {
-                HStack {
+                HStack(spacing: 6) {
                     Text(verbatim: ride.stopsLeft > 1 ? t("guidance.transit.nextStop", ["stop": ride.nextStop]) : ride.alight).lineLimit(1)
                     Spacer(minLength: 8)
+                    if let certainty, certainty != .live {
+                        Image(systemName: "cellularbars", variableValue: certainty == .uncertain ? 0 : 0.34)
+                            .font(.footnote)
+                            .accessibilityLabel(Text("guidance.transit.estimated"))
+                    }
                     Text(verbatim: stops(ride, nowMs: nowMs)).monospacedDigit()
                 }
                 .font(.body).opacity(0.85)
             }
-            if let text = afterText {
-                Divider().overlay(.white.opacity(0.25))
-                Text(verbatim: text).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(1)
+            Divider().overlay(.white.opacity(0.25))
+            HStack(spacing: 12) {
+                if let text = afterText {
+                    Text(verbatim: text).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+                Button(action: onGotOff) {
+                    Text("guidance.transit.gotOff").font(.subheadline.weight(.semibold)).padding(.horizontal, 4).frame(minHeight: 30)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .tint(.white)
             }
         case .missedVehicle:
             Text(verbatim: t("guidance.transit.missedVehicle", ["line": line])).font(.system(size: 24, weight: .bold)).lineLimit(2)
-            anotherWay
+            if noLaterRun { Text("guidance.transit.noLaterRun").font(.body).opacity(0.85) }
+            if let onNextRun {
+                HStack(spacing: 8) {
+                    Button(action: onNextRun) {
+                        Text(verbatim: line.isEmpty ? t("guidance.transit.nextDeparture") : t("guidance.transit.nextLine", ["line": line]))
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.capsule)
+                    .tint(.white.opacity(0.9))
+                    .foregroundStyle(Self.urgentFill)
+                    .disabled(noLaterRun)
+                    anotherWay
+                }
+            }
         case .missedStop(_, let alight):
             Text(verbatim: t("guidance.transit.missedStop", ["stop": alight])).font(.system(size: 24, weight: .bold)).lineLimit(2)
             Text("guidance.transit.missedStopHint").font(.body).opacity(0.85)
             anotherWay
         }
     }
+
+    /// "At the stop" or "800 m away", from a recent position of the booked vehicle.
+    private func vehicleNow(nowMs: Double) -> String? {
+        guard let approach, approach.segmentIndex == stage.segmentIndex, !approach.approach.passed,
+              nowMs - approach.approach.atMs <= VehicleApproach.stalePositionMs
+        else { return nil }
+        if approach.approach.meters < Self.atStopMeters { return t("guidance.transit.vehicleAtStop") }
+        return t("guidance.transit.vehicleAway", ["distance": DistanceFormat.format(meters: approach.approach.meters, units: AppStore.shared.unitSystem)])
+    }
+
+    private static let atStopMeters = 40.0
 
     private var anotherWay: some View {
         Button(action: onAnotherWay) {

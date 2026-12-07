@@ -419,6 +419,12 @@ final class GuidanceStore {
         return true
     }
 
+    /// Follows another transit plan from segment `from` on, as picked from the better-itinerary offer.
+    func takeItinerary(_ fresh: [TimelineSegment], from: Int) {
+        guard let session else { return }
+        reshape(Reroute.adoptItinerary(session.segments, from: from, fresh: fresh), in: session)
+    }
+
     /// Heads for another bike share station: both segments meeting at `boundary` replanned around it.
     func switchDock(at boundary: Int, to station: StationSwitch) async -> Bool {
         guard let session, let puck, session.segments.indices.contains(boundary + 1),

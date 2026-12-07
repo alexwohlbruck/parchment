@@ -18,6 +18,7 @@ struct GuidanceView: View {
     private let alternatives = AlternativeRoutesStore.shared
     private let parking = ParkingStore.shared
     private let docks = DockWatchStore.shared
+    private let itinerary = BetterItineraryStore.shared
     private let router = Router.shared
 
     var body: some View {
@@ -51,8 +52,11 @@ struct GuidanceView: View {
                     HazardChip(hazard: ahead.hazard, distance: ahead.distance)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 }
-                if let offer = alternatives.offer {
-                    AlternativeOfferCard(offer: offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
+                if let offer = itinerary.offer {
+                    OfferCard(offer, onAccept: itinerary.accept, onDismiss: itinerary.dismiss)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                } else if let offer = alternatives.offer {
+                    OfferCard(offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
                         .transition(.move(edge: .top).combined(with: .opacity))
                 } else if parking.isOffered, let destination = parking.destination, panels.path.isEmpty {
                     ParkingOfferCard(destination: destination, onFind: { panels.open(.parking) }, onDismiss: parking.dismiss)
@@ -64,6 +68,7 @@ struct GuidanceView: View {
                 }
             }
             .animation(.smooth, value: alternatives.offer)
+            .animation(.smooth, value: itinerary.offer)
             .animation(.smooth, value: docks.watched)
             .animation(.smooth, value: parking.isOffered)
             .padding(.horizontal, 12)
@@ -111,6 +116,7 @@ struct GuidanceView: View {
             guard !active else { return }
             alternatives.stop()
             docks.stop()
+            itinerary.stop()
             leave()
         }
         .onChange(of: store.status) { _, status in if status == .arrived { flyToDestination() } }
@@ -229,10 +235,17 @@ struct GuidanceView: View {
         map.engine?.showGuidancePuck(true)
         alternatives.start()
         docks.start()
+        itinerary.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
         camera.resume()
         #if DEBUG
         if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
+        if (LaunchOptions.expand ?? "").contains("itinerary") {
+            Task {
+                try? await Task.sleep(for: .seconds(6))
+                await itinerary.check()
+            }
+        }
         if (LaunchOptions.expand ?? "").contains("alternative") {
             Task {
                 try? await Task.sleep(for: .seconds(6))

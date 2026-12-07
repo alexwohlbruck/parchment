@@ -35,7 +35,19 @@ struct GuidanceReturnBar: View {
 
     private var active: some View {
         HStack(spacing: 12) {
-            if let next = store.summary?.next, store.status == .navigating, !store.isOffRoute {
+            if let transit = store.transit, store.status == .navigating,
+               let headline = TransitStageText.headline(transit, nowMs: Date.now.timeIntervalSince1970 * 1000) {
+                let segment = store.transitInputs.indices.contains(transit.segmentIndex) ? store.transitInputs[transit.segmentIndex] : nil
+                if let line = segment?.lineName?.nilIfEmpty {
+                    RouteBullet(label: line, color: segment?.lineColor, textColor: segment?.lineTextColor, size: .md)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: headline).font(.headline).lineLimit(1)
+                    if let detail = TransitStageText.detail(transit, segment: segment) {
+                        Text(verbatim: detail).font(.subheadline).lineLimit(1).opacity(0.9)
+                    }
+                }
+            } else if let next = store.summary?.next, store.status == .navigating, !store.isOffRoute {
                 ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: 30)
                 VStack(alignment: .leading, spacing: 0) {
                     if let meters = store.summary?.distanceToNext {

@@ -534,3 +534,16 @@ struct FreeRoamTripTests {
         #expect(LegNavigation.segments(trip, legIndex: 0).count == 1)
     }
 }
+
+struct AdoptItineraryTests {
+    @Test func takesTheLegIndexOfTheSegmentReplacedAndEndsWhereTheLegDid() {
+        let home: JSONValue = .object(["label": .string("Home")])
+        var ride = F.segment("transit", legIndex: 2)
+        ride.end = home
+        let old = [F.segment("walking", legIndex: 2), ride]
+        let leg = Reroute.adoptItinerary(old, from: 0, fresh: [F.segment("walking"), F.segment("transit")])
+        #expect(leg.map(\.legIndex) == [2, 2])
+        #expect(leg[1].end == home)
+        #expect(leg[0].end == nil)
+    }
+}

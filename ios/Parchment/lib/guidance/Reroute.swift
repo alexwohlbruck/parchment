@@ -39,6 +39,21 @@ nonisolated enum Reroute {
         return merged
     }
 
+    /// The leg after switching to another transit plan at segment `from`: its segments, ending where the leg did.
+    static func adoptItinerary(_ segments: [TimelineSegment], from: Int, fresh: [TimelineSegment]) -> [TimelineSegment] {
+        let legIndex = segments.indices.contains(from) ? segments[from].legIndex : fresh.first?.legIndex ?? 0
+        let end = segments.last?.end
+        return fresh.enumerated().map { i, segment in
+            var adopted = segment
+            adopted.legIndex = legIndex
+            if i == fresh.count - 1 {
+                adopted.end = end
+                adopted.raw["end"] = end
+            }
+            return adopted
+        }
+    }
+
     /// A stop added mid-segment: this leg now ends there, and the rest of the segment follows as the next.
     static func splitAtStop(_ segments: [TimelineSegment], index: Int, toStop: [String: JSONValue], fromStop: [String: JSONValue],
                             stop: AddedStop) -> (leg: [TimelineSegment], continuation: [TimelineSegment])? {

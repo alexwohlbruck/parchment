@@ -39,6 +39,7 @@ struct AppView: View {
             bootstrap.scenePhaseChanged(to: phase)
             GuidanceStore.shared.setForeground(phase == .active)
             AlternativeRoutesStore.shared.setForeground(phase == .active)
+            BetterItineraryStore.shared.setForeground(phase == .active)
         }
         .onChange(of: servers.selected) { _, server in bootstrap.serverChanged(to: server) }
         .onChange(of: auth.isSignedIn) { _, signedIn in

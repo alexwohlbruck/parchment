@@ -143,7 +143,7 @@ fun TransitNetworkEffect(
         if (changed) net.applyFilters(currentFilters)
         var unchanged = 0
         repeat(MAX_REREADS) {
-            if (!net.style.isFullyLoaded) return@LaunchedEffect
+            if (!net.style.isFullyLoaded || state.isMoving) return@LaunchedEffect
             val changedRead = net.hydrate(currentFilters, images, rows)
             unchanged = if (changedRead || net.fingerprint == 0) 0 else unchanged + 1
             if (unchanged >= 2) return@LaunchedEffect

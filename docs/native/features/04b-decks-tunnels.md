@@ -74,7 +74,7 @@ The deck palette comes from style root metadata `parchment:deck-palette`, writte
 | P6 | `elevateLines` in core, `DeckSurfaceIndex`, bridge labels | M | P3 | done (`…-terrain.27`) |
 | P7 | Route overlay, travelled distance, laid-route events | M | P3 | done (`…-terrain.27`) |
 | P8 | iOS and Android wrappers, app integration | S each | P3 API | engine calls done (`…-terrain.27`); app integration per 08 and 14e |
-| P9 | Shadows, receiving sun and occlusion, relief parity | M | B6 | open |
+| P9 | Shadows, receiving sun and occlusion, relief parity | M | B6 | done (`…-terrain.28`; tunnel walls don't cast yet) |
 
 **In parallel:**
 

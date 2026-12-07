@@ -13,6 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -24,6 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.components.transit.bullets.BulletSize
+import app.parchment.components.transit.bullets.StationRouteBullet
+import app.parchment.lib.search.placeTransitLine
+import app.parchment.lib.search.toRoute
 import app.parchment.R
 import app.parchment.components.place.header.coral500
 import app.parchment.components.place.header.forest600
@@ -99,7 +105,12 @@ private fun PlaceRowContent(place: Place, route: PlaceRoute?, modifier: Modifier
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BadgedIcon(rememberPlaceBadges()[place.id].orEmpty()) {
-            ItemIcon(
+            val line = remember(place.id) { placeTransitLine(place)?.toRoute(place.id) }
+            if (line != null) {
+                Box(Modifier.widthIn(min = ItemIconSize.Md.tile), contentAlignment = Alignment.Center) {
+                    StationRouteBullet(line, place.geometry?.value?.center, size = BulletSize.Md)
+                }
+            } else ItemIcon(
                 icon = item.icon,
                 iconPack = iconPackOf(item.iconPack),
                 customColor = item.customColor,

@@ -140,6 +140,8 @@ class DirectionsStore(
     private val t: Translate,
     private val userLocation: () -> Location?,
     private val now: () -> Long = System::currentTimeMillis,
+    /** The lines in the map's curated colours, before the trips reach the state (`withCuratedTripColors`). */
+    private val curateTrips: suspend (List<TripOption>) -> List<TripOption> = { it },
 ) {
     private val storedMode = storage.persisted(SELECTED_MODE, { it?.takeIf { mode -> mode in SelectedMode.SELECTABLE } ?: SelectedMode.MULTI }, { it })
     private val storedMix = storage.json(MODE_MIX, emptyList<String>())
@@ -431,7 +433,7 @@ class DirectionsStore(
     private suspend fun fetchPlan(request: JsonObject, stops: List<Waypoint>, timed: Boolean, fresh: Boolean): TripsResponse {
         val key = planCacheKey(request)
         val cached = if (fresh) null else cache.read(key, if (timed) PLAN_CACHE_TTL_MS else LEAVE_NOW_CACHE_TTL_MS)
-        return cached ?: tripsResponse(service.plan(request), stops).also { cache.write(key, it) }
+        return cached ?: tripsResponse(service.plan(request), stops).let { it.copy(trips = curateTrips(it.trips)) }.also { cache.write(key, it) }
     }
 
     /** A quiet re-plan keeps the chosen trip when the same way to go is still there. */

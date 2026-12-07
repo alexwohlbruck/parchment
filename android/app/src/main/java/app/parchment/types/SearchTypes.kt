@@ -38,10 +38,21 @@ data class BrandSearchMeta(
 /** The parts of a GTFS line a suggestion row shows. */
 @Serializable
 data class TransitLineRef(
+    val feedId: String? = null,
+    val routeId: String? = null,
     val shortName: String? = null,
     val longName: String? = null,
+    val routeType: Int? = null,
     val color: String? = null,
     val textColor: String? = null,
+)
+
+/** A GTFS stop OSM doesn't cover: the onestop id and stop id are what Portolan's stop index is keyed by. */
+@Serializable
+data class TransitStopRef(
+    val feedId: String? = null,
+    val feedOnestopId: String? = null,
+    val stopId: String? = null,
 )
 
 @Serializable
@@ -59,7 +70,13 @@ data class AutocompleteResult(
     val brand: BrandSearchMeta? = null,
     val transitLine: TransitLineRef? = null,
     val transitStop: JsonElement? = null,
-)
+) {
+    /** [transitStop] as Portolan's stop index keys it. */
+    val transitStopRef: TransitStopRef?
+        get() = transitStop?.let { runCatching { lenientJson.decodeFromJsonElement(TransitStopRef.serializer(), it) }.getOrNull() }
+}
+
+private val lenientJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
 /** What a typed query is after: a name to look up, a filtered browse, or a question. */
 @Serializable

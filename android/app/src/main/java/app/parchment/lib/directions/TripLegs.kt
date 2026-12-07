@@ -65,7 +65,7 @@ data class TransitStop(val name: String, val platformCode: String? = null, val a
 
 data class TransitAlert(val severity: String?, val headerText: String?, val descriptionText: String?)
 
-data class RouteOption(val shortName: String?, val color: String?, val textColor: String?)
+data class RouteOption(val shortName: String?, val color: String?, val textColor: String?, val shape: String? = null)
 
 /** Where a segment ends, with the place there when the planner knows it. */
 data class SegmentEnd(val location: Coordinates? = null, val label: String? = null, val place: JsonObject? = null)
@@ -176,7 +176,7 @@ fun legDetail(segment: TimelineSegment): LegDetail {
         departureStop = stop(td?.obj("departureStop")),
         arrivalStop = stop(td?.obj("arrivalStop")),
         intermediateStops = td?.objects("stops")?.let { stops -> stops.drop(1).dropLast(1).mapNotNull(::stop) }.orEmpty(),
-        routeOptions = td?.objects("routeOptions").orEmpty().map { RouteOption(it.str("shortName"), it.str("color"), it.str("textColor")) },
+        routeOptions = td?.objects("routeOptions").orEmpty().map { RouteOption(it.str("shortName"), it.str("color"), it.str("textColor"), it.str("shape")) },
         tripShortName = td?.obj("trip")?.str("shortName"),
         agencyName = td?.obj("route")?.obj("agency")?.str("name"),
         alerts = td?.objects("alerts").orEmpty().map { TransitAlert(it.str("severity"), it.str("headerText"), it.str("descriptionText")) },

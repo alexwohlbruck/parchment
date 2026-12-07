@@ -3,6 +3,8 @@ package app.parchment.components.search
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.components.transit.bullets.BulletSize
+import app.parchment.components.transit.bullets.StationRouteBullet
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
@@ -135,7 +139,11 @@ private fun SuggestionRow(suggestion: Suggestion, modifier: Modifier = Modifier,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         BadgedIcon(suggestion.badges) {
-            if (suggestion.themeColor != null) {
+            if (suggestion.bullet != null) {
+                Box(Modifier.widthIn(min = ItemIconSize.Sm.tile), contentAlignment = Alignment.Center) {
+                    StationRouteBullet(suggestion.bullet, suggestion.bulletAt, size = BulletSize.Md)
+                }
+            } else if (suggestion.themeColor != null) {
                 DataItemIcon(suggestion.icon, suggestion.iconPack, suggestion.themeColor, size = ItemIconSize.Sm, shape = ItemIconShape.Circle)
             } else {
                 ItemIcon(

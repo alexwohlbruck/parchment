@@ -1,5 +1,7 @@
 package app.parchment.lib.search
 
+import app.parchment.types.TransitLineRef
+
 import app.parchment.lib.place.formatAddress
 import app.parchment.lib.text.capitalize
 import app.parchment.router.Route
@@ -72,3 +74,7 @@ fun createBrandResultsRoute(brandKey: String, brandName: String? = null): Route.
 /** A category search's title when the route and the category store don't name it: the id's last segment, title-cased. */
 fun categoryIdTitle(id: String): String =
     id.substringAfterLast('/').replace('_', ' ').split(' ').joinToString(" ") { word -> word.replaceFirstChar { it.uppercaseChar() } }
+
+/** A search result's GTFS line, when it is one. */
+fun placeTransitLine(place: Place): TransitLineRef? =
+    place.transitLine?.let { runCatching { kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromJsonElement(TransitLineRef.serializer(), it) }.getOrNull() }

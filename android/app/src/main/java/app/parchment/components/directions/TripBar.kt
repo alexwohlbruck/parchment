@@ -92,7 +92,7 @@ fun TripBar(trip: TripOption, width: Dp, modifier: Modifier = Modifier, inset: D
             val left = scale(seg.startTime.toEpochMilli()).dp
             val badge = Modifier.align(Alignment.CenterStart).offset(x = left)
             if (seg.mode == "transit" && !seg.lineName.isNullOrEmpty()) {
-                RouteBullet(seg.lineName, seg.lineColor, seg.lineTextColor, badge, height = 20.dp)
+                RouteBullet(seg.lineName, seg.lineColor, seg.lineTextColor, badge, shape = seg.lineShape, height = 20.dp)
             } else {
                 LucideIcon(getSegmentIcon(seg.mode, seg.routeType), 14.dp, badge, tint = cssColor(getTravelModeColor(seg.mode)))
             }

@@ -45,6 +45,8 @@ data class TimelineSegment(
     val lineName: String? = null,
     val lineColor: String? = null,
     val lineTextColor: String? = null,
+    /** Portolan's curated outline for the line, once [lineColor] is curated. */
+    val lineShape: String? = null,
     val lineLongName: String? = null,
     val headsign: String? = null,
     val directionLabel: String? = null,

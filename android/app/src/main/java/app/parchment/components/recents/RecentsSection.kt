@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.transit.bullets.BulletSize
+import app.parchment.components.transit.bullets.RouteBullet
 import app.parchment.components.library.DataItemIcon
 import app.parchment.components.library.BadgedIcon
 import app.parchment.lib.library.CollectionIcon
@@ -119,7 +121,7 @@ fun RecentRow(
                     },
                     leading = {
                         BadgedIcon(badges) {
-                            entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor) } ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
+                            entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor, size = BulletSize.Md) } ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
                         }
                     },
                     headline = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -159,16 +161,6 @@ private fun RemoveButton(onClick: () -> Unit) {
         Box(Modifier.size(28.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
             Icon(painterResource(R.drawable.ic_close), contentDescription = t("recents.remove"), modifier = Modifier.size(16.dp))
         }
-    }
-}
-
-/** A transit line's bullet in its own colours. */
-@Composable
-private fun RouteBullet(label: String, color: String?, textColor: String?) {
-    val background = color?.let { runCatching { Color(android.graphics.Color.parseColor(if (it.startsWith("#")) it else "#$it")) }.getOrNull() } ?: MaterialTheme.colorScheme.secondaryContainer
-    val foreground = textColor?.let { runCatching { Color(android.graphics.Color.parseColor(if (it.startsWith("#")) it else "#$it")) }.getOrNull() } ?: MaterialTheme.colorScheme.onSecondaryContainer
-    Box(Modifier.size(32.dp).background(background, RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-        Text(label, color = foreground, style = MaterialTheme.typography.labelMedium, maxLines = 1, modifier = Modifier.padding(2.dp))
     }
 }
 

@@ -71,8 +71,8 @@ private val ROUTE_SHORTHANDS = mapOf(
  * [LayersPreview] extras `layers <tab>[:full]`, `expand`, `all-layers`, `layer-on`, `layer-appearance <group>=<id>`,
  * `map-time <day>,<minutes>` and `basemap`, `accent <id>`, `time <ISO instant>` for the sun, `search <query>` typed into the
  * search field, `settings-search <query>` and `preview <SettingsPreview>`. Besides `settings`,
- * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu` and `item-icons`, the
- * icon gallery.
+ * `appearance` and `passkeys`, `route` takes `signin-code`, `signin-servers`, `account-menu`, `item-icons`, the
+ * icon gallery, and `route-bullets`, the bullet gallery.
  */
 data class LaunchOptions(
     val route: Route? = null,
@@ -81,6 +81,7 @@ data class LaunchOptions(
     val signin: SigninPreview? = null,
     val accountMenu: Boolean = false,
     val itemIconGallery: Boolean = false,
+    val routeBulletGallery: Boolean = false,
     val sessionToken: String? = null,
     val server: String? = null,
     val camera: MapCamera? = null,
@@ -131,6 +132,7 @@ data class LaunchOptions(
                     else -> null
                 },
                 itemIconGallery = routeName == "item-icons",
+                routeBulletGallery = routeName == "route-bullets",
                 sessionToken = intent.getStringExtra("session-token"),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),

@@ -6,6 +6,9 @@ import app.parchment.lib.place.CommonCategory
 import app.parchment.lib.place.commonCategory
 import app.parchment.types.CategoryResult
 import app.parchment.types.AutocompleteResult
+import app.parchment.types.Coordinates
+import app.parchment.types.TransitLineRef
+import app.parchment.types.TransitRoute
 import app.parchment.types.QueryIntent
 import app.parchment.router.Route
 import app.parchment.types.SearchResultType
@@ -39,7 +42,7 @@ sealed interface SuggestionTarget {
     data class SavedPlace(val placeId: String, val bookmark: Bookmark?) : SuggestionTarget
     data class Frequent(val bookmark: Bookmark) : SuggestionTarget
     data class Recent(val item: RecentItem) : SuggestionTarget
-    data class TransitStop(val name: String, val lat: Double, val lng: Double) : SuggestionTarget
+    data class TransitStop(val name: String, val lat: Double, val lng: Double, val feedOnestopId: String? = null, val stopId: String? = null) : SuggestionTarget
     data class Category(val id: String, val title: String?, val iconCategory: String?) : SuggestionTarget
     data class Browse(val route: Route.SearchResults) : SuggestionTarget
 }
@@ -62,6 +65,9 @@ data class Suggestion(
     val brandCount: Int? = null,
     val themeColor: String? = null,
     val badges: List<CollectionIcon> = emptyList(),
+    /** A transit line's route, drawn as its bullet in place of the icon, curated at [bulletAt]. */
+    val bullet: TransitRoute? = null,
+    val bulletAt: Coordinates? = null,
 )
 
 data class SuggestionSection(val group: SuggestionGroup, val items: List<Suggestion>) {
@@ -217,7 +223,7 @@ private fun suggestionFor(
                 identity = "place:${result.id}",
                 title = result.title,
                 description = result.description,
-                target = SuggestionTarget.TransitStop(result.title, lat, lng),
+                target = SuggestionTarget.TransitStop(result.title, lat, lng, result.transitStopRef?.feedOnestopId, result.transitStopRef?.stopId),
                 icon = result.icon ?: "MapPin",
                 iconPack = result.iconPack ?: "lucide",
                 iconCategory = iconCategory,
@@ -234,6 +240,8 @@ private fun suggestionFor(
                 iconPack = result.iconPack ?: "lucide",
                 iconCategory = iconCategory,
                 badges = if (route) emptyList() else placeBadges[result.id].orEmpty(),
+                bullet = if (route) result.transitLine?.toRoute(result.id) else null,
+                bulletAt = if (route) result.lat?.let { lat -> result.lng?.let { Coordinates(lat, it) } } else null,
             )
         }
         SearchResultType.BOOKMARK -> {
@@ -264,3 +272,9 @@ fun categoryChipRoute(target: SuggestionTarget.Category, stored: CategoryResult?
     categoryName = stored?.name ?: commonLabel ?: target.title,
     categoryIconCategory = stored?.iconCategory ?: commonCategory(target.id)?.category ?: target.iconCategory,
 )
+
+/** A line as its bullet draws it; a search hit without a short name keeps its icon, as on the web. */
+fun TransitLineRef.toRoute(resultId: String): TransitRoute? {
+    val label = shortName?.ifEmpty { null } ?: return null
+    return TransitRoute(routeId ?: resultId.substringAfterLast(':'), label, longName, color, textColor, routeType)
+}

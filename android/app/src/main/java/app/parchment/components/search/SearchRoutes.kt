@@ -8,7 +8,9 @@ import app.parchment.lib.place.commonCategory
 import app.parchment.lib.library.bookmarkSeed
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.getPlaceRouteFromExternalIds
+import app.parchment.lib.place.getStationRoute
 import app.parchment.lib.place.getTransitStopRoute
+import app.parchment.types.Coordinates
 import app.parchment.lib.search.Suggestion
 import app.parchment.lib.search.SuggestionTarget
 import app.parchment.lib.search.autocompleteResultToPlace
@@ -31,7 +33,12 @@ fun rememberSearchRoutes(): SearchRoutes {
                 when (val target = suggestion.target) {
                     is SuggestionTarget.Brand -> createBrandResultsRoute(target.brandKey, target.name)
                     is SuggestionTarget.Browse -> target.route
-                    is SuggestionTarget.TransitStop -> getTransitStopRoute(target.name, target.lat, target.lng)
+                    is SuggestionTarget.TransitStop -> {
+                        val at = Coordinates(target.lat, target.lng)
+                        container.portolanStore.ensureStopIndexAt(at)
+                        val osm = container.portolanStore.osmForStop(target.feedOnestopId, target.stopId, at)
+                        getStationRoute(target.name, target.lat, target.lng, osm) ?: getTransitStopRoute(target.name, target.lat, target.lng)
+                    }
                     is SuggestionTarget.Place -> {
                         container.placeStore.seed(autocompleteResultToPlace(target.result))
                         getPlaceRoute(target.result.id)
@@ -60,4 +67,4 @@ fun rememberSearchRoutes(): SearchRoutes {
     }
 }
 
-class SearchRoutes(val suggestion: (Suggestion) -> Route, val query: (String) -> Route)
+class SearchRoutes(val suggestion: suspend (Suggestion) -> Route, val query: (String) -> Route)

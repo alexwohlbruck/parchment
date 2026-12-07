@@ -80,7 +80,7 @@ fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color
 
     Box(modifier.fillMaxWidth().legCard(MaterialTheme.colorScheme.surfaceContainerHigh).rail(railAbove, line, 24.dp).padding(bottom = ROW_GAP)) {
         Box(Modifier.width(RAIL_COLUMN).padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
-            if (bulletOnRail) RouteBullet(lineName, segment.lineColor, segment.lineTextColor, height = 28.dp)
+            if (bulletOnRail) RouteBullet(lineName, segment.lineColor, segment.lineTextColor, shape = segment.lineShape, height = 28.dp)
             else SegmentIcon(segment.mode, routeType = segment.routeType, lineColor = segment.lineColor, lineTextColor = segment.lineTextColor, ring = MaterialTheme.colorScheme.surfaceContainerLow)
         }
         Column(Modifier.fillMaxWidth()) {
@@ -90,10 +90,10 @@ fun TransitLegCard(segment: TimelineSegment, detail: LegDetail, railAbove: Color
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (options != null) {
-                    options.forEach { option -> option.shortName?.let { RouteBullet(it, option.color, option.textColor) } }
+                    options.forEach { option -> option.shortName?.let { RouteBullet(it, option.color, option.textColor, shape = option.shape) } }
                     LucideIcon("ArrowRight", 14.dp, tint = muted)
                 }
-                if (bulletInTitle) RouteBullet(lineName, segment.lineColor, segment.lineTextColor)
+                if (bulletInTitle) RouteBullet(lineName, segment.lineColor, segment.lineTextColor, shape = segment.lineShape)
                 Column(Modifier.weight(1f)) {
                     direction.label?.let { Text(it, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     direction.toward?.let {

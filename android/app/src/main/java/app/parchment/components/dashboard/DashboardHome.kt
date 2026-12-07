@@ -43,6 +43,8 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -107,6 +109,7 @@ fun DashboardHome(
     askOffered: Boolean = false,
 ) {
     val routes = rememberSearchRoutes()
+    val scope = rememberCoroutineScope()
     BackHandler(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
         SearchRow(
@@ -117,7 +120,7 @@ fun DashboardHome(
             modifier = Modifier.padding(DASHBOARD_INSET),
         )
         if (search.active) {
-            SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { onSearchOpen(routes.suggestion(it)) }, Modifier.weight(1f))
+            SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { scope.launch { onSearchOpen(routes.suggestion(it)) } }, Modifier.weight(1f))
             return@Column
         }
         val density = LocalDensity.current

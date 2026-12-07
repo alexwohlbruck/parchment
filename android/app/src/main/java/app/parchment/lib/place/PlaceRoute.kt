@@ -45,6 +45,14 @@ fun getPlaceRoute(placeId: String): Route {
 fun getTransitStopRoute(name: String, lat: Double, lng: Double): Route =
     Route.PlaceLocation(name.ifEmpty { "Station" }, lat, lng, PlaceQuery(complex = true))
 
+/** A station: its OSM object (`node/123`) when Portolan matched one, else its name and point; null with neither. */
+fun getStationRoute(name: String, lat: Double?, lng: Double?, osm: String?): Route? {
+    val parts = osm.orEmpty().split('/')
+    if (parts.size == 2 && parts.all { it.isNotEmpty() }) return Route.Place(parts[0], parts[1], PlaceQuery(complex = true))
+    if (lat == null || lng == null) return null
+    return getTransitStopRoute(name, lat, lng)
+}
+
 /** A result's place view: a GTFS stop by name and point, anything else by its id. */
 fun getResultPlaceRoute(place: Place, name: String): Route {
     val center = place.geometry?.value?.center

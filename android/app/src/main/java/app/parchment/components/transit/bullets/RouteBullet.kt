@@ -44,7 +44,7 @@ enum class BulletSize(val height: Dp, val padding: Dp, val glyph: TextUnit) {
 /**
  * The web's `RouteBullet`: a line's coloured badge in Portolan's curated [shape], a 1:1 box for one or two glyphs and
  * a pill for a word. [color] and [textColor] are GTFS hex, with or without `#`; with no colour it takes the primary
- * with white glyphs. [height] overrides the size's box for a bullet set into a fixed rail.
+ * with its own glyph colour. [height] overrides the size's box for a bullet set into a fixed rail.
  */
 @Composable
 fun RouteBullet(
@@ -61,7 +61,7 @@ fun RouteBullet(
     val geometry = remember(shape, compact, height) { bulletGeometry(BulletShape.of(shape), compact, height.value.toDouble()) }
     val outline = remember(geometry) { geometry.toShape() }
     val background = color?.let { parseCssColor("#" + it.removePrefix("#"))?.let(::Color) } ?: MaterialTheme.colorScheme.primary
-    val ink = if (color != null) parseCssColor(bulletTextColor(color, textColor))?.let(::Color) ?: Color.White else Color.White
+    val ink = color?.let { parseCssColor(bulletTextColor(it, textColor))?.let(::Color) } ?: MaterialTheme.colorScheme.onPrimary
     val finish = if (geometry.clipped) Modifier else Modifier.shadow(1.dp, outline).border(0.5.dp, Color.White.copy(alpha = 0.15f), outline)
     Box(
         modifier

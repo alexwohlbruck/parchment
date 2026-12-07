@@ -1,5 +1,18 @@
 package app.parchment.components.place.header
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import app.parchment.components.transit.bullets.StationRouteBullet
+import app.parchment.lib.transit.StationLine
+import app.parchment.types.Coordinates
+
 import androidx.compose.animation.animateContentSize
 import app.parchment.components.ui.rememberChevronRotation
 import app.parchment.components.place.LocalPlaceTransition
@@ -113,6 +126,8 @@ fun PlaceHeader(
     metric: Boolean,
     onCategoryClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    stationLines: List<StationLine> = emptyList(),
+    stationAt: Coordinates? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val t = rememberTranslate()
@@ -135,6 +150,7 @@ fun PlaceHeader(
             )
             Box(Modifier.onFirstLine()) { trailing() }
         }
+        if (stationLines.isNotEmpty()) StationLineBullets(stationLines, stationAt)
         if (rating != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(String.format(Locale.getDefault(), "%.1f", rating * 5), style = MaterialTheme.typography.bodyMedium)
@@ -254,6 +270,44 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(if (expanded) R.string.place__header__showLess else R.string.place__header__showMore))
             }
+        }
+    }
+}
+
+/** Desaturates what it draws, for a line that isn't running. */
+private val dimmed = Paint().apply {
+    alpha = 0.4f
+    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.5f) })
+}
+
+/**
+ * The station's own lines under its name, in bullet order (`PlaceHeader.vue`); a line with no run on the board is
+ * dimmed and says it isn't running. Tapping a line waits for the line page (15c).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StationLineBullets(lines: List<StationLine>, at: Coordinates?) {
+    val t = rememberTranslate()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        lines.forEach { line ->
+            val name = line.route.longName?.ifEmpty { null } ?: line.route.shortName.orEmpty()
+            val title = when {
+                line.inService -> name
+                name.isNotEmpty() -> t("place.transit.notInServiceNamed", mapOf("name" to name))
+                else -> t("place.transit.notInService")
+            }
+            StationRouteBullet(
+                line.route,
+                at,
+                title = title,
+                modifier = if (line.inService) Modifier else Modifier.drawWithContent {
+                    drawIntoCanvas { canvas ->
+                        canvas.saveLayer(Rect(Offset.Zero, size), dimmed)
+                        drawContent()
+                        canvas.restore()
+                    }
+                },
+            )
         }
     }
 }

@@ -151,6 +151,7 @@ fun Place(route: PlaceRoute) {
             onNearby = { category ->
                 navigator.navigate(Route.SearchResults(categoryId = category.presetId, categoryName = category.name, categoryIconCategory = category.iconCategory))
             },
+            onOpenRoute = navigator::navigate,
         )
     }
 

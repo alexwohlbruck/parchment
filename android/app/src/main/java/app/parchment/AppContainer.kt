@@ -68,6 +68,8 @@ import app.parchment.stores.ServerStore
 import app.parchment.stores.ThemeStore
 import app.parchment.services.transit.PortolanService
 import app.parchment.stores.transit.PortolanStore
+import app.parchment.services.transit.TransitAlertsService
+import app.parchment.stores.transit.TransitAlertsStore
 import app.parchment.stores.place.CategoryPaletteStore
 import app.parchment.stores.place.CategoryStore
 import app.parchment.stores.place.PlaceTypeLabelsStore
@@ -277,6 +279,7 @@ class AppContainer(context: Context) {
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
     }
     val portolanStore = PortolanStore(scope, PortolanService(api), serverStore.selected)
+    val transitAlertsStore = TransitAlertsStore(scope, TransitAlertsService(api)::alerts)
     val directionsStore = DirectionsStore(
         scope,
         DirectionsService(api),
@@ -296,7 +299,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, portolanStore, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
+        accountScope.register(layersStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),

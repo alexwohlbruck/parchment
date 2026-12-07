@@ -33,6 +33,20 @@ import app.parchment.components.place.widgets.PlaceBikeshare
 import app.parchment.components.place.widgets.RelatedPager
 import app.parchment.components.place.widgets.RelatedPlacesPreview
 import app.parchment.components.place.widgets.WidgetSkeleton
+import app.parchment.components.place.widgets.TransitBoard
+import app.parchment.components.place.widgets.rememberLoadLater
+import app.parchment.components.place.widgets.rememberTransitBoard
+import app.parchment.components.transit.departures.PlaceTransitCard
+import app.parchment.components.transit.departures.StopDeparturesTab
+import app.parchment.components.transit.departures.TransferStation
+import app.parchment.components.transit.departures.TransitStopState
+import app.parchment.components.transit.departures.at
+import app.parchment.components.transit.departures.hasBoard
+import app.parchment.components.transit.departures.rememberTransitClock
+import app.parchment.components.transit.departures.rememberTransitStop
+import app.parchment.lib.place.getStationRoute
+import app.parchment.router.Route
+import java.time.Instant
 import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.place.widgets.WidgetState
@@ -123,10 +137,12 @@ class PlacePanelActions(
     val onOpenPlace: (Place) -> Unit,
     val onBrand: (PlaceBrand) -> Unit,
     val onNearby: (NearbyCategory) -> Unit,
+    val onOpenRoute: (Route) -> Unit,
 )
 
 private const val OVERVIEW = "overview"
 private const val REVIEWS = "reviews"
+private const val TRANSIT = "transit"
 private const val TAB_BAR_KEY = "tabs"
 
 /** A tab in the bar: its `?tab=` id, label and an optional count badge. */
@@ -170,15 +186,21 @@ fun PlacePanel(
         data?.takeIf { it.hasResults() }?.let { RelatedWidget(descriptor, it, relatedTabId(it.strategy), relatedHeading(it.strategy, place?.name?.value, t)) }
     }
     val reviewCount = place?.reviews?.size ?: 0
+    val board = rememberTransitBoard(descriptors.firstOrNull { it.type == WidgetType.TRANSIT }, complex)
+    val transitInfo = board.info?.takeIf { it.hasBoard }
+    val now = rememberTransitClock()
+    val transitStop = transitInfo?.let { rememberTransitStop(it, now) }
     val tabs = buildList {
         add(PlaceTab(OVERVIEW, t("place.tabs.overview", emptyMap())))
         if (reviewCount > 0) add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount))
+        if (transitInfo != null) add(PlaceTab(TRANSIT, t("place.transit.departures", emptyMap())))
         related.sortedBy { relatedTabOrder(it.data.strategy) }.forEach { add(PlaceTab(it.tabId, it.heading)) }
     }
     val active = tabs.firstOrNull { it.id == tab }?.id ?: OVERVIEW
     val activeRelated = related.firstOrNull { it.tabId == active }
     val pager = activeRelated?.let { remember(it.data, it.descriptor) { RelatedPager(it.data, it.descriptor, service) } }
 
+    val loadLater = rememberLoadLater(board)
     val tabShift = rememberTabShift(tabs.indexOfFirst { it.id == active }.coerceAtLeast(0))
     Box(modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalTabShift provides tabShift) {
@@ -200,6 +222,8 @@ fun PlacePanel(
                                 place,
                                 distanceMetres,
                                 metric,
+                                stationLines = transitStop?.lines.orEmpty(),
+                                stationAt = transitInfo?.at,
                                 onCategoryClick = actions.onCategory,
                                 modifier = Modifier.padding(start = SIDE, end = 4.dp),
                                 trailing = { SheetHeaderControls() },
@@ -227,13 +251,28 @@ fun PlacePanel(
                         if (tabs.size > 1) stickyHeader(key = TAB_BAR_KEY) { TabBar(tabs, active, actions.onSelectTab) }
                         val photos = galleryPhotos(place)
                         if (photos.isNotEmpty()) section("gallery") { PlaceGallery(photos, place.name?.value.orEmpty()) }
+                        val openStation: (TransferStation) -> Unit = { station ->
+                            getStationRoute(station.name, station.lat, station.lng, station.osm)?.let(actions.onOpenRoute)
+                        }
                         when {
                             active == REVIEWS -> section("reviews", tabbed = true) { ReviewsSection(place, actions.details.openUrl) }
+                            active == TRANSIT && transitInfo != null -> section("transit", tabbed = true) {
+                                StopDeparturesTab(
+                                    transitInfo, board.later, now, metric,
+                                    onLoadLater = loadLater,
+                                    onOpenStation = openStation,
+                                    openUrl = actions.details.openUrl,
+                                    modifier = Modifier.padding(horizontal = SIDE),
+                                )
+                            }
                             pager != null -> {
                                 item(key = "related-top") { Spacer(Modifier.height(4.dp)) }
                                 relatedPlacesTab(pager, actions.onOpenPlace)
                             }
-                            else -> overview(place, descriptors, widgetStates, related, metric, actions, underTabs = tabs.size > 1)
+                            else -> overview(
+                                place, descriptors, widgetStates, related, metric, actions, underTabs = tabs.size > 1,
+                                transit = TransitSection(board, transitStop, now, openStation),
+                            )
                         }
                         section("sources") { PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE)) }
                     }
@@ -268,6 +307,7 @@ private fun LazyListScope.overview(
     metric: Boolean,
     actions: PlacePanelActions,
     underTabs: Boolean,
+    transit: TransitSection,
 ) {
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {
@@ -282,6 +322,7 @@ private fun LazyListScope.overview(
             } else {
                 null
             }
+            null -> if (descriptor.type == WidgetType.TRANSIT) transit.content(descriptor, metric, actions) else null
             is WidgetState.Loaded -> when (descriptor.type) {
                 WidgetType.RELATED_PLACES -> related.firstOrNull { it.descriptor == descriptor }?.let { widget ->
                     { RelatedPlacesPreview(widget.data, widget.heading, { actions.onSelectTab(widget.tabId) }, actions.onOpenPlace, SIDE) }
@@ -294,7 +335,6 @@ private fun LazyListScope.overview(
                 }
                 else -> null
             }
-            null -> null
         }
         content?.let { item(key = "widget-$key") { DividedSection(content = it) } }
     }
@@ -302,6 +342,27 @@ private fun LazyListScope.overview(
     placeBrand(place)?.let { brand -> section("brand", tabbed = true) { BrandSeeAllChip(brand, { actions.onBrand(brand) }, Modifier.padding(horizontal = SIDE)) } }
     place.nearbyCategories?.takeIf { it.isNotEmpty() }?.let { categories ->
         item(key = "nearby") { DividedSection { NearbyCategories(categories, actions.onNearby, Modifier.padding(horizontal = SIDE)) } }
+    }
+}
+
+/** The stop's board in Overview: a skeleton while the first answer loads, then the departures section. */
+private class TransitSection(val board: TransitBoard, val stop: TransitStopState?, val now: Instant, val openStation: (TransferStation) -> Unit) {
+    fun content(descriptor: WidgetDescriptor, metric: Boolean, actions: PlacePanelActions): (@Composable () -> Unit)? {
+        val info = board.info
+        return when {
+            board.loading && info == null -> { { WidgetSkeleton(descriptor, Modifier.padding(horizontal = SIDE)) } }
+            info != null && info.hasBoard && stop != null -> {
+                {
+                    PlaceTransitCard(
+                        info, stop.departures, now, metric,
+                        onOpenTab = { actions.onSelectTab(TRANSIT) },
+                        onOpenStation = openStation,
+                        modifier = Modifier.padding(horizontal = SIDE),
+                    )
+                }
+            }
+            else -> null
+        }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.parchment.services.speech
 
+import app.parchment.lib.speech.VoiceSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -25,6 +26,10 @@ class SpeechPlayerTest {
         var synthesize: suspend (String) -> ByteArray = { "audio".toByteArray() }
         var playAudio: suspend (ByteArray) -> Unit = {}
         var playDevice: suspend (String) -> Unit = {}
+        var source: VoiceSource? = null
+        val deviceVoices = mutableListOf<String?>()
+
+        override suspend fun source(options: SpeechOptions): VoiceSource = source ?: VoiceSource.Cloud(options.voice)
 
         override suspend fun synthesize(text: String, options: SpeechOptions): ByteArray {
             synthesized += text
@@ -43,6 +48,7 @@ class SpeechPlayerTest {
 
         override suspend fun playDevice(text: String, options: SpeechOptions) {
             device += text
+            deviceVoices += options.deviceVoice
             try {
                 playDevice.invoke(text)
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -64,6 +70,16 @@ class SpeechPlayerTest {
         assertEquals(listOf("Turn right", "Keep left"), output.synthesized)
         assertEquals(2, output.played.size)
         assertTrue(output.device.isEmpty())
+    }
+
+    @Test
+    fun `speaks a device voice without asking the server`() = runTest {
+        val output = Output().apply { source = VoiceSource.Device("en-us-x-tpf-local") }
+        player(output).speak("Turn right", options)
+        runCurrent()
+        assertTrue(output.synthesized.isEmpty())
+        assertEquals(listOf("Turn right"), output.device)
+        assertEquals(listOf<String?>("en-us-x-tpf-local"), output.deviceVoices)
     }
 
     @Test

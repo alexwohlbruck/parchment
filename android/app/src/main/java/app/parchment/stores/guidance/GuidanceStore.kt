@@ -579,7 +579,7 @@ class GuidanceStore(
         val speech = preferences.speech.value
         val speed = _state.value.progress?.puck?.speed ?: 0.0
         val delivery = speechDelivery(text, speech.rate, speechWindow(announcement, route.steps, s, speed, prefs.adaptiveSpeech))
-        device.speak(text, SpeechOptions(device.locale, speech.voice(device.locale), delivery.rate, urgent, delivery.maxAgeMs.toLong()))
+        device.speak(text, SpeechOptions(device.locale, speech.voice(device.locale), delivery.rate, urgent, delivery.maxAgeMs.toLong(), preferences.deviceVoices.value[device.locale]))
         if (urgent && device.isForeground) device.haptic()
     }
 

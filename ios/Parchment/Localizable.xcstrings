@@ -25078,23 +25078,6 @@
         }
       }
     },
-    "guidance.settings.speechFallbackDevice": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uses your device's voice"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usa la voz de tu dispositivo"
-          }
-        }
-      }
-    },
     "guidance.settings.speechPreview": {
       "extractionState": "manual",
       "localizations": {
@@ -25431,6 +25414,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ninguna voz coincide con estos filtros."
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.numbered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice {number}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voz {number}"
           }
         }
       }

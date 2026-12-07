@@ -19,6 +19,7 @@ private val ROUTING_PREFERENCES = stringPreferencesKey("routingPreferences")
 private val ROUTING_PREFERENCES_TAB = stringPreferencesKey("routingPreferencesTab")
 private val SPEECH_PREFERENCES = stringPreferencesKey("speech-preferences")
 private val GUIDANCE_PREFERENCES = stringPreferencesKey("guidance-preferences")
+private val DEVICE_VOICES = stringPreferencesKey("speech-device-voices")
 
 /**
  * Trip planning and guidance preferences, on the device (the web's `navigation-preferences.store`). The shape
@@ -31,6 +32,7 @@ class NavigationPreferencesStore(storage: PreferenceStorage) {
     private val storedTab = storage.persisted(ROUTING_PREFERENCES_TAB, { it?.takeIf { tab -> tab in ROUTING_TABS } ?: SelectedMode.WALKING }, { it })
     private val storedSpeech = storage.persisted(SPEECH_PREFERENCES, { SpeechPreferences.merge(it?.let(::parseJson)) }, { it.toJson().toString() })
     private val storedGuidance = storage.persisted(GUIDANCE_PREFERENCES, { GuidancePreferences.merge(it?.let(::parseJson)) }, { it.toJson().toString() })
+    private val storedDeviceVoices = storage.json(DEVICE_VOICES, emptyMap<String, String>())
 
     val excludedModes: StateFlow<List<String>> = storedExcluded.flow
     val sortPreference: StateFlow<String?> = storedSort.flow
@@ -38,6 +40,8 @@ class NavigationPreferencesStore(storage: PreferenceStorage) {
     val routingTab: StateFlow<String> = storedTab.flow
     val speech: StateFlow<SpeechPreferences> = storedSpeech.flow
     val guidance: StateFlow<GuidancePreferences> = storedGuidance.flow
+    /** The device voice picked per locale; kept off [speech], which syncs, since voice names belong to one phone's engine. */
+    val deviceVoices: StateFlow<Map<String, String>> = storedDeviceVoices.flow
 
     fun isModeEnabled(token: String) = token !in storedExcluded.value
 
@@ -66,6 +70,12 @@ class NavigationPreferencesStore(storage: PreferenceStorage) {
 
     fun updateSpeech(transform: (SpeechPreferences) -> SpeechPreferences) {
         storedSpeech.value = transform(storedSpeech.value)
+    }
+
+    /** Picks a voice for [locale]: a device voice, a server voice, or Automatic when both are null. */
+    fun setVoice(locale: String, device: String? = null, cloud: String? = null) {
+        storedDeviceVoices.value = if (device == null) storedDeviceVoices.value - locale else storedDeviceVoices.value + (locale to device)
+        updateSpeech { it.copy(voices = if (cloud == null) it.voices - locale else it.voices + (locale to cloud)) }
     }
 
     fun updateGuidance(transform: (GuidancePreferences) -> GuidancePreferences) {

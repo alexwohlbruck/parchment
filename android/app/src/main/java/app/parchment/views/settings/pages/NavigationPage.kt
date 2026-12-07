@@ -13,18 +13,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.directions.preferences.PreferenceLayout
 import app.parchment.components.directions.preferences.modeSection
 import app.parchment.components.directions.preferences.routingRows
 import app.parchment.components.directions.preferences.sliderRow
+import app.parchment.components.guidance.VehiclePickerSheet
+import app.parchment.components.guidance.VehicleSwatch
 import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -44,17 +49,20 @@ import app.parchment.lib.guidance.PUCK_MODES
 import app.parchment.lib.guidance.SpeedDisplay
 import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.guidance.withVehicle
-import app.parchment.components.guidance.VehiclePickerSheet
-import app.parchment.components.guidance.VehicleSwatch
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.appLocaleTag
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.preferences.ROUTING_MODES
 import app.parchment.lib.preferences.TRIP_MODE_TOKENS
+import app.parchment.lib.speech.DeviceVoice
+import app.parchment.lib.speech.VoiceSource
+import app.parchment.lib.speech.rankedVoices
+import app.parchment.lib.speech.voiceSource
 import app.parchment.router.Route
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.services.speech.SpeechVoice
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /** Sections in page order, for landing on one from search. */
 private val SECTIONS = listOf("modes", "trip-preference", "routing") + ROUTING_MODES.map { "routing-$it" } + listOf("guidance", "location-marker", "voice")
@@ -186,23 +194,46 @@ private fun MarkerSection(t: Translate, flash: Boolean) {
 @Composable
 private fun VoiceSection(t: Translate, flash: Boolean) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
     val store = container.navigationPreferencesStore
     val speech by store.speech.collectAsStateWithLifecycle()
     val guidance by store.guidance.collectAsStateWithLifecycle()
+    val deviceChoices by store.deviceVoices.collectAsStateWithLifecycle()
     val locale = appLocaleTag(LocalConfiguration.current.locales[0])
     var catalog by remember { mutableStateOf<List<SpeechVoice>?>(null) }
+    var deviceVoices by remember { mutableStateOf<List<DeviceVoice>>(emptyList()) }
     var picking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { catalog = runCatching { container.speechService.catalog().voices }.getOrNull() }
-    val voices = catalog.orEmpty().filter { it.language.substringBefore('-') == locale.substringBefore('-') }
-    val selected = speech.voice(locale)
+    LifecycleResumeEffect(locale) {
+        val job = scope.launch { deviceVoices = container.speechService.deviceVoices(locale) }
+        onPauseOrDispose { job.cancel() }
+    }
+    val online = catalog.orEmpty().filter { it.language.substringBefore('-') == locale.substringBefore('-') }
+    val deviceChoice = deviceChoices[locale]
+    val selected = when {
+        deviceChoice != null -> VoiceSource.Device(deviceChoice)
+        speech.voice(locale) != null -> VoiceSource.Cloud(speech.voice(locale))
+        else -> null
+    }
     val sample = t("guidance.settings.speechSample")
-    val preview = { voice: String? -> container.speechService.speak(sample, SpeechOptions(locale, voice, speech.rate, urgent = true)) }
+    val preview = { source: VoiceSource? ->
+        val chosen = source ?: voiceSource(deviceVoices, locale, null, null)
+        val options = SpeechOptions(locale, (chosen as? VoiceSource.Cloud)?.id, speech.rate, urgent = true, deviceVoice = (chosen as? VoiceSource.Device)?.id)
+        container.speechService.speak(sample, options)
+    }
+    val selectedName = when (selected) {
+        is VoiceSource.Device -> rankedVoices(deviceVoices, locale).indexOfFirst { it.id == selected.id }
+            .takeIf { it >= 0 }?.let { t("guidance.settings.voice.numbered", mapOf("number" to (it + 1).toString())) }
+        is VoiceSource.Cloud -> online.firstOrNull { it.id == selected.id }?.name
+        null -> null
+    } ?: t("guidance.settings.speechAutomatic")
 
     SettingsSection(
         title = t("guidance.settings.voiceTitle"),
         flash = flash,
         rows = listOf(
-            voiceRow(t, voices, selected) { picking = true },
+            voiceRow(t, selectedName) { picking = true },
             sliderRow(
                 t("guidance.settings.speechRate"), { LucideIcon("AudioLines", 20.dp) },
                 t("guidance.settings.speechRateDescription"),
@@ -225,32 +256,28 @@ private fun VoiceSection(t: Translate, flash: Boolean) {
 
     if (picking) {
         VoicePickerSheet(
-            voices = voices,
+            locale = locale,
+            deviceVoices = deviceVoices,
+            onlineVoices = online,
             selected = selected,
-            onSelect = { id -> store.updateSpeech { it.copy(voices = if (id == null) it.voices - locale else it.voices + (locale to id)) } },
+            onSelect = { source ->
+                store.setVoice(locale, device = (source as? VoiceSource.Device)?.id, cloud = (source as? VoiceSource.Cloud)?.id)
+            },
             onPreview = preview,
+            onGetMore = { runCatching { context.startActivity(container.speechService.installVoicesIntent()) } },
             onDismiss = { picking = false },
         )
     }
 }
 
-/** Opens the picker when the server has voices for this language; otherwise says the device's voice reads. */
-private fun voiceRow(t: Translate, voices: List<SpeechVoice>, selected: String?, onPick: () -> Unit): SettingsRow {
-    val leading = @Composable { LucideIcon("Volume2", 20.dp) }
-    if (voices.isEmpty()) {
-        return SettingsRow(t("guidance.settings.speechVoice"), t("guidance.settings.speechFallbackDevice"), leading)
-    }
-    val name = voices.firstOrNull { it.id == selected }?.name ?: t("guidance.settings.speechAutomatic")
-    return SettingsRow(
-        headline = t("guidance.settings.speechVoice"),
-        supporting = t("guidance.settings.speechVoiceDescription"),
-        leading = leading,
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 112.dp))
-                SettingsChevron()
-            }
-        },
-        onClick = onPick,
-    )
-}
+private fun voiceRow(t: Translate, name: String, onPick: () -> Unit) = SettingsRow(
+    headline = t("guidance.settings.speechVoice"),
+    leading = { LucideIcon("Volume2", 20.dp) },
+    trailing = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
+            SettingsChevron()
+        }
+    },
+    onClick = onPick,
+)

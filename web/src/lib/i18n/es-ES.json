@@ -2182,11 +2182,11 @@
         "getMoreDescription": "Descargas gratuitas que funcionan sin conexión",
         "getMoreSteps": "En Ajustes, ve a Accesibilidad › Leer y hablar › Voces, elige {language} y descarga una voz Mejorada o Premium.",
         "genders": {
+        "numbered": "Voz {number}",
           "female": "Femenina",
           "male": "Masculina"
         }
-      },
-      "speechFallbackDevice": "Usa la voz de tu dispositivo"
+      }
     },
     "exitShort": "Terminar",
     "banner": {

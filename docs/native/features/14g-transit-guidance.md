@@ -73,6 +73,12 @@ Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.
 | `light-guidance-transit-station` | a station step |
 | `light-guidance-transit-missed` | missed, retimed |
 
+## Platform differences
+
+- **Android: status.** Built: the stages (walking to the stop, waiting, riding, missed vehicle, missed stop) from the planned stop times, their prompts, and the ride in the return bar. Every transit library is ported with the web's tests (`TransitProgress`, `TransitStageText`, `TransitAnnouncement`, `VehicleApproach`, `VehicleSwitch`, `RideEstimator`, `Aboard`, `AlightWatch`, `AfterRide`, `RunChoices`, `MissedRecovery`, `BetterItinerary`, `StationGuide`, `StationProgress`, `LineSequence`), but not yet wired: the race view (1), where the vehicle is (2), which vehicle you boarded (3), the ride estimator and alight watch (4), station steps (5), the run picker (6), missed recovery and Find another way (7), better itineraries (8), the live timeline (9), the lock-screen stage and the get-off heads-up.
+- **Android: the stage card** takes the turn banner's place while waiting or riding: a filled primary card (tertiary when it's time to get off or the plan has slipped) with the line's bullet and where it's heading, the countdown or "Get off at {stop}" large, and the stop or "Next: {stop} · {n} stops" under it. Walking to the stop keeps the turn banner, with "Departs in {duration} · {stop}" as a chip under it. The road-name pill hides aboard.
+- **Android screenshots:** `/tmp/parchment-android-main/shots/14g/` (`light-guidance-transit-approach`, `light-guidance-transit-riding`, `dark-guidance-transit-riding`), the debug simulator walking and riding a planned LYNX Blue Line trip at a steady speed.
+
 ## Open questions
 
 1. **`AT_STOP_METERS`** is 60 in `TransitStageCard.vue` and 40 in `transit-progress.ts`. Which is right? The apps use the lib's 40 until decided.

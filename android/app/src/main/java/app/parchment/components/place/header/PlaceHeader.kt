@@ -1,5 +1,7 @@
 package app.parchment.components.place.header
 
+import androidx.compose.animation.animateContentSize
+import app.parchment.components.ui.rememberChevronRotation
 import app.parchment.components.place.LocalPlaceTransition
 import app.parchment.components.place.placeTitle
 import android.text.format.DateFormat
@@ -207,6 +209,7 @@ private fun Logo(url: String) {
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Description(text: String, modifier: Modifier = Modifier) {
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
@@ -222,6 +225,7 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
             onTextLayout = { if (!expanded) overflows = it.size.height >= clampPx || it.hasVisualOverflow },
             modifier = Modifier
                 .fillMaxWidth()
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
                 .then(if (expanded) Modifier else Modifier.heightIn(max = DESCRIPTION_CLAMP))
                 .then(
                     if (overflows && !expanded) {
@@ -245,7 +249,7 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
                 Icon(
                     painterResource(R.drawable.ic_expand_more),
                     contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize).rotate(if (expanded) 180f else 0f),
+                    modifier = Modifier.size(ButtonDefaults.IconSize).rotate(rememberChevronRotation(expanded)),
                 )
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                 Text(stringResource(if (expanded) R.string.place_header_showLess else R.string.place_header_showMore))

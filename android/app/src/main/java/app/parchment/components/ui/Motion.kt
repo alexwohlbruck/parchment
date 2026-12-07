@@ -1,5 +1,10 @@
 package app.parchment.components.ui
 
+import androidx.compose.ui.Alignment
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedVisibility
 import android.provider.Settings
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ContentTransform
@@ -137,4 +142,27 @@ fun Modifier.tabShift(): Modifier {
         translationX = shift.offset.value
         alpha = 1f - abs(shift.offset.value) / shift.slidePx
     }
+}
+
+/**
+ * Rows a disclosure reveals: they grow down from under the row that opened them, clipped to their own bounds so nothing
+ * draws over the content above, and fade in on the expressive scheme. Reduce Motion fades only.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DisclosureContent(visible: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val scheme = MaterialTheme.motionScheme
+    val reduced = rememberReduceMotion()
+    val effects = scheme.defaultEffectsSpec<Float>()
+    val enter = if (reduced) fadeIn(effects) else expandVertically(scheme.defaultSpatialSpec(), expandFrom = Alignment.Top, clip = true) + fadeIn(effects)
+    val exit = if (reduced) fadeOut(effects) else shrinkVertically(scheme.defaultSpatialSpec(), shrinkTowards = Alignment.Top, clip = true) + fadeOut(effects)
+    AnimatedVisibility(visible, modifier, enter = enter, exit = exit) { content() }
+}
+
+/** A disclosure chevron's turn, on the expressive scheme's spatial spring. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun rememberChevronRotation(expanded: Boolean, degrees: Float = 180f): Float {
+    val rotation by animateFloatAsState(if (expanded) degrees else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "chevron")
+    return rotation
 }

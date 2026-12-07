@@ -1,5 +1,7 @@
 package app.parchment.components.place.details
 
+import app.parchment.components.ui.rememberChevronRotation
+import app.parchment.components.ui.DisclosureContent
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -284,7 +286,7 @@ private fun Disclosure(
     content: @Composable () -> Unit,
 ) {
     var open by rememberSaveable(headline) { mutableStateOf(false) }
-    val rotation by animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+    val rotation = rememberChevronRotation(open)
     Column {
         DetailRow(
             icon,
@@ -303,7 +305,7 @@ private fun Disclosure(
                 )
             },
         )
-        AnimatedVisibility(open) { Column { content() } }
+        DisclosureContent(open) { Column { content() } }
     }
 }
 

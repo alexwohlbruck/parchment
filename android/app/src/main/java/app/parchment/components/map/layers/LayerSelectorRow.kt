@@ -1,5 +1,7 @@
 package app.parchment.components.map.layers
 
+import app.parchment.components.ui.rememberChevronRotation
+import app.parchment.components.ui.DisclosureContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -67,7 +69,7 @@ fun LayerSelectorRow(
     paths: LayerAppearanceCatalog,
     onToggleExpanded: () -> Unit,
 ) {
-    val rotation by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+    val rotation = rememberChevronRotation(expanded, degrees = 90f)
     Column {
         Row(
             modifier = (if (node.hasOptions) Modifier.clickable(onClick = onToggleExpanded) else Modifier)
@@ -109,7 +111,7 @@ fun LayerSelectorRow(
                 modifier = Modifier.semantics { contentDescription = node.name },
             )
         }
-        AnimatedVisibility(node.hasOptions && node.visible && expanded) {
+        DisclosureContent(node.hasOptions && node.visible && expanded) {
             LayerOptions(node, paths, Modifier.padding(start = OPTIONS_INSET, end = 16.dp, bottom = 12.dp))
         }
     }

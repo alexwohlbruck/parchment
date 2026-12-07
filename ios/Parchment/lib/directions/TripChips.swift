@@ -10,9 +10,10 @@ nonisolated struct ChipSegment: Equatable, Sendable {
     var lineName: String?
     var lineColor: String?
     var lineTextColor: String?
+    var lineShape: String?
 
     init(mode: String, duration: Double? = nil, waitSeconds: Double? = nil, routeType: String? = nil,
-         lineName: String? = nil, lineColor: String? = nil, lineTextColor: String? = nil) {
+         lineName: String? = nil, lineColor: String? = nil, lineTextColor: String? = nil, lineShape: String? = nil) {
         self.mode = mode
         self.duration = duration
         self.waitSeconds = waitSeconds
@@ -20,12 +21,13 @@ nonisolated struct ChipSegment: Equatable, Sendable {
         self.lineName = lineName
         self.lineColor = lineColor
         self.lineTextColor = lineTextColor
+        self.lineShape = lineShape
     }
 }
 
 nonisolated enum TripChip: Equatable, Sendable {
     case walk(minutes: Int)
-    case transit(label: String?, routeType: String?, color: String?, textColor: String?)
+    case transit(label: String?, routeType: String?, color: String?, textColor: String?, shape: String? = nil)
     case vehicle(mode: String, minutes: Int)
 }
 
@@ -45,7 +47,7 @@ nonisolated enum TripChips {
                 }
             case "transit":
                 chips.append(.transit(label: seg.lineName?.nilIfEmpty, routeType: seg.routeType,
-                                      color: seg.lineColor?.nilIfEmpty, textColor: seg.lineTextColor?.nilIfEmpty))
+                                      color: seg.lineColor?.nilIfEmpty, textColor: seg.lineTextColor?.nilIfEmpty, shape: seg.lineShape))
             default:
                 chips.append(.vehicle(mode: seg.mode, minutes: minutes))
             }

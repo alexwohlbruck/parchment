@@ -62,12 +62,8 @@ struct RecentRow: View {
         switch item {
         case .place(let entry):
             if let bullet = entry.bullet {
-                Text(verbatim: bullet.label)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(bullet.textColor.flatMap(Self.color) ?? .white)
-                    .padding(.horizontal, 6)
-                    .frame(minWidth: ItemIcon.Size.sm.tile, minHeight: ItemIcon.Size.sm.tile)
-                    .background(bullet.color.flatMap(Self.color) ?? .gray, in: .capsule)
+                RouteBullet(label: bullet.label, color: bullet.color, textColor: bullet.textColor, size: .md)
+                    .frame(minWidth: ItemIcon.Size.sm.tile)
             } else {
                 ItemIcon(entry.icon ?? "MapPin", iconPack: entry.iconPack ?? .lucide, size: .sm,
                          customColor: palette.color(entry.category ?? "default", dark: colorScheme == .dark), shape: .circle)
@@ -86,10 +82,6 @@ struct RecentRow: View {
         case .brand: "Store"
         default: "History"
         }
-    }
-
-    private static func color(_ hex: String) -> Color? {
-        CSSColor(hex.hasPrefix("#") ? hex : "#\(hex)").map { Color(uiColor: UIColor(css: $0)) }
     }
 }
 

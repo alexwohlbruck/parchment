@@ -11,27 +11,6 @@ extension Color {
     }
 }
 
-/// A transit line's name on its colour, as the Transit feature's `RouteBullet` until that is ported: a circle for
-/// one or two characters, else a pill.
-struct RouteBadge: View {
-    let label: String
-    let color: String?
-    let textColor: String?
-
-    var body: some View {
-        Text(verbatim: label)
-            .font(.caption2.weight(.bold))
-            .lineLimit(1)
-            .foregroundStyle(Color(css: textColor, fallback: .white))
-            .padding(.horizontal, label.count <= 2 ? 0 : 5)
-            .frame(minWidth: 18, minHeight: 18)
-            .frame(maxWidth: 160)
-            .fixedSize(horizontal: true, vertical: false)
-            .background(Color(css: color, fallback: Color(css: TravelModeColors.color("transit"))),
-                        in: .rect(cornerRadius: 9, style: .continuous))
-    }
-}
-
 /// The line under a trip, as `TripMeta.vue`: the direction (or the trip's type) after its icon, then the type,
 /// distance and cost.
 struct TripMeta: View {

@@ -49,7 +49,7 @@ struct TripBar: View {
     @ViewBuilder
     private func badge(_ segment: TimelineSegment) -> some View {
         if segment.mode == "transit", let line = segment.lineName?.nilIfEmpty {
-            RouteBadge(label: line, color: segment.lineColor, textColor: segment.lineTextColor)
+            RouteBullet(label: line, color: segment.lineColor, textColor: segment.lineTextColor, shape: segment.lineShape)
         } else {
             LucideGlyph(name: TravelModeIcons.segmentIcon(mode: segment.mode, routeType: segment.routeType), size: 11)
                 .foregroundStyle(.white)

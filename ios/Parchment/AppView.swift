@@ -71,7 +71,7 @@ struct AppView: View {
 
     private var isGallery: Bool {
         #if DEBUG
-        LaunchOptions.route == "item-icons"
+        ["item-icons", "transit-bullets"].contains(LaunchOptions.route)
         #else
         false
         #endif
@@ -80,7 +80,7 @@ struct AppView: View {
     @ViewBuilder
     private var galleryRoute: some View {
         #if DEBUG
-        ItemIconGallery()
+        if LaunchOptions.route == "transit-bullets" { RouteBulletGallery() } else { ItemIconGallery() }
         #endif
     }
 

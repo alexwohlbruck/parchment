@@ -54,6 +54,7 @@ final class DirectionsStore {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let service: DirectionsService
     @ObservationIgnored private let location: LocationService
+    @ObservationIgnored private let portolan: PortolanStore
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let cache: PlanCache
     @ObservationIgnored private var planTask: Task<Void, Never>?
@@ -66,10 +67,11 @@ final class DirectionsStore {
     @ObservationIgnored private var snapshots: [String: Task<String?, Never>] = [:]
 
     init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, location: LocationService = .shared,
-         now: @escaping () -> Date = { .now }) {
+         portolan: PortolanStore = .shared, now: @escaping () -> Date = { .now }) {
         self.defaults = defaults
         self.service = service
         self.location = location
+        self.portolan = portolan
         self.now = now
         cache = PlanCache(now: now)
         let mode = defaults.string(forKey: Key.selectedMode)
@@ -383,7 +385,9 @@ final class DirectionsStore {
         if !fresh, let cached = cache.read(key, ttl: timed ? PlanCache.timedTTL : PlanCache.leaveNowTTL) { return cached }
         let data = try await service.plan(body)
         try Task.checkCancellation()
-        let response = TripResponse.tripsResponse(data, waypoints: stops, now: now())
+        var response = TripResponse.tripsResponse(data, waypoints: stops, now: now())
+        response.trips = await portolan.curatedColors(response.trips)
+        try Task.checkCancellation()
         cache.write(key, response)
         return response
     }

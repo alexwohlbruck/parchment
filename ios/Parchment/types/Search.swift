@@ -29,6 +29,7 @@ nonisolated struct TransitLineRef: Codable, Sendable, Equatable {
     var routeId: String
     var shortName: String?
     var longName: String?
+    var routeType: Int?
     var mode: String?
     var color: String?
     var textColor: String?
@@ -36,6 +37,7 @@ nonisolated struct TransitLineRef: Codable, Sendable, Equatable {
 
 nonisolated struct TransitStopRef: Codable, Sendable, Equatable {
     var feedId: String
+    var feedOnestopId: String?
     var stopId: String
     var mode: String?
 }

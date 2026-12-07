@@ -42,6 +42,12 @@ enum PlaceRoute {
     }
 
     /// A GTFS-only stop: the location view at its point with the transit widget expanded.
+    /// The station an `osm` ref (`node/123`) names, opened as a complex.
+    static func stationRoute(osm: String?) -> AppRoute? {
+        guard let parts = osm?.split(separator: "/"), parts.count == 2 else { return nil }
+        return .place(type: String(parts[0]), id: String(parts[1]), query: PlaceQuery(complex: true))
+    }
+
     static func transitStopRoute(name: String, lat: Double, lng: Double) -> AppRoute {
         .placeLocation(name: name.isEmpty ? "Station" : name, lat: lat, lng: lng, query: PlaceQuery(complex: true))
     }

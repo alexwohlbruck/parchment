@@ -187,11 +187,11 @@ struct TripLegChips: View {
                     leg(icon: "Footprints", mode: "walking", minutes: minutes)
                 case .vehicle(let mode, let minutes):
                     leg(icon: TravelModeIcons.modeIcon(mode), mode: mode, minutes: minutes)
-                case .transit(let label, let routeType, let color, let textColor):
+                case .transit(let label, let routeType, let color, let textColor, let shape):
                     HStack(spacing: 3) {
                         LucideGlyph(name: TravelModeIcons.segmentIcon(mode: "transit", routeType: routeType), size: 13)
                             .foregroundStyle(Color(css: color, fallback: Color(css: TravelModeColors.color("transit"))))
-                        if let label { RouteBadge(label: label, color: color, textColor: textColor) }
+                        if let label { RouteBullet(label: label, color: color, textColor: textColor, shape: shape) }
                     }
                 }
             }

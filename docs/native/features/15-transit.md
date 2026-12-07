@@ -1289,6 +1289,10 @@ No new endpoints. It reuses 15c's route detail and served stops, and 14's trips.
 - **iOS:** missing images come through `MLNMapViewDelegate.mapView(_:didFailToLoadImage:)`. Hydration uses `MLNVectorTileSource.features(sourceLayerIdentifiers:predicate:)` and `mapViewDidBecomeIdle`.
 - **Android:** missing images come through `addOnStyleImageMissingListener`. Hydration uses `VectorSource.querySourceFeatures` and `addOnDidBecomeIdleListener` / `addOnSourceChangedListener`.
 - **Android:** 15f waits for the fork's OpenGL ES render checks.
+- **iOS (15): bullets keep the web's fixed point sizes** (22, 26 and 34 pt), as Apple Maps' line badges do, instead of scaling with Dynamic Type; the row text beside them scales ([HIG: Typography](https://developer.apple.com/design/human-interface-guidelines/typography)). Angular outlines are SwiftUI paths from the web's polygons, so the hairline border and raised shadow only finish the rectangles, as on the web.
+- **iOS (15): trip lines carry their curated outline.** `withCuratedTripColors` also stores the bullet's `shape` on the segment (`lineShape`), so `TripBar`, the leg chips and the transit leg card draw the LYNX pill as the map does. The web's trip bullets stay circles.
+- **iOS (15): curated bullets on search suggestions.** A `transit_route` suggestion wears `bulletFor` at the result's point, where the web's palette shows the feed's own short name and colour; a `transit_stop` suggestion opens the station from the stop index. The search results list still opens a GTFS-only stop by name and point.
+- **iOS (15): the bullet gallery** is the Debug-only launch route `-route transit-bullets` (`light-`/`dark-transit-bullet-gallery`).
 
 ## Dependencies (outside the apps)
 

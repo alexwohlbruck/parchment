@@ -121,6 +121,7 @@ struct SearchSuggestionList: View {
             category: SearchSuggestions.iconCategory(result), title: SearchSuggestions.title(result), subtitle: subtitle,
             imageURL: result.brand?.logoUrl.flatMap(URL.init(string:)),
             badges: result.type == .place ? savedBadges(placeId: result.id) : [],
+            bullet: SearchSuggestions.bulletLine(result),
             zoomID: result.type == .place ? "suggestion:\(result.id)" : nil
         ) { open(result) }
     }
@@ -136,7 +137,8 @@ struct SearchSuggestionList: View {
     }
 
     private func row(icon: String, pack: IconPack = .lucide, category: String, title: String, subtitle: String?,
-                     imageURL: URL? = nil, themeColor: String? = nil, badges: [IconLook] = [], zoomID: String? = nil,
+                     imageURL: URL? = nil, themeColor: String? = nil, badges: [IconLook] = [],
+                     bullet: (line: TransitLineRef, at: Coordinates?)? = nil, zoomID: String? = nil,
                      action: @escaping () -> Void) -> some View {
         Button {
             SheetZoom.shared.sourceID = zoomID
@@ -144,7 +146,12 @@ struct SearchSuggestionList: View {
         } label: {
             HStack(spacing: 12) {
                 Group {
-                    if let themeColor {
+                    if let bullet {
+                        StationRouteBullet(routeId: bullet.line.routeId, shortName: bullet.line.shortName, longName: bullet.line.longName,
+                                           color: bullet.line.color, textColor: bullet.line.textColor,
+                                           routeType: RouteType.Value(gtfs: bullet.line.routeType), at: bullet.at, size: .md)
+                            .frame(minWidth: ItemIcon.Size.sm.tile)
+                    } else if let themeColor {
                         ItemIcon(look: IconLook(icon: icon, iconPack: pack, color: themeColor), size: .sm, shape: .circle)
                     } else {
                         ItemIcon(icon, iconPack: pack, size: .sm, variant: .solid,
@@ -281,12 +288,20 @@ struct SearchSuggestionList: View {
         case .brand:
             router.push(SearchResults.brandRoute(brandKey: result.brand?.brandKey ?? result.id, brandName: result.brand?.name ?? result.title))
         case .transitStop:
-            router.push(PlaceRoute.transitStopRoute(name: result.title, lat: result.lat ?? 0, lng: result.lng ?? 0))
+            Task { await openStop(result) }
         case .place:
             PlaceService.shared.open(SearchResults.place(from: result), route: PlaceRoute.route(for: result.id), router: router)
         default:
             router.push(PlaceRoute.route(for: result.id))
         }
+    }
+
+    /// The OSM station Portolan matched the stop to, else its name and coordinates.
+    private func openStop(_ result: AutocompleteResult) async {
+        let point = result.lat.flatMap { lat in result.lng.map { Coordinates(lat: lat, lng: $0) } }
+        await PortolanStore.shared.ensureStopIndex(at: point)
+        let osm = PortolanStore.shared.osm(feedOnestopId: result.transitStop?.feedOnestopId, stopId: result.transitStop?.stopId, at: point)
+        router.push(PlaceRoute.stationRoute(osm: osm) ?? PlaceRoute.transitStopRoute(name: result.title, lat: result.lat ?? 0, lng: result.lng ?? 0))
     }
 
     private func openBrowse(_ intent: QueryIntent) {

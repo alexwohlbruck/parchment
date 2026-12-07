@@ -51,6 +51,8 @@ nonisolated struct TimelineSegment: Codable, Sendable, Equatable, Identifiable {
     var lineName: String?
     var lineColor: String?
     var lineTextColor: String?
+    /// Portolan's curated outline, set with the curated colour.
+    var lineShape: String?
     var lineLongName: String?
     var headsign: String?
     var directionLabel: String?

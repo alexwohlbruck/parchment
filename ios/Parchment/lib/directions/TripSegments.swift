@@ -45,7 +45,7 @@ extension TripOption {
 
     nonisolated var chipSegments: [ChipSegment] {
         segments.map { ChipSegment(mode: $0.mode, duration: $0.duration, waitSeconds: $0.waitSeconds, routeType: $0.routeType,
-                                   lineName: $0.lineName, lineColor: $0.lineColor, lineTextColor: $0.lineTextColor) }
+                                   lineName: $0.lineName, lineColor: $0.lineColor, lineTextColor: $0.lineTextColor, lineShape: $0.lineShape) }
     }
 
     nonisolated var barSegments: [BarScaleSegment] {

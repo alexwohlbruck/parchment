@@ -32,8 +32,7 @@ struct TransitLegCard: View {
     @ViewBuilder
     private var node: some View {
         if shortLine, let line = segment.lineName {
-            RouteBadge(label: line, color: segment.lineColor, textColor: segment.lineTextColor)
-                .scaleEffect(1.3)
+            RouteBullet(label: line, color: segment.lineColor, textColor: segment.lineTextColor, shape: segment.lineShape, size: .md)
                 .frame(width: 28, height: 28)
         } else {
             SegmentIcon(segment: segment)
@@ -46,12 +45,12 @@ struct TransitLegCard: View {
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 if !shortLine, let line = segment.lineName {
-                    RouteBadge(label: line, color: segment.lineColor, textColor: segment.lineTextColor)
+                    RouteBullet(label: line, color: segment.lineColor, textColor: segment.lineTextColor, shape: segment.lineShape)
                 }
                 if detail.routeOptions.count > 1 {
                     ForEach(Array(detail.routeOptions.enumerated()), id: \.offset) { _, option in
                         if let name = option.shortName, name != segment.lineName {
-                            RouteBadge(label: name, color: option.color, textColor: option.textColor)
+                            RouteBullet(label: name, color: option.color, textColor: option.textColor)
                         }
                     }
                     Image(systemName: "arrow.right").font(.caption).foregroundStyle(.secondary)

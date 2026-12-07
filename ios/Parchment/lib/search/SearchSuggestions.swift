@@ -101,6 +101,12 @@ nonisolated enum SearchSuggestions {
         }
     }
 
+    /// A line with a short name wears its bullet, curated at the result's point.
+    static func bulletLine(_ result: AutocompleteResult) -> (line: TransitLineRef, at: Coordinates?)? {
+        guard hasBullet(result), let line = result.transitLine else { return nil }
+        return (line, result.lat.flatMap { lat in result.lng.map { Coordinates(lat: lat, lng: $0) } })
+    }
+
     private static func hasBullet(_ result: AutocompleteResult) -> Bool {
         result.type == .transitRoute && result.transitLine?.shortName?.isEmpty == false
     }

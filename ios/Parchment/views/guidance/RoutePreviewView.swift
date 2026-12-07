@@ -31,6 +31,11 @@ struct RoutePreviewView: View {
             .onAppear {
                 guard preview.route != nil else { return router.replace(with: .directions()) }
                 frame()
+                #if DEBUG
+                for part in (LaunchOptions.expand ?? "").split(separator: ",") where part.hasPrefix("step:") {
+                    preview.stepIndex = Int(part.dropFirst(5)).map { min($0, preview.steps.count - 1) }
+                }
+                #endif
             }
             .onDisappear {
                 preview.close()

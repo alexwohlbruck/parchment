@@ -64,7 +64,7 @@ struct RoutingModeFields: View {
                     set: { preferences.setPreference("bicycleType", .string($0), mode: mode) }
                 )) {
                     ForEach(PreferenceControls.bicycleTypes, id: \.self) {
-                        Text(LocalizedStringKey("directions.preferences.fields.bicycleTypes.\($0)")).tag($0)
+                        Text(LocalizedStringKey(String("directions.preferences.fields.bicycleTypes.\($0)"))).tag($0)
                     }
                 } label: {
                     PreferenceLabel(field: "bicycleType", systemImage: "bicycle", layout: layout)
@@ -166,10 +166,10 @@ struct PreferenceLabel: View {
     let layout: PreferenceLayout
 
     var body: some View {
-        let title = LocalizedStringKey("directions.preferences.fields.\(field)")
+        let title = LocalizedStringKey(String("directions.preferences.fields.\(field)"))
         switch layout {
         case .settings:
-            SettingsItem(title: title, description: description.map { LocalizedStringKey("directions.preferences.fields.\($0)") },
+            SettingsItem(title: title, description: description.map { LocalizedStringKey(String("directions.preferences.fields.\($0)")) },
                          systemImage: systemImage)
         case .compact:
             Label { Text(title) } icon: { Image(systemName: systemImage).foregroundStyle(.secondary) }
@@ -204,9 +204,9 @@ struct WeightRow: View {
                        in: 0...1, step: 0.01)
                 if let ends = preference.endLabels {
                     HStack {
-                        Text(LocalizedStringKey("directions.preferences.fields.\(ends.0)"))
+                        Text(LocalizedStringKey(String("directions.preferences.fields.\(ends.0)")))
                         Spacer()
-                        Text(LocalizedStringKey("directions.preferences.fields.\(ends.1)"))
+                        Text(LocalizedStringKey(String("directions.preferences.fields.\(ends.1)")))
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)

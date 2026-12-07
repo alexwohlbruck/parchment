@@ -51,7 +51,8 @@ struct WaypointInput: View {
             }
         }
         .padding(.leading, 12)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 12, style: .continuous))
+        .background(Color(.secondarySystemGroupedBackground))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .onChange(of: focus) { _, focus in if focused != focus { focused = focus } }
         .onChange(of: focused) { _, focused in if focus != focused { focus = focused } }
     }
@@ -134,8 +135,8 @@ struct WaypointInput: View {
                     .frame(maxWidth: leg.chips.isEmpty ? .infinity : nil, alignment: .leading)
                     .lineLimit(1)
             }
-            .padding(.leading, Self.markerColumn + 12)
-            .padding(.trailing, 12)
+            .padding(.leading, Self.markerColumn + 24)
+            .padding(.trailing, Self.swapColumn)
             .frame(height: 32)
             .background(active ? Theme.primary.opacity(0.1) : .clear)
             .overlay(alignment: .leading) {

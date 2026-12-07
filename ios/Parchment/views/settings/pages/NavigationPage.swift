@@ -13,7 +13,7 @@ struct NavigationPage: View {
             SettingsSection("settings.navigation.modes.title", id: "modes") {
                 ForEach(NavigationPreferences.listedModeTokens, id: \.self) { token in
                     Toggle(isOn: Binding(get: { preferences.isModeEnabled(token) }, set: { preferences.setModeEnabled(token, $0) })) {
-                        SettingsItem(title: LocalizedStringKey("directions.tripModes.\(token)"), systemImage: Self.icon(token))
+                        SettingsItem(title: LocalizedStringKey(String("directions.tripModes.\(token)")), systemImage: Self.icon(token))
                     }
                 }
             } footer: {
@@ -22,7 +22,7 @@ struct NavigationPage: View {
 
             SettingsSection("settings.navigation.tripPreference.title", id: "trip-preference") {
                 Picker(selection: Binding(get: { preferences.defaultSort }, set: { preferences.setDefaultSort($0) })) {
-                    ForEach(TripRequest.sorts, id: \.self) { Text(LocalizedStringKey("directions.sort.\($0)")).tag($0) }
+                    ForEach(TripRequest.sorts, id: \.self) { Text(LocalizedStringKey(String("directions.sort.\($0)"))).tag($0) }
                 } label: {
                     SettingsItem(title: "settings.navigation.tripPreference.rankBy",
                                  description: "settings.navigation.tripPreference.rankByDescription", systemImage: "arrow.up.arrow.down")
@@ -34,7 +34,7 @@ struct NavigationPage: View {
             }
 
             ForEach(RoutingPreferenceSlices.routingModes, id: \.self) { mode in
-                SettingsSection(LocalizedStringKey("settings.navigation.routing.modes.\(mode)"), id: "routing-\(mode)") {
+                SettingsSection(LocalizedStringKey(String("settings.navigation.routing.modes.\(mode)")), id: "routing-\(mode)") {
                     RoutingModeFields(mode: mode, layout: .settings)
                 }
             }

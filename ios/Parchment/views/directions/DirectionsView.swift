@@ -78,6 +78,16 @@ struct DirectionsView: View {
         .sheet(item: $timeStop) { timeSheet($0.id) }
         .sheet(isPresented: $showsPreferences) { RoutingPreferencesSheet(selectedMode: store.selectedMode) }
         .onAppear(perform: open)
+        #if DEBUG
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            for part in (LaunchOptions.expand ?? "").split(separator: ",") {
+                if part == "preferences" { showsPreferences = true }
+                if part.hasPrefix("time:"), let i = Int(part.dropFirst(5)) { timeStop = StopRef(id: i) }
+                if part.hasPrefix("focus:"), let i = Int(part.dropFirst(6)) { focus = i }
+            }
+        }
+        #endif
         .onDisappear(perform: leave)
         .onChange(of: store.query) { _, query in
             var next = route.directionsQuery ?? DirectionsQuery()

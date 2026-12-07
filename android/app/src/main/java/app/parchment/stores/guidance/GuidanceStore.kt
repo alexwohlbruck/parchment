@@ -32,6 +32,7 @@ import app.parchment.lib.guidance.stageEvent
 import app.parchment.lib.guidance.transitAnnouncement
 import app.parchment.lib.guidance.transitSegmentInput
 import app.parchment.lib.guidance.announcementText
+import app.parchment.lib.guidance.spokenRoadNumbers
 import app.parchment.lib.guidance.buildNavRoute
 import app.parchment.lib.guidance.cardinal
 import app.parchment.lib.guidance.dueHandoff
@@ -696,10 +697,10 @@ class GuidanceStore(
     /** Rich words for premium travellers where the route has more to say; else the standard phrasing, with lanes. */
     private fun speechText(announcement: Announcement): String {
         val s = _state.value
-        val route = s.route ?: return announcementText(announcement, device.metric, t)
+        val route = s.route ?: return spokenRoadNumbers(announcementText(announcement, device.metric, t), device.locale)
         val puck = s.progress?.puck
         val source = RichSource(route, puck?.s ?: 0.0, puck?.speed ?: 0.0, s.lanePlans, headingHome, arrivalSide)
-        return speechFor(announcement, source, s.richGuidance, device.metric, t)
+        return spokenRoadNumbers(speechFor(announcement, source, s.richGuidance, device.metric, t), device.locale)
     }
 
     /** Reads the painted arrows before the next driving turn once its tiles are in (`useLaneGuidance`). */

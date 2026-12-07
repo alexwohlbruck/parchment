@@ -1495,11 +1495,15 @@
     <string name="guidance__settings__voice__automaticUses">Uses {voice}</string>
     <string name="guidance__settings__voice__genders__female">Female</string>
     <string name="guidance__settings__voice__genders__male">Male</string>
-    <string name="guidance__settings__voice__genders__numbered">Voice {number}</string>
     <string name="guidance__settings__voice__getMore">Get more natural voices</string>
     <string name="guidance__settings__voice__getMoreDescription">Free downloads that work offline</string>
     <string name="guidance__settings__voice__getMoreSteps">In Settings, go to Accessibility › Read &amp; Speak › Voices, pick {language} and download a voice marked Enhanced or Premium.</string>
+    <string name="guidance__settings__voice__neural__download">Download natural voices</string>
+    <string name="guidance__settings__voice__neural__downloadCaption">{size}, then works offline</string>
+    <string name="guidance__settings__voice__neural__downloading">Downloading natural voices…</string>
+    <string name="guidance__settings__voice__neural__failed">Couldn\'t download. Tap to try again</string>
     <string name="guidance__settings__voice__noMatches">No voices match these filters.</string>
+    <string name="guidance__settings__voice__numbered">Voice {number}</string>
     <string name="guidance__settings__voice__online">Online voices</string>
     <string name="guidance__settings__voice__onlineCaption">Needs a data connection</string>
     <string name="guidance__settings__voice__pickerDescription">Tap a voice to use it, or play it first.</string>

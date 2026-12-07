@@ -1484,11 +1484,15 @@
     <string name="guidance__settings__voice__automaticUses">Usa {voice}</string>
     <string name="guidance__settings__voice__genders__female">Femenina</string>
     <string name="guidance__settings__voice__genders__male">Masculina</string>
-    <string name="guidance__settings__voice__genders__numbered">Voz {number}</string>
     <string name="guidance__settings__voice__getMore">Obtener voces más naturales</string>
     <string name="guidance__settings__voice__getMoreDescription">Descargas gratuitas que funcionan sin conexión</string>
     <string name="guidance__settings__voice__getMoreSteps">En Ajustes, ve a Accesibilidad › Leer y hablar › Voces, elige {language} y descarga una voz Mejorada o Premium.</string>
+    <string name="guidance__settings__voice__neural__download">Descargar voces naturales</string>
+    <string name="guidance__settings__voice__neural__downloadCaption">{size}, luego funciona sin conexión</string>
+    <string name="guidance__settings__voice__neural__downloading">Descargando voces naturales…</string>
+    <string name="guidance__settings__voice__neural__failed">No se pudo descargar. Toca para reintentar</string>
     <string name="guidance__settings__voice__noMatches">Ninguna voz coincide con estos filtros.</string>
+    <string name="guidance__settings__voice__numbered">Voz {number}</string>
     <string name="guidance__settings__voice__online">Voces en línea</string>
     <string name="guidance__settings__voice__onlineCaption">Necesita conexión de datos</string>
     <string name="guidance__settings__voice__pickerDescription">Toca una voz para usarla, o escúchala antes.</string>

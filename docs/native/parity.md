@@ -65,6 +65,7 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
 | 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | | |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | | |
+| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | | |
 | 16 | Street view | [16-street-view](features/16-street-view.md) | | |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | | |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |

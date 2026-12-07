@@ -48,17 +48,22 @@ private val LibrarySortSaver = androidx.compose.runtime.saveable.Saver<LibrarySo
     restore = { text -> text.split(':').let { LibrarySort(LibrarySortField.valueOf(it[0]), SortOrder.valueOf(it[1])) } },
 )
 
-/** `LibraryListToolbar`: a search field, optional filters, the sort menu and an optional add button, in one row. */
+/**
+ * `LibraryListToolbar`: a search field, optional filters, the sort menu (left out when [sort] is null) and an optional
+ * add button, in one row. [actions] replaces the add button when a tab needs more than one.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryListToolbar(
     query: TextFieldState,
     placeholder: String,
-    sort: LibrarySort<LibrarySortField>,
+    sort: LibrarySort<LibrarySortField>?,
     onSort: (LibrarySort<LibrarySortField>) -> Unit,
     modifier: Modifier = Modifier,
+    sortOptions: List<Pair<LibrarySortField, String>> = SORT_OPTIONS,
     filters: @Composable () -> Unit = {},
     add: Pair<String, () -> Unit>? = null,
+    actions: @Composable () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         val state = rememberSearchBarState()
@@ -83,15 +88,16 @@ fun LibraryListToolbar(
             },
         )
         filters()
-        SortMenu(sort, onSort)
+        sort?.let { SortMenu(it, sortOptions, onSort) }
         add?.let { (label, onClick) ->
             IconButton(onClick = onClick) { Icon(painterResource(R.drawable.ic_add), contentDescription = label) }
         }
+        actions()
     }
 }
 
 @Composable
-private fun SortMenu(sort: LibrarySort<LibrarySortField>, onSort: (LibrarySort<LibrarySortField>) -> Unit) {
+private fun SortMenu(sort: LibrarySort<LibrarySortField>, options: List<Pair<LibrarySortField, String>>, onSort: (LibrarySort<LibrarySortField>) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { LucideIcon("ArrowUpDown", 20.dp, tint = LocalContentColor.current) }
@@ -102,7 +108,7 @@ private fun SortMenu(sort: LibrarySort<LibrarySortField>, onSort: (LibrarySort<L
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
-            SORT_OPTIONS.forEach { (field, key) ->
+            options.forEach { (field, key) ->
                 val active = sort.by == field
                 DropdownMenuItem(
                     text = { Text(t(key)) },
@@ -120,7 +126,7 @@ private fun SortMenu(sort: LibrarySort<LibrarySortField>, onSort: (LibrarySort<L
     }
 }
 
-private val SORT_OPTIONS = listOf(
+val SORT_OPTIONS = listOf(
     LibrarySortField.Name to "general.name",
     LibrarySortField.UpdatedAt to "general.lastModified",
     LibrarySortField.CreatedAt to "general.dateAdded",

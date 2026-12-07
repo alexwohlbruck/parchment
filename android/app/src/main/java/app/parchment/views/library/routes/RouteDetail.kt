@@ -1,10 +1,221 @@
 package app.parchment.views.library.routes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.parchment.R
-import app.parchment.components.placeholder.SheetPlaceholder
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.components.directions.longDuration
+import app.parchment.components.library.collections.Loading
+import app.parchment.components.library.routes.RouteMenu
+import app.parchment.components.map.RouteLineDrawing
+import app.parchment.components.place.card.cssColor
+import app.parchment.components.ui.LucideIcon
+import app.parchment.components.ui.t
+import app.parchment.lib.directions.DirectionsUrlState
+import app.parchment.lib.directions.DirectionsUrlWaypoint
+import app.parchment.lib.directions.getTravelModeColor
+import app.parchment.lib.directions.serializeDirectionsQuery
+import app.parchment.lib.geofile.geoFilename
+import app.parchment.lib.library.GPX_MIME
+import app.parchment.lib.library.routeBody
+import app.parchment.lib.library.routeDirectionsMode
+import app.parchment.lib.library.routeGpx
+import app.parchment.lib.library.routeModeIcon
+import app.parchment.lib.library.routeStats
+import app.parchment.lib.units.formatDistance
+import app.parchment.lib.units.formatElevation
+import app.parchment.router.LocalAppNavigator
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
+import app.parchment.stores.UnitSystem
+import app.parchment.types.GeometryBounds
+import app.parchment.types.RouteBody
+import app.parchment.types.SavedRoute
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** `RouteDetail.vue`, read-only: the header, the stats card, GPX and Directions, and the route's line on the map. */
+@Composable
+fun RouteDetail(route: Route.RouteDetail) {
+    val container = LocalAppContainer.current
+    val store = container.routesStore
+    val map = LocalMapCanvasState.current
+    val routes by store.routes.collectAsStateWithLifecycle()
+    var loading by remember(route.id) { mutableStateOf(true) }
+
+    LaunchedEffect(route.id) {
+        container.accountScope.current.first { it != null }
+        store.fetch(route.id)
+        loading = false
+    }
+    val saved = routes.firstOrNull { it.id == route.id }
+    val body = remember(saved) { saved?.let(::routeBody) }
+    val geometry = body?.geometry?.takeIf { it.size > 1 }
+
+    DisposableEffect(geometry, saved?.mode) {
+        map.routeLine = geometry?.let { RouteLineDrawing(it, saved!!.mode) }
+        onDispose { map.routeLine = null }
+    }
+    LaunchedEffect(route.id, geometry != null) {
+        geometry ?: return@LaunchedEffect
+        map.fitBounds(GeometryBounds(geometry.minOf { it[1] }, geometry.minOf { it[0] }, geometry.maxOf { it[1] }, geometry.maxOf { it[0] }), FIT_MAX_ZOOM)
+    }
+
+    when {
+        saved != null -> RouteContent(saved, body)
+        loading -> Loading()
+        else -> Text(
+            t("library.routeDetail.notFound"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 80.dp),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
 
 @Composable
-fun RouteDetail(route: Route) = SheetPlaceholder(stringResource(R.string.route_title), route)
+private fun RouteContent(saved: SavedRoute, body: RouteBody?) {
+    val container = LocalAppContainer.current
+    val store = container.routesStore
+    val unreadable = saved.isPrivate && saved.body == null
+    LazyColumn(Modifier.fillMaxWidth()) {
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LucideIcon(routeModeIcon(saved.mode), 20.dp, tint = cssColor(getTravelModeColor(saved.mode)))
+                Text(
+                    store.displayName(saved),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (saved.isPrivate) LucideIcon("Lock", 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        saved.description?.takeIf { it.isNotEmpty() }?.let { description ->
+            item {
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            }
+        }
+        item {
+            if (unreadable) {
+                Text(t("library.routeDetail.unreadable"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            } else {
+                StatsCard(saved, body)
+            }
+        }
+        item { Actions(saved, body) }
+    }
+}
+
+/** `RouteProfileStats` / `StatRow`: the distance first and largest, then duration, climb and descent when not zero. */
+@Composable
+private fun StatsCard(saved: SavedRoute, body: RouteBody?) {
+    val unitSystem by LocalAppContainer.current.appStore.unitSystem.collectAsStateWithLifecycle()
+    val metric = unitSystem == UnitSystem.Metric
+    val stats = routeStats(saved, body)
+    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(formatDistance(stats.distance, metric), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Stat("Clock", longDuration(stats.duration))
+                stats.elevationGain?.takeIf { it != 0.0 }?.let { Stat("ArrowUpRight", formatElevation(it, metric)) }
+                stats.elevationLoss?.takeIf { it != 0.0 }?.let { Stat("ArrowDownRight", formatElevation(it, metric)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(icon: String, value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LucideIcon(icon, 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"))
+    }
+}
+
+/** GPX through the Storage Access Framework, Directions from the first to the last stop, and the More menu. */
+@Composable
+private fun Actions(saved: SavedRoute, body: RouteBody?) {
+    val container = LocalAppContainer.current
+    val store = container.routesStore
+    val navigator = LocalAppNavigator.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val name = store.displayName(saved)
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME)) { uri ->
+        if (uri == null || body == null) return@rememberLauncherForActivityResult
+        val gpx = routeGpx(name, saved.description, saved.mode, body)
+        scope.launch { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(gpx.encodeToByteArray()) } } }
+    }
+    val waypoints = body?.waypoints.orEmpty()
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedButton(
+            onClick = {
+                val ends = listOf(waypoints.first(), waypoints.last()).map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }
+                val query = serializeDirectionsQuery(DirectionsUrlState(ends, mode = routeDirectionsMode(saved.mode)))
+                navigator.navigate(Route.Directions(query))
+            },
+            enabled = waypoints.size >= 2,
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        ) {
+            LucideIcon("Navigation", 18.dp, tint = LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+            Text(t("directions.title"))
+        }
+        OutlinedButton(
+            onClick = { export.launch(geoFilename(name, "gpx")) },
+            enabled = !body?.geometry.isNullOrEmpty(),
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        ) {
+            LucideIcon("Download", 18.dp, tint = LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+            Text(t("library.routeDetail.gpx"))
+        }
+        Spacer(Modifier.weight(1f))
+        RouteMenu(saved, onDeleted = navigator::back, deleteLabel = t("library.routeDetail.deleteRoute"))
+    }
+}
+
+private const val FIT_MAX_ZOOM = 16.0

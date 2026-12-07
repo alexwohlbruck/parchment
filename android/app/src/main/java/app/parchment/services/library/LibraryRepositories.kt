@@ -1,6 +1,7 @@
 package app.parchment.services.library
 
 import app.parchment.lib.library.persistableCollection
+import app.parchment.lib.library.persistableRoute
 import app.parchment.services.storage.AccountSession
 import app.parchment.services.storage.ListStateEntry
 import app.parchment.services.storage.RowTable
@@ -8,6 +9,7 @@ import app.parchment.services.storage.RowTableSpec
 import app.parchment.services.storage.RowTables
 import app.parchment.types.Bookmark
 import app.parchment.types.Collection
+import app.parchment.types.SavedRoute
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -45,3 +47,7 @@ class CollectionRepository(session: AccountSession) :
 
 class BookmarkRepository(session: AccountSession) :
     TypedRowRepository<Bookmark>(session, RowTables.bookmarks, Bookmark.serializer())
+
+/** The routes table: envelopes only, so a private route's opened body is dropped before it's written. */
+class RouteRepository(session: AccountSession) :
+    TypedRowRepository<SavedRoute>(session, RowTables.routes, SavedRoute.serializer(), ::persistableRoute)

@@ -11,7 +11,8 @@ import java.time.ZoneOffset
 
 enum class SortOrder { Asc, Desc }
 
-enum class LibrarySortField { Name, CreatedAt, UpdatedAt }
+/** [Distance] is the Routes tab's own field; its comparator lives with the routes. */
+enum class LibrarySortField { Name, CreatedAt, UpdatedAt, Distance }
 
 data class LibrarySort<F>(val by: F, val order: SortOrder)
 
@@ -40,7 +41,7 @@ val LIBRARY_COMPARATORS: Map<LibrarySortField, Comparator<LibrarySortable>> = ma
 
 /** [field]'s comparator over any row that [sortable] reads the keys from. */
 fun <T> libraryComparator(field: LibrarySortField, sortable: (T) -> LibrarySortable): Comparator<T> {
-    val compare = LIBRARY_COMPARATORS.getValue(field)
+    val compare = LIBRARY_COMPARATORS[field] ?: LIBRARY_COMPARATORS.getValue(LibrarySortField.UpdatedAt)
     return Comparator { a, b -> compare.compare(sortable(a), sortable(b)) }
 }
 

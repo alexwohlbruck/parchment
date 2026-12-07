@@ -80,8 +80,11 @@ sealed interface Route {
     data class Street(val id: String) : Route { override val name = AppRoute.STREET }
     data class Directions(val query: DirectionsQuery = DirectionsQuery()) : Route { override val name = AppRoute.DIRECTIONS }
 
-    /** [sig] is the trip's signature and [pt] its snapshot token, beside the directions query it was planned from. */
-    data class Trip(val id: String, val query: DirectionsQuery = DirectionsQuery(), val sig: String? = null, val pt: String? = null) : Route {
+    /**
+     * [sig] is the trip's signature, [pt] its snapshot token and [st] the saved trip it was opened from, beside the
+     * directions query it was planned from.
+     */
+    data class Trip(val id: String, val query: DirectionsQuery = DirectionsQuery(), val sig: String? = null, val pt: String? = null, val st: String? = null) : Route {
         override val name = AppRoute.TRIP
     }
     data object Guidance : Route { override val name = AppRoute.GUIDANCE }

@@ -83,6 +83,8 @@ import app.parchment.stores.preferences.PreferencesRealtime
 import app.parchment.services.preferences.PreferencesService
 import app.parchment.services.library.BookmarksService
 import app.parchment.services.library.CollectionsService
+import app.parchment.services.library.RoutesService
+import app.parchment.services.library.SavedTripsService
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
 import app.parchment.stores.identity.IdentityStatus
@@ -92,6 +94,8 @@ import app.parchment.stores.library.CollectionsRealtime
 import app.parchment.stores.library.CollectionsStore
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
+import app.parchment.stores.library.RoutesStore
+import app.parchment.stores.library.SavedTripsStore
 import app.parchment.stores.library.SavedPlaces
 import app.parchment.stores.recents.RecentsStore
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -226,6 +230,8 @@ class AppContainer(context: Context) {
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
+    val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)
+    val savedTripsStore = SavedTripsStore(SavedTripsService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
@@ -278,7 +284,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore)
+        accountScope.register(layersStore, placeService, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),
@@ -300,13 +306,23 @@ class AppContainer(context: Context) {
             identityStore.state.map { it.status == IdentityStatus.Ready }.distinctUntilChanged().drop(1).collect { ready ->
                 if (ready && LIBRARY_READ in authStore.permissions.value) {
                     launch { recentsStore.hydrate() }
+                    launch { routesStore.refresh() }
+                    if (savedTripsStore.loaded.value) launch { savedTripsStore.refresh() }
                     collectionsStore.refresh()
                 }
             }
         }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(appPreferences::foregrounded)
+        authBootstrap.onForeground(::refetchListsWithoutEvents)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
+    }
+
+    /** 13a's foreground refetch for the lists the server sends no events for. Trips only once they've been shown. */
+    private fun refetchListsWithoutEvents() {
+        if (accountScope.current.value == null || LIBRARY_READ !in authStore.permissions.value) return
+        scope.launch { routesStore.refresh() }
+        if (savedTripsStore.loaded.value) scope.launch { savedTripsStore.refresh() }
     }
 
     /** The debug launch arguments 13a defines, applied before the first account opens. */

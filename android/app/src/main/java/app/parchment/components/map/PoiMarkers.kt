@@ -160,6 +160,23 @@ internal class MarkerRenderer(private val context: Context) {
         return bitmap
     }
 
+    /**
+     * A read-only route builder handle (`RouteBuilderWaypointMarker`): 20 px across with a soft shadow, the start solid in
+     * [color] with a white dot, the end white with a [color] ring and dot.
+     */
+    fun routeEndpoint(end: Boolean, color: String): Bitmap {
+        val radius = 10 * density
+        val size = (2 * (radius + 4 * density)).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val c = size / 2f
+        canvas.drawCircle(c, c + density, radius, paint(PLAIN_STOP_SHADOW).apply { maskFilter = BlurMaskFilter(2f * density, BlurMaskFilter.Blur.NORMAL) })
+        canvas.drawCircle(c, c, radius, paint(if (end) color else "#FFFFFF"))
+        val ring = (if (end) 3 else 2) * density
+        canvas.drawCircle(c, c, radius - ring, paint(if (end) "#FFFFFF" else color))
+        canvas.drawCircle(c, c, 3 * density, paint(if (end) color else "#FFFFFF"))
+        return bitmap
+    }
+
     private fun canvas(size: Int): Pair<Bitmap, Canvas> =
         Bitmap.createBitmap(displayMetrics, size, size, Bitmap.Config.ARGB_8888).let { it to Canvas(it) }
 

@@ -245,6 +245,9 @@ Decode `trip` leniently: only `id`, `startTime` and `endTime` are needed in this
 ## Platform differences
 
 - **GPX export (both):** the share sheet (iOS) or a save-file picker (Android) instead of a browser download.
+- **Directions on a route's page (Android):** Directions (14) has shipped, so the button is live. It plans from the route's first to its last waypoint in the route's mode, because 14 holds two stops until 14d; Start stays out until Guidance.
+- **Opening a saved trip (Android):** rows with a readable body open the trip page (`/directions/trip/:id?…&st=`), which is 14b's placeholder until it ships. Unreadable rows aren't tappable.
+- **Deleting a route (Android):** confirms with "Route deleted" and no Undo, since re-creating a route is the Route builder's `POST`. A failed delete shows `library.routeDetail.deleteFailed` (new key; the web hard-codes "Failed to delete route").
 
 ## Open questions
 

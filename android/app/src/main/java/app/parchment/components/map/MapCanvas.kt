@@ -187,6 +187,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The trip and stops Directions draws, or null when it draws none. */
     var directions by mutableStateOf<DirectionsDrawing?>(null)
 
+    /** A saved route's line, while its page is open. */
+    var routeLine by mutableStateOf<RouteLineDrawing?>(null)
+
     /** Called when a stop's marker is dragged to a new point. */
     var onStopDragged: ((Int, Coordinates) -> Unit)? = null
     /** A saved place's dot or an open collection's marker was tapped. */
@@ -493,6 +496,7 @@ fun MapCanvas(
     DayNightEffect(state, dayNight)
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
+    RouteLineEffect(state)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)
     RecentPlacesEffect(state)

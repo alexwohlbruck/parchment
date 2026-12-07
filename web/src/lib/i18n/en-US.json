@@ -1715,7 +1715,8 @@
       "copyShareLink": "Copy share link",
       "linkPrivate": "Private (end-to-end encrypted) routes can’t be shared by link",
       "linkCreateFailed": "Failed to create share link",
-      "linkRevokeFailed": "Failed to revoke share link"
+      "linkRevokeFailed": "Failed to revoke share link",
+      "deleteFailed": "Couldn't delete this route"
     },
     "routeImport": {
       "draw": "Draw a route",

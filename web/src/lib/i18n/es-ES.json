@@ -1669,7 +1669,8 @@
       "copyShareLink": "Copiar enlace para compartir",
       "linkPrivate": "Las rutas privadas (cifradas de extremo a extremo) no se pueden compartir con un enlace",
       "linkCreateFailed": "No se pudo crear el enlace para compartir",
-      "linkRevokeFailed": "No se pudo desactivar el enlace para compartir"
+      "linkRevokeFailed": "No se pudo desactivar el enlace para compartir",
+      "deleteFailed": "No se pudo eliminar esta ruta"
     },
     "routeImport": {
       "draw": "Dibujar una ruta",

@@ -35,7 +35,7 @@ object RoutePath {
         Route.MyLocation -> "/location"
         is Route.Street -> path("street", route.id)
         is Route.Directions -> "/directions" + directionsQuery(route.query)
-        is Route.Trip -> path("directions", "trip", route.id) + directionsQuery(route.query, "sig" to route.sig, "pt" to route.pt)
+        is Route.Trip -> path("directions", "trip", route.id) + directionsQuery(route.query, "sig" to route.sig, "pt" to route.pt, "st" to route.st)
         Route.Guidance -> "/navigate"
         Route.RoutePreview -> "/navigate/preview"
         is Route.SearchResults -> "/search" + queryString(
@@ -125,7 +125,7 @@ object RoutePath {
             at("offline") -> Route.Offline
             at("dashboard") -> Route.Dashboard
             at("directions") -> Route.Directions(directionsQuery(lists))
-            at("directions", "trip", null) -> Route.Trip(s[2], directionsQuery(lists), query["sig"], query["pt"])
+            at("directions", "trip", null) -> Route.Trip(s[2], directionsQuery(lists), query["sig"], query["pt"], query["st"])
             at("search") -> Route.SearchResults(
                 query["q"],
                 query["categoryId"],

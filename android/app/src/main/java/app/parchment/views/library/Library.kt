@@ -47,8 +47,15 @@ fun Library(route: Route.Library) {
     val navigator = LocalAppNavigator.current
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
-    val counts = mapOf(LibraryKind.Collections to collections.count { it.archivedAt == null })
-    val archived = mapOf(LibraryKind.Collections to collections.count { it.archivedAt != null })
+    val routes by container.routesStore.routes.collectAsStateWithLifecycle()
+    val trips by container.savedTripsStore.trips.collectAsStateWithLifecycle()
+    val archivedAt = mapOf(
+        LibraryKind.Collections to collections.map { it.archivedAt },
+        LibraryKind.Routes to routes.map { it.archivedAt },
+        LibraryKind.Trips to trips.map { it.archivedAt },
+    )
+    val counts = archivedAt.mapValues { (_, dates) -> dates.count { it == null } }
+    val archived = archivedAt.mapValues { (_, dates) -> dates.count { it != null } }
 
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("library.title"))
@@ -81,10 +88,10 @@ fun Library(route: Route.Library) {
         ) { shown ->
             when (shown.tab) {
                 LibraryKind.Collections -> Collections()
-                LibraryKind.Routes -> Routes(shown)
+                LibraryKind.Routes -> Routes()
                 LibraryKind.Layers -> Layers(shown)
                 LibraryKind.Canvases -> Canvases(shown)
-                LibraryKind.Trips -> Trips(shown)
+                LibraryKind.Trips -> Trips()
             }
         }
         val archivedCount = archived[route.tab] ?: 0

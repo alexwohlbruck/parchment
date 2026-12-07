@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings → Navigation, as `NavigationPage.vue`: the modes the rider uses, the default trip order, and routing, general
-/// and per mode. Turn-by-turn and Voice are 14e's.
+/// and per mode, Turn-by-turn and Voice.
 struct NavigationPage: View {
     var section: String?
 
@@ -32,6 +32,8 @@ struct NavigationPage: View {
             SettingsSection("settings.navigation.routing.title", id: "routing") {
                 RoutingGeneralFields(layout: .settings)
             }
+
+            GuidanceSettingsSections()
 
             ForEach(RoutingPreferenceSlices.routingModes, id: \.self) { mode in
                 SettingsSection(LocalizedStringKey(String("settings.navigation.routing.modes.\(mode)")), id: "routing-\(mode)") {

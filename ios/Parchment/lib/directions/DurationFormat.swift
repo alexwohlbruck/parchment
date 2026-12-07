@@ -1,6 +1,6 @@
 import Foundation
 
-// `formatDurationParts` and `formatDurationLong` from the web's lib/time-format.ts, with translated units.
+// `formatDurationParts`, `formatDurationCompact` and `formatDurationLong` from the web's lib/time-format.ts, with translated units.
 
 /// The unit words under `directions.duration`.
 nonisolated struct DurationUnits: Equatable, Sendable {
@@ -31,6 +31,15 @@ nonisolated enum DurationFormat {
         let minutes = total % 60
         return [DurationPart(value: total / 60, unit: units.hours)]
             + (minutes > 0 ? [DurationPart(value: minutes, unit: units.hourMinutes)] : [])
+    }
+
+    /// `<1m` / `4m` / `1h 5m`, for countdowns in tight spaces.
+    static func compact(_ seconds: Double) -> String {
+        if seconds > 0 && seconds < 60 { return "<1m" }
+        let hours = Int((seconds / 3600).rounded(.down))
+        let minutes = Int((seconds.truncatingRemainder(dividingBy: 3600) / 60).rounded(.down))
+        if hours == 0 { return "\(minutes)m" }
+        return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
     }
 
     /// `45 min` / `1 hr 5 min` / `2 hr`.

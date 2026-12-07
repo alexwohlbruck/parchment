@@ -9,6 +9,42 @@ nonisolated enum StationGuidance {
         var duration: Double
         var levelChange: Double?
         var landmark: String?
+        /// Metres walked in the step.
+        var distance = 0.0
+        var fromLevel: Double?
+        var toLevel: Double?
+        /// Across a short gap the map does not connect.
+        var bridged = false
+
+        init(type: String, instruction: String, duration: Double, levelChange: Double? = nil, landmark: String? = nil,
+             distance: Double = 0, fromLevel: Double? = nil, toLevel: Double? = nil, bridged: Bool = false) {
+            self.type = type
+            self.instruction = instruction
+            self.duration = duration
+            self.levelChange = levelChange
+            self.landmark = landmark
+            self.distance = distance
+            self.fromLevel = fromLevel
+            self.toLevel = toLevel
+            self.bridged = bridged
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            type = try c.decode(String.self, forKey: .type)
+            instruction = c.lenient(String.self, .instruction) ?? ""
+            duration = c.lenient(Double.self, .duration) ?? 0
+            levelChange = c.lenient(Double.self, .levelChange)
+            landmark = c.lenient(String.self, .landmark)
+            distance = c.lenient(Double.self, .distance) ?? 0
+            fromLevel = c.lenient(Double.self, .fromLevel)
+            toLevel = c.lenient(Double.self, .toLevel)
+            bridged = c.lenient(Bool.self, .bridged) ?? false
+        }
+
+        private enum CodingKeys: CodingKey { case type, instruction, duration, levelChange, landmark, distance, fromLevel, toLevel, bridged }
+
+        var levels: Double { levelChange ?? fromLevel.flatMap { from in toLevel.map { $0 - from } } ?? 0 }
     }
 
     struct Walk: Decodable, Equatable, Sendable {
@@ -17,6 +53,14 @@ nonisolated enum StationGuidance {
         var geometry: [[Double]]
         var vertexLevels: [Double?]
         var steps: [Step]
+
+        init(estimate: Bool, seconds: Double, geometry: [[Double]] = [], vertexLevels: [Double?] = [], steps: [Step] = []) {
+            self.estimate = estimate
+            self.seconds = seconds
+            self.geometry = geometry
+            self.vertexLevels = vertexLevels
+            self.steps = steps
+        }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -34,7 +78,15 @@ nonisolated enum StationGuidance {
         var isWalked: Bool { !estimate && geometry.count >= 2 }
     }
 
-    struct Access: Decodable, Equatable, Sendable { var walk: Walk? }
+    struct Access: Decodable, Equatable, Sendable {
+        var walk: Walk?
+        var name: String?
+        var ref: String?
+        var cornerLabel: String?
+
+        /// What to call the exit: its corner, else its name or ref.
+        var label: String? { cornerLabel?.nilIfEmpty ?? name?.nilIfEmpty ?? ref?.nilIfEmpty }
+    }
 
     struct Transfer: Decodable, Equatable, Sendable {
         var `class`: String
@@ -91,11 +143,13 @@ nonisolated enum StationGuidance {
             stationEntrance = segment.raw["stationEntrance"]?.decode(Entrance.self)
         }
 
-        init(mode: String, routeType: String? = nil, lineName: String? = nil, transfer: Transfer? = nil, entrance: Access? = nil,
-             exit: Access? = nil, boardingPosition: BoardingPosition? = nil) {
+        init(mode: String, routeType: String? = nil, lineName: String? = nil, headsign: String? = nil, directionLabel: String? = nil,
+             transfer: Transfer? = nil, entrance: Access? = nil, exit: Access? = nil, boardingPosition: BoardingPosition? = nil) {
             self.mode = mode
             self.routeType = routeType
             self.lineName = lineName
+            self.headsign = headsign
+            self.directionLabel = directionLabel
             self.transfer = transfer
             self.entrance = entrance
             self.exit = exit
@@ -202,14 +256,41 @@ nonisolated enum StationGuidance {
     static func boardingText(_ position: BoardingPosition, waitSeconds: Double? = nil) -> (headline: String, detail: String) {
         let section = t("directions.station.section.\(position.section)")
         let headline = waitSeconds.map {
-            t("directions.station.waitWalk", ["duration": DurationFormat.long(Double(max(1, Int($0 / 60))) * 60), "section": section])
+            t("directions.station.waitWalk", ["duration": DurationFormat.long(Double(waitMinutes($0)) * 60), "section": section])
         } ?? t("directions.station.boardToward", ["section": section])
-        if let name = position.landmark?.components(separatedBy: " · ").first?.replacing(#/^the /#, with: "").trimmingCharacters(in: .whitespaces).nilIfEmpty {
-            return (headline, t("directions.station.for.\(position.toward)", ["name": name]))
+        if let target = boardingTarget(position) {
+            return (headline, t("directions.station.for.\(target.kind)", ["name": target.name]))
         }
         let saves = position.savesSeconds
         return (headline, t("directions.station.saves", ["duration": saves >= 60 ? DurationFormat.long(saves) : DurationFormat.short(saves)]))
     }
+
+    /// What boarding there lines the rider up with: the exit's corner, or the line changed to.
+    struct BoardingTarget: Equatable, Sendable {
+        /// `exit` or `transfer`.
+        var kind: String
+        var name: String
+    }
+
+    /// Walks along the platform shorter than this aren't worth a wait hint.
+    static let waitWalkMinSec = 20.0
+    /// Time to spare on top of the walk before it is worth suggesting.
+    static let waitWalkMarginSec = 60.0
+
+    static func boardingTarget(_ position: BoardingPosition) -> BoardingTarget? {
+        let name = position.landmark?.components(separatedBy: " · ").first?.replacing(#/^the /#, with: "").trimmingCharacters(in: .whitespaces)
+        return name?.nilIfEmpty.map { BoardingTarget(kind: position.toward, name: $0) }
+    }
+
+    /// Seconds left before departure when the rider can comfortably walk to the boarding spot first, else nil.
+    static func waitWalkSeconds(_ position: BoardingPosition, departureMs: Double, nowMs: Double) -> Double? {
+        guard let walk = position.platformWalkSeconds, walk >= waitWalkMinSec else { return nil }
+        let left = (departureMs - nowMs) / 1000
+        return left >= walk + waitWalkMarginSec ? left : nil
+    }
+
+    /// Whole minutes to say for a wait, never rounding up past what is left.
+    static func waitMinutes(_ seconds: Double) -> Int { max(1, Int((seconds / 60).rounded(.down))) }
 
     /// The car to ride in of five, counted from the back.
     static func car(_ position: BoardingPosition, cars: Int = 5) -> Int { min(cars - 1, Int(position.fraction * Double(cars))) }

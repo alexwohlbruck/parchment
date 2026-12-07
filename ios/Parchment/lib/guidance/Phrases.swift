@@ -1,7 +1,7 @@
 import Foundation
 
-/// The web's `lib/guidance/phrases.ts`: the words for an announcement, from the `guidance.voice.*` and
-/// `guidance.handoff.*` strings.
+/// The web's `lib/guidance/phrases.ts`: the words for an announcement, from the `guidance.voice.*`,
+/// `guidance.transit.voice.*` and `guidance.handoff.*` strings.
 nonisolated enum Phrases {
     /// Miles or kilometres as said aloud: quarters under one, halves under ten, whole beyond.
     private static func longDistance(_ value: Double, unit: String, _ translate: Translator) -> String {
@@ -61,6 +61,34 @@ nonisolated enum Phrases {
         return "\(base), \(then)"
     }
 
+    /// "Board near the front for the Canal St exit", or the walk there while the train is a few minutes off.
+    static func boardingCueText(_ cue: BoardingCue, translate: Translator = appTranslate) -> String {
+        let section = translate("directions.station.section.\(cue.section)", [:])
+        let target = cue.target.map { translate("guidance.transit.voice.target.\($0.kind)", ["name": $0.name]) }
+        if let wait = cue.waitSeconds {
+            func unit(_ key: String) -> String { translate("directions.duration.\(key)", [:]) }
+            let units = DurationUnits(minutes: unit("minutes"), hours: unit("hours"), hourMinutes: unit("hourMinutes"), hoursLong: unit("hoursLong"))
+            let duration = DurationFormat.long(Double(StationGuidance.waitMinutes(wait)) * 60, units: units)
+            guard let target else { return translate("guidance.transit.voice.waitWalk", ["duration": duration, "section": section]) }
+            return translate("guidance.transit.voice.waitWalkFor", ["duration": duration, "section": section, "target": target])
+        }
+        guard let target else { return translate("guidance.transit.voice.boardNear", ["section": section]) }
+        return translate("guidance.transit.voice.boardNearFor", ["section": section, "target": target])
+    }
+
+    private static func transitText(_ prompt: TransitPrompt, _ translate: Translator) -> String {
+        let line = prompt.line
+        guard prompt.event == .wait else { return translate("guidance.transit.voice.\(prompt.event.rawValue)", ["line": line, "stop": prompt.stop]) }
+        let board = if let direction = prompt.direction?.nilIfEmpty {
+            translate("guidance.transit.voice.boardSigned", ["line": line, "direction": direction])
+        } else if let headsign = prompt.headsign?.nilIfEmpty {
+            translate("guidance.transit.voice.boardToward", ["line": line, "headsign": headsign])
+        } else {
+            translate("guidance.transit.voice.board", ["line": line])
+        }
+        return prompt.boarding.map { "\(board). \(boardingCueText($0, translate: translate))" } ?? board
+    }
+
     static func text(_ announcement: Announcement, metric: Bool, translate: Translator = appTranslate) -> String {
         let inline = InstructionText.inline
         func distance(_ meters: Double) -> String { spokenDistance(meters, metric: metric, translate: translate) }
@@ -88,6 +116,10 @@ nonisolated enum Phrases {
             return handoffText(handoff, translate: translate)
         case .stationStep(let text):
             return text
+        case .transit(let prompt):
+            return transitText(prompt, translate)
+        case .vehicleQuestion(let vehicle):
+            return translate("guidance.transit.whichVehicle.\(vehicle)", [:])
         case .hazard(let hazard, _):
             return translate("guidance.voice.hazards.\(hazard.kind)", [:])
         case .arrived(let side):

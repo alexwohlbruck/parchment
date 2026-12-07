@@ -127,16 +127,12 @@ nonisolated enum TransitDepartures {
         }
         return ordered.map { key in
             RouteGroup(routeKey: key, route: routes[key]!, directions: (directionOrder[key] ?? []).map { headsign in
-                let sorted = stableSorted(byDirection[key]?[headsign] ?? [], by: soonest)
+                let sorted = (byDirection[key]?[headsign] ?? []).stableSorted(by: soonest)
                 let visible = limit.map { Array(sorted.prefix($0)) } ?? sorted
                 return Direction(headsign: headsign, departures: withDayLabels(visible, now: now, labels: dayLabels),
                                  hasRealtime: sorted.contains { $0.realTime == true })
             })
         }
-    }
-
-    private static func stableSorted<T>(_ items: [T], by less: (T, T) -> Bool) -> [T] {
-        items.enumerated().sorted { less($0.element, $1.element) || (!less($1.element, $0.element) && $0.offset < $1.offset) }.map(\.element)
     }
 
     /// The clock time, in the locale's short style.

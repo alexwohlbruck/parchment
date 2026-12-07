@@ -1,7 +1,7 @@
 import Foundation
 
 // The web's `lib/guidance/announcements.ts`: when to speak. Each maneuver gets up to three prompts whose lead distances
-// grow with speed. Hazard, border and transit prompts come with 14f and 14g.
+// grow with speed. Hazard and border prompts come with 14f.
 
 nonisolated enum AnnouncementPhase: String, Equatable, Sendable {
     case prepare, approach, now, `continue`
@@ -23,6 +23,22 @@ nonisolated struct StartPrompt: Equatable, Sendable {
     var then: NavStep?
 }
 
+/// Where to stand for the ride being waited for, and the time to walk there first.
+nonisolated struct BoardingCue: Equatable, Sendable {
+    var section: String
+    var target: StationGuidance.BoardingTarget?
+    var waitSeconds: Double?
+}
+
+nonisolated struct TransitPrompt: Equatable, Sendable {
+    var event: TransitEvent
+    var line: String
+    var headsign: String?
+    var direction: String?
+    var stop: String
+    var boarding: BoardingCue?
+}
+
 nonisolated enum Announcement: Equatable, Sendable {
     case maneuver(ManeuverPrompt)
     case hazard(NavHazard, distance: Double)
@@ -34,6 +50,9 @@ nonisolated enum Announcement: Equatable, Sendable {
     case handoff(Handoff)
     /// A step inside a station, read as its card words it.
     case stationStep(text: String)
+    case transit(TransitPrompt)
+    /// `vehicle` names the mode, as in "Which train are you on?".
+    case vehicleQuestion(vehicle: String)
 
     /// Turn prompts and station steps are guidance; everything else is an alert, spoken in "alerts only" too.
     var isAlert: Bool {

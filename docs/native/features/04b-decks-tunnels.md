@@ -50,9 +50,9 @@ The apps:
 
 | Surface | Calls |
 |---|---|
-| Core | `Map::setDecks(optional<DeckOptions>)`, `setDeckRoute`, `setDeckRouteTravelled`, `deckSurfaceAt`, `deckStandOn`, observer `onDecksChanged` / `onDeckRouteLaid` |
-| iOS | `MLNMapView.decks` (`MLNDeckOptions`, `nil` = off), `-setDeckRoute:forSourceIdentifier:`, `deckRouteTravelledDistance` |
-| Android | `MapLibreMap.setDecks(DeckOptions?)`, `setDeckRoute`, `setDeckRouteTravelled` |
+| Core | `Map::setDecks(optional<DeckOptions>)`, `setDeckRoute(id, optional<DeckRoute>)`, `setDeckRouteTravelled`, `setDeckRouteColors`, `deckSurfaceAt`, `deckStandOn`, observer `onDecksChanged` / `onDeckRouteLaid` |
+| iOS | `MLNMapView.decks` (`MLNDeckOptions`, `nil` = off), `-setDeckRoute:forIdentifier:` (`MLNDeckRoute`), `deckRouteTravelledDistance`, `-setDeckRouteColor:casingColor:`, `-deckSurfaceElevationAtCoordinate:`, `-deckStandOnElevationAtCoordinate:direction:`, delegate `-mapViewDidChangeDecks:` / `-mapView:didLayDeckRoute:spans:` |
+| Android | `MapLibreMap.setDecks(DeckOptions?)`, `setDeckRoute(String, DeckRoute?)`, `setDeckRouteTravelled`, `setDeckRouteColors` / `resetDeckRouteColors`, `deckSurfaceAt`, `deckStandOn`; `MapView.addOnDecksChangedListener` / `addOnDeckRouteLaidListener` |
 
 The deck palette comes from style root metadata `parchment:deck-palette`, written by the web style export, so the theme drives it with no app code.
 
@@ -63,18 +63,18 @@ The deck palette comes from style root metadata `parchment:deck-palette`, writte
 
 ## Phases
 
-| # | Phase | Size | Depends on |
-|---|---|---|---|
-| P0 | Renderer prerequisites: depth range under terrain, drawable stencil/depth overrides and colour mask, clip-z bias | M | — |
-| P1 | `BRM`/`BDT1` decoder, field-20 extraction, deck bucket, decode tests | M | — |
-| P2 | `TerrainCarver`, `DEMData::set`, re-parse and backfill, fine DEM zooms, `GroundSampler`; carving-shape ports | L | — |
-| P3 | `parchment-decks` layer, deck shader, `Map::setDecks`, flat-bridge muting, palette from metadata | L | P0, P1 |
-| P4 | `parchment-tunnels` layer, portal meshes, stencil sequence, tunnel carving, flat-tunnel muting | L | P0, P2 |
-| P5 | Road beds and roofed-deck carving | M | P2, P3 |
-| P6 | `elevateLines` in core, `DeckSurfaceIndex`, bridge labels | M | P3 |
-| P7 | Route overlay, travelled distance, laid-route events | M | P3 |
-| P8 | iOS and Android wrappers, app integration | S each | P3 API |
-| P9 | Shadows, receiving sun and occlusion, relief parity | M | B6 |
+| # | Phase | Size | Depends on | Status |
+|---|---|---|---|---|
+| P0 | Renderer prerequisites: depth range under terrain, drawable stencil/depth overrides and colour mask, clip-z bias | M | — | done (`…-terrain.13`) |
+| P1 | `BRM`/`BDT1` decoder, field-20 extraction, deck bucket, decode tests | M | — | done (`…-terrain.13`) |
+| P2 | `TerrainCarver`, `DEMData::set`, re-parse and backfill, fine DEM zooms, `GroundSampler`; carving-shape ports | L | — | done (`…-terrain.13`) |
+| P3 | `parchment-decks` layer, deck shader, `Map::setDecks`, flat-bridge muting, palette from metadata | L | P0, P1 | done (`…-terrain.13`) |
+| P4 | `parchment-tunnels` layer, portal meshes, stencil sequence, tunnel carving, flat-tunnel muting | L | P0, P2 | done (`…-terrain.13`) |
+| P5 | Road beds and roofed-deck carving | M | P2, P3 | done (`…-terrain.27`) |
+| P6 | `elevateLines` in core, `DeckSurfaceIndex`, bridge labels | M | P3 | done (`…-terrain.27`) |
+| P7 | Route overlay, travelled distance, laid-route events | M | P3 | done (`…-terrain.27`) |
+| P8 | iOS and Android wrappers, app integration | S each | P3 API | engine calls done (`…-terrain.27`); app integration per 08 and 14e |
+| P9 | Shadows, receiving sun and occlusion, relief parity | M | B6 | open |
 
 **In parallel:**
 

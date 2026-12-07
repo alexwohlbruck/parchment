@@ -13,7 +13,8 @@ With fork tag `…-terrain.13`, the engine draws the web's 3D bridge decks and t
 - **Tunnels** follow the same gate:
   - Set them with `tunnelCutsURL` from `controls.tunnels.tiles`, with `{{tiles}}` substituted the way style tile URLs are, and `objects` from `objects3d`. Leave the colours and the layer unset: the engine takes them from `parchment:deck-palette` and `parchment:object-anchor`.
   - Clear them when the gate is off.
-- **Already in the engine:** cover, muting the flat bridges and tunnels, and carving. Don't repeat any of it in the apps.
+- **Already in the engine:** cover, muting the flat bridges and tunnels, carving (tunnels, Barrelman's road beds, deck beds and roofed decks), objects standing on decks, raising the overlay lines, and the road names on the decks with the flat ones clipped (`…-terrain.27`). Don't repeat any of it in the apps, and don't call `setSymbolClip` for bridges: the engine owns the clip while the decks cover.
+- **Guidance** reads the deck under the vehicle with `deckStandOn` and lays its route over the decks with `setDeckRoute`; see [14e-guidance](14e-guidance.md) and the fork's `FORK.md` "What the apps must call (P8)".
 - **Re-apply after every style load**, and whenever terrain or `objects3d` changes.
 
 ## Acceptance checks

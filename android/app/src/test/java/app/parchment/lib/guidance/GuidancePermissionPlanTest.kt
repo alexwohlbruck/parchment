@@ -19,9 +19,14 @@ class GuidancePermissionPlanTest {
     }
 
     @Test
-    fun `nothing undecided skips the flow`() {
-        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, true, explainerSeen = false))
-        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, null, explainerSeen = false))
+    fun `nothing undecided after the first start skips the flow`() {
+        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, true, explainerSeen = true))
+        assertEquals(emptyList<GuidancePermissionStep>(), guidancePermissionSteps(LocationGrant.Precise, true, null, explainerSeen = true))
+    }
+
+    @Test
+    fun `the first start explains even with everything granted`() {
+        assertEquals(listOf(Explainer), guidancePermissionSteps(LocationGrant.Precise, true, null, explainerSeen = false))
     }
 
     @Test
@@ -36,13 +41,28 @@ class GuidancePermissionPlanTest {
     }
 
     @Test
-    fun `notifications alone need no explainer`() {
-        assertEquals(listOf(Notifications), guidancePermissionSteps(LocationGrant.Precise, true, false, explainerSeen = false))
+    fun `a later start asks only for what is still undecided`() {
+        assertEquals(listOf(Notifications), guidancePermissionSteps(LocationGrant.Precise, true, false, explainerSeen = true))
     }
 
     @Test
     fun `only precise location starts guidance`() {
         assertEquals(GuidancePermissionOutcome.Start, guidancePermissionOutcome(LocationGrant.Precise))
         assertEquals(GuidancePermissionOutcome.Approximate, guidancePermissionOutcome(LocationGrant.Approximate))
+    }
+
+    @Test
+    fun `the grant reads precise over approximate, and refusal only once asked`() {
+        assertEquals(LocationGrant.Precise, locationGrant(fine = true, coarse = true, asked = true))
+        assertEquals(LocationGrant.Approximate, locationGrant(fine = false, coarse = true, asked = false))
+        assertEquals(LocationGrant.Undecided, locationGrant(fine = false, coarse = false, asked = false))
+        assertEquals(LocationGrant.Denied, locationGrant(fine = false, coarse = false, asked = true))
+    }
+
+    @Test
+    fun `a second refusal stops the prompt`() {
+        assertEquals(true, canAskLocation(asked = false, rationale = false))
+        assertEquals(true, canAskLocation(asked = true, rationale = true))
+        assertEquals(false, canAskLocation(asked = true, rationale = false))
     }
 }

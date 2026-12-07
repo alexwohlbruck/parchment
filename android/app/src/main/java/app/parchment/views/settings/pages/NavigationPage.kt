@@ -59,6 +59,7 @@ import app.parchment.lib.speech.VoiceSource
 import app.parchment.lib.speech.rankedVoices
 import app.parchment.lib.speech.voiceSource
 import app.parchment.router.Route
+import app.parchment.types.PermissionId
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.services.speech.SpeechVoice
 import kotlin.math.abs
@@ -79,6 +80,7 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
     val excluded by store.excludedModes.collectAsStateWithLifecycle()
     val sort by store.sortPreference.collectAsStateWithLifecycle()
     val guidance by store.guidance.collectAsStateWithLifecycle()
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val t = rememberTranslate()
     val target = route.section
     LaunchedEffect(Unit) { container.routingEnginesStore.refresh() }
@@ -151,6 +153,11 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                         selected = guidance.speedDisplay.id,
                         onSelect = { id -> SpeedDisplay.of(id)?.let { display -> store.updateGuidance { it.copy(speedDisplay = display) } } },
                     ),
+                ) + listOfNotNull(
+                    if (PermissionId.PREMIUM_NAVIGATION.id in permissions) switchRow(
+                        t("guidance.settings.autoSwitchDocks"), { LucideIcon("Bike", 20.dp) }, guidance.autoSwitchDocks,
+                        supporting = t("guidance.settings.autoSwitchDocksDescription"),
+                    ) { on -> store.updateGuidance { it.copy(autoSwitchDocks = on) } } else null,
                 ),
             )
         }

@@ -24,6 +24,7 @@ internal class FakeGuidanceDevice : GuidanceDevice {
     val spoken = mutableListOf<String>()
     var background = false
     var snapshot: GuidanceSnapshot? = null
+    /** What `POST /directions/reroute` answers for a destination and mode. */
     override val isForeground = true
     override val metric = true
     override val locale = "en-US"
@@ -62,5 +63,5 @@ internal fun TestScope.guidanceStore(device: FakeGuidanceDevice, transit: Transi
     val storageScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     val file = File.createTempFile("guidance", ".preferences_pb").apply { delete() }
     val storage = PreferenceStorage(PreferenceDataStoreFactory.create(scope = storageScope) { file }, storageScope)
-    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium) { TEST_BASE_MS + testScheduler.currentTime }
+    return GuidanceStore(backgroundScope, device, NavigationPreferencesStore(storage), Translate { key, _, _ -> key }, transit, premium, now = { TEST_BASE_MS + testScheduler.currentTime })
 }

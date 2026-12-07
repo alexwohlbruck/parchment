@@ -59,6 +59,8 @@ sealed interface Announcement {
     /** Entering another country or state: "Welcome to Canada". */
     data class Border(val region: String) : Announcement
 
+    data class DockSwitch(val station: String) : Announcement
+
     /** Turn prompts, station steps and border welcomes are guidance; everything else is an alert, spoken in "alerts only" too. */
     val isAlert: Boolean get() = this !is Maneuver && this !is StationStep && this !is Border
 }

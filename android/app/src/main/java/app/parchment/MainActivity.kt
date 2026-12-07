@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
         launch.simulateGuidance?.let(container::simulateGuidance)
         launch.transitScenario?.let(container::stageTransit)
         if (launch.richGuidance) container.forceRichGuidance = true
+        if (launch.fillDock) container.fillWatchedDock()
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }

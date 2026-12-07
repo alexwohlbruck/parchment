@@ -44,6 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.guidance.ArrivalPanel
+import app.parchment.components.guidance.DockPanel
+import app.parchment.components.guidance.DockWatchCard
+import app.parchment.components.guidance.panels.GuidanceMenuRow
 import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.GuidanceBanner
 import app.parchment.components.guidance.GuidanceCameraDriver
@@ -98,7 +101,7 @@ import app.parchment.stores.guidance.GuidanceStatus
 import java.time.Instant
 import kotlinx.coroutines.launch
 
-private enum class Panel(val depth: Int) { None(0), Menu(0), Steps(1), Search(1), Parking(1), Routes(1) }
+private enum class Panel(val depth: Int) { None(0), Menu(0), Steps(1), Search(1), Parking(1), Routes(1), Docks(1) }
 
 /** Room under the puck for the road-name pill above the sheet. */
 private val ROAD_PILL_ROOM = 56.dp
@@ -164,6 +167,12 @@ fun Guidance(route: Route) {
         onPick = { indicator, color -> container.navigationPreferencesStore.updateGuidance { it.copy(vehicle = withVehicle(it.vehicle, puckMode(state.travelMode), indicator, color)) } },
         onDismiss = { pickingMarker = false },
     )
+    fun openPanel(next: Panel) {
+        panel = next
+        scope.launch { sheet.bottomSheetState.expand() }
+    }
+    val docks by container.dockWatch.state.collectAsStateWithLifecycle()
+    LaunchedEffect(docks.pickRequested) { if (docks.pickRequested && panel != Panel.Docks) openPanel(Panel.Docks) }
     LaunchedEffect(sheet.bottomSheetState.currentValue) {
         if (sheet.bottomSheetState.currentValue == SheetValue.Expanded && panel == Panel.None) panel = Panel.Menu
         if (sheet.bottomSheetState.currentValue == SheetValue.PartiallyExpanded) panel = Panel.None
@@ -219,6 +228,7 @@ fun Guidance(route: Route) {
                 GuidancePanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
                     Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                     Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                    Panel.Docks -> DockPanel(container.dockWatch, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                     Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
                     Panel.Steps -> GuidanceSteps(
                         steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
@@ -237,7 +247,10 @@ fun Guidance(route: Route) {
                         onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
                         onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
                         onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
-                        extraRows = { GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking }) },
+                        extraRows = {
+                            if (docks.watched != null) GuidanceMenuRow("Bike", t("guidance.menu.docks")) { panel = Panel.Docks }
+                            GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking })
+                        },
                     )
                 } }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -264,6 +277,11 @@ fun Guidance(route: Route) {
                     }
                 } else null)
                 state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
+                if (docks.watched != null && state.status != GuidanceStatus.Arrived && panel != Panel.Docks) DockWatchCard(
+                    docks,
+                    onAccept = { scope.launch { container.dockWatch.accept() } },
+                    onDismiss = container.dockWatch::dismiss,
+                )
                 if (stage is TransitStage.ToStop) TransitApproachPanel()
                 val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
                 if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")

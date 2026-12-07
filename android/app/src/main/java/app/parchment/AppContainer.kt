@@ -133,6 +133,9 @@ import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
+import app.parchment.services.guidance.DockService
+import app.parchment.services.guidance.DockSource
+import app.parchment.services.guidance.FillingDockSource
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
@@ -141,6 +144,7 @@ import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.place.ArrivalPointsService
+import app.parchment.stores.guidance.DockWatchSession
 import app.parchment.stores.guidance.GuidanceSnapshot
 import app.parchment.stores.guidance.GuidancePermissionStore
 import app.parchment.stores.guidance.GuidanceStore
@@ -317,11 +321,21 @@ class AppContainer(context: Context) {
     var forceRichGuidance = false
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
+    private val premiumNavigation = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value }
     val guidanceStore = GuidanceStore(
         scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService,
-        premium = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value },
+        premium = premiumNavigation,
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
     )
+    private val dockService = DockService(api)
+    private var dockSource: DockSource = dockService
+
+    /** Debug builds: the first bike share station watched fills up, as `--es dock-scenario fill` asks. */
+    fun fillWatchedDock() {
+        dockSource = FillingDockSource(dockService)
+    }
+
+    val dockWatch = DockWatchSession(scope, guidanceStore, source = { dockSource }, premium = premiumNavigation)
 
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double) {

@@ -153,13 +153,14 @@ fun GuidanceMenu(
     onBearingMode: (BearingMode) -> Unit,
     onSound: (SoundMode) -> Unit,
     extraRows: @Composable () -> Unit = {},
+    showSteps: Boolean = true,
 ) {
     val t = rememberTranslate()
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         HorizontalDivider()
         extraRows()
         onRoutes?.let { GuidanceMenuRow(t("guidance.menu.routes"), { LucideIcon("Route", 20.dp) }, onClick = it) }
-        GuidanceMenuRow(t("guidance.menu.steps"), { LucideIcon("ListOrdered", 20.dp) }, onClick = onSteps)
+        if (showSteps) GuidanceMenuRow(t("guidance.menu.steps"), { LucideIcon("ListOrdered", 20.dp) }, onClick = onSteps)
         GuidanceMenuRow(t("guidance.vehicle.title"), { VehicleSwatch(marker) }, t("guidance.vehicle.indicators.${marker.indicator.id}"), onMarker)
         HorizontalDivider()
         Choice(t("guidance.settings.cameraMode"), CameraMode.entries, cameraMode, { t("guidance.camera.modes.${it.id}") }, onCameraMode)

@@ -90,6 +90,7 @@ fun announcementText(announcement: Announcement, metric: Boolean, t: Translate):
     is Announcement.Transit -> transitText(announcement, t)
     is Announcement.VehicleQuestion -> t("guidance.transit.whichVehicle.${announcement.vehicle}")
     is Announcement.Border -> t("guidance.voice.welcome", mapOf("region" to announcement.region))
+    is Announcement.DockSwitch -> t("guidance.docks.voice.switched", mapOf("station" to announcement.station))
     is Announcement.Arrived -> announcement.side?.let { t("guidance.voice.arrivedSide.${it.id}") } ?: t("guidance.voice.arrived")
     is Announcement.Arrive -> {
         val args = mapOf("distance" to spokenDistance(announcement.distance, metric, t))

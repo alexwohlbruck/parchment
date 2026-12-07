@@ -110,6 +110,8 @@ data class LaunchOptions(
     val transitScenario: TransitScenarioKind? = null,
     /** `--ez rich-guidance true`: guidance gives premium's rich guidance without the permission. */
     val richGuidance: Boolean = false,
+    /** `--es dock-scenario fill`: the first bike share station watched fills up within 15 s. */
+    val fillDock: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -165,6 +167,7 @@ data class LaunchOptions(
                 simulateGuidance = intent.getStringExtra("simulate")?.toDoubleOrNull(),
                 transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
                 richGuidance = intent.getBooleanExtra("rich-guidance", false),
+                fillDock = intent.getStringExtra("dock-scenario") == "fill",
             )
         }
     }

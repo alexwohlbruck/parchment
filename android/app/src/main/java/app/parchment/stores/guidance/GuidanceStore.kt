@@ -63,6 +63,8 @@ import app.parchment.lib.guidance.LaneWatch
 import app.parchment.lib.guidance.RoadSide
 import app.parchment.lib.guidance.destinationSide
 import app.parchment.lib.guidance.endsAtHome
+import app.parchment.lib.guidance.StationSwitch
+import app.parchment.lib.guidance.switchStation
 import app.parchment.lib.guidance.instructions.RichSource
 import app.parchment.lib.guidance.instructions.speechFor
 import app.parchment.lib.i18n.Translate
@@ -78,6 +80,8 @@ import app.parchment.types.TripOption
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -165,7 +169,7 @@ private const val WALKING_BACKGROUND_INTERVAL_MS = 2_000L
 
 /**
  * The web's `guidance.store` for route trips, at app scope so it runs with no view: the engine, progress every 250 ms
- * (1 s in the background), announcements, rerouting, handoffs and arrival. Free roam is 14f; transit stages 14g.
+ * (1 s in the background), announcements, rerouting, handoffs and arrival; transit stages in [transit].
  */
 class GuidanceStore(
     private val scope: CoroutineScope,
@@ -241,13 +245,17 @@ class GuidanceStore(
         batterySaverShown = false
         follow(transit.staged(segments ?: legSegments(trip, leg)))
         startSensors()
+        startTicker()
+        saveSnapshot()
+    }
+
+    private fun startTicker() {
         ticker = scope.launch {
             while (true) {
                 refreshProgress()
                 delay(if (device.isForeground) PROGRESS_INTERVAL_MS else BACKGROUND_INTERVAL_MS)
             }
         }
-        saveSnapshot()
     }
 
     /** End, Done or the notification's End: stops and reports where to go next. */
@@ -572,6 +580,33 @@ class GuidanceStore(
             reshape(segments)
         }
     })
+
+    /** Heads for another bike share station: the segments meeting at [boundary] are replanned around it. */
+    suspend fun switchDock(boundary: Int, station: StationSwitch): Boolean {
+        val route = _state.value.route ?: return false
+        val puck = engine?.sample(nowSec) ?: return false
+        val segments = _state.value.segments
+        val before = segments.getOrNull(boundary) ?: return false
+        val after = segments.getOrNull(boundary + 1) ?: return false
+        val end = after.geometry.lastOrNull() ?: return false
+        val origin = puckOrigin(puck)
+        val routing = preferences.routing.value
+        val (into, outOf) = try {
+            coroutineScope {
+                val into = async { device.reroute(origin.position, origin.heading, origin.speed, station.location, before.mode, routing.forMode(before.mode)) }
+                val outOf = async { device.reroute(station.location, null, null, end, after.mode, routing.forMode(after.mode)) }
+                into.await() to outOf.await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return false
+        }
+        if (into == null || outOf == null || _state.value.route !== route) return false
+        reshape(segments.take(boundary) + switchStation(segments, boundary, into, outOf, station))
+        announce(Announcement.DockSwitch(station.name), puck.s)
+        return true
+    }
 
     /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
     private fun reshape(next: List<TimelineSegment>) {

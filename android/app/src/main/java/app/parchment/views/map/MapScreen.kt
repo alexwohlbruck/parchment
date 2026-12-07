@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,7 @@ import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.components.guidance.GuidanceResumeOffer
 import app.parchment.components.search.SearchThisArea
 import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
@@ -165,6 +167,13 @@ fun MapScreen(
         }
 
         StatusBarScrim()
+        GuidanceResumeOffer(
+            chrome
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 8.dp, start = 12.dp, end = 12.dp)
+                .widthIn(max = 560.dp),
+        )
         MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
 
         val shown = if (contentOpen) content else lastContent.routes

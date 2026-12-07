@@ -2,6 +2,8 @@
 
 ### Added
 
+* Find a what3words address by typing its three words with spaces, like "normal ground faster".
+
 ### Changed
 
 ### Fixed

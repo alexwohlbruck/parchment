@@ -42,6 +42,20 @@ export function parseWhat3words(query: string): string | null {
   return m[1].replace(new RegExp(`[${SEPARATORS}]`, 'gu'), '.').toLowerCase()
 }
 
+const SPACED = /^(\p{L}+)\s+(\p{L}+)\s+(\p{L}+)$/u
+
+/**
+ * Three plain words ("Normal ground faster") as a dotted address. Ordinary
+ * searches often decode too, so callers trust it only near the map; see
+ * `SPACED_WORDS_RADIUS_METERS`.
+ */
+export function parseSpacedWhat3words(query: string): string | null {
+  const m = query.trim().match(SPACED)
+  return m ? m.slice(1).join('.').toLowerCase() : null
+}
+
+export const SPACED_WORDS_RADIUS_METERS = 100_000
+
 let loading: Promise<WhatFreeWords> | null = null
 
 /**

@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test'
-import { loadWhatFreeWords, parseWhat3words } from '.'
+import { loadWhatFreeWords, parseSpacedWhat3words, parseWhat3words } from '.'
 
 const w3w = await loadWhatFreeWords()
 
@@ -20,6 +20,18 @@ describe('parseWhat3words', () => {
   test('ignores anything that is not three words', () => {
     for (const query of ['filled.count', 'filled count soap', '///filled.count.soap.x', '1.2.3', '40.7, -73.9']) {
       expect(parseWhat3words(query)).toBeNull()
+    }
+  })
+})
+
+describe('parseSpacedWhat3words', () => {
+  test('reads three plain words in any case', () => {
+    expect(parseSpacedWhat3words(' Normal  ground FASTER ')).toBe('normal.ground.faster')
+  })
+
+  test('ignores other word counts and anything not a letter', () => {
+    for (const query of ['normal ground', 'normal ground faster deli', '350 5th ave', 'filled.count.soap']) {
+      expect(parseSpacedWhat3words(query)).toBeNull()
     }
   })
 })

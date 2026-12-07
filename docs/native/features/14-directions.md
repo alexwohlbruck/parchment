@@ -531,12 +531,24 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Route bullets (Android):** circles and word pills only; curated outlines arrive with the Transit feature.
 - **Timeline ticks (Android):** a label that would run into the one before it is left off, keeping its tick, since the 12-hour labels are wider than the gap at short trips.
 - **Route band metadata (Android):** trip layers don't carry `parchment:band`, which MapLibre Android layers can't hold; trips carry no elevation, so they stay on the ground either way.
+- **Sheet heights (iOS):** Directions has the measured peek (the stop fields under the title), half and full, and opens at half like every content sheet, so the map shows the trip beside the list ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
+- **Pinned block (iOS):** only the stop fields pin, as a `LazyVStack` section header under the sheet's title, the way Maps keeps its From and To fields; the modes, toolbar and the timeline's axis scroll with the trips. A `safeAreaBar` would also pin them, but text fields inside it never report focus to the view, so suggestions couldn't replace the trips.
+- **Presentation (iOS):** the modes row is Maps' row of transport buttons, each mode's time under its icon, on one glass capsule; the toolbar is small bordered buttons with Sort and View as pull-down menus; the time sheet is a `Form` with segmented Leave after / Arrive by and Today / Tomorrow / Other, a date picker for Other and a wheel for the time, with Leave now and Done in its toolbar ([Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls), [Pull-down buttons](https://developer.apple.com/design/human-interface-guidelines/pull-down-buttons), [Pickers](https://developer.apple.com/design/human-interface-guidelines/pickers)).
+- **Reorder (iOS):** with two stops, reordering is the same as Swap, so there is no drag handle on the markers in the fields; 14d adds one with the stops in between.
+- **Marker drag (iOS):** stop markers are a symbol layer (badge and name, drawn like the other map markers) rather than `MLNAnnotationView`s, so they sit in the map's own label order. A long press on a marker picks it up, it follows the finger and the stop moves where it's let go, as on Android.
+- **Timeline (iOS):** one horizontal `ScrollView` holds the axis and every bar; the duration column, the row text and the type headers are offset by the scroll position so they stay put while the bars pan.
+- **Route bullets (iOS):** a circle for one or two characters, else a pill, in the line's colours; curated outlines arrive with the Transit feature.
+- **Time-zone notice (iOS):** the system orange on a tinted row, as Maps marks a caution.
+- **Empty answers (iOS):** as Android, "No routes found" for a plan with no trips and "No trips found" when the mode filter removed them.
+- **Motion (iOS):** Directions and the trip page use the sheet's system push with the edge swipe; trip rows fade and lift in one after another, numbers change with `.contentTransition(.numericText())`, Refresh turns its symbol, and Reduce Motion fades only (00c).
 
 ## Known gaps
 
 - Stops in between, per-stop times and arrival points (14d).
 - The advice line and crossover tip in the list (14c).
 - Offline planning and curated line colours (Offline maps, Transit).
+- **iOS: the trip page keeps the route it was pushed with**, so it doesn't see the `pt` token written back once the snapshot answers; 14b should read the query from the router.
+- **iOS: a link's stop markers show a plain pin** until the stop's place is looked up.
 
 ## Open questions
 

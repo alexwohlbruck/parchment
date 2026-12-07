@@ -132,11 +132,3 @@ extension PlaceRow {
         var count: Int { [primary, typeAndHours, summary, address, phone].filter { $0 }.count }
     }
 }
-
-/// A list row's pressed highlight.
-private struct PressedRowStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background(configuration.isPressed ? Color(.systemFill) : .clear)
-    }
-}

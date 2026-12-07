@@ -15,6 +15,8 @@ struct MapCanvas: UIViewRepresentable {
     var savedPlaces: [SavedPlaces.Place] = []
     var collectionMarkers: [Bookmark] = []
     var recentPlaces: [RecentPlaceEntry] = []
+    var trip: TripOption?
+    var tripStops: [TripStopMarker] = []
 
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
@@ -35,6 +37,7 @@ struct MapCanvas: UIViewRepresentable {
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
         context.coordinator.addTapRecognizer(to: view)
+        context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -45,6 +48,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
         context.coordinator.recentPlaces.show(recentPlaces)
+        context.coordinator.trips.show(trip: trip, stops: tripStops)
         return view
     }
 
@@ -57,6 +61,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.searchResults.show(searchResults)
         context.coordinator.savedPlaces.show(places: savedPlaces, markers: collectionMarkers)
         context.coordinator.recentPlaces.show(recentPlaces)
+        context.coordinator.trips.show(trip: trip, stops: tripStops)
     }
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
@@ -90,6 +95,8 @@ struct MapCanvas: UIViewRepresentable {
         let searchResults = SearchResultsLayers()
         let savedPlaces = SavedPlacesLayers()
         let recentPlaces = RecentPlacesLayers()
+        let trips = TripLayers()
+        private var draggedStop: Int?
 
         init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
             self.store = store
@@ -304,6 +311,10 @@ struct MapCanvas: UIViewRepresentable {
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
             let point = recognizer.location(in: mapView)
+            if let onMapTap = store.onMapTap {
+                let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+                return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
+            }
             if let id = searchResults.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return store.onSearchResultTap?(id) ?? ()
             }
@@ -313,18 +324,51 @@ struct MapCanvas: UIViewRepresentable {
             if let id = recentPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
-            guard let clickable = styles.layerGroups()?.clickable["poi"] else { return }
+            guard let (poi, point) = poi(at: point, in: mapView, style: style) else { return }
+            PlaceService.shared.openPoi(poi, at: point)
+        }
+
+        /// The basemap POI under a tap, with the point it sits at.
+        private func poi(at point: CGPoint, in mapView: MLNMapView, style: MLNStyle) -> (TappedPoi, Coordinates)? {
+            guard let clickable = styles.layerGroups()?.clickable["poi"] else { return nil }
             let ids = Set(clickable.filter { style.layer(withIdentifier: $0) != nil })
-            guard !ids.isEmpty else { return }
+            guard !ids.isEmpty else { return nil }
             let box = CGRect(x: point.x - PoiTap.hitSize / 2, y: point.y - PoiTap.hitSize / 2, width: PoiTap.hitSize, height: PoiTap.hitSize)
             guard let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: ids).first,
                   let (type, osmId) = OsmFeatureId.parse(feature.identifier)
-            else { return }
+            else { return nil }
             let coordinate = (feature as? MLNPointFeature)?.coordinate ?? mapView.convert(point, toCoordinateFrom: mapView)
-            PlaceService.shared.openPoi(
-                TappedPoi(type: type, osmId: osmId, name: feature.attribute(forKey: "name") as? String),
-                at: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)
-            )
+            return (TappedPoi(type: type, osmId: osmId, name: feature.attribute(forKey: "name") as? String),
+                    Coordinates(lat: coordinate.latitude, lng: coordinate.longitude))
+        }
+
+        /// A long press on a stop picks it up; it follows the finger and moves the stop where it's let go.
+        func addStopDragRecognizer(to mapView: MLNMapView) {
+            let press = UILongPressGestureRecognizer(target: self, action: #selector(handleStopDrag(_:)))
+            press.minimumPressDuration = 0.3
+            press.delegate = self
+            mapView.addGestureRecognizer(press)
+        }
+
+        @objc private func handleStopDrag(_ recognizer: UILongPressGestureRecognizer) {
+            guard let mapView else { return }
+            let point = recognizer.location(in: mapView)
+            let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+            let target = Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)
+            switch recognizer.state {
+            case .began:
+                draggedStop = trips.stopIndex(at: point, in: mapView)
+                mapView.isScrollEnabled = draggedStop == nil
+                if draggedStop != nil { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+            case .changed:
+                if let index = draggedStop { trips.preview(stop: index, at: target) }
+            case .ended:
+                if let index = draggedStop { store.onStopDrag?(index, target) }
+                fallthrough
+            default:
+                draggedStop = nil
+                mapView.isScrollEnabled = true
+            }
         }
 
         /// Shows the user's position and goes there at the chosen speed, waiting for the first fix if need be.
@@ -412,6 +456,7 @@ struct MapCanvas: UIViewRepresentable {
             searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             savedPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }
         }
 
@@ -708,5 +753,13 @@ private extension MLNMapCamera {
         camera.pitch = pitch
         camera.viewingDistance = distance
         return camera
+    }
+}
+
+extension MapCanvas.Coordinator: UIGestureRecognizerDelegate {
+    /// Only a press that lands on a stop starts a drag; anywhere else the map's own gestures keep it.
+    func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard recognizer is UILongPressGestureRecognizer, let mapView else { return true }
+        return trips.stopIndex(at: recognizer.location(in: mapView), in: mapView) != nil
     }
 }

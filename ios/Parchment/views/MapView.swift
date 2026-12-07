@@ -15,12 +15,14 @@ struct MapView: View {
     private let search = SearchStore.shared
     private let saved = SavedPlacesStore()
     private let collections = CollectionsStore.shared
+    private let directions = DirectionsStore.shared
 
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, layers: layerState, accent: accent,
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
-                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil))
+                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
+                  trip: directions.chosenTrip, tripStops: tripStops)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -52,6 +54,18 @@ struct MapView: View {
                     mapTime.advance()
                 }
             }
+    }
+
+    /// The filled stops; From without a place of its own (Current location, a dropped point) is a plain ring.
+    private var tripStops: [TripStopMarker] {
+        directions.waypoints.enumerated().compactMap { index, waypoint in
+            guard let point = waypoint.point else { return nil }
+            let place = waypoint.place.flatMap { Waypoints.isCurrentLocation(waypoint) ? nil : $0 }
+            let icon: (name: String, pack: IconPack)? = place.map { (SearchResults.iconName($0), SearchResults.iconPack($0)) }
+                ?? (index == 0 ? nil : ("MapPin", .lucide))
+            return TripStopMarker(index: index, point: point, name: place.map(SearchResults.name),
+                                  icon: icon, category: place.map(SearchResults.category) ?? "default")
+        }
     }
 
     private var flavor: MapFlavor { colorScheme == .dark ? .dark : .light }

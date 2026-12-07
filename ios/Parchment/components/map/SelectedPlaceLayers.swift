@@ -109,7 +109,7 @@ final class SelectedPlaceLayers {
         }
     }
 
-    private static func slotAnchors(_ styleJSON: String?) -> [String: String] {
+    static func slotAnchors(_ styleJSON: String?) -> [String: String] {
         guard let data = styleJSON?.data(using: .utf8),
               let style = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let slots = (style["metadata"] as? [String: Any])?["parchment:slots"] as? [String: Any]

@@ -9,6 +9,7 @@ enum PermissionId: String, Codable, Sendable {
     case searchAutoRefresh = "search:auto_refresh"
     case libraryRead = "library:read"
     case libraryWrite = "library:write"
+    case premiumNavigation = "premium:navigation"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

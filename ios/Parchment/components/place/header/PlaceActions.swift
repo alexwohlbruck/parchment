@@ -28,12 +28,10 @@ struct PlaceActions: View {
 
     private func row(call: URL?, website: URL?) -> some View {
         HStack(spacing: 8) {
-            Button {
-                router.push(.directions())
-            } label: {
-                ActionLabel(title: "directions.directions", systemImage: "arrow.turn.up.right", prominent: true)
+            Button(action: directionsTo) {
+                PlaceDirectionsLabel(destination: destination)
             }
-            .disabled(place.geometry == nil)
+            .disabled(destination == nil)
 
             if let call {
                 Button { openURL(call) } label: {
@@ -63,12 +61,10 @@ struct PlaceActions: View {
                 if website == nil, let site = self.website {
                     Button { openInApp(site) } label: { Label("place.details.website", systemImage: "safari") }
                 }
-                Button {
-                    router.push(.directions())
-                } label: {
+                Button(action: directionsFrom) {
                     Label("directions.planRoute", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }
-                .disabled(place.geometry == nil)
+                .disabled(destination == nil)
                 if let edit = editRoute {
                     Button { router.push(edit) } label: { Label("quickEdit.editPlace", systemImage: "pencil") }
                 }
@@ -77,6 +73,26 @@ struct PlaceActions: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    /// The pin the user opened, which can sit metres from the record's canonical centre.
+    private var destination: Coordinates? {
+        let pin = MapStore.shared.selectedPlace
+        return pin?.owner == route ? pin?.center : place.geometry?.value.center
+    }
+
+    private func directionsTo() {
+        guard let destination else { return }
+        let store = DirectionsStore.shared
+        store.directionsTo(place, at: destination)
+        router.push(.directions(DirectionsQuery(url: store.query)))
+    }
+
+    private func directionsFrom() {
+        guard let destination else { return }
+        let store = DirectionsStore.shared
+        store.directionsFrom(place, at: destination)
+        router.push(.directions(DirectionsQuery(url: store.query)))
     }
 
     private var canSave: Bool {
@@ -98,5 +114,51 @@ struct PlaceActions: View {
               parts[1].allSatisfy(\.isNumber), let id = Int(parts[1])
         else { return nil }
         return .quickEditElement(type: type, id: id)
+    }
+}
+
+/// Directions, or with premium and a fix, the stored mode's icon over the time from the user to the place
+/// (`usePlaceTravelTime`).
+private struct PlaceDirectionsLabel: View {
+    let destination: Coordinates?
+
+    private let store = DirectionsStore.shared
+    private let location = LocationService.shared
+
+    var body: some View {
+        let travel = travelTime
+        Group {
+            if let travel, case .ready(let seconds) = travel.time {
+                ActionTile(prominent: true) {
+                    LucideGlyph(name: travel.mode == SelectedMode.multi ? "CornerUpRight" : TravelModeIcons.modeIcons[travel.mode] ?? "CornerUpRight",
+                                size: 18)
+                } label: {
+                    Text(verbatim: DurationFormat.long(seconds)).contentTransition(.numericText(value: seconds))
+                }
+                .accessibilityLabel(Text(verbatim: "\(String(localized: "directions.directions")), \(DurationFormat.long(seconds))"))
+            } else {
+                ActionLabel(title: "directions.directions", systemImage: "arrow.turn.up.right", prominent: true)
+            }
+        }
+        .animation(.smooth, value: travel?.time)
+        .task(id: requestKey) {
+            guard let from = location.coordinates, let destination, isPremium else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            await store.estimatePlace(from: from, to: destination)
+        }
+    }
+
+    private var isPremium: Bool { AuthStore.shared.hasPermission(.only(.premiumNavigation)) }
+
+    private var travelTime: (mode: String, time: TravelTime)? {
+        guard isPremium, let from = location.coordinates, let destination else { return nil }
+        return store.placeTravelTime(from: from, to: destination)
+    }
+
+    /// Changes only when the place or the fix moves by about 10 m, so walking around doesn't re-ask.
+    private var requestKey: String {
+        guard let from = location.coordinates, let destination else { return "" }
+        return ModeEstimates.key(points: [from, destination], departureTime: nil, preferences: store.selectedMode)
     }
 }

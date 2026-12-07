@@ -53,7 +53,7 @@ extension AppRoute {
     var sheet: SheetMeta {
         switch self {
         case .directions:
-            SheetMeta(snapPoints: [.height(125), .fraction(1)])
+            SheetMeta(measuresPeek: true)
         // A canvas is a workspace: the map is the work, and a stray swipe mustn't close it.
         case .canvasEditor:
             SheetMeta(snapPoints: [.height(160), .fraction(0.4), .fraction(1)], dismissable: false)

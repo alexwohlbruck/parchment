@@ -97,8 +97,9 @@ final class ApiClient {
         return try decoder.decode(Response.self, from: data)
     }
 
-    func post<Response: Decodable>(_ path: String, body: some Encodable, server: URL? = nil) async throws -> Response {
-        try decode(await send("POST", path, body: try encoder.encode(body), server: server).data)
+    func post<Response: Decodable>(_ path: String, body: some Encodable, server: URL? = nil,
+                                   timeout: TimeInterval? = nil) async throws -> Response {
+        try decode(await send("POST", path, body: try encoder.encode(body), server: server, timeout: timeout).data)
     }
 
     func post<Response: Decodable>(_ path: String, server: URL? = nil) async throws -> Response {

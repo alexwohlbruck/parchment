@@ -179,6 +179,12 @@ final class PlaceService {
     }
 
     /// One request per key: a second caller joins the first.
+    /// A place's full record by its route, without opening it: Directions fills in a stop restored from a link.
+    func details(for route: AppRoute) async throws -> Place {
+        guard let params = Self.requestParams(route) else { throw ApiError.emptyResponse }
+        return try await request(PlaceCache.key(params), params)
+    }
+
     private func request(_ key: String, _ params: [String: String]) async throws -> Place {
         if let pending = inFlight[key] { return try await withTaskCancellationHandler {
             try await pending.value

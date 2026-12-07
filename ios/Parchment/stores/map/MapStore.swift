@@ -76,6 +76,10 @@ final class MapStore {
     @ObservationIgnored var onSearchResultTap: ((String) -> Void)?
     @ObservationIgnored var onSavedPlaceTap: ((String) -> Void)?
     @ObservationIgnored var onRecentPlaceTap: ((String) -> Void)?
+    /// Takes over a single tap on the map while set, with the basemap POI under it if any; Directions fills a stop.
+    @ObservationIgnored var onMapTap: ((Coordinates, TappedPoi?) -> Void)?
+    /// Called when a stop marker is dragged to a new point.
+    @ObservationIgnored var onStopDrag: ((Int, Coordinates) -> Void)?
 
     /// Where the map opens: a launch camera, else where it last rested.
     var initialCamera: MapCamera {

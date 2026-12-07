@@ -22,11 +22,28 @@ struct CompassControl: View {
     @State private var dragStart: (bearing: Double, pitch: Double)?
 
     var body: some View {
+        ZStack {
+            if visible { dial.transition(.opacity) }
+        }
+        .frame(width: Self.size, height: Self.size)
+        .animation(.easeInOut(duration: 0.25), value: visible)
+        .task(id: map.isRotatedOrPitched || dragStart != nil) {
+            if map.isRotatedOrPitched || dragStart != nil {
+                shown = true
+            } else {
+                try? await Task.sleep(for: Self.hideDelay)
+                if !Task.isCancelled { shown = false }
+            }
+        }
+    }
+
+    /// Glass inside the controls' container ignores opacity, so the hidden compass leaves the tree.
+    private var dial: some View {
         let tilt = min(map.pitch, Self.maxTilt) * .pi / 180
         let squash = cos(tilt)
         let lean = sin(tilt)
         let thickness = max(Self.hairline, Self.edge * lean / sin(Self.maxTilt * .pi / 180))
-        CompassDial(north: t("map.controls.compassNorth"))
+        return CompassDial(north: t("map.controls.compassNorth"))
             .rotationEffect(.degrees(-map.bearing))
             .frame(width: Self.size, height: Self.size)
             .scaleEffect(x: 1, y: squash)
@@ -52,18 +69,6 @@ struct CompassControl: View {
         .accessibilityLabel(Text("map.controls.resetNorth"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { map.resetNorth() }
-        .accessibilityHidden(!visible)
-        .allowsHitTesting(visible)
-        .opacity(visible ? 1 : 0)
-        .animation(.easeInOut(duration: 0.25), value: visible)
-        .task(id: map.isRotatedOrPitched || dragStart != nil) {
-            if map.isRotatedOrPitched || dragStart != nil {
-                shown = true
-            } else {
-                try? await Task.sleep(for: Self.hideDelay)
-                if !Task.isCancelled { shown = false }
-            }
-        }
     }
 
     private var visible: Bool {

@@ -22,6 +22,28 @@ struct GuidanceSettingsSections: View {
             } label: {
                 SettingsItem(title: "guidance.settings.bearingMode", systemImage: "safari")
             }
+            Picker(selection: $settings.guidance.speedDisplay) {
+                ForEach(SpeedDisplay.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.speed.displays.\($0.rawValue)"))).tag($0) }
+            } label: {
+                SettingsItem(title: "guidance.settings.speedDisplay", description: "guidance.settings.speedDisplayDescription",
+                             systemImage: "gauge.with.needle")
+            }
+        }
+
+        SettingsSection("guidance.vehicle.title", id: "location-marker") {
+            ForEach([PuckMode.driving, .cycling], id: \.self) { mode in
+                Picker(selection: indicator(mode)) {
+                    ForEach(VehicleIndicators.indicators[mode] ?? [], id: \.self) {
+                        Text(LocalizedStringKey(String("guidance.vehicle.indicators.\($0.rawValue)"))).tag($0)
+                    }
+                } label: {
+                    SettingsItem(title: LocalizedStringKey(String("guidance.vehicle.modes.\(mode.rawValue)")),
+                                 systemImage: mode == .driving ? "car.fill" : "bicycle")
+                }
+            }
+            VehicleColorRow(selection: vehicleColor)
+        } footer: {
+            Text("guidance.vehicle.description")
         }
 
         SettingsSection("guidance.settings.voiceTitle", id: "voice") {
@@ -48,5 +70,49 @@ struct GuidanceSettingsSections: View {
             }
         }
         .task { voices = await SpeechCatalogService.shared.voices(language: language) }
+    }
+
+    private func indicator(_ mode: PuckMode) -> Binding<VehicleIndicator> {
+        Binding(get: { VehicleIndicators.choice(settings.guidance.vehicle, travelMode: mode.rawValue).indicator },
+                set: { settings.guidance.vehicle = VehicleIndicators.withVehicle(settings.guidance.vehicle, mode: mode, indicator: $0) })
+    }
+
+    /// One colour for every mode's marker.
+    private var vehicleColor: Binding<String> {
+        Binding(get: { VehicleIndicators.choice(settings.guidance.vehicle, travelMode: PuckMode.driving.rawValue).color },
+                set: { color in
+                    settings.guidance.vehicle = VehicleIndicators.puckModes.reduce(settings.guidance.vehicle) {
+                        VehicleIndicators.withVehicle($0, mode: $1, color: color)
+                    }
+                })
+    }
+}
+
+/// The marker colours as a row of swatches, the chosen one ringed.
+private struct VehicleColorRow: View {
+    @Binding var selection: String
+
+    var body: some View {
+        HStack {
+            SettingsItem(title: "guidance.vehicle.color", systemImage: "paintpalette")
+            Spacer(minLength: 8)
+            HStack(spacing: 5) {
+                ForEach(VehicleIndicators.colors, id: \.self) { hex in
+                    let color = CSSColor(hex) ?? CSSColor(red: 0, green: 0, blue: 0)
+                    Button { selection = hex } label: {
+                        Circle()
+                            .fill(Color(red: color.red, green: color.green, blue: color.blue))
+                            .overlay(Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 1))
+                            .padding(selection == hex ? 3 : 0)
+                            .overlay(Circle().strokeBorder(selection == hex ? Color.primary : .clear, lineWidth: 2))
+                            .frame(width: 24, height: 24)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: hex))
+                    .accessibilityAddTraits(selection == hex ? .isSelected : [])
+                }
+            }
+        }
+        .frame(minHeight: 44)
     }
 }

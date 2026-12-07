@@ -28,7 +28,7 @@ Debug builds talk to `http://10.0.2.2:5000` (the emulator's alias for the host's
 
 Every screen needs a session, so `App` shows the sign-in screen in place of the shell until there is one. The session token is sent as `Authorization: Bearer`, stored per server URL and encrypted with an Android Keystore key (`lib/platform/DeviceStore`), so one server's token never reaches another. A 401 on a request that carried a session ends that server's session.
 
-Passkeys use Credential Manager and only work against `https://api.parchment.app`, whose relying party `parchment.app` must list this app's signing certificate in `/.well-known/assetlinks.json`.
+Passkeys use Credential Manager and only work against `https://api.parchment.app`, whose relying party `parchment.app` must list this app's package (`app.parchment`, and `app.parchment.debug` for debug builds) and signing certificate in `/.well-known/assetlinks.json`.
 
 ## Layout
 

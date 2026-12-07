@@ -451,3 +451,27 @@ struct GuidancePreferencesTests {
         #expect(prefs.voice(for: "es-ES") == nil)
     }
 }
+
+struct RoadNumbersTests {
+    @Test func readsInterstatesDigitByPair() {
+        #expect(RoadNumbers.spoken("Take the exit onto I-485 South", language: "en-US") == "Take the exit onto I 4 85 South")
+        #expect(RoadNumbers.spoken("Merge onto I 77", language: "en-US") == "Merge onto I 77")
+        #expect(RoadNumbers.spoken("Keep left onto I-405", language: "en-US") == "Keep left onto I 4 oh 5")
+    }
+
+    @Test func spellsUSAndStateRoutePrefixes() {
+        #expect(RoadNumbers.spoken("Turn right onto US-74", language: "en-US") == "Turn right onto U S 74")
+        #expect(RoadNumbers.spoken("Continue on NC 160", language: "en-US") == "Continue on N C 1 60")
+    }
+
+    @Test func saysZeroInSpanish() {
+        #expect(RoadNumbers.spoken("Incorpórate a la I-405", language: "es-ES") == "Incorpórate a la I 4 cero 5")
+    }
+
+    @Test func leavesOtherWordsAndNumbersAlone() {
+        #expect(RoadNumbers.spoken("In 500 feet, turn left onto NE 45th Street", language: "en-US") == "In 500 feet, turn left onto NE 45th Street")
+        #expect(RoadNumbers.spoken("Take exit 12B toward XY 300", language: "en-US") == "Take exit 12B toward XY 300")
+        #expect(RoadNumbers.spokenNumber("1010", zero: "oh") == "10 10")
+        #expect(RoadNumbers.spokenNumber("2005", zero: "oh") == "20 oh 5")
+    }
+}

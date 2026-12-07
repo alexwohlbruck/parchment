@@ -108,7 +108,7 @@ final class GuidanceVoiceController: GuidanceVoice {
                                            premium: premium, metric: metric)
         guard !text.isEmpty else { return nil }
         return SpeechDelivery.utterance(
-            announcement, text: text, travelMode: GuidanceDisplay.travelMode(route, s), steps: route.steps, s: s,
+            announcement, text: RoadNumbers.spoken(text, language: AppLanguage.current.rawValue), travelMode: GuidanceDisplay.travelMode(route, s), steps: route.steps, s: s,
             speed: puck?.speed ?? 0, preferences: settings.guidance, speech: settings.speech
         )
     }

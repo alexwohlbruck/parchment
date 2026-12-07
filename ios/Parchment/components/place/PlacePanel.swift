@@ -18,6 +18,7 @@ struct PlacePanel: View {
     @State private var widgets = PlaceWidgetsModel()
     /// A `?tab=` deep link, which pushes that related list once it loads.
     @State private var pendingTab: String?
+    @State private var tab: PlaceTab
 
     init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, route: AppRoute, onRetry: @escaping () -> Void) {
         self.place = place
@@ -25,7 +26,9 @@ struct PlacePanel: View {
         self.failure = failure
         self.route = route
         self.onRetry = onRetry
-        _pendingTab = State(initialValue: route.placeQuery?.tab)
+        let tab = route.placeQuery?.tab
+        _pendingTab = State(initialValue: tab)
+        _tab = State(initialValue: tab.flatMap(PlaceTab.init(rawValue:)) ?? .overview)
     }
 
     private let sheets = SheetStore.shared
@@ -77,14 +80,34 @@ struct PlacePanel: View {
                     headerBottom = bottom
                     updatePeek()
                 }
-                PlaceGlance(place: place).padding(.horizontal, Self.inset)
-                if loading {
-                    loadingSkeleton
-                } else {
-                    PlaceGallery(place: place)
-                    overview(place).padding(.horizontal, Self.inset)
-                    PlaceSources(place: place).padding(.horizontal, Self.inset)
+                let tabs = tabs(place)
+                if tabs.count > 1 {
+                    Picker("place.tabs.overview", selection: $tab.animation(.smooth)) {
+                        ForEach(tabs, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(.horizontal, Self.inset)
                 }
+                let shown = tabs.contains(tab) ? tab : .overview
+                Group {
+                    switch shown {
+                    case .overview:
+                        PlaceGlance(place: place).padding(.horizontal, Self.inset)
+                        if loading {
+                            loadingSkeleton
+                        } else {
+                            PlaceGallery(place: place)
+                            overview(place).padding(.horizontal, Self.inset)
+                        }
+                    case .reviews:
+                        ReviewsSection(place: place).padding(.horizontal, Self.inset)
+                    case .about:
+                        OsmTagsWidget(tags: osmTags).padding(.horizontal, Self.inset)
+                    }
+                }
+                .transition(.opacity)
+                if !loading { PlaceSources(place: place).padding(.horizontal, Self.inset) }
             }
             .padding(.bottom, Self.inset)
             .coordinateSpace(.named(Self.space))
@@ -105,6 +128,9 @@ struct PlacePanel: View {
             pendingTab = nil
             openRelated(tab)
         }
+        .onChange(of: tab) { _, tab in
+            Router.shared.setQuery(PlaceQuery(tab: tab == .overview ? nil : tab.rawValue, complex: query.complex), for: route)
+        }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()
@@ -120,11 +146,30 @@ struct PlacePanel: View {
     private func overview(_ place: Place) -> some View {
         VStack(alignment: .leading, spacing: Self.blockSpacing) {
             DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
-            if !place.reviews.isEmpty { ReviewsSection(place: place) }
-            PlaceWidgets(place: place, widgets: widgets.widgets, onSelectTab: openRelated)
+            PlaceWidgets(place: place, widgets: overviewWidgets, onSelectTab: openRelated)
             PlaceCollections(place: place)
             BrandSeeAllChip(place: place)
             NearbyCategories(place: place)
+        }
+    }
+
+    /// Overview always; Reviews when the place has some; About when the OpenStreetMap details have rows.
+    private func tabs(_ place: Place) -> [PlaceTab] {
+        var tabs: [PlaceTab] = [.overview]
+        if !place.reviews.isEmpty { tabs.append(.reviews) }
+        if OsmTagsWidget.hasRows(osmTags) { tabs.append(.about) }
+        return tabs
+    }
+
+    private var osmTags: [PlaceWidgetsModel.OsmTag] {
+        widgets.widgets.lazy.compactMap { widget -> [PlaceWidgetsModel.OsmTag]? in
+            if case .loaded(.osmTags(let tags)) = widget.state { tags } else { nil }
+        }.first ?? []
+    }
+
+    private var overviewWidgets: [PlaceWidgetsModel.Widget] {
+        widgets.widgets.filter { widget in
+            if case .loaded(.osmTags) = widget.state { false } else { true }
         }
     }
 
@@ -208,6 +253,19 @@ struct PlacePanel: View {
                 .glassEffect(.regular, in: Capsule())
                 .padding(.bottom, 24)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+/// The segments under the actions, as the web's place tabs; related groups push their own list instead.
+enum PlaceTab: String {
+    case overview, reviews, about
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .overview: "place.tabs.overview"
+        case .reviews: "place.tabs.reviews"
+        case .about: "place.tabs.about"
         }
     }
 }

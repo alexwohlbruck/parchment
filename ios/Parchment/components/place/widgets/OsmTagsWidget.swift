@@ -9,8 +9,16 @@ struct OsmTagsWidget: View {
     @Environment(\.copyText) private var copyText
     @Environment(\.openInApp) private var openInApp
 
+    static func hasRows(_ tags: [PlaceWidgetsModel.OsmTag]) -> Bool {
+        !groups(tags, locale: .current).isEmpty
+    }
+
+    private static func groups(_ tags: [PlaceWidgetsModel.OsmTag], locale: Locale) -> [OsmTagRows.Group] {
+        OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: AppStore.shared.unitSystem == .metric, locale: locale)
+    }
+
     var body: some View {
-        let groups = OsmTagRows.groups(tags.map { ($0.key, $0.value) }, metric: AppStore.shared.unitSystem == .metric, locale: locale)
+        let groups = Self.groups(tags, locale: locale)
         if !groups.isEmpty {
             PlaceSection {
                 ForEach(groups) { group in

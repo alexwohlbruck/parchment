@@ -207,7 +207,7 @@ All exist in English and Spanish.
 
 ### iOS
 
-- **Tabs:** a horizontally scrolling row of text tabs with an underline indicator, pinned with a `LazyVStack(pinnedViews: [.sectionHeaders])` section header, and the bar's material fading in once pinned. A segmented control can't hold a variable number of long labels ("Inside Freedom Park"). Count badges are a small capsule after the label. HIG: [Tab views](https://developer.apple.com/design/human-interface-guidelines/tab-views), [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls).
+- **Tabs:** a segmented control (`Picker` with `.segmented`) under the actions: Overview, Reviews (when the place has reviews) and About (when the OpenStreetMap details have rows). It shows only with more than Overview. Selecting a segment replaces the route's `tab` query and swaps the content below in place with a fade. Related groups don't get segments; they are sections in Overview whose See all pushes their list. HIG: [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls).
 - **Section header:** 14 pt semibold secondary text; tappable ones are buttons with a trailing `chevron.right`.
 - **Scrollers:** `ScrollView(.horizontal)` with `.scrollTargetBehavior(.viewAligned)` and `.contentMargins(.horizontal, 12)`.
 - **Chips:** capsule buttons with a leading `ItemIcon`.
@@ -264,6 +264,7 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 | `light-place-tab-related` | `mall`, the related tab, scrolled to show paging | `/place/way/<mall>?tab=related:children` |
 | `light-place-tab-pinned` | `mall`, scrolled so the tab bar is pinned | `/place/way/<mall>` |
 | `light-place-osm-details` | `rack`, scrolled to the details card | `/place/node/<rack>` |
+| `light-place-tab-about` | `mall`, the About segment (iOS) | `/place/way/<mall>?tab=about` |
 | `light-place-bikeshare` | `dock` | `/place/node/<dock>` |
 | `light-place-nearby` | `park` (from 10), Find nearby and Located in | `/place/way/<park>` |
 | `light-place-reviews` | `reviewed`, Reviews tab | `/place/node/<reviewed>?tab=reviews` |
@@ -271,7 +272,7 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 
 ## Platform differences
 
-- **Tab bar (iOS):** a scrolling text tab row rather than a segmented control, because the tab count and labels come from data. Android uses Material's scrollable tab row, as the web does.
+- **Tab bar (iOS):** a segmented control with a fixed set of segments (Overview, Reviews, About) rather than a tab per widget, since a segmented control can't hold a variable number of long labels. Overview holds at a glance, photos, Details, the widgets, Saved in, See all brand and Find nearby; Reviews holds the reviews; About holds the OpenStreetMap details (`place.tabs.about`, added to both web locales). `?tab=reviews` and `?tab=about` select their segment; `?tab=related:<strategy>` pushes that list once it loads.
 - **Relative dates (both):** formatted by the system in the app's language. The web always writes English (dayjs has no locale set).
 - **iOS: related places are a grouped list, not a card scroller.** The Overview preview is an inset-grouped list of the first places under a heading that opens the tab, and the tab is the same list, as Maps lists the places inside a place. The rows (`PlaceRow`) carry `PlaceCard`'s content (icon, name, rating, type and hours, summary, address, phone) in system type ([Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables)).
 - **iOS: OSM details are caption-over-value rows** in an inset-grouped section, like the place's Details, rather than a 40 % label column. Sub-tags indent 12 pt under their group's caption.
@@ -282,7 +283,7 @@ As in 10, with the fixtures recorded there plus these, recorded here at the firs
 - **Android: Overview sections are divided list groups, not cards.** OSM details are 48 dp label-and-value rows (40 % label column) under dividers; the related preview is a `LazyRow` of `OutlinedCard`s and its tab a list of rows with inset dividers ([Lists](https://m3.material.io/components/lists/overview), [Cards](https://m3.material.io/components/cards/overview)).
 - **Android: bike share uses Material Symbols and `displaySmall`** (`pedal_bike`, `electric_bolt`, `local_parking`) instead of Lucide glyphs and the display face, with no card around it.
 - **Android: review stars are whole** (`star` and its outline), since the web rounds the rating to whole stars and never draws a half.
-- **iOS: no tab bar.** An underline tab row is a Material and web pattern; Apple Maps stacks a place card's content. Overview's content is one page, Reviews is a section in it, and each related group is a section whose See all (`general.seeAll`) pushes the full, paged list as its own view (`placeRelated`). `?tab=related:<strategy>` pushes that list once it loads; `?tab=reviews` opens the card. The name stays pinned above the content behind the system's hard scroll edge, which replaces the pinned tab bar in `light-place-tab-pinned` ([Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views)).
+- **iOS: related groups push their list.** Each related group is a section in Overview whose See all (`general.seeAll`) pushes the full, paged list as its own view (`placeRelated`). The name stays pinned above the content behind the system's hard scroll edge, which replaces the pinned tab bar in `light-place-tab-pinned` ([Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Scroll views](https://developer.apple.com/design/human-interface-guidelines/scroll-views)).
 - **iOS: the place card is opaque.** It uses the system background instead of the default translucent sheet, so the map's colours don't show behind text ([Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets)).
 
 ## Open questions

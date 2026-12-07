@@ -18,7 +18,8 @@ The iOS (`ios/`) and Android (`android/`) apps ship the same features with the s
    - **Strings come only from the web's i18n files** ([00b](features/00b-i18n.md)). Add new strings to `web/src/lib/i18n/*.json`; the platform string files are generated and never edited by hand.
    - **Motion and colour** follow [00c](features/00c-motion-and-color.md): real navigation transitions (no crossfades between screens), predictive back on Android, and every Android colour from the theme so Wallpaper tints everything.
    - **Density follows the web.** The web's lists are compact, and both apps should be too. Use each platform's minimum touch target as the row height for compact lists: 44 pt on iOS and 48 dp on Android. Don't use Material's 56–72 dp `ListItem` defaults unless the web's row is that tall. Icon sizes come from the web's `ItemIcon` size, not the platform default.
-5. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
+5. **Design pass when the feature works.** Screenshot every screen and state (light, dark, loading, empty, error) and compare each with Apple Maps on iOS or Google Maps on Android. Measure spacing, sizes and alignment in the shots, fix what's off, then shoot again. A feature isn't finished until this pass is done.
+6. **Parity review before merging.** Compare the two sets of screenshots side by side and run the acceptance checks on both apps. A feature isn't done until both pass.
 
 ## Native-only features
 

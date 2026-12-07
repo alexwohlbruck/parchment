@@ -41,7 +41,7 @@ fun editableElement(osmId: String?): Pair<String, String>? =
 
 /**
  * The place's actions as Google Maps' place sheet shows them: a scrolling row of pill buttons, Directions filled
- * and the rest tonal. Call and Website appear when the place has them; More holds Plan route and Suggest an edit.
+ * and the rest tonal. Call, Website and Save appear when they apply; More holds Plan route and Suggest an edit.
  */
 @Composable
 fun PlaceActions(
@@ -54,6 +54,7 @@ fun PlaceActions(
     modifier: Modifier = Modifier,
     onCall: (() -> Unit)? = null,
     onWebsite: (() -> Unit)? = null,
+    save: (@Composable () -> Unit)? = null,
     sideInset: Dp = 0.dp,
 ) {
     val context = LocalContext.current
@@ -67,6 +68,7 @@ fun PlaceActions(
         }
         onCall?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_call, R.string.palette_commands_place_call_name) } }
         onWebsite?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_public, R.string.place_details_website) } }
+        save?.invoke()
         FilledTonalButton(
             onClick = {
                 val send = Intent(Intent.ACTION_SEND).apply {

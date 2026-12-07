@@ -41,6 +41,9 @@ import app.parchment.components.library.CollectionItemIcon
 import app.parchment.components.library.LibraryListToolbar
 import app.parchment.components.library.LibraryNoMatches
 import app.parchment.components.library.bookmarks.BookmarkAction
+import app.parchment.components.library.bookmarks.BookmarkEditDialog
+import app.parchment.components.library.bookmarks.CollectionPicker
+import app.parchment.lib.library.CreateBookmarkParams
 import app.parchment.components.library.bookmarks.BookmarkRow
 import app.parchment.components.library.bookmarks.PlaceTypeFilter
 import app.parchment.components.library.bookmarks.rememberOpenSavedPlace
@@ -87,6 +90,8 @@ fun Collection(route: Route.Collection) {
     var loading by remember(route.id) { mutableStateOf(store.get(route.id) == null) }
     var editing by remember { mutableStateOf(false) }
     var unlocking by remember { mutableStateOf(false) }
+    var editingPlace by remember { mutableStateOf<Bookmark?>(null) }
+    var filingPlace by remember { mutableStateOf<Bookmark?>(null) }
     val query = rememberTextFieldState()
     var sort by rememberLibrarySort()
     var types by remember(route.id) { mutableStateOf(emptySet<String>()) }
@@ -181,7 +186,11 @@ fun Collection(route: Route.Collection) {
                 BookmarkRow(
                     place,
                     badges = savedPlaceBadges(place.collectionIds, place.frequentType, byId, except = collection.id),
-                    actions = listOfNotNull(remove.takeIf { writable }),
+                    actions = if (collection.isPrivate) listOfNotNull(remove.takeIf { writable }) else listOfNotNull(
+                        BookmarkAction(t("general.edit"), "Pencil") { editingPlace = place },
+                        BookmarkAction(t("library.actions.addToCollection"), "FolderPlus") { filingPlace = place },
+                        remove.takeIf { writable },
+                    ),
                     onOpen = { openSavedPlace(place) },
                 )
             }
@@ -192,6 +201,11 @@ fun Collection(route: Route.Collection) {
         if (places.isNotEmpty()) map.fitBounds(GeometryBounds(places.minOf { it.lat }, places.minOf { it.lng }, places.maxOf { it.lat }, places.maxOf { it.lng }), FIT_MAX_ZOOM)
     }
     if (editing) CollectionForm(collection, onDismiss = { editing = false })
+    editingPlace?.let { BookmarkEditDialog(it) { editingPlace = null } }
+    filingPlace?.let { place ->
+        val fields = CreateBookmarkParams(place.externalIds, place.name, place.address, place.lat, place.lng, place.icon, place.iconPack, place.iconColor)
+        CollectionPicker(fields, showFrequents = false) { filingPlace = null }
+    }
     if (unlocking) RecoveryWordsDialog(RecoveryWordsMode.Import) { unlocking = false }
 }
 

@@ -43,9 +43,11 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
 fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions) {
     val navigator = remember { AppNavigator(launch.route) }
     val placeStore = LocalAppContainer.current.placeStore
+    val savedPlaces = LocalAppContainer.current.savedPlaces
     DisposableEffect(mapCanvasState, navigator) {
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
         mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
+        savedPlaces.onViewCollection = { id -> navigator.navigate(Route.Collection(id)) }
         onDispose {
             mapCanvasState.onPoiTap = null
             mapCanvasState.onSavedPlaceTap = null

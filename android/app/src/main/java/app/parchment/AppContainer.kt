@@ -91,6 +91,10 @@ import app.parchment.stores.library.SavedPlaces
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import app.parchment.lib.library.pointAsBookmark
+import app.parchment.lib.library.savedPlaceSeed
+import app.parchment.lib.place.savedPlaceId
+import app.parchment.types.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import java.io.File
@@ -210,7 +214,7 @@ class AppContainer(context: Context) {
     val privatePointsStore = PrivatePointsStore(collectionsService)
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
-    val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings)
+    val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
     val authStore: AuthStore = AuthStore(
         storage, serverStore, deviceStore, authService, accountScope, userCache, sessionCache, authBootstrap, realtime, connectivity, api,
         afterPasskeySignIn = { activity, prf ->
@@ -228,7 +232,7 @@ class AppContainer(context: Context) {
     val searchService = SearchService(api)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
     val searchStore = SearchStore(scope, searchService).also { search ->
-        placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } }
+        placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
     }
     private val preferencesService = PreferencesService(api)
     val appPreferences = AppPreferences(
@@ -248,6 +252,15 @@ class AppContainer(context: Context) {
             BookmarksRealtime(bookmarksStore),
             PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch),
         ))
+        scope.launch {
+            // The bootstrap ran with cached permissions; a fresh grant of library:read loads what it skipped.
+            authStore.permissions.map { LIBRARY_READ in it }.distinctUntilChanged().drop(1).collect { granted ->
+                if (granted && accountScope.current.value != null) {
+                    launch { bookmarksStore.refresh() }
+                    launch { collectionsStore.refresh() }
+                }
+            }
+        }
         scope.launch {
             identityStore.state.map { it.status == IdentityStatus.Ready }.distinctUntilChanged().drop(1).collect { ready ->
                 if (ready && LIBRARY_READ in authStore.permissions.value) collectionsStore.refresh()
@@ -274,6 +287,14 @@ class AppContainer(context: Context) {
             }
             mutationQueue.enqueue(DebugEchoMutation.TYPE, payload, label)
         }
+    }
+
+    /** 10's seed list after search results: a bookmark, then a private point, whose external ids give the place id (13c). */
+    private fun savedPlaceSeedFor(id: String): Place? {
+        val saved = bookmarksStore.bookmarks.value.firstOrNull { savedPlaceId(it.externalIds) == id }
+            ?: privatePointsStore.points.value.values.flatten().firstOrNull { savedPlaceId(it.externalIds) == id }?.let { pointAsBookmark(it, "") }
+            ?: return null
+        return savedPlaceSeed(saved.externalIds, saved.name, saved.address, saved.lat, saved.lng, saved.icon, saved.iconPack)
     }
 
     /** Any HTTP answer from the selected server, even an error status, means it's reachable. */

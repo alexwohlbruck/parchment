@@ -1,5 +1,11 @@
 package app.parchment.components.place
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+import app.parchment.components.library.bookmarks.PlaceSaveButton
+
+import app.parchment.components.library.bookmarks.PlaceCollections
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -147,6 +153,8 @@ fun PlacePanel(
 ) {
     val t = rememberTranslate()
     val density = LocalDensity.current
+    val permissions by LocalAppContainer.current.authStore.permissions.collectAsStateWithLifecycle()
+    val canSave = "library:write" in permissions
     val service = LocalAppContainer.current.placeService
     val list = rememberLazyListState()
 
@@ -200,6 +208,7 @@ fun PlacePanel(
                                 onEdit = actions.onEdit,
                                 onCall = phone?.let { { actions.details.openLink("tel:$it") } },
                                 onWebsite = website?.let { { actions.details.openUrl(it) } },
+                                save = if (canSave && place.externalIds.isNotEmpty()) { { PlaceSaveButton(place) } } else null,
                                 sideInset = SIDE,
                             )
                         }
@@ -280,6 +289,7 @@ private fun LazyListScope.overview(
         }
         content?.let { item(key = "widget-$key") { DividedSection(it) } }
     }
+    item(key = "saved-in") { PlaceCollections(place, Modifier.padding(start = SIDE, end = SIDE, top = BLOCK_GAP)) }
     placeBrand(place)?.let { brand -> section("brand") { BrandSeeAllChip(brand, { actions.onBrand(brand) }, Modifier.padding(horizontal = SIDE)) } }
     place.nearbyCategories?.takeIf { it.isNotEmpty() }?.let { categories ->
         item(key = "nearby") { DividedSection { NearbyCategories(categories, actions.onNearby, Modifier.padding(horizontal = SIDE)) } }

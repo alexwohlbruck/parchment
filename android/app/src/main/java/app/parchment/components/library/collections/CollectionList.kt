@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.library.LibraryEmptyState
+import app.parchment.components.library.bookmarks.FrequentPlacesRow
 import app.parchment.components.library.LibraryListToolbar
 import app.parchment.components.library.LibraryNoMatches
 import app.parchment.components.library.rememberLibrarySort
@@ -86,6 +87,7 @@ fun CollectionList(header: LazyListScope.() -> Unit = {}) {
             )
         }
         header()
+        item { FrequentPlacesRow(Modifier.padding(vertical = 4.dp)) }
         when {
             active.isEmpty() && fetching -> item { Loading() }
             active.isEmpty() && failed -> item { OfflineState { scope.launch { store.refresh() } } }

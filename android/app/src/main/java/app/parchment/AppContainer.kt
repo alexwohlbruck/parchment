@@ -311,11 +311,13 @@ class AppContainer(context: Context) {
     val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))
     val speechService = SpeechService(context, api, scope)
     val rerouteService = RerouteService(api)
+    /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
+    var forceRichGuidance = false
     private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
     val guidanceStore = GuidanceStore(
         scope, guidanceDevice, navigationPreferencesStore, strings, transitGuidanceService,
-        premium = { PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value },
+        premium = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value },
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
     )
 

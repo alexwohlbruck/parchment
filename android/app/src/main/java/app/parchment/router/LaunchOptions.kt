@@ -108,6 +108,8 @@ data class LaunchOptions(
     val simulateGuidance: Double? = null,
     /** `--es transit-scenario missed|station|vehicle|itinerary` stages a transit state for screenshots. */
     val transitScenario: TransitScenarioKind? = null,
+    /** `--ez rich-guidance true`: guidance gives premium's rich guidance without the permission. */
+    val richGuidance: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -162,6 +164,7 @@ data class LaunchOptions(
                 settingsPreview = SettingsPreview.entries.find { it.routeName == intent.getStringExtra("preview") },
                 simulateGuidance = intent.getStringExtra("simulate")?.toDoubleOrNull(),
                 transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
+                richGuidance = intent.getBooleanExtra("rich-guidance", false),
             )
         }
     }

@@ -32,7 +32,12 @@ struct GuidanceSheet: View {
             .scrollContentBackground(.hidden)
             .navigationTitle("guidance.menu.title")
             .toolbarVisibility(.hidden, for: .navigationBar)
-            .navigationDestination(for: String.self) { _ in GuidanceSteps(store: store) }
+            .navigationDestination(for: String.self) { panel in
+                switch panel {
+                case "routes": GuidanceRoutes(alternatives: AlternativeRoutesStore.shared) { path = [] }
+                default: GuidanceSteps(store: store)
+                }
+            }
             .animation(.smooth, value: detent)
         }
         .presentationDetents([.height(GuidanceSheet.peek), .medium], selection: $detent)
@@ -40,8 +45,9 @@ struct GuidanceSheet: View {
         .task {
             let parts = (LaunchOptions.expand ?? "").split(separator: ",")
             try? await Task.sleep(for: .seconds(4))
-            if parts.contains("menu") || parts.contains("steps") { detent = .medium }
+            if parts.contains("menu") || parts.contains("steps") || parts.contains("routes") { detent = .medium }
             if parts.contains("steps") { path = ["steps"] }
+            if parts.contains("routes") { path = ["routes"] }
         }
         #endif
         .presentationBackgroundInteraction(.enabled)
@@ -52,6 +58,11 @@ struct GuidanceSheet: View {
     @ViewBuilder
     private var options: some View {
                 Section {
+                    if canReroute {
+                        NavigationLink(value: "routes") {
+                            Label("guidance.menu.routes", systemImage: "arrow.triangle.branch")
+                        }
+                    }
                     NavigationLink(value: "steps") {
                         Label("guidance.menu.steps", systemImage: "list.bullet")
                     }
@@ -81,6 +92,11 @@ struct GuidanceSheet: View {
                     }
                 }
                 .pickerStyle(.menu)
+    }
+
+    private var canReroute: Bool {
+        guard let session = store.session else { return false }
+        return Reroute.canReroute(store.puck.flatMap { session.route.segment(at: $0.s)?.mode } ?? session.mode)
     }
 
     static let peek: CGFloat = 120

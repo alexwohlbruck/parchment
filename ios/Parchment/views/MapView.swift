@@ -74,7 +74,7 @@ struct MapView: View {
     private var guidanceRoute: GuidanceRouteDrawing? {
         if let session = GuidanceStore.shared.session {
             return GuidanceRouteDrawing(route: session.route, travelledMeters: (GuidanceStore.shared.puck?.s ?? 0).rounded(),
-                                        alternative: AlternativeRoutesStore.shared.offer?.geometry ?? [])
+                                        alternative: AlternativeRoutesStore.shared.offer?.geometry ?? AlternativeRoutesStore.shared.previewed ?? [])
         }
         return RoutePreviewStore.shared.route.map { GuidanceRouteDrawing(route: $0, travelledMeters: 0) }
     }

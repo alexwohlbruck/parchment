@@ -290,7 +290,7 @@ final class GuidanceStore {
               let destination = session.segments[segmentIndex].geometry.last
         else { return }
         let mode = session.segments[segmentIndex].mode
-        guard ["walking", "cycling", "driving"].contains(TravelMode.canonical(mode)) else { return }
+        guard Reroute.canReroute(mode) else { return }
         rerouting = true
         lastRerouteAt = clock
         status = .rerouting

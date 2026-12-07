@@ -47,36 +47,82 @@ final class AlternativeRoutesStore {
     func stop() {
         checker?.cancel()
         checker = nil
+        candidates = []
+        previewed = nil
         clearOffer()
+    }
+
+    typealias Candidate = AlternativeCandidate<[String: JSONValue]>
+
+    /// The stretch being guided: its segment, where it ends, and the seconds left on it.
+    struct Stretch {
+        var startedAt: Date
+        var index: Int
+        var segment: TimelineSegment
+        var end: Coordinates
+        var remaining: Double
+    }
+
+    /// The ways to the segment's end last asked for, for the Routes panel.
+    private(set) var candidates: [Candidate] = []
+    private(set) var isLoading = false
+    /// A candidate's line shown while it's pressed in the Routes panel.
+    private(set) var previewed: [Coordinates]?
+
+    var stretch: Stretch? {
+        guard let session = guidance.session, let puck = guidance.puck, let span = session.route.segment(at: puck.s),
+              session.segments.indices.contains(span.index), let end = session.segments[span.index].geometry.last
+        else { return nil }
+        let segment = session.segments[span.index]
+        guard Reroute.canReroute(segment.mode) else { return nil }
+        let fraction = span.endDistance > span.startDistance ? (span.endDistance - puck.s) / (span.endDistance - span.startDistance) : 0
+        return Stretch(startedAt: session.startedAt, index: span.index, segment: segment, end: end, remaining: segment.duration * max(0, fraction))
+    }
+
+    /// Asks for the ways to the segment's end from here.
+    @discardableResult
+    func fetchCandidates() async -> Stretch? {
+        guard let here = stretch, let puck = guidance.puck, let route = guidance.session?.route else { return nil }
+        isLoading = true
+        defer { isLoading = false }
+        let origin = Reroute.puckOrigin(puck)
+        guard let routes = try? await reroutes.alternatives(position: origin.position, heading: origin.heading, speed: puck.speed,
+                                                            destination: here.end, mode: here.segment.mode,
+                                                            preferences: guidance.routingPreferences(for: here.segment.mode)),
+              let now = stretch, now.startedAt == here.startedAt, now.index == here.index
+        else { return nil }
+        candidates = routes.compactMap { alternative -> Candidate? in
+            guard let metrics = alternative["metrics"]?.decode(RouteMetrics.self) else { return nil }
+            return Candidate(route: alternative, metrics: metrics,
+                             overlap: Alternatives.overlapShare(Self.geometry(alternative), route: route, from: puck.s))
+        }
+        return here
     }
 
     /// Asks now, if the stretch ahead is long enough and no turn is near; `force` skips that test, for debug launches.
     func check(force: Bool = false) async {
-        guard offer == nil, Date.now >= dismissedUntil, guidance.status == .navigating,
-              let session = guidance.session, let puck = guidance.puck, let summary = guidance.summary,
-              let span = session.route.segment(at: puck.s), session.segments.indices.contains(span.index),
-              let end = session.segments[span.index].geometry.last
+        guard offer == nil, Date.now >= dismissedUntil, guidance.status == .navigating, let here = stretch, let puck = guidance.puck,
+              let summary = guidance.summary
         else { return }
-        let segment = session.segments[span.index]
-        guard ["walking", "cycling", "driving"].contains(TravelMode.canonical(segment.mode)) else { return }
-        let fraction = span.endDistance > span.startDistance ? (span.endDistance - puck.s) / (span.endDistance - span.startDistance) : 0
-        let remaining = segment.duration * max(0, fraction)
         let toManeuver = summary.distanceToNext.map { puck.speed > 0.5 ? $0 / puck.speed : .infinity } ?? .infinity
-        guard force || Alternatives.shouldCheck(remainingSec: remaining, toManeuverSec: toManeuver) else { return }
-        let origin = Reroute.puckOrigin(puck)
-        guard let routes = try? await reroutes.alternatives(position: origin.position, heading: origin.heading, speed: puck.speed,
-                                                            destination: end, mode: segment.mode,
-                                                            preferences: guidance.routingPreferences(for: segment.mode)),
-              guidance.session?.startedAt == session.startedAt, guidance.session?.route.segment(at: guidance.puck?.s ?? 0)?.index == span.index
+        guard force || Alternatives.shouldCheck(remainingSec: here.remaining, toManeuverSec: toManeuver),
+              await fetchCandidates() != nil, offer == nil,
+              let best = Alternatives.chooseOffer(candidates, mode: here.segment.mode, remainingSec: here.remaining)
         else { return }
-        let candidates = routes.compactMap { route -> AlternativeCandidate<[String: JSONValue]>? in
-            guard let metrics = route["metrics"]?.decode(RouteMetrics.self) else { return nil }
-            return AlternativeCandidate(route: route, metrics: metrics,
-                                        overlap: Alternatives.overlapShare(Self.geometry(route), route: session.route, from: puck.s))
-        }
-        guard let best = Alternatives.chooseOffer(candidates, mode: segment.mode, remainingSec: remaining) else { return }
-        show(Offer(segmentIndex: span.index, segment: best.route, geometry: Self.geometry(best.route), reason: best.reason,
+        show(Offer(segmentIndex: here.index, segment: best.route, geometry: Self.geometry(best.route), reason: best.reason,
                    saved: best.saved, via: best.via, countdown: OfferCountdown(duration: Self.offerSeconds, paused: !foreground)))
+    }
+
+    /// Follows a candidate picked in the Routes panel.
+    func take(_ candidate: Candidate) {
+        guard let index = stretch?.index else { return }
+        preview(nil)
+        clearOffer()
+        guidance.takeAlternative(candidate.route, at: index)
+    }
+
+    func preview(_ candidate: Candidate?) {
+        previewed = candidate.map { Self.geometry($0.route) }
     }
 
     func accept() {

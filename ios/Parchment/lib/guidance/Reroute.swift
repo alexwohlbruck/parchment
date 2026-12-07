@@ -6,6 +6,9 @@ nonisolated enum Reroute {
     /// Start the new route where the traveller will be, so it doesn't open behind them.
     static let leadSeconds = 8.0
 
+    /// The modes the server can plan a replan for.
+    static func canReroute(_ mode: String) -> Bool { ["walking", "cycling", "driving"].contains(TravelMode.canonical(mode)) }
+
     static func origin(_ position: Coordinates, heading: Double?, speed: Double?) -> Coordinates {
         guard let heading, let speed, speed >= 1 else { return position }
         return Geodesy.project(position, speedMps: speed, headingDeg: heading, seconds: leadSeconds)

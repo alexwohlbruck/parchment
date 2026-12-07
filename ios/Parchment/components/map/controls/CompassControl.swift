@@ -19,26 +19,30 @@ struct CompassControl: View {
     private let map = MapStore.shared
     @State private var shown = MapStore.shared.isRotatedOrPitched
     @State private var dragStart: (bearing: Double, pitch: Double)?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let tilt = min(map.pitch, Self.maxTilt) * .pi / 180
         let squash = cos(tilt)
         let lean = sin(tilt)
         let thickness = max(Self.hairline, Self.edge * lean / sin(Self.maxTilt * .pi / 180))
-        ZStack(alignment: .top) {
-            CoinEdge(faceHeight: Self.size * squash, thickness: thickness)
-                .frame(width: Self.size, height: Self.size * squash + thickness)
-            CompassDial(north: t("map.controls.compassNorth"))
-                .rotationEffect(.degrees(-map.bearing))
-                .frame(width: Self.size, height: Self.size)
-                .scaleEffect(x: 1, y: squash)
-                .frame(width: Self.size, height: Self.size * squash)
-                .glassEffect(.regular.interactive(), in: .ellipse)
-                .overlay(Ellipse().strokeBorder(Self.lip, lineWidth: 1).opacity(lean > 0 ? 1 : 0.4))
-        }
-        .offset(y: -thickness / 2)
-        .shadow(color: .black.opacity(0.14 + 0.12 * lean), radius: 2 + 4 * lean, y: 1 + thickness)
+        CompassDial(north: t("map.controls.compassNorth"))
+            .rotationEffect(.degrees(-map.bearing))
+            .frame(width: Self.size, height: Self.size)
+            .scaleEffect(x: 1, y: squash)
+            .frame(width: Self.size, height: Self.size * squash)
+            .glassEffect(.regular.interactive(), in: .ellipse)
+            .overlay(Ellipse().strokeBorder(Self.lip, lineWidth: 1).opacity(lean > 0 ? 1 : 0.4))
+            .background(alignment: .top) {
+                ZStack(alignment: .top) {
+                    Ellipse()
+                        .fill(.black.opacity(0.14 + 0.12 * lean))
+                        .frame(width: Self.size, height: Self.size * squash)
+                        .offset(y: 1 + thickness)
+                        .blur(radius: 2 + 2 * lean)
+                    CoinEdge(faceHeight: Self.size * squash, thickness: thickness)
+                        .frame(width: Self.size, height: Self.size * squash + thickness)
+                }
+            }
         .frame(width: Self.size, height: Self.size)
         .contentShape(.circle)
         .onTapGesture { map.resetNorth() }
@@ -49,9 +53,8 @@ struct CompassControl: View {
         .accessibilityAction { map.resetNorth() }
         .accessibilityHidden(!shown)
         .allowsHitTesting(shown)
-        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
         .opacity(shown ? 1 : 0)
-        .animation(.smooth(duration: 0.25), value: shown)
+        .animation(.easeInOut(duration: 0.25), value: shown)
         .task(id: map.isRotatedOrPitched || dragStart != nil) {
             if map.isRotatedOrPitched || dragStart != nil {
                 shown = true

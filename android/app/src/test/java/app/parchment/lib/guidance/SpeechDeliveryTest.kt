@@ -1,5 +1,6 @@
 package app.parchment.lib.guidance
 
+import app.parchment.lib.directions.RouteHazard
 import app.parchment.lib.directions.RouteInstruction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,9 +25,16 @@ class SpeechDeliveryTest {
         assertTrue(isSpoken(SoundMode.Alerts, reroute))
     }
 
-    @Test fun `is urgent only for a turn happening now`() {
+    private fun hazard(severity: String) = Announcement.Hazard(NavHazard(0, RouteHazard("rail_crossing", severity, 0.0)), 100.0)
+
+    @Test fun `is urgent for a turn happening now and a severe hazard`() {
         assertTrue(isUrgent(maneuver(AnnouncementPhase.Now, 0.0)))
+        assertTrue(isUrgent(hazard("high")))
+    }
+
+    @Test fun `is not urgent for an early prompt, a mild hazard or anything else`() {
         assertFalse(isUrgent(maneuver(AnnouncementPhase.Approach, 0.0)))
+        assertFalse(isUrgent(hazard("low")))
         assertFalse(isUrgent(reroute))
     }
 

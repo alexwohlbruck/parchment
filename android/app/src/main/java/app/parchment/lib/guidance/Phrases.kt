@@ -86,6 +86,7 @@ fun announcementText(announcement: Announcement, metric: Boolean, t: Translate):
     }
     is Announcement.Handoff -> handoffText(announcement.handoff, t)
     is Announcement.StationStep -> announcement.text
+    is Announcement.Hazard -> t("guidance.voice.hazards.${announcement.hazard.kind}")
     is Announcement.Transit -> transitText(announcement, t)
     is Announcement.VehicleQuestion -> t("guidance.transit.whichVehicle.${announcement.vehicle}")
     is Announcement.Arrived -> announcement.side?.let { t("guidance.voice.arrivedSide.${it.id}") } ?: t("guidance.voice.arrived")

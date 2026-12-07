@@ -55,6 +55,9 @@ import app.parchment.components.guidance.GuidanceSummary
 import app.parchment.components.guidance.GuidanceViewport
 import app.parchment.components.guidance.HandoffCard
 import app.parchment.components.guidance.RoadNamePill
+import app.parchment.components.guidance.HazardChip
+import app.parchment.components.guidance.SpeedPanel
+import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
 import app.parchment.components.guidance.rememberPowerBudget
 import app.parchment.components.map.StatusBarScrim
@@ -143,7 +146,7 @@ fun Guidance(route: Route) {
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
         GuidanceViewport(bannerBottom, (sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
         overviewKey, arrived = state.status == GuidanceStatus.Arrived,
-        vehicle = { container.navigationPreferencesStore.guidance.value.unread["vehicle"] },
+        vehicle = { container.navigationPreferencesStore.guidance.value.vehicle },
     )
 
     BottomSheetScaffold(
@@ -211,7 +214,9 @@ fun Guidance(route: Route) {
                     }
                 } else null)
                 state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
+                val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
                 if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
+                else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
                 if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
                 if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
             }
@@ -220,8 +225,18 @@ fun Guidance(route: Route) {
             val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
             if (road != null && following) RoadNamePill(
                 road,
-                Modifier.align(Alignment.BottomCenter).padding(bottom = sheetGap + 12.dp),
+                Modifier.align(Alignment.BottomCenter).padding(start = 88.dp, end = 88.dp, bottom = sheetGap + 12.dp),
             )
+            state.progress?.let { progress ->
+                SpeedPanel(
+                    speedMps = progress.puck.speed,
+                    limitKmh = progress.summary.speedLimitKmh,
+                    travelMode = travelMode,
+                    display = prefs.speedDisplay,
+                    metric = metric,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = sheetGap + 16.dp),
+                )
+            }
             GuidanceMapButtons(
                 sound = sound,
                 following = following,

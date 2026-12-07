@@ -20,7 +20,8 @@ fun isSpoken(sound: SoundMode, announcement: Announcement): Boolean = when (soun
 
 /** Urgent speech interrupts what is playing and is felt as well as heard. */
 fun isUrgent(announcement: Announcement): Boolean =
-    announcement is Announcement.Maneuver && announcement.phase == AnnouncementPhase.Now
+    (announcement is Announcement.Hazard && announcement.hazard.severity == "high") ||
+        (announcement is Announcement.Maneuver && announcement.phase == AnnouncementPhase.Now)
 
 /**
  * Seconds the announcement has before the maneuver it must not talk over: its own turn for an early prompt,

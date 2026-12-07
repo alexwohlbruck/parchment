@@ -1578,8 +1578,10 @@
     <string name="guidance__transit__whichVehicle__vehicle">Which vehicle are you on?</string>
     <string name="guidance__units__ft">ft</string>
     <string name="guidance__units__km">km</string>
+    <string name="guidance__units__kmh">km/h</string>
     <string name="guidance__units__m">m</string>
     <string name="guidance__units__mi">mi</string>
+    <string name="guidance__units__mph">mph</string>
     <string name="guidance__vehicle__color">Color</string>
     <string name="guidance__vehicle__description">How you appear while navigating</string>
     <string name="guidance__vehicle__indicators__arrow">Arrow</string>

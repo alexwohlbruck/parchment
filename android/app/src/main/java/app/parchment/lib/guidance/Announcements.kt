@@ -4,6 +4,7 @@ import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.geo.bearingDeg
 import app.parchment.lib.transit.BoardingTarget
 import app.parchment.types.Coordinates
+import kotlin.math.roundToInt
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -36,6 +37,8 @@ sealed interface Announcement {
     data class TurnAround(val heading: Cardinal, val road: String?) : Announcement
 
     data class Handoff(val handoff: app.parchment.lib.guidance.Handoff) : Announcement
+
+    data class Hazard(val hazard: NavHazard, val distance: Double) : Announcement
 
     /** A step inside a station, read as its card words it. */
     data class StationStep(val text: String) : Announcement
@@ -100,8 +103,6 @@ class Announcer(
     route: NavRoute,
     private val destination: Coordinates?,
     private val speechSeconds: SpeechSeconds = { _, _ -> 4.0 },
-    /** Whether a crosswalk lies on the road a step turns onto; route hazards arrive with 14f. */
-    private val crosswalkAfter: (NavRoute, NavStep) -> Boolean = { _, _ -> false },
 ) {
     var route: NavRoute = route
         private set
@@ -163,7 +164,15 @@ class Announcer(
     }
 
     /** Prompts due at this puck position, in speaking order. */
-    fun update(puck: PuckState): List<Announcement> {
+    fun update(puck: PuckState): List<Announcement> = maneuvers(puck) + listOfNotNull(hazard(puck))
+
+    private fun hazard(puck: PuckState): Announcement? {
+        val ahead = upcomingHazard(route, puck.s, puck.speed) ?: return null
+        if (!once("hazard:${ahead.hazard.kind}:${ahead.hazard.startDistance.roundToInt()}")) return null
+        return Announcement.Hazard(ahead.hazard, ahead.distance)
+    }
+
+    private fun maneuvers(puck: PuckState): List<Announcement> {
         val due = mutableListOf<Announcement>()
         val mode = travelModeAt(route, puck.s)
         val lead = leadDistances(mode, puck.speed)
@@ -200,7 +209,7 @@ class Announcer(
             if (arriving) {
                 if (phase != AnnouncementPhase.Now) due += Announcement.Arrive(distance, side)
             } else {
-                val pedestrians = phase == AnnouncementPhase.Now && mode == "driving" && crosswalkAfter(route, next)
+                val pedestrians = phase == AnnouncementPhase.Now && mode == "driving" && crosswalkAfter(route, next) != null
                 due += combine(Announcement.Maneuver(phase, next, distance, pedestrians = pedestrians), puck.s, puck.speed)
             }
             break

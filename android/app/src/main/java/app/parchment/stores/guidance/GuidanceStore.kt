@@ -31,6 +31,7 @@ import app.parchment.lib.guidance.hasArrived
 import app.parchment.lib.guidance.isSpoken
 import app.parchment.lib.guidance.isUrgent
 import app.parchment.lib.guidance.joinPlan
+import app.parchment.lib.guidance.legDestination
 import app.parchment.lib.guidance.legSegments
 import app.parchment.lib.guidance.navSegmentInput
 import app.parchment.lib.guidance.navigationSpeechRate
@@ -97,7 +98,7 @@ data class GuidanceState(
     val isActive: Boolean get() = route != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
     val destination: JsonObject? get() = segments.lastOrNull()?.end
-    val destinationLabel: String? get() = (destination?.get("label") as? JsonPrimitive)?.content?.ifEmpty { null }
+    val destinationLabel: String? get() = legDestination(segments)
     val nextLeg: Int? get() = trip?.let { nextNavigableLeg(it, legIndex) }
     val travelMode: String get() = route?.let { r -> travelModeAt(r, progress?.puck?.s ?: 0.0) } ?: "driving"
 }

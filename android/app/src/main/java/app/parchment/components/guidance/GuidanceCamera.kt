@@ -85,7 +85,7 @@ fun GuidanceCameraDriver(
     LaunchedEffect(overviewKey) {
         if (overviewKey == 0) return@LaunchedEffect
         val route = store.state.value.route ?: return@LaunchedEffect
-        previewOverview(route)?.let { canvas.fitVisible(it, maxZoom = 18.0, durationMs = OVERVIEW_FIT_MS, flat = true) }
+        previewOverview(route)?.let { canvas.fitVisible(it, maxZoom = 18.0, durationMs = OVERVIEW_FIT_MS, flat = true, north = true) }
     }
     LaunchedEffect(arrived) {
         if (!arrived) return@LaunchedEffect

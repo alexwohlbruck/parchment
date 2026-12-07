@@ -104,7 +104,7 @@ fun RoutePreview(@Suppress("UNUSED_PARAMETER") route: Route) {
         if (navRoute == null || cardHeight == 0) return@LaunchedEffect
         val step = state.step
         if (step == null) {
-            previewOverview(navRoute)?.let { canvas.fitVisible(it, OVERVIEW_MAX_ZOOM, PREVIEW_FLY_MS.toInt(), flat = true) }
+            previewOverview(navRoute)?.let { canvas.fitVisible(it, OVERVIEW_MAX_ZOOM, PREVIEW_FLY_MS.toInt(), flat = true, north = true) }
         } else {
             val target = previewFocus(navRoute, step)
             canvas.flyGuidanceCamera(target.center, target.zoom, target.pitch, target.bearing, PREVIEW_FLY_MS.toInt())

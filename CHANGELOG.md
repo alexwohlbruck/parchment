@@ -37,6 +37,7 @@
 
 ### Fixed
 
+* Navigation reads road numbers the way drivers say them: "I-485" is "I 4 85", not "I four hundred eighty-five".
 * The car under you during navigation keeps a solid shadow instead of a see-through one.
 * Clearing your last name in your profile now saves, instead of keeping the old one.
 * Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.

@@ -78,6 +78,7 @@ import {
 } from '@/lib/guidance/free-roam'
 import { drawnVehicle, vehicleChoice, withVehicle, type PuckMode, type VehicleChoice } from '@/lib/guidance/vehicle-indicator'
 import { stationGuideTarget, type StationGuideTarget } from '@/lib/guidance/station-guide'
+import { spokenRoadNumbers } from '@/lib/guidance/road-numbers'
 import { advanceProgress, sensedReading, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText } from '@/lib/transit/station/station-walks'
@@ -216,9 +217,10 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const source: RichSource | null = route.value
       ? { route: route.value, from: puck?.s ?? 0, speed: puck?.speed ?? 0, lanes: lanePlans.value, home: headingHome, destinationSide: arrivalSide }
       : null
-    return source
+    const text = source
       ? speechFor(announcement, source, richGuidance.value, metric, translate)
       : announcementText(announcement, metric, translate)
+    return spokenRoadNumbers(text, storedLocale.value)
   }
 
   function announce(announcement: Announcement, s: number) {

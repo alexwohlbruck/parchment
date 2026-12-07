@@ -195,6 +195,42 @@ nonisolated enum TripAdvice {
         return .frequent(everyMin: max(1, Int(minutes(gaps.reduce(0, +) / Double(gaps.count)).rounded())))
     }
 
+    /// The walk left to the stop against a departure, while heading for it.
+    static func approachRace(departAtMs: Double, nowMs: Double, toStopSec: Double, runFactor: Double?) -> Race {
+        let walkMs = max(0, toStopSec) * 1000
+        return Race(departAtMs: departAtMs, walkMs: walkMs, spareMs: departAtMs - nowMs - walkMs,
+                    bufferMs: TransitReachability.approachMarginSec * 1000, runFactor: runFactor)
+    }
+
+    enum RaceZoneKind: String, Equatable, Sendable { case calm, leave, hurry, run, tooFar }
+
+    struct RaceZone: Equatable, Sendable {
+        var kind: RaceZoneKind
+        var fromMs: Double
+        var toMs: Double
+    }
+
+    /// What arriving at each point along the walk would mean, given `leadMs` until the run leaves.
+    static func raceZones(_ race: Race, leadMs: Double) -> [RaceZone] {
+        let leaveFrom = max(0, leadMs - leaveLeadMin * 60_000)
+        let hurryFrom = max(leaveFrom, leadMs - race.bufferMs)
+        let runTo = race.runFactor.map { leadMs * $0 } ?? leadMs
+        return [RaceZone(kind: .calm, fromMs: 0, toMs: leaveFrom), RaceZone(kind: .leave, fromMs: leaveFrom, toMs: hurryFrom),
+                RaceZone(kind: .hurry, fromMs: hurryFrom, toMs: leadMs), RaceZone(kind: .run, fromMs: leadMs, toMs: runTo),
+                RaceZone(kind: .tooFar, fromMs: runTo, toMs: .infinity)].filter { $0.toMs > $0.fromMs }
+    }
+
+    /// The zone the rider reaches the stop in.
+    static func arrivalZone(_ race: Race, nowMs: Double) -> RaceZoneKind {
+        raceZones(race, leadMs: max(0, race.departAtMs - nowMs)).first { race.walkMs <= $0.toMs }?.kind ?? .tooFar
+    }
+
+    /// The race's zones by spare time at the stop, late to early: positive is early.
+    static func spareZones(_ race: Race, nowMs: Double) -> [RaceZone] {
+        let leadMs = max(0, race.departAtMs - nowMs)
+        return raceZones(race, leadMs: leadMs).map { RaceZone(kind: $0.kind, fromMs: leadMs - $0.toMs, toMs: leadMs - $0.fromMs) }.reversed()
+    }
+
     private static func race(_ run: Run, now: Double, _ options: Options) -> Race {
         Race(departAtMs: run.departAt, walkMs: run.departAt - run.leaveBy, spareMs: run.leaveBy - now,
              bufferMs: options.transitBufferMinutes * 60_000, runFactor: options.runFactor)

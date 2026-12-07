@@ -44,15 +44,12 @@ struct GuidanceView: View {
                 } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
                     ManeuverBanner(store: store, onPreviewRoute: previewRoute)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                    if case .toStop(let boarding) = store.transit {
-                        SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
-                            Text(verbatim: "\(TransitStageText.departure(boarding.departureMs, nowMs: context.date.timeIntervalSince1970 * 1000)) · \(boarding.stop)")
-                        }
-                        .font(.footnote.weight(.semibold))
-                        .monospacedDigit()
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .glassEffect(.regular, in: .capsule)
+                    if case .toStop(let boarding) = store.transit, let route = store.session?.route, let puck = store.puck {
+                        ApproachRace(boarding: boarding, toStopSec: TransitProgress.secondsToStop(route, stage: .toStop(boarding), s: puck.s),
+                                     runFactor: TransitProgress.walksToStop(route, segmentIndex: boarding.segmentIndex)
+                                         ? NavigationPreferencesStore.shared.runPace : nil,
+                                     lineName: store.transitInputs.indices.contains(boarding.segmentIndex)
+                                         ? store.transitInputs[boarding.segmentIndex].lineName : nil)
                         if let view = recovery.view {
                             MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
                         }

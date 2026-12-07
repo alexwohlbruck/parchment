@@ -266,3 +266,40 @@ struct StationGuidanceTests {
         #expect(StationGuidance.entrancePhrase(.init(role: "exit", name: "Canal St")) == "Exit at Canal St")
     }
 }
+
+/// The web's race-zone cases in `trip-advice.test.ts`.
+struct RaceZoneTests {
+    private let min = 60_000.0
+
+    @Test func marksWhereAlongTheWalkEachPieceOfAdviceBegins() {
+        let race = TripAdvice.Race(departAtMs: 0, walkMs: 0, spareMs: 0, bufferMs: 2 * min, runFactor: 1.5)
+        let zones = TripAdvice.raceZones(race, leadMs: 10 * min)
+        #expect(zones.map(\.kind) == [.calm, .leave, .hurry, .run, .tooFar])
+        #expect(zones.map { $0.fromMs / min } == [0, 5, 8, 10, 15])
+        var noRun = race
+        noRun.runFactor = nil
+        #expect(TripAdvice.raceZones(noRun, leadMs: min).map(\.kind) == [.hurry, .tooFar])
+    }
+
+    @Test func theApproachRaceCountsTheWalkLeftAgainstTheDeparture() {
+        let race = TripAdvice.approachRace(departAtMs: 10 * min, nowMs: 0, toStopSec: 420, runFactor: 1.5)
+        #expect(race == TripAdvice.Race(departAtMs: 10 * min, walkMs: 7 * min, spareMs: 3 * min, bufferMs: 2 * min, runFactor: 1.5))
+        #expect(TripAdvice.approachRace(departAtMs: 5 * min, nowMs: 0, toStopSec: 480, runFactor: nil).spareMs == -3 * min)
+    }
+
+    @Test func spareZonesRunFromLateToEarly() {
+        let zones = TripAdvice.spareZones(TripAdvice.approachRace(departAtMs: 10 * min, nowMs: 0, toStopSec: 0, runFactor: 1.5), nowMs: 0)
+        #expect(zones.map(\.kind) == [.tooFar, .run, .hurry, .leave, .calm])
+        #expect(zones.map { $0.toMs / min } == [-5, 0, 2, 5, 10])
+    }
+
+    @Test func theArrivalZoneIsEarlyWithOverFiveMinutesSpare() {
+        let zone = { (dep: Double, sec: Double, run: Double?) in
+            TripAdvice.arrivalZone(TripAdvice.approachRace(departAtMs: dep * self.min, nowMs: 0, toStopSec: sec, runFactor: run), nowMs: 0)
+        }
+        #expect(zone(12, 180, nil) == .calm)
+        #expect(zone(8, 300, nil) == .leave)
+        #expect(zone(8, 420, nil) == .hurry)
+        #expect(zone(8, 600, 1.5) == .run)
+    }
+}

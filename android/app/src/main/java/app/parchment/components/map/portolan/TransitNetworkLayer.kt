@@ -59,8 +59,10 @@ data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?)
 
 private const val TAP_BOX_DP = 44f
 private val SYMBOL_LAYERS = arrayOf("stations", "markers")
-/** Re-reads after a move settles, as tiles arrive; the engine has no public "tiles changed" signal. */
-private val HYDRATE_DELAYS_MS = listOf(150L, 900L, 2500L)
+/** Re-reads after a move settles while tiles arrive, since the map has no public "tiles changed" signal: until the read is unchanged twice. */
+private const val SETTLE_MS = 150L
+private const val REREAD_MS = 1000L
+private const val MAX_REREADS = 12
 
 /** Region and tier answers, kept for the session as the web's client service keeps them. */
 private class NetworkCatalog {
@@ -96,7 +98,11 @@ fun TransitNetworkEffect(
     val service = remember(container) { PortolanService(container.api) }
     val catalog = remember(service) { NetworkCatalog() }
     val images = remember { PortolanImages() }
-    val measure = remember { Paint().apply { typeface = Typeface.create(Typeface.DEFAULT, 600, false); textSize = 100f } }
+    val rows: (String) -> Int = remember {
+        val measure = Paint().apply { typeface = Typeface.create(Typeface.DEFAULT, 600, false); textSize = 100f }
+        val rowsOf: (String) -> Int = { name -> estRows(name) { measure.measureText(it).toDouble() } }
+        rowsOf
+    }
     val currentFilters by rememberUpdatedState(filters)
     val currentOnStation by rememberUpdatedState(onStation)
     val density = LocalDensity.current.density
@@ -116,7 +122,7 @@ fun TransitNetworkEffect(
     LaunchedEffect(network, state.cameraIdles) {
         val net = network ?: return@LaunchedEffect
         val map = state.map ?: return@LaunchedEffect
-        delay(HYDRATE_DELAYS_MS.first())
+        delay(SETTLE_MS)
         val regions = catalog.regions ?: service.regions().also { catalog.regions = it }
         val merged = catalog.merged ?: coroutineScope { MERGED_TIERS.map { async { service.mergedTier(it) } }.awaitAll() }
             .filterNotNull().also { catalog.merged = it }
@@ -133,10 +139,13 @@ fun TransitNetworkEffect(
             changed = net.mount(region.feed, pyramidTiles(service.proxyBase, region.feed), region.maxzoom.takeIf { it > 0 } ?: 15, region.bounds, style) || changed
         }
         if (changed) net.applyFilters(currentFilters)
-        for ((i, wait) in HYDRATE_DELAYS_MS.withIndex()) {
-            if (i > 0) delay(wait - HYDRATE_DELAYS_MS[i - 1])
+        var unchanged = 0
+        repeat(MAX_REREADS) {
             if (!net.style.isFullyLoaded) return@LaunchedEffect
-            net.hydrate(currentFilters, images) { name -> estRows(name) { measure.measureText(it).toDouble() } }
+            val changedRead = net.hydrate(currentFilters, images, rows)
+            unchanged = if (changedRead || net.fingerprint == 0) 0 else unchanged + 1
+            if (unchanged >= 2) return@LaunchedEffect
+            delay(REREAD_MS)
         }
     }
 
@@ -144,7 +153,7 @@ fun TransitNetworkEffect(
         val net = network ?: return@LaunchedEffect
         net.applyFilters(filters)
         net.fingerprint = 0
-        net.hydrate(filters, images) { name -> estRows(name) { measure.measureText(it).toDouble() } }
+        net.hydrate(filters, images, rows)
     }
 
     DisposableEffect(network, state.map) {
@@ -247,7 +256,8 @@ private fun MountedNetwork.applyFilters(filters: NetworkFilters) {
 }
 
 /** `hydrateSymbols`: every mounted source's stations and markers, filtered and prepared, into one source. */
-private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImages, rows: (String) -> Int) {
+/** True when what the map shows changed. */
+private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImages, rows: (String) -> Int): Boolean {
     val seen = HashSet<String>()
     val symbols = mutableListOf<Pair<Point, SymbolProps>>()
     for (feed in mounted) {
@@ -265,7 +275,7 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
     val fingerprint = shown.fold(shown.size) { h, (point, p) ->
         31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0)
     }
-    if (fingerprint == this.fingerprint) return
+    if (fingerprint == this.fingerprint) return false
     this.fingerprint = fingerprint
     val features = shown.map { (point, p) ->
         for (image in listOfNotNull(p["icon"], p["brow"])) {
@@ -275,6 +285,7 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
         Feature.fromGeometry(point).also { f -> p.forEach { (k, v) -> f.addProperty(k, v) } }
     }
     style.getSourceAs<GeoJsonSource>(layers.stationSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
+    return true
 }
 
 /** The station under a tap, as the place path it opens; null when no station is there. */

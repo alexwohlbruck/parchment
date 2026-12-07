@@ -24,7 +24,7 @@ final class GuidanceVoiceController: GuidanceVoice {
 
     func started(_ session: GuidanceStore.Session) {
         speech.stop()
-        speech.voice = settings.speech.voice(for: AppLanguage.current.rawValue)
+        speech.source = settings.voiceSource(AppLanguage.current.rawValue)
         route = session.route
         premium = session.richGuidance
         home = session.headingHome
@@ -74,7 +74,7 @@ final class GuidanceVoiceController: GuidanceVoice {
     func announce(_ announcement: Announcement) { say(announcement, puck: nil) }
 
     func following(_ route: NavRoute) {
-        if announcer != nil || self.route == nil { speech.voice = settings.speech.voice(for: AppLanguage.current.rawValue) }
+        if announcer != nil || self.route == nil { speech.source = settings.voiceSource(AppLanguage.current.rawValue) }
         announcer = nil
         premium = false
         borders = []
@@ -96,9 +96,9 @@ final class GuidanceVoiceController: GuidanceVoice {
         speech.speak(utterance)
     }
 
-    /// Settings' Listen.
-    func preview(_ text: String) {
-        speech.voice = settings.speech.voice(for: AppLanguage.current.rawValue)
-        speech.speak(Utterance(text: text, rate: settings.speech.rate, maxAgeSec: 10, urgent: false, isAlert: true))
+    /// Settings' Listen, in `source` or the chosen voice.
+    func preview(_ text: String, source: VoiceSource? = nil) {
+        speech.speak(Utterance(text: text, rate: settings.speech.rate, maxAgeSec: 10, urgent: false, isAlert: true),
+                     source: source ?? settings.voiceSource(AppLanguage.current.rawValue))
     }
 }

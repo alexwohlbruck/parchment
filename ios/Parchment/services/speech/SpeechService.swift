@@ -1,15 +1,16 @@
 import AVFoundation
 import UIKit
 
-/// Spoken prompts (`speech.service.ts`, `speech-player.service.ts`): the server's voice first, the device's voice when
-/// it misses its deadline or fails, through the voice-prompt audio session held only around each prompt so other
-/// audio ducks and comes back. At most three wait; a prompt past its age is dropped.
+/// Spoken prompts (`speech.service.ts`, `speech-player.service.ts`): an on-device voice, or a server voice with the
+/// device voice covering a missed deadline, through the voice-prompt audio session held only around each prompt so
+/// other audio ducks and comes back. At most three wait; a prompt past its age is dropped.
 @MainActor
 final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     static let shared = SpeechService()
 
     private struct Queued {
         var utterance: Utterance
+        var source: VoiceSource
         var queuedAt: Date
     }
 
@@ -35,15 +36,16 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
                                                name: AVAudioSession.interruptionNotification, object: nil)
     }
 
-    var voice: String?
+    var source: VoiceSource = .cloud(nil)
 
-    func speak(_ utterance: Utterance) {
+    /// Speaks `utterance` in `source`, or in guidance's voice when nil.
+    func speak(_ utterance: Utterance, source: VoiceSource? = nil) {
         if utterance.urgent {
             queue.removeAll()
             stopCurrent()
             if UIApplication.shared.applicationState == .active { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         }
-        queue.append(Queued(utterance: utterance, queuedAt: .now))
+        queue.append(Queued(utterance: utterance, source: source ?? self.source, queuedAt: .now))
         if queue.count > Self.maxQueue { queue.removeFirst(queue.count - Self.maxQueue) }
         if !speaking { Task { await drain() } }
     }
@@ -71,13 +73,14 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
             let next = queue.removeFirst()
             guard Date.now.timeIntervalSince(next.queuedAt) <= next.utterance.maxAgeSec, !interrupted else { continue }
             activate()
-            await play(next.utterance)
+            await play(next.utterance, source: next.source)
         }
     }
 
-    private func play(_ utterance: Utterance) async {
+    private func play(_ utterance: Utterance, source: VoiceSource) async {
         let language = AppLanguage.current.rawValue
-        if let audio = await serverAudio(utterance, language: language), let player = try? AVAudioPlayer(data: audio) {
+        if case .cloud(let voice) = source, let audio = await serverAudio(utterance, language: language, voice: voice),
+           let player = try? AVAudioPlayer(data: audio) {
             self.player = player
             player.delegate = self
             await withCheckedContinuation { continuation in
@@ -87,8 +90,8 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
             return
         }
         let spoken = AVSpeechUtterance(string: utterance.text)
-        spoken.voice = AVSpeechSynthesisVoice(language: language)
-        spoken.rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * utterance.rate)
+        spoken.voice = deviceVoice(source, language: language)
+        spoken.rate = SpeechRate.synthesizerRate(utterance.rate)
         await withCheckedContinuation { continuation in
             finish = continuation
             synthesizer.speak(spoken)
@@ -99,8 +102,14 @@ final class SpeechService: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerD
         }
     }
 
+    private func deviceVoice(_ source: VoiceSource, language: String) -> AVSpeechSynthesisVoice? {
+        if case .device(let id) = source, let voice = AVSpeechSynthesisVoice(identifier: id) { return voice }
+        return VoiceSelection.ranked(DeviceVoices.installed(), language: language).first
+            .flatMap { AVSpeechSynthesisVoice(identifier: $0.id) } ?? AVSpeechSynthesisVoice(language: language)
+    }
+
     /// The server's audio, or nil when it misses the deadline or fails.
-    private func serverAudio(_ utterance: Utterance, language: String) async -> Data? {
+    private func serverAudio(_ utterance: Utterance, language: String, voice: String?) async -> Data? {
         let body = Body(text: utterance.text, language: language, voice: voice, rate: utterance.rate)
         let deadline = utterance.urgent ? Self.urgentDeadline : Self.deadline
         return await withTaskGroup(of: Data?.self) { group in

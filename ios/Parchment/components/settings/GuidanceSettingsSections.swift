@@ -8,6 +8,12 @@ struct GuidanceSettingsSections: View {
     private static let rates = [0.75, 1, 1.15, 1.25, 1.5]
     private var language: String { AppLanguage.current.rawValue }
 
+    private var voiceName: String {
+        if let id = settings.deviceVoices[language], let voice = DeviceVoices.installed().first(where: { $0.id == id }) { return voice.name }
+        if let id = settings.speech.voice(for: language), let voice = voices.first(where: { $0.id == id }) { return voice.name }
+        return t("guidance.settings.speechAutomatic")
+    }
+
     var body: some View {
         SettingsSection("guidance.settings.title", id: "turn-by-turn") {
             Picker(selection: $settings.guidance.cameraMode) {
@@ -53,13 +59,14 @@ struct GuidanceSettingsSections: View {
         }
 
         SettingsSection("guidance.settings.voiceTitle", id: "voice") {
-            Picker(selection: Binding(get: { settings.speech.voices[language] ?? "" }, set: { settings.speech.voices[language] = $0 })) {
-                Text("guidance.settings.speechAutomatic").tag("")
-                ForEach(voices) { Text(verbatim: $0.name).tag($0.id) }
+            NavigationLink {
+                VoicePage()
             } label: {
-                SettingsItem(title: "guidance.settings.speechVoice",
-                             description: voices.isEmpty ? "guidance.settings.speechFallbackDevice" : "guidance.settings.speechVoiceDescription",
-                             systemImage: "speaker.wave.2")
+                LabeledContent {
+                    Text(verbatim: voiceName)
+                } label: {
+                    SettingsItem(title: "guidance.settings.speechVoice", systemImage: "speaker.wave.2")
+                }
             }
             Picker(selection: $settings.speech.rate) {
                 ForEach(Self.rates, id: \.self) { Text(verbatim: "\($0.formatted())×").tag($0) }

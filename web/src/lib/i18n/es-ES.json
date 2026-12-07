@@ -2169,6 +2169,18 @@
         "allRegions": "Todas las regiones",
         "anyGender": "Cualquier voz",
         "noMatches": "Ninguna voz coincide con estos filtros.",
+        "qualities": {
+          "mostNatural": "Más natural",
+          "natural": "Natural",
+          "basic": "Básica"
+        },
+        "online": "Voces en línea",
+        "onlineCaption": "Necesita conexión de datos",
+        "automaticUses": "Usa {voice}",
+        "automaticOnline": "Usa una voz en línea hasta que añadas una natural",
+        "getMore": "Obtener voces más naturales",
+        "getMoreDescription": "Descargas gratuitas que funcionan sin conexión",
+        "getMoreSteps": "En Ajustes, ve a Accesibilidad › Leer y hablar › Voces, elige {language} y descarga una voz Mejorada o Premium.",
         "genders": {
           "female": "Femenina",
           "male": "Masculina"

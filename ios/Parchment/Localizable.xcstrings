@@ -18097,6 +18097,40 @@
         }
       }
     },
+    "guidance.background.alertChannel.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When to get off while you ride transit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo bajarte mientras viajas en transporte público"
+          }
+        }
+      }
+    },
+    "guidance.background.alertChannel.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get-off alerts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos para bajarte"
+          }
+        }
+      }
+    },
     "guidance.background.batterySaver": {
       "extractionState": "manual",
       "localizations": {
@@ -25265,6 +25299,40 @@
         }
       }
     },
+    "guidance.settings.voice.automaticOnline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses an online voice until you add a natural one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una voz en línea hasta que añadas una natural"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.automaticUses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses {voice}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa {voice}"
+          }
+        }
+      }
+    },
     "guidance.settings.voice.genders.female": {
       "extractionState": "manual",
       "localizations": {
@@ -25299,6 +25367,57 @@
         }
       }
     },
+    "guidance.settings.voice.getMore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get more natural voices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener voces más naturales"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.getMoreDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free downloads that work offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargas gratuitas que funcionan sin conexión"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.getMoreSteps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Settings, go to Accessibility › Read & Speak › Voices, pick {language} and download a voice marked Enhanced or Premium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Ajustes, ve a Accesibilidad › Leer y hablar › Voces, elige {language} y descarga una voz Mejorada o Premium."
+          }
+        }
+      }
+    },
     "guidance.settings.voice.noMatches": {
       "extractionState": "manual",
       "localizations": {
@@ -25316,6 +25435,40 @@
         }
       }
     },
+    "guidance.settings.voice.online": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online voices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voces en línea"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.onlineCaption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a data connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita conexión de datos"
+          }
+        }
+      }
+    },
     "guidance.settings.voice.pickerDescription": {
       "extractionState": "manual",
       "localizations": {
@@ -25329,6 +25482,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca una voz para usarla, o escúchala antes."
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.qualities.basic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Básica"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.qualities.mostNatural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most natural"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más natural"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.qualities.natural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Natural"
           }
         }
       }

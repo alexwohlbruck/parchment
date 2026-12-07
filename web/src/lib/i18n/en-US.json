@@ -2177,6 +2177,18 @@
         "allRegions": "All regions",
         "anyGender": "Any voice",
         "noMatches": "No voices match these filters.",
+        "qualities": {
+          "mostNatural": "Most natural",
+          "natural": "Natural",
+          "basic": "Basic"
+        },
+        "online": "Online voices",
+        "onlineCaption": "Needs a data connection",
+        "automaticUses": "Uses {voice}",
+        "automaticOnline": "Uses an online voice until you add a natural one",
+        "getMore": "Get more natural voices",
+        "getMoreDescription": "Free downloads that work offline",
+        "getMoreSteps": "In Settings, go to Accessibility › Read & Speak › Voices, pick {language} and download a voice marked Enhanced or Premium.",
         "genders": {
           "female": "Female",
           "male": "Male"

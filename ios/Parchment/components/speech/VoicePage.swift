@@ -1,10 +1,11 @@
 import AVFoundation
 import SwiftUI
 
-/// Settings → Navigation → Voice (`VoicePicker.vue`): Automatic, the device's voices by how natural they sound, the
-/// server's voices, and how to get better ones.
+/// Settings → Navigation → Voice (`VoicePicker.vue`): Automatic, the app's natural voices and the device's by how
+/// natural they sound, the server's voices, and how to get better ones.
 struct VoicePage: View {
     @Bindable private var settings = GuidanceSettingsStore.shared
+    private var neural = NeuralVoiceStore.shared
     @State private var installed = DeviceVoices.installed()
     @State private var online: [SpeechVoice] = []
     @State private var showingSteps = false
@@ -13,7 +14,9 @@ struct VoicePage: View {
     private var language: String { AppLanguage.current.rawValue }
     private var deviceChoice: String? { settings.deviceVoices[language] }
     private var cloudChoice: String? { settings.speech.voice(for: language) }
-    private var automatic: DeviceVoice? { VoiceSelection.automatic(installed, language: language) }
+    private var neuralVoices: [NeuralVoice] { VoiceSelection.ranked(neural.voices, language: language) }
+    private var groups: [(quality: VoiceQuality, voices: [DeviceVoice])] { VoiceSelection.groups(installed, language: language) }
+    private var premium: [DeviceVoice] { groups.first { $0.quality == .mostNatural }?.voices ?? [] }
 
     var body: some View {
         Form {
@@ -39,21 +42,30 @@ struct VoicePage: View {
                     }
                 }
             }
-            ForEach(VoiceSelection.groups(installed, language: language), id: \.quality) { group in
-                Section(LocalizedStringKey(String("guidance.settings.voice.qualities.\(group.quality.key)"))) {
-                    ForEach(group.voices) { voice in
-                        VoiceRow(name: voice.name, caption: region(voice.language), selected: deviceChoice == voice.id) {
+            Section("guidance.settings.voice.qualities.mostNatural") {
+                if neural.state == .ready {
+                    ForEach(neuralVoices) { voice in
+                        VoiceRow(name: voice.name, caption: caption(voice.language, gender: voice.gender), selected: deviceChoice == voice.id) {
                             settings.setVoice(language, device: voice.id)
                         } listen: {
-                            GuidanceVoiceController.shared.preview(sample, source: .device(voice.id))
+                            GuidanceVoiceController.shared.preview(sample, source: .neural(voice.id))
                         }
                     }
+                } else {
+                    NeuralDownloadRow(state: neural.state) { neural.install(overCellular: true) }
+                }
+                ForEach(premium) { voice in deviceRow(voice) }
+            }
+            ForEach(groups.filter { $0.quality != .mostNatural }, id: \.quality) { group in
+                Section(LocalizedStringKey(String("guidance.settings.voice.qualities.\(group.quality.key)"))) {
+                    ForEach(group.voices) { voice in deviceRow(voice) }
                 }
             }
             if !online.isEmpty {
                 Section {
                     ForEach(online.sorted { $0.name < $1.name }) { voice in
-                        VoiceRow(name: voice.name, caption: caption(voice), selected: deviceChoice == nil && cloudChoice == voice.id) {
+                        VoiceRow(name: voice.name, caption: caption(voice.language, gender: voice.gender),
+                                 selected: deviceChoice == nil && cloudChoice == voice.id) {
                             settings.setVoice(language, cloud: voice.id)
                         } listen: {
                             GuidanceVoiceController.shared.preview(sample, source: .cloud(voice.id))
@@ -73,7 +85,10 @@ struct VoicePage: View {
         } message: {
             Text(verbatim: t("guidance.settings.voice.getMoreSteps", ["language": languageName]))
         }
-        .task { online = await SpeechCatalogService.shared.voices(language: language) }
+        .task {
+            neural.install()
+            online = await SpeechCatalogService.shared.voices(language: language)
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVSpeechSynthesizer.availableVoicesDidChangeNotification)) { _ in
             installed = DeviceVoices.installed()
         }
@@ -84,8 +99,21 @@ struct VoicePage: View {
 
     private var sample: String { t("guidance.settings.speechSample") }
 
+    private func deviceRow(_ voice: DeviceVoice) -> some View {
+        VoiceRow(name: voice.name, caption: region(voice.language), selected: deviceChoice == voice.id) {
+            settings.setVoice(language, device: voice.id)
+        } listen: {
+            GuidanceVoiceController.shared.preview(sample, source: .device(voice.id))
+        }
+    }
+
     private var automaticCaption: String {
-        automatic.map { t("guidance.settings.voice.automaticUses", ["voice": $0.name]) } ?? t("guidance.settings.voice.automaticOnline")
+        let name: String? = switch VoiceSelection.automatic(installed, neural: neural.voices, language: language) {
+        case .neural(let id): neural.voices.first { $0.id == id }?.name
+        case .device(let id): installed.first { $0.id == id }?.name
+        case .cloud: nil
+        }
+        return name.map { t("guidance.settings.voice.automaticUses", ["voice": $0]) } ?? t("guidance.settings.voice.automaticOnline")
     }
 
     private var languageName: String {
@@ -97,10 +125,39 @@ struct VoicePage: View {
     }
 
     /// "United States · Female": the voice's region and, when known, its gender.
-    private func caption(_ voice: SpeechVoice) -> String? {
-        let gender = voice.gender.flatMap { ["female", "male"].contains($0) ? t("guidance.settings.voice.genders.\($0)") : nil }
-        let parts = [region(voice.language), gender].compactMap(\.self)
+    private func caption(_ language: String, gender: String?) -> String? {
+        let gender = gender.flatMap { ["female", "male"].contains($0) ? t("guidance.settings.voice.genders.\($0)") : nil }
+        let parts = [region(language), gender].compactMap(\.self)
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// Fetches the app's natural voices: the size before, a spinner during, and a retry after a failure.
+private struct NeuralDownloadRow: View {
+    let state: NeuralVoiceStore.State
+    let download: () -> Void
+
+    var body: some View {
+        Button(action: download) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(state == .downloading ? "guidance.settings.voice.neural.downloading" : "guidance.settings.voice.neural.download")
+                    Text(verbatim: caption)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                if state == .downloading { ProgressView() } else { Image(systemName: "arrow.down.circle") }
+            }
+        }
+        .disabled(state == .downloading)
+        .frame(minHeight: 44)
+    }
+
+    private var caption: String {
+        if state == .failed { return t("guidance.settings.voice.neural.failed") }
+        let size = ByteCountFormatter.string(fromByteCount: NeuralSpeech.downloadBytes, countStyle: .file)
+        return t("guidance.settings.voice.neural.downloadCaption", ["size": size])
     }
 }
 

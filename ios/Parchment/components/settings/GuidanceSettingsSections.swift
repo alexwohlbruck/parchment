@@ -9,7 +9,10 @@ struct GuidanceSettingsSections: View {
     private var language: String { AppLanguage.current.rawValue }
 
     private var voiceName: String {
-        if let id = settings.deviceVoices[language], let voice = DeviceVoices.installed().first(where: { $0.id == id }) { return voice.name }
+        if let id = settings.deviceVoices[language] {
+            if let voice = NeuralVoiceStore.shared.voices.first(where: { $0.id == id }) { return voice.name }
+            if let voice = DeviceVoices.installed().first(where: { $0.id == id }) { return voice.name }
+        }
         if let id = settings.speech.voice(for: language), let voice = voices.first(where: { $0.id == id }) { return voice.name }
         return t("guidance.settings.speechAutomatic")
     }

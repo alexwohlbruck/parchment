@@ -4,9 +4,13 @@ import AVFoundation
 /// Personal Voice are left out of guidance.
 enum DeviceVoices {
     static func installed() -> [DeviceVoice] {
-        AVSpeechSynthesisVoice.speechVoices().compactMap { voice in
-            guard !voice.voiceTraits.contains(.isNoveltyVoice), !voice.voiceTraits.contains(.isPersonalVoice) else { return nil }
-            return DeviceVoice(id: voice.identifier, name: voice.name, language: voice.language, quality: quality(voice.quality))
+        let voices = AVSpeechSynthesisVoice.speechVoices().filter {
+            !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.voiceTraits.contains(.isPersonalVoice)
+        }
+        let systemDefaults = Set(voices.map(\.language)).compactMap { AVSpeechSynthesisVoice(language: $0)?.identifier }
+        return voices.map { voice in
+            DeviceVoice(id: voice.identifier, name: voice.name, language: voice.language, quality: quality(voice.quality),
+                        isSystemDefault: systemDefaults.contains(voice.identifier))
         }
     }
 

@@ -2182,10 +2182,16 @@
         "getMore": "Obtener voces más naturales",
         "getMoreDescription": "Descargas gratuitas que funcionan sin conexión",
         "getMoreSteps": "En Ajustes, ve a Accesibilidad › Leer y hablar › Voces, elige {language} y descarga una voz Mejorada o Premium.",
-        "genders": {
         "numbered": "Voz {number}",
+        "genders": {
           "female": "Femenina",
           "male": "Masculina"
+        },
+        "neural": {
+          "download": "Descargar voces naturales",
+          "downloadCaption": "{size}, luego funciona sin conexión",
+          "downloading": "Descargando voces naturales…",
+          "failed": "No se pudo descargar. Toca para reintentar"
         }
       }
     },

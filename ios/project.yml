@@ -10,6 +10,8 @@ packages:
   GRDB:
     url: https://github.com/groue/GRDB.swift
     exactVersion: 7.12.0
+  NeuralVoices:
+    path: Packages/NeuralVoices
 
 settings:
   base:
@@ -32,6 +34,7 @@ targets:
       - target: ParchmentWidgets
         embed: true
       - package: GRDB
+      - package: NeuralVoices
       # The fork's prebuilt engine; see ~/Documents/code/maplibre-native/FORK.md.
       - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
         embed: true

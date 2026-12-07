@@ -38,11 +38,16 @@ final class GuidanceSettingsStore {
 
     func soundMode(_ mode: String) -> SoundMode { guidance.soundMode(for: mode) }
 
-    func voiceSource(_ language: String, installed: [DeviceVoice] = DeviceVoices.installed()) -> VoiceSource {
-        VoiceSelection.source(installed, language: language, deviceChoice: deviceVoices[language], cloudChoice: speech.voice(for: language))
+    /// Guidance's voice for `language`. Guidance asking is also the cue to fetch the natural voices on Wi-Fi.
+    func voiceSource(_ language: String, installed: [DeviceVoice] = DeviceVoices.installed(),
+                     neural: [NeuralVoice] = NeuralVoiceStore.shared.voices) -> VoiceSource {
+        NeuralVoiceStore.shared.install()
+        return VoiceSelection.source(installed, neural: neural, language: language, deviceChoice: deviceVoices[language],
+                              cloudChoice: speech.voice(for: language))
     }
 
-    /// Picks a voice for `language`: a device voice, a server voice, or Automatic when both are nil.
+    /// Picks a voice for `language`: a neural or system voice on this device, a server voice, or Automatic when both
+    /// are nil.
     func setVoice(_ language: String, device: String? = nil, cloud: String? = nil) {
         deviceVoices[language] = device
         speech.voices[language] = cloud

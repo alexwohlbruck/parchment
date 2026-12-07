@@ -25401,6 +25401,74 @@
         }
       }
     },
+    "guidance.settings.voice.neural.download": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download natural voices"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar voces naturales"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.neural.downloadCaption": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size}, then works offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{size}, luego funciona sin conexión"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.neural.downloading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading natural voices…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargando voces naturales…"
+          }
+        }
+      }
+    },
+    "guidance.settings.voice.neural.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't download. Tap to try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo descargar. Toca para reintentar"
+          }
+        }
+      }
+    },
     "guidance.settings.voice.noMatches": {
       "extractionState": "manual",
       "localizations": {

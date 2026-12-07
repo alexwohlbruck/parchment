@@ -2190,10 +2190,16 @@
         "getMore": "Get more natural voices",
         "getMoreDescription": "Free downloads that work offline",
         "getMoreSteps": "In Settings, go to Accessibility › Read & Speak › Voices, pick {language} and download a voice marked Enhanced or Premium.",
-        "genders": {
         "numbered": "Voice {number}",
+        "genders": {
           "female": "Female",
           "male": "Male"
+        },
+        "neural": {
+          "download": "Download natural voices",
+          "downloadCaption": "{size}, then works offline",
+          "downloading": "Downloading natural voices…",
+          "failed": "Couldn't download. Tap to try again"
         }
       }
     },

@@ -48864,6 +48864,12 @@
             "state": "translated",
             "value": "Follow this run"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir este trayecto"
+          }
         }
       }
     },
@@ -48875,6 +48881,12 @@
             "state": "translated",
             "value": "To {destination}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacia {destination}"
+          }
         }
       }
     },
@@ -48885,6 +48897,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "This {type}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este {type}"
           }
         }
       }
@@ -49161,6 +49179,23 @@
         }
       }
     },
+    "place.transit.routeUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load this line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar esta línea"
+          }
+        }
+      }
+    },
     "place.transit.selectVehicle": {
       "extractionState": "manual",
       "localizations": {
@@ -49214,6 +49249,12 @@
             "state": "translated",
             "value": "Stop following"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de seguir"
+          }
         }
       }
     },
@@ -49224,6 +49265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stops"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paradas"
           }
         }
       }
@@ -49372,6 +49419,12 @@
             "state": "translated",
             "value": "bus | buses"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "autobús | autobuses"
+          }
         }
       }
     },
@@ -49382,6 +49435,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "ferry | ferries"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ferri | ferris"
           }
         }
       }
@@ -49394,6 +49453,12 @@
             "state": "translated",
             "value": "train | trains"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tren | trenes"
+          }
         }
       }
     },
@@ -49404,6 +49469,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "train | trains"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tren | trenes"
           }
         }
       }
@@ -49416,6 +49487,12 @@
             "state": "translated",
             "value": "tram | trams"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tranvía | tranvías"
+          }
         }
       }
     },
@@ -49426,6 +49503,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "vehicle | vehicles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vehículo | vehículos"
           }
         }
       }

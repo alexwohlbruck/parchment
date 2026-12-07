@@ -66,6 +66,7 @@ struct LibrarySortMenu: View {
         case .name: "general.name"
         case .updatedAt: "general.lastModified"
         case .createdAt: "general.dateAdded"
+        case .distance: "library.sort.distance"
         }
     }
 }

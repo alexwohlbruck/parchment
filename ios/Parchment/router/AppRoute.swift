@@ -286,6 +286,8 @@ struct DirectionsQuery: Hashable {
     var url = DirectionsUrlQuery()
     var sig: String?
     var pt: String?
+    /// The saved trip this page opened from.
+    var st: String?
 
     static func == (_: DirectionsQuery, _: DirectionsQuery) -> Bool { true }
     func hash(into _: inout Hasher) {}

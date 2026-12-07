@@ -248,6 +248,12 @@ Decode `trip` leniently: only `id`, `startTime` and `endTime` are needed in this
 - **Directions on a route's page (Android):** Directions (14) has shipped, so the button is live. It plans from the route's first to its last waypoint in the route's mode, because 14 holds two stops until 14d; Start stays out until Guidance.
 - **Opening a saved trip (Android):** rows with a readable body open the trip page (`/directions/trip/:id?…&st=`), which is 14b's placeholder until it ships. Unreadable rows aren't tappable.
 - **Deleting a route (Android):** confirms with "Route deleted" and no Undo, since re-creating a route is the Route builder's `POST`. A failed delete shows `library.routeDetail.deleteFailed` (new key; the web hard-codes "Failed to delete route").
+- **Directions, opening a saved trip and deleting a route (iOS):** as Android's three entries above, so both apps behave the same.
+- **GPX (iOS):** a `ShareLink` to a file written when the page opens, so the share sheet appears on the first tap ([HIG: Activity views](https://developer.apple.com/design/human-interface-guidelines/activity-views)). The file name is `geoFilename`'s slug plus `.gpx`.
+- **Stats card (iOS):** a filled rounded panel rather than a bordered card, as grouped content reads on iOS; the climb and descent use `arrow.up.right` / `arrow.down.right`.
+- **Sort by Distance (both apps, as the web):** the first tap sorts longest first (`useLibrarySort` starts every field but Name descending) and a second tap flips it, so acceptance check 3's "longest last" is the second tap.
+- **Trips in the archive (iOS):** archived rows aren't tappable, matching 13b's archive rows; Unarchive is in their menu and swipe.
+- **Undo banners (iOS):** the shared banner window was never installed, so no iOS confirmation or Undo showed; it now is, and keeps touches inside the banner.
 
 ## Open questions
 

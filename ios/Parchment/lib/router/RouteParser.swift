@@ -209,7 +209,7 @@ enum RouteParser {
             DirectionsQuery(
                 url: DirectionsUrlQuery(wp: lists["wp"] ?? [], wpid: lists["wpid"] ?? [], mode: query["mode"],
                                         sort: query["sort"], depart: query["depart"]),
-                sig: query["sig"], pt: query["pt"]
+                sig: query["sig"], pt: query["pt"], st: query["st"]
             )
         }
 
@@ -259,7 +259,7 @@ private extension PlaceQuery {
 
 private extension DirectionsQuery {
     var items: [String: String?] {
-        ["mode": url.mode, "sort": url.sort, "depart": url.depart, "sig": sig, "pt": pt]
+        ["mode": url.mode, "sort": url.sort, "depart": url.depart, "sig": sig, "pt": pt, "st": st]
     }
 
     var lists: [(String, [String])] {

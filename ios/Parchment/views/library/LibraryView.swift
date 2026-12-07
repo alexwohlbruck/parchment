@@ -9,6 +9,8 @@ struct LibraryView: View {
     private let router = Router.shared
     private let auth = AuthStore.shared
     private let collections = CollectionsStore.shared
+    private let routes = RoutesStore.shared
+    private let trips = SavedTripsStore.shared
 
     var body: some View {
         Group {
@@ -36,8 +38,8 @@ struct LibraryView: View {
     private var content: some View {
         switch tab {
         case .collections: CollectionsView()
-        case .routes: ScrollView { RoutesView(route: route).padding(.horizontal, 20) }
-        case .trips: ScrollView { TripsView(route: route).padding(.horizontal, 20) }
+        case .routes: RoutesView()
+        case .trips: TripsView()
         case .layers: ScrollView { LayersView(route: route).padding(.horizontal, 20) }
         case .canvases: ScrollView { CanvasesView(route: route).padding(.horizontal, 20) }
         }
@@ -76,18 +78,22 @@ struct LibraryView: View {
         }
     }
 
-    /// Unarchived items only; the other tabs fill theirs in 13e and 13f.
+    /// Unarchived items only.
     private func count(_ kind: LibraryKind) -> Int {
         switch kind {
         case .collections: collections.unarchived.count
-        case .routes, .trips, .layers, .canvases: 0
+        case .routes: routes.unarchived.count
+        case .trips: trips.unarchived.count
+        case .layers, .canvases: 0
         }
     }
 
     private var archivedCount: Int {
         switch tab {
         case .collections: collections.archived.count
-        case .routes, .trips, .layers, .canvases: 0
+        case .routes: routes.archived.count
+        case .trips: trips.archived.count
+        case .layers, .canvases: 0
         }
     }
 

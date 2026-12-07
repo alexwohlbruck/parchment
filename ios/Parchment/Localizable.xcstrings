@@ -7714,6 +7714,23 @@
         }
       }
     },
+    "history.deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted {name}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} eliminado"
+          }
+        }
+      }
+    },
     "history.putBack": {
       "extractionState": "manual",
       "localizations": {
@@ -7778,6 +7795,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "{name} quitado de {collection}"
+          }
+        }
+      }
+    },
+    "history.restored": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored {name}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{name} restaurado"
           }
         }
       }
@@ -8819,6 +8853,74 @@
         }
       }
     },
+    "library.dialog.deleteRoute.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This route will be removed from your library. This can't be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta ruta se quitará de tu biblioteca. Esto no se puede deshacer."
+          }
+        }
+      }
+    },
+    "library.dialog.deleteRoute.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"{name}\"?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar «{name}»?"
+          }
+        }
+      }
+    },
+    "library.dialog.deleteTrip.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This trip will be removed from your library. This can't be undone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este viaje se quitará de tu biblioteca. Esto no se puede deshacer."
+          }
+        }
+      }
+    },
+    "library.dialog.deleteTrip.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"{name}\"?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar «{name}»?"
+          }
+        }
+      }
+    },
     "library.dialog.editBookmark.title": {
       "extractionState": "manual",
       "localizations": {
@@ -8934,6 +9036,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se encontraron colecciones"
+          }
+        }
+      }
+    },
+    "library.empty.noRoutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No routes yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay rutas"
           }
         }
       }
@@ -9176,6 +9295,23 @@
         }
       }
     },
+    "library.entities.routes.title.plural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "routes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rutas"
+          }
+        }
+      }
+    },
     "library.entities.routes.title.singular": {
       "extractionState": "manual",
       "localizations": {
@@ -9193,6 +9329,40 @@
         }
       }
     },
+    "library.entities.routes.untitled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta sin título"
+          }
+        }
+      }
+    },
+    "library.entities.trips.title.plural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "trips"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "viajes"
+          }
+        }
+      }
+    },
     "library.entities.trips.title.singular": {
       "extractionState": "manual",
       "localizations": {
@@ -9206,6 +9376,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "viaje"
+          }
+        }
+      }
+    },
+    "library.entities.trips.untitled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled trip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viaje sin título"
           }
         }
       }
@@ -9414,6 +9601,108 @@
         }
       }
     },
+    "library.routeDetail.deleteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete this route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo eliminar esta ruta"
+          }
+        }
+      }
+    },
+    "library.routeDetail.deleteRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar ruta"
+          }
+        }
+      }
+    },
+    "library.routeDetail.deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta eliminada"
+          }
+        }
+      }
+    },
+    "library.routeDetail.gpx": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX"
+          }
+        }
+      }
+    },
+    "library.routeDetail.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta no encontrada"
+          }
+        }
+      }
+    },
+    "library.routeDetail.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't open this route on this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede abrir esta ruta en este dispositivo"
+          }
+        }
+      }
+    },
     "library.search.bookmarks": {
       "extractionState": "manual",
       "localizations": {
@@ -9448,6 +9737,57 @@
         }
       }
     },
+    "library.search.routes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search routes…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar rutas…"
+          }
+        }
+      }
+    },
+    "library.search.trips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search trips…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar viajes…"
+          }
+        }
+      }
+    },
+    "library.sort.distance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia"
+          }
+        }
+      }
+    },
     "library.title": {
       "extractionState": "manual",
       "localizations": {
@@ -9461,6 +9801,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "Biblioteca"
+          }
+        }
+      }
+    },
+    "library.trips.deleteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't remove this trip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo quitar este viaje"
+          }
+        }
+      }
+    },
+    "library.trips.empty.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save a trip from its details to find it here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda un viaje desde sus detalles para encontrarlo aquí"
+          }
+        }
+      }
+    },
+    "library.trips.empty.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved trips yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay viajes guardados"
+          }
+        }
+      }
+    },
+    "library.trips.loadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load your trips"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cargar tus viajes"
+          }
+        }
+      }
+    },
+    "library.trips.rename": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renombrar"
+          }
+        }
+      }
+    },
+    "library.trips.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save this trip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar este viaje"
+          }
+        }
+      }
+    },
+    "library.trips.unreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't open this trip on this device"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede abrir este viaje en este dispositivo"
           }
         }
       }

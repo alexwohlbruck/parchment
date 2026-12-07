@@ -3,7 +3,8 @@ import Foundation
 /// `library-sort.ts`: how every Library list sorts.
 nonisolated enum LibrarySort {
     enum Order: Sendable { case ascending, descending }
-    enum Field: String, CaseIterable, Sendable { case name, createdAt, updatedAt }
+    /// `distance` is the Routes tab's own field; its comparator lives with the routes (`RouteEnvelope.sorted`).
+    enum Field: String, CaseIterable, Sendable { case name, createdAt, updatedAt, distance }
 
     struct State: Equatable, Sendable {
         var by: Field = .updatedAt
@@ -28,6 +29,7 @@ nonisolated enum LibrarySort {
             }
         case .createdAt: sign(time(a.createdAt) - time(b.createdAt))
         case .updatedAt: sign(time(a.updatedAt) - time(b.updatedAt))
+        case .distance: 0
         }
     }
 

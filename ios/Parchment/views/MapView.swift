@@ -22,7 +22,7 @@ struct MapView: View {
                   searchResults: search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
-                  trip: directions.chosenTrip, tripStops: tripStops)
+                  trip: directions.chosenTrip, tripStops: tripStops, routeLine: routeLine)
             .ignoresSafeArea()
             .overlay {
                 MapControls()
@@ -66,6 +66,11 @@ struct MapView: View {
             return TripStopMarker(index: index, point: point, name: place.map(SearchResults.name),
                                   icon: icon, category: place.map(SearchResults.category) ?? "default")
         }
+    }
+
+    private var routeLine: RouteLineDrawing? {
+        guard let route = RoutesStore.shared.openRoute, let body = RouteEnvelope.body(route) else { return nil }
+        return RouteLineDrawing(geometry: body.geometry, mode: route.mode)
     }
 
     private var flavor: MapFlavor { colorScheme == .dark ? .dark : .light }

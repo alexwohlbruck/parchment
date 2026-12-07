@@ -1,10 +1,184 @@
 import SwiftUI
 
+/// `RouteDetail.vue`, read-only: the header, the stats, GPX and Directions, and the More menu. The map draws the line
+/// while the page is open and fits it once.
 struct RouteDetailView: View {
     let route: AppRoute
 
+    @State private var actions = RouteActions()
+    @State private var state = LoadState.loading
+    @State private var gpxFile: URL?
+    @State private var fitted = false
+
+    private enum LoadState { case loading, loaded, notFound }
+
+    private let store = RoutesStore.shared
+    private let router = Router.shared
+
     var body: some View {
-        PlaceholderPage(route: route)
-            .navigationTitle(String(localized: "library.entities.routes.title.singular").capitalizedFirst)
+        ScrollView {
+            if let saved {
+                content(saved)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+            } else if state == .notFound {
+                ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            } else {
+                ProgressView().padding(.top, 40)
+            }
+        }
+        .navigationTitle(String(localized: "library.entities.routes.title.singular").capitalizedFirst)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let saved {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute")
+                    } label: {
+                        Label("general.more", systemImage: "ellipsis")
+                    }
+                }
+            }
+        }
+        .routeActions(actions)
+        .task(id: "\(id)|\(AccountScope.shared.current?.accountId ?? "")") { await load() }
+        .onChange(of: saved) { _, saved in if let saved { show(saved) } }
+        .onAppear { actions.onDeleted = { _ in router.back() } }
+        .onDisappear { if store.openRoute?.id == id { store.openRoute = nil } }
+    }
+
+    private var id: String {
+        if case .routeDetail(let id) = route { return id }
+        return ""
+    }
+
+    private var saved: SavedRoute? { store.route(id) }
+
+    private func content(_ saved: SavedRoute) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            header(saved)
+            if saved.isUnreadable {
+                Label("library.routeDetail.unreadable", systemImage: "lock")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                RouteStatsCard(stats: RouteEnvelope.stats(saved))
+                actionsRow(saved)
+            }
+        }
+    }
+
+    private func header(_ saved: SavedRoute) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            ItemIcon(look: RouteModes.icon(saved.mode), size: .sm, variant: .ghost)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(verbatim: RouteEnvelope.title(saved)).font(.headline)
+                    if saved.isPrivate {
+                        Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary)
+                            .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
+                    }
+                }
+                if let description = saved.description?.nilIfEmpty {
+                    Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func actionsRow(_ saved: SavedRoute) -> some View {
+        HStack(spacing: 8) {
+            if let directions = directions(saved) {
+                Button("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond") { router.push(directions) }
+                    .buttonStyle(.borderedProminent)
+            }
+            if let gpxFile {
+                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(.bordered)
+            } else {
+                Button("library.routeDetail.gpx", systemImage: "square.and.arrow.up") {}
+                    .buttonStyle(.bordered)
+                    .disabled(true)
+            }
+        }
+        .controlSize(.regular)
+    }
+
+    /// From the first to the last waypoint in the route's mode: Directions holds two stops until 14d.
+    private func directions(_ saved: SavedRoute) -> AppRoute? {
+        guard let body = RouteEnvelope.body(saved), let first = body.waypoints.first, let last = body.waypoints.last,
+              body.waypoints.count > 1
+        else { return nil }
+        let state = DirectionsUrlState(waypoints: [first, last].map { DirectionsUrlWaypoint(lat: $0.lat, lng: $0.lng, label: $0.name) },
+                                       mode: RouteModes.directionsMode(saved.mode))
+        return .directions(DirectionsQuery(url: DirectionsUrl.serialize(state)))
+    }
+
+    /// Unlike the web, the page reloads when its id or the account changes.
+    private func load() async {
+        fitted = false
+        if let saved { show(saved) }
+        guard AccountScope.shared.current != nil else { return }
+        switch await store.fetch(id) {
+        case .found: state = .loaded
+        case .notFound: state = .notFound
+        case .unavailable: state = saved == nil ? .notFound : .loaded
+        }
+    }
+
+    /// Draws the line and frames it once, and writes the GPX for the share sheet.
+    private func show(_ saved: SavedRoute) {
+        store.openRoute = saved
+        guard let body = RouteEnvelope.body(saved), !body.geometry.isEmpty else {
+            gpxFile = nil
+            return
+        }
+        if !fitted {
+            fitted = true
+            MapStore.shared.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
+        }
+        let name = RouteEnvelope.title(saved)
+        let file = FileManager.default.temporaryDirectory.appending(path: GeoWrite.filename(name, extension: "gpx"))
+        let gpx = RouteGpx.gpx(name: name, description: saved.description, mode: saved.mode, body: body)
+        gpxFile = (try? gpx.write(to: file, atomically: true, encoding: .utf8)) != nil ? file : nil
+    }
+}
+
+/// `RouteProfileStats`: the distance first and largest, then the time, climb and descent that aren't zero.
+struct RouteStatsCard: View {
+    let stats: RouteBody.Stats
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: DistanceFormat.format(meters: stats.distance, units: AppStore.shared.unitSystem))
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+            if !items.isEmpty {
+                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
+                    GridRow {
+                        ForEach(items, id: \.symbol) { item in
+                            Label { Text(verbatim: item.value).monospacedDigit() } icon: { Image(systemName: item.symbol) }
+                                .font(.subheadline)
+                        }
+                    }
+                }
+                .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private var items: [(symbol: String, value: String)] {
+        var items: [(String, String)] = []
+        if stats.duration > 0 { items.append(("clock", DurationFormat.long(stats.duration))) }
+        if let gain = stats.elevationGain, gain > 0 { items.append(("arrow.up.right", elevation(gain))) }
+        if let loss = stats.elevationLoss, loss > 0 { items.append(("arrow.down.right", elevation(loss))) }
+        return items
+    }
+
+    private func elevation(_ meters: Double) -> String {
+        OsmTagRows.elevation(meters, metric: AppStore.shared.unitSystem == .metric)
     }
 }

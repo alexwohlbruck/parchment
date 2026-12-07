@@ -60,3 +60,33 @@ nonisolated struct BookmarkRepository: Sendable {
         StoredRow(id: bookmark.id, row: bookmark.json, columns: ["updated_at": bookmark.updatedAt])
     }
 }
+
+/// The `routes` table: envelopes and plain columns only, never what they open to.
+nonisolated struct RouteRepository: Sendable {
+    let table: RowTable
+
+    init(account: AccountSession) {
+        table = account.table("routes", columns: ["archived_at", "updated_at"])
+    }
+
+    func load() async throws -> [SavedRoute] {
+        try await table.load().compactMap { SavedRoute(json: $0.row) }
+    }
+
+    func replaceAll(_ routes: [SavedRoute]) async throws {
+        try await table.replaceAll(routes.map(Self.stored))
+    }
+
+    func upsert(_ route: SavedRoute) async throws {
+        try await table.upsert(Self.stored(route))
+    }
+
+    func remove(_ id: String) async throws {
+        try await table.remove(id)
+    }
+
+    private static func stored(_ route: SavedRoute) -> StoredRow {
+        let row = RouteEnvelope.persistable(route)
+        return StoredRow(id: row.id, row: row.json, columns: ["archived_at": row.archivedAt, "updated_at": row.updatedAt])
+    }
+}

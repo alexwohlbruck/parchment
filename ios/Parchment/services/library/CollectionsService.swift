@@ -74,10 +74,7 @@ struct CollectionsService {
 
     /// `PUT` or `DELETE …/archive`; the answer's `archivedAt`.
     func setArchived(_ id: String, _ archived: Bool, server: URL) async throws -> String? {
-        let path = "library/collections/\(id)/archive"
-        let response = archived ? try await api.put(path, body: JSONValue.object([:]), server: server) : try await api.delete(path, server: server)
-        guard let data = response.data, let json = try? JSONValue(data: data) else { return archived ? ISODate.format(.now) : nil }
-        return json["archivedAt"]?.stringValue
+        try await LibraryArchive.set("library/collections/\(id)/archive", archived, api: api, server: server)
     }
 
     /// The private collection's places, opened with the key at its current version. A point that won't open is skipped.

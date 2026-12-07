@@ -132,6 +132,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
@@ -159,6 +160,10 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 /** How long after a lost session a relaunch still offers to continue it. */
 private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
+
+/** OkHttp allows 5 calls per host, which queues a screenful of tiles; MapLibre's own client allows 20. */
+private const val MAP_REQUESTS_PER_HOST = 20
+
 private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
 class AppContainer(context: Context) {
@@ -229,6 +234,7 @@ class AppContainer(context: Context) {
 
     /** The map engine's client: web files the device has are answered locally. */
     val mapHttpClient: OkHttpClient = http.newBuilder()
+        .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAP_REQUESTS_PER_HOST })
         .addInterceptor(LocalWebFileInterceptor(ServerPreset.entries.map { it.webOrigin }.toSet(), basemapStyleService))
         .build()
 

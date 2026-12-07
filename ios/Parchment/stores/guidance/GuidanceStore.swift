@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import UIKit
 
 /// Turn-by-turn guidance at app scope, as the web's `guidance.store.ts` for walking, cycling and driving legs: the
 /// engine stepped on each fix and on a ticker, progress, rerouting, handoffs and arrival. It lives outside any view, so
@@ -37,6 +38,8 @@ final class GuidanceStore {
     private(set) var isLocationOff = false
     private(set) var handoff: Handoff?
     private(set) var arrivedAt: Date?
+    /// Where the rider is on a transit ride: to the stop, waiting, aboard or past the plan.
+    private(set) var transit: TransitStage?
     /// Lanes for each step whose approach has tagged or painted arrows, per route.
     private(set) var lanePlans: [Int: LanePlan] = [:]
     /// Bumped when guidance ends on its own, so whoever shows it can leave.
@@ -103,6 +106,10 @@ final class GuidanceStore {
     @ObservationIgnored private var locationOffSince: Date?
     @ObservationIgnored private var laneTries: [Int: Date] = [:]
     @ObservationIgnored private var hazardWatch = HazardWatch()
+    @ObservationIgnored private(set) var transitInputs: [TransitSegmentInput] = []
+    @ObservationIgnored private var rides: [[RideStop]?] = []
+    @ObservationIgnored private var furthestS = 0.0
+    @ObservationIgnored private var spokenTransit: Set<String> = []
     @ObservationIgnored private var lastRoamPosition: Coordinates?
     @ObservationIgnored private var horizonPending = false
     @ObservationIgnored private var nextHorizonAt = Date.distantPast
@@ -138,6 +145,7 @@ final class GuidanceStore {
                            headingHome: GuidanceDisplay.endsAtHome(route.points.last, home: Self.home))
         session = next
         setLanes(from: route)
+        placeRides(next)
         engine = GuidanceEngine(route)
         status = .navigating
         location.start(mode: next.mode)
@@ -173,6 +181,11 @@ final class GuidanceStore {
         lanePlans = [:]
         laneTries = [:]
         continuation = nil
+        transit = nil
+        transitInputs = []
+        rides = []
+        furthestS = 0
+        spokenTransit = []
         lastFix = nil
         joined = false
         isOffRoute = false
@@ -279,6 +292,7 @@ final class GuidanceStore {
                                                                  heading: origin.heading))
         }
 
+        if rides.contains(where: { $0 != nil }) { updateTransit(session.route, puck) }
         if GuidanceDisplay.hasArrived(session.route, puck, fix: lastFix, nowSec: now) { return arrive() }
 
         slowFor = Handoffs.slowDuration(slowFor, speed: puck.speed, dtSec: dt)
@@ -300,11 +314,16 @@ final class GuidanceStore {
     private func publish() {
         if let roam { return publishRoam(roam) }
         guard let session else { return }
-        liveActivity.update(GuidanceActivityContent.make(
+        var content = GuidanceActivityContent.make(
             status: activityStatus, summary: summary, route: session.route, puck: puck,
             arrival: Date.now.addingTimeInterval(summary?.remainingSeconds ?? 0),
             muted: voice?.isMuted(session.mode) ?? false
-        ))
+        )
+        if status == .navigating, let transit, let headline = TransitStageText.headline(transit, nowMs: Date.now.timeIntervalSince1970 * 1000) {
+            content.headline = headline
+            content.road = TransitStageText.detail(transit, segment: transitInputs.indices.contains(transit.segmentIndex) ? transitInputs[transit.segmentIndex] : nil)
+        }
+        liveActivity.update(content)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {
@@ -363,6 +382,7 @@ final class GuidanceStore {
         current.destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue } ?? session.destination
         self.session = current
         setLanes(from: current.route)
+        placeRides(current)
         engine?.setRoute(current.route)
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
         GuidanceSnapshot.write(current)
@@ -444,6 +464,35 @@ final class GuidanceStore {
     var nextInstruction: RichInstruction? {
         guard let session, session.richGuidance, let puck, let next = summary?.next else { return nil }
         return RichInstructions.instruction(session.route, next, InstructionContext(from: puck.s, speed: puck.speed, lanes: lanePlans[next.index]))
+    }
+
+    // MARK: Transit
+
+    private func placeRides(_ session: Session) {
+        transitInputs = session.segments.map(TransitSegmentInput.init)
+        rides = transitInputs.enumerated().map { i, segment in
+            segment.mode == "transit" ? TransitProgress.rideStops(session.route, segmentIndex: i, segment: segment) : nil
+        }
+        furthestS = 0
+        transit = nil
+    }
+
+    /// The stage from the furthest point reached, and its prompt once per stage (`updateTransit`).
+    private func updateTransit(_ route: NavRoute, _ puck: PuckState) {
+        furthestS = max(furthestS, puck.s)
+        let nowMs = Date.now.timeIntervalSince1970 * 1000
+        var reached = puck
+        reached.s = furthestS
+        let stage = TransitProgress.stage(route, segments: transitInputs, rides: rides, puck: reached, nowMs: nowMs)
+        if stage != transit { transit = stage }
+        guard let stage, let event = TransitProgress.event(stage), spokenTransit.insert("\(stage.segmentIndex):\(event.rawValue)").inserted
+        else { return }
+        let segment = transitInputs.indices.contains(stage.segmentIndex) ? transitInputs[stage.segmentIndex] : nil
+        let ride = segment.map { AnnouncedRide(lineName: $0.lineName, headsign: $0.headsign, directionLabel: $0.directionLabel) }
+        voice?.announce(.transit(TransitAnnouncement.prompt(stage, event: event, ride: ride, nowMs: nowMs)))
+        if TransitAnnouncement.isPressing(event) {
+            if foreground { UINotificationFeedbackGenerator().notificationOccurred(.warning) } else { liveActivity.alert(TransitStageText.headline(stage, nowMs: nowMs) ?? "") }
+        }
     }
 
     // MARK: Free roam

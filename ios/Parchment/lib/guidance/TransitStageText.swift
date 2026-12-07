@@ -27,6 +27,22 @@ nonisolated enum TransitStageText {
         }
     }
 
+    /// The line under a stage's headline: the line and where it's heading while waiting, the stops left aboard.
+    static func detail(_ stage: TransitStage, segment: TransitSegmentInput?, translate: Translator = appTranslate) -> String? {
+        switch stage {
+        case .wait(let boarding):
+            let toward = segment?.directionLabel?.nilIfEmpty ?? segment?.headsign?.nilIfEmpty
+            return [segment?.lineName?.nilIfEmpty, toward].compactMap { $0 }.joined(separator: " → ").nilIfEmpty
+                ?? translate("guidance.transit.from", ["stop": boarding.stop])
+        case .riding(let ride):
+            if ride.alighting { return ride.alight }
+            let stops = t("guidance.transit.stopsLeft", ["n": ride.stopsLeft], count: ride.stopsLeft)
+            return ride.stopsLeft > 1 ? "\(translate("guidance.transit.nextStop", ["stop": ride.nextStop])) · \(stops)" : ride.alight
+        default:
+            return nil
+        }
+    }
+
     /// "A", "A, then the F", "A, then the F, then the 7".
     static func lineSequence(_ lines: [String], translate: Translator = appTranslate) -> String {
         let named = lines.filter { !$0.isEmpty }

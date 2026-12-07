@@ -771,3 +771,21 @@ struct VehicleSwitchTests {
         #expect(VehicleSwitch.boardedRun(plannedMs: now - 5 * minute, nowMs: now, wasMissed: true) == .later)
     }
 }
+
+struct TransitStageDetailTests {
+    private let segment = TransitSegmentInput(mode: "transit", lineName: "Blue", headsign: "I-485/South Blvd")
+
+    @Test func waitingNamesTheLineAndWhereItsHeading() {
+        let stage = TransitStage.wait(TransitBoarding(segmentIndex: 1, stop: "7th Street", departureMs: 0))
+        #expect(TransitStageText.detail(stage, segment: segment) == "Blue → I-485/South Blvd")
+    }
+
+    @Test func ridingCountsTheStopsLeftAndNamesTheNext() {
+        let ride = TransitRide(segmentIndex: 1, stopsLeft: 3, passed: 1, nextStop: "CTC/Arena", alight: "Stonewall", arrivalMs: nil,
+                               remaining: 900, alighting: false)
+        #expect(TransitStageText.detail(.riding(ride), segment: segment) == "Next: CTC/Arena · 3 stops")
+        var last = ride
+        last.stopsLeft = 1
+        #expect(TransitStageText.detail(.riding(last), segment: segment) == "Stonewall")
+    }
+}

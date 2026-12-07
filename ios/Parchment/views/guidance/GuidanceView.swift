@@ -24,9 +24,23 @@ struct GuidanceView: View {
         ZStack(alignment: .top) {
             Color.clear
             VStack(spacing: 8) {
-                if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
+                if let stage = stageCard {
+                    TransitStageCard(stage: stage, segment: store.transitInputs.indices.contains(stage.segmentIndex) ? store.transitInputs[stage.segmentIndex] : nil,
+                                     after: afterRide(stage), onAnotherWay: findAnotherWay)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
                     ManeuverBanner(store: store, onPreviewRoute: previewRoute)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                    if case .toStop(let boarding) = store.transit {
+                        SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
+                            Text(verbatim: "\(TransitStageText.departure(boarding.departureMs, nowMs: context.date.timeIntervalSince1970 * 1000)) · \(boarding.stop)")
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .monospacedDigit()
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .glassEffect(.regular, in: .capsule)
+                    }
                 } else {
                     Color.clear.frame(height: 1)
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
@@ -75,7 +89,7 @@ struct GuidanceView: View {
                         .padding(.horizontal, 12)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
-                if let road = roadName, camera.state == .following {
+                if let road = roadName, camera.state == .following, store.transit?.ride == nil {
                     Text(verbatim: road)
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14)
@@ -107,6 +121,30 @@ struct GuidanceView: View {
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
     private static let bottomObstruction = GuidanceSheet.peek + 60
+
+    /// Waiting, riding or past the plan take the banner's place; walking to the stop keeps the turns.
+    private var stageCard: TransitStage? {
+        guard let stage = store.transit, store.status == .navigating, !store.isOffRoute, !store.isWaitingForLocation else { return nil }
+        if case .toStop = stage { return nil }
+        return stage
+    }
+
+    private func afterRide(_ stage: TransitStage) -> AfterRide? {
+        guard case .riding = stage, let segments = store.session?.segments else { return nil }
+        return AfterRide.of(segments.map(AfterRideSegment.init), index: stage.segmentIndex)
+    }
+
+    /// Plans from here to the end with every mode, in place of the guided leg (`findAnotherWay`).
+    private func findAnotherWay() {
+        guard let session = store.session, let end = session.route.points.last else { return }
+        let destination = session.segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) }
+        let directions = DirectionsStore.shared
+        store.stop()
+        if let here = directions.currentLocationStop() { directions.setStop(0, here) }
+        directions.setStop(directions.waypoints.count - 1, Waypoint(point: end, place: destination))
+        directions.setModeSelection([SelectedMode.multi])
+        router.replace(with: .directions())
+    }
 
     private var roadName: String? {
         guard let route = store.followed, let s = store.puck?.s else { return nil }

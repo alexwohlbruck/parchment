@@ -35,6 +35,13 @@ final class GuidanceLiveActivity {
         Task { await activity.update(ActivityContent(state: state, staleDate: .now.addingTimeInterval(Self.staleAfter))) }
     }
 
+    /// A time-sensitive alert on the lock screen, for a prompt the rider mustn't miss (the get-off).
+    func alert(_ text: String) {
+        guard let activity, let state = shown, !text.isEmpty else { return }
+        let alert = AlertConfiguration(title: LocalizedStringResource(String.LocalizationValue(text)), body: "", sound: .default)
+        Task { await activity.update(ActivityContent(state: state, staleDate: .now.addingTimeInterval(Self.staleAfter)), alertConfiguration: alert) }
+    }
+
     /// Ends at once on End; after a final arrival it stays a while showing Arrived.
     func end(immediately: Bool) {
         guard let activity else { return }

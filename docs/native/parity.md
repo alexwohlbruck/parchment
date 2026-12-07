@@ -77,7 +77,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | done | done |
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | done | done |
 | 14d | Stops and route preferences | [14d-stops-and-preferences](features/14d-stops-and-preferences.md) | done | done |
-| 14e | Guidance | [14e-guidance](features/14e-guidance.md) | built; device checks open | done; design pass shot; device checks open |
+| 14e | Guidance | [14e-guidance](features/14e-guidance.md) | built, with its own neural voice (iOS only, see *Platform differences*); device checks open | done; design pass shot; device checks open |
 | 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | built | built (lanes from planner plans only) |
 | 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | all but station steps, the run picker and the live timeline built | built |
 | 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |

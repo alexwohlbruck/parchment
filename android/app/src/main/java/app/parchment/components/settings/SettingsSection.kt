@@ -68,6 +68,8 @@ class SettingsRow(
     val style: SettingsRowStyle = SettingsRowStyle.Page,
     /** Drawn right after the headline, such as the sync scope control. */
     val headlineAccessory: (@Composable () -> Unit)? = null,
+    /** Drawn under the row from the text's start, such as a slider. */
+    val below: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -134,35 +136,40 @@ private fun SettingsRowItem(row: SettingsRow, shape: Shape) {
     val container = ListItemDefaults.segmentedColors().containerColor
     val content = @Composable {
         val described = row.loading || row.supporting != null
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = row.style.minHeight)
-                .padding(horizontal = 16.dp, vertical = if (described && row.style == SettingsRowStyle.Page) 8.dp else 0.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            row.leading?.let { leading ->
-                Box(Modifier.padding(end = 12.dp), contentAlignment = Alignment.Center) {
-                    CompositionLocalProvider(LocalContentColor provides colors.onSurface) { leading() }
+        Column {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = if (row.below != null) SLIDER_HEADER else row.style.minHeight)
+                    .padding(horizontal = 16.dp, vertical = if (described && row.style == SettingsRowStyle.Page) 8.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                row.leading?.let { leading ->
+                    Box(Modifier.padding(end = 12.dp), contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalContentColor provides colors.onSurface) { leading() }
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (row.style == SettingsRowStyle.Page) 0.dp else 2.dp)) {
+                    Headline(row)
+                    when {
+                        row.loading -> TextPlaceholder(SUPPORTING_PLACEHOLDER)
+                        row.supporting != null -> Text(
+                            row.supporting,
+                            style = if (row.style == SettingsRowStyle.Page) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = if (row.style == SettingsRowStyle.Page) Int.MAX_VALUE else 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                row.trailing?.let { trailing ->
+                    Box(Modifier.padding(start = 12.dp), contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { trailing() }
+                    }
                 }
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (row.style == SettingsRowStyle.Page) 0.dp else 2.dp)) {
-                Headline(row)
-                when {
-                    row.loading -> TextPlaceholder(SUPPORTING_PLACEHOLDER)
-                    row.supporting != null -> Text(
-                        row.supporting,
-                        style = if (row.style == SettingsRowStyle.Page) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = if (row.style == SettingsRowStyle.Page) Int.MAX_VALUE else 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            row.trailing?.let { trailing ->
-                Box(Modifier.padding(start = 12.dp), contentAlignment = Alignment.Center) {
-                    CompositionLocalProvider(LocalContentColor provides colors.onSurfaceVariant) { trailing() }
-                }
+            row.below?.let { below ->
+                Box(Modifier.fillMaxWidth().padding(start = if (row.leading != null) LEADING_TEXT_START else 16.dp, end = 16.dp, bottom = 8.dp)) { below() }
             }
         }
     }
@@ -220,6 +227,12 @@ private fun Modifier.flashRing(flash: Boolean, shape: Shape): Modifier {
 }
 
 private val ROW_ICON = 20.dp
+
+/** Where a page row's text starts beside its 20 dp icon. */
+private val LEADING_TEXT_START = 48.dp
+
+/** A row with content under it is already taller than the touch target. */
+private val SLIDER_HEADER = 40.dp
 private const val HEADLINE_LINES = 2
 private val FLASH_RING = 4.dp
 private const val FLASH_ALPHA = 0.18f

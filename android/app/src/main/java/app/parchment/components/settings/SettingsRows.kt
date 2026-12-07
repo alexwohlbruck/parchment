@@ -38,11 +38,20 @@ fun switchRow(
     supporting: String? = null,
     syncPath: String? = null,
     onChange: (Boolean) -> Unit,
+) = switchRow(stringResource(title), { SettingsIcon(painterResource(icon)) }, checked, supporting, syncPath, onChange)
+
+fun switchRow(
+    headline: String,
+    leading: @Composable () -> Unit,
+    checked: Boolean,
+    supporting: String? = null,
+    syncPath: String? = null,
+    onChange: (Boolean) -> Unit,
 ) = SettingsRow(
-    headline = stringResource(title),
+    headline = headline,
     supporting = supporting,
     headlineAccessory = syncPath?.let { { SyncScopeToggle(it) } },
-    leading = { SettingsIcon(painterResource(icon)) },
+    leading = leading,
     trailing = { Switch(checked = checked, onCheckedChange = null) },
     onClick = { onChange(!checked) },
 )
@@ -61,13 +70,31 @@ fun menuRow(
     optionIcon: (@Composable (String) -> Unit)? = null,
     initiallyExpanded: Boolean = false,
     syncMenuOpen: Boolean = false,
+): SettingsRow = menuRow(
+    stringResource(title), { SettingsIcon(painterResource(icon)) }, options, selected, onSelect,
+    supporting, syncPath, optionIcon, initiallyExpanded, syncMenuOpen,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun menuRow(
+    headline: String,
+    leading: @Composable () -> Unit,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    supporting: String? = null,
+    syncPath: String? = null,
+    optionIcon: (@Composable (String) -> Unit)? = null,
+    initiallyExpanded: Boolean = false,
+    syncMenuOpen: Boolean = false,
 ): SettingsRow {
     var expanded by remember { mutableStateOf(initiallyExpanded) }
     return SettingsRow(
-        headline = stringResource(title),
+        headline = headline,
         supporting = supporting,
         headlineAccessory = syncPath?.let { { SyncScopeToggle(it, initiallyOpen = syncMenuOpen) } },
-        leading = { SettingsIcon(painterResource(icon)) },
+        leading = leading,
         onClick = { expanded = true },
         trailing = {
             ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {

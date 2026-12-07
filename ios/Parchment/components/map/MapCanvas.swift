@@ -21,6 +21,7 @@ struct MapCanvas: UIViewRepresentable {
     var tripPage: TripPageDrawing?
     var routeLine: RouteLineDrawing?
     var transitRoute: TransitRouteOverlay?
+    var transitVehicles: TransitVehicleDrawing?
     var guidanceRoute: GuidanceRouteDrawing?
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
@@ -60,6 +61,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
+        context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
         return view
@@ -77,6 +79,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
+        context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
     }
@@ -117,6 +120,7 @@ struct MapCanvas: UIViewRepresentable {
         let trips = TripLayers()
         let routeLine = RouteLineLayers()
         let transitRoute = TransitRouteLayers()
+        let transitVehicles = TransitVehicleLayers()
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         private var draggedStop: Int?
@@ -748,6 +752,7 @@ struct MapCanvas: UIViewRepresentable {
             routeLine.attach(to: style, styleJSON: styleJSON)
             guidanceRoute.attach(to: style, styleJSON: styleJSON)
             transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            transitVehicles.attach(to: style)
             if let layers { apply(layers, force: true) }
         }
 

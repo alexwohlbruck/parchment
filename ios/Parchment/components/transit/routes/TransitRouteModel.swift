@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// One line page's state, as `transit-route.store.ts` holds it for the open line: the route, which of its stops are
-/// served now, its alerts, the chosen direction and the followed run's calls. Vehicles are 15d's.
+/// served now, its alerts, the chosen direction, the followed run's calls and the live vehicles.
 @Observable
 final class TransitRouteModel {
     enum Phase: Equatable { case loading, loaded, notFound, unavailable(offline: Bool) }
@@ -19,6 +19,10 @@ final class TransitRouteModel {
     private(set) var feedOnestopId: String?
     private var stopRunningRoutes: [String: Set<String>] = [:]
     private(set) var stopServiceKnown: Set<String> = []
+    private(set) var vehicles: [TransitVehiclePosition] = []
+    private(set) var selectedVehicle: String?
+    /// A vehicle the page was opened for, chosen once it shows up within 30 s.
+    @ObservationIgnored private var awaitedVehicle: (id: String, until: Date)?
 
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var orientToTrip = false
@@ -35,6 +39,7 @@ final class TransitRouteModel {
         self.recents = recents
         selectedDirection = query.direction
         if query.vehicle == nil { followedTrip = query.trip }
+        awaitedVehicle = query.vehicle.map { ($0, Date.now.addingTimeInterval(30)) }
     }
 
     // MARK: Derived
@@ -83,7 +88,58 @@ final class TransitRouteModel {
                                    stops: (served.isEmpty ? route.stops : served).map { .init(name: $0.stopName, lat: $0.lat, lng: $0.lng) })
     }
 
+    /// The vehicles running the shown direction, down the stop list as displayed.
+    func vehiclesOnRoute(_ now: Date) -> [VehicleOnRoute] {
+        RouteProjection.onRoute(vehicles, stops: servedStops(now), coordinates: route?.coordinates, reversed: isReversed)
+    }
+
+    /// What the map draws of the vehicles in the shown direction.
+    func vehicleDrawing(_ now: Date) -> TransitVehicleDrawing? {
+        let shown = vehiclesOnRoute(now).map(\.vehicle)
+        guard !shown.isEmpty, let route else { return nil }
+        return TransitVehicleDrawing(vehicles: shown, selected: selectedVehicle,
+                                     shapes: route.coordinates.map { ["\(feedId):\(routeId)": $0] } ?? [:],
+                                     stops: route.stops.map { VehicleTracks.ShapeStop(stopId: $0.stopId, point: $0.point) })
+    }
+
     // MARK: Actions
+
+    /// The line's vehicles, and its related lines', every 5 s (×3 in Low Power Mode) until cancelled.
+    func pollVehicles() async {
+        while !Task.isCancelled {
+            if let route, let fresh = try? await TransitVehiclesService.vehicles(feedId: feedId, routeIds: [routeId] + route.relatedRouteIds, api: api) {
+                vehicles = fresh.map { Self.filled($0, from: route) }
+                if let awaited = awaitedVehicle {
+                    if vehicles.contains(where: { $0.vehicleId == awaited.id }) {
+                        selectedVehicle = awaited.id
+                        awaitedVehicle = nil
+                    } else if Date.now > awaited.until {
+                        awaitedVehicle = nil
+                    }
+                }
+                if let selected = selectedVehicle, !vehicles.contains(where: { $0.vehicleId == selected }) { selectedVehicle = nil }
+                if let trip = followedTrip { await loadTripCalls(trip) }
+            }
+            let slowdown = ProcessInfo.processInfo.isLowPowerModeEnabled ? 3.0 : 1
+            try? await Task.sleep(for: .seconds(TransitVehiclesService.pollSeconds * slowdown))
+        }
+    }
+
+    /// Picking the selected vehicle again lets it go.
+    func selectVehicle(_ id: String?) {
+        selectedVehicle = id == selectedVehicle ? nil : id
+        awaitedVehicle = nil
+    }
+
+    /// The feed sends no colour or mode on its vehicles, so they take the line's.
+    private static func filled(_ v: TransitVehiclePosition, from route: TransitRouteDetail) -> TransitVehiclePosition {
+        var filled = v
+        if filled.routeColor?.nilIfEmpty == nil { filled.routeColor = route.routeColor }
+        if filled.routeTextColor?.nilIfEmpty == nil { filled.routeTextColor = route.routeTextColor }
+        if filled.routeType == nil { filled.routeType = route.routeType }
+        if filled.routeShortName?.nilIfEmpty == nil { filled.routeShortName = route.routeShortName }
+        return filled
+    }
 
     /// `openRoute`, then the stops' service and the run being followed. A stale answer is dropped.
     func load() async {
@@ -146,5 +202,7 @@ final class TransitRouteModel {
     }
 
     /// The query this page's state writes back.
-    var query: TransitRouteQuery { TransitRouteQuery(direction: selectedDirection == nil ? nil : activeDirection, trip: followedTrip) }
+    var query: TransitRouteQuery {
+        TransitRouteQuery(direction: selectedDirection == nil ? nil : activeDirection, trip: followedTrip, vehicle: selectedVehicle)
+    }
 }

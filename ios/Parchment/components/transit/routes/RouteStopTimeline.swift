@@ -28,6 +28,7 @@ struct RouteStopTimeline: View {
         }
         .coordinateSpace(.named(Self.space))
         .overlay(alignment: .topLeading) { marker(times: times) }
+        .overlay(alignment: .topLeading) { liveVehicles }
         .animation(.smooth, value: stops.map(\.stopId))
     }
 
@@ -94,11 +95,39 @@ struct RouteStopTimeline: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// The followed run where its timetable puts it, when it has no live position (15d adds those).
+    /// The live vehicles on the spine, between the stops that bracket them; a tap picks one, or lets it go.
+    @ViewBuilder
+    private var liveVehicles: some View {
+        let centers = stops.compactMap { rowTops[$0.stopId].map { $0 + Self.dotCenter } }
+        if centers.count == stops.count, centers.count >= 2 {
+            ForEach(model.vehiclesOnRoute(now), id: \.vehicle.vehicleId) { placed in
+                let selected = model.selectedVehicle == placed.vehicle.vehicleId
+                let at = placed.routeFraction * Double(centers.count - 1)
+                let i = min(Int(at), centers.count - 2)
+                let y = centers[i] + (centers[i + 1] - centers[i]) * CGFloat(at - Double(i))
+                Button { withAnimation(.smooth) { model.selectVehicle(placed.vehicle.vehicleId) } } label: {
+                    RouteVehicleDot(routeType: placed.vehicle.routeType, color: placed.vehicle.routeColor, textColor: placed.vehicle.routeTextColor)
+                        .padding(3)
+                        .overlay { if selected { Circle().strokeBorder(Color.accentColor, lineWidth: 2) } }
+                        .scaleEffect(selected ? 1.1 : 1)
+                        .opacity(model.selectedVehicle == nil || selected ? 1 : 0.5)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .offset(x: Self.column / 2 - 22, y: y - 22)
+                .animation(.smooth(duration: 1), value: y)
+                .accessibilityLabel(Text(verbatim: placed.vehicle.routeShortName ?? ""))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+    }
+
+    /// The followed run where its timetable puts it, when it has no live position.
     @ViewBuilder
     private func marker(times: [String: Date]) -> some View {
         let centers = stops.compactMap { rowTops[$0.stopId].map { $0 + Self.dotCenter } }
-        if centers.count == stops.count, !times.isEmpty,
+        if centers.count == stops.count, !times.isEmpty, model.vehiclesOnRoute(now).isEmpty,
            let top = StopSpine.timetablePosition(centers: centers.map(Double.init),
                                                   times: stops.map { TransitLine.time(at: $0, in: times)?.timeIntervalSince1970 },
                                                   now: now.timeIntervalSince1970) {

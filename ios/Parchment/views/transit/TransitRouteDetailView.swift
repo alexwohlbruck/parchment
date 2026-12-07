@@ -10,6 +10,8 @@ struct TransitRouteDetailView: View {
     @State private var portolan = PortolanStore.shared
     @State private var browser: BrowserPage?
     @State private var headerWidth: CGFloat = 0
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.locale) private var locale
 
     private let overlays = TransitRouteStore.shared
     private let router = Router.shared
@@ -56,7 +58,7 @@ struct TransitRouteDetailView: View {
     private var isTop: Bool { router.contentStack.last == route }
 
     private var overlayKey: String { "\(model.feedId)/\(model.routeId)" }
-    private var queryKey: String { "\(model.query.direction ?? "")|\(model.query.trip ?? "")" }
+    private var queryKey: String { "\(model.query.direction ?? "")|\(model.query.trip ?? "")|\(model.query.vehicle ?? "")" }
 
     private func content(_ line: TransitRouteDetail) -> some View {
         SwiftUI.TimelineView(.periodic(from: .now, by: 10)) { context in
@@ -75,9 +77,15 @@ struct TransitRouteDetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
             }
-            .safeAreaBar(edge: .top) { header(line, first: stops.first) }
+            .safeAreaBar(edge: .top) { header(line, first: stops.first, now: now) }
             .scrollEdgeEffectStyle(.hard, for: .top)
             .onChange(of: model.overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
+            .onChange(of: model.vehicleDrawing(now), initial: true) { _, drawing in
+                if isTop { overlays.show(vehicles: drawing, key: overlayKey) }
+            }
+        }
+        .task(id: scenePhase == .active && isTop) {
+            if scenePhase == .active && isTop { await model.pollVehicles() }
         }
         .task(id: line.stops.first?.point) {
             await portolan.ensureBullets(at: line.stops.first?.point)
@@ -88,12 +96,16 @@ struct TransitRouteDetailView: View {
 
     // MARK: Header
 
-    private func header(_ line: TransitRouteDetail, first: TransitRouteDetail.Stop?) -> some View {
+    private func header(_ line: TransitRouteDetail, first: TransitRouteDetail.Stop?, now: Date) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             PlaceTitleRow(title: Self.name(line), subtitle: subtitle(line)) {
                 headerBullet(line, at: first?.point)
             }
             if model.directions.count > 1 { directionPicker }
+            let onRoute = model.vehiclesOnRoute(now)
+            if !onRoute.isEmpty, model.followedTrip == nil || model.selectedVehicle != nil {
+                vehiclePicker(line, onRoute, now: now)
+            }
             if model.followedTrip != nil { followedRun(line) }
         }
         .padding(.horizontal, 16)
@@ -152,6 +164,80 @@ struct TransitRouteDetailView: View {
     private static func segmentsFit(_ labels: [String], width: CGFloat) -> Bool {
         let font = UIFont.systemFont(ofSize: 13, weight: .medium)
         return width > 0 && labels.allSatisfy { ($0 as NSString).size(withAttributes: [.font: font]).width + 24 <= width / CGFloat(labels.count) }
+    }
+
+    private struct VehicleRow {
+        var placed: VehicleOnRoute
+        var stop: String?
+        var meters: Double?
+        var id: String { placed.vehicle.vehicleId }
+    }
+
+    /// Each vehicle by the stop it's nearest and how far it is from you, the closest first.
+    private func vehicleRows(_ onRoute: [VehicleOnRoute], now: Date) -> [VehicleRow] {
+        let stops = model.servedStops(now)
+        let you = MapStore.shared.engine?.userLocation
+        let rows = onRoute.map { placed -> VehicleRow in
+            let index = placed.fractionBetweenStops < 0.5 ? max(0, placed.nearestStopIndex - 1) : placed.nearestStopIndex
+            let meters: Double? = you.map { Geodesy.distanceMeters($0, placed.vehicle.point) }
+            return VehicleRow(placed: placed, stop: stops.indices.contains(index) ? stops[index].stopName : nil, meters: meters)
+        }
+        return rows.stableSorted { ($0.meters ?? .infinity) < ($1.meters ?? .infinity) }
+    }
+
+    /// The vehicles in the shown direction as a menu; picking the chosen one again lets it go.
+    private func vehiclePicker(_ line: TransitRouteDetail, _ onRoute: [VehicleOnRoute], now: Date) -> some View {
+        let rows = vehicleRows(onRoute, now: now)
+        let typeKey = RouteType.key(RouteType.Value(gtfs: line.routeType))
+        let type = t("place.transit.vehicleType.\(typeKey)", count: onRoute.count)
+        let selected = rows.first { $0.id == model.selectedVehicle }
+        let title = selected.map { near($0.stop) } ?? t("place.transit.activeVehicles", ["count": onRoute.count, "type": type])
+        return Menu {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                vehicleItem(row, closest: i == 0 && row.meters != nil, typeKey: typeKey, now: now)
+            }
+        } label: {
+            HStack(spacing: 10) {
+                RouteVehicleDot(routeType: line.routeType, color: line.routeColor, textColor: line.routeTextColor, size: 20)
+                Text(verbatim: title).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: model.selectedVehicle)
+    }
+
+    private func vehicleItem(_ row: VehicleRow, closest: Bool, typeKey: String, now: Date) -> some View {
+        let distance: String? = row.meters.map { DistanceFormat.format(meters: $0, units: AppStore.shared.unitSystem, locale: locale) }
+        let detail = [closest ? t("place.transit.closestVehicle") : nil, distance, updated(row.placed.vehicle, now: now)].compactMap { $0 }
+        let icon = row.id == model.selectedVehicle ? "checkmark" : closest ? "location.fill" : RouteVehicleDot.symbol(typeKey)
+        return Button { withAnimation(.smooth) { model.selectVehicle(row.id) } } label: {
+            Label {
+                Text(verbatim: near(row.stop))
+                Text(verbatim: detail.joined(separator: " · "))
+            } icon: {
+                Image(systemName: icon)
+            }
+        }
+    }
+
+    private func near(_ stop: String?) -> String {
+        stop.map { t("place.transit.nearStop", ["stop": $0]) } ?? t("place.transit.selectVehicle", ["type": ""])
+    }
+
+    /// "Updated 2m ago", from when the feed last placed it.
+    private func updated(_ vehicle: TransitVehiclePosition, now: Date) -> String? {
+        guard let at = vehicle.timestampMs else { return nil }
+        let seconds = max(0, now.timeIntervalSince1970 - at / 1000)
+        let ago = seconds < 60 ? t("general.timeAgo.justNow")
+            : seconds < 3600 ? t("general.timeAgo.minutesAgo", ["n": Int(seconds / 60)])
+            : t("general.timeAgo.hoursAgo", ["n": Int(seconds / 3600)])
+        return t("place.transit.updatedAgo", ["ago": ago])
     }
 
     /// The run being followed, by where it's headed, with a way to stop.

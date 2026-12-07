@@ -24,7 +24,7 @@ struct MapView: View {
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine,
-                  transitRoute: TransitRouteStore.shared.overlay, guidanceRoute: guidanceRoute,
+                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
             .overlay {

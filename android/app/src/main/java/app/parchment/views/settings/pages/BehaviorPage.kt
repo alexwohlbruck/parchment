@@ -1,6 +1,7 @@
 package app.parchment.views.settings.pages
 
 import android.app.LocaleManager
+import app.parchment.lib.i18n.appLocaleTag
 import android.os.Build
 import android.os.LocaleList
 import androidx.compose.runtime.Composable
@@ -53,7 +54,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                         R.string.palette__commands__updateLanguage__name, R.drawable.ic_translate,
                         supporting = stringResource(R.string.palette__commands__updateLanguage__description),
                         options = LANGUAGES,
-                        selected = appLanguage(),
+                        selected = appLocaleTag(LocalConfiguration.current.locales[0]),
                         onSelect = { setAppLanguage(context, it) },
                     ),
                 ),
@@ -145,13 +146,6 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
             )
         }
     }
-}
-
-/** The language the app is showing: its per-app language, else the system's. */
-@Composable
-private fun appLanguage(): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return LANGUAGES.firstOrNull { (tag) -> tag.substringBefore('-') == locale.language }?.first ?: LANGUAGES.first().first
 }
 
 /** The per-app language, which the system's own page shows too. The activity takes the change in place. */

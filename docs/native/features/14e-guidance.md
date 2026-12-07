@@ -23,7 +23,7 @@ It clones:
 3. `/navigate`: guidance for walking, cycling and driving legs, including multi-segment trips (walk → drive → walk) with the handoff between them.
 4. The engine: location, matching, off-route, rerouting, dead reckoning, arrival.
 5. The banner, the ETA sheet, the steps list, the menu (route items), the map buttons, the road-name pill, signal-lost chip.
-6. Voice: announcements, sound modes, server speech with a device fallback, adaptive rate.
+6. Voice: announcements, sound modes, an on-device voice (the server voice when the device has only basic ones), adaptive rate.
 7. The camera: 3D follow, heading up, north up, overview, free with auto-resume.
 8. The guidance route line, with the travelled part greyed and the 3D deck overlay (04b P7).
 9. Leaving guidance running while you look at other screens (the return bar).
@@ -50,6 +50,7 @@ The web runs guidance in a browser tab (and its Tauri shell). The apps go furthe
 | Location permission | Browser geolocation | When In Use (iOS) / `ACCESS_FINE_LOCATION` (Android), extended to the background only while guidance runs. Guidance never asks for Always or `ACCESS_BACKGROUND_LOCATION`; those come only from [18d](18d-location-recording.md)'s shared flow, for recording and sharing. |
 | Lock-screen turn card | None | Live Activity and Dynamic Island (iOS); navigation notification, promoted to a Live Update on Android 16 |
 | Audio focus and ducking | Web Audio, doesn't duck | Voice-prompt audio session / transient-may-duck focus |
+| Who reads the prompts | The server voice; the browser's voice as the fallback | The best natural voice installed on the device; the server voice only when the device has nothing better, or when picked (*On-device voice*) |
 | CarPlay / Android Auto | None | 14h |
 
 The screen still stays on while the guidance view is visible (`isIdleTimerDisabled` / `FLAG_KEEP_SCREEN_ON`); locking the phone or switching apps no longer stops anything.
@@ -206,10 +207,27 @@ A leg with several segments (walk to the car, drive, walk from the car park) run
 
 ### Speech output (`speech.service.ts`, `speech-player.service.ts`)
 
-- **Server voice first:** `POST /speech { text, language, voice, rate }` returns audio, played through the platform audio session for voice prompts. The voice catalogue is `GET /speech`. Both need sign-in, 60 requests a minute per user.
-- **Device fallback** when the server misses its deadline (1.5 s urgent, 3 s otherwise) or fails: the platform synthesiser (`AVSpeechSynthesizer`, `TextToSpeech`) with a local voice for the language; a device utterance gives up after 20 s.
+The apps differ from the web here: each prompt is spoken by a **voice source**, chosen as in *On-device voice*.
+
+- **Device voice** (the default whenever the device has a natural voice for the language): the platform synthesiser (`AVSpeechSynthesizer`, `TextToSpeech`) with that voice. No request is made; it works offline. An utterance gives up after 20 s.
+- **Server voice** (picked, or Automatic with only basic device voices): `POST /speech { text, language, voice, rate }` returns audio, played through the platform audio session for voice prompts. The voice catalogue is `GET /speech`. Both need sign-in, 60 requests a minute per user. When the server misses its deadline (1.5 s urgent, 3 s otherwise) or fails, the best installed device voice reads the prompt.
 - **Queue:** at most 3; prompts past their age (`speech-delivery.ts`: 8–30 s, capped by the time available) are dropped.
-- **Rate:** 0.75–1.5 × the user's rate; **adaptive** raises it so a prompt finishes before its maneuver, assuming 2.5 words a second (`speech-rate.ts`).
+- **Rate:** 0.75–1.5 × the user's rate; **adaptive** raises it so a prompt finishes before its maneuver, assuming 2.5 words a second (`speech-rate.ts`). The server and `TextToSpeech.setSpeechRate` take the multiplier as is. `AVSpeechUtterance.rate` isn't linear (0.5 is normal and 0.6 is already 1.6×), so iOS maps the multiplier through durations measured on the simulator: 0.75× → 0.29, 0.91× → 0.4, 1× → 0.5, 1.3× → 0.55, 1.6× → 0.6, interpolating between them (`SpeechRate.synthesizerRate`).
+
+### On-device voice
+
+What the platforms allow, from their documentation (December 2026):
+
+- **iOS.** `AVSpeechSynthesisVoice.speechVoices()` lists only installed voices, each with a `quality`: `.default` (compact), `.enhanced` or `.premium`. The enhanced and premium neural voices are free downloads of about 100–400 MB that the user gets in **Settings › Accessibility › Read & Speak › Voices** (called Spoken Content before iOS 26); they run offline. An app can't deep-link there (`openSettingsURLString` opens only the app's own page), can't start a download, and can't list voices that are available but not installed. **Siri voices are not available** to `AVSpeechSynthesizer`; asking for one gets another voice. **Personal Voice** needs `requestPersonalVoiceAuthorization` and is meant for apps that speak for the user, so guidance leaves it (and novelty voices) out. iOS 26 added no new text-to-speech API: `write(_:toBufferCallback:)` and `availableVoicesDidChangeNotification` are the relevant extras. The iOS simulator ships only compact voices.
+- **Android.** `TextToSpeech.getVoices()` gives each `Voice` a `quality` (`QUALITY_VERY_HIGH` 500, `HIGH` 400, `NORMAL` 300, …), `isNetworkConnectionRequired()`, and `features`, where `notInstalled` means the voice data isn't downloaded yet. Speech Services by Google lists local neural voices (`en-us-x-tpf-local`) at 400, network twins (`-network`), and per-language aliases with the `legacySetLanguageVoice` feature. `Engine.ACTION_INSTALL_TTS_DATA`, sent to the engine's package, opens its voice download screen; `com.android.settings.TTS_SETTINGS` opens the system's engine settings. Android 11+ needs a `<queries>` entry for `TTS_SERVICE` to see the engines.
+
+How the apps choose (`lib/speech/VoiceSelection`, pure and tested on both):
+
+- **Ranking:** local, installed voices for the app language's base (`en` matches `en-GB`), best first: quality (premium > enhanced > default; 500 > 400 > lower), then the exact region, then (Android) the engine's default voice, then name. Network, not-installed and alias voices are never chosen.
+- **Automatic** is the top-ranked voice that is better than basic (enhanced/premium, or Android quality ≥ 400). When there is none, Automatic uses the server's default voice, with the best basic device voice covering a miss.
+- **A picked device voice** wins while it is installed; if it is deleted, Automatic takes over. **A picked server voice** is an explicit choice and is always used.
+- **Engine (Android):** the user's default engine; if it has no natural local voice for the language and Speech Services by Google is installed, the app uses Google's engine instead.
+- **Storage:** the device voice is kept per locale on the device (`speech-device-voices`), not in the synced `navigation.speech`, since voice identifiers belong to one device. Picking a device voice clears the synced server choice for that locale.
 
 ### Settings → Navigation (`GuidanceSettingsSection.vue`, `SpeechSettings.vue`)
 
@@ -219,10 +237,19 @@ A leg with several segments (walk to the car, drive, walk from the car park) run
 | Map faces | `bearingMode` | `look-ahead` | `guidance.settings.bearingMode` |
 | Speed up for close turns | `adaptiveSpeech` | on | `guidance.settings.adaptiveSpeech` (+ description) |
 | Speaking speed | `speech.rate` | 1 | `guidance.settings.speechRate` (+ description) |
-| Navigation voice | `speech.voices[<locale>]` | Automatic | `guidance.settings.speechVoice`, picker `guidance.settings.voice.*`, Listen `guidance.settings.speechPreview` with `speechSample` |
+| Navigation voice | device: `speech-device-voices[<locale>]` (this device only); server: `speech.voices[<locale>]` | Automatic | `guidance.settings.speechVoice`, picker `guidance.settings.voice.*`, Listen `guidance.settings.speechPreview` with `speechSample` |
 | Sound (in guidance only) | `sound.<mode>` | as above | `guidance.sound.*` |
 
-Sections `guidance.settings.title` ("Turn-by-turn") and `guidance.settings.voiceTitle` ("Voice"). Stored on the device; synced as `navigation.guidance` / `navigation.speech` once 11b covers the `navigation` section. Port `guidance-preferences.ts` with its test (merge-with-defaults). The device fallback label is `guidance.settings.speechFallback` ("Uses your browser's voice"; see *Dependencies*).
+Sections `guidance.settings.title` ("Turn-by-turn") and `guidance.settings.voiceTitle` ("Voice"). Stored on the device; synced as `navigation.guidance` / `navigation.speech` once 11b covers the `navigation` section. Port `guidance-preferences.ts` with its test (merge-with-defaults).
+
+**Voice picker.** The Navigation voice row shows the chosen voice's name as its value and opens the picker: a pushed page on iOS (`VoicePage`, Settings style), a bottom sheet on Android (`VoicePickerSheet`). Each row has Listen (play) and selects on tap; rows are 44 pt / 48 dp.
+
+1. **Automatic**, captioned with what it uses: "Uses {voice}" (`voice.automaticUses`) or "Uses an online voice until you add a natural one" (`voice.automaticOnline`).
+2. **Get more natural voices** (`voice.getMore`, `voice.getMoreDescription` "Free downloads that work offline"). iOS shows the steps in an alert (`voice.getMoreSteps`, with the language name). Android opens the engine's `ACTION_INSTALL_TTS_DATA` screen, or the system text-to-speech settings.
+3. The device's voices, one section per quality: Most natural, Natural, Basic (`voice.qualities.*`), captioned with the region. Android's engine names are ids, so its voices read "Voice 1", "Voice 2"… in list order (`voice.numbered`).
+4. **Online voices** (`voice.online`), captioned with region and gender, footer "Needs a data connection" (`voice.onlineCaption`). Hidden when the catalogue is empty (signed out or offline).
+
+Both apps refresh the device list when they come back to the foreground (iOS also on `availableVoicesDidChangeNotification`), so a voice downloaded in Settings appears straight away.
 
 ## Camera (`useGuidanceCamera.ts`, `camera-framing.ts`, `camera-gesture.ts`)
 
@@ -276,7 +303,7 @@ Starting and stopping go through one idempotent pair, `GuidanceBackgroundSession
 | Location at the mode's accuracy (below) | Map rendering: MapLibre pauses with the app (rendering in the background isn't allowed on iOS; Android's `MapView` stops with the activity) |
 | Matching, off-route, dead reckoning, arrival detection | Camera springs, route-line repaints, the 3D deck overlay |
 | Rerouting (`POST /directions/reroute`) and segment handoffs, spoken | Compass and the gyro-driven facing (display only); the accelerometer drops to the rate still detection needs, the pedometer stays on for walking |
-| Voice prompts, server voice with the device fallback | Haptics |
+| Voice prompts, in the device voice or the server's | Haptics |
 | The Live Activity / notification, updated from progress | The 15 s start-eligibility check |
 | The 8 s auto-end after the final arrival | |
 
@@ -393,7 +420,7 @@ Background guidance also uses `guidance.background.*` and `systemPermissions.*`,
 
 - **Immersive layout:** the map fills the screen; the banner and summary are glass cards (`.glassEffect(.regular, in: .rect(cornerRadius:))`), the map buttons a `GlassEffectContainer` column. The summary sheet is a `.sheet` with `.presentationDetents([.height(120), .medium])`, `.interactiveDismissDisabled()`, `.presentationBackgroundInteraction(.enabled)`. HIG: [Maps](https://developer.apple.com/design/human-interface-guidelines/maps), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials).
 - **Location:** a `CLLocationManager` (or `CLLocationUpdate.liveUpdates(.automotiveNavigation / .fitness / .otherNavigation)`) owned by the guidance service, distinct from the map's puck; `CMMotionManager` for device motion, `CMPedometer`, `CMAltimeter` for pressure.
-- **Speech:** `AVAudioSession` category `.playback`, mode `.voicePrompt`, options `.duckOthers, .interruptSpokenAudioAndMixWithOthers`, active only around each prompt; server audio through `AVAudioPlayer`, fallback `AVSpeechSynthesizer`. Haptics with `UIImpactFeedbackGenerator` on urgent prompts, in the foreground only.
+- **Speech:** `AVAudioSession` category `.playback`, mode `.voicePrompt`, options `.duckOthers, .interruptSpokenAudioAndMixWithOthers`, active only around each prompt; `AVSpeechSynthesizer` with the chosen `AVSpeechSynthesisVoice` (`DeviceVoices`, `VoiceSelection`), server audio through `AVAudioPlayer`. Haptics with `UIImpactFeedbackGenerator` on urgent prompts, in the foreground only.
 - **Screen:** `UIApplication.shared.isIdleTimerDisabled = true` while the guidance view is visible; locking the phone hands over to the background session.
 - **Background:** `GuidanceBackgroundSession` (`CLServiceSession`, `CLBackgroundActivitySession`, background updates on), `GuidanceLiveActivity` (requests, updates and ends the activity), and the `ParchmentWidgets` extension with `GuidanceLiveActivityWidget`. See *Background guidance → iOS*.
 - **Return bar:** a glass capsule over the map, above the dashboard sheet.
@@ -402,7 +429,7 @@ Background guidance also uses `guidance.background.*` and `systemPermissions.*`,
 
 - **Immersive layout:** `Surface` cards with tonal elevation for the banner and summary, M3 Expressive [FAB menu](https://m3.material.io/components/fab-menu/overview)-sized icon buttons for the map controls, and a `BottomSheetScaffold` with `sheetPeekHeight = 120.dp`, `skipHiddenState`. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview).
 - **Location:** `FusedLocationProviderClient.requestLocationUpdates` with `Priority.PRIORITY_HIGH_ACCURACY` and the cadence as the interval; `SensorManager` rotation vector and step detector; pressure sensor when present.
-- **Speech:** `AudioFocusRequest` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` and `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, held only around each prompt; server audio through `MediaPlayer`/ExoPlayer; fallback `TextToSpeech`. Haptics through `HapticFeedbackConstants` on urgent prompts, in the foreground only.
+- **Speech:** `AudioFocusRequest` with `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` and `USAGE_ASSISTANCE_NAVIGATION_GUIDANCE`, held only around each prompt; `TextToSpeech` with the chosen `Voice` (`setVoice`), server audio through `MediaPlayer`. Haptics through `HapticFeedbackConstants` on urgent prompts, in the foreground only.
 - **Screen:** `FLAG_KEEP_SCREEN_ON` on the window while the guidance view is visible.
 - **Background:** `GuidanceService` (the location foreground service) and `GuidanceNotification` (builds the navigation notification and its Live Update form). See *Background guidance → Android*.
 
@@ -411,7 +438,7 @@ Background guidance also uses `guidance.background.*` and `systemPermissions.*`,
 1. **04b P7–P8** (engine route overlay: `setDeckRoute`, `setDeckRouteTravelled`, laid-route events; `deckStandOn` for the puck's lift) for the deck overlay: done in the native fork at terrain.27/28. The engine also raises and clips the bridge labels itself, so the apps never call `setSymbolClip` for bridges.
 2. **`line-rounded-corner-distance`, `line-gradient`, `line-offset`** in the native fork: done (FORK.md). `line-elevation-profile` is done on iOS only.
 3. **Motion permission:** iOS `NSMotionUsageDescription` in `project.yml` (new, text from `systemPermissions.motion`). Android `ACTIVITY_RECOGNITION` for the step detector (new, runtime permission).
-4. **Web i18n:** `guidance.settings.speechFallback` says "browser"; add a device-voice string for the apps. Done: `guidance.settings.speechFallbackDevice` ("Uses your device's voice"); the web keeps `speechFallback`.
+4. **Web i18n:** `guidance.settings.speechFallback` says "browser", so the apps don't use it. Done: the picker strings under `guidance.settings.voice.*` (qualities, online, automaticUses, automaticOnline, getMore, getMoreDescription, getMoreSteps, numbered).
 5. **Fixtures:** `nav-routes.ts` ported to each app's test resources by the export script. For simulator and emulator runs, the script also writes timestamped `.gpx` files from `route-drive.ts` + `fix-model.ts` for each fixture route (a drive, a walk, a ride, a wrong turn via `synthesizeDetour`, and a tunnel dropout), since none are committed on the web.
 6. **Web i18n for background guidance** (a later web change, per [00b](00b-i18n.md); the apps hard-code none of it). Add to `en-US.json` and `es-ES.json`:
    - **iOS usage strings** (exported into a generated `InfoPlist.xcstrings`; the export script needs a key → `Info.plist` key map for this):
@@ -440,7 +467,7 @@ Use the dev simulator (debug builds, a `--simulate <fixture>` launch argument re
 5. **Tunnel fixture.** Signal lost → the chip, the puck coasts and stops at most 15 m past the next turn; recovers on the next good fix.
 6. **Start away.** Starting 3 km from a drive's start joins it with a reroute; on foot 10 km away shows Away with Preview route.
 7. **Sound.** Alerts only on a walk speaks only arrival and reroute; Silent speaks nothing; the sound button cycles and is remembered per mode.
-8. **Server voice down.** Prompts fall back to the device voice within 1.5 s for a "now" prompt.
+8. **Voice.** With a natural device voice installed, Automatic speaks it with no `POST /speech` (works in airplane mode). With only basic voices, or a server voice picked and the server down, prompts fall back to the device voice within 1.5 s for a "now" prompt.
 9. **Camera.** A pan frees the camera and it resumes after 10 s; Overview stays until Resume; Low Power Mode drops 3D.
 10. **Away from guidance.** Going to a place page shows the return bar with the next turn; tapping returns; guidance keeps announcing.
 11. **Walk → drive → walk** shows "Get in your car" then "Park" handoffs.
@@ -502,6 +529,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 - **Tablet layout (both):** the web picks its dash layout by window width; the apps by size class / window size class (regular width in landscape).
 - **Location puck (both):** until 14f, the platform's own course-mode puck, not the web's marker.
 - **Speech session (both):** prompts duck other audio through the platform's voice-prompt session; the web can't.
+- **Voice (both):** the apps default to the best natural voice installed on the device and use the server voice only when the device has just basic ones, or when picked; the web defaults to the server voice. iOS can't open the voice downloads page, so it explains the steps; Android opens the engine's download screen.
 - **Background guidance (both):** the apps keep guiding with the screen off; the web stops when its tab is hidden (*Background guidance*).
 - **Lock-screen card:** a Live Activity with Dynamic Island on iOS; a navigation notification on Android, promoted to a Live Update on Android 16. Both show the same content and offer End and Mute.
 - **The indicator users see:** iOS shows the blue location indicator only while the app is away from the foreground; Android shows the notification for the whole session, because a foreground service must have one.

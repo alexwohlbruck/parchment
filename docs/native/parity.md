@@ -34,7 +34,7 @@ A feature may exist only in the apps when the web platform can't do it at all, n
 |---|---|---|
 | Location recording | [18d](features/18d-location-recording.md) | Browsers give a page location only while it's open and visible; there is no background location on the web |
 
-Native-only *capabilities* inside a shared feature (guidance in the background, 14e; sharing after the app is closed, 20e) aren't listed here. Their specs record them under *Platform differences*.
+Native-only *capabilities* inside a shared feature (guidance in the background and the on-device guidance voice, 14e; sharing after the app is closed, 20e) aren't listed here. Their specs record them under *Platform differences*.
 
 ## Features
 

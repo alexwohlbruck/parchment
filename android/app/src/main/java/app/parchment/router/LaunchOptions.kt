@@ -117,7 +117,7 @@ data class LaunchOptions(
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
-            if (!BuildConfig.DEBUG) return LaunchOptions()
+            if (!BuildConfig.LAUNCH_OPTIONS) return LaunchOptions()
             val sheet = when (intent.getStringExtra("sheet")) {
                 "peek" -> SheetDetent.Peek
                 "half" -> SheetDetent.Half

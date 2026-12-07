@@ -22,16 +22,26 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            buildConfigField("boolean", "LAUNCH_OPTIONS", "true")
             ndk { abiFilters += "arm64-v8a" }
         }
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        create("profile") {
+            initWith(getByName("release"))
+            applicationIdSuffix = providers.gradleProperty("parchment.profileSuffix").getOrElse(".profile")
+            buildConfigField("boolean", "LAUNCH_OPTIONS", "true")
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            ndk { abiFilters += "arm64-v8a" }
         }
     }
 
@@ -61,6 +71,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.datastore.preferences)

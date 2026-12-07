@@ -20,8 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -29,7 +29,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.BuildConfig
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.map.layers.webStringOrNull
 import app.parchment.components.settings.SettingsChevron
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -41,6 +40,8 @@ import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.lib.AppInfo
 import app.parchment.lib.color.ThemeColor
+import app.parchment.lib.i18n.stringId
+import app.parchment.lib.i18n.t
 import app.parchment.lib.identity.PermissionRule
 import app.parchment.lib.router.RoutePath
 import app.parchment.lib.settings.SettingsIndex
@@ -61,25 +62,25 @@ private class SettingsEntry(
 )
 
 private val settingsPages = listOfNotNull(
-    SettingsEntry("account", R.string.account_title, R.drawable.ic_person, ThemeColor.Indigo, Route.Account()),
-    SettingsEntry("behavior", R.string.settings_behavior, R.drawable.ic_settings, ThemeColor.Parchment, Route.Behavior()),
-    SettingsEntry("navigation", R.string.settings_navigation, R.drawable.ic_route, ThemeColor.Teal, Route.NavigationSettings()),
-    SettingsEntry("ask", R.string.settings_ask, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings),
-    SettingsEntry("connections", R.string.settings_connections, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections),
-    SettingsEntry("appearance", R.string.settings_appearance, R.drawable.ic_palette, ThemeColor.Magenta, Route.Appearance()),
+    SettingsEntry("account", R.string.settings__account__title, R.drawable.ic_person, ThemeColor.Indigo, Route.Account()),
+    SettingsEntry("behavior", R.string.settings__behavior__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Behavior()),
+    SettingsEntry("navigation", R.string.settings__navigation__title, R.drawable.ic_route, ThemeColor.Teal, Route.NavigationSettings()),
+    SettingsEntry("ask", R.string.settings__ask__title, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings),
+    SettingsEntry("connections", R.string.settings__connections__title, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections),
+    SettingsEntry("appearance", R.string.settings__appearance__title, R.drawable.ic_palette, ThemeColor.Magenta, Route.Appearance()),
     SettingsEntry(
-        "integrations", R.string.settings_integrations, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations,
+        "integrations", R.string.settings__integrations__title, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations,
         permissions = PermissionRule(all = listOf(PermissionId.INTEGRATIONS_READ_USER)),
     ),
     SettingsEntry(
-        "system-integrations", R.string.settings_system_integrations, R.drawable.ic_dns, ThemeColor.Amber, Route.SystemIntegrations, admin = true,
+        "system-integrations", R.string.settings__system_integrations__title, R.drawable.ic_dns, ThemeColor.Amber, Route.SystemIntegrations, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.INTEGRATIONS_READ_SYSTEM, PermissionId.INTEGRATIONS_WRITE_SYSTEM)),
     ),
     SettingsEntry(
-        "users", R.string.settings_users, R.drawable.ic_contacts, ThemeColor.Sky, Route.Users, admin = true,
+        "users", R.string.settings__users__title, R.drawable.ic_contacts, ThemeColor.Sky, Route.Users, admin = true,
         permissions = PermissionRule(any = listOf(PermissionId.USERS_READ, PermissionId.ROLES_READ, PermissionId.PERMISSIONS_READ)),
     ),
-    if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings_developer, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
+    if (BuildConfig.DEBUG) SettingsEntry("developer", R.string.settings__developer__title, R.drawable.ic_code, ThemeColor.Iris, Route.Developer, admin = true) else null,
 )
 
 /** The Settings root: search, then the pages the user may open, with admin pages under their own heading. */
@@ -87,23 +88,23 @@ private val settingsPages = listOfNotNull(
 @Composable
 fun SettingsScreen(onNavigate: (Route) -> Unit, onClose: () -> Unit) {
     val container = LocalAppContainer.current
-    val context = LocalContext.current
     val focus = LocalFocusManager.current
     val granted by container.authStore.permissions.collectAsStateWithLifecycle()
     val query = rememberTextFieldState(LocalLaunchOptions.current.settingsSearch.orEmpty())
     val configuration = LocalConfiguration.current
-    val translate = remember(context, configuration) { { key: String -> context.webStringOrNull(key) } }
+    val resources = LocalResources.current
+    val translate = remember(resources, configuration) { { key: String -> resources.stringId(key)?.let { resources.t(it) } } }
     val entries = remember(granted, translate) { SettingsIndex.searchEntries(container.settingsIndex, granted, translate) }
     val searching = query.text.isNotBlank()
     val results = remember(entries, query.text) { SettingsIndex.search(entries, query.text.toString()) }
 
-    SettingsPage(stringResource(R.string.settings_title), onClose, large = true) {
+    SettingsPage(stringResource(R.string.settings__title), onClose, large = true) {
         item { SettingsSearchField(query) }
         if (searching) {
             item {
                 if (results.isEmpty()) {
                     Text(
-                        stringResource(R.string.settings_search_noResults),
+                        stringResource(R.string.settings__search__noResults),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp),
@@ -138,12 +139,12 @@ private fun SettingsSearchField(query: TextFieldState) {
                 textFieldState = query,
                 searchBarState = state,
                 onSearch = {},
-                placeholder = { Text(stringResource(R.string.settings_search_placeholder)) },
+                placeholder = { Text(stringResource(R.string.settings__search__placeholder)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_search), contentDescription = null) },
                 trailingIcon = if (query.text.isNotEmpty()) {
                     {
                         IconButton(onClick = { query.clearText() }) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.settings_search_clear))
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.settings__search__clear))
                         }
                     }
                 } else null,
@@ -162,12 +163,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.pageList(
     item {
         SettingsSection(
             rows = pageRows(personal, translate, onNavigate),
-            title = if (admin.isEmpty()) null else stringResource(R.string.settings_group_personal),
+            title = if (admin.isEmpty()) null else stringResource(R.string.settings__groups__personal),
             footer = if (admin.isEmpty()) footer else null,
         )
     }
     if (admin.isNotEmpty()) item {
-        SettingsSection(pageRows(admin, translate, onNavigate), title = stringResource(R.string.settings_group_admin), footer = footer)
+        SettingsSection(pageRows(admin, translate, onNavigate), title = stringResource(R.string.settings__groups__admin), footer = footer)
     }
 }
 

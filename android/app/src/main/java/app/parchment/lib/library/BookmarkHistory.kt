@@ -1,6 +1,6 @@
 package app.parchment.lib.library
 
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.Bookmark
 
 // The web's lib/library/bookmark-history.ts.

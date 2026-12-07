@@ -1,6 +1,6 @@
 package app.parchment.lib.search
 
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.formatClockTime
 import app.parchment.lib.place.isPlaceOpenAt
 import app.parchment.lib.place.isPlaceOpenNow

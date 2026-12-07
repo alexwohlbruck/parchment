@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.identity.OtpCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -131,8 +132,8 @@ fun OtpForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(R.string.otp_title), style = MaterialTheme.typography.titleSmall)
-        val title = stringResource(R.string.otp_title)
+        Text(stringResource(R.string.auth__otp__title), style = MaterialTheme.typography.titleSmall)
+        val title = stringResource(R.string.auth__otp__title)
         OtpField(
             state = codeState,
             onDone = ::submit,
@@ -143,17 +144,17 @@ fun OtpForm(
         )
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text(
-                stringResource(R.string.otp_description, email),
+                t(R.string.auth__otp__description, mapOf("email" to email)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             TextButton(onClick = ::resend, enabled = !resending && !cooldown) {
-                Text(stringResource(if (resending) R.string.otp_resending else R.string.otp_resend))
+                Text(stringResource(if (resending) R.string.auth__otp__resending else R.string.auth__otp__resend))
             }
             resendStatus?.let {
                 Text(
-                    stringResource(if (it == ResendStatus.Sent) R.string.otp_resent else R.string.otp_resend_failed),
+                    stringResource(if (it == ResendStatus.Sent) R.string.auth__otp__resent else R.string.auth__otp__resendFailed),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -162,10 +163,10 @@ fun OtpForm(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.otp_cancel))
+                Text(stringResource(R.string.auth__otp__cancel))
             }
             Button(onClick = ::submit, enabled = OtpCode.isComplete(code) && !submitting, modifier = Modifier.weight(1f)) {
-                if (submitting) ButtonProgress() else Text(stringResource(R.string.otp_submit))
+                if (submitting) ButtonProgress() else Text(stringResource(R.string.auth__otp__submit))
             }
         }
     }

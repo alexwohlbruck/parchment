@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun ConnectOpenRouter(route: Route) = SheetPlaceholder(stringResource(R.string.connect_openrouter_title), route)
+fun ConnectOpenRouter(route: Route) = SheetPlaceholder(stringResource(R.string.ask__connect__action), route)

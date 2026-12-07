@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.ImmersivePlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun Guidance(route: Route) = ImmersivePlaceholder(stringResource(R.string.guidance_title), route)
+fun Guidance(route: Route) = ImmersivePlaceholder(stringResource(R.string.guidance__settings__title), route)

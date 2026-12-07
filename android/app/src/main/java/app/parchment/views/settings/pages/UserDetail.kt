@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SettingsPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun UserDetail(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings_user_detail), route, onBack)
+fun UserDetail(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings__user_detail__title), route, onBack)

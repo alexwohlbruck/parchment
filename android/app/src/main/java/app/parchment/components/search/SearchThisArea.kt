@@ -45,7 +45,7 @@ fun SearchThisArea(modifier: Modifier = Modifier) {
         ElevatedButton(onClick = { store.rerun(canvas) }, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
             Icon(painterResource(R.drawable.ic_search), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.map_searchThisArea))
+            Text(stringResource(R.string.map__searchThisArea))
         }
     }
 }

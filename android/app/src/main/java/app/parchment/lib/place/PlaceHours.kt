@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.OpeningHours
 import app.parchment.types.OpeningTime
 import java.time.DateTimeException
@@ -16,9 +17,6 @@ import java.util.Locale
 
 private const val MINUTES_PER_DAY = 1440
 private const val MINUTES_PER_WEEK = MINUTES_PER_DAY * 7
-
-/** A web i18n key and its named arguments, resolved to text. */
-typealias Translate = (key: String, args: Map<String, String>) -> String
 
 data class LocalDayAndTime(val day: Int, val time: String)
 

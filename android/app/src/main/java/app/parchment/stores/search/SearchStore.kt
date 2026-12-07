@@ -3,7 +3,7 @@ package app.parchment.stores.search
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.geo.boundsAround
 import app.parchment.lib.geo.boundsContain
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.search.DEFAULT_SORT
 import app.parchment.lib.search.FilterDef
 import app.parchment.lib.search.FilterValues

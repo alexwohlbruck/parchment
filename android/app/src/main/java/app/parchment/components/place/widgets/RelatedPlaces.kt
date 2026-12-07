@@ -32,7 +32,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import app.parchment.components.ui.BlockHeader
 import app.parchment.components.ui.shimmer
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.parentToPlace
 import app.parchment.lib.place.widgetQuery
 import app.parchment.services.place.PlaceService

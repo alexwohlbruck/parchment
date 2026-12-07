@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SettingsPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun SystemIntegrationsPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings_system_integrations), route, onBack)
+fun SystemIntegrationsPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings__system_integrations__title), route, onBack)

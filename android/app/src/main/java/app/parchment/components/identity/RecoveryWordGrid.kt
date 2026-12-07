@@ -96,7 +96,7 @@ fun RecoveryWordGrid(words: List<String>, onCopied: () -> Unit = {}) {
                 modifier = Modifier.width(16.dp),
             )
             Text(
-                stringResource(if (copied) R.string.settings_identity_recoveryKey_view_copied else R.string.settings_identity_recoveryKey_view_copyToClipboard),
+                stringResource(if (copied) R.string.settings__identity__recoveryKey__view__copied else R.string.settings__identity__recoveryKey__view__copyToClipboard),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

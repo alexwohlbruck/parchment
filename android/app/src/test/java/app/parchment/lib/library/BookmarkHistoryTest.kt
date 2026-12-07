@@ -1,13 +1,13 @@
 package app.parchment.lib.library
 
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BookmarkHistoryTest {
-    private val t: Translate = { key, named ->
+    private val t: Translate = Translate { key, named, _ ->
         if (named.isEmpty()) key else "$key " + named.entries.joinToString(",", "{", "}") { (k, v) -> "\"$k\":\"$v\"" }
     }
     private val names: (List<String>) -> String = { it.joinToString("+") }

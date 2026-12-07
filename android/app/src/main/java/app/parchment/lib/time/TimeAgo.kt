@@ -1,6 +1,6 @@
 package app.parchment.lib.time
 
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import java.text.DateFormat
 import java.time.Duration
 import java.time.Instant

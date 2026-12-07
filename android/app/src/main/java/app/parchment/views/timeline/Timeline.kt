@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun Timeline(route: Route) = SheetPlaceholder(stringResource(R.string.timeline_title), route)
+fun Timeline(route: Route) = SheetPlaceholder(stringResource(R.string.timeline__title), route)

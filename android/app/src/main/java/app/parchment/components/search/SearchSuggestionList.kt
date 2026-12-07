@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
@@ -47,6 +46,7 @@ import app.parchment.components.library.DataItemIcon
 import app.parchment.components.library.bookmarks.FrequentTile
 import app.parchment.components.library.iconPackOf
 import app.parchment.components.recents.RecentRow
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.Suggestion
 import app.parchment.lib.search.SuggestionGroup
 import app.parchment.lib.search.SuggestionSection

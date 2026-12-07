@@ -8,9 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.search.HoursSheet
 import app.parchment.components.search.SearchFilterBar
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.HOURS_FILTER_ID
 import app.parchment.lib.search.filterResults
 import app.parchment.lib.search.filtersToQuery

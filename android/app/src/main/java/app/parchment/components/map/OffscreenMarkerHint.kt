@@ -64,7 +64,7 @@ fun OffscreenMarkerHint(state: MapCanvasState, modifier: Modifier = Modifier) {
     }
     var last by remember { mutableStateOf<EdgeHint?>(null) }
     hint?.let { last = it }
-    val label = stringResource(R.string.map_returnToPlace)
+    val label = stringResource(R.string.map__returnToPlace)
     AnimatedVisibility(hint != null, modifier, enter = fadeIn(tween(150)), exit = fadeOut(tween(150))) {
         val shown = hint ?: last ?: return@AnimatedVisibility
         val half = with(density) { (SIZE / 2).roundToPx() }

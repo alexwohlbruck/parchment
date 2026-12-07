@@ -1,5 +1,6 @@
 package app.parchment.lib.search
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.isPlaceOpenAt
 import app.parchment.lib.place.isPlaceOpenUntil
 import app.parchment.types.AttributedValue
@@ -34,7 +35,7 @@ class SearchFiltersTest {
         "search.hours.dayAt" to "{day} at {time}",
         "search.hours.dayUntil" to "{day} until {time}",
     )
-    private val t: (String, Map<String, String>) -> String = { key, args ->
+    private val t = Translate { key, args, _ ->
         args.entries.fold(en[key] ?: key) { text, (name, value) -> text.replace("{$name}", value) }
     }
     private val utc = ZoneId.of("UTC")

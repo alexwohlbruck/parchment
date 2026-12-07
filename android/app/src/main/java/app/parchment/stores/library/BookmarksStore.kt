@@ -197,7 +197,7 @@ class BookmarksStore(
     }
 
     private fun describe(from: SavedState?, to: SavedState?, undoing: Boolean) =
-        describeSavedChange(from, to, undoing, { key, args -> strings.t(key, args) }) { ids -> ids.joinToString(", ") { collectionName(it) } }
+        describeSavedChange(from, to, undoing, strings) { ids -> ids.joinToString(", ") { collectionName(it) } }
 
     private companion object {
         const val TAG = "BookmarksStore"

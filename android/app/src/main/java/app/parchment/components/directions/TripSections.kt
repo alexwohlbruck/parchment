@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.reduceMotion
 import app.parchment.lib.directions.byRank
@@ -30,6 +29,7 @@ import app.parchment.lib.directions.getTripTypeIcon
 import app.parchment.lib.directions.groupByTripType
 import app.parchment.lib.directions.tripType
 import app.parchment.lib.directions.typeSegments
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.TripOption
 import kotlinx.coroutines.delay
 

@@ -60,12 +60,12 @@ fun AvatarPicker(
     val pick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     if (picture == null) {
-        val label = stringResource(R.string.profilePhoto_add)
+        val label = stringResource(R.string.profilePhoto__add)
         OutlinedIconButton(onClick = pick, enabled = !busy, modifier = Modifier.size(size).semantics { contentDescription = label }) {
             Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null)
         }
     } else {
-        val label = stringResource(R.string.profilePhoto_edit)
+        val label = stringResource(R.string.profilePhoto__edit)
         Box {
             Avatar(
                 picture, initials, size = size,
@@ -77,7 +77,7 @@ fun AvatarPicker(
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.profilePhoto_change)) },
+                    text = { Text(stringResource(R.string.profilePhoto__change)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) },
                     onClick = {
                         menuOpen = false
@@ -85,7 +85,7 @@ fun AvatarPicker(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.profilePhoto_remove), color = MaterialTheme.colorScheme.error) },
+                    text = { Text(stringResource(R.string.profilePhoto__remove), color = MaterialTheme.colorScheme.error) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                     onClick = {
                         menuOpen = false

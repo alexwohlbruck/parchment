@@ -71,7 +71,7 @@ fun ImmersivePlaceholder(title: String, route: Route) {
                     ComingSoon(debugParams(route))
                 }
                 FilledTonalIconButton(onClick = navigator::back) {
-                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+                    Icon(painterResource(R.drawable.ic_close), stringResource(R.string.general__close))
                 }
             }
         }
@@ -89,7 +89,7 @@ fun PagePlaceholder(title: String, route: Route) {
                 title = { Text(title) },
                 navigationIcon = {
                     IconButton(onClick = navigator::home) {
-                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.general__close))
                     }
                 },
             )

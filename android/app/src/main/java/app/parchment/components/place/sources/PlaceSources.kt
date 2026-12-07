@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.safeHref
 import app.parchment.types.SourceReference
 
@@ -31,8 +32,8 @@ fun namedSources(sources: List<SourceReference>): List<SourceReference> =
 fun PlaceSources(sources: List<SourceReference>, openUrl: (String) -> Unit, modifier: Modifier = Modifier) {
     val named = namedSources(sources)
     if (named.isEmpty()) return
-    val and = stringResource(R.string.place_sources_and)
-    val template = stringResource(R.string.place_sources_dataFrom, "\u0000")
+    val and = stringResource(R.string.place__sources__and)
+    val template = t(R.string.place__sources__dataFrom, mapOf("sources" to "\u0000"))
     val (before, after) = template.split('\u0000').let { it[0] to it.getOrElse(1) { "" } }
     val text = buildAnnotatedString {
         append(before)

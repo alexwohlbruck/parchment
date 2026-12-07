@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconSize
+import app.parchment.lib.i18n.t
 import app.parchment.lib.layers.LayerAppearance
 import app.parchment.lib.layers.LayerAppearanceCatalog
 
@@ -99,7 +100,7 @@ fun LayerSelectorRow(
             )
             if (node.hasOptions && node.visible && !expanded) node.appearance?.let {
                 Text(
-                    webString(it.name),
+                    t(it.name),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -67,7 +67,7 @@ fun AliasInput(initial: String, onDone: () -> Unit) {
         OutlinedTextField(
             value = alias,
             onValueChange = { alias = it.trim(); error = null },
-            placeholder = { Text(stringResource(R.string.onboarding_alias_placeholder)) },
+            placeholder = { Text(stringResource(R.string.onboarding__alias__placeholder)) },
             singleLine = true,
             isError = (alias.isNotEmpty() && !valid) || availability == Availability.Taken,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
@@ -81,8 +81,8 @@ fun AliasInput(initial: String, onDone: () -> Unit) {
             supportingText = {
                 val message = when {
                     error != null -> error
-                    availability == Availability.Taken -> stringResource(R.string.onboarding_alias_aliasTaken)
-                    alias.isNotEmpty() && !valid -> stringResource(R.string.onboarding_alias_hint)
+                    availability == Availability.Taken -> stringResource(R.string.onboarding__alias__aliasTaken)
+                    alias.isNotEmpty() && !valid -> stringResource(R.string.onboarding__alias__hint)
                     else -> null
                 }
                 message?.let { Text(it) }
@@ -90,7 +90,7 @@ fun AliasInput(initial: String, onDone: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onClick = onDone) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDone) { Text(stringResource(R.string.general__cancel)) }
             Button(
                 enabled = valid && alias != initial && availability != Availability.Taken && !saving,
                 onClick = {
@@ -102,12 +102,12 @@ fun AliasInput(initial: String, onDone: () -> Unit) {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            error = (e as? ApiException)?.serverMessage ?: resources.getString(R.string.friends_identity_updateFailed)
+                            error = (e as? ApiException)?.serverMessage ?: resources.getString(R.string.friends__identity__updateFailed)
                         }
                         saving = false
                     }
                 },
-            ) { Text(stringResource(R.string.general_save)) }
+            ) { Text(stringResource(R.string.general__save)) }
         }
     }
 }

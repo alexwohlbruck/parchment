@@ -49,11 +49,11 @@ fun NameEditorDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                NameField(first, { first = it }, R.string.onboarding_profile_firstName, ContentType.PersonFirstName, !saving)
-                NameField(last, { last = it }, R.string.onboarding_profile_lastName, ContentType.PersonLastName, !saving)
+                NameField(first, { first = it }, R.string.onboarding__profile__firstName, ContentType.PersonFirstName, !saving)
+                NameField(last, { last = it }, R.string.onboarding__profile__lastName, ContentType.PersonLastName, !saving)
                 if (failed) {
                     Text(
-                        stringResource(R.string.settings_account_user_nameFailed),
+                        stringResource(R.string.settings__account__user__nameFailed),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -80,11 +80,11 @@ fun NameEditorDialog(
                 },
             ) {
                 if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text(stringResource(R.string.general_save))
+                else Text(stringResource(R.string.general__save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.general_cancel)) }
+            TextButton(onClick = onDismiss, enabled = !saving) { Text(stringResource(R.string.general__cancel)) }
         },
     )
 }

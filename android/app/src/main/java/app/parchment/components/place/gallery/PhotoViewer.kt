@@ -171,7 +171,7 @@ private fun ViewerContent(viewing: PhotoViewing, open: Boolean, state: PhotoView
                 modifier = Modifier.weight(1f).padding(start = 8.dp),
             )
             FilledTonalIconButton(onClick = close) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_close))
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close))
             }
         }
         if (photos.size > 1) Row(
@@ -181,13 +181,13 @@ private fun ViewerContent(viewing: PhotoViewing, open: Boolean, state: PhotoView
                 onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
                 enabled = pager.currentPage > 0,
             ) {
-                Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.place_gallery_previousPhoto))
+                Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.place__gallery__previousPhoto))
             }
             FilledTonalIconButton(
                 onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
                 enabled = pager.currentPage < photos.lastIndex,
             ) {
-                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.place_gallery_nextPhoto))
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.place__gallery__nextPhoto))
             }
         }
     }

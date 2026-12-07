@@ -23,12 +23,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.MODE_ICONS
 import app.parchment.lib.directions.PICKABLE_MODES
 import app.parchment.lib.directions.TravelTime
 import app.parchment.lib.directions.toggleMode
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.SelectedMode
 
 private val MODE_LABELS = mapOf(

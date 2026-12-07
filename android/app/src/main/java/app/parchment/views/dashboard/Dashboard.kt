@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun Dashboard(route: Route) = SheetPlaceholder(stringResource(R.string.dashboard_title), route)
+fun Dashboard(route: Route) = SheetPlaceholder(stringResource(R.string.dashboard__title), route)

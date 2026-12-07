@@ -45,8 +45,8 @@ fun RecoveryWordsHint() {
     var showing by remember { mutableStateOf(false) }
     if (!state.reminderDue(System.currentTimeMillis())) return
 
-    val title = stringResource(R.string.settings_identity_recoveryKey_hint_title)
-    val later = stringResource(R.string.settings_identity_recoveryKey_hint_later)
+    val title = stringResource(R.string.settings__identity__recoveryKey__hint__title)
+    val later = stringResource(R.string.settings__identity__recoveryKey__hint__later)
     Box {
         Box(
             contentAlignment = Alignment.Center,

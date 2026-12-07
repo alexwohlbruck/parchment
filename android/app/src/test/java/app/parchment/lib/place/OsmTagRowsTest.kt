@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -7,7 +8,7 @@ import org.junit.Test
 
 /** The value formatting and grouping in the web's OsmTagsWidget. */
 class OsmTagRowsTest {
-    private val t: Translate = { key, args -> if (key.startsWith("place.osmTags.labels.")) key else key + args.values.joinToString("") }
+    private val t: Translate = Translate { key, args, _ -> if (key.startsWith("place.osmTags.labels.")) key else key + args.values.joinToString("") }
     private val metric = OsmTagFormatter(t, metric = true, locale = Locale.US)
 
     @Test fun `formats values`() {

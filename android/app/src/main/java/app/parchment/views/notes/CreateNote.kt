@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun CreateNote(route: Route) = SheetPlaceholder(stringResource(R.string.note_create_title), route)
+fun CreateNote(route: Route) = SheetPlaceholder(stringResource(R.string.notes__createNote), route)

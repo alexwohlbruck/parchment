@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.ImmersivePlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun RoutePreview(route: Route) = ImmersivePlaceholder(stringResource(R.string.route_preview_title), route)
+fun RoutePreview(route: Route) = ImmersivePlaceholder(stringResource(R.string.guidance__preview__title), route)

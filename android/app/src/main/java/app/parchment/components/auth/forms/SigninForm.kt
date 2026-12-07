@@ -64,7 +64,7 @@ fun SigninForm(
     var awaitingPasskey by rememberSaveable { mutableStateOf(false) }
     var showEmailError by rememberSaveable { mutableStateOf(false) }
     val valid = EmailAddress.isValid(email)
-    val passkeyFailed = stringResource(R.string.passkey_signin_failed)
+    val passkeyFailed = stringResource(R.string.auth__passkey__signInFailed)
 
     fun requestCode() {
         if (!valid) {
@@ -111,12 +111,12 @@ fun SigninForm(
                 onEmailChange(it)
                 if (EmailAddress.isValid(it)) showEmailError = false
             },
-            label = { Text(stringResource(R.string.signin_email)) },
+            label = { Text(stringResource(R.string.auth__signIn__email)) },
             placeholder = { Text(stringResource(R.string.signin_email_placeholder)) },
             singleLine = true,
             isError = showEmailError,
             supportingText = if (showEmailError) {
-                { Text(stringResource(R.string.signin_invalid_email)) }
+                { Text(stringResource(R.string.auth__signIn__invalidEmail)) }
             } else {
                 null
             },
@@ -132,7 +132,7 @@ fun SigninForm(
                 .onFocusChanged { if (!it.isFocused && email.isNotBlank() && !valid) showEmailError = true },
         )
         Button(onClick = ::requestCode, enabled = valid && !sending, modifier = Modifier.fillMaxWidth()) {
-            if (sending) ButtonProgress() else Text(stringResource(R.string.signin_send_code))
+            if (sending) ButtonProgress() else Text(stringResource(R.string.auth__signIn__sendCode))
         }
 
         if (PasskeyDomain.isLinked(server)) {
@@ -146,7 +146,7 @@ fun SigninForm(
                         contentDescription = null,
                         modifier = Modifier.size(ButtonDefaults.IconSize),
                     )
-                    Text(stringResource(R.string.signin_with_passkey), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.auth__signIn__signInWithPasskey), Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
         }
@@ -158,7 +158,7 @@ private fun OrDivider() {
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text(
-            stringResource(R.string.signin_or),
+            stringResource(R.string.auth__signIn__or),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),

@@ -115,7 +115,7 @@ fun SigninScreen(preview: SigninPreview? = null) {
                     }
                 }
                 Text(
-                    stringResource(R.string.signin_terms),
+                    stringResource(R.string.auth__signIn__termsAndPrivacy),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -146,7 +146,7 @@ private fun Header() {
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            stringResource(R.string.tagline),
+            stringResource(R.string.taglines__short),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

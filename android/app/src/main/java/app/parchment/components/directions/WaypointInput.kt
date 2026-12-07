@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.IconPack
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
@@ -63,6 +62,7 @@ import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.isCurrentLocation
 import app.parchment.lib.directions.waypointLabel
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.getSearchResultCategory
 import app.parchment.lib.search.getSearchResultIconName
 import app.parchment.lib.search.getSearchResultIconPack

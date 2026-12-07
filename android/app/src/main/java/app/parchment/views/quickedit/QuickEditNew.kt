@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun QuickEditNew(route: Route) = SheetPlaceholder(stringResource(R.string.quick_edit_new_title), route)
+fun QuickEditNew(route: Route) = SheetPlaceholder(stringResource(R.string.quickEdit__addTitle), route)

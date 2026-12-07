@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.lib.color.parseCssColor
+import app.parchment.lib.i18n.t
 import app.parchment.lib.layers.LayerAppearance
 import app.parchment.lib.layers.PreviewPath
 
@@ -59,7 +60,7 @@ fun LayerAppearancePicker(
                 ) {
                     AppearancePreview(appearance, paths)
                     Text(
-                        webString(appearance.name),
+                        t(appearance.name),
                         style = MaterialTheme.typography.labelMedium,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -73,7 +74,7 @@ fun LayerAppearancePicker(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val style = MaterialTheme.typography.labelSmall
                 val color = MaterialTheme.colorScheme.onSurfaceVariant
-                Text(webString(legend.from), style = style, color = color)
+                Text(t(legend.from), style = style, color = color)
                 Box(
                     Modifier
                         .weight(1f)
@@ -81,7 +82,7 @@ fun LayerAppearancePicker(
                         .clip(CircleShape)
                         .background(Brush.horizontalGradient(legend.colors.map(::cssColor))),
                 )
-                Text(webString(legend.to), style = style, color = color)
+                Text(t(legend.to), style = style, color = color)
             }
         }
     }

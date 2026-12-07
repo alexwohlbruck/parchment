@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.ui.shimmer
+import app.parchment.lib.i18n.t
 import app.parchment.types.PlacePhoto
 import coil3.compose.AsyncImagePainter
 import coil3.compose.rememberAsyncImagePainter
@@ -66,7 +67,7 @@ fun PlaceGallery(photos: List<PlacePhoto>, placeName: String, modifier: Modifier
         modifier = modifier.fillMaxWidth().height(STRIP_HEIGHT),
     ) {
         itemsIndexed(photos, key = { index, photo -> "$index:${photo.url}" }) { index, photo ->
-            val label = stringResource(R.string.place_gallery_viewPhoto, (index + 1).toString(), photos.size.toString())
+            val label = t(R.string.place__gallery__viewPhoto, mapOf("n" to index + 1, "total" to photos.size))
             val key = photoKey(index, photo)
             Thumbnail(photo, label, Modifier.sharedPhoto(key, visible = viewer?.current != key)) {
                 viewer?.open(PhotoViewing(photos, index, placeName) { last -> scope.launch { listState.animateScrollToItem(last) } })
@@ -94,7 +95,7 @@ private fun Thumbnail(photo: PlacePhoto, label: String, shared: Modifier, onClic
         when (state) {
             is AsyncImagePainter.State.Success -> Image(painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().then(shared))
             is AsyncImagePainter.State.Error -> Text(
-                stringResource(R.string.place_gallery_failedToLoad),
+                stringResource(R.string.place__gallery__failedToLoad),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

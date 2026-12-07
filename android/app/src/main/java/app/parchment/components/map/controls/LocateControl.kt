@@ -45,7 +45,7 @@ fun LocateControl(state: MapCanvasState, modifier: Modifier = Modifier) {
     MapControlButton(modifier = modifier, onClick = locate) {
         Icon(
             painterResource(if (state.isFollowingUser) R.drawable.ic_my_location else R.drawable.ic_location_searching),
-            contentDescription = stringResource(R.string.map_locate),
+            contentDescription = stringResource(R.string.map__controls__locate),
         )
     }
 }

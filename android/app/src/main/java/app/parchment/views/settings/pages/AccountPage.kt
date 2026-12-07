@@ -77,7 +77,7 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                snackbar.showSnackbar(resources.getString(R.string.profilePhoto_saveFailed))
+                snackbar.showSnackbar(resources.getString(R.string.profilePhoto__saveFailed))
             }
             photoBusy = false
         }
@@ -97,7 +97,7 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     }
 
     SettingsPage(
-        stringResource(R.string.account_title), onBack,
+        stringResource(R.string.settings__account__title), onBack,
         snackbarHostState = snackbar,
         scrollToItem = if (route.section == "user") 0 else null,
     ) {
@@ -109,20 +109,20 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
                 onEdit = { editingName = true },
                 onUpload = upload,
                 onRemove = remove,
-                onUnreadable = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.profilePhoto_unreadable)) } },
+                onUnreadable = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.profilePhoto__unreadable)) } },
             )
         }
         item {
             SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.settings_account_sessions_title),
+                        headline = stringResource(R.string.settings__account__sessions__title),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_devices)) },
                         trailing = { SettingsChevron() },
                         onClick = { onNavigate(Route.Sessions) },
                     ),
                     SettingsRow(
-                        headline = stringResource(R.string.settings_account_passkeys_title),
+                        headline = stringResource(R.string.settings__account__passkeys__title),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_passkey)) },
                         trailing = { SettingsChevron() },
                         onClick = { onNavigate(Route.Passkeys) },
@@ -134,7 +134,7 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
             SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.sign_out),
+                        headline = stringResource(R.string.palette__commands__signOut__name),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         onClick = { confirmSignOut = true },
                         destructive = true,
@@ -191,7 +191,7 @@ private fun ProfileHeader(
                     TextPlaceholder(120.dp)
                 } else {
                     Text(
-                        displayName(me) ?: stringResource(R.string.settings_account_user_setName),
+                        displayName(me) ?: stringResource(R.string.settings__account__user__setName),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = if (displayName(me) == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -208,7 +208,7 @@ private fun ProfileHeader(
             }
             OutlinedButton(onClick = onEdit, enabled = me != null, contentPadding = ButtonDefaults.SmallContentPadding) {
                 Icon(painterResource(R.drawable.ic_edit), contentDescription = null, modifier = Modifier.size(ButtonDefaults.SmallIconSize))
-                Text(stringResource(R.string.general_edit), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.general__edit), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
             }
         }
     }

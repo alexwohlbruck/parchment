@@ -12,13 +12,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.BlockHeader
 import app.parchment.components.ui.IconPack
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.ItemIconShape
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.NearbyCategory

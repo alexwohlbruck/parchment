@@ -15,11 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.details.DetailHandlers
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.OsmTagFormatter
 import app.parchment.lib.place.TagValueRow
-import app.parchment.lib.place.Translate
 
 /**
  * The web's `OsmTagsWidget` as list rows: the place's remaining OpenStreetMap tags grouped by root key, groups

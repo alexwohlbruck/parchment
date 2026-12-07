@@ -1,15 +1,12 @@
 package app.parchment.services.system
 
-import android.annotation.SuppressLint
 import android.content.Context
-import app.parchment.lib.text.formatMessage
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.i18n.t
 
-/** A web i18n key's string (`.` → `__` in the resource name, 00b), formatted as vue-i18n would; the key when missing. */
-class AppStrings(private val context: Context) {
-    @SuppressLint("DiscouragedApi")
-    fun t(key: String, args: Map<String, Any?> = emptyMap(), count: Int? = null): String {
-        val id = context.resources.getIdentifier(key.replace(".", "__").replace("-", "_"), "string", context.packageName)
-        if (id == 0) return key
-        return formatMessage(context.getString(id), args, count)
-    }
+/** The web's `t()` for code without a composition: stores and services. */
+class AppStrings(private val context: Context) : Translate {
+    override fun translate(key: String, args: Map<String, String>, count: Int?): String = t(key, args, count)
+
+    fun t(key: String, args: Map<String, Any?> = emptyMap(), count: Int? = null): String = context.resources.t(key, args, count)
 }

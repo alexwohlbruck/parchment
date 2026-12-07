@@ -15,7 +15,7 @@ import app.parchment.R
 fun ComingSoon(details: String?, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            stringResource(R.string.coming_soon),
+            stringResource(R.string.general__comingSoon),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

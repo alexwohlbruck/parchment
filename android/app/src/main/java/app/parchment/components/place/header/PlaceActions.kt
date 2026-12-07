@@ -70,7 +70,7 @@ fun PlaceActions(
     ) {
         Button(onClick = onDirections, enabled = canRoute, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
             if (travelTime == null) {
-                Label(R.drawable.ic_directions, R.string.directions_directions)
+                Label(R.drawable.ic_directions, R.string.directions__directions)
             } else {
                 if (travelTime.icon == null) Icon(painterResource(R.drawable.ic_directions), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
                 else LucideIcon(travelTime.icon, ButtonDefaults.IconSize)
@@ -78,8 +78,8 @@ fun PlaceActions(
                 Text(travelTime.text)
             }
         }
-        onCall?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_call, R.string.palette_commands_place_call_name) } }
-        onWebsite?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_public, R.string.place_details_website) } }
+        onCall?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_call, R.string.palette__commands__place__call__name) } }
+        onWebsite?.let { FilledTonalButton(onClick = it, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) { Label(R.drawable.ic_public, R.string.place__details__website) } }
         save?.invoke()
         FilledTonalButton(
             onClick = {
@@ -91,14 +91,14 @@ fun PlaceActions(
                 context.startActivity(Intent.createChooser(send, shareTitle))
             },
             contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) { Label(R.drawable.ic_share, R.string.general_share) }
+        ) { Label(R.drawable.ic_share, R.string.general__share) }
         Box {
             FilledTonalIconButton(onClick = { menuOpen = true }) {
-                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.general_more))
+                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.general__more))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text(stringResource(R.string.directions_planRoute)) },
+                    text = { Text(stringResource(R.string.directions__planRoute)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_route), contentDescription = null) },
                     enabled = canRoute,
                     onClick = {
@@ -107,7 +107,7 @@ fun PlaceActions(
                     },
                 )
                 if (onEdit != null) DropdownMenuItem(
-                    text = { Text(stringResource(R.string.quickEdit_editPlace)) },
+                    text = { Text(stringResource(R.string.quickEdit__editPlace)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
                     onClick = {
                         menuOpen = false

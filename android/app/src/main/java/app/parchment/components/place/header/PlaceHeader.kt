@@ -64,10 +64,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.shimmer
 import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.shade
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.OpeningState
 import app.parchment.lib.place.describeOpeningStatus
 import app.parchment.lib.place.getLogoPhoto
@@ -252,7 +252,7 @@ private fun Description(text: String, modifier: Modifier = Modifier) {
                     modifier = Modifier.size(ButtonDefaults.IconSize).rotate(rememberChevronRotation(expanded)),
                 )
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                Text(stringResource(if (expanded) R.string.place_header_showLess else R.string.place_header_showMore))
+                Text(stringResource(if (expanded) R.string.place__header__showLess else R.string.place__header__showMore))
             }
         }
     }

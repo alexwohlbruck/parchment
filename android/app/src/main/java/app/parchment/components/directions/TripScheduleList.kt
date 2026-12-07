@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatDurationParts
 import app.parchment.lib.directions.TimelineScale
 import app.parchment.lib.directions.formatClock

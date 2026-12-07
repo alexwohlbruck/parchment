@@ -50,9 +50,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 
 enum class LayersTab(val label: Int) {
-    Map(R.string.layers_selector_tabs_map),
-    Collections(R.string.layers_selector_tabs_collections),
-    Canvases(R.string.layers_selector_tabs_canvases),
+    Map(R.string.layers__selector__tabs__map),
+    Collections(R.string.layers__selector__tabs__collections),
+    Canvases(R.string.layers__selector__tabs__canvases),
 }
 
 /** The drag handle above the tabs, as `BottomSheetDefaults.DragHandle` lays it out. */
@@ -125,14 +125,14 @@ fun LayersSheet(
                         LayersTab.Collections -> LayersCollectionsTab {
                             EmptyTab(
                                 R.drawable.ic_bookmark,
-                                R.string.layers_selector_emptyCollections_title,
-                                R.string.layers_selector_emptyCollections_description,
+                                R.string.layers__selector__emptyCollections__title,
+                                R.string.layers__selector__emptyCollections__description,
                             )
                         }
                         LayersTab.Canvases -> EmptyTab(
                             R.drawable.ic_brush,
-                            R.string.canvases_empty_title,
-                            R.string.canvases_empty_description,
+                            R.string.canvases__empty__title,
+                            R.string.canvases__empty__description,
                         )
                     }
                     }

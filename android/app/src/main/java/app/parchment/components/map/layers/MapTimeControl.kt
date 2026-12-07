@@ -72,12 +72,12 @@ fun MapTimeControl(store: MapTimeStore) {
                 FilterChip(
                     selected = live,
                     onClick = store::goLive,
-                    label = { Text(stringResource(R.string.layers_time_now)) },
+                    label = { Text(stringResource(R.string.layers__time__now)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_sensors), contentDescription = null, Modifier.size(18.dp)) },
                 )
             }
             DayStrip(day, locale) { store.setFixedTime(it, minutes) }
-            val label = stringResource(R.string.layers_time_title)
+            val label = stringResource(R.string.layers__time__title)
             Slider(
                 value = minutes.toFloat(),
                 onValueChange = { store.setFixedTime(day, ((it / STEP_MINUTES).roundToInt() * STEP_MINUTES).coerceIn(0, MAX_MINUTES)) },

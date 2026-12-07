@@ -62,9 +62,9 @@ fun SettingsPage(
     val navigationIcon = @Composable {
         IconButton(onClick = onBack) {
             if (large) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close))
             } else {
-                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.general__back))
             }
         }
     }

@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SettingsPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun RolesPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings_roles), route, onBack)
+fun RolesPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings__roles__title), route, onBack)

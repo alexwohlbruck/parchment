@@ -26,8 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.map.layers.plural
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.types.Place
 import java.text.NumberFormat
 import java.time.Instant

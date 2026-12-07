@@ -3,7 +3,7 @@ package app.parchment.components.search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.commonCategory
 import app.parchment.lib.library.bookmarkSeed
 import app.parchment.lib.place.getPlaceRoute

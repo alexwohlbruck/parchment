@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.time.mediumDate
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsIcon
@@ -37,7 +38,7 @@ fun PasskeyList(
         passkeys == null -> listOf(SettingsRow(headline = "", loading = true))
         passkeys.isEmpty() -> listOf(
             SettingsRow(
-                headline = stringResource(R.string.passkeys_empty),
+                headline = stringResource(R.string.settings__auth__passkeys__empty),
                 leading = { Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, tint = muted, modifier = Modifier.size(20.dp)) },
             ),
         )
@@ -51,23 +52,23 @@ private fun passkeyRow(passkey: Passkey, muted: Color, onDelete: (Passkey) -> Un
     SettingsRow(
         headline = passkey.name,
         supporting = listOfNotNull(
-            stringResource(if (passkey.backedUp) R.string.passkeys_synced else R.string.passkeys_not_synced),
-            mediumDate(passkey.createdAt)?.let { stringResource(R.string.passkeys_added, it) },
+            stringResource(if (passkey.backedUp) R.string.settings__auth__passkeys__columns__synced else R.string.settings__auth__passkeys__notSynced),
+            mediumDate(passkey.createdAt)?.let { t(R.string.settings__auth__passkeys__added, mapOf("date" to it)) },
         ).joinToString(" · "),
         leading = { SettingsIcon(painterResource(R.drawable.ic_passkey)) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
             when (recovery) {
-                PasskeyRecovery.On -> Text(stringResource(R.string.settings_auth_passkeys_recoveryOn), style = MaterialTheme.typography.labelMedium, color = muted)
+                PasskeyRecovery.On -> Text(stringResource(R.string.settings__auth__passkeys__recoveryOn), style = MaterialTheme.typography.labelMedium, color = muted)
                 PasskeyRecovery.Off -> TextButton(onClick = { onTurnOn(passkey) }) {
-                    Text(stringResource(R.string.settings_auth_passkeys_turnOn))
+                    Text(stringResource(R.string.settings__auth__passkeys__turnOn))
                 }
-                PasskeyRecovery.NeedsIdentity -> Text(stringResource(R.string.settings_auth_passkeys_setupIdentityFirst), style = MaterialTheme.typography.labelMedium, color = muted)
+                PasskeyRecovery.NeedsIdentity -> Text(stringResource(R.string.settings__auth__passkeys__setupIdentityFirst), style = MaterialTheme.typography.labelMedium, color = muted)
             }
             IconButton(onClick = { onDelete(passkey) }) {
                 Icon(
                     painterResource(R.drawable.ic_delete),
-                    contentDescription = stringResource(R.string.passkeys_delete_action),
+                    contentDescription = stringResource(R.string.settings__auth__passkeys__deleteAction),
                     tint = muted,
                 )
             }

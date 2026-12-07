@@ -22,8 +22,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.lib.directions.TravelTime
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.DurationUnit
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.time.formatDurationParts

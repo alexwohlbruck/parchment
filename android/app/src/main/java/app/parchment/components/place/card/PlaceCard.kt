@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.header.coral500
 import app.parchment.components.place.header.forest600
 import app.parchment.components.place.reviews.starColor
@@ -38,6 +37,7 @@ import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.place.placeContainer
 import app.parchment.components.place.placeTitle
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.OpenState
 import app.parchment.lib.place.getResultPlaceRoute
 import app.parchment.lib.search.getSearchResultName

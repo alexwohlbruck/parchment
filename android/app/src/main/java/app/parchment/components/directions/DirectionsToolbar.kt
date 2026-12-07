@@ -43,10 +43,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.TRIP_SORTS
 import app.parchment.lib.directions.formatClock
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.stores.directions.TripView
 import java.time.Instant
 import java.time.LocalDate

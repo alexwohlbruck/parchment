@@ -117,8 +117,8 @@ fun BottomSheet(
     val scope = rememberCoroutineScope()
     val topInset = WindowInsets.statusBars.getTop(density)
     val bottomInset = WindowInsets.navigationBars.getBottom(density)
-    val expandLabel = stringResource(R.string.sheet_expand)
-    val collapseLabel = stringResource(R.string.sheet_collapse)
+    val expandLabel = stringResource(R.string.general__expand)
+    val collapseLabel = stringResource(R.string.general__collapse)
 
     // The sheet shrinks toward its bottom edge as the back gesture tracks the finger, then settles at its peek.
     val backProgress = remember { Animatable(0f) }

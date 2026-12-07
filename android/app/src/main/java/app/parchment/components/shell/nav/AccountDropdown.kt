@@ -46,7 +46,7 @@ fun AccountDropdown(
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(initiallyOpen) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    val description = stringResource(R.string.account_and_settings)
+    val description = stringResource(R.string.profileMenu__accountAndSettings)
 
     Box(modifier) {
         IconButton(
@@ -71,7 +71,7 @@ fun AccountDropdown(
                         expanded = false
                         onOpenSettings()
                     },
-                    text = { Text(stringResource(R.string.settings_title)) },
+                    text = { Text(stringResource(R.string.settings__title)) },
                     shape = MenuDefaults.standaloneItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
                 )
@@ -84,7 +84,7 @@ fun AccountDropdown(
                         expanded = false
                         confirmSignOut = true
                     },
-                    text = { Text(stringResource(R.string.sign_out)) },
+                    text = { Text(stringResource(R.string.palette__commands__signOut__name)) },
                     shape = MenuDefaults.standaloneItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_logout), contentDescription = null) },
                     colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),

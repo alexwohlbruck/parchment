@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun FriendDetail(route: Route) = SheetPlaceholder(stringResource(R.string.friends_title), route)
+fun FriendDetail(route: Route) = SheetPlaceholder(stringResource(R.string.friends__title), route)

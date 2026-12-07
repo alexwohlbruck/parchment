@@ -36,11 +36,11 @@ fun SheetActionButtons(
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AnimatedVisibility(canGoBack, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
             FilledTonalIconButton(onClick = onBack, modifier = Modifier.size(size), shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.back), Modifier.size(20.dp))
+                Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.general__back), Modifier.size(20.dp))
             }
         }
         FilledTonalIconButton(onClick = onClose, modifier = Modifier.size(size), shapes = IconButtonDefaults.shapes()) {
-            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close), Modifier.size(20.dp))
+            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.general__close), Modifier.size(20.dp))
         }
     }
 }
@@ -51,10 +51,10 @@ fun SheetHeaderControls() {
     val controls = LocalSheetControls.current
     Row {
         if (controls.canGoBack) IconButton(onClick = controls.onBack) {
-            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.general__back))
         }
         IconButton(onClick = controls.onClose) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close))
+            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close))
         }
     }
 }

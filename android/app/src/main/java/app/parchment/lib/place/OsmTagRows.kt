@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.safeHref
 import app.parchment.lib.text.formatWord
 import app.parchment.lib.units.formatElevation

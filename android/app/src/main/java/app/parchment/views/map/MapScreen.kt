@@ -158,7 +158,7 @@ fun MapScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MapControlButton(onClick = { layersOpen = true }) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.map_layers))
+                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.layers__title))
             }
             LocateControl(mapCanvasState)
         }

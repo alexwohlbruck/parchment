@@ -49,20 +49,20 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (state.status == IdentityStatus.OutOfSync) OutOfSyncCard()
 
-        val title = stringResource(R.string.friends_identity_title)
+        val title = stringResource(R.string.friends__identity__title)
         when (state.status) {
             IdentityStatus.Loading -> SettingsSection(
                 listOf(SettingsRow(headline = title, trailing = { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) })),
             )
             IdentityStatus.Unavailable -> SettingsSection(
-                listOf(SettingsRow(headline = stringResource(R.string.friends_identity_unavailableDescription))),
+                listOf(SettingsRow(headline = stringResource(R.string.friends__identity__unavailableDescription))),
                 title = title,
             )
             IdentityStatus.NeedsRestore -> SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.friends_identity_importButton),
-                        supporting = stringResource(R.string.friends_identity_importDescription),
+                        headline = stringResource(R.string.friends__identity__importButton),
+                        supporting = stringResource(R.string.friends__identity__importDescription),
                         leading = { Icon(painterResource(R.drawable.ic_key), contentDescription = null) },
                         onClick = { onOpen(RecoveryWordsMode.Import) },
                     ),
@@ -72,8 +72,8 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
             IdentityStatus.NeedsSetup -> SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.friends_identity_setupButton),
-                        supporting = stringResource(R.string.friends_identity_setupDescription),
+                        headline = stringResource(R.string.friends__identity__setupButton),
+                        supporting = stringResource(R.string.friends__identity__setupDescription),
                         leading = { Icon(painterResource(R.drawable.ic_key), contentDescription = null) },
                         onClick = { onOpen(RecoveryWordsMode.Setup) },
                     ),
@@ -85,17 +85,17 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
                     SettingsSection(
                         listOf(
                             SettingsRow(
-                                headline = stringResource(R.string.friends_identity_username),
-                                supporting = stringResource(R.string.friends_identity_usernameDescription),
+                                headline = stringResource(R.string.friends__identity__username),
+                                supporting = stringResource(R.string.friends__identity__usernameDescription),
                                 trailing = {
                                     TextButton(onClick = { editingAlias = true }) {
-                                        Text(stringResource(if (state.alias == null) R.string.friends_identity_set else R.string.friends_identity_edit))
+                                        Text(stringResource(if (state.alias == null) R.string.friends__identity__set else R.string.friends__identity__edit))
                                     }
                                 },
                             ),
                             SettingsRow(
-                                headline = stringResource(R.string.friends_identity_server),
-                                supporting = stringResource(R.string.friends_identity_serverDescription),
+                                headline = stringResource(R.string.friends__identity__server),
+                                supporting = stringResource(R.string.friends__identity__serverDescription),
                                 trailing = { Text(state.domain.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant) },
                             ),
                         ),
@@ -106,20 +106,20 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
                 SettingsSection(
                     listOf(
                         SettingsRow(
-                            headline = stringResource(R.string.friends_security_recoveryKey),
+                            headline = stringResource(R.string.friends__security__recoveryKey),
                             supporting = stringResource(
-                                if (state.wordsSaved) R.string.friends_security_recoveryKeyDescription else R.string.friends_security_recoveryKeyUnsavedDescription,
+                                if (state.wordsSaved) R.string.friends__security__recoveryKeyDescription else R.string.friends__security__recoveryKeyUnsavedDescription,
                             ),
                             leading = { Icon(painterResource(R.drawable.ic_key), contentDescription = null) },
                             trailing = {
                                 TextButton(onClick = { onOpen(RecoveryWordsMode.View) }) {
-                                    Text(stringResource(if (state.wordsSaved) R.string.friends_security_viewKey else R.string.friends_security_saveWords))
+                                    Text(stringResource(if (state.wordsSaved) R.string.friends__security__viewKey else R.string.friends__security__saveWords))
                                 }
                             },
                         ),
                     ),
-                    title = stringResource(R.string.friends_security_title),
-                    footer = stringResource(R.string.friends_security_description),
+                    title = stringResource(R.string.friends__security__title),
+                    footer = stringResource(R.string.friends__security__description),
                 )
             }
         }
@@ -140,7 +140,7 @@ private fun HandleBlock(handle: String?, editing: Boolean, alias: String?, onDon
             }
         }
         Text(
-            stringResource(R.string.friends_identity_shareHandleHint),
+            stringResource(R.string.friends__identity__shareHandleHint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -161,9 +161,9 @@ private fun OutOfSyncCard() {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(20.dp))
-                Text(stringResource(R.string.friends_identity_staleTitle), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.friends__identity__staleTitle), style = MaterialTheme.typography.titleSmall)
             }
-            Text(stringResource(R.string.friends_identity_staleDescription), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.friends__identity__staleDescription), style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.size(4.dp))
             FilledTonalButton(
                 enabled = !syncing && activity != null,
@@ -176,7 +176,7 @@ private fun OutOfSyncCard() {
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            error = unlockErrorMessage(e, resources) ?: resources.getString(R.string.friends_identity_syncFailed)
+                            error = unlockErrorMessage(e, resources) ?: resources.getString(R.string.friends__identity__syncFailed)
                         }
                         syncing = false
                     }
@@ -184,7 +184,7 @@ private fun OutOfSyncCard() {
             ) {
                 Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.friends_identity_syncWithPasskey))
+                Text(stringResource(R.string.friends__identity__syncWithPasskey))
             }
             error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }

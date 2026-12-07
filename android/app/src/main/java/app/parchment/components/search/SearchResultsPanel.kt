@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.card.PlaceListItem
 import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.EmptyState
@@ -58,6 +57,7 @@ import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.shimmer
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.categoryIdTitle
 import app.parchment.router.Route
 import app.parchment.stores.search.SearchKind

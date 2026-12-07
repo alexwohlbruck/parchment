@@ -61,6 +61,7 @@ import app.parchment.components.ui.SectionHeader
 import app.parchment.components.library.bookmarks.FrequentPlacesRow
 import app.parchment.components.recents.RecentsSection
 import app.parchment.lib.color.ThemeColor
+import app.parchment.lib.text.capitalize
 import app.parchment.router.LibraryKind
 import app.parchment.router.Route
 
@@ -71,21 +72,21 @@ private val SECTIONS_TOP = 12.dp
 private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
 
 private val libraryTiles = listOf(
-    DashboardTile(R.string.library_collections, R.drawable.ic_folder, ThemeColor.Cobalt, Route.Library(LibraryKind.Collections)),
-    DashboardTile(R.string.library_routes, R.drawable.ic_route, ThemeColor.Forest, Route.Library(LibraryKind.Routes)),
-    DashboardTile(R.string.library_layers, R.drawable.ic_layers, ThemeColor.Coral, Route.Library(LibraryKind.Layers)),
-    DashboardTile(R.string.library_canvases, R.drawable.ic_map, ThemeColor.Iris, Route.Library(LibraryKind.Canvases)),
+    DashboardTile(R.string.library__entities__collections__title__plural, R.drawable.ic_folder, ThemeColor.Cobalt, Route.Library(LibraryKind.Collections)),
+    DashboardTile(R.string.library__entities__routes__title__plural, R.drawable.ic_route, ThemeColor.Forest, Route.Library(LibraryKind.Routes)),
+    DashboardTile(R.string.library__entities__layers__title__plural, R.drawable.ic_layers, ThemeColor.Coral, Route.Library(LibraryKind.Layers)),
+    DashboardTile(R.string.library__entities__canvases__title__plural, R.drawable.ic_map, ThemeColor.Iris, Route.Library(LibraryKind.Canvases)),
 )
 
-private val askTile = DashboardTile(R.string.ask_title, R.drawable.ic_contact_support, ThemeColor.Teal, Route.Ask())
+private val askTile = DashboardTile(R.string.ask__title, R.drawable.ic_contact_support, ThemeColor.Teal, Route.Ask())
 
 private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
-    DashboardTile(R.string.directions_title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
+    DashboardTile(R.string.directions__title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
     askTile.takeIf { askOffered },
-    DashboardTile(R.string.lookout_title, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
-    DashboardTile(R.string.timeline_title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline),
-    DashboardTile(R.string.offline_maps_title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
-    DashboardTile(R.string.settings_title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Settings),
+    DashboardTile(R.string.palette__commands__goto__pages__lookout, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
+    DashboardTile(R.string.timeline__title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline),
+    DashboardTile(R.string.offlineMaps__title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
+    DashboardTile(R.string.settings__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Settings),
 )
 
 /** The home sheet's content: the search row, then the library, navigation and recents below it. */
@@ -129,14 +130,14 @@ fun DashboardHome(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             TileSection(
-                stringResource(R.string.library_title), libraryTiles, onNavigate,
+                stringResource(R.string.library__title), libraryTiles, onNavigate,
                 Modifier
                     .graphicsLayer { alpha = libraryAlpha() }
                     .onSizeChanged { onLibraryBottom(SEARCH_HEIGHT + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
             )
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
-                TileSection(stringResource(R.string.navigation_title), navigationTiles(askOffered), onNavigate)
+                TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -200,7 +201,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                             focusManager.clearFocus()
                             search.end()
                         }) {
-                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back), tint = colors.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.general__back), tint = colors.onSurfaceVariant)
                         }
                     } else {
                         Icon(
@@ -212,13 +213,13 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                     }
                     Box(Modifier.weight(1f)) {
                         if (search.query.text.isEmpty()) {
-                            Text(stringResource(R.string.palette_placeholder_default), style = textStyle, color = colors.onSurfaceVariant, maxLines = 1)
+                            Text(stringResource(R.string.palette__placeholder__default), style = textStyle, color = colors.onSurfaceVariant, maxLines = 1)
                         }
                         field()
                     }
                     if (search.query.text.isNotEmpty()) {
                         IconButton(onClick = { search.query.clearText() }) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_clearSearch), tint = colors.onSurfaceVariant)
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__clearSearch), tint = colors.onSurfaceVariant)
                         }
                     } else {
                         Spacer(Modifier.width(16.dp))
@@ -256,7 +257,7 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
-            Text(stringResource(tile.title), style = MaterialTheme.typography.titleSmall)
+            Text(capitalize(stringResource(tile.title)), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

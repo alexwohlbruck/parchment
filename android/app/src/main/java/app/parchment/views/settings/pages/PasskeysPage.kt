@@ -71,7 +71,7 @@ fun PasskeysPage(onBack: () -> Unit) {
             throw e
         } catch (_: Exception) {
             scope.launch {
-                val result = snackbar.showSnackbar(resources.getString(R.string.server_unreachable), resources.getString(R.string.retry))
+                val result = snackbar.showSnackbar(resources.getString(R.string.auth__server__status__unreachable), resources.getString(R.string.general__retry))
                 if (result == SnackbarResult.ActionPerformed) load()
             }
         }
@@ -89,21 +89,21 @@ fun PasskeysPage(onBack: () -> Unit) {
             return
         }
         val result = identity.enrollPasskey(activity) {
-            scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_auth_passkeys_secondTapToast)) }
+            scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__auth__passkeys__secondTapToast)) }
         } ?: return
         result.passkey?.let { passkeys = passkeys.orEmpty() + it }
-        if (result.problem != null) snackbar.showSnackbar(resources.getString(R.string.settings_auth_passkeys_addNoRecoveryFallback))
+        if (result.problem != null) snackbar.showSnackbar(resources.getString(R.string.settings__auth__passkeys__addNoRecoveryFallback))
     }
 
     fun turnOnRecovery(passkey: Passkey) {
         if (activity == null) return
         scope.launch {
-            attempt(R.string.settings_auth_passkeys_recoveryFailedFallback) {
+            attempt(R.string.settings__auth__passkeys__recoveryFailedFallback) {
                 val result = identity.enrollExistingPasskey(activity, passkey.id) ?: return@attempt
                 val message = when (result.problem) {
-                    null -> R.string.settings_auth_passkeys_recoveryOnSuccess
-                    SlotProblem.PrfUnavailable -> R.string.settings_auth_passkeys_cannotUseForRecovery
-                    SlotProblem.UploadFailed -> R.string.settings_auth_passkeys_recoveryFailedFallback
+                    null -> R.string.settings__auth__passkeys__recoveryOnSuccess
+                    SlotProblem.PrfUnavailable -> R.string.settings__auth__passkeys__cannotUseForRecovery
+                    SlotProblem.UploadFailed -> R.string.settings__auth__passkeys__recoveryFailedFallback
                 }
                 snackbar.showSnackbar(resources.getString(message))
             }
@@ -111,7 +111,7 @@ fun PasskeysPage(onBack: () -> Unit) {
     }
 
     SettingsPage(
-        title = stringResource(R.string.passkeys_title),
+        title = stringResource(R.string.settings__account__passkeys__title),
         onBack = onBack,
         refresh = Refresh(refreshing) {
             scope.launch {
@@ -140,7 +140,7 @@ fun PasskeysPage(onBack: () -> Unit) {
             SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.passkeys_add),
+                        headline = stringResource(R.string.settings__auth__passkeys__addPasskey),
                         leading = {
                             Icon(painterResource(R.drawable.ic_add), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         },
@@ -148,7 +148,7 @@ fun PasskeysPage(onBack: () -> Unit) {
                             if (activity != null && !adding) {
                                 adding = true
                                 scope.launch {
-                                    attempt(R.string.passkeys_add_failed) { addPasskey(activity) }
+                                    attempt(R.string.settings__auth__passkeys__addErrorFallback) { addPasskey(activity) }
                                     adding = false
                                 }
                             }
@@ -161,9 +161,9 @@ fun PasskeysPage(onBack: () -> Unit) {
 
     deleting?.let { passkey ->
         ConfirmDialog(
-            title = stringResource(R.string.passkeys_delete_title),
-            text = stringResource(R.string.passkeys_delete_description),
-            confirmLabel = stringResource(R.string.delete),
+            title = stringResource(R.string.settings__auth__passkeys__deleteConfirmTitle),
+            text = stringResource(R.string.settings__auth__passkeys__deleteConfirmDescription),
+            confirmLabel = stringResource(R.string.general__delete),
             onConfirm = {
                 scope.launch {
                     attempt {

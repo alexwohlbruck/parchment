@@ -11,9 +11,9 @@ import app.parchment.components.ui.ConfirmDialog
 fun SignOutDialog(onDismiss: () -> Unit) {
     val authStore = LocalAppContainer.current.authStore
     ConfirmDialog(
-        title = stringResource(R.string.sign_out_confirm_title),
-        text = stringResource(R.string.sign_out_confirm_description),
-        confirmLabel = stringResource(R.string.sign_out),
+        title = stringResource(R.string.palette__commands__signOut__confirmTitle),
+        text = stringResource(R.string.palette__commands__signOut__confirmDescription),
+        confirmLabel = stringResource(R.string.palette__commands__signOut__name),
         onConfirm = authStore::signOut,
         onDismiss = onDismiss,
     )

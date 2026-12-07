@@ -43,10 +43,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.icons.kebabToPascal
-import app.parchment.lib.place.Translate
 import app.parchment.lib.place.formatClockTime
 import app.parchment.lib.place.formatRawHours
 import app.parchment.lib.place.getAddressDisplay
@@ -112,15 +112,15 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
     val address = place.address?.value
     if (address != null || phone != null || websites.isNotEmpty() || email != null || hours != null) groups += {
         if (address != null) {
-            val copy = RowActions(address.formatted ?: getFullAddress(address), stringResource(R.string.place_details_addressCopied), osmAtPoint)
+            val copy = RowActions(address.formatted ?: getFullAddress(address), stringResource(R.string.place__details__addressCopied), osmAtPoint)
             if (center != null) {
                 val coordinates = String.format(Locale.US, "%.6f, %.6f", center.lat, center.lng)
                 val code = plusCode(center.lat, center.lng)
                 Disclosure(R.drawable.ic_location_on, getAddressDisplay(address), getAddressSecondary(address), copy, handlers) {
-                    NestedRow(R.drawable.ic_language, coordinates, stringResource(R.string.place_details_coordinates), copyActions(coordinates, R.string.place_details_coordinates, osmAtPoint, t), handlers)
-                    NestedRow(R.drawable.ic_add_location, code, stringResource(R.string.place_details_plusCode), copyActions(code, R.string.place_details_plusCode, osmAtPoint, t), handlers)
+                    NestedRow(R.drawable.ic_language, coordinates, stringResource(R.string.place__details__coordinates), copyActions(coordinates, R.string.place__details__coordinates, osmAtPoint, t), handlers)
+                    NestedRow(R.drawable.ic_add_location, code, stringResource(R.string.place__details__plusCode), copyActions(code, R.string.place__details__plusCode, osmAtPoint, t), handlers)
                     what3words?.let { words ->
-                        NestedRow(R.drawable.ic_grid_3x3, words, stringResource(R.string.place_details_what3words), copyActions(words, R.string.place_details_what3words, osmAtPoint, t), handlers)
+                        NestedRow(R.drawable.ic_grid_3x3, words, stringResource(R.string.place__details__what3words), copyActions(words, R.string.place__details__what3words, osmAtPoint, t), handlers)
                     }
                 }
             } else {
@@ -128,11 +128,11 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
             }
         }
         if (hours != null) HoursRow(place, hours, t, osmUrl, handlers)
-        phone?.let { DetailRow(R.drawable.ic_call, it, link = "tel:$it", actions = copyActions(it, R.string.place_details_phoneNumber, osmUrl, t), handlers = handlers) }
+        phone?.let { DetailRow(R.drawable.ic_call, it, link = "tel:$it", actions = copyActions(it, R.string.place__details__phoneNumber, osmUrl, t), handlers = handlers) }
         websites.forEach { url ->
-            DetailRow(R.drawable.ic_public, url, link = url, external = true, actions = copyActions(url, R.string.place_details_website, osmUrl, t), handlers = handlers)
+            DetailRow(R.drawable.ic_public, url, link = url, external = true, actions = copyActions(url, R.string.place__details__website, osmUrl, t), handlers = handlers)
         }
-        email?.let { DetailRow(R.drawable.ic_mail, it, link = "mailto:$it", actions = copyActions(it, R.string.place_details_emailAddress, osmUrl, t), handlers = handlers) }
+        email?.let { DetailRow(R.drawable.ic_mail, it, link = "mailto:$it", actions = copyActions(it, R.string.place__details__emailAddress, osmUrl, t), handlers = handlers) }
     }
 
     val cuisines = parseCuisines(place.amenities["cuisine"]?.value?.content).orEmpty()
@@ -253,7 +253,7 @@ private fun ActionsMenu(open: Boolean, actions: RowActions, handlers: DetailHand
     DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
         actions.copy?.let { value ->
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.general_copy)) },
+                text = { Text(stringResource(R.string.general__copy)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_content_copy), contentDescription = null) },
                 onClick = {
                     onDismiss()
@@ -263,7 +263,7 @@ private fun ActionsMenu(open: Boolean, actions: RowActions, handlers: DetailHand
         }
         actions.osmUrl?.let { url ->
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.place_details_viewOnOpenStreetMap)) },
+                text = { Text(stringResource(R.string.place__details__viewOnOpenStreetMap)) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = null) },
                 onClick = {
                     onDismiss()
@@ -314,9 +314,9 @@ private fun HoursRow(place: Place, hours: OpeningHours, t: Translate, osmUrl: St
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val today = getLocalDayAndTime(place.timezone).day
     val title = todaysHours(hours, today, t, use24Hour)
-    val actions = RowActions(formatOpeningHours(hours, t).takeIf { it.isNotEmpty() }, stringResource(R.string.place_details_hoursCopied), osmUrl)
+    val actions = RowActions(formatOpeningHours(hours, t).takeIf { it.isNotEmpty() }, stringResource(R.string.place__details__hoursCopied), osmUrl)
     if (hours.regularHours.isNotEmpty() && !hours.isPermanentlyClosed) {
-        Disclosure(R.drawable.ic_schedule, title, stringResource(R.string.place_hours_seeHours), actions, handlers) {
+        Disclosure(R.drawable.ic_schedule, title, stringResource(R.string.place__hours__seeHours), actions, handlers) {
             Column(Modifier.padding(start = NESTED_START, end = SIDE, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (day in 0..6) {
                     // Matches the web, which lists the first span of each day.
@@ -327,7 +327,7 @@ private fun HoursRow(place: Place, hours: OpeningHours, t: Translate, osmUrl: St
                     Row(Modifier.fillMaxWidth()) {
                         Text(t("place.hours.days.$day", emptyMap()), style = MaterialTheme.typography.bodyMedium, color = rowColor, fontWeight = weight, modifier = Modifier.weight(1f))
                         Text(
-                            slot?.let { span(it, use24Hour) } ?: stringResource(R.string.place_hours_closed),
+                            slot?.let { span(it, use24Hour) } ?: stringResource(R.string.place__hours__closed),
                             style = MaterialTheme.typography.bodyMedium,
                             color = rowColor,
                             fontWeight = weight,
@@ -397,8 +397,8 @@ private fun amenityRows(place: Place, t: Translate, osmUrl: String?, handlers: D
                 handlers = handlers,
                 below = {
                     listOfNotNull(
-                        wifi.ssid?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_ssid) to it },
-                        wifi.password?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place_osmTags_labels_internet_access_password) to it },
+                        wifi.ssid?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place__osmTags__labels__internet_access_ssid) to it },
+                        wifi.password?.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.place__osmTags__labels__internet_access_password) to it },
                     ).forEach { (label, value) ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -407,35 +407,35 @@ private fun amenityRows(place: Place, t: Translate, osmUrl: String?, handlers: D
                             }
                             val message = t("place.osmTags.copiedMessage", mapOf("label" to label))
                             IconButton(onClick = { handlers.copy(value, message) }) {
-                                Icon(painterResource(R.drawable.ic_content_copy), contentDescription = stringResource(R.string.general_copy), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                Icon(painterResource(R.drawable.ic_content_copy), contentDescription = stringResource(R.string.general__copy), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
                 },
             )
         }
-        if (outdoorSeating) DetailRow(R.drawable.ic_deck, stringResource(R.string.place_details_outdoorSeating), handlers = handlers)
+        if (outdoorSeating) DetailRow(R.drawable.ic_deck, stringResource(R.string.place__details__outdoorSeating), handlers = handlers)
         wheelchair?.let {
             val yes = it == "yes"
             DetailRow(
                 if (yes) R.drawable.ic_accessible else R.drawable.ic_not_accessible,
-                stringResource(if (yes) R.string.place_details_wheelchairAccessible else R.string.place_details_notWheelchairAccessible),
+                stringResource(if (yes) R.string.place__details__wheelchairAccessible else R.string.place__details__notWheelchairAccessible),
                 handlers = handlers,
             )
         }
         smoking?.let {
             val text = when (it) {
-                "no" -> R.string.place_details_noSmoking
-                "outside" -> R.string.place_details_smokingOutside
-                else -> R.string.place_details_smokingAllowed
+                "no" -> R.string.place__details__noSmoking
+                "outside" -> R.string.place__details__smokingOutside
+                else -> R.string.place__details__smokingAllowed
             }
             DetailRow(if (it == "no") R.drawable.ic_smoke_free else R.drawable.ic_smoking_rooms, stringResource(text), handlers = handlers)
         }
         if (toilets != null || wheelchairToilets != null) {
             val text = when {
-                wheelchairToilets == "yes" -> R.string.place_details_wheelchairRestroom
-                toilets == "yes" -> R.string.place_details_hasRestroom
-                else -> R.string.place_details_noRestroom
+                wheelchairToilets == "yes" -> R.string.place__details__wheelchairRestroom
+                toilets == "yes" -> R.string.place__details__hasRestroom
+                else -> R.string.place__details__noRestroom
             }
             DetailRow(R.drawable.ic_wc, stringResource(text), handlers = handlers)
         }

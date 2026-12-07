@@ -106,14 +106,38 @@ abstract class ExportMapStyles @Inject constructor(private val exec: ExecOperati
 
     @TaskAction
     fun export() {
-        val bun = listOf("/usr/local/bin/bun", "/opt/homebrew/bin/bun", "${System.getProperty("user.home")}/.bun/bin/bun")
-            .firstOrNull { File(it).canExecute() } ?: "bun"
         exec.exec {
             workingDir = webDir.get().asFile
-            commandLine(bun, "run", "export:styles")
+            commandLine(Bun.executable(), "run", "export:styles")
             standardOutput = OutputStream.nullOutputStream()
         }
     }
+}
+
+/** Writes the generated string resources from the web's i18n JSON when it changes; see docs/native/features/00b-i18n.md. */
+@DisableCachingByDefault(because = "Writes into the source tree")
+abstract class ExportNativeStrings @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val sources: ConfigurableFileCollection
+
+    @get:Internal abstract val repoDir: DirectoryProperty
+
+    @get:OutputFiles abstract val resources: ConfigurableFileCollection
+
+    @TaskAction
+    fun export() {
+        exec.exec {
+            workingDir = repoDir.get().asFile
+            commandLine(Bun.executable(), "scripts/export-native-strings.ts", "--platform", "android")
+            standardOutput = OutputStream.nullOutputStream()
+        }
+    }
+}
+
+object Bun {
+    fun executable(): String =
+        listOf("/usr/local/bin/bun", "/opt/homebrew/bin/bun", "${System.getProperty("user.home")}/.bun/bin/bun")
+            .firstOrNull { File(it).canExecute() } ?: "bun"
 }
 
 /** Copies the export, plus the Latin glyphs and globe relief its styles name, into the APK under `web/`. */
@@ -168,6 +192,18 @@ val bundleMapStyles = tasks.register<BundleMapStyles>("bundleMapStyles") {
     reliefDir.set(web.dir("public/globe/v2/relief"))
     outputDir.set(layout.buildDirectory.dir("generated/basemap"))
 }
+
+val repo = rootProject.layout.projectDirectory.dir("..")
+val exportNativeStrings = tasks.register<ExportNativeStrings>("exportNativeStrings") {
+    repoDir.set(repo)
+    sources.from(web.dir("src/lib/i18n"), repo.file("scripts/export-native-strings.ts"))
+    resources.from(
+        layout.projectDirectory.file("src/main/res/values/strings.xml"),
+        layout.projectDirectory.file("src/main/res/values-es/strings.xml"),
+        layout.projectDirectory.file("src/main/res/xml/locales_config.xml"),
+    )
+}
+tasks.named("preBuild") { dependsOn(exportNativeStrings) }
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")

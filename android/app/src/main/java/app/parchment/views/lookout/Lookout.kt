@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun Lookout(route: Route) = SheetPlaceholder(stringResource(R.string.lookout_title), route)
+fun Lookout(route: Route) = SheetPlaceholder(stringResource(R.string.palette__commands__goto__pages__lookout), route)

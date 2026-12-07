@@ -36,10 +36,10 @@ import app.parchment.stores.MapSettings
 
 private val TransitClassGroup.label
     get() = when (this) {
-        TransitClassGroup.Rail -> R.string.layers_transit_rail
-        TransitClassGroup.Bus -> R.string.layers_transit_bus
-        TransitClassGroup.Ferry -> R.string.layers_transit_ferry
-        TransitClassGroup.Other -> R.string.layers_transit_other
+        TransitClassGroup.Rail -> R.string.layers__transit__rail
+        TransitClassGroup.Bus -> R.string.layers__transit__bus
+        TransitClassGroup.Ferry -> R.string.layers__transit__ferry
+        TransitClassGroup.Other -> R.string.layers__transit__other
     }
 
 /** Base map, Overlays and, while a temporal layer reads it, Time. */
@@ -61,7 +61,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
         val visible = overrides[group.rowId] ?: true
         SelectorNode(group.rowId, stringResource(group.label), null, visible, { container.layersStore.setLayerVisible(group.rowId, it) })
     }
-    val labels = SelectorNodeLabels(stringResource(R.string.layers_selector_pois), stringResource(R.string.layers_selector_labels))
+    val labels = SelectorNodeLabels(stringResource(R.string.layers__selector__pois), stringResource(R.string.layers__selector__labels))
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
     val recentPlaces = SelectorNode(
         RECENT_PLACES_TOGGLE_ID,
@@ -77,10 +77,10 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
     }
 
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Section(stringResource(R.string.layers_selector_baseMap)) {
+        Section(stringResource(R.string.layers__selector__baseMap)) {
             BasemapPicker(settings.storedBasemap, imageryAvailable, container.mapStore::setBasemap)
         }
-        Section(stringResource(R.string.layers_selector_overlays)) {
+        Section(stringResource(R.string.layers__selector__overlays)) {
             Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.padding(vertical = 4.dp)) {
                     for (node in withRecentPlaces(nodes, signedIn, recentPlaces)) {
@@ -92,7 +92,7 @@ fun LayersMapTab(initiallyExpanded: Set<String>, showAllLayers: Boolean) {
             }
         }
         if (timeActive) {
-            Section(stringResource(R.string.layers_time_title)) { MapTimeControl(container.mapTimeStore) }
+            Section(stringResource(R.string.layers__time__title)) { MapTimeControl(container.mapTimeStore) }
         }
     }
 }

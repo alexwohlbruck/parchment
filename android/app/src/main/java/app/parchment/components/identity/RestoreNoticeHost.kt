@@ -26,17 +26,17 @@ fun RestoreNoticeHost(onManageIdentity: () -> Unit, modifier: Modifier = Modifie
         host.currentSnackbarData?.dismiss()
         when (notice) {
             RestoreNotice.Restoring -> host.showSnackbar(
-                resources.getString(R.string.auth_passkey_restoringTitle) + "\n" + resources.getString(R.string.auth_passkey_restoringDescription),
+                resources.getString(R.string.auth__passkey__restoringTitle) + "\n" + resources.getString(R.string.auth__passkey__restoringDescription),
                 duration = SnackbarDuration.Indefinite,
             )
             RestoreNotice.Restored -> {
-                host.showSnackbar(resources.getString(R.string.auth_passkey_restoredSuccess))
+                host.showSnackbar(resources.getString(R.string.auth__passkey__restoredSuccess))
                 store.dismissNotice()
             }
             RestoreNotice.Failed -> {
                 val result = host.showSnackbar(
-                    resources.getString(R.string.auth_passkey_restoreFailed),
-                    actionLabel = resources.getString(R.string.notifications_manageIdentity),
+                    resources.getString(R.string.auth__passkey__restoreFailed),
+                    actionLabel = resources.getString(R.string.notifications__manageIdentity),
                     duration = SnackbarDuration.Long,
                 )
                 if (result == SnackbarResult.ActionPerformed) onManageIdentity()

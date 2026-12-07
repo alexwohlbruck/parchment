@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.directions.getTripTypeIcon
 import app.parchment.lib.directions.tripType
 import app.parchment.lib.directions.typeSegments
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.units.formatDistance
 import app.parchment.stores.UnitSystem
 import app.parchment.types.CurrencyAmount

@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.search.getSearchResultCategory
 import app.parchment.lib.search.getSearchResultIconName
 import app.parchment.lib.search.getSearchResultIconPack

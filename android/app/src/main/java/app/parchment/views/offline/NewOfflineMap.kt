@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun NewOfflineMap(route: Route) = SheetPlaceholder(stringResource(R.string.offline_maps_new_title), route)
+fun NewOfflineMap(route: Route) = SheetPlaceholder(stringResource(R.string.offlineMaps__new__title), route)

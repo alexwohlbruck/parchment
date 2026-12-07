@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.mapstyle.Basemap
 
 private val Basemap.icon
@@ -37,9 +38,9 @@ private val Basemap.icon
 
 private val Basemap.label
     get() = when (this) {
-        Basemap.Standard -> R.string.layers_selector_basemaps_standard
-        Basemap.Hybrid -> R.string.layers_selector_basemaps_hybrid
-        Basemap.Satellite -> R.string.layers_selector_basemaps_aerial
+        Basemap.Standard -> R.string.layers__selector__basemaps__standard
+        Basemap.Hybrid -> R.string.layers__selector__basemaps__hybrid
+        Basemap.Satellite -> R.string.layers__selector__basemaps__aerial
     }
 
 /** Three equal tiles, single selection; Hybrid and Aerial wait for an imagery source. */
@@ -50,7 +51,7 @@ fun BasemapPicker(selected: Basemap, imageryAvailable: Boolean, onSelect: (Basem
             val isSelected = basemap == selected
             val enabled = basemap == Basemap.Standard || imageryAvailable
             val name = stringResource(basemap.label)
-            val description = stringResource(R.string.layers_selector_switchBasemap, name)
+            val description = t(R.string.layers__selector__switchBasemap, mapOf("name" to name))
             OptionCard(
                 selected = isSelected,
                 enabled = enabled,

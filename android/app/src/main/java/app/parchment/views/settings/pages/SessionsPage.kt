@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.time.mediumDate
 import app.parchment.components.settings.Refresh
 import app.parchment.components.settings.SettingsIcon
@@ -58,7 +59,7 @@ fun SessionsPage(onBack: () -> Unit) {
             throw e
         } catch (_: Exception) {
             scope.launch {
-                val result = snackbar.showSnackbar(resources.getString(R.string.server_unreachable), resources.getString(R.string.retry))
+                val result = snackbar.showSnackbar(resources.getString(R.string.auth__server__status__unreachable), resources.getString(R.string.general__retry))
                 if (result == SnackbarResult.ActionPerformed) load()
             }
         }
@@ -70,7 +71,7 @@ fun SessionsPage(onBack: () -> Unit) {
     }
 
     SettingsPage(
-        title = stringResource(R.string.settings_account_sessions_title),
+        title = stringResource(R.string.settings__account__sessions__title),
         onBack = onBack,
         refresh = Refresh(refreshing) {
             scope.launch {
@@ -86,7 +87,7 @@ fun SessionsPage(onBack: () -> Unit) {
             SettingsSection(
                 listOf(
                     SettingsRow(
-                        headline = stringResource(R.string.settings_auth_sessions_signOutOtherDevices),
+                        headline = stringResource(R.string.settings__auth__sessions__signOutOtherDevices),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         destructive = true,
                         onClick = { if (!signingOutOthers) confirmOthers = true },
@@ -98,14 +99,14 @@ fun SessionsPage(onBack: () -> Unit) {
 
     deleting?.let { session ->
         val device = sessionDevice(session.userAgent)
-        val browser = device.client ?: stringResource(R.string.settings_auth_sessions_thisBrowser)
-        val os = device.os ?: stringResource(R.string.settings_auth_sessions_thisDeviceFallback)
+        val browser = device.client ?: stringResource(R.string.settings__auth__sessions__thisBrowser)
+        val os = device.os ?: stringResource(R.string.settings__auth__sessions__thisDeviceFallback)
         ConfirmDialog(
-            title = if (session.current) stringResource(R.string.settings_auth_sessions_deleteCurrentTitle)
-            else stringResource(R.string.settings_auth_sessions_deleteOtherTitle, browser, os),
-            text = if (session.current) stringResource(R.string.settings_auth_sessions_deleteCurrentDescription)
-            else stringResource(R.string.settings_auth_sessions_deleteOtherDescription, browser, os),
-            confirmLabel = stringResource(R.string.settings_auth_sessions_signOutAction),
+            title = if (session.current) stringResource(R.string.settings__auth__sessions__deleteCurrentTitle)
+            else t(R.string.settings__auth__sessions__deleteOtherTitle, mapOf("browser" to browser, "osName" to os)),
+            text = if (session.current) stringResource(R.string.settings__auth__sessions__deleteCurrentDescription)
+            else t(R.string.settings__auth__sessions__deleteOtherDescription, mapOf("browser" to browser, "osName" to os)),
+            confirmLabel = stringResource(R.string.settings__auth__sessions__signOutAction),
             destructive = true,
             onConfirm = {
                 scope.launch {
@@ -116,7 +117,7 @@ fun SessionsPage(onBack: () -> Unit) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        snackbar.showSnackbar(resources.getString(R.string.error_network))
+                        snackbar.showSnackbar(resources.getString(R.string.messages__error__network__title))
                     }
                 }
             },
@@ -126,9 +127,9 @@ fun SessionsPage(onBack: () -> Unit) {
 
     if (confirmOthers) {
         ConfirmDialog(
-            title = stringResource(R.string.settings_auth_sessions_signOutOthersTitle),
-            text = stringResource(R.string.settings_auth_sessions_signOutOthersDescription),
-            confirmLabel = stringResource(R.string.settings_auth_sessions_signOutAction),
+            title = stringResource(R.string.settings__auth__sessions__signOutOthersTitle),
+            text = stringResource(R.string.settings__auth__sessions__signOutOthersDescription),
+            confirmLabel = stringResource(R.string.settings__auth__sessions__signOutAction),
             destructive = true,
             onConfirm = {
                 signingOutOthers = true
@@ -136,11 +137,11 @@ fun SessionsPage(onBack: () -> Unit) {
                     val message = try {
                         service.signOutOtherDevices(container.deviceIdStore.deviceId())
                         load()
-                        R.string.settings_auth_sessions_signOutOthersSuccess
+                        R.string.settings__auth__sessions__signOutOthersSuccess
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        R.string.settings_auth_sessions_signOutOthersFailed
+                        R.string.settings__auth__sessions__signOutOthersFailed
                     }
                     signingOutOthers = false
                     snackbar.showSnackbar(resources.getString(message))
@@ -154,9 +155,9 @@ fun SessionsPage(onBack: () -> Unit) {
 @Composable
 private fun sessionRows(sessions: List<SessionSummary>?, onDelete: (SessionSummary) -> Unit): List<SettingsRow> {
     if (sessions == null) return listOf(SettingsRow(headline = "", loading = true))
-    val unknown = stringResource(R.string.settings_auth_sessions_unknownDevice)
-    val signedIn = stringResource(R.string.settings_auth_sessions_columns_signedIn)
-    val thisDevice = stringResource(R.string.settings_auth_sessions_thisDevice)
+    val unknown = stringResource(R.string.settings__auth__sessions__unknownDevice)
+    val signedIn = stringResource(R.string.settings__auth__sessions__columns__signedIn)
+    val thisDevice = stringResource(R.string.settings__auth__sessions__thisDevice)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     return sessions.map { session ->
         val device: SessionDevice = sessionDevice(session.userAgent)
@@ -168,7 +169,7 @@ private fun sessionRows(sessions: List<SessionSummary>?, onDelete: (SessionSumma
                 IconButton(onClick = { onDelete(session) }) {
                     Icon(
                         painterResource(R.drawable.ic_delete),
-                        contentDescription = stringResource(R.string.settings_auth_sessions_signOutThisSession),
+                        contentDescription = stringResource(R.string.settings__auth__sessions__signOutThisSession),
                         tint = muted,
                         modifier = Modifier.size(20.dp),
                     )

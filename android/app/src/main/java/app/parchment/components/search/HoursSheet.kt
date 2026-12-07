@@ -29,7 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.HoursFilter
 import app.parchment.lib.search.HoursMode
 import app.parchment.lib.search.HoursPreview

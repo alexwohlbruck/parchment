@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun MyLocation(route: Route) = SheetPlaceholder(stringResource(R.string.my_location_title), route)
+fun MyLocation(route: Route) = SheetPlaceholder(stringResource(R.string.myLocation__title), route)

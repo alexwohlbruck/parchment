@@ -4,6 +4,7 @@ import app.parchment.lib.geo.boundsAround
 import app.parchment.lib.geo.boundsContain
 import app.parchment.lib.geo.boundsOfPoints
 import app.parchment.lib.geo.newViewFraction
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.library.CollectionIcon
 import app.parchment.lib.recents.RecentItem
 import app.parchment.lib.recents.RecentPlaceEntry
@@ -257,7 +258,7 @@ class SearchLibTest {
     }
 
     @Test fun `a browse intent offers one row with its attributes and hours, opening the filtered category`() {
-        val t: (String, Map<String, String>) -> String = { key, args ->
+        val t = Translate { key, args, _ ->
             when (key) {
                 "palette.commands.search.browse.openNow" -> "Open now"
                 "palette.commands.search.browse.openUntil" -> "Open until ${args["time"]}"

@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import app.parchment.LocalAppContainer
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.place.details.BrandSeeAllChip
 import app.parchment.components.place.details.NearbyCategories
 import app.parchment.components.place.details.placeBrand
@@ -41,6 +40,7 @@ import app.parchment.components.place.widgets.hasResults
 import app.parchment.components.place.widgets.relatedHeading
 import app.parchment.components.place.widgets.relatedPlacesTab
 import app.parchment.components.place.widgets.rememberWidgetStates
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.decode
 import app.parchment.lib.place.descriptorKey
 import app.parchment.lib.place.relatedTabId
@@ -361,9 +361,9 @@ private fun LoadingSkeleton() {
 @Composable
 private fun Unavailable(offline: Boolean, onRetry: () -> Unit) {
     EmptyState(
-        title = stringResource(if (offline) R.string.offline_emptyState_title else R.string.place_unavailable_title),
-        description = stringResource(if (offline) R.string.offline_emptyState_description else R.string.place_unavailable_description),
-        action = if (offline) stringResource(R.string.offline_retry) to onRetry else null,
+        title = stringResource(if (offline) R.string.offline__emptyState__title else R.string.place__unavailable__title),
+        description = stringResource(if (offline) R.string.offline__emptyState__description else R.string.place__unavailable__description),
+        action = if (offline) stringResource(R.string.offline__retry) to onRetry else null,
     ) {
         Icon(painterResource(if (offline) R.drawable.ic_wifi_off else R.drawable.ic_location_off), contentDescription = null, modifier = Modifier.size(32.dp))
     }

@@ -35,7 +35,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId

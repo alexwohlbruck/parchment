@@ -69,15 +69,15 @@ fun AvatarCropDialog(image: Bitmap, onUse: (SourceRect) -> Unit, onDismiss: () -
         Scaffold(
             topBar = {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.profilePhoto_cropTitle)) },
+                    title = { Text(stringResource(R.string.profilePhoto__cropTitle)) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
-                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general_cancel))
+                            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__cancel))
                         }
                     },
                     actions = {
                         TextButton(onClick = { onUse(sourceRect(crop, size, viewport)) }) {
-                            Text(stringResource(R.string.profilePhoto_save))
+                            Text(stringResource(R.string.profilePhoto__save))
                         }
                     },
                 )
@@ -127,7 +127,7 @@ private fun CropViewport(image: Bitmap, size: ImageSize, crop: CropState, viewpo
 
 @Composable
 private fun ZoomSlider(zoom: Double, onZoom: (Double) -> Unit) {
-    val label = stringResource(R.string.profilePhoto_zoom)
+    val label = stringResource(R.string.profilePhoto__zoom)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(painterResource(R.drawable.ic_zoom_out), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(

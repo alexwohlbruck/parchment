@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SettingsPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun AskPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings_ask), route, onBack)
+fun AskPage(route: Route, onBack: () -> Unit) = SettingsPlaceholder(stringResource(R.string.settings__ask__title), route, onBack)

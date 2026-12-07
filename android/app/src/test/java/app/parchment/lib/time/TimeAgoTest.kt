@@ -1,5 +1,6 @@
 package app.parchment.lib.time
 
+import app.parchment.lib.i18n.Translate
 import java.time.Instant
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -7,7 +8,7 @@ import org.junit.Test
 
 class TimeAgoTest {
     private val now = Instant.parse("2026-06-15T12:00:00Z")
-    private val t = { key: String, args: Map<String, String> -> key + args.values.joinToString("") }
+    private val t = Translate { key, args, _ -> key + args.values.joinToString("") }
 
     @Test fun `buckets elapsed time`() {
         assertEquals("general.timeAgo.justNow", formatTimeAgo(now.minusSeconds(59), t, now))

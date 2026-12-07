@@ -44,7 +44,7 @@ fun SyncScopeToggle(path: String, initiallyOpen: Boolean = false) {
     val keys by store.keys.collectAsStateWithLifecycle()
     val deviceOnly = path in keys
     var open by remember { mutableStateOf(initiallyOpen) }
-    val label = stringResource(if (deviceOnly) R.string.settings_sync_deviceOnly else R.string.settings_sync_synced)
+    val label = stringResource(if (deviceOnly) R.string.settings__sync__deviceOnly else R.string.settings__sync__synced)
 
     Box(Modifier.padding(start = 4.dp)) {
         TooltipBox(
@@ -66,16 +66,16 @@ fun SyncScopeToggle(path: String, initiallyOpen: Boolean = false) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(
-                stringResource(R.string.settings_sync_title),
+                stringResource(R.string.settings__sync__title),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
-            ScopeChoice(R.string.settings_sync_synced, R.drawable.ic_cloud, selected = !deviceOnly) {
+            ScopeChoice(R.string.settings__sync__synced, R.drawable.ic_cloud, selected = !deviceOnly) {
                 open = false
                 store.setDeviceOnly(path, false)
             }
-            ScopeChoice(R.string.settings_sync_deviceOnly, R.drawable.ic_smartphone, selected = deviceOnly) {
+            ScopeChoice(R.string.settings__sync__deviceOnly, R.drawable.ic_smartphone, selected = deviceOnly) {
                 open = false
                 store.setDeviceOnly(path, true)
             }

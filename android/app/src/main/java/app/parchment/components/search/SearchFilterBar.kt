@@ -40,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.map.layers.rememberTranslate
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.search.FILTER_ON
 import app.parchment.lib.search.FilterDef
 import app.parchment.lib.search.FilterOption

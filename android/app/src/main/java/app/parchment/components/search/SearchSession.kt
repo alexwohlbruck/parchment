@@ -14,6 +14,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.rememberPlaceBadges
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.recents.matchingRecentItems
 import app.parchment.lib.recents.mergeRecentItems
 import app.parchment.types.AutocompleteResult
@@ -21,7 +22,6 @@ import app.parchment.lib.search.SuggestionSection
 import app.parchment.lib.search.buildSearchSuggestions
 import app.parchment.lib.search.browseSuggestion
 import app.parchment.lib.place.formatClockTime
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.lib.search.emptySuggestions
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates

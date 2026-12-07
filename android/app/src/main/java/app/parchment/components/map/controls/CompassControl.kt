@@ -25,7 +25,7 @@ fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
         MapControlButton(onClick = state::resetNorth) {
             Icon(
                 painterResource(R.drawable.ic_navigation),
-                contentDescription = stringResource(R.string.map_compass),
+                contentDescription = stringResource(R.string.map__controls__resetNorth),
                 modifier = Modifier.rotate(-state.bearing),
             )
         }

@@ -24,8 +24,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.ui.reduceMotion
+import app.parchment.lib.i18n.rememberTranslate
 
 private const val CYCLE_MS = 1600
 private val EASE = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)

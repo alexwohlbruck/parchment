@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun RouteBuilder(route: Route) = SheetPlaceholder(stringResource(if (route is Route.RouteBuilderEdit) R.string.route_builder_edit_title else R.string.route_builder_title), route)
+fun RouteBuilder(route: Route) = SheetPlaceholder(stringResource(if (route is Route.RouteBuilderEdit) R.string.general__edit else R.string.library__actions__newRoute), route)

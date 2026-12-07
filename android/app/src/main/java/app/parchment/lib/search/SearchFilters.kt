@@ -1,6 +1,6 @@
 package app.parchment.lib.search
 
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.getOsmTagLabel
 import app.parchment.types.CategoryFieldDefinition
 import app.parchment.types.Coordinates

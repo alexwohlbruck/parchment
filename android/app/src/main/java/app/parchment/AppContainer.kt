@@ -76,7 +76,6 @@ import app.parchment.services.search.SearchService
 import app.parchment.services.directions.DirectionsService
 import app.parchment.stores.directions.DirectionsStore
 import app.parchment.services.system.lastKnownLocation
-import app.parchment.components.map.layers.webString
 import app.parchment.types.Coordinates
 import app.parchment.stores.preferences.AppPreferences
 import app.parchment.stores.preferences.DeviceOnlyStore
@@ -261,7 +260,7 @@ class AppContainer(context: Context) {
     val searchStore = SearchStore(
         scope,
         searchService,
-        t = { key, args -> context.webString(key, args) },
+        t = strings,
         userLocation = { lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) } },
         record = { route, brand ->
             committedSearchEntry(route, route.categoryId?.let(categoryStore.categories.value::get), brand?.logoUrl)?.let { entry ->
@@ -280,7 +279,7 @@ class AppContainer(context: Context) {
         DirectionsService(api),
         placeService,
         storage,
-        t = { key, args -> context.webString(key, args) },
+        t = strings,
         userLocation = { lastKnownLocation(context) },
     )
     private val preferencesService = PreferencesService(api)

@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.OpeningHours
 import app.parchment.types.OpeningTime
 import java.time.Instant
@@ -91,7 +92,7 @@ class PlaceHoursTest {
         assertEquals("", formatRawHours(null))
     }
 
-    private val t: Translate = { key, args -> if (args.isEmpty()) key else "$key ${args.entries.joinToString(",", "{", "}") { "\"${it.key}\":\"${it.value}\"" }}" }
+    private val t: Translate = Translate { key, args, _ -> if (args.isEmpty()) key else "$key ${args.entries.joinToString(",", "{", "}") { "\"${it.key}\":\"${it.value}\"" }}" }
 
     @Test fun `describes the status`() {
         assertEquals(

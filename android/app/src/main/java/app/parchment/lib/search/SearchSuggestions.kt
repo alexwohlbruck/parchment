@@ -1,11 +1,11 @@
 package app.parchment.lib.search
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.COMMON_CATEGORIES
 import app.parchment.lib.place.CommonCategory
 import app.parchment.lib.place.commonCategory
 import app.parchment.types.CategoryResult
 import app.parchment.types.AutocompleteResult
-import app.parchment.lib.place.Translate
 import app.parchment.types.QueryIntent
 import app.parchment.router.Route
 import app.parchment.types.SearchResultType

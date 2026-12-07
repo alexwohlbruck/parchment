@@ -51,6 +51,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.lib.api.ServerUrl
 import app.parchment.lib.api.ServerUrlCheck
+import app.parchment.lib.i18n.t
 import kotlinx.coroutines.launch
 
 /** The status green the place view uses for open. */
@@ -82,7 +83,7 @@ fun ServerSelect(
             onValueChange = {},
             readOnly = true,
             singleLine = true,
-            label = { Text(stringResource(R.string.signin_server)) },
+            label = { Text(stringResource(R.string.auth__signIn__server)) },
             leadingIcon = { ReachabilityDot(reachable[selected]) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             modifier = Modifier
@@ -111,7 +112,7 @@ fun ServerSelect(
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.server_add_custom)) },
+                text = { Text(stringResource(R.string.auth__server__addCustom)) },
                 onClick = {
                     expanded = false
                     adding = true
@@ -139,7 +140,7 @@ private fun ServerTrailing(selected: Boolean, removable: Boolean, label: String,
         if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null)
         if (removable) {
             IconButton(onClick = onRemove) {
-                Icon(painterResource(R.drawable.ic_delete), contentDescription = stringResource(R.string.server_remove, label))
+                Icon(painterResource(R.drawable.ic_delete), contentDescription = t(R.string.auth__server__remove, mapOf("name" to label)))
             }
         }
     }
@@ -149,9 +150,9 @@ private fun ServerTrailing(selected: Boolean, removable: Boolean, label: String,
 @Composable
 private fun ReachabilityDot(reachable: Boolean?) {
     val (color, label) = when (reachable) {
-        null -> MaterialTheme.colorScheme.outlineVariant to stringResource(R.string.server_checking)
-        true -> CONNECTED to stringResource(R.string.server_connected)
-        false -> MaterialTheme.colorScheme.error to stringResource(R.string.server_unreachable)
+        null -> MaterialTheme.colorScheme.outlineVariant to stringResource(R.string.auth__server__status__checking)
+        true -> CONNECTED to stringResource(R.string.auth__server__status__connected)
+        false -> MaterialTheme.colorScheme.error to stringResource(R.string.auth__server__status__unreachable)
     }
     Box(Modifier.size(24.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(8.dp).background(color, CircleShape))
@@ -174,13 +175,13 @@ private fun AddServerDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.server_add_title)) },
+        title = { Text(stringResource(R.string.auth__server__addTitle)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.server_add_description))
+                Text(stringResource(R.string.auth__server__addDescription))
                 val error = when (check) {
-                    ServerUrlCheck.InvalidUrl -> stringResource(R.string.server_invalid_url)
-                    ServerUrlCheck.InvalidProtocol -> stringResource(R.string.server_invalid_protocol)
+                    ServerUrlCheck.InvalidUrl -> stringResource(R.string.auth__server__invalidUrl)
+                    ServerUrlCheck.InvalidProtocol -> stringResource(R.string.auth__server__invalidProtocol)
                     else -> null
                 }
                 OutlinedTextField(
@@ -205,11 +206,11 @@ private fun AddServerDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = ::submit, enabled = address.isNotBlank()) {
-                Text(stringResource(R.string.continue_action))
+                Text(stringResource(R.string.general__continue))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.general__cancel)) }
         },
     )
 }

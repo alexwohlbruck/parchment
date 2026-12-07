@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.lib.i18n.Translate
 import app.parchment.types.AttributedValue
 import app.parchment.types.OpeningHours
 import app.parchment.types.OpeningTime
@@ -80,7 +81,7 @@ class PlaceWidgetsLibTest {
         assertEquals(mapOf("lat" to "1.5", "limit" to "3"), widgetQuery(descriptor, complex = false))
     }
 
-    private val t: Translate = { key, _ -> key }
+    private val t: Translate = Translate { key, _, _ -> key }
     private fun display(place: Place) = placeToDisplay(place, t, categoryColor = { "#000" }, use24Hour = false)
     private fun place(
         name: String? = "Blue Bottle Coffee",

@@ -38,7 +38,7 @@ import app.parchment.lib.directions.tripRequestKey
 import app.parchment.lib.directions.tripSignature
 import app.parchment.lib.directions.tripsResponse
 import app.parchment.lib.directions.withTravelTimes
-import app.parchment.lib.place.Translate
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.placeLookup
 import app.parchment.lib.preferences.forEstimates

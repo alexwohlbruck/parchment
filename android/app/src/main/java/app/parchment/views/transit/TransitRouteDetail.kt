@@ -7,4 +7,4 @@ import app.parchment.components.placeholder.SheetPlaceholder
 import app.parchment.router.Route
 
 @Composable
-fun TransitRouteDetail(route: Route) = SheetPlaceholder(stringResource(R.string.transit_route_title), route)
+fun TransitRouteDetail(route: Route) = SheetPlaceholder(stringResource(R.string.directions__modes__transit), route)

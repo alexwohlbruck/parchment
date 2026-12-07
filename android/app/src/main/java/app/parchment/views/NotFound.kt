@@ -44,17 +44,17 @@ fun NotFound() {
             Boat()
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.not_found_title), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.not_found_subtitle), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.notFound__title), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.notFound__subtitle), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                     Text(
-                        stringResource(R.string.not_found_message),
+                        stringResource(R.string.notFound__message),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 OutlinedButton(onClick = navigator::home, contentPadding = ButtonDefaults.ButtonWithIconContentPadding) {
                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Text(stringResource(R.string.not_found_action), Modifier.padding(start = ButtonDefaults.IconSpacing))
+                    Text(stringResource(R.string.notFound__action), Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
         }

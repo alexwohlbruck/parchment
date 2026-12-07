@@ -55,6 +55,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.lib.i18n.t
 import app.parchment.lib.identity.RecoveryWords
 import app.parchment.services.identity.KeysAlreadyRegisteredException
 import app.parchment.types.Passkey
@@ -98,7 +99,7 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
                 TopAppBar(
                     title = {},
                     navigationIcon = {
-                        IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close)) }
+                        IconButton(onClick = close) { Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close)) }
                     },
                 )
             },
@@ -169,51 +170,51 @@ private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Bool
     var error by remember { mutableStateOf<String?>(null) }
 
     if (mode == RecoveryWordsMode.Setup) {
-        StepTitle(stringResource(R.string.settings_identity_recoveryKey_setup_title), stringResource(R.string.settings_identity_recoveryKey_setup_description))
+        StepTitle(stringResource(R.string.settings__identity__recoveryKey__setup__title), stringResource(R.string.settings__identity__recoveryKey__setup__description))
     } else {
         StepTitle(
-            stringResource(R.string.settings_identity_recoveryKey_view_title),
-            stringResource(if (state.wordsSaved) R.string.settings_identity_recoveryKey_view_description else R.string.settings_identity_recoveryKey_view_descriptionUnsaved),
+            stringResource(R.string.settings__identity__recoveryKey__view__title),
+            stringResource(if (state.wordsSaved) R.string.settings__identity__recoveryKey__view__description else R.string.settings__identity__recoveryKey__view__descriptionUnsaved),
         )
         Card(colors = CardDefaults.cardColors(containerColor = WarningContainer, contentColor = OnWarningContainer)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.settings_identity_recoveryKey_view_keepSecretTitle), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.settings_identity_recoveryKey_view_keepSecretDescription), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretTitle), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretDescription), style = MaterialTheme.typography.bodySmall)
             }
         }
         state.handle?.let { handle ->
             Column {
-                Text(stringResource(R.string.settings_identity_recoveryKey_view_federationIdLabel), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.settings__identity__recoveryKey__view__federationIdLabel), style = MaterialTheme.typography.labelMedium)
                 Text(handle, fontFamily = FontFamily.Monospace)
             }
         }
     }
 
     if (words == null) {
-        Text(stringResource(R.string.settings_identity_recoveryKey_setup_generating))
+        Text(stringResource(R.string.settings__identity__recoveryKey__setup__generating))
         return
     }
 
     if (!checking) {
-        if (mode == RecoveryWordsMode.View) Text(stringResource(R.string.settings_identity_recoveryKey_view_keyLabel), style = MaterialTheme.typography.labelMedium)
+        if (mode == RecoveryWordsMode.View) Text(stringResource(R.string.settings__identity__recoveryKey__view__keyLabel), style = MaterialTheme.typography.labelMedium)
         RecoveryWordGrid(words) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_identity_recoveryKey_setup_keyCopiedToast)) }
+                scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__setup__keyCopiedToast)) }
             }
         }
         if (mode == RecoveryWordsMode.Setup) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Icon(painterResource(R.drawable.ic_shield), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.settings_identity_recoveryKey_setup_importantDescription), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.settings__identity__recoveryKey__setup__importantDescription), style = MaterialTheme.typography.bodySmall)
             }
         }
         if (!passed) {
             OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings_identity_recoveryKey_check_start))
+                Text(stringResource(R.string.settings__identity__recoveryKey__check__start))
             }
         }
     } else {
-        Text(stringResource(R.string.settings_identity_recoveryKey_check_prompt), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.settings__identity__recoveryKey__check__prompt), style = MaterialTheme.typography.bodyMedium)
         OutlinedTextField(
             value = answer,
             onValueChange = { value ->
@@ -222,16 +223,16 @@ private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Bool
                     passed = true
                     onCheck(false)
                     if (mode == RecoveryWordsMode.View && store.markWordsSaved()) {
-                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_identity_recoveryKey_check_savedToast)) }
+                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__check__savedToast)) }
                     }
                 }
             },
-            label = { Text(stringResource(R.string.settings_identity_recoveryKey_check_wordLabel, "${checkPosition + 1}")) },
+            label = { Text(t(R.string.settings__identity__recoveryKey__check__wordLabel, mapOf("number" to checkPosition + 1))) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
             modifier = Modifier.fillMaxWidth(),
         )
-        TextButton(onClick = { onCheck(false) }) { Text(stringResource(R.string.settings_identity_recoveryKey_check_showAgain)) }
+        TextButton(onClick = { onCheck(false) }) { Text(stringResource(R.string.settings__identity__recoveryKey__check__showAgain)) }
     }
 
     if (mode == RecoveryWordsMode.Setup) {
@@ -248,15 +249,15 @@ private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Bool
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: KeysAlreadyRegisteredException) {
-                        error = resources.getString(R.string.settings_identity_recoveryKey_setup_alreadyHasKeys)
+                        error = resources.getString(R.string.settings__identity__recoveryKey__setup__alreadyHasKeys)
                     } catch (e: Exception) {
-                        error = resources.getString(R.string.settings_identity_recoveryKey_setup_failedFallback)
+                        error = resources.getString(R.string.settings__identity__recoveryKey__setup__failedFallback)
                     }
                     busy = false
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.continue_action)) }
+        ) { Text(stringResource(R.string.general__continue)) }
     }
 }
 
@@ -287,33 +288,33 @@ private fun PasskeyOfferStep(onFinish: () -> Unit) {
                 when {
                     result == null -> {}
                     result.problem == null -> onFinish()
-                    else -> error = resources.getString(R.string.settings_identity_recoveryKey_passkeyOffer_cannotUseError)
+                    else -> error = resources.getString(R.string.settings__identity__recoveryKey__passkeyOffer__cannotUseError)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                error = resources.getString(R.string.settings_identity_recoveryKey_passkeyOffer_enableFailedError)
+                error = resources.getString(R.string.settings__identity__recoveryKey__passkeyOffer__enableFailedError)
             }
             busy = false
         }
     }
 
     StepTitle(
-        stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_title),
-        stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_description),
+        stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__title),
+        stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__description),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_alertDescription), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__alertDescription), style = MaterialTheme.typography.bodySmall)
     }
     if (existing != null) {
         Card(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_passkey), contentDescription = null)
                 Column {
-                    Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_existingLabel), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingLabel), style = MaterialTheme.typography.titleSmall)
                     Text(existing.name, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_existingHint), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingHint), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -321,18 +322,18 @@ private fun PasskeyOfferStep(onFinish: () -> Unit) {
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     if (existing != null) {
         Button(enabled = !busy, onClick = { run { store.enrollExistingPasskey(activity!!, existing.id) } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_useExisting))
+            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__useExisting))
         }
         OutlinedButton(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_addNewInstead))
+            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addNewInstead))
         }
     } else {
         Button(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_addPasskey))
+            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addPasskey))
         }
     }
     TextButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.settings_identity_recoveryKey_passkeyOffer_skipForNow))
+        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__skipForNow))
     }
 }
 
@@ -346,8 +347,8 @@ private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
 
     StepTitle(
-        stringResource(R.string.settings_identity_recoveryKey_import_chooseTitle),
-        stringResource(R.string.settings_identity_recoveryKey_import_chooseDescription),
+        stringResource(R.string.settings__identity__recoveryKey__import__chooseTitle),
+        stringResource(R.string.settings__identity__recoveryKey__import__chooseDescription),
     )
     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     Button(
@@ -361,7 +362,7 @@ private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    error = unlockErrorMessage(e, resources) ?: resources.getString(R.string.settings_identity_recoveryKey_import_unlockFailed)
+                    error = unlockErrorMessage(e, resources) ?: resources.getString(R.string.settings__identity__recoveryKey__import__unlockFailed)
                 }
                 busy = false
             }
@@ -369,10 +370,10 @@ private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(stringResource(R.string.settings_identity_recoveryKey_import_unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
+        Text(stringResource(R.string.settings__identity__recoveryKey__import__unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
     }
     TextButton(onClick = onWords, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.settings_identity_recoveryKey_import_useRecoveryKeyInstead))
+        Text(stringResource(R.string.settings__identity__recoveryKey__import__useRecoveryKeyInstead))
     }
 }
 
@@ -386,14 +387,14 @@ private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onDone:
     var error by remember { mutableStateOf<String?>(null) }
 
     StepTitle(
-        stringResource(R.string.settings_identity_recoveryKey_import_typeKeyTitle),
-        stringResource(R.string.settings_identity_recoveryKey_import_typeKeyDescription),
+        stringResource(R.string.settings__identity__recoveryKey__import__typeKeyTitle),
+        stringResource(R.string.settings__identity__recoveryKey__import__typeKeyDescription),
     )
     OutlinedTextField(
         value = input,
         onValueChange = { input = it; error = null },
-        label = { Text(stringResource(R.string.settings_identity_recoveryKey_import_recoveryKeyLabel)) },
-        placeholder = { Text(stringResource(R.string.settings_identity_recoveryKey_import_recoveryKeyPlaceholder)) },
+        label = { Text(stringResource(R.string.settings__identity__recoveryKey__import__recoveryKeyLabel)) },
+        placeholder = { Text(stringResource(R.string.settings__identity__recoveryKey__import__recoveryKeyPlaceholder)) },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         minLines = 4,
@@ -411,10 +412,10 @@ private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onDone:
             }
         },
         modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.settings_identity_recoveryKey_import_importAction)) }
+    ) { Text(stringResource(R.string.settings__identity__recoveryKey__import__importAction)) }
     if (canUsePasskey) {
         TextButton(onClick = onPasskey, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings_identity_recoveryKey_import_usePasskeyInstead))
+            Text(stringResource(R.string.settings__identity__recoveryKey__import__usePasskeyInstead))
         }
     }
 }

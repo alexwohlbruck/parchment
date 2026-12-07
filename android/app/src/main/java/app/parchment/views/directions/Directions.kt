@@ -66,7 +66,6 @@ import app.parchment.components.directions.WaypointSuggestions
 import app.parchment.components.directions.rememberTimelineLayout
 import app.parchment.components.directions.tripSections
 import app.parchment.components.directions.waypointSuggestions
-import app.parchment.components.map.layers.rememberTranslate
 import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.LucideIcon
@@ -77,6 +76,7 @@ import app.parchment.lib.directions.tripsBounds
 import app.parchment.lib.directions.isCurrentLocation
 import app.parchment.lib.directions.tripSignature
 import app.parchment.lib.directions.signatureSegments
+import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.poiPartialPlace
 import app.parchment.lib.search.autocompleteResultToPlace
 import app.parchment.lib.text.isFuzzyMatch

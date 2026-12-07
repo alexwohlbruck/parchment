@@ -27,6 +27,7 @@ struct RoutesView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
             }
+            SheetCloseRoom()
         }
         .routeActions(actions)
         .task { await store.refresh() }

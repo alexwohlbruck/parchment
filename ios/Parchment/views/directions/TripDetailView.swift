@@ -62,7 +62,10 @@ struct TripDetailView: View {
         .presentationBackground(Color(.systemBackground))
         .navigationTitle(trip.map { _ in SavedTrips.title(request) } ?? "")
         .toolbarTitleDisplayMode(.inline)
-        .toolbar { if let trip { actions(trip) } }
+        .toolbar {
+            if let trip { actions(trip) }
+            SheetCloseRoom()
+        }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
             updatePeek()

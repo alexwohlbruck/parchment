@@ -132,40 +132,31 @@ struct PlaceHeader: View {
     }
 }
 
-/// The name as the card's heading, wrapping before Back and Close, which sit on its first line as a Maps place
-/// card's do.
+/// The name as the card's heading, wrapping before Back, which sits on its first line beside the sheet's Close as a
+/// Maps place card's buttons do.
 struct PlaceTitleRow: View {
     let title: String
 
     private let router = Router.shared
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 8) {
             Text(verbatim: title)
                 .font(.title2.bold())
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
-                if router.canGoBack {
-                    circleButton("chevron.backward", label: "general.back") { router.back() }
+            if router.canGoBack {
+                Button { router.back() } label: {
+                    Image(systemName: "chevron.backward").font(.system(size: 17, weight: .medium))
                 }
-                circleButton("xmark", label: "general.close") { router.home() }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+                .accessibilityLabel(Text("general.back"))
             }
-            .padding(.top, -1)
+            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size).accessibilityHidden(true)
         }
-    }
-
-    private func circleButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 30, height: 30)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(label))
     }
 }

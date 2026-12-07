@@ -67,6 +67,7 @@ struct CollectionView: View {
                     }
                 }
             }
+            SheetCloseRoom()
         }
         .collectionActions(actions)
         .sheet(isPresented: $restoring) { RecoveryWordsSheet(mode: .restore) }

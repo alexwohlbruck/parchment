@@ -25,6 +25,7 @@ struct CanvasesView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("canvases.actions.new", systemImage: "plus") { actions.create() }
             }
+            SheetCloseRoom()
         }
         .canvasActions(actions)
         .task { await store.refresh() }

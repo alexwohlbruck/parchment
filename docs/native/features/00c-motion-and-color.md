@@ -78,3 +78,7 @@ Check each screen in light and dark with Wallpaper on, using two wallpapers with
 - **Sign-in to app:** stays a crossfade, as it swaps the whole root rather than moving between screens.
 - **Reduce Motion:** read from the animator duration scale. At 0, Compose already skips animation, so shared axis drops its slide and shared elements are skipped.
 - **Literal colours that stay:** map content (the off-screen pin, marker images), brand logo plates (white so logos read), the photo viewer's counter on the black scrim, and status colours (open, closed, connected, stars, the amber warning) from the palette.
+
+## Platform differences (iOS)
+
+- **Sheet Close:** the content sheet has one Close floating over its top trailing corner rather than one in each page's bar, so a push or pop, including the zoom back into a row, never fades it out and re-lays it from the bar's leading edge. Pages with their own trailing bar items end them with an invisible spacer for it, and the place card's title row keeps only Back beside it. The page's own bar items still move with the transition.

@@ -42,6 +42,7 @@ struct ContentSheet: View {
         }
         .onChange(of: router.contentStack) { _, stack in SheetZoom.shared.keep(stack) }
         .environment(\.pushZoomNamespace, pushZoom)
+        .overlay(alignment: .topTrailing) { SheetCloseButton() }
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
         }
@@ -62,7 +63,6 @@ struct ContentSheet: View {
     private func page(_ route: AppRoute) -> some View {
         MapRouteView(route: route)
             .toolbarTitleDisplayMode(.inlineLarge)
-            .sheetActionButtons()
             .pushZoomTransition(for: route, in: pushZoom)
     }
 

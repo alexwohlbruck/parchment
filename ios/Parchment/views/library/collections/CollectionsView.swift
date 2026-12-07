@@ -37,6 +37,7 @@ struct CollectionsView: View {
                 LibrarySortMenu(sort: $sort)
                 Button("library.actions.newCollection", systemImage: "plus") { actions.create() }
             }
+            SheetCloseRoom()
         }
         .collectionActions(actions)
         .task { await store.refresh() }

@@ -39,6 +39,7 @@ struct RouteDetailView: View {
                     }
                 }
             }
+            SheetCloseRoom()
         }
         .routeActions(actions)
         .task(id: "\(id)|\(AccountScope.shared.current?.accountId ?? "")") { await load() }

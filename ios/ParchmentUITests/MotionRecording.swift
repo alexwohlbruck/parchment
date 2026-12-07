@@ -94,4 +94,24 @@ nonisolated final class MotionRecording: XCTestCase {
         app.buttons["Back"].firstMatch.tap()
         sleep(3)
     }
+
+    /// A collection's place row pushes its place with a zoom, and Back zooms it into the row again; the sheet's Close
+    /// stays put. Needs the library stand-in (`SERVER`, `USER_JSON`).
+    @MainActor func testPlacePopIntoRow() throws {
+        var arguments = ["-url", ProcessInfo.processInfo.environment["ROWS_URL"] ?? "/library/collections/col-food-0000000000000001"]
+        if let user = ProcessInfo.processInfo.environment["USER_JSON"], let server = ProcessInfo.processInfo.environment["SERVER"] {
+            arguments += ["-parchment-user:\(server)", "<\(Data(user.utf8).map { String(format: "%02x", $0) }.joined())>"]
+        }
+        let app = launch(arguments)
+        let label = ProcessInfo.processInfo.environment["RESULT_LABEL"] ?? "Waterbean"
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", label)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        sleep(3)
+        for _ in 0..<2 {
+            row.tap()
+            sleep(3)
+            app.buttons["Back"].firstMatch.tap()
+            sleep(3)
+        }
+    }
 }

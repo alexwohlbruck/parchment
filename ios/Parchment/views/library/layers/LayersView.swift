@@ -26,6 +26,7 @@ struct LayersView: View {
                     Label("layers.actions.new", systemImage: "plus")
                 }
             }
+            SheetCloseRoom()
         }
         .layerActions(actions)
         .refreshable { await layers.reload() }

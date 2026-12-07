@@ -58,6 +58,9 @@ import app.parchment.lib.map.camera.planClipPlanes
 import app.parchment.lib.map.camera.roofEdgeOpacity
 import app.parchment.LocalAppContainer
 import app.parchment.lib.mapglobe.GlobeSkySettings
+import app.parchment.components.ui.rememberReduceMotion
+import app.parchment.lib.mapobjects.LandmarkSettings
+import app.parchment.lib.mapobjects.landmarkSettings
 import app.parchment.lib.mapobjects.objectSettings
 import app.parchment.lib.mapobjects.objectsShown
 import app.parchment.lib.mapstyle.MapControls
@@ -72,6 +75,7 @@ import org.maplibre.android.location.OnCameraTrackingChangedListener
 import org.maplibre.android.location.modes.CameraMode
 import org.maplibre.android.maps.DeckOptions
 import org.maplibre.android.maps.GlobeSkyOptions
+import org.maplibre.android.maps.LandmarkOptions
 import org.maplibre.android.maps.ObjectOptions
 import java.time.LocalDate
 import org.maplibre.android.maps.MapLibreMap
@@ -507,16 +511,22 @@ fun MapCanvas(
     }
 
     val assets = LocalAppContainer.current.mapEngineAssets
-    LaunchedEffect(state.loadedStyle, objects3d, seasons) {
+    val reducedMotion = rememberReduceMotion()
+    LaunchedEffect(state.loadedStyle, objects3d, seasons, reducedMotion) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val map = state.map ?: return@LaunchedEffect
-        val models = if (objectsShown(objects3d, loaded.source.standard)) assets.modelPack() else null
-        if (models == null) {
+        val shown = objectsShown(objects3d, loaded.source.standard)
+        val target = map.cameraPosition.target
+        val settings = if (shown) objectSettings(loaded.source.flavor == "dark", seasons, LocalDate.now(), target?.latitude ?: 0.0) else null
+        val landmarks = landmarkSettings(
+            loaded.source.controls.landmarks, { loaded.style.getSource(it) != null }, settings, loaded.source.mapStyle, reducedMotion,
+        )
+        map.setLandmarks(landmarks?.toLandmarkOptions())
+        val models = if (shown) assets.modelPack() else null
+        if (models == null || settings == null) {
             if (map.objects != null) map.setObjects(null)
             return@LaunchedEffect
         }
-        val target = map.cameraPosition.target
-        val settings = objectSettings(loaded.source.flavor == "dark", seasons, LocalDate.now(), target?.latitude ?: 0.0)
         map.setObjects(ObjectOptions(models).withDark(settings.dark).withSeasons(settings.seasons, settings.year).withOpacity(settings.opacity))
     }
 
@@ -657,6 +667,15 @@ private fun DeckPlan.toDeckOptions() = DeckOptions(detailSource)
     .withDeckSourceLayer(deckSourceLayer)
     .withDrawn(drawn)
     .withHdRoads(hdRoads)
+
+private fun LandmarkSettings.toLandmarkOptions() = LandmarkOptions()
+    .withSourceId(sourceId)
+    .withSourceLayer(sourceLayer)
+    .withDark(dark)
+    .withOpacity(opacity)
+    .withReducedMotion(reducedMotion)
+    .withIndoorBuildings(indoorBuildings.toTypedArray())
+    .withSurfaces(surfaces)
 
 private fun TunnelPlan.toTunnelOptions() = TunnelOptions(tilesUrl, null, null, null, null, objects)
 

@@ -25,6 +25,7 @@ data class MapControls(
     val layerAppearances: LayerAppearanceCatalog = LayerAppearanceCatalog(),
     val temporalLayers: List<TemporalLayer> = emptyList(),
     val globeSky: GlobeSkyControls = GlobeSkyControls(),
+    val landmarks: LandmarkControls? = null,
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
@@ -36,6 +37,20 @@ data class MapControls(
 /** The map styles whose globe floats on the page rather than in space; empty in an export that predates them. */
 @Serializable
 data class GlobeSkyControls(val hiddenStyles: List<String> = emptyList())
+
+/**
+ * The landmarks' placements source and their surface colours (18 floats, the engine's order) per map style and
+ * flavor: `held` with seasons off, `seasonal` sampled evenly through the plants' year from January 1st.
+ */
+@Serializable
+data class LandmarkControls(
+    val sourceId: String,
+    val sourceLayer: String,
+    val surfaces: Map<String, Map<String, LandmarkSurfaceTable>> = emptyMap(),
+)
+
+@Serializable
+data class LandmarkSurfaceTable(val held: List<Float>, val seasonal: List<List<Float>>)
 
 /** The raster-dem source behind 3D terrain and the terrain that reads it, as `lib/map-style/terrain.ts` describes them. */
 @Serializable

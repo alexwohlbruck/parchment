@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,7 +116,9 @@ fun MapScreen(
     CompositionLocalProvider(LocalPhotoViewer provides photoViewer, LocalPhotoTransitionScope provides this) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
-        SideEffect { mapCanvasState.bottomInset = (containerHeight - dashboardState.offsets.peek).roundToInt() }
+        LaunchedEffect(dashboardState, containerHeight) {
+            snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
+        }
         LaunchedEffect(contentState) {
             snapshotFlow { contentState.detent != SheetDetent.Hidden && abs(contentState.top - contentState.offsets.of(contentState.detent)) < 1f }
                 .collect { mapCanvasState.contentSheetAtRest = it }

@@ -1,7 +1,19 @@
 package app.parchment.stores.search
 
 import app.parchment.lib.api.ApiException
+import app.parchment.lib.geo.boundsAround
 import app.parchment.lib.geo.boundsContain
+import app.parchment.lib.place.Translate
+import app.parchment.lib.search.DEFAULT_SORT
+import app.parchment.lib.search.FilterDef
+import app.parchment.lib.search.FilterValues
+import app.parchment.lib.search.SortContext
+import app.parchment.lib.search.SortDef
+import app.parchment.lib.search.filterDefinitions
+import app.parchment.lib.search.generateFiltersFromFields
+import app.parchment.lib.search.parseFilterParam
+import app.parchment.lib.search.serverFilterParams
+import app.parchment.lib.search.sortDefinitions
 import app.parchment.lib.geo.boundsOfPoints
 import app.parchment.lib.geo.newViewFraction
 import app.parchment.lib.search.isPlaceSearchResult
@@ -67,6 +79,10 @@ data class SearchState(
     val lastBounds: MapBounds? = null,
     val lastMaxResults: Int? = null,
     val lastResultCount: Int = 0,
+    val filters: FilterValues = emptyMap(),
+    val sortBy: String = DEFAULT_SORT,
+    /** Counts the user's filter and sort changes, which the route follows. */
+    val filterEdits: Int = 0,
 ) {
     val hasResults: Boolean get() = results.isNotEmpty()
     val loading: Boolean get() = searching || refreshing
@@ -111,9 +127,54 @@ fun framedResults(kind: SearchKind, results: List<Place>, searched: MapBounds?):
     SearchKind.Text -> emptyList()
 }
 
-class SearchStore(private val scope: CoroutineScope, private val service: SearchService) {
+enum class SearchContext { Map, Nearby }
+
+private const val NEARBY_RADIUS_KM = 5.0
+
+/**
+ * [t] labels the filters and sorts; [userLocation] is the fix the device already has, which Near me searches around.
+ */
+class SearchStore(
+    private val scope: CoroutineScope,
+    private val service: SearchService,
+    private val t: Translate,
+    private val userLocation: () -> Coordinates?,
+) {
     private val _state = MutableStateFlow(SearchState())
     val state: StateFlow<SearchState> = _state.asStateFlow()
+
+    /** Near me or This area; it lasts the session, across searches, as on the web. */
+    private val _context = MutableStateFlow(SearchContext.Map)
+    val context: StateFlow<SearchContext> = _context.asStateFlow()
+
+    private val builtInFilters by lazy { filterDefinitions(t) }
+    val sortDefs: List<SortDef> by lazy { sortDefinitions(t) }
+
+    /** The built-in filters, then the ones the category's fields generate. */
+    fun filterDefs(state: SearchState = _state.value): List<FilterDef> = builtInFilters + generateFiltersFromFields(state.fields)
+
+    /** Where distances are measured from: the user in Near me, else the map centre. */
+    fun sortContext(map: SearchMap): SortContext {
+        val user = userLocation().takeIf { _context.value == SearchContext.Nearby }
+        return SortContext(user ?: map.center() ?: Coordinates(0.0, 0.0))
+    }
+
+    fun setFilter(id: String, value: List<String>) =
+        _state.update { it.copy(filters = it.filters + (id to value), filterEdits = it.filterEdits + 1) }
+
+    fun setSort(id: String) = _state.update { it.copy(sortBy = id, filterEdits = it.filterEdits + 1) }
+
+    /** Resets every filter, hours included; the sort stays. */
+    fun clearFilters() = _state.update { it.copy(filters = emptyMap(), filterEdits = it.filterEdits + 1) }
+
+    /** Whether the device has a fix, which Near me needs; the control isn't offered without one. */
+    fun hasLocation(): Boolean = userLocation() != null
+
+    fun setContext(context: SearchContext, map: SearchMap) {
+        if (_context.value == context) return
+        _context.value = context
+        rerun(map)
+    }
 
     private var job: Job? = null
     private var pageJob: Job? = null
@@ -150,7 +211,7 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
      */
     fun onCameraIdle(map: SearchMap, byUser: Boolean, canAutoRefresh: Boolean, now: Long = System.currentTimeMillis()) {
         val state = _state.value
-        if (state.route == null || state.searching) return
+        if (state.route == null || state.searching || nearby() != null) return
         val bounds = map.visibleBounds()
         if (now < programmaticMoveUntil) {
             baseline = bounds
@@ -176,9 +237,7 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
         _state.update { it.copy(loadingMore = true) }
         pageJob = scope.launch {
             try {
-                val page = service.searchByCategory(
-                    CategorySearchBody(route.categoryId!!, state.lastBounds, CATEGORY_PAGE_SIZE, offset = state.results.size),
-                )
+                val page = service.searchByCategory(categoryBody(route, state, state.lastBounds, offset = state.results.size))
                 _state.update {
                     val results = appendDistinct(it.results, page.results)
                     it.copy(results = results, lastResultCount = results.size, hasMore = page.hasMore, loadingMore = false)
@@ -204,13 +263,14 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
                 failed = false, errorMessage = null, offline = false, pendingAreaSearch = false,
             )
         }
-        val bounds = map.visibleBounds()
-        val center = map.center() ?: Coordinates(0.0, 0.0)
+        val user = nearby()
+        val bounds = user?.let { boundsAround(it, NEARBY_RADIUS_KM) } ?: map.visibleBounds()
+        val center = user ?: map.center() ?: Coordinates(0.0, 0.0)
         job = scope.launch {
             try {
                 val outcome = when (route.kind) {
                     SearchKind.Category -> {
-                        val response = service.searchByCategory(CategorySearchBody(route.categoryId!!, bounds, CATEGORY_PAGE_SIZE, offset = 0))
+                        val response = service.searchByCategory(categoryBody(route, _state.value, bounds, offset = 0))
                         Outcome(response.results, hasMore = response.hasMore, fields = response.fieldDefinitions)
                     }
                     SearchKind.Brand -> {
@@ -236,6 +296,7 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
                         lastResultCount = outcome.places.size,
                     )
                 }
+                if (fresh) restoreFilters(route)
                 if (outcome.match != null) {
                     navigate?.invoke(outcome.match, outcome.matchSeed)
                     return@launch
@@ -260,6 +321,21 @@ class SearchStore(private val scope: CoroutineScope, private val service: Search
                 _state.update { it.copy(results = emptyList(), searching = false, refreshing = false, finished = true, failed = true, lastResultCount = 0) }
             }
         }
+    }
+
+    /** Near me's centre: the user's fix, or null to search the map (as without one). */
+    private fun nearby(): Coordinates? = if (_context.value == SearchContext.Nearby) userLocation() else null
+
+    private fun categoryBody(route: Route.SearchResults, state: SearchState, bounds: MapBounds?, offset: Int): CategorySearchBody {
+        val (sort, filter, tags) = serverFilterParams(filterDefs(state), state.filters, sortDefs.firstOrNull { it.id == state.sortBy })
+        return CategorySearchBody(route.categoryId!!, bounds, CATEGORY_PAGE_SIZE, offset = offset.takeIf { it > 0 }, sort = sort, filter = filter, tags = tags)
+    }
+
+    /** Reads the route's `sort` and `f.` params once the category's fields have arrived, so `tag:` filters exist. */
+    private fun restoreFilters(route: Route.SearchResults) = _state.update { state ->
+        val defs = filterDefs(state)
+        val filters = route.filters.mapNotNull { (key, raw) -> parseFilterParam(key, raw, defs) }.toMap()
+        state.copy(filters = filters, sortBy = route.sort ?: DEFAULT_SORT)
     }
 
     private class Outcome(

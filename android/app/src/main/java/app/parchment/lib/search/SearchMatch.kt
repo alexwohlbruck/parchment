@@ -14,6 +14,7 @@ fun searchMatchRoute(response: SearchResponse): Route? {
     val browsed = intent?.category
     if (intent?.intent == QueryIntent.BROWSE && browsed != null) {
         return createSearchResultsRoute(categoryId = browsed.id, categoryName = browsed.name)
+            .copy(filters = intentFilters(intent).mapKeys { (id, _) -> "f.$id" })
     }
     val match = response.match ?: return null
     val result = response.results.firstOrNull { it.id == match } ?: return null

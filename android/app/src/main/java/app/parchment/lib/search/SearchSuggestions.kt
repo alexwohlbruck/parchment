@@ -5,6 +5,9 @@ import app.parchment.lib.place.CommonCategory
 import app.parchment.lib.place.commonCategory
 import app.parchment.types.CategoryResult
 import app.parchment.types.AutocompleteResult
+import app.parchment.lib.place.Translate
+import app.parchment.types.QueryIntent
+import app.parchment.router.Route
 import app.parchment.types.SearchResultType
 
 // buildSearchSuggestions from the web's services/search/search-suggestions.service.ts, as a pure function of the response.
@@ -25,6 +28,7 @@ sealed interface SuggestionTarget {
     data class Place(val result: AutocompleteResult) : SuggestionTarget
     data class TransitStop(val name: String, val lat: Double, val lng: Double) : SuggestionTarget
     data class Category(val id: String, val title: String?, val iconCategory: String?) : SuggestionTarget
+    data class Browse(val route: Route.SearchResults) : SuggestionTarget
 }
 
 /**
@@ -68,6 +72,27 @@ fun emptySuggestions(categories: List<CommonCategory> = COMMON_CATEGORIES): List
         },
     ),
 )
+
+/**
+ * The Browse row for a filtered browse intent: the category, each attribute, then the hours asked for, joined by ` · `.
+ * [clock] formats an `HH:mm` time.
+ */
+fun browseSuggestion(intent: QueryIntent?, t: Translate, clock: (String) -> String): SuggestionSection? {
+    val category = intent?.category?.takeIf { intent.intent == QueryIntent.BROWSE } ?: return null
+    val title = listOfNotNull(
+        category.name,
+        *intent.attributes.orEmpty().map { it.name }.toTypedArray(),
+        t("palette.commands.search.browse.openNow", emptyMap()).takeIf { intent.openNow == true },
+        intent.openUntil?.let { t("palette.commands.search.browse.openUntil", mapOf("time" to clock(it))) },
+        intent.openAt?.let { t("palette.commands.search.browse.openAt", mapOf("time" to clock(it))) },
+    ).joinToString(" · ")
+    val route = createSearchResultsRoute(categoryId = category.id, categoryName = category.name)
+        .copy(filters = intentFilters(intent).mapKeys { (id, _) -> "f.$id" })
+    return SuggestionSection(
+        SuggestionGroup.Browse,
+        listOf(Suggestion("browse:${category.id}", title, SuggestionTarget.Browse(route), icon = "ListFilter")),
+    )
+}
 
 /** A typed query's Brands, Categories and Places, each in the server's order, deduped and only when non-empty. */
 fun buildSearchSuggestions(results: List<AutocompleteResult>): List<SuggestionSection> {

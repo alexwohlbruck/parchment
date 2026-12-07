@@ -1341,7 +1341,15 @@
       "arriveBy": "Llegar antes de",
       "today": "Hoy",
       "tomorrow": "Mañana",
-      "other": "Otro día"
+      "other": "Otro día",
+      "leave": "Salida",
+      "arrive": "Llegada",
+      "thisStop": "Esta parada",
+      "arriving": "Llegarás a las {time}",
+      "anyTime": "Cualquier hora",
+      "stay": "Tiempo aquí",
+      "ariaSet": "Hora para {place}: {time}",
+      "ariaUnset": "Fijar una hora para {place}"
     },
     "waypointName": {
       "origin": "Origen",
@@ -1433,7 +1441,18 @@
     },
     "findingTrips": "Buscando viajes…",
     "noTrips": "No se encontraron viajes",
-    "timezoneOffset": "Las horas en tu destino van {offset}"
+    "timezoneOffset": "Las horas en tu destino van {offset}",
+    "goTo": "Ir a {place}",
+    "legs": {
+      "planning": "Planificando…",
+      "whenReady": "Cuando estés listo",
+      "waitingTitle": "Sal de {place} cuando estés listo",
+      "waitingBody": "La mejor forma de seguir depende de cuándo salgas.",
+      "leaveNow": "Salgo ahora",
+      "setTime": "Fijar una hora",
+      "next": "Después, a {place}",
+      "planNext": "Planificar"
+    }
   },
   "library": {
     "routeBuilder": {
@@ -2227,7 +2246,8 @@
       "destination": "Tu destino",
       "at": "Llegada a las {time}",
       "nextLeg": "Siguiente tramo",
-      "done": "Listo"
+      "done": "Listo",
+      "continue": "Continuar"
     },
     "voice": {
       "units": {

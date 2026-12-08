@@ -808,7 +808,7 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
-    GuidanceRouteEffect(state)
+    GuidanceRouteEffect(state, mapView)
     UserLocationDotEffect(state)
     GuidanceDeckEffect(state, mapView)
     TransitLineEffect(state)

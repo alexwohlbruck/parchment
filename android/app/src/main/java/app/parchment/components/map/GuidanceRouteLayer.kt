@@ -20,6 +20,7 @@ import app.parchment.lib.guidance.drawnOffsetMeters
 import app.parchment.lib.guidance.drawnProgress
 import app.parchment.lib.guidance.laneOffset
 import app.parchment.lib.guidance.routeGradient
+import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.LineLayer
@@ -42,7 +43,7 @@ private const val LINE_LAYER = "guidance-route"
 
 /** Draws [MapCanvasState.guidance] after every style load, repainting the gradient as the travelled distance moves. */
 @Composable
-internal fun GuidanceRouteEffect(state: MapCanvasState) {
+internal fun GuidanceRouteEffect(state: MapCanvasState, mapView: MapView) {
     val context = LocalContext.current
     LaunchedEffect(state.loadedStyle, state.guidance?.route) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
@@ -60,7 +61,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
     }
     LaunchedEffect(state.map, state.loadedStyle, state.guidance != null) {
         val map = state.map ?: return@LaunchedEffect
-        val style = state.loadedStyle?.style ?: return@LaunchedEffect
+        if (state.loadedStyle == null) return@LaunchedEffect
         if (state.guidance == null) {
             map.locationComponent.takeIf { it.isLocationComponentActivated }?.locationEngine = LocationEngineDefault.getDefaultLocationEngine(context)
             return@LaunchedEffect
@@ -69,7 +70,7 @@ internal fun GuidanceRouteEffect(state: MapCanvasState) {
             locationEngine = null
             isLocationComponentEnabled = false
         }
-        val marker = NavigationMarker(map, style, context.resources.displayMetrics.density)
+        val marker = NavigationMarker(map, mapView)
         state.showGuidancePuck = marker::draw
         try {
             awaitCancellation()

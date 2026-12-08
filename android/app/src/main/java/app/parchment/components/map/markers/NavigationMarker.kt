@@ -1,24 +1,25 @@
 package app.parchment.components.map.markers
 
-import android.os.Handler
-import android.os.Looper
+import android.animation.ValueAnimator
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Camera
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.view.View
+import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
-import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.guidance.inkOn
+import app.parchment.lib.guidance.liftPixels
 import app.parchment.types.Coordinates
+import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
-import org.maplibre.android.maps.Style
-import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
-import org.maplibre.android.style.layers.Property
-import org.maplibre.android.style.layers.PropertyFactory
-import org.maplibre.android.style.layers.SymbolLayer
-import org.maplibre.android.style.layers.TransitionOptions
-import org.maplibre.geojson.Feature
-import org.maplibre.geojson.Point
 
-// The web's UserLocationMarker.vue in navigation mode, as map layers: the disc and arrow laid on the map and turned
-// to the facing, a dot while the heading is unknown, and a breathing halo while the position is estimated.
+// The web's UserLocationMarker.vue in navigation mode, drawn over the map like iOS's NavigationMarkerView: the disc
+// and arrow laid on the map and turned to the facing, a dot while the heading is unknown, and a breathing halo while
+// the position is estimated. Moving it only redraws this view, never the style, and sends no accessibility events.
 
 /** Where and how the traveller is drawn; a null [bearing] is an unknown heading. */
 data class NavigationPose(
@@ -30,110 +31,167 @@ data class NavigationPose(
     val lift: Double,
 )
 
-private const val SOURCE = "guidance-self"
-private const val HALO = "guidance-self-halo"
-private const val DOT = "guidance-self-dot"
-private const val ARROW = "guidance-self-arrow"
+private const val HALO_RADIUS_DP = 36f
 private const val FADE_MS = 300L
 private const val BREATH_MS = 1500L
-private const val HALO_RADIUS = 36f
+private const val HALO_OPACITY = 0.16f
 private const val ESTIMATED_OPACITY = 0.55f
-/** The web's marker pace: a move under half a pixel or a turn under half a degree isn't redrawn. */
-private const val STEP_PX = 0.5
-private const val TURN_DEG = 0.5
+/** iOS's `m34 = -1 / 600`: the perspective the disc is tilted under. */
+private const val PERSPECTIVE_DP = 600f
+/** [Camera] places itself in inches of 72 points. */
+private const val POINTS_PER_INCH = 72f
 
-class NavigationMarker(private val map: MapLibreMap, private val style: Style, private val density: Float) {
-    private val main = Handler(Looper.getMainLooper())
-    private var drawn: NavigationPose? = null
+class NavigationMarker(private val map: MapLibreMap, private val parent: ViewGroup) {
+    private val view = MarkerView(parent.context)
+    private var pose: NavigationPose? = null
     private var look: Triple<Int, Boolean, Boolean>? = null
-    private var inhale = false
-    private val breathe = object : Runnable {
-        override fun run() {
-            inhale = !inhale
-            style.getLayer(HALO)?.setProperties(PropertyFactory.circleRadius(HALO_RADIUS * if (inhale) 1.1f else 0.85f))
-            main.postDelayed(this, BREATH_MS)
-        }
-    }
+    private val follow = MapLibreMap.OnCameraMoveListener { place() }
 
     init {
-        style.addSourceFromJson(SOURCE, """{"type":"geojson","data":{"type":"FeatureCollection","features":[]}}""")
-        val fade = TransitionOptions(FADE_MS, 0)
-        style.addLayer(
-            CircleLayer(HALO, SOURCE).withProperties(
-                PropertyFactory.circleRadius(HALO_RADIUS * 0.85f),
-                PropertyFactory.circleOpacity(0.16f),
-                PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_VIEWPORT),
-                PropertyFactory.visibility(Property.NONE),
-            ).apply { circleRadiusTransition = TransitionOptions(BREATH_MS, 0) },
-        )
-        style.addLayer(symbol(DOT, "nav-dot", Property.ICON_ROTATION_ALIGNMENT_VIEWPORT, Property.ICON_PITCH_ALIGNMENT_VIEWPORT).apply { iconOpacityTransition = fade })
-        style.addLayer(
-            symbol(ARROW, "nav-arrow", Property.ICON_ROTATION_ALIGNMENT_MAP, Property.ICON_PITCH_ALIGNMENT_MAP)
-                .withProperties(PropertyFactory.iconRotate(Expression.get("bearing")))
-                .apply { iconOpacityTransition = fade },
-        )
+        parent.addView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        map.addOnCameraMoveListener(follow)
     }
 
-    private fun symbol(id: String, image: String, rotation: String, pitch: String) = SymbolLayer(id, SOURCE).withProperties(
-        PropertyFactory.iconImage(image),
-        PropertyFactory.iconAllowOverlap(true),
-        PropertyFactory.iconIgnorePlacement(true),
-        PropertyFactory.iconRotationAlignment(rotation),
-        PropertyFactory.iconPitchAlignment(pitch),
-        PropertyFactory.symbolHeightOffset(Expression.get("lift")),
-        PropertyFactory.symbolHeightAnchor(Property.SYMBOL_HEIGHT_ANCHOR_GROUND),
-    )
-
     fun draw(pose: NavigationPose?) {
+        this.pose = pose
         if (pose == null) {
-            if (drawn != null) style.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>(SOURCE)?.setGeoJson(org.maplibre.geojson.FeatureCollection.fromFeatures(emptyList()))
-            drawn = null
+            view.shown = false
+            view.invalidate()
             return
         }
         val known = pose.bearing != null
         val next = Triple(pose.color, pose.estimated, known)
         if (next != look) restyle(pose, known, look)
         look = next
-        val previous = drawn
-        if (!moved(previous, pose)) return
-        val bearing = pose.bearing ?: previous?.bearing ?: 0.0
-        drawn = pose.copy(bearing = bearing.takeIf { pose.bearing != null } ?: previous?.bearing)
-        val feature = Feature.fromGeometry(Point.fromLngLat(pose.at.lng, pose.at.lat)).apply {
-            addNumberProperty("bearing", bearing)
-            addNumberProperty("lift", pose.lift)
-        }
-        style.getSourceAs<org.maplibre.android.style.sources.GeoJsonSource>(SOURCE)?.setGeoJson(feature)
+        view.shown = true
+        place()
+    }
+
+    private fun place() {
+        val pose = pose ?: return
+        val camera = map.cameraPosition
+        val at = map.projection.toScreenLocation(LatLng(pose.at.lat, pose.at.lng))
+        val up = liftPixels(pose.lift, map.projection.getMetersPerPixelAtLatitude(pose.at.lat), camera.tilt) * view.density
+        view.place(at.x, (at.y - up).toFloat(), camera.tilt.toFloat(), ((pose.bearing ?: 0.0) - camera.bearing).toFloat())
     }
 
     private fun restyle(pose: NavigationPose, known: Boolean, was: Triple<Int, Boolean, Boolean>?) {
         if (was == null || was.first != pose.color || was.second != pose.estimated) {
-            style.addImage("nav-arrow", navigationArrow(pose.color, android.graphics.Color.parseColor(inkOn(pose.hex)), pose.estimated, density))
-            style.addImage("nav-dot", navigationDot(pose.color, density))
-            style.getLayer(HALO)?.setProperties(
-                PropertyFactory.circleColor(ColorUtils.setAlphaComponent(pose.color, 255)),
-                PropertyFactory.visibility(if (pose.estimated) Property.VISIBLE else Property.NONE),
-            )
-            main.removeCallbacks(breathe)
-            if (pose.estimated) main.post(breathe)
+            view.arrow = navigationArrow(pose.color, android.graphics.Color.parseColor(inkOn(pose.hex)), pose.estimated, view.density)
+            view.dot = navigationDot(pose.color, view.density)
+            view.halo.color = ColorUtils.setAlphaComponent(pose.color, (HALO_OPACITY * 255).toInt())
+            view.breathe(pose.estimated)
         }
         val shown = if (pose.estimated) ESTIMATED_OPACITY else 1f
-        style.getLayer(ARROW)?.setProperties(PropertyFactory.iconOpacity(if (known) shown else 0f))
-        style.getLayer(DOT)?.setProperties(PropertyFactory.iconOpacity(if (known) 0f else shown))
-    }
-
-    private fun moved(from: NavigationPose?, to: NavigationPose): Boolean {
-        if (from == null || from.lift != to.lift) return true
-        val turned = to.bearing != null && (from.bearing == null || Math.abs(((to.bearing - from.bearing + 540) % 360) - 180) >= TURN_DEG)
-        val metresPerPixel = map.projection.getMetersPerPixelAtLatitude(to.at.lat)
-        return turned || distanceMeters(from.at, to.at) >= STEP_PX * metresPerPixel
+        view.fade(if (known) shown else 0f, if (known) 0f else shown, instantly = was == null)
     }
 
     fun remove() {
-        main.removeCallbacks(breathe)
-        if (!style.isFullyLoaded) return
-        listOf(ARROW, DOT, HALO).forEach(style::removeLayer)
-        style.removeSource(SOURCE)
-        style.removeImage("nav-arrow")
-        style.removeImage("nav-dot")
+        view.stop()
+        map.removeOnCameraMoveListener(follow)
+        parent.removeView(view)
+    }
+}
+
+@SuppressLint("ViewConstructor")
+private class MarkerView(context: Context) : View(context) {
+    val density = resources.displayMetrics.density
+    var shown = false
+    var arrow: Bitmap? = null
+    var dot: Bitmap? = null
+    val halo = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val camera = Camera().apply { setLocation(0f, 0f, -PERSPECTIVE_DP * density / POINTS_PER_INCH) }
+    private val tilt = Matrix()
+    private var x = 0f
+    private var y = 0f
+    private var pitch = 0f
+    private var angle = 0f
+    private var arrowAlpha = 1f
+    private var dotAlpha = 0f
+    private var haloScale: Float? = null
+    private var fading: ValueAnimator? = null
+    private var breath: ValueAnimator? = null
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        isClickable = false
+        isFocusable = false
+    }
+
+    fun place(x: Float, y: Float, pitch: Float, angle: Float) {
+        this.x = x
+        this.y = y
+        this.pitch = pitch
+        this.angle = angle
+        invalidate()
+    }
+
+    fun fade(toArrow: Float, toDot: Float, instantly: Boolean) {
+        fading?.cancel()
+        if (instantly) {
+            arrowAlpha = toArrow
+            dotAlpha = toDot
+            invalidate()
+            return
+        }
+        val fromArrow = arrowAlpha
+        val fromDot = dotAlpha
+        fading = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = FADE_MS
+            addUpdateListener {
+                val f = it.animatedValue as Float
+                arrowAlpha = fromArrow + (toArrow - fromArrow) * f
+                dotAlpha = fromDot + (toDot - fromDot) * f
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun breathe(on: Boolean) {
+        breath?.cancel()
+        breath = null
+        haloScale = null
+        if (!on) return
+        breath = ValueAnimator.ofFloat(0.85f, 1.1f).apply {
+            duration = BREATH_MS
+            repeatMode = ValueAnimator.REVERSE
+            repeatCount = ValueAnimator.INFINITE
+            addUpdateListener {
+                haloScale = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun stop() {
+        fading?.cancel()
+        breath?.cancel()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (!shown) return
+        canvas.save()
+        canvas.translate(x, y)
+        camera.save()
+        camera.rotateX(pitch)
+        camera.getMatrix(tilt)
+        camera.restore()
+        canvas.concat(tilt)
+        haloScale?.let { canvas.drawCircle(0f, 0f, HALO_RADIUS_DP * density * it, halo) }
+        canvas.save()
+        canvas.rotate(angle)
+        drawCentred(canvas, arrow, arrowAlpha)
+        canvas.restore()
+        drawCentred(canvas, dot, dotAlpha)
+        canvas.restore()
+    }
+
+    private fun drawCentred(canvas: Canvas, bitmap: Bitmap?, alpha: Float) {
+        if (bitmap == null || alpha <= 0f) return
+        paint.alpha = (alpha * 255).toInt()
+        canvas.drawBitmap(bitmap, -bitmap.width / 2f, -bitmap.height / 2f, paint)
     }
 }

@@ -24,6 +24,12 @@ enum LaunchOptions {
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
     /// Timeline and place visits answer from fixture data, with no tracker or request.
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
+    /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
+    static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
+    /// Opens Lookout on this tab: `friends`, `trackers` or `invitations`.
+    static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
+    /// Holds live markers' pulses at their first frame, for screenshots.
+    static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     private static var used: Set<String> = []
 
     /// True after the first ask, so a launch action runs once.

@@ -41,6 +41,7 @@ final class AuthBootstrap {
         LegacyCaches.remove()
 
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared, RevocationsStore.shared,
+                                        FriendLocationsStore.shared, LocationSharingStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
@@ -67,6 +68,7 @@ final class AuthBootstrap {
         subscriptions.append(connectivity.onReconnected { [weak self] in self?.reconnected() })
         onForeground { [weak self] in self?.foregroundRefresh() }
         onForeground { LocationRecordingStore.shared.foreground() }
+        onForeground { LocationSharingStore.shared.foreground() }
     }
 
     /// `foreground`: the app came back from the background (never on the first launch).
@@ -138,6 +140,12 @@ final class AuthBootstrap {
             _ = await (bookmarks, collections, recents, routes, trips, canvases)
         }
         Task { await palette.refreshIfStale() }
+        Task {
+            await IdentityStore.shared.initialized()
+            guard FriendsStore.shared.canReadSocial, IdentityStore.shared.status == .ready else { return }
+            await FriendsStore.shared.loadAll()
+            if layers.isFriendsLayerVisible { await FriendLocationsStore.shared.hydrate() }
+        }
         #if DEBUG
         MutationHandlers.enqueueDebugEntries(into: sync)
         #endif

@@ -38,6 +38,16 @@ nonisolated enum AccountSchema {
         "CREATE TABLE recording_points (seq INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at INTEGER NOT NULL, point BLOB NOT NULL)",
     ]
 
+    /// 20b and 22: friends without their keys, and both directions of invitations, as the server sends them.
+    static let v3 = [
+        "CREATE TABLE friends (id TEXT PRIMARY KEY NOT NULL, position INTEGER NOT NULL, handle TEXT NOT NULL, row TEXT NOT NULL)",
+        "CREATE INDEX friends_handle ON friends(handle)",
+        """
+        CREATE TABLE friend_invitations (id TEXT PRIMARY KEY NOT NULL, position INTEGER NOT NULL,
+          direction TEXT NOT NULL CHECK (direction IN ('incoming','outgoing')), row TEXT NOT NULL)
+        """,
+    ]
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
@@ -45,6 +55,9 @@ nonisolated enum AccountSchema {
         }
         migrator.registerMigration("v2") { db in
             for statement in v2 { try db.execute(sql: statement) }
+        }
+        migrator.registerMigration("v3") { db in
+            for statement in v3 { try db.execute(sql: statement) }
         }
         return migrator
     }

@@ -11,6 +11,9 @@ enum RealtimeBootstrap {
         CollectionsRealtime.register(events: events)
         BookmarksRealtime.register(events: events)
         RevocationsStore.register(events: events)
+        FriendsStore.register(events: events)
+        FriendLocationsStore.register(events: events)
+        LocationSharingStore.register(events: events)
     }
 
     #if DEBUG

@@ -140,8 +140,8 @@ final class ApiClient {
     }
 
     @discardableResult
-    func delete(_ path: String, server: URL? = nil) async throws -> ApiResponse {
-        try await send("DELETE", path, server: server)
+    func delete(_ path: String, query: [String: String] = [:], server: URL? = nil) async throws -> ApiResponse {
+        try await send("DELETE", path, query: query, server: server)
     }
 
     /// `DELETE /library/bookmarks/:id { collectionIds }` carries a body.

@@ -45,7 +45,12 @@ final class GuidanceCamera {
     /// The next following frame, or nil when the camera isn't following.
     func frame(route: NavRoute, puck: PuckState, bearingMode: BearingMode, visible: VisibleMap, current: (zoom: Double, pitch: Double, bearing: Double)?,
                lift: Double = 0, facing: Facing? = nil, t: Double) -> CameraFrame? {
-        if gesture.resumeIfDue(at: t) { synced = false }
+        // Observation notifies on every write, so the gesture is only written when following resumes.
+        var resumed = gesture
+        if resumed.resumeIfDue(at: t) {
+            gesture = resumed
+            synced = false
+        }
         guard gesture.state == .following else { return nil }
         if !synced, let current {
             follow.sync(zoom: current.zoom, pitch: current.pitch, bearing: current.bearing)

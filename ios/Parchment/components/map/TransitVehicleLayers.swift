@@ -12,7 +12,8 @@ nonisolated struct TransitVehicleDrawing: Equatable, Sendable {
 }
 
 /// The vehicles as a GeoJSON source under two symbol layers, the heading wedge and the badge, laid over everything.
-/// Each vehicle keeps a track across polls and glides along it, redrawn at most 30 times a second while one moves.
+/// Each vehicle keeps a track across polls and glides along it, redrawn at most 30 times a second while one moves, 15
+/// while guiding, so the source isn't reset every other frame of the guidance camera.
 @MainActor
 final class TransitVehicleLayers {
     static let sourceId = "transit-vehicles"
@@ -28,6 +29,11 @@ final class TransitVehicleLayers {
     private var images = Set<String>()
     /// Routes whose shape was asked for once, found or not.
     private var shapeRequests = Set<String>()
+    private var drawnKey: [Double] = []
+    private var isTicking = false
+    var isGuiding = false {
+        didSet { link?.preferredFrameRateRange = Self.frameRate(guiding: isGuiding) }
+    }
 
     func attach(to style: MLNStyle) {
         self.style = style
@@ -82,9 +88,13 @@ final class TransitVehicleLayers {
     private func startTicking() {
         guard link == nil else { return }
         let link = CADisplayLink(target: Ticker(self), selector: #selector(Ticker.tick))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
+        link.preferredFrameRateRange = Self.frameRate(guiding: isGuiding)
         link.add(to: .main, forMode: .common)
         self.link = link
+    }
+
+    private static func frameRate(guiding: Bool) -> CAFrameRateRange {
+        guiding ? CAFrameRateRange(minimum: 10, maximum: 15, preferred: 15) : CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     }
 
     private func stopTicking() {
@@ -93,6 +103,8 @@ final class TransitVehicleLayers {
     }
 
     fileprivate func tick() {
+        isTicking = true
+        defer { isTicking = false }
         draw()
         if !tracks.isMoving(now: Self.nowMs) { stopTicking() }
     }
@@ -100,11 +112,15 @@ final class TransitVehicleLayers {
     private func draw() {
         guard let style else { return }
         let features = features(style)
+        let key = features.flatMap { [$0.coordinate.latitude, $0.coordinate.longitude] }
         let shape = MLNShapeCollectionFeature(shapes: features)
         if let source = style.source(withIdentifier: Self.sourceId) as? MLNShapeSource {
-            source.shape = shape
+            // A glide tick that moved nothing leaves the source alone.
+            if key != drawnKey || !isTicking { source.shape = shape }
+            drawnKey = key
             return
         }
+        drawnKey = key
         guard !features.isEmpty else { return }
         let source = MLNShapeSource(identifier: Self.sourceId, shape: shape)
         style.addSource(source)

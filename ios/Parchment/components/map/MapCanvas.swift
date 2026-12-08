@@ -117,6 +117,8 @@ struct MapCanvas: UIViewRepresentable {
         private let dayNight = DayNightOverlay()
         private var isCameraMoving = false
         private var isGesturing = false
+        private var guidedMove = GuidedMove()
+        private var guidedRest: Task<Void, Never>?
         private var isGuiding = false
         private var pendingBottomPadding: CGFloat?
         private var hasLoadedStyle = false
@@ -376,6 +378,7 @@ struct MapCanvas: UIViewRepresentable {
             if duration > 0 {
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
             } else {
+                guidedMove.jumped(at: CACurrentMediaTime())
                 mapView.setCamera(camera, animated: false)
             }
         }
@@ -494,6 +497,7 @@ struct MapCanvas: UIViewRepresentable {
             guidanceRoute.show(drawing)
             if isGuiding != (drawing != nil) {
                 isGuiding = drawing != nil
+                transitVehicles.isGuiding = isGuiding
                 applyFrameCap()
             }
             if let drawing { deckRoute.update(travelled: drawing.travelled, colors: drawing.colors(at: drawing.travelled)) }
@@ -942,9 +946,13 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func mapView(_ mapView: MLNMapView, regionWillChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            let gesture = !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt])
+            if guidedRest != nil, !gesture { return }
+            guidedRest?.cancel()
+            guidedRest = nil
             isCameraMoving = animated
             if reason.contains(.gesturePan) { store.isFollowingUser = false }
-            if !reason.isDisjoint(with: [.gesturePan, .gesturePinch, .gestureRotate, .gestureZoomIn, .gestureZoomOut, .gestureOneFingerZoom, .gestureTilt]) {
+            if gesture {
                 isGesturing = true
                 store.onUserCameraGesture?()
             }
@@ -962,6 +970,25 @@ struct MapCanvas: UIViewRepresentable {
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             mapTools.cameraDidChange()
+            let wait = guidedMove.restsIn(at: CACurrentMediaTime())
+            guard wait <= 0 else {
+                publishOrientation(mapView)
+                updateCameraProjection()
+                updateSelectedPlacePoint()
+                guard guidedRest == nil else { return }
+                guidedRest = Task { [weak self, weak mapView] in
+                    var wait = wait
+                    while wait > 0 {
+                        try? await Task.sleep(for: .seconds(wait))
+                        guard !Task.isCancelled, let self else { return }
+                        wait = self.guidedMove.restsIn(at: CACurrentMediaTime())
+                    }
+                    guard let self, let mapView else { return }
+                    self.guidedRest = nil
+                    self.mapView(mapView, regionDidChangeWith: reason, animated: animated)
+                }
+                return
+            }
             isCameraMoving = false
             isGesturing = false
             applyFrameCap()

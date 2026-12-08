@@ -1340,6 +1340,30 @@ No new endpoints. It reuses 15c's route detail and served stops, and 14's trips.
 | `light-network-trip-dimmed` | a transit trip | 14c fixture trip, Transit on |
 | `light-network-drawn-route` | an uncovered route | as recorded |
 
+## iOS as built
+
+- **Pure port** (`lib/transit/portolan/Isolation.swift`, tested in `NetworkIsolationTests` from the web's `isolation.test.ts` and `route-token.test.ts`): `routeFilterExpr`, isolation opacity, width and offset over each ribbon's stored paint, the 0.25 light / 0.42 dark dim, and the route token's candidates and pick. A width that isn't a number or a top-level interpolate, like the ferry's legacy function copied from the basemap, is left unboosted; wrapping it made the engine refuse the layer.
+- **Line page:**
+  - `MapView` turns the open overlay's `feedId/routeId` and up to 8 of its stops into `NetworkIsolation`.
+  - `TransitNetworkLayers` resolves the tiles' token from the mounted ribbons on each station read. Once found, it re-derives every ribbon's paint (the line double width and centred, the rest × 0.65 and dimmed), narrows stations and bullets to the line, and redraws markers as the line's own centred dot.
+  - `TransitRouteStore.isDrawnByNetwork` then takes the plain overlay's line and stops off; leaving the page restores every paint.
+  - Until a token is found, the network dims under the plain overlay.
+- **Trips:** a focused trip (guidance, else the trip page) with a transit leg dims every ribbon and sets the station symbols to the dim; one without transit hides every `portolan-*` layer. A line page keeps the network normal.
+- **Not built yet:**
+  - Drawing an uncovered route through Portolan (it falls back to 15c's overlay over the dimmed network).
+  - The geometry override.
+  - Matching stations to the running path (stations are kept by carrying the line).
+  - Station zoom gates and the ×2 icon size.
+  - Trip-leg station narrowing.
+  - The board fade (`setStopService`).
+  - The 2-frame isolate performance check on a device.
+- **Seen** in `/tmp/ios-main/shots/15g/`:
+  - `light-network-isolated`: the Blue Line wide and solid, Gold and Amtrak at 25 %, only Blue Line stations named.
+  - `after`: closing restores the network.
+  - `light-network-trip-dimmed`: a 501 transit trip.
+  - `light-network-trip-hidden`: a driving trip, with no network.
+  - The dark isolated shot missed the line and wasn't retaken.
+
 ---
 
 ## Data summary (all phases)

@@ -227,6 +227,14 @@ final class PlaceService {
         }
     }
 
+    /// Fetches the open place again past the cache, after a change to what the server knows about it.
+    func refresh(_ route: AppRoute) async {
+        guard let params = Self.requestParams(route), let fresh = try? await api.get("/places/details", query: params) as Place,
+              store.route == route else { return }
+        cache.set(PlaceCache.key(params), fresh)
+        store.currentPlace = fresh
+    }
+
     /// One request per key: a second caller joins the first.
     /// A place's full record by its route, without opening it: Directions fills in a stop restored from a link.
     func details(for route: AppRoute) async throws -> Place {

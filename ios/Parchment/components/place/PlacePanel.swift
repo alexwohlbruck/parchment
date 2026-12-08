@@ -118,6 +118,9 @@ struct PlacePanel: View {
                 }
                 .transition(.opacity)
                 if !loading { PlaceSources(place: place).padding(.horizontal, Self.inset) }
+                if PlaceListings.isAvailable(for: place) {
+                    PlaceListings(place: place) { await PlaceService.shared.refresh(route) }.padding(.horizontal, Self.inset)
+                }
             }
             .padding(.bottom, Self.inset)
             .coordinateSpace(.named(Self.space))

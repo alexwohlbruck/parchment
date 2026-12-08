@@ -15,6 +15,7 @@ enum PermissionId: String, Codable, Sendable {
     case locationSharing = "location:sharing"
     case socialRead = "social:read"
     case socialWrite = "social:write"
+    case placesListingsWrite = "places:listings:write"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

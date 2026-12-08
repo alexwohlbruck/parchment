@@ -107,7 +107,7 @@ final class CollectionActions {
             }
             return true
         } catch {
-            banners.error(error.localizedDescription)
+            banners.error(String(localized: "services.collections.updateError"))
             return false
         }
     }

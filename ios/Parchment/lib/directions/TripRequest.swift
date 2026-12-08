@@ -29,9 +29,13 @@ nonisolated struct TripRequestInputs: Equatable, Sendable {
     var routingPreferences: JSONValue
     var departureTime: String?
     var requestId: String
+    /// The user's located vehicles (`locatedVehicles`, 20f).
+    var availableVehicles: [JSONValue] = []
 
     init(selectedMode: String, sort: String = TripRequest.defaultSort, excludedModes: [String] = [],
-         routingPreferences: JSONValue, departureTime: String? = nil, requestId: String = TripRequest.newId()) {
+         routingPreferences: JSONValue, departureTime: String? = nil, requestId: String = TripRequest.newId(),
+         availableVehicles: [JSONValue] = []) {
+        self.availableVehicles = availableVehicles
         self.selectedMode = selectedMode
         self.sort = sort
         self.excludedModes = excludedModes
@@ -99,7 +103,7 @@ nonisolated enum TripRequest {
             selectedMode: inputs.selectedMode,
             sortPreference: inputs.sort == defaultSort ? nil : inputs.sort,
             excludedModes: inputs.excludedModes,
-            availableVehicles: [],
+            availableVehicles: inputs.availableVehicles,
             routingPreferences: inputs.routingPreferences,
             preferredDepartureTime: inputs.departureTime?.nilIfEmpty,
             requestId: inputs.requestId

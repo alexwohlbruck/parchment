@@ -28,7 +28,7 @@ enum SettingsIndex {
                             sectionKeys: ["settings.behavior.language.title", "settings.behavior.mapBehavior.title", "settings.mapSettings.location.title"]),
             SettingsPageDef(id: "navigation", route: .navigationSettings(), titleKey: "settings.navigation.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                             sectionKeys: ["settings.navigation.modes.title", "settings.navigation.tripPreference.title", "settings.navigation.routing.title",
-                                          "guidance.settings.title", "guidance.settings.voiceTitle"]),
+                                          "guidance.settings.title", "guidance.settings.voiceTitle", "settings.vehicles.title"]),
             SettingsPageDef(id: "ask", route: .askSettings, titleKey: "settings.ask.title", systemImage: "questionmark.bubble",
                             sectionKeys: ["settings.ask.title", "settings.ask.data.title", "settings.ask.history.title"]),
             SettingsPageDef(id: "connections", route: .connections, titleKey: "settings.connections.title", systemImage: "cable.connector",

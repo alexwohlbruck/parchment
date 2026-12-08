@@ -35,6 +35,8 @@ struct NavigationPage: View {
 
             GuidanceSettingsSections()
 
+            VehicleSettingsSection()
+
             ForEach(RoutingPreferenceSlices.routingModes, id: \.self) { mode in
                 SettingsSection(LocalizedStringKey(String("settings.navigation.routing.modes.\(mode)")), id: "routing-\(mode)") {
                     RoutingModeFields(mode: mode, layout: .settings)

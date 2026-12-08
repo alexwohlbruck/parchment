@@ -16,12 +16,13 @@ struct LookoutView: View {
     private let sharing = LocationSharingStore.shared
     private let pins = FriendKeyPinsStore.shared
     private let identity = IdentityStore.shared
+    private let vehicles = VehiclesStore.shared
 
     var body: some View {
         List {
             switch tab {
             case .friends: friendsTab
-            case .trackers: Section { ComingSoon() }
+            case .trackers: TrackerList()
             case .invitations: invitationsTab
             }
         }
@@ -221,7 +222,8 @@ struct LookoutView: View {
         async let all: Void = friends.loadAll()
         async let shares: Void = sharing.refresh()
         async let positions: Void = locations.fetch()
-        _ = await (all, shares, positions)
+        async let parked: Void = vehicles.refresh()
+        _ = await (all, shares, positions, parked)
     }
 
     private func syncKeys() {

@@ -377,7 +377,8 @@ final class DirectionsStore {
                 excludedModes: excludedModes,
                 routingPreferences: routing.forMode(selectedMode),
                 departureTime: departAt,
-                requestId: TripRequest.newId(now: now())
+                requestId: TripRequest.newId(now: now()),
+                availableVehicles: Vehicles.located(VehiclesStore.shared.activeVehicles)
             )
         )
     }

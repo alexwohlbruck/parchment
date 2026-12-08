@@ -1,6 +1,7 @@
 import Foundation
 
-/// The Friends layer (`default:friends-locations`) is drawn by 20d's markers, never as a style layer.
+/// The Friends (`default:friends-locations`) and Trackers (`default:trackers-locations`) layers are drawn as live
+/// markers, never as style layers.
 extension LayersStore {
     static let friendsTemplateId = "default:friends-locations"
 
@@ -9,5 +10,12 @@ extension LayersStore {
         if LaunchOptions.friendsFixture { return true }
         #endif
         return library.layers.first { $0.configuration?["id"]?.stringValue == "friends-locations" }?.visible ?? false
+    }
+
+    var isTrackersLayerVisible: Bool {
+        #if DEBUG
+        if LaunchOptions.friendsFixture { return true }
+        #endif
+        return library.layers.first { $0.configuration?["id"]?.stringValue == "trackers-locations" }?.visible ?? false
     }
 }

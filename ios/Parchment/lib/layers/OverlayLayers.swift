@@ -21,8 +21,9 @@ nonisolated enum OverlayLayers {
         "default:group:air-quality",
     ]
 
-    /// Rows the selector offers: the overlays, and the transit network (15e) and friends (20d), which draw themselves.
-    static let selectableTemplates = drawableTemplates.union([TransitClassGroup.groupId, "default:friends-locations"])
+    /// Rows the selector offers: the overlays, and the transit network (15e), friends (20d) and trackers (20g), which
+    /// draw themselves.
+    static let selectableTemplates = drawableTemplates.union([TransitClassGroup.groupId, "default:friends-locations", "default:trackers-locations"])
 
     /// Drawn by their own services, or not at all: never a style layer (`NON_OVERLAY_LAYER_TYPES`).
     static let nonOverlayTypes: Set<String> = ["friends", "trackers", "notes", "imagery"]

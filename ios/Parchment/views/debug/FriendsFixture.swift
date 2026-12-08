@@ -10,6 +10,7 @@ enum FriendsFixture {
         FriendKeyPinsStore.shared.installFixture()
         FriendLocationsStore.shared.installFixture()
         LocationSharingStore.shared.installFixture()
+        VehiclesStore.shared.installFixture()
     }
 
     static let friends: [Friendship] = [

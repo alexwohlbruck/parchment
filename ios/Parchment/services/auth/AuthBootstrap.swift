@@ -41,7 +41,7 @@ final class AuthBootstrap {
         LegacyCaches.remove()
 
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared, RevocationsStore.shared,
-                                        FriendLocationsStore.shared, LocationSharingStore.shared,
+                                        FriendLocationsStore.shared, LocationSharingStore.shared, VehiclesStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
@@ -143,6 +143,7 @@ final class AuthBootstrap {
             _ = await (bookmarks, collections, recents, routes, trips, canvases)
         }
         Task { await palette.refreshIfStale() }
+        Task { await VehiclesStore.shared.refresh() }
         Task {
             await IdentityStore.shared.initialized()
             guard FriendsStore.shared.canReadSocial, IdentityStore.shared.status == .ready else { return }
@@ -173,5 +174,6 @@ final class AuthBootstrap {
         sync.flush()
         if auth.me != nil { Task { await PreferencesStore.shared.refresh() } }
         if let account = scope.current { Task { await layers.load(server: account.server, account: account) } }
+        Task { await VehiclesStore.shared.refresh() }
     }
 }

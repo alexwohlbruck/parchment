@@ -387,6 +387,36 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Pin sheet height:** `BottomSheet(fullRatio = 0.7)`; the map controls ride above it and fade once it passes half the screen, as under the content sheet.
 - **View in** builds its URL when tapped, at the zoom the map has then.
 
+## iOS as built
+
+- **Store and items:** `MapContextMenuStore` holds the spot and runs reverse geocoding (moved to `PlaceService.reverseGeocode`) alongside what3words; a later press supersedes it. `ContextMenuItems` builds the item list as a pure function, tested with `ExternalMapLinks` (`MapContextMenuTests`). The rows for features that aren't built aren't in the item enum at all; each of those features adds its own case.
+- **Gestures:** `ContextMenuGestures` owns the long press (0.5 s, 10 pt, direct touches only), the secondary click with a `UIEditMenuInteraction` at the pointer, and the map's "Drop a pin" custom action.
+  - The coordinator's `gestureRecognizerShouldBegin` lets the long press begin only off a trip stop, and the stop drag only on one.
+  - While a card or menu is open, the first tap on the map only closes it.
+  - Guidance and route preview ignore the press, and switching to one closes the card.
+- **Pin:** `ContextMenuPin` draws `selected-poi` in its own source and layer above everything. The drop is a `CADisplayLink` spring on `icon-translate` (24 pt, about 2 pt of overshoot) with a 100 ms fade-in; Reduce Motion and the pointer menu skip it.
+- **Card:** `DroppedPinCard` is presented over whichever sheet is on top, as the layer selector is.
+  - Detents: its measured height and `.medium`, with background interaction and the glass close button.
+  - Actions: Directions here (prominent) comes before Plan route from here, as Maps leads with Directions; the pointer menu keeps the web's order.
+  - Below them, Copy location, View in and Edit map are row menus with a fixed order.
+  - Editors open in the in-app browser from the card, and in the system browser from the pointer menu, which has no SwiftUI host.
+- **Debug:** `-context-menu <lat>,<lng>` opens the card after launch.
+- **Fixed on the way:** `WaypointInput` read `texts[index]` before the caller had synced `texts` to a stop added from outside the list, so Add stop (and a map tap that appends a stop) crashed. It now reads and binds the text safely.
+- **Seen** in `/tmp/ios-main/shots/10d/`, with a real long press through XCUITest (`DroppedPinScreenshots`):
+  - `light-context-menu-card` and `dark-context-menu-card` (Stoke, uptown Charlotte).
+  - `light-context-menu-copy` and `light-context-menu-view-in`.
+  - `light-context-menu-card-loading` and `light-context-menu-card-coords` (proxy delaying and failing the geocode).
+  - `light-context-menu-card-multistop`, then `multistop-added` (a third stop).
+  - `dismissed` and `replaced`: a map tap closes the card, and a second press moves it.
+  - `directions-here`: From is Current location, To is Stoke.
+  - `open-place`: the title opens Stoke.
+- **Not checked:**
+  - The pointer menu: XCUITest has no right-click on iOS, and no iPad with a trackpad was used.
+  - VoiceOver's Drop a pin running on a device.
+  - The stop-drag partition on a real stop marker.
+  - Pan, pinch and quick-zoom cancelling the press.
+- **Not built:** the pin isn't its own accessibility element yet; the card's title, which focus moves to, carries the spot.
+
 ## Known gaps
 
 - **Measure, Circle, Travel time** need Map tools, specced in [10e](10e-map-tools.md).

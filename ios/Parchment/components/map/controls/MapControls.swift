@@ -33,7 +33,7 @@ struct MapControls: View {
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.
     private var bottomInset: CGFloat {
         let cover = max(map.contentSheetCover, MapToolsStore.shared.sheetTop.map { map.screenHeight - $0 } ?? 0)
-        let aboveSheet = cover - (map.screenHeight - safeBottom) + 8
+        let aboveSheet = cover + CanvasMapStore.shared.toolbarHeight - (map.screenHeight - safeBottom) + 8
         return max(MobileNavigation.peekHeight, aboveSheet)
     }
 }

@@ -73,8 +73,10 @@ private struct CanvasRowShell<Leading: View, Trailing: View, Menu: View>: View {
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8))
         .contentShape(.rect)
         .onTapGesture { editor.select(editor.selectedId == id ? nil : id) }
-        .listRowBackground(editor.selectedId == id ? Color.accentColor.opacity(0.12) : nil)
+        .listRowBackground(editor.selectedId == id || editor.freshId == id ? Color.accentColor.opacity(editor.freshId == id ? 0.2 : 0.12) : nil)
+        .animation(.easeOut(duration: 0.4), value: editor.freshId == id)
         .contextMenu { menu }
+        .id(id)
         .accessibilityAddTraits(editor.selectedId == id ? .isSelected : [])
     }
 }
@@ -244,9 +246,9 @@ enum CanvasLayerNames {
         case .line: "line.diagonal"
         case .route: "point.topleft.down.to.point.bottomright.curvepath"
         case .polygon: "pentagon"
-        case .rectangle: "rectangle"
+        case .rectangle: "square"
         case .circle: "circle"
-        case .isochrone: "clock"
+        case .isochrone: "timer"
         case .doodle: "scribble"
         case .text: "textformat"
         case .note: "note.text"

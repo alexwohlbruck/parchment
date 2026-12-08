@@ -15,11 +15,39 @@ final class CanvasEditorStore {
     private(set) var body = CanvasBody.empty
     private(set) var status = SaveStatus.saved
     /// The selected row: a layer, mark or group, which also says where new things are filed.
-    var selectedId: String? { didSet { publish() } }
+    var selectedId: String? {
+        didSet {
+            guard selectedId != oldValue else { return }
+            if let selectedAnnotation { drawing.adopt(selectedAnnotation) }
+            if pageMarkId != nil, pageMarkId != selectedId { pageMarkId = selectedAnnotation == nil || drawing.isArmed ? nil : selectedId }
+            publish()
+        }
+    }
+    /// The mark whose page is pushed in the sheet.
+    var pageMarkId: String?
+    /// Whether the mark page opens with its name field focused.
+    var focusesName = false
+    /// A field in the sheet has the keyboard, so the single-key shortcuts stand down.
+    var textFocused = false
+    /// The row just added, which the stack scrolls to and highlights for a moment.
+    private(set) var freshId: String?
+    /// A mark held out of the style while the overlay draws it moving.
+    private(set) var suppressedId: String?
+    let drawing = CanvasDrawingStore()
+    private(set) var canUndo = false
+    private(set) var canRedo = false
     /// A tapped feature's callout.
     private(set) var inspected: (feature: CanvasInspection.Feature, at: Coordinates)?
 
     @ObservationIgnored private var saved = CanvasBody.empty
+    @ObservationIgnored private var version = 0
+    @ObservationIgnored private var versions = 0
+    @ObservationIgnored private var history = CanvasHistory(Snapshot(body: .empty, version: 0, drawing: .init(tool: nil, positions: [])),
+                                                            unchanged: Snapshot.unchanged)
+    @ObservationIgnored private var restoring = false
+    @ObservationIgnored private var releaseUndo: (() -> Void)?
+    @ObservationIgnored private var freshReset: Task<Void, Never>?
+    @ObservationIgnored private var resnaps: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var saveAgain = false
     @ObservationIgnored private var debounce: Task<Void, Never>?
@@ -34,6 +62,28 @@ final class CanvasEditorStore {
         self.store = store
         self.map = map
         self.banners = banners
+        drawing.onCommit = { [weak self] in self?.commit($0) }
+        drawing.onErase = { [weak self] in self?.erase($0) }
+        drawing.onChange = { [weak self] in self?.record() }
+    }
+
+    nonisolated struct Snapshot {
+        var body: CanvasBody
+        var version: Int
+        var drawing: CanvasDrawingStore.Snapshot
+
+        /// Identity by the body's version counter, so a 4 MB body is never compared deeply.
+        static func unchanged(_ a: Snapshot, _ b: Snapshot) -> Bool { a.version == b.version && a.drawing == b.drawing }
+    }
+
+    var selectedAnnotation: CanvasAnnotation? {
+        guard let selectedId else { return nil }
+        return body.annotations.first { $0.id == selectedId }
+    }
+
+    func annotation(_ id: String?) -> CanvasAnnotation? {
+        guard let id else { return nil }
+        return body.annotations.first { $0.id == id }
     }
 
     var title: String { canvas.map(CanvasEnvelope.title) ?? String(localized: "canvases.untitled") }
@@ -50,6 +100,9 @@ final class CanvasEditorStore {
     func open() async {
         if let cached = store.canvas(id), CanvasesStore.hasBody(cached) { load(cached) }
         map.onTap = { [weak self] in self?.tapped($0) }
+        map.editing = self
+        releaseUndo?()
+        releaseUndo = HistoryStore.shared.claim(HistoryStore.Scope(undo: { [weak self] in self?.undo() }, redo: { [weak self] in self?.redo() }))
         async let collections: Void = CollectionsStore.shared.refresh()
         async let routes: Void = RoutesStore.shared.refresh()
         do {
@@ -77,6 +130,9 @@ final class CanvasEditorStore {
         self.canvas = canvas
         body = CanvasBody(canvas.body)
         saved = body
+        versions += 1
+        version = versions
+        if first { resetHistory() }
         phase = .ready
         publish()
         CanvasMapAppearance.apply(body.mapSettings)
@@ -90,8 +146,13 @@ final class CanvasEditorStore {
             debounce = nil
             save()
         }
+        drawing.disarm()
+        releaseUndo?()
+        releaseUndo = nil
+        resnaps.values.forEach { $0.cancel() }
         map.editor = nil
         map.onTap = nil
+        if map.editing === self { map.editing = nil }
         CanvasMapAppearance.restore()
     }
 
@@ -104,7 +165,9 @@ final class CanvasEditorStore {
     }
 
     private func publish() {
-        map.editor = CanvasRenderPlan.Canvas(id: id, body: body, selectedAnnotationId: selectedId)
+        var canvas = CanvasRenderPlan.Canvas(id: id, body: body, selectedAnnotationId: selectedId)
+        canvas.suppressedAnnotationId = suppressedId
+        map.editor = canvas
     }
 
     // MARK: Editing
@@ -113,7 +176,14 @@ final class CanvasEditorStore {
     func edit(_ next: CanvasBody) {
         guard next != body else { return }
         body = next
+        versions += 1
+        version = versions
         publish()
+        record()
+        scheduleSave()
+    }
+
+    private func scheduleSave() {
         status = .saving
         debounce?.cancel()
         debounce = Task { [weak self] in
@@ -173,15 +243,13 @@ final class CanvasEditorStore {
         }
     }
 
-    /// Removes a layer or mark, with Undo on a banner until the tool bar's Undo exists.
+    /// Removes a layer or mark; the tool bar's Undo takes it back.
     func remove(_ id: String) {
-        let before = body
         let next = body.layers.contains { $0.id == id } ? body.removingLayer(id) : body.removingAnnotation(id)
         if selectedId == id { selectedId = nil }
+        if pageMarkId == id { pageMarkId = nil }
         edit(next)
-        HistoryStore.shared.record(HistoryStore.Entry(label: String(localized: "canvases.layers.remove"), undoneLabel: nil,
-                                                      undo: { [weak self] in self?.edit(before) },
-                                                      redo: { [weak self] in self?.edit(next) }))
+        history.checkpoint()
     }
 
     func addGroup() {
@@ -209,12 +277,20 @@ final class CanvasEditorStore {
 
     // MARK: The map
 
+    /// Selects a row from the stack: a mark's page opens while nothing is armed; the map stays where it is.
     func select(_ id: String?) {
         selectedId = id
         inspected = nil
-        guard let id, let annotation = body.annotations.first(where: { $0.id == id }) else { return }
+        guard let id, annotation(id) != nil else { return pageMarkId = nil }
         openGroups(holding: id)
-        if let bounds = AnnotationFeatures.bounds(annotation) { map.map?.fit(bounds) }
+        if !drawing.isArmed { pageMarkId = id }
+    }
+
+    /// Back from the mark page deselects it.
+    func closeMarkPage() {
+        pageMarkId = nil
+        focusesName = false
+        if selectedAnnotation != nil { selectedId = nil }
     }
 
     func zoom(to id: String) {
@@ -235,20 +311,181 @@ final class CanvasEditorStore {
     private func tapped(_ tap: CanvasTap) {
         switch tap {
         case .mark(let id):
+            if id == selectedId, let mark = annotation(id), mark.tool.isText { return editText(id) }
             selectedId = id
             inspected = nil
             openGroups(holding: id)
+            if !drawing.isArmed { pageMarkId = id }
         case .feature(let properties, let point, let kind):
             var feature = CanvasInspection.inspect(properties, yes: String(localized: "canvases.inspect.yes"), no: String(localized: "canvases.inspect.no"))
             if kind == .collection, feature.title == nil { feature.title = String(localized: "canvases.inspect.place") }
             inspected = (feature, point)
         case .nothing:
+            if annotation(selectedId) != nil { pageMarkId = nil }
             selectedId = nil
             inspected = nil
         }
     }
 
     func closeCallout() { inspected = nil }
+
+    // MARK: Drawing
+
+    /// A finished mark, filed where the user is working; it becomes the selected, fresh row.
+    private func commit(_ annotation: CanvasAnnotation) {
+        edit(body.adding(annotation, in: destination))
+        selectedId = annotation.id
+        freshId = annotation.id
+        freshReset?.cancel()
+        freshReset = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            self?.freshId = nil
+        }
+        Haptics.play(.selection)
+        if !drawing.isArmed { pageMarkId = annotation.id }
+    }
+
+    func erase(_ id: String) {
+        remove(id)
+        Haptics.play(.light)
+    }
+
+    /// Holds a mark out of the style while the overlay draws it moving; nil puts it back.
+    func hold(_ id: String?) {
+        guard suppressedId != id else { return }
+        suppressedId = id
+        publish()
+    }
+
+    /// One reshape or move, landed: one patch and one undo step. Routes re-snap and travel-time areas re-fetch.
+    func reshape(_ next: CanvasAnnotation, from previous: CanvasAnnotation? = nil) {
+        history.checkpoint()
+        edit(body.patchingAnnotation(next.id) { $0 = next })
+        history.checkpoint()
+        suppressedId = nil
+        publish()
+        let moved = previous.map { $0.positions != next.positions } ?? true
+        guard moved else { return }
+        if next.tool == .route { resnap(next) }
+        if next.tool == .isochrone { refetchIsochrone(next) }
+    }
+
+    func removePoint(_ id: String, at index: Int) {
+        guard let mark = annotation(id), let next = AnnotationNodes.remove(mark, at: index) else { return }
+        reshape(next, from: mark)
+        Haptics.play(.light)
+    }
+
+    /// `resnap`: the waypoints through the mark's own mode; the old path stays until the new one lands.
+    private func resnap(_ mark: CanvasAnnotation) {
+        let mode = mark.routedMode ?? drawing.routeMode, waypoints = mark.positions, id = mark.id
+        resnaps[id]?.cancel()
+        resnaps[id] = Task { [weak self] in
+            let path = try? await RouteSnappingService.shared.snap(waypoints, mode: mode)
+            guard !Task.isCancelled, let self, let path, self.annotation(id)?.positions == waypoints else { return }
+            self.resnaps[id] = nil
+            self.edit(self.body.patchingAnnotation(id) { $0.set("routed", path.routed(mode: mode)) })
+        }
+    }
+
+    /// `refetchIsochrone`: the moved origin with the mark's mode and minutes; the old shape stays until it lands.
+    private func refetchIsochrone(_ mark: CanvasAnnotation) {
+        guard let origin = mark.positions.first else { return }
+        let mode = mark.isochroneMode.flatMap(IsochroneMode.init) ?? .walk, minutes = Int(mark.isochroneMinutes ?? 15), id = mark.id
+        let request = IsochroneRequest(origin: Coordinates(lat: origin[1], lng: origin[0]), mode: mode, durations: [minutes * 60], arriveBy: false)
+        resnaps[id]?.cancel()
+        resnaps[id] = Task { [weak self] in
+            let result = try? await IsochroneService.shared.fetchBands(request)
+            guard !Task.isCancelled, let self, self.annotation(id)?.positions.first == origin else { return }
+            self.resnaps[id] = nil
+            guard let geometry = result?.bands.last?.geometry else {
+                return self.banners.error(String(localized: result == nil ? "isochrone.errorGeneric" : "isochrone.unreachable"))
+            }
+            self.edit(self.body.patchingAnnotation(id) {
+                $0.set("isochrone", CanvasDrawingStore.isochroneRecord(geometry, mode: mode, minutes: minutes))
+            })
+        }
+    }
+
+    /// Opens a text mark or note's words for typing on the map.
+    func editText(_ id: String) {
+        guard let mark = annotation(id), mark.tool.isText, let position = mark.positions.first else { return }
+        drawing.disarm()
+        selectedId = id
+        drawing.typing = CanvasDrawingStore.Typing(tool: mark.tool, position: position, annotationId: id, text: mark.label ?? "")
+    }
+
+    /// Typing ends: new words commit through the drawing; an existing mark takes its new words, or goes when emptied.
+    func finishTyping(_ text: String) {
+        guard let typing = drawing.finishTyping(text), let id = typing.annotationId else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            remove(id)
+        } else if annotation(id)?.label != text {
+            edit(body.patchingAnnotation(id) { $0.label = text })
+        }
+    }
+
+    /// Writes one style field of a mark, from its page.
+    func setStyle(_ id: String, _ option: String, _ value: JSONValue?) {
+        edit(body.patchingAnnotation(id) { $0.set(option, value) })
+    }
+
+    func deleteSelected() {
+        guard !drawing.isArmed, drawing.typing == nil, let id = selectedAnnotation?.id else { return }
+        remove(id)
+    }
+
+    /// Esc and back, in the web's order: the tool, the callout, the mark, and only then the editor.
+    func escape() -> Bool {
+        if drawing.typing != nil { return false }
+        if drawing.isArmed { drawing.disarm(); return true }
+        if inspected != nil { inspected = nil; return true }
+        if selectedId != nil { closeMarkPage(); selectedId = nil; return true }
+        return false
+    }
+
+    // MARK: Undo
+
+    private func record() {
+        guard !restoring else { return }
+        history.record(Snapshot(body: body, version: version, drawing: drawing.snapshot), at: ProcessInfo.processInfo.systemUptime)
+        syncUndo()
+    }
+
+    private func resetHistory() {
+        history.reset(Snapshot(body: body, version: version, drawing: drawing.snapshot))
+        syncUndo()
+    }
+
+    private func syncUndo() {
+        if canUndo != history.canUndo { canUndo = history.canUndo }
+        if canRedo != history.canRedo { canRedo = history.canRedo }
+    }
+
+    func undo() {
+        guard drawing.typing == nil, let snapshot = history.undo() else { return }
+        restore(snapshot)
+    }
+
+    func redo() {
+        guard drawing.typing == nil, let snapshot = history.redo() else { return }
+        restore(snapshot)
+    }
+
+    private func restore(_ snapshot: Snapshot) {
+        restoring = true
+        defer { restoring = false }
+        drawing.restore(snapshot.drawing)
+        if annotation(selectedId) != nil, !snapshot.body.annotations.contains(where: { $0.id == selectedId }) { closeMarkPage() }
+        if snapshot.version != version {
+            body = snapshot.body
+            version = snapshot.version
+            publish()
+            scheduleSave()
+        }
+        syncUndo()
+    }
 
     // MARK: Header menu
 

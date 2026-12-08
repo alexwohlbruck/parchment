@@ -27,6 +27,10 @@ final class CanvasMapStore {
     /// The editor's working copy, drawn under its own key in place of the saved version.
     var editor: CanvasRenderPlan.Canvas?
     @ObservationIgnored weak var map: CanvasMap?
+    /// The tool bar's height over the map while it shows, which the map's controls rise above.
+    var toolbarHeight: CGFloat = 0
+    /// The open editor, whose tools and handles the map's drawing layer serves.
+    var editing: CanvasEditorStore?
     /// Set while the editor is open: a tap belongs to the canvas, never a POI.
     @ObservationIgnored var onTap: ((CanvasTap) -> Void)?
 

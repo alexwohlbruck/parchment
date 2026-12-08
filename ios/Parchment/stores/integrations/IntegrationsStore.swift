@@ -27,6 +27,11 @@ final class IntegrationsStore: AccountScoped {
         dawarichRecord?.isActive(DawarichConfig.capability) ?? false
     }
 
+    /// Route and Travel time need a routing engine (`isRoutingActive`).
+    var isRoutingActive: Bool {
+        records.contains { $0.isActive("routing") }
+    }
+
     private var dawarichRecord: ConfiguredIntegration? {
         records.first { $0.integrationId == DawarichConfig.integrationId }
     }

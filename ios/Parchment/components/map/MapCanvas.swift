@@ -52,6 +52,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
         context.coordinator.mapTools.install(on: view)
+        context.coordinator.canvasDraw.install(on: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -146,6 +147,7 @@ struct MapCanvas: UIViewRepresentable {
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
+        lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -699,6 +701,7 @@ struct MapCanvas: UIViewRepresentable {
             if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
+            if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             let point = recognizer.location(in: mapView)
             if let onMapTap = store.onMapTap {
@@ -985,10 +988,12 @@ struct MapCanvas: UIViewRepresentable {
             updateSelectedPlacePoint()
             streetView.cameraChanged()
             mapTools.cameraDidChange()
+            canvasDraw.cameraDidChange()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             mapTools.cameraDidChange()
+            canvasDraw.cameraDidChange()
             let wait = guidedMove.restsIn(at: CACurrentMediaTime())
             guard wait <= 0 else {
                 publishOrientation(mapView)

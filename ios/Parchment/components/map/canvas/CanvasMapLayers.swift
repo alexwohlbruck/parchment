@@ -292,16 +292,24 @@ final class CanvasMapLayers: CanvasMap {
     // MARK: Taps
 
     /// While the editor is open every tap is the canvas's: the topmost mark, else an inspectable feature, else nothing.
+    /// The topmost of the editor's marks within a square of `hitSize` around the point.
+    func mark(at point: CGPoint, hitSize: CGFloat) -> String? {
+        guard let mapView, let editor = CanvasMapStore.shared.editor else { return nil }
+        let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)
+        let markLayers = Set(editorLayerIds.filter { $0.contains("-annotations:") && style?.layer(withIdentifier: $0)?.isVisible == true })
+        guard !markLayers.isEmpty else { return nil }
+        let marks = Set(editor.body.annotations.map(\.id))
+        return mapView.visibleFeatures(in: box, styleLayerIdentifiers: markLayers).lazy
+            .compactMap { $0.attribute(forKey: "id") as? String }.first(where: marks.contains)
+    }
+
     func tap(at point: CGPoint, hitSize: CGFloat) -> Bool {
         guard let onTap = CanvasMapStore.shared.onTap, let mapView, let editor = CanvasMapStore.shared.editor else { return false }
         let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)
         let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
         let shown = editorLayerIds.filter { style?.layer(withIdentifier: $0)?.isVisible == true }
-        let marks = Set(editor.body.annotations.map(\.id))
         let markLayers = Set(shown.filter { $0.contains("-annotations:") })
-        if !markLayers.isEmpty,
-           let mark = mapView.visibleFeatures(in: box, styleLayerIdentifiers: markLayers).lazy
-               .compactMap({ $0.attribute(forKey: "id") as? String }).first(where: marks.contains) {
+        if let mark = mark(at: point, hitSize: hitSize) {
             onTap(.mark(mark))
             return true
         }

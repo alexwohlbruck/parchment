@@ -62,15 +62,18 @@ struct CanvasEditorView: View {
     }
 
     private func stack(_ editor: CanvasEditorStore) -> some View {
+        ScrollViewReader { proxy in
         List {
             if let inspected = editor.inspected {
                 CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
             }
             Section {
                 if editor.entries.isEmpty {
-                    Text("canvases.stack.empty")
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("canvases.stack.empty")
+                        Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 44)
                 } else {
                     CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
                 }
@@ -86,6 +89,15 @@ struct CanvasEditorView: View {
         }
         .listStyle(.plain)
         .environment(\.defaultMinListRowHeight, 44)
+        .onChange(of: editor.freshId) { _, id in
+            guard let id else { return }
+            withAnimation { proxy.scrollTo(id) }
+        }
+        }
+        .navigationDestination(item: Binding(get: { editor.pageMarkId.map(MarkPageId.init) },
+                                             set: { if $0 == nil, editor.pageMarkId != nil { editor.closeMarkPage() } })) { page in
+            CanvasMarkPage(editor: editor, id: page.id)
+        }
     }
 
     @ToolbarContentBuilder
@@ -102,6 +114,10 @@ struct CanvasEditorView: View {
         }
         SheetCloseRoom()
     }
+}
+
+private struct MarkPageId: Identifiable, Hashable {
+    let id: String
 }
 
 private struct ExportedFile: Identifiable {

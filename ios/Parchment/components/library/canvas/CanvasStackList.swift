@@ -68,7 +68,9 @@ private struct CanvasRowShell<Leading: View, Trailing: View, Menu: View>: View {
             .foregroundStyle(.secondary)
             .accessibilityLabel(Text("general.more"))
         }
+        .padding(.vertical, 3)
         .frame(minHeight: 44)
+        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 8))
         .contentShape(.rect)
         .onTapGesture { editor.select(editor.selectedId == id ? nil : id) }
         .listRowBackground(editor.selectedId == id ? Color.accentColor.opacity(0.12) : nil)

@@ -49132,6 +49132,12 @@
             "state": "translated",
             "value": "{count} {type} active"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} {type} en servicio"
+          }
         }
       }
     },
@@ -49619,6 +49625,12 @@
             "state": "translated",
             "value": "Closest"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El más cercano"
+          }
         }
       }
     },
@@ -49759,6 +49771,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "+{n} más"
+          }
+        }
+      }
+    },
+    "place.transit.nearStop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Near {stop}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca de {stop}"
           }
         }
       }
@@ -49975,6 +50004,12 @@
             "state": "translated",
             "value": "Select a {type}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un {type}"
+          }
         }
       }
     },
@@ -50178,6 +50213,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próximas Salidas"
+          }
+        }
+      }
+    },
+    "place.transit.updatedAgo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated {ago}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado {ago}"
           }
         }
       }

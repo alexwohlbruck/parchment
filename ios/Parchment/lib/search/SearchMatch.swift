@@ -8,8 +8,12 @@ enum SearchMatch {
         var browse: QueryIntent?
     }
 
-    /// Ask isn't offered, so an `ask` intent lists the results.
-    static func destination(results: [SearchResult], match: String?, intent: QueryIntent?) -> Destination? {
+    /// A question opens Ask when it's offered and the user lets search suggest it; otherwise it lists the results.
+    static func destination(results: [SearchResult], match: String?, intent: QueryIntent?, query: String? = nil,
+                            offerAsk: Bool = false) -> Destination? {
+        if intent?.intent == .ask, offerAsk, let query, !query.isEmpty {
+            return Destination(route: .ask(AskQuery(question: query)))
+        }
         if let intent, intent.intent == .browse, let category = intent.category {
             return Destination(route: SearchResults.route(categoryId: category.id, categoryName: category.name), browse: intent)
         }

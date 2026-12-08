@@ -1,0 +1,77 @@
+import Foundation
+
+/// Ports of `mentions.ts`, `ask-access.ts`, `ask-quota.ts` and `ask-skills.ts`.
+nonisolated enum AskText {
+    enum Part: Equatable {
+        case text(String)
+        case mention(String, index: Int)
+    }
+
+    /// The answer split around the first mention of each cited name. Longer names win, so "Joe's Pizza Express"
+    /// isn't read as "Joe's Pizza"; names of two characters or less are skipped.
+    static func splitMentions(_ text: String, names: [String]) -> [Part] {
+        let order = names.enumerated().map { (name: $0.element.trimmingCharacters(in: .whitespaces), index: $0.offset) }
+            .filter { $0.name.count > 2 }
+            .sorted { $0.name.count > $1.name.count }
+        var parts: [Part] = [.text(text)]
+        for (name, mention) in order {
+            guard let index = parts.firstIndex(where: { if case .text(let t) = $0 { t.contains(name) } else { false } }),
+                  case .text(let part) = parts[index], let range = part.range(of: name)
+            else { continue }
+            var pieces: [Part] = []
+            if range.lowerBound > part.startIndex { pieces.append(.text(String(part[..<range.lowerBound]))) }
+            pieces.append(.mention(name, index: mention))
+            if range.upperBound < part.endIndex { pieces.append(.text(String(part[range.upperBound...]))) }
+            parts.replaceSubrange(index...index, with: pieces)
+        }
+        return parts
+    }
+
+    /// Whether Ask shows at all: hidden where no key exists or the user turned it off.
+    static func isOffered(_ access: AskAccess?) -> Bool {
+        switch access {
+        case nil, .notConfigured, .turnedOff: false
+        default: true
+        }
+    }
+
+    /// The day an allowance refills, as the server counts months in UTC.
+    static func resetDay(_ resetsAt: String, locale: Locale = .current) -> String {
+        guard let date = try? Date(resetsAt, strategy: .iso8601) else { return resetsAt }
+        var style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, timeZone: TimeZone(identifier: "UTC")!)
+        style = style.month(.wide).day()
+        return date.formatted(style)
+    }
+
+    /// An exchange as the model reads it back in a follow-up; a skill's prompt stays on the server.
+    static func turnQuestion(_ question: String, skill: String?) -> String {
+        skill == "find-on-web" ? "Find \"\(question)\" on the web" : question
+    }
+
+    /// The host without `www.`.
+    static func siteName(_ url: String) -> String {
+        guard let host = URL(string: url)?.host() else { return url }
+        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+
+    /// The tool's icon (`TOOL_ICONS`), as an SF Symbol.
+    static func toolSymbol(_ tool: String) -> String {
+        switch tool {
+        case "find_categories": "tag"
+        case "browse_category": "list.bullet.rectangle"
+        case "get_place": "info.circle"
+        case "locate": "mappin"
+        case "places_within_reach": "timer"
+        case "search_along_route": "point.topleft.down.to.point.bottomright.curvepath"
+        case "plan_trip": "location.north"
+        case "travel_times": "clock"
+        case "transit_trips", "transit_departures": "tram"
+        case "weather": "cloud.sun"
+        case "bikeshare_nearby": "bicycle"
+        case "saved_places", "collection_places": "bookmark"
+        case "my_vehicles": "car"
+        case "web_search", "find_place_on_web": "globe"
+        default: "magnifyingglass"
+        }
+    }
+}

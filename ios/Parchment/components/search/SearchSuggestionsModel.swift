@@ -12,6 +12,8 @@ final class SearchSuggestionsModel {
     private var query = ""
     /// A filtered browse the query asks for, offered above the rest.
     private(set) var browse: QueryIntent?
+    /// The question reads as one for Ask, so its row goes first rather than last.
+    private(set) var asksFirst = false
     private(set) var isLoading = false
     private(set) var hasTypedQuery = false
 
@@ -40,7 +42,10 @@ final class SearchSuggestionsModel {
         }
     }
 
-    var isEmpty: Bool { hasTypedQuery && !isLoading && groups.isEmpty && browse == nil }
+    var isEmpty: Bool { hasTypedQuery && !isLoading && groups.isEmpty && browse == nil && askQuery == nil }
+
+    /// The typed query as an Ask row, while Ask is offered.
+    var askQuery: String? { hasTypedQuery && AskStore.shared.isOffered ? query : nil }
 
     func update(_ query: String) {
         task?.cancel()
@@ -49,6 +54,7 @@ final class SearchSuggestionsModel {
             hasTypedQuery = false
             isLoading = false
             browse = nil
+            asksFirst = false
             results = []
             self.query = ""
             return
@@ -70,6 +76,7 @@ final class SearchSuggestionsModel {
             results = response?.results ?? []
             self.query = trimmed
             browse = response?.intent.flatMap { $0.intent == .browse && $0.category != nil ? $0 : nil }
+            asksFirst = response?.intent?.intent == .ask && AskStore.shared.suggests
         }
     }
 

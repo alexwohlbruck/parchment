@@ -36,9 +36,14 @@ struct DashboardHome: View {
         DashboardTile(title: "palette.commands.goto.pages.canvases", systemImage: "map", color: .iris, route: .library(tab: .canvases)),
     ]
 
-    /// Ask joins these once its feature can check the user's access.
-    private let navigationTiles: [DashboardTile] = [
-        DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions()),
+    /// Ask sits between Directions and Lookout while it's offered.
+    private var navigationTiles: [DashboardTile] {
+        [DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions())]
+            + (AskStore.shared.isOffered ? [DashboardTile(title: "ask.title", systemImage: "bubble.left.and.text.bubble.right", color: .teal, route: .ask())] : [])
+            + Self.otherNavigationTiles
+    }
+
+    private static let otherNavigationTiles: [DashboardTile] = [
         DashboardTile(title: "palette.commands.goto.pages.lookout", systemImage: "binoculars", color: .violet, route: .lookout),
         DashboardTile(title: "timeline.title", systemImage: "clock.arrow.circlepath", color: .amber, route: .timeline()),
         DashboardTile(title: "offlineMaps.title", systemImage: "icloud.and.arrow.down", color: .cobalt, route: .offlineMaps),
@@ -93,6 +98,9 @@ struct DashboardHome: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollDisabled(isCollapsed)
         .task { await recentsStore.hydrate() }
+        .task(id: AuthStore.shared.me?.id) {
+            if AuthStore.shared.me == nil { AskStore.shared.access = nil } else { await AskService.shared.loadAccess(fresh: true) }
+        }
     }
 
     private func endSearchAfterOpening() {

@@ -156,7 +156,8 @@ final class SearchResultsService {
                     guard self.generation == generation else { return }
                     store.fields = []
                     places = response.results.compactMap(\.place)
-                    if followMatch, let destination = SearchMatch.destination(results: response.results, match: response.match, intent: response.intent) {
+                    if followMatch, let destination = SearchMatch.destination(results: response.results, match: response.match, intent: response.intent,
+                                                                                   query: text, offerAsk: AskStore.shared.suggests) {
                         finish(places, bounds: bounds, refit: false)
                         openMatch(destination)
                         return

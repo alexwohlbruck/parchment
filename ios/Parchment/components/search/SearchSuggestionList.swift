@@ -32,6 +32,7 @@ struct SearchSuggestionList: View {
 
     private var list: some View {
         List {
+            if model.asksFirst { askSection }
             if let browse = model.browse, let title = QueryIntentFilters.browseTitle(for: browse, locale: locale) {
                 Section {
                     row(icon: "ListFilter", category: "default", title: title, subtitle: nil) { openBrowse(browse) }
@@ -66,6 +67,7 @@ struct SearchSuggestionList: View {
                     header(LocalizedStringKey(group.kind.headingKey))
                 }
             }
+            if !model.asksFirst { askSection }
         }
         .listStyle(.plain)
         .listSectionSpacing(.compact)
@@ -73,6 +75,20 @@ struct SearchSuggestionList: View {
         .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.immediately)
         .environment(\.defaultMinListRowHeight, 44)
+    }
+
+    /// Asks the typed question (`groups.ask` first for a question, `groups.askLast` otherwise).
+    @ViewBuilder private var askSection: some View {
+        if let question = model.askQuery {
+            Section {
+                row(icon: "MessageCircleQuestion", category: "default", title: question, subtitle: nil) {
+                    onOpen()
+                    router.push(.ask(AskQuery(question: question)))
+                }
+            } header: {
+                header(model.asksFirst ? "palette.commands.search.groups.ask" : "palette.commands.search.groups.askLast")
+            }
+        }
     }
 
     private func header(_ title: LocalizedStringKey) -> some View {

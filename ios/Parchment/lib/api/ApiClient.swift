@@ -249,3 +249,44 @@ final class ApiClient {
 private struct ErrorBody: Decodable {
     let message: String
 }
+
+extension ApiClient {
+    /// A streamed `POST` (Ask's Server-Sent Events): the same base URL, session and language as `send`, on its own
+    /// session with no total timeout and a 120 s idle read timeout. A non-2xx status reads the body and throws.
+    func stream(_ path: String, body: some Encodable) async throws -> URLSession.AsyncBytes {
+        let server = baseURL
+        var request = URLRequest(url: server.appending(path: path))
+        request.httpMethod = "POST"
+        request.httpBody = try encoder.encode(body)
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue(Locale.preferredLanguages.first, forHTTPHeaderField: "Accept-Language")
+        request.setValue(AppInfo.userAgent, forHTTPHeaderField: "User-Agent")
+        if let token = sessionTokens[server] { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        let bytes: URLSession.AsyncBytes, response: URLResponse
+        do {
+            (bytes, response) = try await Self.streamSession.bytes(for: request)
+        } catch {
+            throw noResponse(error, server: server)
+        }
+        guard let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) else { return bytes }
+        var data = Data()
+        for try await byte in bytes { data.append(byte) }
+        if http.statusCode == 401 { onUnauthorized?(server) }
+        throw StreamError(status: http.statusCode, body: data)
+    }
+
+    struct StreamError: Error {
+        var status: Int
+        var body: Data
+    }
+
+    private static let streamSession: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = 120
+        configuration.timeoutIntervalForResource = .greatestFiniteMagnitude
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        return URLSession(configuration: configuration)
+    }()
+}

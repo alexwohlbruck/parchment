@@ -44,7 +44,7 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 | | iOS | Android |
 |---|---|---|
 | Ask route | `AppRoute.ask(AskQuery)` with `question`, `skill`, `placeId`, `placeName`, `lat`, `lng`, `thread`, parsed in `lib/router/RouteParser.swift` from `q`, `skill`, `place`, `name`, `lat`, `lng`, `thread` | `Route.Ask` with the same, in `lib/router/RoutePath.kt` |
-| Views | `views/ask/AskView.swift` and `ConnectOpenRouterView.swift`, placeholders | `views/ask/Ask.kt` and `ConnectOpenRouter.kt`, placeholders |
+| Views | 19 built: `views/ask/AskView.swift` (see *iOS build notes*); `ConnectOpenRouterView.swift` a placeholder | `views/ask/Ask.kt` and `ConnectOpenRouter.kt`, placeholders |
 | Dashboard tile | `components/dashboard/DashboardHome.swift` leaves Ask out ("Ask joins these once its feature can check the user's access") | `DashboardHome.kt` has `askTile` behind `askOffered`, always `false` |
 | Settings | `AppRoute.askSettings`, an empty page | the same |
 | HTTP | `lib/api/ApiClient.swift`: `URLSession`, bearer token per server, 15 s request timeout, no streaming | `lib/api/ApiClient.kt`: OkHttp 5, bearer token, a call timeout, `webSocketClient()` for realtime; no SSE |
@@ -52,6 +52,13 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 | From 11b | the `ask` preferences section is fetched, saved and pushed as `preferences:updated` | the same |
 
 **New in both apps:** the Ask types, store, service and stream client; the conversation view and its components; the reach layer; the ports listed per phase.
+
+### iOS build notes (19)
+
+- **Files:** `types/Ask.swift`; `lib/ask/SseParser.swift`, `AskText.swift` (mentions, `isAskOffered`, `formatResetDay`, `turnQuestion`, tool symbols); `stores/ask/AskReducer.swift`, `AskStore.swift`; `services/ask/AskService.swift` (with `AskContext`); `ApiClient.stream`; `components/ask/` (`AskExchangeView`, `AskTrace`, `AskAnswerText`, `AskPlaceCards`, `AskComposer`); `components/map/AskReachLayers.swift` through `AreaOverlays` (shared with 21b's `AreaLayers`).
+- **Cited places** draw through `SearchStore` with Ask's route as its owner; a view pushed over Ask covers them, and leaving Ask clears them and the conversation.
+- **The reveal** fades glyphs, not words (4 ms apart, 250 ms each): `TextRenderer` slices carry no text to split words by.
+- **Not yet:** raising the sheet to full when the composer is focused (the content sheet's detent is private to it); the Find on the web row and drafts' auto-open (19b); 19c–19e.
 
 ---
 

@@ -65,6 +65,13 @@ struct PlaceActions: View {
                     Label("directions.planRoute", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }
                 .disabled(destination == nil)
+                if AskStore.shared.isOffered, !place.id.isEmpty {
+                    Button {
+                        router.push(.ask(AskQuery(placeId: place.id, placeName: place.name?.value)))
+                    } label: {
+                        Label("ask.aboutPlace.action", systemImage: "questionmark.bubble")
+                    }
+                }
                 if let edit = editRoute {
                     Button { router.push(edit) } label: { Label("quickEdit.editPlace", systemImage: "pencil") }
                 }

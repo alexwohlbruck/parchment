@@ -1,0 +1,50 @@
+import Foundation
+import Observation
+
+/// The open conversation and the user's access (`ask.store.ts`).
+@Observable
+final class AskStore {
+    static let shared = AskStore()
+
+    var access: AskAccess?
+    private(set) var exchanges: [AskExchange] = []
+    private(set) var threadId: String?
+
+    var current: AskExchange? { exchanges.last }
+    var isRunning: Bool { current?.status == .running }
+    var isOffered: Bool { AskText.isOffered(access) }
+    /// A question in the search field goes to Ask first (`suggest`, 11b's synced `ask` section).
+    var suggests: Bool { isOffered && Self.preference("suggest") }
+    /// Ask's reach and cited places are on the map: Ask is open and nothing covers it.
+    var isOnMap = false
+
+    static func preference(_ key: String) -> Bool {
+        PreferencesStore.shared.sync?.account["ask"]?[key]?.boolValue ?? true
+    }
+
+    /// The places the latest answer cites, else its drafts that already sit somewhere.
+    var mapPlaces: [Place] {
+        guard let current else { return [] }
+        return current.places.isEmpty ? current.drafts.map(\.place).filter { $0.geometry != nil } : current.places.map(\.place)
+    }
+
+    func start(_ question: String, skill: String?, placeId: String?, point: AskPoint?, followUp: Bool) {
+        if !followUp || threadId == nil { threadId = UUID().uuidString.lowercased() }
+        exchanges = AskReducer.start(exchanges, question: question, skill: skill, placeId: placeId, point: point, followUp: followUp, now: .now)
+    }
+
+    func apply(_ event: AskEvent) { exchanges = AskReducer.apply(event, to: exchanges, now: .now) }
+    func fail(_ message: String) { exchanges = AskReducer.fail(exchanges, message: message, now: .now) }
+
+    /// Stop: the running exchange goes, and its question comes back for the composer.
+    func removeRunning() -> String? {
+        guard let current, current.status == .running else { return nil }
+        exchanges.removeLast()
+        return current.question
+    }
+
+    func reset() {
+        exchanges = []
+        threadId = nil
+    }
+}

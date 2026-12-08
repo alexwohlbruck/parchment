@@ -6,8 +6,10 @@ import UIKit
 @MainActor
 final class AreaOverlays {
     let offlineRegions = OfflineRegionLayers()
+    let askReach = AskReachLayers()
 
     func attach(to style: MLNStyle, mapView: MLNMapView) {
+        askReach.attach(to: style, mapView: mapView)
         offlineRegions.attach(to: style, mapView: mapView)
     }
 

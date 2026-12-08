@@ -4,7 +4,7 @@ import SwiftUI
 /// route's mode, travel time's mode and minutes, the full style list) and where new marks go.
 struct CanvasToolOptions: View {
     let editor: CanvasEditorStore
-    @State private var styling = false
+    @State private var frame: CGRect = .zero
 
     private var drawing: CanvasDrawingStore { editor.drawing }
 
@@ -12,7 +12,7 @@ struct CanvasToolOptions: View {
         HStack(spacing: 4) {
             if let tool = drawing.drawing {
                 if CanvasDrawStyle.has(CanvasTool(tool), .color) {
-                    Button { styling = true } label: {
+                    Button { showStyle() } label: {
                         Circle()
                             .fill(swatch(drawing.color))
                             .overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
@@ -27,7 +27,7 @@ struct CanvasToolOptions: View {
                 if tool == .isochrone { isochrone }
                 if drawing.pending { ProgressView().controlSize(.small).frame(width: 28) }
                 if CanvasDrawStyle.options(CanvasTool(tool)).count > 1 {
-                    Button { styling = true } label: {
+                    Button { showStyle() } label: {
                         Image(systemName: "slider.horizontal.3").frame(width: 36, height: 36).contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -40,9 +40,12 @@ struct CanvasToolOptions: View {
         .padding(.horizontal, 6)
         .frame(minHeight: 40)
         .glassEffect(.regular.interactive(), in: .capsule)
-        .popover(isPresented: $styling, arrowEdge: .bottom) {
-            if let tool = drawing.drawing { CanvasToolStyleList(drawing: drawing, tool: tool) }
-        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    }
+
+    private func showStyle() {
+        guard let tool = drawing.drawing else { return }
+        TopPopover.present(CanvasToolStyleList(drawing: drawing, tool: tool), from: frame, size: CGSize(width: 340, height: 460))
     }
 
     private func swatch(_ color: String) -> Color {
@@ -146,7 +149,5 @@ private struct CanvasToolStyleList: View {
             .navigationTitle(Text(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(tool.rawValue)")))
             .navigationBarTitleDisplayMode(.inline)
         }
-        .frame(idealWidth: 340, idealHeight: 460)
-        .presentationCompactAdaptation(.popover)
     }
 }

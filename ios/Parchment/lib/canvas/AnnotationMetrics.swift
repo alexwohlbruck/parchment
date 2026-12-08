@@ -29,6 +29,25 @@ nonisolated enum AnnotationMetrics {
         }
     }
 
+    /// `annotationMetrics`: the mark page's read-only rows, as `canvases.annotations.metrics.<key>` and a value.
+    static func metrics(_ annotation: CanvasAnnotation) -> [(key: String, measurement: Measurement)] {
+        switch annotation.tool {
+        case .line, .route, .doodle:
+            return measurement(annotation).map { [("length", $0)] } ?? []
+        case .circle:
+            guard case .radius(let radius)? = measurement(annotation) else { return [] }
+            return [("radius", .radius(radius)), ("circumference", .length(Measure.circumference(radius))), ("area", .area(Measure.circleArea(radius)))]
+        case .polygon, .rectangle, .isochrone:
+            guard case .area(let area)? = measurement(annotation),
+                  let rings = AnnotationFeatures.feature(annotation)?["geometry"]?["coordinates"]?.arrayValue,
+                  let outer = rings.first?.arrayValue?.compactMap({ $0.arrayValue?.compactMap(\.numberValue) }) else { return [] }
+            let perimeter = Measure.pathLength(outer.map { Coordinates(lat: $0[1], lng: $0[0]) })
+            return [("perimeter", .length(perimeter)), ("area", .area(area))]
+        case .pin, .text, .note:
+            return []
+        }
+    }
+
     static func format(_ measurement: Measurement, _ system: UnitSystem) -> String {
         switch measurement {
         case .length(let meters), .radius(let meters): Measure.formatDistance(meters, system)

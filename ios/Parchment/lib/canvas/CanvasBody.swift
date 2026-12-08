@@ -222,7 +222,13 @@ nonisolated struct CanvasAnnotation: Equatable, Sendable, Identifiable {
 
     var id: String { json["id"]?.stringValue ?? "" }
     var tool: AnnotationTool { json["tool"]?.stringValue.flatMap(AnnotationTool.init) ?? .pin }
-    var positions: [[Double]] { (json["positions"]?.arrayValue ?? []).compactMap { $0.arrayValue?.compactMap(\.numberValue) }.filter { $0.count >= 2 } }
+    var positions: [[Double]] {
+        get { (json["positions"]?.arrayValue ?? []).compactMap { $0.arrayValue?.compactMap(\.numberValue) }.filter { $0.count >= 2 } }
+        set { json["positions"] = .array(newValue.map { .array($0.map(JSONValue.number)) }) }
+    }
+
+    /// Writes one field; nil removes it.
+    mutating func set(_ key: String, _ value: JSONValue?) { json[key] = value }
     var radiusMeters: Double? { json["radiusMeters"]?.numberValue }
     var routedGeometry: [[Double]]? { json["routed"]?["geometry"]?.arrayValue?.compactMap { $0.arrayValue?.compactMap(\.numberValue) } }
     var routedMode: String? { json["routed"]?["mode"]?.stringValue }

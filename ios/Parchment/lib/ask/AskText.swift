@@ -45,7 +45,7 @@ nonisolated enum AskText {
 
     /// An exchange as the model reads it back in a follow-up; a skill's prompt stays on the server.
     static func turnQuestion(_ question: String, skill: String?) -> String {
-        skill == "find-on-web" ? "Find \"\(question)\" on the web" : question
+        skill == findOnWebSkill ? "Find \"\(question)\" on the web" : question
     }
 
     /// The tool's icon (`TOOL_ICONS`), as an SF Symbol.
@@ -67,5 +67,20 @@ nonisolated enum AskText {
         case "web_search", "find_place_on_web": "globe"
         default: "magnifyingglass"
         }
+    }
+
+    /// The reveal's words: each run of non-spaces with the spaces after it, so the words join back into the text.
+    static func revealWords(_ text: String) -> [String] {
+        text.matches(of: /\s*\S+\s*/).map { String($0.output) }
+    }
+
+    static let findOnWebSkill = "find-on-web"
+
+    /// A web lookup that found exactly one place opens it straight away, as if its card were tapped.
+    static func loneWebPlace(_ exchange: AskExchange?) -> Place? {
+        guard let exchange, exchange.status == .done, exchange.places.count == 1,
+              exchange.steps.contains(where: { $0.tool == "find_place_on_web" && $0.status == .done })
+        else { return nil }
+        return exchange.places[0].place
     }
 }

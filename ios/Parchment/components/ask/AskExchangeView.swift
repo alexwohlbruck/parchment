@@ -85,7 +85,7 @@ struct AskExchangeView: View {
 
     private var question: some View {
         VStack(alignment: .trailing, spacing: 4) {
-            if exchange.skill == "find-on-web" {
+            if exchange.skill == AskText.findOnWebSkill {
                 Label("ask.skills.findOnWeb", systemImage: "globe")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

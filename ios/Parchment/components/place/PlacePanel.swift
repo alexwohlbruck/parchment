@@ -166,6 +166,7 @@ struct PlacePanel: View {
     /// Everything below the photos, stacked as Maps lays a place card out; each related group opens its full list.
     private func overview(_ place: Place) -> some View {
         VStack(alignment: .leading, spacing: Self.blockSpacing) {
+            UnmappedPlaceCard(place: place)
             PlaceBooking(place: place, spacing: Self.blockSpacing) {
                 DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
             }

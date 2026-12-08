@@ -56,6 +56,9 @@ final class AskService {
                 for event in SseParser.events(parser.feed(chunk + [0x0A, 0x0A])) { store.apply(event) }
                 guard !Task.isCancelled else { return }
                 store.apply(.done)
+                if store.isOnMap, let place = AskText.loneWebPlace(store.current) {
+                    PlaceService.shared.open(place, route: RelatedPlaces.route(place.id))
+                }
             } catch let error as ApiClient.StreamError {
                 await self.failed(error)
             } catch {

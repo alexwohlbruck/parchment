@@ -88,6 +88,9 @@ struct SearchView: View {
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
             }
+            if let findOnWeb, !places.isEmpty, !store.hasMore {
+                FindOnWebRow(query: findOnWeb).listRowInsets(Self.rowInsets)
+            }
         }
     }
 
@@ -127,11 +130,28 @@ struct SearchView: View {
                 } actions: {
                     Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
                 }
+            } else if store.hasFinished, let findOnWeb {
+                VStack(spacing: 16) {
+                    ContentUnavailableView("place.list.empty", systemImage: "magnifyingglass")
+                        .fixedSize(horizontal: false, vertical: true)
+                    FindOnWebRow(query: findOnWeb).padding(.horizontal, 16)
+                    Spacer()
+                }
+                .padding(.top, 32)
             } else if store.hasFinished {
                 ContentUnavailableView("place.list.empty", systemImage: "magnifyingglass",
                                        description: Text("place.list.emptyDescription"))
             }
         }
+    }
+
+    /// The text a finished, online text search offers to look up on the web, while Ask is offered.
+    private var findOnWeb: String? {
+        guard isCurrent, case .text(let text) = kind, store.hasFinished, !store.shownOffline, !store.isLoading,
+              !ConnectivityStore.shared.isOffline, AskStore.shared.isOffered
+        else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     // MARK: Header

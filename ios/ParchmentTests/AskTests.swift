@@ -126,3 +126,28 @@ struct AskSearchMatchTests {
         #expect(SearchMatch.destination(results: [], match: nil, intent: ask, query: "quiet cafe", offerAsk: false) == nil)
     }
 }
+
+/// 19b: the reveal's words, and when a web lookup opens its one place by itself.
+struct AskWebLookupTests {
+    private func exchange(places: Int, tool: String = "find_place_on_web", status: AskExchange.Status = .done) -> AskExchange {
+        var exchange = AskExchange(question: "Fixture Bakery", skill: AskText.findOnWebSkill, startedAt: .now)
+        exchange.steps = [AskStep(id: "1", tool: tool, label: "Reading", status: .done)]
+        exchange.places = (0..<places).map { AskCitation(place: Place(id: "web/\($0)"), reason: "") }
+        exchange.status = status
+        return exchange
+    }
+
+    @Test func revealsWordsThatJoinBackIntoTheText() {
+        let text = "  Two quiet cafés,\nboth open late. "
+        let words = AskText.revealWords(text)
+        #expect(words.count == 6)
+        #expect(words.joined() == text)
+    }
+
+    @Test func opensTheOnePlaceAWebLookupFound() {
+        #expect(AskText.loneWebPlace(exchange(places: 1))?.id == "web/0")
+        #expect(AskText.loneWebPlace(exchange(places: 2)) == nil)
+        #expect(AskText.loneWebPlace(exchange(places: 1, tool: "find_places")) == nil)
+        #expect(AskText.loneWebPlace(exchange(places: 1, status: .running)) == nil)
+    }
+}

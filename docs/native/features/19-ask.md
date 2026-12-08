@@ -57,8 +57,15 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 
 - **Files:** `types/Ask.swift`; `lib/ask/SseParser.swift`, `AskText.swift` (mentions, `isAskOffered`, `formatResetDay`, `turnQuestion`, tool symbols); `stores/ask/AskReducer.swift`, `AskStore.swift`; `services/ask/AskService.swift` (with `AskContext`); `ApiClient.stream`; `components/ask/` (`AskExchangeView`, `AskTrace`, `AskAnswerText`, `AskPlaceCards`, `AskComposer`); `components/map/AskReachLayers.swift` through `AreaOverlays` (shared with 21b's `AreaLayers`).
 - **Cited places** draw through `SearchStore` with Ask's route as its owner; a view pushed over Ask covers them, and leaving Ask clears them and the conversation.
-- **The reveal** fades glyphs, not words (4 ms apart, 250 ms each): `TextRenderer` slices carry no text to split words by.
-- **Not yet:** raising the sheet to full when the composer is focused (the content sheet's detent is private to it); the Find on the web row and drafts' auto-open (19b); 19c–19e.
+- **The reveal** fades words, 14 ms apart and 250 ms each: each word (`AskText.revealWords`, with its trailing space; a mention counts as one) is its own `Text` tagged with a `TextAttribute` carrying its index, which the `TextRenderer` reads from each run.
+- **Sheet height:** `SheetStore.requestContentDetent` asks the content sheet for one of the open route's heights; Ask asks for full when a composer takes focus and for half when a question is sent.
+
+### iOS build notes (19b)
+
+- **Find on the web:** `components/place/FindOnWebRow.swift`, in `SearchView` under the empty state or after the last page of results, for a finished online text search while Ask is offered (not for results shown from saved areas).
+- **A lone web-found place** opens when the stream ends with exactly one citation and a finished `find_place_on_web` step (`AskText.loneWebPlace`), only while Ask is on screen.
+- **Not on the map yet:** `components/place/details/UnmappedPlaceCard.swift` at the top of the overview, title and description only; Add to map, Update map and Tell mappers wait for OSM editing (*Scope*).
+- **Checked** against a stand-in server (session, access, an empty `/search` and an SSE stream with a step, a draft filling in and one cited web place): the row under empty results, the draft while reading, and the place opening by itself with its card. No live model.
 
 ---
 

@@ -46,6 +46,9 @@ struct ContentSheet: View {
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
         }
+        .onChange(of: sheets.contentDetentRequest) { _, request in
+            if let request, snapPoints.contains(request.point) { withAnimation(.smooth) { detent = request.point.detent } }
+        }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
             map.contentSheetTop = top
         }

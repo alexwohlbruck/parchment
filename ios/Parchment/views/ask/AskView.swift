@@ -29,6 +29,15 @@ struct AskView: View {
             .onDisappear(perform: leave)
             .onChange(of: store.mapPlaces) { _, _ in showOnMap() }
             .onChange(of: store.current?.reach) { _, _ in frame() }
+            .onChange(of: composerFocused) { _, focused in
+                if focused { SheetStore.shared.requestContentDetent(.fraction(1)) }
+            }
+    }
+
+    /// Sending drops the keyboard and the sheet to half, so the map can show what the answer finds.
+    private func lowerAfterSending() {
+        composerFocused = false
+        SheetStore.shared.requestContentDetent(.fraction(0.5))
     }
 
     @ViewBuilder private var content: some View {
@@ -99,6 +108,7 @@ struct AskView: View {
             AskComposer(text: $draft, placeholder: "ask.aboutPlace.placeholder", isRunning: false, focused: $composerFocused, send: {
                 let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                 draft = ""
+                lowerAfterSending()
                 service.ask(question, placeId: query.placeId, point: point)
             }, stop: {})
         }
@@ -172,7 +182,7 @@ struct AskView: View {
         let question = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !store.isRunning else { return }
         draft = ""
-        composerFocused = false
+        lowerAfterSending()
         service.ask(question, followUp: true)
     }
 

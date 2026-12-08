@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// `AskAnswer.vue`: the answer, with the first mention of each cited place a link to it. An answer that arrives while
-/// the user watches fades in glyph by glyph.
+/// the user watches fades in word by word.
 struct AskAnswerText: View {
     static let scheme = "parchment-ask-place"
 
@@ -13,37 +13,50 @@ struct AskAnswerText: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        content
+        let words = self.words
+        words.text
             .font(.body)
-            .textRenderer(GlyphReveal(elapsed: elapsed ?? .infinity))
+            .textRenderer(WordReveal(elapsed: elapsed ?? .infinity))
             .onAppear {
                 guard reveals, !reduceMotion, elapsed == nil else { return }
-                let duration = GlyphReveal.duration(for: text.count)
+                let duration = WordReveal.duration(for: words.count)
                 elapsed = 0
                 withAnimation(.linear(duration: duration)) { elapsed = duration }
             }
     }
 
-    private var content: Text {
-        AskText.splitMentions(text, names: names).reduce(Text(verbatim: "")) { result, part in
+    /// The answer as one `Text`, each word (with its trailing space) tagged with its place in reading order.
+    private var words: (text: Text, count: Int) {
+        var index = 0
+        var text = Text(verbatim: "")
+        for part in AskText.splitMentions(self.text, names: names) {
             switch part {
             case .text(let string):
-                return Text("\(result)\(Text(verbatim: string))")
-            case .mention(let name, let index):
+                for word in AskText.revealWords(string) {
+                    text = Text("\(text)\(Text(verbatim: word).customAttribute(RevealWord(index: index)))")
+                    index += 1
+                }
+            case .mention(let name, let place):
                 var link = AttributedString(name)
-                link.link = URL(string: "\(Self.scheme)://\(index)")
+                link.link = URL(string: "\(Self.scheme)://\(place)")
                 link.font = .body.weight(.semibold)
                 link.foregroundColor = Theme.primary
                 let pin = Text(Image(systemName: "mappin")).foregroundStyle(Theme.primary)
-                return Text("\(result)\(pin)\u{2009}\(Text(link))")
+                text = Text("\(text)\(Text("\(pin)\u{2009}\(Text(link))").customAttribute(RevealWord(index: index)))")
+                index += 1
             }
         }
+        return (text, index)
     }
 }
 
-/// Fades each glyph in over 250 ms, 4 ms after the one before.
-private struct GlyphReveal: TextRenderer, Animatable {
-    static let step = 0.004
+private struct RevealWord: TextAttribute {
+    var index: Int
+}
+
+/// Fades each word in over 250 ms, 14 ms after the one before (`AskAnswer.vue`).
+private struct WordReveal: TextRenderer, Animatable {
+    static let step = 0.014
     static let fade = 0.25
 
     var elapsed: Double
@@ -56,15 +69,14 @@ private struct GlyphReveal: TextRenderer, Animatable {
     static func duration(for count: Int) -> Double { Double(count) * step + fade }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        var index = 0
         for line in layout {
             for run in line {
-                for slice in run {
-                    var copy = context
-                    copy.opacity = elapsed.isInfinite ? 1 : min(max((elapsed - Double(index) * Self.step) / Self.fade, 0), 1)
-                    copy.draw(slice)
-                    index += 1
+                var copy = context
+                if !elapsed.isInfinite {
+                    let index = Double(run[RevealWord.self]?.index ?? 0)
+                    copy.opacity = min(max((elapsed - index * Self.step) / Self.fade, 0), 1)
                 }
+                copy.draw(run)
             }
         }
     }

@@ -53,6 +53,7 @@
                 <data android:scheme="https" android:host="map.parchment.app" />
                 <data android:pathPrefix="/shared/" />
                 <data android:pathPrefix="/r/" />
+                <data android:pathPrefix="/c/" />
             </intent-filter>
         </activity>
         <service

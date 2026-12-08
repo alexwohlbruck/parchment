@@ -9,11 +9,11 @@ import java.net.URI
 /** A public view and the server whose public endpoint it reads. */
 data class PublicLinkTarget(val route: Route, val server: String)
 
-val Route.isPublicLink: Boolean get() = this is Route.CollectionPublic || this is Route.RoutePublic
+val Route.isPublicLink: Boolean get() = this is Route.CollectionPublic || this is Route.RoutePublic || this is Route.CanvasPublic
 
 /**
- * An `https` link to a collection or route on a web origin the app knows: Production's, or [selected]'s own. Canvas
- * links and other origins aren't claimed, so they stay in the browser.
+ * An `https` link to a collection, route or canvas on a web origin the app knows: Production's, or [selected]'s own.
+ * Other origins aren't claimed, so they stay in the browser.
  */
 fun publicLinkTarget(url: String, selected: String): PublicLinkTarget? {
     val uri = runCatching { URI(url) }.getOrNull() ?: return null

@@ -73,6 +73,10 @@ data class PublicLink(val publicToken: String, val publicRole: String? = null)
 @Serializable
 data class PublicCollectionPage(val collection: Collection, val bookmarks: List<Bookmark> = emptyList())
 
+/** `GET /public/canvases/:token`: a shareable canvas with its body. */
+@Serializable
+data class PublicCanvasPage(val canvas: SavedCanvas)
+
 /** `GET /public/routes/:token`. */
 @Serializable
 data class PublicRoutePage(val route: SavedRoute)

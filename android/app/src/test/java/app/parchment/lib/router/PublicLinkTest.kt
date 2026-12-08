@@ -12,9 +12,10 @@ class PublicLinkTest {
     private val development = "http://10.0.2.2:5000"
 
     @Test
-    fun claimsCollectionAndRouteLinksOnProduction() {
+    fun claimsCollectionRouteAndCanvasLinksOnProduction() {
         assertEquals(PublicLinkTarget(Route.CollectionPublic("tok_1"), production), publicLinkTarget("https://map.parchment.app/shared/tok_1", development))
         assertEquals(PublicLinkTarget(Route.RoutePublic("tok-2"), production), publicLinkTarget("https://map.parchment.app/r/tok-2?utm=x", development))
+        assertEquals(PublicLinkTarget(Route.CanvasPublic("tok-3"), production), publicLinkTarget("https://map.parchment.app/c/tok-3", development))
     }
 
     @Test
@@ -25,8 +26,7 @@ class PublicLinkTest {
     }
 
     @Test
-    fun leavesCanvasesAndOtherPagesToTheBrowser() {
-        assertNull(publicLinkTarget("https://map.parchment.app/c/t", production))
+    fun leavesOtherPagesToTheBrowser() {
         assertNull(publicLinkTarget("https://map.parchment.app/library", production))
         assertNull(publicLinkTarget("not a url", production))
     }

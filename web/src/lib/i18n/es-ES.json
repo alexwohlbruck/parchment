@@ -661,7 +661,9 @@
     "units": "Unidades",
     "saveToCanvas": "Guardar en lienzo",
     "unitsMetricShort": "km",
-    "unitsImperialShort": "mi"
+    "unitsImperialShort": "mi",
+    "addPoint": "Añadir punto",
+    "openLoop": "Abrir circuito"
   },
   "radius": {
     "title": "Radio",
@@ -669,7 +671,9 @@
     "radius": "Radio",
     "circumference": "Circunferencia",
     "empty": "Toca el mapa para colocar el centro",
-    "clickToConfirm": "Toca de nuevo para fijar el radio"
+    "clickToConfirm": "Toca de nuevo para fijar el radio",
+    "setCenter": "Fijar centro",
+    "setRadius": "Fijar radio"
   },
   "isochrone": {
     "title": "Área alcanzable",

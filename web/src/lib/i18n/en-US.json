@@ -668,7 +668,9 @@
     "units": "Units",
     "saveToCanvas": "Save to canvas",
     "unitsMetricShort": "km",
-    "unitsImperialShort": "mi"
+    "unitsImperialShort": "mi",
+    "addPoint": "Add point",
+    "openLoop": "Open loop"
   },
   "radius": {
     "title": "Radius",
@@ -676,7 +678,9 @@
     "radius": "Radius",
     "circumference": "Circumference",
     "empty": "Tap the map to place the center",
-    "clickToConfirm": "Tap again to set the radius"
+    "clickToConfirm": "Tap again to set the radius",
+    "setCenter": "Set center",
+    "setRadius": "Set radius"
   },
   "isochrone": {
     "title": "Travel time",

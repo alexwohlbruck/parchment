@@ -37000,6 +37000,23 @@
         }
       }
     },
+    "measure.addPoint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add point"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir punto"
+          }
+        }
+      }
+    },
     "measure.area": {
       "extractionState": "manual",
       "localizations": {
@@ -37098,6 +37115,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca el mapa para empezar a medir"
+          }
+        }
+      }
+    },
+    "measure.openLoop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open loop"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir circuito"
           }
         }
       }
@@ -52412,6 +52446,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radio"
+          }
+        }
+      }
+    },
+    "radius.setCenter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set center"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar centro"
+          }
+        }
+      }
+    },
+    "radius.setRadius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set radius"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijar radio"
           }
         }
       }

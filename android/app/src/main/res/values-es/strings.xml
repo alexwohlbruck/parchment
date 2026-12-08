@@ -2168,12 +2168,14 @@
     <string name="map__searchThisArea">Buscar en esta zona</string>
     <string name="map__title">Mapa</string>
     <string name="measure__addMeasurement">Añadir medición</string>
+    <string name="measure__addPoint">Añadir punto</string>
     <string name="measure__area">Área</string>
     <string name="measure__circle">Círculo</string>
     <string name="measure__close">Cerrar herramienta de medir</string>
     <string name="measure__cycleUnit">Cambiar unidad</string>
     <string name="measure__distance">Distancia</string>
     <string name="measure__empty">Toca el mapa para empezar a medir</string>
+    <string name="measure__openLoop">Abrir circuito</string>
     <string name="measure__perimeter">Perímetro</string>
     <string name="measure__saveToCanvas">Guardar en lienzo</string>
     <string name="measure__title">Medir</string>
@@ -3069,6 +3071,8 @@
     <string name="radius__close">Cerrar herramienta de radio</string>
     <string name="radius__empty">Toca el mapa para colocar el centro</string>
     <string name="radius__radius">Radio</string>
+    <string name="radius__setCenter">Fijar centro</string>
+    <string name="radius__setRadius">Fijar radio</string>
     <string name="radius__title">Radio</string>
     <string name="recents__empty">Los lugares y búsquedas que abras aparecerán aquí</string>
     <string name="recents__remove">Quitar de recientes</string>

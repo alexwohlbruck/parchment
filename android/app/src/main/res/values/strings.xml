@@ -2181,12 +2181,14 @@
     <string name="map__searchThisArea">Search this area</string>
     <string name="map__title">Map</string>
     <string name="measure__addMeasurement">Add measurement</string>
+    <string name="measure__addPoint">Add point</string>
     <string name="measure__area">Area</string>
     <string name="measure__circle">Circle</string>
     <string name="measure__close">Close measure tool</string>
     <string name="measure__cycleUnit">Change unit</string>
     <string name="measure__distance">Distance</string>
     <string name="measure__empty">Tap the map to start measuring</string>
+    <string name="measure__openLoop">Open loop</string>
     <string name="measure__perimeter">Perimeter</string>
     <string name="measure__saveToCanvas">Save to canvas</string>
     <string name="measure__title">Measure</string>
@@ -3091,6 +3093,8 @@
     <string name="radius__close">Close radius tool</string>
     <string name="radius__empty">Tap the map to place the center</string>
     <string name="radius__radius">Radius</string>
+    <string name="radius__setCenter">Set center</string>
+    <string name="radius__setRadius">Set radius</string>
     <string name="radius__title">Radius</string>
     <string name="recents__empty">Places and searches you open show up here</string>
     <string name="recents__remove">Remove from recents</string>

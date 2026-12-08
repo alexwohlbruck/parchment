@@ -4,6 +4,12 @@ import Foundation
 /// actually catching. Ids arrive as `feedId_localId` from the planner and bare from the realtime feed, and only agree
 /// once the prefix is off.
 nonisolated enum TransitFocus {
+    struct Stop: Equatable, Sendable {
+        var stopId: String
+        var name: String
+        var point: Coordinates
+    }
+
     struct Leg: Equatable, Sendable {
         var segmentIndex: Int
         var feedId: String
@@ -13,6 +19,11 @@ nonisolated enum TransitFocus {
         var tripId: String?
         /// `#rrggbb`, or nil for a feed that publishes none.
         var color: String?
+        /// Every stop the leg calls at, ends included.
+        var stops: [Stop] = []
+        /// The line's own names, for its bullet where nothing curated one.
+        var shortName: String?
+        var longName: String?
     }
 
     /// The transit legs. A route with no feed prefix is dropped: lighting the wrong agency's line is worse than none.
@@ -25,8 +36,15 @@ nonisolated enum TransitFocus {
             guard !feedId.isEmpty, !localId.isEmpty else { return nil }
             let alternates = (td["routeOptions"]?.arrayValue ?? []).compactMap { local($0["id"]?.stringValue) }
             let color = (td["route"]?["color"]?.stringValue ?? td["color"]?.stringValue)?.nilIfEmpty.map(TravelMode.routeHex)
+            let stops = (td["stops"]?.arrayValue ?? []).compactMap { s -> Stop? in
+                guard let id = local(s["id"]?.stringValue), let lat = s["location"]?["lat"]?.numberValue,
+                      let lng = s["location"]?["lng"]?.numberValue, lat.isFinite, lng.isFinite else { return nil }
+                return Stop(stopId: id, name: s["name"]?.stringValue ?? "", point: Coordinates(lat: lat, lng: lng))
+            }
             return Leg(segmentIndex: index, feedId: feedId, routeIds: unique([localId] + alternates),
-                       tripId: local(td["trip"]?["id"]?.stringValue), color: color)
+                       tripId: local(td["trip"]?["id"]?.stringValue), color: color, stops: stops,
+                       shortName: td["route"]?["shortName"]?.stringValue ?? td["shortName"]?.stringValue,
+                       longName: td["route"]?["longName"]?.stringValue)
         }
     }
 

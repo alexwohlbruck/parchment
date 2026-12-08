@@ -59,6 +59,13 @@ final class StopBoardModel {
         StationLines.own(info.routes, running: StationLines.served(departures, alerts: inEffect(now), stopIds: [info.stopId, info.parentStation]))
     }
 
+    /// The board's reading for the map, keyed by its stop; nil until it shows a run. A set the skips emptied still
+    /// publishes, so every bullet there fades.
+    func stopService(_ now: Date) -> StationSymbols.StopService? {
+        guard let stopId = info.stopId?.nilIfEmpty, !departures.isEmpty else { return nil }
+        return [stopId: StationLines.served(departures, alerts: inEffect(now), stopIds: [info.stopId, info.parentStation])]
+    }
+
     /// Refetches the same stops over the day.
     func loadLater() async {
         guard !isLoadingMore else { return }

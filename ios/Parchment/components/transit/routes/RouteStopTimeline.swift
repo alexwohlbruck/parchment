@@ -51,7 +51,7 @@ struct RouteStopTimeline: View {
                         .multilineTextAlignment(.leading)
                 }
                 .buttonStyle(.plain)
-                let bullets = bullets(stop)
+                let bullets = portolan.stopBullets(stop.routes, at: stop.point)
                 if !bullets.isEmpty {
                     FlowLayout(spacing: 4) {
                         ForEach(bullets, id: \.route.routeId) { bullet in
@@ -139,28 +139,6 @@ struct RouteStopTimeline: View {
                 .animation(.smooth, value: top)
                 .accessibilityHidden(true)
         }
-    }
-
-    private struct StopBullet {
-        var route: TransitRouteDetail.TransferRoute
-        var label: String
-        var color: String?
-        var textColor: String?
-        var shape: String?
-    }
-
-    /// `stopBulletsFor`: each line curated as seen from the stop, in bullet order.
-    private func bullets(_ stop: TransitRouteDetail.Stop) -> [StopBullet] {
-        let resolved = stop.routes.map { route -> StopBullet in
-            let type = RouteType.Value(gtfs: route.routeType)
-            let curated = portolan.bullet(routeId: route.routeId, at: stop.point, routeType: type,
-                                          name: route.routeShortName?.nilIfEmpty ?? route.routeLongName)
-            return StopBullet(route: route,
-                              label: curated?.label.nilIfEmpty ?? RouteType.bulletLabel(shortName: route.routeShortName, longName: route.routeLongName, type: type),
-                              color: curated?.color ?? route.routeColor, textColor: curated?.color == nil ? route.routeTextColor : nil,
-                              shape: curated?.shape)
-        }
-        return TransitBullets.order(resolved) { TransitBullets.Route(label: $0.label, color: $0.color, id: $0.route.routeId) }
     }
 
     /// The name, then whether it's a walk away and whether it's running here.

@@ -80,14 +80,20 @@ struct NetworkIsolationTests {
         #expect(Isolation.pick(Isolation.candidates(ribbons, routeId: "2", along: [])) == nil)
     }
 
-    // MARK: Stations
+    // MARK: Station layers
 
-    @Test func narrowsStationsAndBulletsToTheLineAndCentresAMarkersDot() {
-        let marker: StationSymbols.Props = ["ftype": "marker", "routes": "1,2", "route_colors": "ee352e,00933c", "dots": "x"]
-        #expect(StationSymbols.isolated(marker, token: "2")?["icon"] as? String == "dots-00933C@0")
-        #expect(StationSymbols.isolated(marker, token: "7") == nil)
-        #expect(StationSymbols.isolated(["ftype": "station", "routes": "1,2"], token: "1") != nil)
-        #expect(StationSymbols.isolated(["ftype": "cat", "route": "2"], token: "2") != nil)
-        #expect(StationSymbols.isolated(["ftype": "cat", "route": "3"], token: "2") == nil)
+    @Test func showsTheNarrowedStopsFromZ0WithDotsAsWideAsTheLineAndRestoresThem() {
+        let markers: [String: JSONValue] = ["id": .string("portolan-station-markers"), "minzoom": .number(11),
+                                            "layout": .object(["icon-size": .array([.string("interpolate"), .array([.string("linear")]), .array([.string("zoom")]), .number(11), .number(0.38)])])]
+        let narrowed = Isolation.narrowedSymbol(markers, narrowed: true)
+        #expect(narrowed?["minzoom"] == .number(0))
+        #expect(narrowed?["layout"]?["icon-size"] == .array([.string("interpolate"), .array([.string("linear")]), .array([.string("zoom")]), .number(11),
+                                                             .array([.string("*"), .number(0.38), .number(2)])]))
+        #expect(Isolation.narrowedSymbol(markers, narrowed: false)?["minzoom"] == .number(11))
+        let strip = JSONValue.array([.string("step"), .array([.string("zoom")]), .string(""), .number(13.5), .string("brow")])
+        let labels: [String: JSONValue] = ["id": .string("portolan-station-labels"), "minzoom": .number(11), "layout": .object(["icon-image": strip])]
+        #expect(Isolation.narrowedSymbol(labels, narrowed: true)?["layout"]?["icon-image"]
+            == .array([.string("step"), .array([.string("zoom")]), .string(""), .number(0), .string("brow")]))
+        #expect(Isolation.narrowedSymbol(["id": .string("portolan-cats")], narrowed: true) == nil)
     }
 }

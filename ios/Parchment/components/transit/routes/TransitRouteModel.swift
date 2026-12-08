@@ -81,13 +81,19 @@ final class TransitRouteModel {
     var stopTimes: [String: Date] { followedTrip == nil ? [:] : TransitLine.stopTimes(tripCalls) }
     var followedDestination: String? { TransitLine.destination(tripCalls, stops: stops) }
 
-    /// What the map draws: the line cut to the served span, else whole, and the served stops.
-    func overlay(_ now: Date) -> TransitRouteOverlay? {
+    /// What the map draws: the line cut to the served span, else whole, and the served stops with the bullets of every
+    /// line there, this one included.
+    func overlay(_ now: Date, bullets: ([TransitRouteDetail.TransferRoute], Coordinates) -> [DrawnRoute.Bullet] = { _, _ in [] }) -> TransitRouteOverlay? {
         guard let route else { return nil }
         let served = servedStops(now)
         let line = ServedStops.runningSlice(route.coordinates, served: served) ?? route.coordinates
+        let own = TransitRouteDetail.TransferRoute(routeId: route.routeId, routeShortName: route.routeShortName, routeLongName: route.routeLongName,
+                                                   routeType: route.routeType, routeColor: route.routeColor, routeTextColor: route.routeTextColor)
         return TransitRouteOverlay(key: "\(feedId)/\(routeId)", color: route.routeColor, line: line,
-                                   stops: (served.isEmpty ? route.stops : served).map { .init(name: $0.stopName, lat: $0.lat, lng: $0.lng) })
+                                   stops: (served.isEmpty ? route.stops : served).map { stop in
+                                       .init(name: stop.stopName, lat: stop.lat, lng: stop.lng,
+                                             bullets: bullets([own] + stop.routes.filter { $0.routeId != route.routeId }, stop.point))
+                                   })
     }
 
     /// The vehicles running the shown direction, down the stop list as displayed.

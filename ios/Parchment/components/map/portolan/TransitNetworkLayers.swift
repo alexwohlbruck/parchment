@@ -2,7 +2,8 @@
 import UIKit
 
 /// What the Transit layer asks of the network: on or off, the classes switched off, and the hour judged (nil for every
-/// service); bullets fade by `fadeAt`. A line page asks for its line isolated, and a focused trip dims or hides the rest.
+/// service); bullets fade by `fadeAt`, or by what the open boards say runs. A line page asks for its line isolated, and a
+/// focused trip dims or hides the rest, keeping its legs' stations.
 nonisolated struct TransitNetworkState: Equatable, Sendable {
     var enabled = false
     var classesOff: Set<String> = []
@@ -10,13 +11,25 @@ nonisolated struct TransitNetworkState: Equatable, Sendable {
     var fadeAt: ServiceHour?
     var isolate: NetworkIsolation?
     var trip: NetworkTripMode = .normal
+    var tripLegs: [NetworkTripLeg] = []
+    var stopService: StationSymbols.StopService?
     var dark = false
 }
 
-/// The open line page's route: its feed's route id and stops along it, to find the tiles' token for it.
+/// The open line page's route: its feed's route id, stops along it to find the tiles' token by, and the line as
+/// Portolan draws it where no pyramid does, whose stops are its running path.
 nonisolated struct NetworkIsolation: Equatable, Sendable {
     var routeId: String
     var probes: [Coordinates]
+    var drawn: DrawnRoute
+}
+
+/// A focused trip's transit leg: the lines it rides, stops along it to find their tokens by, and its stops as Portolan
+/// letters them where no pyramid draws the line.
+nonisolated struct NetworkTripLeg: Equatable, Sendable {
+    var routeIds: [String]
+    var probes: [Coordinates]
+    var drawn: DrawnRoute
 }
 
 /// `transitFocus.networkMode`: a focused trip riding transit dims the network; one without transit hides it.
@@ -34,6 +47,8 @@ final class TransitNetworkLayers {
     /// The engine has no "tiles changed" signal, so stations are reread after a move until the read is unchanged twice.
     private static let reread: Duration = .seconds(1)
     private static let maxRereads = 12
+    /// How long a line or leg may go unclaimed by the tiles before Portolan draws it from its own data.
+    private static let reconcileDeadline: Duration = .milliseconds(2500)
 
     private weak var style: MLNStyle?
     private var layers: PortolanLayers?
@@ -46,6 +61,13 @@ final class TransitNetworkLayers {
     private var ribbonPaint: [String: (width: JSONValue?, offset: JSONValue?, opacity: JSONValue, ghost: Bool)] = [:]
     /// The tiles' token for the isolated route, once found.
     private var token: String?
+    /// Each focused leg's tokens, by leg, once found.
+    private var legTokens: [Int: [String]] = [:]
+    /// The tiles have had their chance to claim the line or legs, so the unclaimed ones are drawn.
+    private var settled = false
+    private var settleTask: Task<Void, Never>?
+    private var drawnLines: JSONValue?
+    private var narrowedApplied: Bool?
     private var poiPredicates: [String: NSPredicate?] = [:]
     private var fingerprint = 0
     private var regions: [PortolanIndexEntry]?
@@ -70,7 +92,14 @@ final class TransitNetworkLayers {
         ribbonPaint = [:]
         poiPredicates = [:]
         fingerprint = 0
-        if isOn { mountStations() }
+        drawnLines = nil
+        narrowedApplied = nil
+        reconcile()
+        syncDrawnByNetwork()
+        if isOn {
+            mountStations()
+            syncDrawnLines()
+        }
         cameraDidRest()
     }
 
@@ -79,17 +108,18 @@ final class TransitNetworkLayers {
         let wasOn = isOn
         let old = self.state
         self.state = state
-        if state.isolate != old.isolate { setToken(nil) }
+        let reclaim = state.isolate?.routeId != old.isolate?.routeId || state.tripLegs.map(\.routeIds) != old.tripLegs.map(\.routeIds)
+            || (state.trip == .dimmed) != (old.trip == .dimmed)
+        if reclaim || isOn != wasOn { reconcile() }
+        syncDrawnByNetwork()
         if isOn != wasOn {
             if isOn { mountStations() } else { teardown() }
             return cameraDidRest()
         }
         guard isOn else { return }
-        if state.isolate != nil, token == nil { resolveToken() }
+        resolveTokens()
         applyFilters()
-        applyFocus()
-        fingerprint = 0
-        hydrate()
+        refresh()
     }
 
     func cameraWillMove() {
@@ -174,8 +204,10 @@ final class TransitNetworkLayers {
             if let id = spec["id"]?.stringValue, let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
         }
         if let source = style.source(withIdentifier: layers.stationSource) { style.removeSource(source) }
+        removeDrawnLines()
         fingerprint = 0
-        setToken(nil)
+        narrowedApplied = nil
+        reconcile()
     }
 
     private func mountFeeds() async {
@@ -211,6 +243,7 @@ final class TransitNetworkLayers {
         if changed {
             applyFilters()
             applyFocus()
+            if let style { RouteBandSlot.lift(in: style) }
         }
     }
 
@@ -282,7 +315,7 @@ final class TransitNetworkLayers {
     @discardableResult
     private func hydrate() -> Bool {
         guard isOn, let style, let layers else { return false }
-        if state.isolate != nil, token == nil { resolveToken() }
+        resolveTokens()
         let dedup = SymbolDedup()
         var symbols: [(CLLocationCoordinate2D, StationSymbols.Props)] = []
         for feed in mounted {
@@ -300,8 +333,11 @@ final class TransitNetworkLayers {
                 }
             }
         }
-        var shown = StationSymbols.shown(symbols, at: state.at, fadeAt: state.fadeAt, classesOff: state.classesOff, rows: rows)
-        if let token { shown = shown.compactMap { at, p in StationSymbols.isolated(p, token: token).map { (at, $0) } } }
+        let drawn = DrawnRoutes.stationSymbols(drawnRoutes, rows: rows)
+            .map { (CLLocationCoordinate2D(latitude: $0.0.lat, longitude: $0.0.lng), $0.1) }
+        let shown = StationSymbols.shown(symbols, view: symbolView(drawn: !drawn.isEmpty), rows: rows) {
+            Coordinates(lat: $0.latitude, lng: $0.longitude)
+        } + drawn
         var hasher = Hasher()
         hasher.combine(shown.count)
         hasher.combine(token)
@@ -334,6 +370,35 @@ final class TransitNetworkLayers {
 
     // MARK: Focus
 
+    private var tripDimmed: Bool { state.trip == .dimmed && !state.tripLegs.isEmpty }
+
+    /// The legs the tiles draw, in their tokens; nil when none is claimed yet.
+    private var claimedLegs: [StationSymbols.TripLeg]? {
+        guard tripDimmed else { return nil }
+        let legs = state.tripLegs.indices.compactMap { i in
+            legTokens[i].map { StationSymbols.TripLeg(routes: $0, stops: state.tripLegs[i].drawn.stops.map(\.point)) }
+        }
+        return legs.isEmpty ? nil : legs
+    }
+
+    /// `setDrawnRoutes`: an isolated line no pyramid claimed, or the legs none did, once the tiles have had their chance.
+    private var drawnRoutes: [DrawnRoute] {
+        guard settled else { return [] }
+        if let isolate = state.isolate { return token == nil ? DrawnRoutes.drawable([isolate.drawn]) : [] }
+        guard tripDimmed else { return [] }
+        return DrawnRoutes.drawable(state.tripLegs.indices.filter { legTokens[$0] == nil }.map(\.self)
+            .map { state.tripLegs[$0].drawn }.filter { $0.stops.count >= 2 })
+    }
+
+    private func symbolView(drawn: Bool) -> StationSymbols.View {
+        let stops = state.isolate?.drawn.stops.map(\.point)
+        return StationSymbols.View(at: state.at, fadeAt: state.fadeAt, classesOff: state.classesOff, isolatedRoute: token,
+                                   isolatedStops: stops?.isEmpty == false ? stops : nil, tripLegs: claimedLegs, drawn: drawn,
+                                   stopService: state.stopService)
+    }
+
+    private var narrowed: Bool { token != nil || claimedLegs != nil || !drawnRoutes.isEmpty }
+
     private var isolationView: IsolationView {
         IsolationView(route: token, networkDimmed: state.trip == .dimmed || (state.isolate != nil && token == nil),
                       dim: Isolation.dim(dark: state.dark), at: state.at ?? state.fadeAt)
@@ -356,47 +421,138 @@ final class TransitNetworkLayers {
         return spec
     }
 
-    /// `applyRibbonDim`, `applyStationDim` and `applyNetworkVisibility` from the current focus.
+    /// `applyRibbonDim`, `applyStationDim`, `applyStationZoomRelax`, `applyStationScale` and `applyNetworkVisibility`
+    /// from the current focus.
     private func applyFocus() {
         guard let style, let layers else { return }
         for id in ribbonPaint.keys where style.layer(withIdentifier: id) != nil {
             report(id) { try style.setLayerProperties(json: PortolanLayers.json(["paint": .object(isolatedPaint(id))]), forLayerWithIdentifier: id) }
         }
-        let symbolOpacity = isolationView.networkDimmed && token == nil ? isolationView.dim : 1
+        let narrowed = narrowed
+        let symbolOpacity = isolationView.networkDimmed && !narrowed ? isolationView.dim : 1
         let visible = state.trip != .hidden
-        for id in layers.symbols().compactMap({ $0["id"]?.stringValue }) {
-            guard let layer = style.layer(withIdentifier: id) as? MLNSymbolStyleLayer else { continue }
+        let relax = narrowedApplied != narrowed
+        narrowedApplied = narrowed
+        for spec in layers.symbols() {
+            guard let id = spec["id"]?.stringValue, let layer = style.layer(withIdentifier: id) as? MLNSymbolStyleLayer else { continue }
             layer.iconOpacity = NSExpression(forConstantValue: symbolOpacity)
             layer.textOpacity = NSExpression(forConstantValue: symbolOpacity)
             if layer.isVisible != visible { layer.isVisible = visible }
+            if relax, let props = Isolation.narrowedSymbol(spec, narrowed: narrowed) {
+                report(id) { try style.setLayerProperties(json: PortolanLayers.json(props), forLayerWithIdentifier: id) }
+            }
         }
-        for id in ribbonPaint.keys {
+        for id in ribbonPaint.keys + [DrawnRoutes.line, DrawnRoutes.ghost] {
             if let layer = style.layer(withIdentifier: id), layer.isVisible != visible { layer.isVisible = visible }
         }
     }
 
-    private func setToken(_ next: String?) {
-        guard next != token || next == nil else { return }
-        token = next
-        TransitRouteStore.shared.setDrawnByNetwork(next != nil)
+    /// Everything the focus decides, after the line, the legs or what claimed them changed.
+    private func refresh() {
         guard isOn else { return }
+        syncDrawnLines()
+        applyFocus()
+        fingerprint = 0
+        hydrate()
+    }
+
+    /// While the network is on, it draws an open line page itself, so the plain overlay stands down.
+    private func syncDrawnByNetwork() {
+        TransitRouteStore.shared.setDrawnByNetwork(isOn && state.isolate != nil)
+    }
+
+    /// Forgets what claimed the line and legs, and gives the tiles `reconcileDeadline` to claim them again.
+    private func reconcile() {
+        settleTask?.cancel()
+        token = nil
+        legTokens = [:]
+        settled = false
+        guard isOn, state.isolate != nil || tripDimmed else { return }
+        settleTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.reconcileDeadline)
+            guard let self, !Task.isCancelled else { return }
+            self.settled = true
+            self.refresh()
+        }
+    }
+
+    // MARK: Drawn routes
+
+    /// `syncDrawnLines`: the drawn routes' own lines, built like a ribbon, solid under the buildings and a ghost over them.
+    private func syncDrawnLines() {
+        let lines = DrawnRoutes.lines(drawnRoutes)
+        guard lines != drawnLines || (lines != nil && style?.layer(withIdentifier: DrawnRoutes.line) == nil) else { return }
+        removeDrawnLines()
+        guard let style, let layers, let lines else { return }
+        let source: [String: JSONValue] = ["type": .string("geojson"), "tolerance": .number(0), "buffer": .number(128), "data": lines]
+        guard report(DrawnRoutes.source, { try style.addSource(identifier: DrawnRoutes.source, json: PortolanLayers.json(source)) }) else { return }
+        drawnLines = lines
+        let existing = { (id: String?) in id.flatMap { style.layer(withIdentifier: $0) == nil ? nil : $0 } }
+        let buildings = existing(layers.theme.buildings)
+        report(DrawnRoutes.line) {
+            try style.addLayer(json: PortolanLayers.json(DrawnRoutes.layer(DrawnRoutes.line, ghost: false, occluded: layers.occludedOpacity)),
+                               below: buildings ?? existing(layers.theme.labelsBefore))
+        }
+        if buildings != nil {
+            report(DrawnRoutes.ghost) {
+                try style.addLayer(json: PortolanLayers.json(DrawnRoutes.layer(DrawnRoutes.ghost, ghost: true, occluded: layers.occludedOpacity)),
+                                   below: existing(layers.theme.ghostBefore))
+            }
+        }
+        RouteBandSlot.lift(in: style)
+    }
+
+    private func removeDrawnLines() {
+        drawnLines = nil
+        guard let style else { return }
+        for id in [DrawnRoutes.ghost, DrawnRoutes.line] { if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) } }
+        if let source = style.source(withIdentifier: DrawnRoutes.source) { style.removeSource(source) }
+    }
+
+    // MARK: Route tokens
+
+    /// `portolanRouteToken` for the isolated route and each unclaimed leg's lines, scored along their stops. A claim
+    /// upgrades a drawn fallback.
+    private func resolveTokens() {
+        guard isOn else { return }
+        let wantsLine = state.isolate != nil && token == nil
+        let openLegs = tripDimmed ? state.tripLegs.indices.filter { legTokens[$0] == nil } : []
+        guard wantsLine || !openLegs.isEmpty else { return }
+        let ids = (wantsLine ? [state.isolate!.routeId] : []) + openLegs.flatMap { state.tripLegs[$0].routeIds }
+        let ribbons = ribbonFeatures(carrying: ids)
+        guard !ribbons.isEmpty else { return }
+        var claimed = false
+        if wantsLine, let isolate = state.isolate,
+           let found = Isolation.pick(Isolation.candidates(ribbons, routeId: isolate.routeId, along: isolate.probes)) {
+            token = found
+            claimed = true
+        }
+        for i in openLegs {
+            let leg = state.tripLegs[i]
+            let tokens = leg.routeIds.compactMap { Isolation.pick(Isolation.candidates(ribbons, routeId: $0, along: leg.probes)) }
+            if !tokens.isEmpty {
+                legTokens[i] = tokens
+                claimed = true
+            }
+        }
+        guard claimed else { return }
+        syncDrawnLines()
         applyFocus()
         fingerprint = 0
     }
 
-    /// `portolanRouteToken`: the mounted ribbons' token for the isolated route, scored along its stops.
-    private func resolveToken() {
-        guard let isolate = state.isolate, let style else { return }
+    /// The mounted ribbons whose `routes` could carry any of `ids`, with their lines.
+    private func ribbonFeatures(carrying ids: [String]) -> [(routes: String, lines: [[Coordinates]])] {
+        guard let style else { return [] }
         var ribbons: [(routes: String, lines: [[Coordinates]])] = []
         for feed in mounted {
             guard let source = style.source(withIdentifier: "portolan-tiles-\(feed)") as? MLNVectorTileSource else { continue }
             for feature in source.features(sourceLayerIdentifiers: ["ribbons"], predicate: nil) {
-                guard let routes = feature.attribute(forKey: "routes") as? String,
-                      routes.contains(isolate.routeId) else { continue }
+                guard let routes = feature.attribute(forKey: "routes") as? String, ids.contains(where: routes.contains) else { continue }
                 ribbons.append((routes, Self.lines(feature)))
             }
         }
-        if let found = Isolation.pick(Isolation.candidates(ribbons, routeId: isolate.routeId, along: isolate.probes)) { setToken(found) }
+        return ribbons
     }
 
     private static func lines(_ feature: MLNFeature) -> [[Coordinates]] {

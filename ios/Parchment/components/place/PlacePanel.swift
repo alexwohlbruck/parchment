@@ -148,6 +148,9 @@ struct PlacePanel: View {
         .task(id: stopBoard?.alertQuery?.key) { await stopBoard?.loadAlerts() }
         .task(id: stopBoard?.info.point) { await PortolanStore.shared.ensureStopIndex(at: stopBoard?.info.point) }
         .onChange(of: scenePhase) { _, phase in refreshBoardOnReturn(phase) }
+        .onChange(of: stopBoard?.stopService(.now), initial: true) { _, service in StopServiceStore.shared.publish(.place(place.id), service) }
+        .onAppear { StopServiceStore.shared.publish(.place(place.id), stopBoard?.stopService(.now)) }
+        .onDisappear { StopServiceStore.shared.publish(.place(place.id), nil) }
     }
 
     // MARK: Overview

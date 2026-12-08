@@ -12,8 +12,8 @@ extension ServiceHour {
     }
 }
 
-/// Station and line bullet symbols of the web's `lib/transit/portolan/station-symbols.ts` and `expressions.ts`,
-/// network view only.
+/// Station and line bullet symbols of the web's `lib/transit/portolan/station-symbols.ts` and `expressions.ts`: the
+/// tiles' symbols narrowed to an isolated line or a trip's legs, with the bullets of lines not running faded.
 nonisolated enum StationSymbols {
     /// A tile symbol's properties, as read off the source.
     typealias Props = [String: Any]
@@ -117,9 +117,20 @@ nonisolated enum StationSymbols {
         return out
     }
 
-    /// `prepareSymbol`: a marker's icon, and for anything that letters a name its bullet strip and wrap count, with
-    /// the routes not running at `at` faded rather than dropped.
-    static func prepare(_ p: Props, at: ServiceHour?, classesOff: Set<String>, rows: (String) -> Int) -> Props {
+    /// `stationServesRoute`: the symbol carries `route` and, with an hour, that route's own mask has it awake.
+    static func serves(_ p: Props, route: String, at: ServiceHour?) -> Bool {
+        let own = withCatRoutes(p)
+        guard let i = routes(own).firstIndex(of: route) else { return false }
+        guard let at else { return true }
+        let acts = list(own, "acts", ";")
+        return i >= acts.count || acts[i].count != 42 || PortolanFilters.maskActive(acts[i], day: at.day, hour: at.hour)
+    }
+
+    /// `serviceDimmedBullets` inside `prepareSymbol`: a marker's icon, and for anything that letters a name its bullet
+    /// strip and wrap count, with the lines not running faded rather than dropped. A board's `running` routes decide
+    /// where one was read; elsewhere the timetable masks at `at` do.
+    static func prepare(_ p: Props, at: ServiceHour?, classesOff: Set<String>, rows: (String) -> Int,
+                        running: Set<String>? = nil) -> Props {
         var out = withCatRoutes(p)
         if isCat(p) { return out }
         if p["ftype"] as? String == "marker" {
@@ -127,37 +138,121 @@ nonisolated enum StationSymbols {
             out["icon"] = dots.isEmpty ? "pill-\(number(p, "span_px").map(JSONText.number) ?? "0")" : "dots-\(dots)"
             if (number(p, "nmarkers") ?? 0) <= 1 { return out }
         }
-        let awake = activeRoutes(p, at: at, classesOff: classesOff).map { Set($0) }
-        let notRunning: ((Int) -> Bool)? = awake.map { set in { i in !set.contains(i) } }
+        let notRunning: ((Int) -> Bool)?
+        if let running {
+            let routes = list(p, "routes")
+            notRunning = { i in i < routes.count && !routes[i].isEmpty && !running.contains(PortolanRouteRef.bareRouteId(routes[i])) }
+        } else {
+            notRunning = activeRoutes(p, at: at, classesOff: classesOff).map { awake in { i in !awake.contains(i) } }
+        }
         let ids = bulletIds(p, notRunning: notRunning)
         if !ids.isEmpty { out["brow"] = "row-" + ids.joined(separator: "|") }
         out["nrows"] = rows(text(p, "name"))
         return out
     }
 
-    /// `shownSymbols` for the whole network: the stations still running a shown class, their bullets prepared, each
-    /// kept with its key. Bullets fade by `fadeAt` even when `at` is nil, as the web judges them by now under Full service.
-    static func shown<Key>(_ symbols: [(Key, Props)], at: ServiceHour?, fadeAt: ServiceHour?, classesOff: Set<String>,
-                           rows: (String) -> Int) -> [(Key, Props)] {
-        let filtered = at != nil || !classesOff.isEmpty
-        return symbols
-            .filter { !filtered || visible(withCatRoutes($0.1), at: at, classesOff: classesOff) }
-            .map { ($0.0, prepare($0.1, at: fadeAt, classesOff: classesOff, rows: rows)) }
+    // MARK: Narrowing
+
+    /// Routes running per bare stop id, as departure boards report them.
+    typealias StopService = [String: Set<String>]
+
+    /// A tile station further than this from every stop on a path isn't on it: a platform-to-entrance offset, not the
+    /// next station.
+    static let pathMatchMeters = 160.0
+    /// A bullet rides the line between stops, so it's measured against the chain of them.
+    static let legPathMeters = 400.0
+    private static let metersPerDegreeLat = 110_540.0
+
+    /// One leg of a trip in the tiles' terms: Portolan's tokens for the line it rides, and every stop it calls at.
+    struct TripLeg: Equatable, Sendable {
+        var routes: [String]
+        var stops: [Coordinates]
     }
 
-    /// A symbol under an isolated line (`isolateMarker`): a bullet only for that line, a station or marker only when
-    /// it carries it, with a marker's dots narrowed to the line's own at the centre. Nil drops it.
-    static func isolated(_ p: Props, token: String) -> Props? {
-        if isCat(p) { return text(p, "route") == token ? p : nil }
-        let routes = list(p, "routes")
-        guard let i = routes.firstIndex(of: token) else { return nil }
-        guard text(p, "ftype") == "marker" else { return p }
+    /// What the tile symbols are shown for (`SymbolView`): the network's filters, and what narrows them.
+    struct View: Equatable, Sendable {
+        var at: ServiceHour?
+        /// Bullets fade by this hour even when `at` is nil, as the web judges them by now under Full service.
+        var fadeAt: ServiceHour?
+        var classesOff: Set<String> = []
+        var isolatedRoute: String?
+        /// Stops on the isolated route's running path, once the line page knows it.
+        var isolatedStops: [Coordinates]?
+        var tripLegs: [TripLeg]?
+        /// A drawn route is on the map, which takes the tiles' own stations off it.
+        var drawn = false
+        var stopService: StopService?
+
+        /// `stopsNarrowed`: the stops are the subject of the view rather than the network's crowd.
+        var narrowed: Bool { isolatedRoute != nil || tripLegs != nil || drawn }
+    }
+
+    static func nearAnyStop(_ at: Coordinates, _ stops: [Coordinates]) -> Bool {
+        let kx = GeoLine.metersPerDegree * cos(at.lat * .pi / 180)
+        return stops.contains { stop in
+            let dx = (at.lng - stop.lng) * kx, dy = (at.lat - stop.lat) * metersPerDegreeLat
+            return dx * dx + dy * dy <= pathMatchMeters * pathMatchMeters
+        }
+    }
+
+    /// `tripLegFor`: which of a leg's lines a symbol belongs to, or nil. Structure decides the line, the leg's stops
+    /// the span.
+    static func tripLeg(at: Coordinates, _ p: Props, legs: [TripLeg]) -> String? {
+        for leg in legs {
+            guard let route = leg.routes.first(where: { serves(p, route: $0, at: nil) }) else { continue }
+            let onLeg = isCat(p)
+                ? leg.stops.count > 1 && GeoLine.distanceToLine(leg.stops.map { [$0.lng, $0.lat] }, lat: at.lat, lng: at.lng) <= legPathMeters
+                : nearAnyStop(at, leg.stops)
+            if onLeg { return route }
+        }
+        return nil
+    }
+
+    /// `mergeStopService`: a route any publisher's board saw running at a stop is running there; nil when none answered.
+    static func merge(_ bySource: some Sequence<StopService>) -> StopService? {
+        let merged = bySource.reduce(into: StopService()) { out, entries in
+            for (stop, routes) in entries { out[stop, default: []].formUnion(routes) }
+        }
+        return merged.isEmpty ? nil : merged
+    }
+
+    /// `serviceAt`: the routes a station's own ids say are running, or nil when no board covering it has answered.
+    /// `f-dr5r-nyctsubway:250N`: the feed's own id follows the onestop id.
+    static func service(_ service: StopService?, _ p: Props) -> Set<String>? {
+        guard let service else { return nil }
+        return list(p, "gtfs_ids", ";").lazy.filter { !$0.isEmpty }
+            .compactMap { id in service[id.firstIndex(of: ":").map { String(id[id.index(after: $0)...]) } ?? id] }.first
+    }
+
+    /// `isolatedMarkerFeature`: a marker redrawn as one dot in `route`'s colour on the centreline, when its colour is known.
+    static func isolatedMarker(_ p: Props, route: String) -> Props {
+        guard text(p, "ftype") == "marker", let i = list(p, "routes").firstIndex(of: route) else { return p }
         let colors = list(p, "route_colors")
         let hex = i < colors.count ? colors[i].uppercased() : ""
         guard hex.wholeMatch(of: /[0-9A-F]{6}/) != nil else { return p }
         var out = p
         out["icon"] = "dots-\(hex)@0"
         return out
+    }
+
+    /// `shownSymbols`: an isolated line or a trip narrows the tile symbols to its own stops; the network keeps every
+    /// station still running a shown class. Each is prepared and kept with its key, whose point `at` reads.
+    static func shown<Key>(_ symbols: [(Key, Props)], view: View, rows: (String) -> Int, at: (Key) -> Coordinates) -> [(Key, Props)] {
+        func prepared(_ p: Props) -> Props { prepare(p, at: view.fadeAt, classesOff: view.classesOff, rows: rows, running: service(view.stopService, p)) }
+        if let route = view.isolatedRoute {
+            return symbols.filter { key, p in
+                if let stops = view.isolatedStops { return serves(p, route: route, at: nil) && nearAnyStop(at(key), stops) }
+                return serves(p, route: route, at: view.fadeAt)
+            }.map { ($0.0, isolatedMarker(prepared($0.1), route: route)) }
+        }
+        if let legs = view.tripLegs {
+            return symbols.compactMap { key, p in tripLeg(at: at(key), p, legs: legs).map { (key, isolatedMarker(prepared(p), route: $0)) } }
+        }
+        if view.drawn { return [] }
+        let filtered = view.at != nil || !view.classesOff.isEmpty
+        return symbols
+            .filter { !filtered || visible(withCatRoutes($0.1), at: view.at, classesOff: view.classesOff) }
+            .map { ($0.0, prepared($0.1)) }
     }
 
     /// `stopTargetFor` as a path: the OSM station, else its first Transitland stop, always as the whole complex.

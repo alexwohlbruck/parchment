@@ -60,6 +60,30 @@ nonisolated enum Isolation {
         return mapZoomOutputs(base) { op("case", routeFilter(route, at: view.at), .number(0), $0) }
     }
 
+    private static let stationMarkers = "portolan-station-markers"
+    private static let stationLabels = "portolan-station-labels"
+
+    /// `applyStationZoomRelax` and `applyStationScale`: a station layer's zoom gate, dot size and bullet strip, as built
+    /// or, once its stops are the subject, from z0 with dots as wide as the doubled line. Nil for the other layers.
+    static func narrowedSymbol(_ spec: [String: JSONValue], narrowed: Bool) -> [String: JSONValue]? {
+        guard let id = spec["id"]?.stringValue, id == stationMarkers || id == stationLabels else { return nil }
+        var layout: [String: JSONValue] = [:]
+        if id == stationMarkers, let size = spec["layout"]?["icon-size"] {
+            layout["icon-size"] = narrowed ? mapZoomOutputs(size) { op("*", $0, .number(width)) } : size
+        }
+        if id == stationLabels, let image = spec["layout"]?["icon-image"] {
+            layout["icon-image"] = narrowed ? stepFromZero(image) : image
+        }
+        return ["minzoom": narrowed ? .number(0) : spec["minzoom"] ?? .number(0), "layout": .object(layout)]
+    }
+
+    /// A `step` on zoom that starts at z0: the strip shows at every zoom.
+    private static func stepFromZero(_ expr: JSONValue) -> JSONValue {
+        guard case .array(var items) = expr, items.first == .string("step"), items.count >= 5 else { return expr }
+        items[3] = .number(0)
+        return .array(items)
+    }
+
     /// Applies `each` to every output of a top-level zoom interpolate, which can't nest inside another expression.
     /// An unrecognised shape, such as the ferry's legacy function copied from the basemap, is left alone: an unboosted
     /// ribbon beats a missing one.

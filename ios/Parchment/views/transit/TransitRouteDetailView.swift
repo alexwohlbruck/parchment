@@ -45,9 +45,9 @@ struct TransitRouteDetailView: View {
         .onChange(of: model.phase) { _, phase in if phase == .loaded, isTop { frame() } }
         .onChange(of: queryKey) { router.setQuery(model.query, for: route) }
         .onChange(of: isTop) { _, top in
-            if top, model.phase == .loaded { frame() } else if !top { overlays.clear(key: overlayKey) }
+            if top, model.phase == .loaded { frame() } else if !top { leaveMap() }
         }
-        .onDisappear { overlays.clear(key: overlayKey) }
+        .onDisappear { leaveMap() }
     }
 
     private static func name(_ line: TransitRouteDetail) -> String {
@@ -79,7 +79,10 @@ struct TransitRouteDetailView: View {
             }
             .safeAreaBar(edge: .top) { header(line, now: now) }
             .scrollEdgeEffectStyle(.hard, for: .top)
-            .onChange(of: model.overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
+            .onChange(of: overlay(now), initial: true) { _, overlay in if isTop { overlays.show(overlay) } }
+            .onChange(of: model.runningAtStops(now), initial: true) { _, running in
+                if isTop { StopServiceStore.shared.publish(.route(overlayKey), running) }
+            }
             .onChange(of: model.vehicleDrawing(now), initial: true) { _, drawing in
                 if isTop { overlays.show(vehicles: drawing, key: overlayKey) { id in withAnimation(.smooth) { model.selectVehicle(id) } } }
             }
@@ -262,7 +265,17 @@ struct TransitRouteDetailView: View {
         guard let line = model.route else { return }
         let shape = (line.coordinates ?? []).compactMap { $0.count >= 2 ? Coordinates(lat: $0[1], lng: $0[0]) : nil }
         MapStore.shared.fit(shape + line.stops.map(\.point), maxZoom: 15, duration: 0.8)
-        overlays.show(model.overlay(.now))
+        overlays.show(overlay(.now))
+        StopServiceStore.shared.publish(.route(overlayKey), model.runningAtStops(.now))
+    }
+
+    private func leaveMap() {
+        overlays.clear(key: overlayKey)
+        StopServiceStore.shared.publish(.route(overlayKey), nil)
+    }
+
+    private func overlay(_ now: Date) -> TransitRouteOverlay? {
+        model.overlay(now) { routes, point in portolan.stopBullets(routes, at: point).map(\.drawn) }
     }
 
     // MARK: States

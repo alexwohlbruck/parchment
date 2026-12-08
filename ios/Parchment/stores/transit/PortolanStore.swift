@@ -69,6 +69,19 @@ final class PortolanStore: AccountScoped {
         return PortolanBullets.bullet(routeId: routeId, feeds: feeds, indexes: routeIndexes, routeType: routeType, name: name)
     }
 
+    /// `stopBulletsFor`: each line at a stop, curated as seen from it, in bullet order.
+    func stopBullets(_ routes: [TransitRouteDetail.TransferRoute], at point: Coordinates) -> [StopBullet] {
+        let resolved = routes.map { route -> StopBullet in
+            let type = RouteType.Value(gtfs: route.routeType)
+            let curated = bullet(routeId: route.routeId, at: point, routeType: type, name: route.routeShortName?.nilIfEmpty ?? route.routeLongName)
+            return StopBullet(route: route,
+                              label: curated?.label.nilIfEmpty ?? RouteType.bulletLabel(shortName: route.routeShortName, longName: route.routeLongName, type: type),
+                              color: curated?.color ?? route.routeColor, textColor: curated?.color == nil ? route.routeTextColor : nil,
+                              shape: curated?.shape)
+        }
+        return TransitBullets.order(resolved) { TransitBullets.Route(label: $0.label, color: $0.color, id: $0.route.routeId) }
+    }
+
     /// The OSM object a GTFS stop is, as `node/123`.
     func osm(feedOnestopId: String?, stopId: String?, at point: Coordinates?) -> String? {
         _ = version
@@ -135,4 +148,15 @@ final class PortolanStore: AccountScoped {
         pending[key] = task
         await task.value
     }
+}
+
+/// A line's bullet as a stop shows it.
+struct StopBullet: Equatable, Sendable {
+    var route: TransitRouteDetail.TransferRoute
+    var label: String
+    var color: String?
+    var textColor: String?
+    var shape: String?
+
+    var drawn: DrawnRoute.Bullet { DrawnRoute.Bullet(label: label, color: color, shape: shape) }
 }

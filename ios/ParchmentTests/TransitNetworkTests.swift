@@ -157,8 +157,8 @@ struct StationSymbolsTests {
 
     @Test func aClassSwitchedOffTakesItsStationsAndTheirBullets() {
         let bus = station("Stop", "M15", ["modes": "bus"])
-        #expect(S.shown([(1, bus)], at: nil, fadeAt: nil, classesOff: ["bus"], rows: rows).isEmpty)
-        #expect(S.shown([(1, bus)], at: nil, fadeAt: nil, classesOff: [], rows: rows).map { $0.1["name"] as? String } == ["Stop"])
+        #expect(S.shown([(1, bus)], view: S.View(at: nil, classesOff: ["bus"]), rows: rows) { _ in Self.origin }.isEmpty)
+        #expect(S.shown([(1, bus)], view: S.View(at: nil, classesOff: []), rows: rows) { _ in Self.origin }.map { $0.1["name"] as? String } == ["Stop"])
     }
 
     @Test func opensTheWholeComplexAsItsOSMStationOrElseItsFirstTransitlandStop() {
@@ -173,6 +173,8 @@ struct StationSymbolsTests {
         #expect(S.estRows("Long Name Here") { _ in 1500 } == 2)
         #expect(S.estRows("Just Over") { _ in 1100 } == 1)
     }
+
+    private static let origin = Coordinates(lat: 0, lng: 0)
 
     private func cat(_ extra: S.Props = [:]) -> S.Props {
         let base: S.Props = ["ftype": "cat", "route": "f2:6", "mode": "metro", "label": "6", "hex": "00933C", "band": 14,
@@ -189,11 +191,11 @@ struct StationSymbolsTests {
     }
 
     @Test func aBulletGoesWithItsLinesClassAndHourAndKeepsNoStrip() {
-        let shown = S.shown([(1, cat())], at: nil, fadeAt: nil, classesOff: [], rows: rows)
+        let shown = S.shown([(1, cat())], view: S.View(at: nil, classesOff: []), rows: rows) { _ in Self.origin }
         #expect(shown.first?.1["routes"] as? String == "f2:6")
         #expect(shown.first?.1["brow"] == nil)
-        #expect(S.shown([(1, cat())], at: nil, fadeAt: nil, classesOff: ["metro"], rows: rows).isEmpty)
-        #expect(S.shown([(1, cat(["acts": asleep]))], at: ServiceHour(day: 0, hour: 3), fadeAt: nil, classesOff: [], rows: rows).isEmpty)
+        #expect(S.shown([(1, cat())], view: S.View(at: nil, classesOff: ["metro"]), rows: rows) { _ in Self.origin }.isEmpty)
+        #expect(S.shown([(1, cat(["acts": asleep]))], view: S.View(at: ServiceHour(day: 0, hour: 3), classesOff: []), rows: rows) { _ in Self.origin }.isEmpty)
     }
 
     @Test func drawsAnImageOnlyForBulletsThatAreNotLettered() {

@@ -176,12 +176,14 @@ final class TripLayers {
         layer.lineJoin = NSExpression(forConstantValue: "round")
         layer.lineCap = NSExpression(forConstantValue: "round")
         if dashed { layer.lineDashPattern = NSExpression(forConstantValue: [1, 2]) }
-        if let anchor = anchor.flatMap(style.layer(withIdentifier:)) {
-            style.insertLayer(layer, below: anchor)
-        } else if let first = style.layer(withIdentifier: SearchResultsLayers.labelsId) ?? style.layer(withIdentifier: SelectedPlaceLayers.pinLayerId) {
-            style.insertLayer(layer, below: first)
-        } else {
-            style.addLayer(layer)
+        RouteBandSlot.insert(layer, in: style) {
+            if let anchor = anchor.flatMap(style.layer(withIdentifier:)) {
+                style.insertLayer(layer, below: anchor)
+            } else if let first = style.layer(withIdentifier: SearchResultsLayers.labelsId) ?? style.layer(withIdentifier: SelectedPlaceLayers.pinLayerId) {
+                style.insertLayer(layer, below: first)
+            } else {
+                style.addLayer(layer)
+            }
         }
         layerIds.append(id)
     }

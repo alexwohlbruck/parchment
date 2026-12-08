@@ -7,6 +7,8 @@ nonisolated struct TransitRouteOverlay: Equatable, Sendable {
         var name: String
         var lat: Double
         var lng: Double
+        /// The bullets its name carries where Portolan draws the line.
+        var bullets: [DrawnRoute.Bullet] = []
     }
 
     /// `feedId/routeId`.

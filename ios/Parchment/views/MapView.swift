@@ -167,17 +167,37 @@ struct MapView: View {
         return TransitNetworkState(enabled: layers.isVisible(groupId: TransitClassGroup.groupId),
                                    classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),
                                    at: fullService ? nil : now, fadeAt: now, isolate: isolation, trip: tripNetworkMode,
+                                   tripLegs: tripNetworkMode == .dimmed ? tripLegs : [], stopService: StopServiceStore.shared.merged,
                                    dark: colorScheme == .dark)
     }
 
-    /// The open line page's route, with up to 8 stops spread along it to find its tile token by.
-    private var isolation: NetworkIsolation? {
-        guard let overlay = TransitRouteStore.shared.overlay, let routeId = overlay.key.split(separator: "/", maxSplits: 1).last else { return nil }
-        let stops = overlay.stops
+    /// `probesAlong`: up to 8 points spread along a line's stops, to find its tile token by.
+    private static func probes(_ stops: [Coordinates]) -> [Coordinates] {
         let want = min(8, stops.count)
         let step = Double(stops.count - 1) / Double(max(1, want - 1))
-        let probes = (0..<want).map { stops[Int((Double($0) * step).rounded())] }.map { Coordinates(lat: $0.lat, lng: $0.lng) }
-        return NetworkIsolation(routeId: String(routeId), probes: probes)
+        return (0..<want).map { stops[Int((Double($0) * step).rounded())] }
+    }
+
+    /// The open line page's route, and the line as Portolan draws it where no pyramid does.
+    private var isolation: NetworkIsolation? {
+        guard let overlay = TransitRouteStore.shared.overlay, let routeId = overlay.key.split(separator: "/", maxSplits: 1).last else { return nil }
+        let stops = overlay.stops.map { DrawnRoute.Stop(name: $0.name, point: Coordinates(lat: $0.lat, lng: $0.lng), bullets: $0.bullets) }
+        return NetworkIsolation(routeId: String(routeId), probes: Self.probes(stops.map(\.point)),
+                                drawn: DrawnRoute(color: overlay.color, coordinates: overlay.line, stops: stops))
+    }
+
+    /// The focused trip's transit legs; where no pyramid draws one, its stops carry the line's bullet and the trip's
+    /// own line is the line.
+    private var tripLegs: [NetworkTripLeg] {
+        guard let trip = focusedTrip else { return [] }
+        let portolan = PortolanStore.shared
+        return TransitFocus.legs(trip).map { leg in
+            let own = TransitRouteDetail.TransferRoute(routeId: leg.routeIds.first ?? "", routeShortName: leg.shortName,
+                                                       routeLongName: leg.longName, routeColor: leg.color)
+            let stops = leg.stops.map { DrawnRoute.Stop(name: $0.name, point: $0.point, bullets: portolan.stopBullets([own], at: $0.point).map(\.drawn)) }
+            return NetworkTripLeg(routeIds: leg.routeIds, probes: Self.probes(stops.map(\.point)),
+                                  drawn: DrawnRoute(color: leg.color, coordinates: nil, stops: stops))
+        }
     }
 
     /// `transitFocus.networkMode`: a line page runs its own isolation; otherwise a focused trip with transit dims the

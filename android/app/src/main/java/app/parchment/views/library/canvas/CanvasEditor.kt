@@ -39,7 +39,29 @@ import app.parchment.components.library.canvas.editor.EditorPage
 import app.parchment.components.library.canvas.editor.MarkMenuActions
 import app.parchment.components.library.canvas.editor.MarkPageActions
 import app.parchment.components.ui.PanelSwitch
+import app.parchment.components.library.canvas.editor.AddLayerButton
+import app.parchment.components.library.canvas.editor.AddLayerMenu
+import app.parchment.components.library.canvas.editor.CanvasAttributeTablePage
+import app.parchment.components.library.canvas.editor.CanvasLayerSettingsPage
+import app.parchment.components.library.canvas.editor.CanvasPickerPage
+import app.parchment.components.library.canvas.editor.CanvasSourcesPage
+import app.parchment.components.library.canvas.editor.PickerItem
+import app.parchment.components.library.canvas.editor.SourcesActions
+import app.parchment.lib.canvas.addImport
+import app.parchment.lib.canvas.addLayer
+import app.parchment.lib.canvas.borrowedLayer
+import app.parchment.lib.canvas.boundsOf
+import app.parchment.lib.canvas.featureAnchor
+import app.parchment.lib.canvas.geometryPositions
+import app.parchment.lib.canvas.librarySourceLayer
+import app.parchment.lib.geofile.GeoImportError
+import app.parchment.lib.geofile.GeoImportResult
+import app.parchment.lib.geofile.MAX_IMPORT_BYTES
+import app.parchment.lib.geofile.baseName
+import app.parchment.lib.geofile.importGeoText
+import kotlinx.serialization.json.JsonArray
 import app.parchment.lib.canvas.groupOptions
+import app.parchment.lib.canvas.TOOL_STYLE_OPTIONS
 import app.parchment.lib.isochrone.contourDurations
 import app.parchment.views.map.LocalSheetLower
 import androidx.compose.foundation.rememberScrollState
@@ -183,6 +205,7 @@ private fun Editor(id: String) {
     var details by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var page by remember(id) { mutableStateOf<EditorPage>(EditorPage.Stack) }
+    var reading by remember { mutableStateOf<String?>(null) }
     val prefs = remember { context.getSharedPreferences("canvas", Context.MODE_PRIVATE) }
     val view = androidx.compose.ui.platform.LocalView.current
     val tools = remember(id) {
@@ -242,6 +265,20 @@ private fun Editor(id: String) {
         model.selectedId?.let(::openFolded)
     }
     fun zoomTo(markId: String) = model.body.annotations.firstOrNull { it.id == markId }?.let { annotationBounds(it)?.let(::frame) }
+    fun importError(e: Throwable) {
+        val key = (e as? GeoImportError)?.key ?: "failed"
+        container.historyStore.error(strings.t("canvases.import.errors.$key"))
+    }
+    fun addImported(result: GeoImportResult) {
+        val (next, _) = addImport(model.body, baseName(result.filename), result.collection, result.format.id, tools.destination)
+        model.edit(next)
+        page = EditorPage.Stack
+        boundsOf(geometryPositions(JsonObject(mapOf("type" to JsonPrimitive("GeometryCollection"), "geometries" to JsonArray((result.collection["features"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapNotNull { it["geometry"] as? JsonObject })))))?.let(::frame)
+    }
+    fun addLayerJson(layer: JsonObject) {
+        model.edit(addLayer(model.body, layer, tools.destination))
+        page = EditorPage.Stack
+    }
     fun closeMark() {
         model.selectedId = null
         page = EditorPage.Stack
@@ -334,7 +371,8 @@ private fun Editor(id: String) {
             CanvasDrawOverlay(tools, model, map)
             val height = constraints.maxHeight.toFloat()
             val shown = sheetTop() > height * 0.35f
-            androidx.compose.runtime.SideEffect { map.controlsLift = if (shown) 76.dp else 0.dp }
+            val withOptions = model.drawing.tool?.let { TOOL_STYLE_OPTIONS[it].orEmpty().isNotEmpty() } == true
+            androidx.compose.runtime.SideEffect { map.controlsLift = if (!shown) 0.dp else if (withOptions) 140.dp else 76.dp }
             androidx.compose.animation.AnimatedVisibility(
                 visible = shown,
                 enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
@@ -396,8 +434,36 @@ private fun Editor(id: String) {
         },
         zoomTo = { zoomTo(it) },
         move = { entry, group, index -> model.edit(moveInStack(body, entry, group, index)) },
+        editLayer = { page = EditorPage.LayerSettings(it.id) },
+        showTable = { page = EditorPage.Table(it.id) },
     )
+    fun choose(kind: String) {
+        page = if (kind == "sources") EditorPage.Sources else EditorPage.Picker(kind)
+    }
 
+    val openFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        reading = "file"
+        scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    var name = uri.lastPathSegment ?: "file"
+                    var size = -1L
+                    resolver.query(uri, null, null, null, null)?.use { c ->
+                        if (c.moveToFirst()) {
+                            c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { name = c.getString(it) ?: name }
+                            c.getColumnIndex(android.provider.OpenableColumns.SIZE).takeIf { it >= 0 }?.let { size = c.getLong(it) }
+                        }
+                    }
+                    if (size > MAX_IMPORT_BYTES) throw GeoImportError("tooLarge")
+                    val text = resolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: throw GeoImportError("failed")
+                    importGeoText(text, if (size >= 0) size else text.length.toLong(), name)
+                }
+            }.onSuccess(::addImported).onFailure(::importError)
+            reading = null
+        }
+    }
     androidx.activity.compose.BackHandler(enabled = page == EditorPage.Stack && model.selectedId != null) { model.selectedId = null }
     PanelSwitch(page, EditorPage::depth, onBack = { back(); Unit }.takeIf { page != EditorPage.Stack }) { shown ->
         when {
@@ -414,7 +480,50 @@ private fun Editor(id: String) {
                     ))
                 }
             }
-            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, EditorMenuActions(
+            shown is EditorPage.LayerSettings -> body.layers.firstOrNull { it.id == shown.id }?.let { layer ->
+                var remote by remember(layer.url) { mutableStateOf<List<JsonObject>?>(null) }
+                LaunchedEffect(layer.url) { layer.url?.let { remote = container.geoUrlImport.features(it) } }
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    CanvasLayerSettingsPage(layer, if (layer.url != null) remote.orEmpty() else layer.features, layer.url != null && remote == null, back = { page = EditorPage.Stack }) { patch ->
+                        model.edit(patchLayer(model.body, layer.id, patch))
+                    }
+                }
+            }
+            shown is EditorPage.Table -> body.layers.firstOrNull { it.id == shown.id }?.let { layer ->
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    CanvasAttributeTablePage(layerName(layer), layer.features, back = { page = EditorPage.Stack }) { index ->
+                        val feature = layer.features.getOrNull(index) ?: return@CanvasAttributeTablePage
+                        val anchor = featureAnchor(feature) ?: return@CanvasAttributeTablePage
+                        frame(anchor.bounds)
+                        val properties = feature["properties"] as? JsonObject
+                        inspection = Inspection(Coordinates(anchor.center[1], anchor.center[0]), inspectFeature(properties, Locale.getDefault(), strings.t("canvases.inspect.yes"), strings.t("canvases.inspect.no")), layer.name ?: "")
+                        lowerSheet()
+                    }
+                }
+            }
+            shown is EditorPage.Picker -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                val items = when (shown.kind) {
+                    "collection" -> collections.filter { it.archivedAt == null }.map { PickerItem(it.id, container.collectionsStore.displayName(it), it.icon ?: "Bookmark", it.iconPack, it.iconColor) }
+                    "route" -> routes.filter { it.archivedAt == null }.map { PickerItem(it.id, container.routesStore.displayName(it), "Route", "lucide", null) }
+                    else -> library.layers.filter { it.archivedAt == null && !it.isSubLayer }.map { PickerItem(it.id, it.name, it.icon ?: "Layers", "lucide", null) }
+                }
+                CanvasPickerPage(shown.kind, items, back = { page = EditorPage.Stack }) { item -> addLayerJson(borrowedLayer(shown.kind, item.id)) }
+            }
+            shown == EditorPage.Sources -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                CanvasSourcesPage(reading, back = { page = EditorPage.Stack }, SourcesActions(
+                    addSource = { source -> addLayerJson(librarySourceLayer(source, source.name)) },
+                    openFile = { openFile.launch(arrayOf("application/geo+json", "application/vnd.google-earth.kml+xml", "application/gpx+xml", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream", "text/plain", "text/xml", "application/xml")) },
+                    importUrl = { url ->
+                        reading = "url"
+                        scope.launch {
+                            runCatching { container.geoUrlImport.import(url) }.onSuccess(::addImported).onFailure(::importError)
+                            reading = null
+                        }
+                    },
+                    connector = { container.historyStore.show(strings.t("canvases.sources.connectorSoon")) },
+                ))
+            }
+            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, ::choose, EditorMenuActions(
                 mapSettings = mapSettings,
                 currentSettings = { container.mapStore.canvasSettings(CANVAS_MAP_SETTING_KEYS) },
                 setMapSettings = { model.edit(setMapSettings(model.body, it)) },
@@ -470,6 +579,7 @@ private fun StackPage(
     entries: List<app.parchment.lib.canvas.StackEntry>,
     destination: String?,
     actions: StackActions,
+    choose: (String) -> Unit,
     menu: EditorMenuActions,
 ) {
     val strings = LocalAppContainer.current.strings
@@ -484,12 +594,21 @@ private fun StackPage(
                 IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
                     LucideIcon("FolderPlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                AddLayerButton(choose)
             }
         }
         if (rows.isEmpty()) item(key = "empty") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(t("canvases.stack.empty"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
                 Text(t("canvases.stack.emptyHint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                var adding by remember { mutableStateOf(false) }
+                Box(Modifier.padding(top = 12.dp)) {
+                    androidx.compose.material3.OutlinedButton(onClick = { adding = true }) {
+                        LucideIcon("Plus", 18.dp, tint = LocalContentColor.current)
+                        Text(t("canvases.add.trigger"), modifier = Modifier.padding(start = 8.dp))
+                    }
+                    AddLayerMenu(adding, { adding = false }, choose)
+                }
             }
         }
         stackItems(rows, drag, entries, model.selectedId, destination, model.freshId, actions)
@@ -497,7 +616,7 @@ private fun StackPage(
 }
 
 /** `useCanvasCamera.frame`: the saved view, or a fit around the marks and inline data. */
-private fun frameBody(map: MapCanvasState, body: CanvasBody) {
+internal fun frameBody(map: MapCanvasState, body: CanvasBody) {
     body.camera?.let { c ->
         map.flyTo(MapCamera(c.lat, c.lng, c.zoom, c.bearing, c.pitch))
         return
@@ -505,7 +624,7 @@ private fun frameBody(map: MapCanvasState, body: CanvasBody) {
     canvasContentBounds(body)?.let { frameBounds(map, it) }
 }
 
-private fun frameBounds(map: MapCanvasState, bounds: CanvasBounds) {
+internal fun frameBounds(map: MapCanvasState, bounds: CanvasBounds) {
     if (bounds.isPoint) {
         map.flyTo(Coordinates(bounds.minLat, bounds.minLng), maxOf(POINT_ZOOM, map.zoom ?: 0.0))
         return

@@ -146,7 +146,7 @@ fun combineFilters(geometry: List<Any>, filter: List<Any>?): List<Any> = if (fil
 
 data class PresetLayer(val suffix: String, val configuration: JsonObject)
 
-private data class RenderDefaults(val color: String, val size: Double, val opacity: Double)
+internal data class RenderDefaults(val color: String, val size: Double, val opacity: Double)
 
 private val DEFAULTS = mapOf(
     "points" to RenderDefaults("#2563eb", 6.0, 0.9),
@@ -154,6 +154,8 @@ private val DEFAULTS = mapOf(
     "shapes" to RenderDefaults("#2563eb", 2.0, 0.35),
     "heatmap" to RenderDefaults("#2563eb", 30.0, 0.8),
 )
+
+internal fun renderDefaults(render: String) = DEFAULTS[render] ?: DEFAULTS.getValue("points")
 
 private val POINTS_ONLY = listOf("match", listOf("geometry-type"), listOf("Point", "MultiPoint"), true, false)
 private val LINES_ONLY = listOf("match", listOf("geometry-type"), listOf("LineString", "MultiLineString"), true, false)

@@ -15,6 +15,7 @@ final class CanvasMapLayers: CanvasMap {
     private var mountedSources: [String: [String: JSONValue]] = [:]
     private var images = Set<CanvasRenderPlan.Image>()
     private var editorLayerIds: [String] = []
+    private var publicLayerIds: [String] = []
     private var tracking = false
 
     /// The app's own overlays canvases sit under, so those stay on top and tappable.
@@ -60,6 +61,9 @@ final class CanvasMapLayers: CanvasMap {
         let editor = store.editor.map { CanvasRenderPlan.plan([$0], key: "canvas-editor", context: context) } ?? CanvasRenderPlan.Plan()
         editorLayerIds = editor.layers.map(\.id)
         plan.append(editor)
+        let shared = store.publicCanvas.map { CanvasRenderPlan.plan([$0], key: "public-canvas", context: context) } ?? CanvasRenderPlan.Plan()
+        publicLayerIds = shared.layers.map(\.id)
+        plan.append(shared)
         return plan
     }
 
@@ -292,7 +296,6 @@ final class CanvasMapLayers: CanvasMap {
 
     // MARK: Taps
 
-    /// While the editor is open every tap is the canvas's: the topmost mark, else an inspectable feature, else nothing.
     /// The topmost of the editor's marks within a square of `hitSize` around the point.
     func mark(at point: CGPoint, hitSize: CGFloat) -> String? {
         guard let mapView, let editor = CanvasMapStore.shared.editor else { return nil }
@@ -304,6 +307,33 @@ final class CanvasMapLayers: CanvasMap {
             .compactMap { $0.attribute(forKey: "id") as? String }.first(where: marks.contains)
     }
 
+    /// A tap on a public canvas's mark or inspectable feature; anything else is left to the map, so POIs still open.
+    func publicTap(at point: CGPoint, hitSize: CGFloat) -> Bool {
+        let store = CanvasMapStore.shared
+        guard let onTap = store.onPublicTap, let mapView, let canvas = store.publicCanvas else { return false }
+        let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)
+        let shown = publicLayerIds.filter { style?.layer(withIdentifier: $0)?.isVisible == true }
+        let markLayers = Set(shown.filter { $0.contains("-annotations:") })
+        let marks = Set(canvas.body.annotations.map(\.id))
+        if !markLayers.isEmpty, let mark = mapView.visibleFeatures(in: box, styleLayerIdentifiers: markLayers).lazy
+            .compactMap({ $0.attribute(forKey: "id") as? String }).first(where: marks.contains) {
+            onTap(.mark(mark))
+            return true
+        }
+        let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+        let prefix = CanvasRenderPlan.scopedId("public-canvas", canvas.id, "")
+        for id in shown.reversed() where !markLayers.contains(id) {
+            guard let layer = CanvasInspection.owner(of: id, prefix: prefix, layers: canvas.body.layers), let kind = layer.kind,
+                  CanvasInspection.inspectable.contains(kind),
+                  let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: [id]).first else { continue }
+            onTap(.feature(properties: CanvasInspection.json(feature.attributes), at: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude),
+                           layerKind: kind))
+            return true
+        }
+        return false
+    }
+
+    /// While the editor is open every tap is the canvas's: the topmost mark, else an inspectable feature, else nothing.
     func tap(at point: CGPoint, hitSize: CGFloat) -> Bool {
         guard let onTap = CanvasMapStore.shared.onTap, let mapView, let editor = CanvasMapStore.shared.editor else { return false }
         let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)

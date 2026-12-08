@@ -7,7 +7,7 @@ struct CanvasLegend: View {
     private let map = CanvasMapStore.shared
 
     var body: some View {
-        let layers = (map.editor.map { DataLegend.visibleDataLayers($0.body) } ?? []).filter(DataLegend.explains)
+        let layers = ((map.editor ?? map.publicCanvas).map { DataLegend.visibleDataLayers($0.body) } ?? []).filter(DataLegend.explains)
         if !layers.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Button { withAnimation(.snappy) { folded.toggle() } } label: {

@@ -720,6 +720,7 @@ struct MapCanvas: UIViewRepresentable {
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
             if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
+            if canvases.publicTap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             let point = recognizer.location(in: mapView)
             if areaOverlays.tap(at: point, hitSize: PoiTap.hitSize) { return }
             if let onMapTap = store.onMapTap {

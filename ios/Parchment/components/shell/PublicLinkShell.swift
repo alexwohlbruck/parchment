@@ -24,7 +24,7 @@ extension AppRoute {
     /// The only routes that open without a session (`router/guards.ts`).
     var isPublicLink: Bool {
         switch self {
-        case .collectionPublic, .routePublic: true
+        case .collectionPublic, .routePublic, .canvasPublic: true
         default: false
         }
     }

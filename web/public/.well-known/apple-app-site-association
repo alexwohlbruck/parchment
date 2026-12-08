@@ -5,7 +5,8 @@
         "appIDs": ["QPNGAD5BD2.app.parchment"],
         "components": [
           { "/": "/shared/*" },
-          { "/": "/r/*" }
+          { "/": "/r/*" },
+          { "/": "/c/*" }
         ]
       }
     ]

@@ -45,8 +45,11 @@ struct RoutingPreferencesSheet: View {
                             .lineLimit(4...10)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
+                            .accessibilityLabel(Text("directions.preferences.customModel"))
                         if let error = customModelError {
                             Text(verbatim: error).font(.footnote).foregroundStyle(.red)
+                        } else {
+                            Text("directions.preferences.customModel").font(.footnote).foregroundStyle(.secondary)
                         }
                     }
                 }

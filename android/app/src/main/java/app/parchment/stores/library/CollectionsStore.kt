@@ -142,10 +142,16 @@ class CollectionsStore(
             val created = service.create(session.server, session.account.userId, draft)
             upsert(created)
             val name = displayName(created)
+            var current = created.id
             history.record(
                 strings.t("history.created", mapOf("name" to name)),
                 strings.t("history.deleted", mapOf("name" to name)),
-                undo = { deleteQuietly(created.id) },
+                undo = { deleteQuietly(current) },
+                redo = {
+                    val again = service.create(session.server, session.account.userId, draft)
+                    upsert(again)
+                    current = again.id
+                },
                 action = NoticeAction(strings.t("general.view")) { onView(created.id) },
             )
             created
@@ -170,6 +176,7 @@ class CollectionsStore(
                 strings.t("history.updated", mapOf("name" to name)),
                 strings.t("history.changedBack", mapOf("name" to name)),
                 undo = { get(id)?.let { upsert(service.update(session.server, session.account.userId, it, previous)) } },
+                redo = { get(id)?.let { upsert(service.update(session.server, session.account.userId, it, draft)) } },
             )
             updated
         } catch (e: CancellationException) {
@@ -205,6 +212,7 @@ class CollectionsStore(
                 strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
                 strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
                 undo = { applyArchived(id, !archived) },
+                redo = { applyArchived(id, archived) },
             )
         } catch (e: CancellationException) {
             throw e

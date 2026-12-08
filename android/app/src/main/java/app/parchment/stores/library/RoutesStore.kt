@@ -117,6 +117,7 @@ class RoutesStore(
                 strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
                 strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
                 undo = { applyArchived(id, !archived) },
+                redo = { applyArchived(id, archived) },
             )
         } catch (e: CancellationException) {
             throw e

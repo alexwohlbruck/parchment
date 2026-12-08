@@ -298,10 +298,19 @@ class CanvasesStore(
             remove(id)
             val name = displayName(existing)
             val draft = CanvasDraft(existing.name.orEmpty(), existing.description, existing.icon ?: "Map", existing.iconColor ?: "iris", existing.scheme)
+            var current = id
             history.record(
                 strings.t("history.deleted", mapOf("name" to name)),
                 strings.t("history.restored", mapOf("name" to name)),
-                undo = { upsert(service.create(session.server, session.account.userId, draft, existing.body ?: emptyCanvasBody())) },
+                undo = {
+                    val again = service.create(session.server, session.account.userId, draft, existing.body ?: emptyCanvasBody())
+                    upsert(again)
+                    current = again.id
+                },
+                redo = {
+                    service.delete(session.server, current)
+                    remove(current)
+                },
             )
             true
         } catch (e: CancellationException) {
@@ -320,6 +329,7 @@ class CanvasesStore(
                 strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
                 strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
                 undo = { applyArchived(id, !archived) },
+                redo = { applyArchived(id, archived) },
             )
         } catch (e: CancellationException) {
             throw e

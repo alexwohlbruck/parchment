@@ -129,6 +129,7 @@ class SavedPlaces(
                 strings.t("history.savedTo", args),
                 strings.t("history.removedFrom", args),
                 undo = { deletePoint(collection, current) },
+                redo = { current = writePoint(collection, current.asPoint()) },
                 action = viewAction(collection.id),
             )
             point
@@ -159,6 +160,7 @@ class SavedPlaces(
                 strings.t("history.removedFrom", args),
                 strings.t("history.putBackIn", args),
                 undo = { current = writePoint(collection, current.asPoint()) },
+                redo = { deletePoint(collection, current) },
             )
         } catch (e: CancellationException) {
             throw e

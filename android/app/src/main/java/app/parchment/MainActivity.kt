@@ -5,6 +5,10 @@ import android.os.Bundle
 import app.parchment.services.guidance.GuidanceNotification
 import kotlinx.coroutines.flow.update
 import android.view.KeyEvent
+import android.view.KeyboardShortcutGroup
+import android.view.KeyboardShortcutInfo
+import android.view.Menu
+import app.parchment.stores.HistoryStore
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
@@ -51,8 +55,23 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
-        if (!typing && (application as ParchmentApp).container.keyShortcuts.dispatch(event)) return true
+        val container = (application as ParchmentApp).container
+        if (!typing && container.keyShortcuts.dispatch(event)) return true
+        if (undoShortcut(event, container.historyStore, typing)) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        val strings = (application as ParchmentApp).container.strings
+        data += KeyboardShortcutGroup(
+            getString(R.string.app_name),
+            listOf(
+                KeyboardShortcutInfo(strings.t("general.undo"), KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON),
+                KeyboardShortcutInfo(strings.t("general.redo"), KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON),
+                KeyboardShortcutInfo(strings.t("general.redo"), KeyEvent.KEYCODE_Y, KeyEvent.META_CTRL_ON),
+            ),
+        )
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -84,5 +103,15 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         })
+    }
+}
+
+/** Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo: the newest scope's, else the library's. A focused field keeps its own unless the scope asks. */
+private fun undoShortcut(event: KeyEvent, history: HistoryStore, typing: Boolean): Boolean {
+    if (event.action != KeyEvent.ACTION_DOWN || !(event.isCtrlPressed || event.isMetaPressed)) return false
+    return when {
+        event.keyCode == KeyEvent.KEYCODE_Z && !event.isShiftPressed -> history.undoKey(typing)
+        event.keyCode == KeyEvent.KEYCODE_Z || event.keyCode == KeyEvent.KEYCODE_Y -> history.redoKey(typing)
+        else -> false
     }
 }

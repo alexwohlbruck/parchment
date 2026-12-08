@@ -90,12 +90,18 @@ class SavedTripsStore(
         return try {
             val saved = service.save(session.server, session.account.userId, name, body)
             upsert(saved)
+            var current = saved.id
             history.record(
                 strings.t("history.saved", mapOf("name" to name)),
                 strings.t("history.deleted", mapOf("name" to name)),
                 undo = {
-                    service.delete(session.server, saved.id)
-                    remove(saved.id)
+                    service.delete(session.server, current)
+                    remove(current)
+                },
+                redo = {
+                    val again = service.save(session.server, session.account.userId, name, body)
+                    upsert(again)
+                    current = again.id
                 },
             )
             saved
@@ -118,10 +124,19 @@ class SavedTripsStore(
             val body = existing?.body
             if (existing != null && body != null) {
                 val name = displayName(existing)
+                var current = id
                 history.record(
                     strings.t("history.deleted", mapOf("name" to name)),
                     strings.t("history.restored", mapOf("name" to name)),
-                    undo = { upsert(service.save(session.server, session.account.userId, name, body)) },
+                    undo = {
+                        val again = service.save(session.server, session.account.userId, name, body)
+                        upsert(again)
+                        current = again.id
+                    },
+                    redo = {
+                        service.delete(session.server, current)
+                        remove(current)
+                    },
                 )
             }
             true
@@ -141,6 +156,7 @@ class SavedTripsStore(
                 strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
                 strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
                 undo = { applyArchived(id, !archived) },
+                redo = { applyArchived(id, archived) },
             )
         } catch (e: CancellationException) {
             throw e

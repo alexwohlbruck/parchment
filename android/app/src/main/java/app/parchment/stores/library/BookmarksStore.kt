@@ -137,6 +137,7 @@ class BookmarksStore(
             label ?: describe(before, after, undoing = false),
             describe(after, before, undoing = true),
             undo = { current = putBack(current, before) },
+            redo = { current = putBack(current, after) },
             action = action,
         )
     }

@@ -13,34 +13,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.ui.t
 import kotlinx.coroutines.delay
 
-/** The undo snackbar (`HistoryStore`): the change, View when it has one, and Undo; errors in the error colours. */
+/** The undo snackbar (`HistoryStore`): the change, View when it has one, and Undo or Redo; errors in the error colours. */
 @Composable
 fun HistoryNoticeHost(modifier: Modifier = Modifier) {
     val history = LocalAppContainer.current.historyStore
     val notice by history.notice.collectAsStateWithLifecycle()
     val current = notice ?: return
     LaunchedEffect(current.id) {
-        delay(if (current.undo != null || current.action != null) ACTION_MS else MESSAGE_MS)
+        delay(if (current.step != null || current.action != null) ACTION_MS else MESSAGE_MS)
         history.dismiss(current)
     }
     Snackbar(
         modifier = modifier.padding(12.dp),
         containerColor = if (current.error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.inverseSurface,
         contentColor = if (current.error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.inverseOnSurface,
-        action = if (current.undo == null && current.action == null) null else {
+        action = if (current.step == null && current.action == null) null else {
             {
                 Row {
-                    current.action?.let { action ->
+                    listOfNotNull(current.action, current.step).forEach { action ->
                         TextButton(onClick = {
                             history.dismiss(current)
                             action.run()
                         }) { Text(action.label, color = MaterialTheme.colorScheme.inversePrimary) }
-                    }
-                    if (current.undo != null) {
-                        TextButton(onClick = { history.undo(current) }) { Text(t("general.undo"), color = MaterialTheme.colorScheme.inversePrimary) }
                     }
                 }
             }

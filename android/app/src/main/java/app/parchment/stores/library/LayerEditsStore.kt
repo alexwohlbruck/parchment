@@ -75,6 +75,7 @@ class LayerEditsStore(
             strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
             strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
             undo = { layers.accountServer?.let { applyArchived(it, item, !archived) } },
+            redo = { layers.accountServer?.let { applyArchived(it, item, archived) } },
         )
     }
 
@@ -96,12 +97,24 @@ class LayerEditsStore(
         val undone = strings.t("history.restored", mapOf("name" to layer.name))
         if (isTemplateId(layer.id)) {
             if (!write("hide ${layer.id}") { patchState(it, layer.id, "layer", buildJsonObject { put("hidden", true) }) }) return
-            history.record(label, undone, undo = { patchState(server, layer.id, "layer", buildJsonObject { put("hidden", false) }) })
+            history.record(
+                label, undone,
+                undo = { patchState(server, layer.id, "layer", buildJsonObject { put("hidden", false) }) },
+                redo = { patchState(server, layer.id, "layer", buildJsonObject { put("hidden", true) }) },
+            )
             return
         }
         val owned = layers.userLayers.firstOrNull { it.id == layer.id } ?: return
         if (!write("delete ${layer.id}") { service.deleteLayer(it, layer.id); layers.setUserLayers(layers.userLayers.filterNot { l -> l.id == layer.id }) }) return
-        history.record(label, undone, undo = { layers.setUserLayers(layers.userLayers + service.createLayer(server, newLayerOf(owned))) })
+        var current = owned.id
+        history.record(
+            label, undone,
+            undo = { service.createLayer(server, newLayerOf(owned)).also { current = it.id }.let { layers.setUserLayers(layers.userLayers + it) } },
+            redo = {
+                service.deleteLayer(server, current)
+                layers.setUserLayers(layers.userLayers.filterNot { it.id == current })
+            },
+        )
     }
 
     /** A template group is hidden, after moving the user's own rows inside it to the top; an own group is deleted, ungrouping its layers. */

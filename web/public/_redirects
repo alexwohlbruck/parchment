@@ -1,2 +1,3 @@
 /sw.js  /service-worker.js  200!
+/fonts/*  /404  404
 /*      /index.html          200

@@ -97,9 +97,10 @@ fun rememberTransitAlerts(query: AlertQuery?, now: Instant): TransitAlerts {
 
 /**
  * What a stop's board says once the agency's skip alerts are applied: the runs still calling, and the station's own
- * lines, each lit when one of its runs is on the board (`PlaceTransitCard`'s `servedRouteIds`).
+ * lines, each lit when one of its runs is on the board, and those [running] lines (`PlaceTransitCard`'s `servedRouteIds`);
+ * null when the board named none.
  */
-class TransitStopState(val departures: List<TransitDeparture>, val lines: List<StationLine>)
+class TransitStopState(val departures: List<TransitDeparture>, val lines: List<StationLine>, val running: Set<String>? = null)
 
 @Composable
 fun rememberTransitStop(info: TransitStopInfo, now: Instant): TransitStopState {
@@ -114,7 +115,7 @@ fun rememberTransitStop(info: TransitStopInfo, now: Instant): TransitStopState {
         val running = departures.map { it.route.id }.filter { it.isNotEmpty() }.toSet()
         val skips = alertStopSkips(alerts.inEffect)
         val skipped = listOfNotNull(info.stopId, info.parentStation).flatMap { skips[it].orEmpty() }.toSet()
-        TransitStopState(departures, ownStationLines(info.routes, running - skipped, known = running.isNotEmpty()))
+        TransitStopState(departures, ownStationLines(info.routes, running - skipped, known = running.isNotEmpty()), (running - skipped).takeIf { running.isNotEmpty() })
     }
 }
 

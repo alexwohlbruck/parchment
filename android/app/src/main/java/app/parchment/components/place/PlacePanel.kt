@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import app.parchment.LocalAppContainer
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.components.place.details.BrandSeeAllChip
 import app.parchment.components.place.details.NearbyCategories
 import app.parchment.components.place.details.placeBrand
@@ -86,6 +87,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,6 +192,7 @@ fun PlacePanel(
     val transitInfo = board.info?.takeIf { it.hasBoard }
     val now = rememberTransitClock()
     val transitStop = transitInfo?.let { rememberTransitStop(it, now) }
+    PublishStopService(transitInfo?.stopId, transitStop?.running)
     val tabs = buildList {
         add(PlaceTab(OVERVIEW, t("place.tabs.overview", emptyMap())))
         if (reviewCount > 0) add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount))
@@ -430,3 +433,16 @@ private fun Unavailable(offline: Boolean, onRetry: () -> Unit) {
         Icon(painterResource(if (offline) R.drawable.ic_wifi_off else R.drawable.ic_location_off), contentDescription = null, modifier = Modifier.size(32.dp))
     }
 }
+
+/** Gives the map this board's running lines, so the station's bullets there fade as the header's do. */
+@Composable
+private fun PublishStopService(stopId: String?, running: Set<String>?) {
+    val canvas = LocalMapCanvasState.current
+    DisposableEffect(stopId, running) {
+        if (stopId != null && running != null) canvas.stopService[STOP_SERVICE_SOURCE] = mapOf(stopId to running)
+        else canvas.stopService.remove(STOP_SERVICE_SOURCE)
+        onDispose { canvas.stopService.remove(STOP_SERVICE_SOURCE) }
+    }
+}
+
+private const val STOP_SERVICE_SOURCE = "place"

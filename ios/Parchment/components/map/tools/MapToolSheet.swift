@@ -17,6 +17,7 @@ struct MapToolSheet: View {
             case .isochrone: IsochroneToolView()
             case .none: EmptyView()
             }
+            MeasureExportActions()
         }
         .padding(.horizontal, 16)
         .padding(.top, 18)

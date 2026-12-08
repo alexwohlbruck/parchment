@@ -91,11 +91,15 @@ struct LayerSelector: View {
                 )
             }
         case .canvases:
-            ContentUnavailableView(
+            if !CanvasesStore.shared.unarchived.isEmpty {
+                CanvasesSelector(canvases: CanvasesStore.shared.canvases.filter { !$0.isArchived }.sorted { $0.updatedAt > $1.updatedAt })
+            } else {
+                ContentUnavailableView(
                 "canvases.empty.title",
                 systemImage: "paintbrush.pointed",
                 description: Text("canvases.empty.description")
-            )
+                )
+            }
         }
     }
 

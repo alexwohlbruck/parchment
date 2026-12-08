@@ -50,6 +50,9 @@ struct CanvasEditorView: View {
         default:
             stack(editor)
                 .toolbar { toolbar(editor) }
+                .sheet(item: Binding(get: { editor.exported.map(ExportedFile.init) }, set: { if $0 == nil { editor.exported = nil } })) { file in
+                    ActivityView(url: file.url, title: editor.title).presentationDetents([.medium, .large])
+                }
                 .alert(renaming.map { Text($0.title) } ?? Text(verbatim: ""), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                     TextField(String(localized: "canvases.annotations.name"), text: Binding(get: { renaming?.name ?? "" }, set: { renaming?.name = $0 }))
                     Button("general.cancel", role: .cancel) {}
@@ -99,6 +102,11 @@ struct CanvasEditorView: View {
         }
         SheetCloseRoom()
     }
+}
+
+private struct ExportedFile: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
 }
 
 /// The icon with its save status, the name with a lock for a private canvas, and the description.
@@ -165,6 +173,11 @@ private struct CanvasEditorMenu: View {
             Button("canvases.view.clear", systemImage: "arrow.uturn.backward") { editor.resetStartingView() }
         }
         Divider()
+        Menu("geoFile.export", systemImage: "square.and.arrow.up") {
+            ForEach(CanvasGeo.Format.allCases, id: \.self) { format in
+                Button(LocalizedStringKey("geoFile.formats.\(format.rawValue)")) { editor.export(format) }
+            }
+        }
         if !canvas.undecryptable {
             Button("canvases.dialog.editTitle", systemImage: "info.circle") { actions.rename(canvas) }
         }

@@ -284,6 +284,13 @@ final class CanvasEditorStore {
         body.mapSettings?[key] ?? CanvasMapAppearance.current()[key] ?? false
     }
 
+    /// The file an export wrote, for the share sheet.
+    var exported: URL?
+
+    func export(_ format: CanvasGeo.Format) {
+        exported = try? CanvasGeo.file(CanvasGeo.collection(body, color: { ThemeColor.hex($0) }), format: format, name: title)
+    }
+
     // MARK: Tapping in the callout
 
     func callout(at point: Coordinates) -> CGPoint? { map.map?.screenPoint(point) }

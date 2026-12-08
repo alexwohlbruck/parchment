@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Turn prompts no longer repeat the heads-up: after "In 110 feet, turn left onto Lincoln Place", the turn itself is just "Turn left".
+
 ## [0.28.9] - 2026-12-07
 
 ### Added

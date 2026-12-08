@@ -3,6 +3,7 @@ package app.parchment.lib.api
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.SerializationException
@@ -28,6 +29,8 @@ class ApiException(val status: Int, val serverMessage: String? = null) : IOExcep
 
 /** A successful response; [body] is empty for no content. */
 data class ApiResponse(val status: Int, val body: String)
+
+data class DownloadStatus(val code: Int, val retryAfterSeconds: Long?)
 
 /** A response read as bytes, such as synthesised speech. */
 class BinaryResponse(val contentType: String?, val bytes: ByteArray)
@@ -192,6 +195,41 @@ class ApiClient(
             val kind = networkErrorKind(e, reachability?.pathAvailable ?: true)
             if (selected && kind != NetworkErrorKind.Cancelled) reachability?.reportUnreachable()
             throw NetworkException(kind, e)
+        }
+    }
+
+    /**
+     * Streams a GET's body into a file [write] moves into place, for responses too large to hold, such as offline
+     * packages. Returns the status and any `Retry-After` seconds; a 401 on a request that carried a session ends it, as any other call does.
+     */
+    suspend fun download(path: String, server: String, timeoutMs: Long, write: (java.io.InputStream) -> Unit): DownloadStatus {
+        val token = sessionToken(server)
+        val request = Request.Builder()
+            .url(resolve(server, path))
+            .header("Accept", "application/json")
+            .header("Accept-Language", Locale.getDefault().toLanguageTag())
+            .apply { if (userAgent != null) header("User-Agent", userAgent) }
+            .apply { if (token != null) header("Authorization", "Bearer $token") }
+            .build()
+        val client = http.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).readTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+        val call = client.newCall(request)
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(NetworkException(networkErrorKind(e, reachability?.pathAvailable ?: true), e))
+
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        response.use {
+                            if (it.isSuccessful) it.body.byteStream().use(write)
+                            if (it.code == 401 && token != null) onUnauthorized?.invoke(server)
+                            continuation.resume(DownloadStatus(it.code, it.header("Retry-After")?.toLongOrNull()))
+                        }
+                    } catch (e: IOException) {
+                        continuation.resumeWithException(NetworkException(networkErrorKind(e, reachability?.pathAvailable ?: true), e))
+                    }
+                }
+            })
         }
     }
 

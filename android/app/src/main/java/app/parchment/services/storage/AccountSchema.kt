@@ -48,9 +48,9 @@ object AccountSchema {
     }
 }
 
-/** The device database: public, refetchable caches per server. */
+/** The device database: refetchable caches per server, and from version 2 the saved offline areas, so never destructive. */
 object DeviceSchema {
-    const val VERSION = 1
+    const val VERSION = 2
 
     val V1 = listOf(
         "CREATE TABLE meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL)",
@@ -58,4 +58,15 @@ object DeviceSchema {
   fetched_at INTEGER NOT NULL, schema_version INTEGER NOT NULL, app_version TEXT NOT NULL,
   PRIMARY KEY (server, key))""",
     )
+
+    /** 21b: offline areas, each as its `OfflineRegion` JSON. */
+    val V2 = listOf(
+        """CREATE TABLE offline_regions (id TEXT PRIMARY KEY NOT NULL, server TEXT NOT NULL,
+  created_at TEXT NOT NULL, row TEXT NOT NULL)""",
+        "CREATE INDEX offline_regions_server ON offline_regions(server)",
+    )
+
+    val MIGRATIONS: Array<Migration> = arrayOf(object : Migration(1, 2) {
+        override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) = V2.forEach(db::execSQL)
+    })
 }

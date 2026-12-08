@@ -42,6 +42,7 @@ class SchemaTest {
         "server_documents" to listOf(
             "server TEXT 1 1", "key TEXT 1 2", "row TEXT 1 0", "fetched_at INTEGER 1 0", "schema_version INTEGER 1 0", "app_version TEXT 1 0",
         ),
+        "offline_regions" to listOf("id TEXT 1 1", "server TEXT 1 0", "created_at TEXT 1 0", "row TEXT 1 0"),
     )
 
     @Test
@@ -66,6 +67,24 @@ class SchemaTest {
         database.serverDocuments().get("s", "k")
         database.close()
         assertEquals(deviceTables, tables(context.getDatabasePath(DeviceDatabase.FILE_NAME)))
+    }
+
+    @Test
+    fun `a version 1 device database gains the areas table and keeps its rows`() = runBlocking {
+        val file = context.getDatabasePath("device-fixture.db")
+        DatabaseFiles.prepare(file, DeviceSchema.V1, latest = 1)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("INSERT INTO server_documents VALUES ('s', 'k', '{}', 1, 1, '1')")
+        }
+        val database = DeviceDatabase.open(context, file)
+        assertEquals("{}", database.serverDocuments().get("s", "k")?.row)
+        assertTrue(database.offlineRegions().all().isEmpty())
+        database.close()
+        assertEquals(deviceTables, tables(file))
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            val index = db.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'offline_regions_server'", null).use { it.moveToFirst(); it.getString(0) }
+            assertEquals("CREATE INDEX offline_regions_server ON offline_regions(server)", index)
+        }
     }
 
     @Test

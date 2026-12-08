@@ -38,6 +38,16 @@ import app.parchment.services.storage.DeviceAccountDatabases
 import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
 import app.parchment.services.storage.ServerDocumentCache
+import app.parchment.services.offline.OfflineDownloadWorker
+import app.parchment.services.offline.OfflineFiles
+import app.parchment.services.offline.OfflineGlyphs
+import app.parchment.services.offline.OfflineMapSources
+import app.parchment.services.offline.OfflinePackService
+import app.parchment.services.offline.OfflineRegionRepository
+import app.parchment.services.offline.OfflineStyleInterceptor
+import app.parchment.services.offline.TileSampleService
+import app.parchment.stores.offline.OfflinePlatform
+import app.parchment.stores.offline.OfflineStore
 import app.parchment.services.storage.removeLegacyCaches
 import app.parchment.services.sync.DebugEchoMutation
 import app.parchment.services.sync.MutationQueue
@@ -278,11 +288,20 @@ class AppContainer(context: Context) {
 
     val mapEngineAssets = MapEngineAssets(context.assets)
 
-    /** The map engine's client: web files the device has are answered locally. */
+    val offlineFiles = OfflineFiles.create(context)
+    private val offlineGlyphs = OfflineGlyphs(offlineFiles, http, scope)
+
+    /** The map engine's client: web files the device has, and saved areas' region styles, are answered locally. */
     val mapHttpClient: OkHttpClient = http.newBuilder()
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = MAP_REQUESTS_PER_HOST })
-        .addInterceptor(LocalWebFileInterceptor(ServerPreset.entries.map { it.webOrigin }.toSet(), basemapStyleService))
+        .addInterceptor(OfflineStyleInterceptor(offlineFiles))
+        .addInterceptor(LocalWebFileInterceptor(ServerPreset.entries.map { it.webOrigin }.toSet()) { path -> basemapStyleService.find(path) ?: offlineGlyphs.find(path) })
+        .addInterceptor(offlineGlyphs.offlineFallback)
         .build()
+
+    val tileSampleService = TileSampleService(http)
+    val offlineMapSources = OfflineMapSources(basemapStyleService) { context.assets.list("web/fonts").orEmpty().toSet() }
+    val offlinePacks = OfflinePackService(context.applicationContext, scope, online = { !connectivity.isOffline })
 
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
@@ -506,6 +525,16 @@ class AppContainer(context: Context) {
         curateTrips = portolanStore::withCuratedTripColors,
         availableVehicles = { Vehicles.located(vehiclesStore.activeVehicles) },
     )
+    val offlineStore = OfflineStore(
+        scope, OfflineRegionRepository { deviceDatabase.offlineRegions() }, offlinePacks, offlineFiles, offlineGlyphs, offlineMapSources,
+        api, connectivity, serverStore.selected,
+        object : OfflinePlatform {
+            override val pixelRatio = context.resources.displayMetrics.density
+            override fun startBackground(area: String, replace: Boolean) = OfflineDownloadWorker.enqueue(context, area, replace)
+            override fun stopBackground(area: String) = OfflineDownloadWorker.cancel(context, area)
+            override fun isBundled(path: String) = basemapStyleService.find(path) != null
+        },
+    )
     private val preferencesService = PreferencesService(api)
     val appPreferences = AppPreferences(
         scope, preferencesService, authStore, themeStore, mapStore, appStore, layerAppearanceStore, identityStore,
@@ -557,6 +586,7 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground(::refetchListsWithoutEvents)
         authBootstrap.onForeground(locationRecordingStore::reapply)
         authBootstrap.onForeground(locationSharingStore::foregrounded)
+        authBootstrap.onForeground(offlineStore::foreground)
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }

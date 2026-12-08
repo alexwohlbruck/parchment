@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
         }
         if (launch.friendsFixture) app.parchment.views.debug.FriendsFixture.install(container)
         if (launch.fillDock) container.fillWatchedDock()
+        container.offlineStore.fixture = launch.offlineFixtureAreas
+        if (launch.offlineClearAmbient) container.offlinePacks.clearAmbientCache()
+        container.offlineStore.start()
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }

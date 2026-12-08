@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -64,6 +65,9 @@ private val DETENT_GAP = 24.dp
 
 /** Space a bar takes under the status bar, such as guidance's return bar: sheets stop below it at full. */
 val LocalTopBarInset = compositionLocalOf { 0.dp }
+
+/** Pixels of the sheet's content below the screen's bottom edge at its current height, for a footer pinned to what shows. */
+val LocalSheetHiddenBottom = compositionLocalOf<() -> Float> { { 0f } }
 private val MAX_WIDTH = 640.dp
 
 @Stable
@@ -198,7 +202,7 @@ fun BottomSheet(
             shadowElevation = 6.dp,
         ) {
             Box {
-                Column(content = content)
+                CompositionLocalProvider(LocalSheetHiddenBottom provides { (state.top - offsets.full).coerceAtLeast(0f) }) { Column(content = content) }
                 if (protectNavigationBar) Box(
                     Modifier
                         .offset { IntOffset(0, (containerHeight - state.top - bottomInset).roundToInt()) }

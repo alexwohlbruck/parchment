@@ -3,11 +3,13 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
+        <exclude domain="file" path="mbgl-offline.db" />
         <exclude domain="sharedpref" path="sessions.xml" />
         <exclude domain="sharedpref" path="secrets.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="." />
+        <exclude domain="file" path="mbgl-offline.db" />
         <exclude domain="sharedpref" path="sessions.xml" />
         <exclude domain="sharedpref" path="secrets.xml" />
     </device-transfer>

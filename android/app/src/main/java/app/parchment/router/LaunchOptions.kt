@@ -159,6 +159,10 @@ data class LaunchOptions(
     val friendsFixture: Boolean = false,
     /** `--es lookout-tab friends|trackers|invitations` opens Lookout on that tab. */
     val lookoutTab: String? = null,
+    /** `--ez offline-fixture-areas true`: Offline maps lists the screenshot areas, with no packs or writes. */
+    val offlineFixtureAreas: Boolean = false,
+    /** `--ez offline-clear-ambient true`: clears the engine's ambient cache, so only saved areas draw offline. */
+    val offlineClearAmbient: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -223,6 +227,8 @@ data class LaunchOptions(
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
+                offlineFixtureAreas = intent.getBooleanExtra("offline-fixture-areas", false),
+                offlineClearAmbient = intent.getBooleanExtra("offline-clear-ambient", false),
             )
         }
     }

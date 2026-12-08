@@ -151,6 +151,12 @@ class BasemapStyleService(
         }?.open()?.use { it.reader().readText() }
     }
 
+    /** Every map style the current export has, as written, for the font stacks their labels name. */
+    suspend fun allStyleTexts(): List<String> = withContext(Dispatchers.IO) {
+        val manifest = cache.manifest()?.takeIf { cached -> cached.styles.values.all { find("$STYLES_PATH/$it") != null } } ?: bundledManifest
+        manifest.styles.values.sorted().mapNotNull { name -> runCatching { read(name) }.getOrNull() }
+    }
+
     /** Optional, so a refreshed manifest from an origin without it still serves styles: the bundle's copy stands in. */
     private fun portolanLayers(manifest: StyleManifest): String? =
         manifest.files[PORTOLAN_LAYERS]?.let { name -> find("$STYLES_PATH/$name")?.open()?.use { it.reader().readText() } }

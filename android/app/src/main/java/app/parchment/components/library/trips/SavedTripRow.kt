@@ -2,9 +2,6 @@ package app.parchment.components.library.trips
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -12,9 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,9 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
@@ -35,6 +27,7 @@ import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.ConfirmDialog
 import app.parchment.components.ui.ItemIcon
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.ui.RenameDialog
 import app.parchment.components.ui.t
 import app.parchment.lib.directions.formatTimeRange
 import app.parchment.lib.color.ThemeColor
@@ -106,7 +99,7 @@ private fun SavedTripMenu(trip: SavedTrip) {
             )
         }
     }
-    if (renaming) RenameDialog(store.displayName(trip), onDismiss = { renaming = false }) { name -> scope.launch { store.rename(trip.id, name) } }
+    if (renaming) RenameDialog(t("library.trips.rename"), store.displayName(trip), onDismiss = { renaming = false }) { name -> scope.launch { store.rename(trip.id, name) } }
     if (confirmDelete) {
         ConfirmDialog(
             title = t("library.dialog.deleteTrip.title", mapOf("name" to store.displayName(trip))),
@@ -117,30 +110,4 @@ private fun SavedTripMenu(trip: SavedTrip) {
             destructive = true,
         )
     }
-}
-
-/** The web's prompt: titled Rename, holding the current name selected, with Save. */
-@Composable
-private fun RenameDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var value by remember { mutableStateOf(TextFieldValue(current, TextRange(0, current.length))) }
-    val save = {
-        val name = value.text.trim()
-        if (name.isNotEmpty()) onSave(name)
-        onDismiss()
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(t("library.trips.rename")) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { save() }),
-            )
-        },
-        confirmButton = { TextButton(onClick = save, enabled = value.text.isNotBlank()) { Text(t("general.save")) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t("general.cancel")) } },
-    )
 }

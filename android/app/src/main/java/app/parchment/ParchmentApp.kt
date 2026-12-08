@@ -16,6 +16,8 @@ class ParchmentApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         MapLibre.getInstance(this)
+        // Offline, the engine would stop asking its HTTP client at all, so bundled and saved files would go unanswered.
+        MapLibre.setConnected(true)
         container = AppContainer(this)
         HttpRequestUtil.setOkHttpClient(container.mapHttpClient)
     }

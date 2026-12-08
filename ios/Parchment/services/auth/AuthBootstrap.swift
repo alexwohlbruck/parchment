@@ -43,7 +43,7 @@ final class AuthBootstrap {
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared, RevocationsStore.shared,
                                         FriendLocationsStore.shared, LocationSharingStore.shared, VehiclesStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
-                                        BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
+                                        BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, AskHistoryStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
                                         LocationRecordingStore.shared]
         for member in members { scope.register(member) }

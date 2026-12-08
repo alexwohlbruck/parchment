@@ -172,6 +172,21 @@ final class RecentsStore: AccountScoped {
         record(search: RecentSearchEntry(row))
     }
 
+    /// An Ask conversation's first question, reopening that conversation (19d).
+    func recordAskSearch(_ question: String, threadId: String) {
+        let query = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        record(search: RecentSearchEntry(["query": .string(query), "kind": .string("ask"), "threadId": .string(threadId),
+                                          "iconName": .string("MessageCircleQuestion"), "at": Self.now]))
+    }
+
+    /// Forgets Ask questions: one conversation's, or every one.
+    func forgetAskSearches(threadId: String? = nil) {
+        let before = searches.entries.count
+        searches = searches.retaining { $0.kind != .ask || (threadId != nil && $0.row["threadId"]?.stringValue != threadId) }
+        if searches.entries.count != before { changed(.searches) }
+    }
+
     func recordPlace(_ place: Place) {
         guard let entry = RecentEntries.placeEntry(place, untitled: String(localized: "recents.untitledPlace")) else { return }
         record(place: entry)

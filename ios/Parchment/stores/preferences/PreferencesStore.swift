@@ -62,6 +62,7 @@ final class PreferencesStore {
             if let chosen = values[Path.layerAppearances]?.objectValue { appearances.adopt(chosen) }
             identity.adoptSecurity(values[Path.security])
         }
+        AskPreferencesStore.shared.adopt(preferences["ask"])
     }
 
     func signOut() {

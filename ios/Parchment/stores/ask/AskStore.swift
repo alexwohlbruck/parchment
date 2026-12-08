@@ -9,6 +9,7 @@ final class AskStore {
     var access: AskAccess?
     private(set) var exchanges: [AskExchange] = []
     private(set) var threadId: String?
+    private(set) var threadCreatedAt = Date.now
 
     var current: AskExchange? { exchanges.last }
     var isRunning: Bool { current?.status == .running }
@@ -19,7 +20,7 @@ final class AskStore {
     var isOnMap = false
 
     static func preference(_ key: String) -> Bool {
-        PreferencesStore.shared.sync?.account["ask"]?[key]?.boolValue ?? true
+        AskPreferencesStore.shared.preferences.json[key]?.boolValue ?? true
     }
 
     /// The places the latest answer cites, else its drafts that already sit somewhere.
@@ -29,7 +30,10 @@ final class AskStore {
     }
 
     func start(_ question: String, skill: String?, placeId: String?, point: AskPoint?, followUp: Bool) {
-        if !followUp || threadId == nil { threadId = UUID().uuidString.lowercased() }
+        if !followUp || threadId == nil {
+            threadId = UUID().uuidString.lowercased()
+            threadCreatedAt = .now
+        }
         exchanges = AskReducer.start(exchanges, question: question, skill: skill, placeId: placeId, point: point, followUp: followUp, now: .now)
     }
 
@@ -46,6 +50,13 @@ final class AskStore {
         guard let current, current.status == .running else { return nil }
         exchanges.removeLast()
         return current.question
+    }
+
+    /// Reopens a saved conversation without asking anything; follow-ups go into the same thread.
+    func restore(_ thread: AskThread) {
+        exchanges = thread.exchanges
+        threadId = thread.id
+        threadCreatedAt = Date(timeIntervalSince1970: thread.createdAt / 1000)
     }
 
     func reset() {

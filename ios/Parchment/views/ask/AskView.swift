@@ -58,7 +58,7 @@ struct AskView: View {
             locked(title: nil, description: t("ask.locked.description"))
         case .own, .system:
             if hasSubject && query.question == nil && store.exchanges.isEmpty { subject }
-            else if store.exchanges.isEmpty && query.question == nil { home } else { conversation }
+            else if store.exchanges.isEmpty && query.question == nil && query.thread == nil { home } else { conversation }
         }
     }
 
@@ -80,7 +80,13 @@ struct AskView: View {
     }
 
     private var home: some View {
-        Color.clear
+        AskThreadList()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .task {
+                service.cancel()
+                store.reset()
+                await AskHistoryStore.shared.load()
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 AskComposer(text: $draft, placeholder: "ask.placeholder", isRunning: false, focused: $composerFocused, send: {
                     let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -166,6 +172,16 @@ struct AskView: View {
             return
         }
         if store.access?.allowed != true { await service.loadAccess(fresh: true) }
+        if let id = query.thread {
+            if store.threadId == id { return }
+            await AskHistoryStore.shared.load()
+            if let thread = AskHistoryStore.shared.thread(id) {
+                service.cancel()
+                store.restore(thread)
+                if let trip = store.current?.trip { service.replan(trip) }
+                return
+            }
+        }
         guard store.access?.allowed == true, let question = query.question?.trimmingCharacters(in: .whitespacesAndNewlines),
               !question.isEmpty
         else { return }

@@ -83,4 +83,22 @@ nonisolated enum AskText {
         else { return nil }
         return exchange.places[0].place
     }
+
+    /// This month's questions on the server's key (`AskUsageSection.vue`): with a limit, or past it.
+    struct Usage: Equatable {
+        var used: Int
+        var limit: Int
+        var resetsAt: String
+
+        /// The meter turns to the error colour at 90 %.
+        var isNearLimit: Bool { limit > 0 && Double(used) / Double(limit) >= 0.9 }
+    }
+
+    static func usage(_ access: AskAccess?) -> Usage? {
+        switch access {
+        case .system(let quota?) where quota.limit > 0: Usage(used: quota.used, limit: quota.limit, resetsAt: quota.resetsAt)
+        case .quotaExceeded(let limit, let resetsAt): Usage(used: limit, limit: limit, resetsAt: resetsAt)
+        default: nil
+        }
+    }
 }

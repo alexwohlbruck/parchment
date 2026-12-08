@@ -103,6 +103,9 @@ enum RecentOpener {
         if entry.kind == .category, let id = entry.categoryId {
             return SearchResults.route(categoryId: id, categoryName: entry.query, categoryIconCategory: entry.iconCategory)
         }
+        if entry.kind == .ask {
+            return .ask(AskQuery(question: entry.query, thread: entry.row["threadId"]?.stringValue))
+        }
         if entry.kind == .brand, let key = entry.brandKey {
             return SearchResults.brandRoute(brandKey: key, brandName: entry.brandName ?? entry.query)
         }

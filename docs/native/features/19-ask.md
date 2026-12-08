@@ -73,6 +73,14 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 - **Planning:** `AskService` plans a `trip` event as it arrives: Directions' stops, time and mode are set, the answer's `plan` is shown through `TripResponse.tripsResponse` without a request (else Directions plans), and only the chosen trip is drawn (`selectTrip`). Leaving Ask clears the trip unless Directions or a trip page is next.
 - **Checked** against a stand-in stream whose `plan` came from the offline planner (21d) over stand-in packages: the card with the trip row, All ways and Open trip, and the trip on the map. The saved-route card and `archived` weren't run live.
 
+### iOS build notes (19d)
+
+- **Files:** `lib/ask/AskThreads.swift` (`savedThread`, `isThreadExpired`, `threadGroups`, and a saved exchange back as an `AskExchange`); `stores/ask/AskHistoryStore.swift` (the `ask-threads` blob through `IdentityStore`, the recents list's merge and cap); `components/ask/AskThreadList.swift`; `stores/preferences/AskPreferencesStore.swift` (the `ask` section, adopted with the rest of 11b's preferences and saved optimistically with `PUT { ask }`); `views/settings/pages/AskPage.swift`.
+- **Threads are kept as the web's JSON** (`AskThread.row`), so both read and write the same blob. A list not yet merged with the account's isn't saved, as with recents.
+- **Recents:** the first question of a saved thread is an `ask` recent; tapping it opens `/ask?q=…&thread=…`, which restores the thread and plans its trip again.
+- **Fixed:** `AskStore.preference` read `ask` from the synced sections, which never held it, so every Ask setting read as its default.
+- **Checked** on a stand-in server: Settings → Ask with the system key's usage. Saved threads weren't run live (a stand-in account has no identity to open the blob); the thread logic is unit-tested.
+
 ---
 
 # Phase 19 · Asking and answers

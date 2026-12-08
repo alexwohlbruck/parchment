@@ -212,3 +212,74 @@ struct AskTripTests {
         #expect(trip.tripIndex == 0)
     }
 }
+
+/// 19d: `ask-threads.test.ts` (`savedThread`, `isThreadExpired`, `threadGroups`) and the usage meter.
+struct AskThreadsTests {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func exchange(_ question: String, status: AskExchange.Status = .done, trip: Bool = false) -> AskExchange {
+        var exchange = AskExchange(question: question, startedAt: now)
+        exchange.text = "Answer to \(question)"
+        var place = Place(id: "osm/node/1")
+        place.name = AttributedValue(value: "Cafe", sourceId: "osm")
+        place.photos = [AttributedValue(value: PlacePhoto(url: "https://p", sourceId: "x"), sourceId: "x")]
+        exchange.places = [AskCitation(place: place, reason: "Quiet")]
+        exchange.status = status
+        if trip {
+            exchange.trip = AskTrip(from: AskEndpoint(lat: 1, lng: 2), to: AskEndpoint(lat: 3, lng: 4), kind: "transit", plan: .object(["trips": .array([])]))
+        }
+        return exchange
+    }
+
+    private func thread(_ id: String, at: Date) -> AskThread {
+        AskThread(row: ["id": .string(id), "title": .string(id), "at": .number(at.timeIntervalSince1970 * 1000), "exchanges": .array([])])
+    }
+
+    @Test func keepsOnlyAnsweredExchangesCompactedAndTripEnds() throws {
+        let saved = try #require(AskThreads.savedThread(id: "t", createdAt: now, exchanges: [exchange("one", trip: true), exchange("two", status: .error)], now: now))
+        #expect(saved.title == "one")
+        #expect(saved.row["exchanges"]?.arrayValue?.count == 1)
+        let first = try #require(saved.row["exchanges"]?.arrayValue?.first)
+        #expect(first["places"]?.arrayValue?.first?["place"]?["photos"]?.arrayValue?.isEmpty ?? true)
+        #expect(first["trip"]?["plan"] == nil)
+        #expect(first["plan"] == .null)
+        let restored = try #require(saved.exchanges.first)
+        #expect(restored.question == "one")
+        #expect(restored.places.first?.place.name?.value == "Cafe")
+        #expect(restored.trip?.kind == "transit")
+        #expect(AskThreads.savedThread(id: "t", createdAt: now, exchanges: [exchange("x", status: .running)], now: now) == nil)
+    }
+
+    @Test func expiresAfterTheChosenDaysAndNeverAtZero() {
+        let old = thread("a", at: now.addingTimeInterval(-2 * 86_400))
+        #expect(AskThreads.isExpired(old, keepDays: 1, now: now))
+        #expect(!AskThreads.isExpired(old, keepDays: 7, now: now))
+        #expect(!AskThreads.isExpired(old, keepDays: 0, now: now))
+    }
+
+    @Test func groupsByLocalDayNewestFirst() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let today = calendar.startOfDay(for: now)
+        let threads = [thread("older", at: today.addingTimeInterval(-40 * 86_400)), thread("today", at: today.addingTimeInterval(60)),
+                       thread("yesterday", at: today.addingTimeInterval(-3600)), thread("week", at: today.addingTimeInterval(-3 * 86_400)),
+                       thread("month", at: today.addingTimeInterval(-20 * 86_400))]
+        let groups = AskThreads.groups(threads, now: now, calendar: calendar)
+        #expect(groups.map(\.group) == [.today, .yesterday, .week, .month, .older])
+        #expect(groups.map { $0.threads.map(\.id) } == [["today"], ["yesterday"], ["week"], ["month"], ["older"]])
+    }
+
+    @Test func readsUsageOnlyWithALimitOrPastIt() {
+        #expect(AskText.usage(.system(quota: AskQuota(used: 45, limit: 50, remaining: 5, resetsAt: "x")))?.isNearLimit == true)
+        #expect(AskText.usage(.system(quota: AskQuota(used: 1, limit: 0, remaining: 0, resetsAt: "x"))) == nil)
+        #expect(AskText.usage(.own) == nil)
+        #expect(AskText.usage(.quotaExceeded(limit: 5, resetsAt: "x"))?.used == 5)
+    }
+
+    @Test func readsPreferencesWithDefaults() {
+        let read = AskPreferences(json: .object(["suggest": .bool(false), "keepDays": .number(3)]))
+        #expect(!read.suggest)
+        #expect(read.enabled)
+        #expect(read.keepDays == 30)
+    }
+}

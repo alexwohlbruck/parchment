@@ -56,6 +56,7 @@ final class AskService {
                 for event in SseParser.events(parser.feed(chunk + [0x0A, 0x0A])) { self.apply(event) }
                 guard !Task.isCancelled else { return }
                 store.apply(.done)
+                AskHistoryStore.shared.record(threadId: store.threadId, createdAt: store.threadCreatedAt, exchanges: store.exchanges)
                 if store.isOnMap, let place = AskText.loneWebPlace(store.current) {
                     PlaceService.shared.open(place, route: RelatedPlaces.route(place.id))
                 }
@@ -80,6 +81,14 @@ final class AskService {
             if kind == "canvas" { CanvasesStore.shared.applyArchived(id, archived: archived) }
         default: break
         }
+    }
+
+    /// A reopened conversation's trip is planned again; its saved plan went stale.
+    func replan(_ trip: AskTrip) {
+        guard let id = store.current?.id else { return }
+        var fresh = trip
+        fresh.plan = nil
+        preview(fresh, exchange: id)
     }
 
     /// `useAskTripPreview`: plans the trip as Directions does and draws only the one Ask proposes.

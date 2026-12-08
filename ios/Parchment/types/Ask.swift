@@ -221,3 +221,55 @@ nonisolated struct AskRequest: Encodable, Sendable {
     var places: [AskEndpoint]?
     var units: String?
 }
+
+/// A saved conversation (`AskThread`), kept as its JSON so fields the web adds survive a rewrite.
+nonisolated struct AskThread: Equatable, Sendable, Identifiable {
+    var row: [String: JSONValue]
+
+    init?(json: JSONValue) {
+        guard let row = json.objectValue, row["id"]?.stringValue != nil else { return nil }
+        self.row = row
+    }
+
+    init(row: [String: JSONValue]) { self.row = row }
+
+    var id: String { row["id"]?.stringValue ?? "" }
+    var title: String { row["title"]?.stringValue ?? "" }
+    /// Epoch milliseconds, last used.
+    var at: Double { row["at"]?.numberValue ?? 0 }
+    var createdAt: Double { row["createdAt"]?.numberValue ?? at }
+    var exchanges: [AskExchange] { (row["exchanges"]?.arrayValue ?? []).compactMap(AskThreads.exchange) }
+    /// The last answer, for the list's second line.
+    var snippet: String { row["exchanges"]?.arrayValue?.last?["text"]?.stringValue ?? "" }
+}
+
+/// The account's `ask` preferences (`ask-preferences.types.ts`), each field falling back to its default.
+nonisolated struct AskPreferences: Equatable, Sendable {
+    var enabled = true
+    var suggest = true
+    var shareLocation = true
+    var webSearch = true
+    var saveHistory = true
+    /// One of `AskThreads.keepDaysOptions`; 0 keeps conversations forever.
+    var keepDays = 30
+
+    init() {}
+
+    init(json: JSONValue?) {
+        let flag = { (key: String, fallback: Bool) in json?[key]?.boolValue ?? fallback }
+        enabled = flag("enabled", true)
+        suggest = flag("suggest", true)
+        shareLocation = flag("shareLocation", true)
+        webSearch = flag("webSearch", true)
+        saveHistory = flag("saveHistory", true)
+        let days = json?["keepDays"]?.numberValue.map(Int.init) ?? 30
+        keepDays = AskThreads.keepDaysOptions.contains(days) ? days : 30
+    }
+
+    var json: JSONValue {
+        .object(["enabled": .bool(enabled), "suggest": .bool(suggest), "shareLocation": .bool(shareLocation), "webSearch": .bool(webSearch),
+                 "saveHistory": .bool(saveHistory), "keepDays": .number(Double(keepDays))])
+    }
+
+    @MainActor static var current: AskPreferences { AskPreferencesStore.shared.preferences }
+}

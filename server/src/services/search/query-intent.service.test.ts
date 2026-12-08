@@ -34,7 +34,7 @@ describe('classifyQuery', () => {
   test.each<{ query: string; category: string; tags?: Record<string, string>; openNow?: boolean }>([
     { query: 'cafes with outdoor seating open now', category: 'amenity/cafe', tags: { outdoor_seating: 'yes' }, openNow: true },
     { query: 'open cafes', category: 'amenity/cafe', openNow: true },
-    { query: 'grocery stores nearby open now', category: 'shop/supermarket', openNow: true },
+    { query: 'grocery stores nearby open now', category: 'group/groceries', openNow: true },
     { query: 'coffee shops with wifi', category: 'group/coffee_shop', tags: { internet_access: 'wlan', 'internet_access:fee': 'no' } },
     { query: 'restaurants with takeout', category: 'amenity/restaurant', tags: { takeaway: 'yes' } },
     { query: 'fast food drive through', category: 'amenity/fast_food', tags: { drive_through: 'yes' } },

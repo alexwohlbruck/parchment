@@ -357,8 +357,16 @@ describe('CategoryService', () => {
       ['ice cream', 'group/ice_cream'],
       ['aed', 'group/defibrillators'],
       ['dump station', 'group/dump_stations'],
+      ['groceries', 'group/groceries'],
+      ['grocery store', 'group/groceries'],
     ])('"%s" finds %s first', (query, id) => {
       expect(service.searchCategories(query, 'en-US')[0]?.id).toBe(id)
+    })
+
+    test('a grocery store kind keeps its own name', () => {
+      expect(service.searchCategories('supermarket', 'en-US')[0]?.id).toBe('shop/supermarket')
+      expect(service.searchCategories('greengrocer', 'en-US')[0]?.id).toBe('shop/greengrocer')
+      expect(service.searchCategories('farmers market', 'en-US', 5).map((c) => c.id)).toContain('amenity/marketplace')
     })
 
     test('a member keeps its own name', () => {

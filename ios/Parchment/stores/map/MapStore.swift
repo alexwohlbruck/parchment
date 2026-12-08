@@ -18,6 +18,9 @@ protocol MapEngine: AnyObject {
     var userLocation: Coordinates? { get }
     var center: Coordinates? { get }
     func screenPoint(of coordinates: Coordinates) -> CGPoint?
+    func coordinates(at point: CGPoint) -> Coordinates?
+    /// Fits bounds into a rect of the screen at once, keeping the bearing.
+    func fit(_ bounds: PlaceGeometry.Bounds, into rect: CGRect)
     func visibleBounds(sheetCover: CGFloat?) -> MapBounds?
     /// Puts the camera where guidance's frame says, with the map covered by `bottomInset` points at the bottom.
     func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval)

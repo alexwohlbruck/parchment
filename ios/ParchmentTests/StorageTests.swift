@@ -37,6 +37,7 @@ struct SchemaTests {
         "meta": ["key TEXT 1 1", "value TEXT 1 0"],
         "server_documents": ["server TEXT 1 1", "key TEXT 1 2", "row TEXT 1 0", "fetched_at INTEGER 1 0", "schema_version INTEGER 1 0",
                              "app_version TEXT 1 0"],
+        "offline_regions": ["id TEXT 1 1", "server TEXT 1 0", "created_at TEXT 1 0", "row TEXT 1 0"],
     ]
 
     private func columns(_ pool: DatabasePool) throws -> [String: [String]] {

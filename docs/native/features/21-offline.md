@@ -48,7 +48,7 @@ Ship 21b, then 21c, then 21d. 21e needs only 13a and 13c and can ship first. 21f
 | | iOS | Android |
 |---|---|---|
 | Routes | `AppRoute.offlineMaps`, `.offlineMapsNew`, `.offlineMapsEdit(id:)`, parsed and built for `/offline-maps`, `/offline-maps/new`, `/offline-maps/:id/edit` | `Route.OfflineMaps`, `.OfflineMapsNew`, `.OfflineMapsEdit(id)` in `RoutePath.kt` |
-| Views | `views/offline/OfflineMapsView.swift` and `NewOfflineMapView.swift`, both `PlaceholderPage` | placeholder pages |
+| Views | 21b built: `views/offline/OfflineMapsView.swift` and `NewOfflineMapView.swift` (see *iOS build notes*) | placeholder pages |
 | Entry point | the dashboard's Offline maps tile (cobalt, `icloud.and.arrow.down`) | the dashboard tile (`ic_cloud_download`) |
 | Engine offline storage | `MLNOfflineStorage.shared.delegate = BasemapAssetTransform` answers web-origin assets from the bundle (03); no packs | `LocalWebFileInterceptor` on the engine's OkHttp client (03); no regions |
 | Tile cache | the engine's default ambient cache | same |
@@ -119,11 +119,19 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 
    - **Sources** come from the area's chosen options (21b, *Include*). The `terrain` and `raster` parts hold only their own sources and no layers.
    - **The decks and tunnels.** The map asks for the detail source with `decks=1` and draws tunnel cuts only while 3D terrain and 3D objects are on (`Decks3d.wanted`). So when an area includes 3D terrain, its `tiles` part also holds the detail source with the deck param and the tunnel cut source, and the area works in both 2D and 3D offline. Without terrain, neither is saved.
-   - **Layers:** one invisible symbol layer per font stack named by any bundled style variant (the web's `fontstacks()`, run over every bundled variant at launch), so the engine downloads glyphs for every map style, not only the current one.
+   - **Layers:** none. Glyphs aren't in the packs: the engine's glyph download asks for every non-ideographic range of every font stack (about 150 requests a stack, 3,000 an area), which the web host answers with 403s once it rate-limits, and with `index.html` (200) for a range it doesn't have. Instead the web's seven `GLYPH_RANGES` for every font stack any bundled style names (filtered to fonts the app bundles, which drops label lists `fontstacks()` misreads as stacks) are saved once per device under `offline/glyphs/` and answered by the asset transform (`OfflineGlyphs`), the Latin ranges coming from the bundle. A range the host lacks is saved empty.
    - **Not in the region style:** `sprite` (bundled and refreshed by 03's cache), the `globe` PMTiles and `globe-relief` (bundled, 03), GeoJSON sources, and any source `toOfflineSource` rejects (non-enumerable templates, `NO_BULK_HOSTS`, `/proxy/esri/` and `/proxy/google/`).
 3. **URL identity is the contract.** The map finds a saved tile only if it asks for the byte-identical URL. Every tile URL in a region style is built by the **same functions the map uses** (`StylePlaceholders.substitute` with the area's server, `DeckTiles.url`, the overlay and Portolan URL builders), never by string concatenation. The server is part of the URL, so an area belongs to the server it was saved on (*Data model*). A unit test builds a region style and the runtime style for the same settings and asserts every region tile template appears verbatim in the runtime style or its runtime-added sources.
 4. **Zoom caps match the web's.** A region source keeps the runtime source's `minzoom` and `maxzoom`. A vector source without a `maxzoom` gets 14 (the web's `DEFAULT_MAX_ZOOM`), and the pack's top zoom caps everything at 16 (`MAX_ZOOM`). With those, the engine covers the same tiles `sourceTileUrls` lists for vector sources.
 5. **The ambient cache** is set at launch to 128 MB (`maximumAmbientCacheSize` / `setMaximumAmbientCacheSize`). The web's `map-tiles` cache holds 2,500 tiles, about 110 MB at its measured 45 KB average; the engine's 50 MB default holds less than half that. Pack resources don't count toward it.
+
+### iOS build notes (21b)
+
+- **Engine question 1, answered on the simulator:** the downloader fetches the region style through `BasemapAssetTransform` and keys it, and every tile, by the original URL; with the network gone and the ambient cache cleared (`-offline-clear-ambient YES`), an area drew at z16 with labels, roads, buildings and POIs, and blank outside its tiles. Questions 2 (glyphs) is moot (above); 3–6 weren't run.
+- **3D terrain's option** carries the DEM, the detail source with the deck param and the tunnel cuts (`terrainExtras`), so they count toward its bytes and the plan; the `tiles` pack takes every vector source, so the copies land there.
+- **Parts:** vector sources and 512-pixel rasters go in `tiles`, raster-dem in `terrain`, 256-pixel rasters in `raster`. Sources served from a web origin (`globe-relief`) count toward the plan but aren't saved.
+- **Packages for another server's areas** wait until that server is selected (the background session needs its token).
+- **Fixtures:** `-offline-fixture-areas YES` loads the screenshot areas without packs or writes. Transit layer options have no Portolan sources until 15e's client is wired into `OfflineMapSources`.
 
 ## Data model
 

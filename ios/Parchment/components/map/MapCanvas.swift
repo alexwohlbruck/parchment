@@ -147,6 +147,7 @@ struct MapCanvas: UIViewRepresentable {
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
+        let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
@@ -646,6 +647,22 @@ struct MapCanvas: UIViewRepresentable {
             return MapBoundsMath.boundsOfPoints(corners)
         }
 
+        func coordinates(at point: CGPoint) -> Coordinates? {
+            guard let mapView, mapView.bounds.height > 0 else { return nil }
+            let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
+            return Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)
+        }
+
+        func fit(_ bounds: PlaceGeometry.Bounds, into rect: CGRect) {
+            guard let mapView, mapView.bounds.height > 0 else { return }
+            let size = mapView.bounds.size, inset = mapView.contentInset
+            let padding = MapPadding.Insets(top: rect.minY, right: size.width - rect.maxX, bottom: size.height - rect.maxY, left: rect.minX)
+            let target = FitCamera.fit(bounds, viewport: size, padding: padding,
+                                       contentInset: MapPadding.Insets(top: inset.top, right: inset.right, bottom: inset.bottom, left: inset.left),
+                                       maxZoom: 22, bearing: mapView.direction)
+            mapView.setCamera(camera(at: target.center, zoom: target.zoom), animated: false)
+        }
+
         func screenPoint(of coordinates: Coordinates) -> CGPoint? {
             guard let mapView else { return nil }
             return mapView.convert(CLLocationCoordinate2D(latitude: coordinates.lat, longitude: coordinates.lng), toPointTo: mapView)
@@ -704,6 +721,7 @@ struct MapCanvas: UIViewRepresentable {
             if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             let point = recognizer.location(in: mapView)
+            if areaOverlays.tap(at: point, hitSize: PoiTap.hitSize) { return }
             if let onMapTap = store.onMapTap {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
@@ -879,6 +897,7 @@ struct MapCanvas: UIViewRepresentable {
             friendMarkers.attach(to: mapView)
             canvases.attach(to: mapView)
             canvases.attach(to: style, dark: basemap?.variant.flavor == .dark)
+            areaOverlays.attach(to: style, mapView: mapView)
             if let layers { apply(layers, force: true) }
         }
 

@@ -77,6 +77,8 @@ targets:
         NSCameraUsageDescription: Parchment uses the camera to scan the code your other device shows.
         NSMotionUsageDescription: Parchment uses motion to keep your position steady in tunnels and when the signal drops.
         UIBackgroundModes: [location, audio]
+        # Offline maps' downloads, which the system shows with the area's name and percent (21b).
+        BGTaskSchedulerPermittedIdentifiers: [app.parchment.offline.download.*]
         NSSupportsLiveActivities: true
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true

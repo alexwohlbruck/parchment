@@ -69,6 +69,7 @@ final class AuthBootstrap {
         onForeground { [weak self] in self?.foregroundRefresh() }
         onForeground { LocationRecordingStore.shared.foreground() }
         onForeground { LocationSharingStore.shared.foreground() }
+        OfflineStore.shared.start()
         #if DEBUG
         if LaunchOptions.friendsFixture { FriendsFixture.install() }
         #endif
@@ -119,6 +120,7 @@ final class AuthBootstrap {
             wasInBackground = true
             realtime.enterBackground()
             RecentsStore.shared.flushInBackground()
+            OfflineStore.shared.enterBackground()
         case .active:
             realtime.enterForeground()
             guard wasInBackground else { return }

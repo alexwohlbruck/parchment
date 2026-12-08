@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct ParchmentApp: App {
+    @UIApplicationDelegateAdaptor private var appDelegate: ParchmentAppDelegate
+
     init() {
         AuthBootstrap.shared.install()
         GuidanceActivityActions.end = { GuidanceStore.shared.stop() }
@@ -32,5 +34,16 @@ struct ParchmentApp: App {
                 }
         }
         .commands { UndoCommands() }
+    }
+}
+
+/// System callbacks SwiftUI has no scene API for.
+final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
+    /// A relaunch for the offline packages' background session: recreate it and let it report in.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == OfflinePackageDownloader.identifier else { return completionHandler() }
+        OfflinePackageDownloader.shared.backgroundCompletion = completionHandler
+        OfflinePackageDownloader.shared.start()
     }
 }

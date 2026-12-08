@@ -20,14 +20,7 @@ nonisolated final class ServerDocumentCache: Sendable {
     init(paths: StoragePaths = .standard, appVersion: String = AppInfo.version, now: @escaping @Sendable () -> Date = Date.init) {
         self.appVersion = appVersion
         self.now = now
-        pool = Self.openPool(at: paths.device)
-    }
-
-    /// All caches: a database that won't open is deleted and made again.
-    private static func openPool(at url: URL) -> DatabasePool? {
-        if let pool = try? AppDatabase.open(at: url, migrator: DeviceSchema.migrator) { return pool }
-        AppDatabase.delete(at: url)
-        return try? AppDatabase.open(at: url, migrator: DeviceSchema.migrator)
+        pool = paths.root == StoragePaths.standard.root ? DeviceSchema.shared : DeviceSchema.open(at: paths.device)
     }
 
     /// `maxAge` nil means never stale by age, for documents refetched at every launch anyway.

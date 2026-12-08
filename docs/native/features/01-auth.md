@@ -80,7 +80,7 @@ Signed out, the account button is never shown, because the sign-in screen covers
 
 ## Server and domain work (done outside the apps)
 
-- **Domain files.** `map.parchment.app` (the web app, which is the passkey relying party) serves:
+- **Domain files.** `map.parchment.app` (the web app, which is the passkey relying party: the server's WebAuthn `rpID` is its `CLIENT_ORIGIN` hostname) serves:
   - `/.well-known/apple-app-site-association`, with `webcredentials` for `QPNGAD5BD2.app.parchment`
   - `/.well-known/assetlinks.json`, with `get_login_creds` for package `app.parchment` and the signing-certificate fingerprints
 - **Server.** Passkey verification also accepts the Android origin `android:apk-key-hash:<base64url sha256 of cert>`.

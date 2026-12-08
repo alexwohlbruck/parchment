@@ -48,3 +48,23 @@ object CollectionShare {
         )
     }
 }
+
+/** Someone a share envelope is sealed for, with their trusted encryption key. */
+class ShareRecipient(val handle: String, val encryptionKey: ByteArray)
+
+/** One recipient's envelope, as the rotate and scheme-switch endpoints take it. */
+data class RecipientEnvelope(val recipientHandle: String, val encryptedData: String, val nonce: String) {
+    fun toJson() = JsonObject(
+        linkedMapOf("recipientHandle" to JsonPrimitive(recipientHandle), "encryptedData" to JsonPrimitive(encryptedData), "nonce" to JsonPrimitive(nonce)),
+    )
+}
+
+fun CollectionShare.sealForRecipients(
+    share: CollectionShareGrant,
+    ownerPrivateKey: ByteArray,
+    recipients: List<ShareRecipient>,
+    random: RandomSource = RandomSource.Secure,
+): List<RecipientEnvelope> = recipients.map { recipient ->
+    val sealed = seal(share, ownerPrivateKey, recipient.encryptionKey, random)
+    RecipientEnvelope(recipient.handle, sealed.ciphertext, sealed.nonce)
+}

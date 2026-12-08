@@ -1,7 +1,10 @@
 package app.parchment.stores.library
 
 import android.util.Log
+import app.parchment.lib.api.ApiException
+import app.parchment.lib.library.PublicLinkKind
 import app.parchment.lib.library.emptyCanvasBody
+import app.parchment.lib.library.publicLinkUrl
 import app.parchment.lib.sync.optimisticWrite
 import app.parchment.lib.time.isoString
 import app.parchment.services.library.CanvasDraft
@@ -107,6 +110,63 @@ class CanvasesStore(
             history.error(strings.t("canvases.saveFailed"))
             null
         }
+    }
+
+    /** The caller confirms first. Notices progress, then the outcome. */
+    suspend fun changeScheme(id: String, target: String): SavedCanvas? {
+        val session = session ?: return null
+        val current = get(id) ?: return null
+        history.show(strings.t("library.privacy.switching"))
+        return try {
+            service.changeScheme(session.server, session.account.userId, current, target).also {
+                upsert(it)
+                history.show(strings.t("library.privacy.switched"))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't switch canvas $id's privacy", e)
+            history.error(strings.t("library.privacy.switchFailed"))
+            null
+        }
+    }
+
+    /** Creates the link (or gets the existing one) and returns its URL; a private canvas gets 400. */
+    suspend fun createLink(id: String): String? {
+        val session = session ?: return null
+        val current = get(id) ?: return null
+        return try {
+            val token = service.createLink(session.server, id).publicToken
+            upsert(current.copy(publicToken = token, isPublic = true))
+            publicLinkUrl(session.server, PublicLinkKind.Canvas, token)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't create canvas $id's link", e)
+            history.error(strings.t(if ((e as? ApiException)?.status == 400) "canvases.share.private" else "canvases.share.createFailed"))
+            null
+        }
+    }
+
+    suspend fun revokeLink(id: String): Boolean {
+        val session = session ?: return false
+        val current = get(id) ?: return false
+        return try {
+            service.revokeLink(session.server, id)
+            upsert(current.copy(publicToken = null, isPublic = false))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't revoke canvas $id's link", e)
+            history.error(strings.t("canvases.share.revokeFailed"))
+            false
+        }
+    }
+
+    fun linkUrl(canvas: SavedCanvas): String? {
+        val token = canvas.publicToken ?: return null
+        return publicLinkUrl(session?.server ?: return null, PublicLinkKind.Canvas, token)
     }
 
     /** Undo makes the canvas again, under a new id, with its stack (`recordDelete`). */

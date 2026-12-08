@@ -7,6 +7,11 @@ object Handle {
 
     fun isValidAlias(alias: String) = ALIAS.matches(alias)
 
+    /** Aliases are looked up case-insensitively, so two sides may spell one handle differently. */
+    fun canonical(handle: String): String = handle.lowercase()
+
+    fun same(a: String, b: String) = canonical(a) == canonical(b)
+
     fun domain(handle: String): String = handle.lastIndexOf('@').let { if (it == -1) "" else handle.substring(it + 1).lowercase() }
 
     fun alias(handle: String): String = handle.substringBefore('@')

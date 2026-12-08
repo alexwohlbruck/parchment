@@ -8,6 +8,7 @@ import app.parchment.lib.library.emptyCanvasBody
 import app.parchment.lib.library.hydrateCanvas
 import app.parchment.types.ArchiveState
 import app.parchment.types.CollectionScheme
+import app.parchment.types.PublicLink
 import app.parchment.types.SavedCanvas
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -59,6 +60,23 @@ class CanvasesService(
 
     suspend fun setArchived(server: String, id: String, archived: Boolean): ArchiveState =
         api.decode(api.send(if (archived) "PUT" else "DELETE", "library/canvases/$id/archive", server = server))
+
+    /** The whole record re-packaged for [target]: envelopes with the plain fields nulled, or the reverse. */
+    suspend fun changeScheme(server: String, userId: String, canvas: SavedCanvas, target: String): SavedCanvas {
+        val seed = if (target == CollectionScheme.USER_E2EE) seedForWriting() else null
+        val draft = CanvasDraft(canvas.name.orEmpty(), canvas.description, canvas.icon ?: "Map", canvas.iconColor ?: "iris", target)
+        val payload = JsonObject(
+            mapOf("targetScheme" to JsonPrimitive(target)) + metadataPayload(canvas.id, userId, draft, seed) + contentPayload(canvas.id, userId, canvas.body ?: emptyCanvasBody(), seed),
+        )
+        val saved = api.post<SavedCanvas>("library/canvases/${canvas.id}/change-scheme", payload.toString(), server)
+        return hydrate(saved, userId).copy(archivedAt = canvas.archivedAt)
+    }
+
+    suspend fun createLink(server: String, id: String): PublicLink = api.post("library/canvases/$id/public-link", server = server)
+
+    suspend fun revokeLink(server: String, id: String) {
+        api.send("DELETE", "library/canvases/$id/public-link", server = server)
+    }
 
     fun hydrate(canvas: SavedCanvas, userId: String): SavedCanvas = hydrateCanvas(canvas, seedForReading(), userId)
 

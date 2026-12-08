@@ -210,8 +210,8 @@ class SavedPlaces(
 
     /** Seals [point] under a fresh id and saves it into [collection]. */
     suspend fun writePoint(collection: Collection, point: CollectionPoint): DecryptedPoint {
-        val server = accounts.current.value?.server ?: error("No account open")
-        val saved = collectionsService.createPoint(server, collection, UUID.randomUUID().toString(), point)
+        val account = accounts.current.value ?: error("No account open")
+        val saved = collectionsService.createPoint(account.server, account.account.userId, collection, UUID.randomUUID().toString(), point)
         points.add(saved)
         return saved
     }

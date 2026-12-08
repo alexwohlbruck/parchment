@@ -149,6 +149,15 @@ class IdentityStore(
         return seed ?: throw IllegalStateException("No identity on this device")
     }
 
+    /** This device's X25519 private key while it has a seed, for opening share envelopes. */
+    fun encryptionPrivateKey(): ByteArray? = keys?.encryption?.privateKey
+
+    /** The keys for sealing to or signing as this user; refused while out of sync. */
+    fun keysForWriting(): DerivedKeys {
+        seedForWriting()
+        return keys!!
+    }
+
     /** Step 1 of setup: a fresh seed and its words, kept in memory only. */
     fun startSetup() {
         val seed = KeyDerivation.generateSeed()

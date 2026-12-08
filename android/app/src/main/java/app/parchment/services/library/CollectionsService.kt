@@ -6,6 +6,7 @@ import app.parchment.lib.api.ApiException
 import app.parchment.lib.identity.CollectionKeySource
 import app.parchment.lib.identity.CollectionMetadata
 import app.parchment.lib.identity.CollectionPoint
+import app.parchment.lib.identity.KeyDerivation
 import app.parchment.lib.identity.LibraryCrypto
 import app.parchment.lib.library.DisplayMetadata
 import app.parchment.lib.library.stampMetadata
@@ -33,14 +34,25 @@ data class CollectionDraft(
     fun metadata() = CollectionMetadata(name = name, description = description?.takeIf { it.isNotEmpty() }, icon = icon, iconPack = iconPack, iconColor = iconColor)
 }
 
+/** A shared private collection's key at [version], opened from its share envelope. */
+class SharedCollectionKey(val key: ByteArray, val version: Int)
+
+/** Where recipients' collection keys live (`collection-keys.store.ts`); [open] reads a row's share envelope into it. */
+interface SharedCollectionKeys {
+    suspend fun open(collection: Collection)
+    fun get(collectionId: String): SharedCollectionKey?
+    fun forget(collectionId: String)
+}
+
 /**
- * The web's collections.service.ts and collection-envelope.ts (owner paths): the collection endpoints and
+ * The web's collections.service.ts and collection-envelope.ts: the collection endpoints and
  * 13's crypto. Each call names its account's [server]; it never touches a store.
  */
 class CollectionsService(
     private val api: ApiClient,
     private val seedForReading: () -> ByteArray?,
     private val seedForWriting: () -> ByteArray,
+    private val sharedKeys: SharedCollectionKeys,
 ) {
     /** Owned and shared collections, hydrated. Throws when the server can't be read. */
     suspend fun list(server: String, userId: String): List<Collection> {
@@ -78,7 +90,7 @@ class CollectionsService(
     suspend fun update(server: String, userId: String, current: Collection, draft: CollectionDraft): Collection {
         val metadata = draft.metadata()
         val body = if (current.isPrivate) {
-            val sealed = LibraryCrypto.sealCollectionMetadata(metadata, CollectionKeySource.Seed(seedForWriting()), current.userId, current.id, current.metadataKeyVersion)
+            val sealed = LibraryCrypto.sealCollectionMetadata(metadata, writingSource(userId, current), current.userId, current.id, current.metadataKeyVersion)
             buildJsonObject { put("metadataEncrypted", sealed) }
         } else {
             metadata.toJson()
@@ -128,8 +140,8 @@ class CollectionsService(
     }
 
     /** Seals [point] under a client-minted id, as the AAD binds it, and saves it. */
-    suspend fun createPoint(server: String, collection: Collection, pointId: String, point: CollectionPoint): DecryptedPoint {
-        val sealed = LibraryCrypto.sealCollectionPoint(point, pointId, CollectionKeySource.Seed(seedForWriting()), collection.userId, collection.id, collection.metadataKeyVersion)
+    suspend fun createPoint(server: String, userId: String, collection: Collection, pointId: String, point: CollectionPoint): DecryptedPoint {
+        val sealed = LibraryCrypto.sealCollectionPoint(point, pointId, writingSource(userId, collection), collection.userId, collection.id, collection.metadataKeyVersion)
         api.send("POST", "library/collections/${collection.id}/encrypted-points", buildJsonObject {
             put("id", pointId)
             put("encryptedData", sealed)
@@ -148,6 +160,7 @@ class CollectionsService(
      * envelope on a shareable collection the user owns is moved to plain text.
      */
     suspend fun hydrate(server: String, userId: String, collection: Collection): Collection {
+        if (collection.userId != userId) sharedKeys.open(collection)
         val source = keySource(userId, collection)
         val envelope = collection.metadataEncrypted
         if (envelope == null) return collection.copy(locked = collection.isPrivate && source == null)
@@ -175,11 +188,23 @@ class CollectionsService(
         collection
     }
 
-    /** Owners derive from the seed; a shared collection's key arrives with 13g, so until then it can't open. */
-    private fun keySource(userId: String, collection: Collection): CollectionKeySource? {
-        if (collection.userId != userId) return null
-        return seedForReading()?.let(CollectionKeySource::Seed)
+    /** Owners derive from the seed; a recipient uses the key its envelope carried, only at the row's current version. */
+    fun keySource(userId: String, collection: Collection): CollectionKeySource? {
+        if (collection.userId == userId) return seedForReading()?.let(CollectionKeySource::Seed)
+        return sharedKeys.get(collection.id)?.takeIf { it.version == collection.metadataKeyVersion }?.let { CollectionKeySource.Key(it.key) }
     }
+
+    /** The current key itself (`collectionKey`), for sealing into a friend's envelope. */
+    fun collectionKey(userId: String, collection: Collection): ByteArray? = when (val source = keySource(userId, collection)) {
+        is CollectionKeySource.Key -> source.key
+        is CollectionKeySource.Seed -> KeyDerivation.collectionKey(source.seed, collection.id, collection.metadataKeyVersion)
+        null -> null
+    }
+
+    /** Owners seal with the seed, refused while out of sync; an editor with the shared key. */
+    private fun writingSource(userId: String, collection: Collection): CollectionKeySource =
+        if (collection.userId == userId) CollectionKeySource.Seed(seedForWriting())
+        else keySource(userId, collection) ?: throw IllegalStateException("No key to this collection on this device")
 
     private companion object {
         const val TAG = "CollectionsService"

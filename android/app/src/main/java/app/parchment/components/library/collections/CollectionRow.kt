@@ -1,6 +1,14 @@
 package app.parchment.components.library.collections
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.components.ui.Avatar
+import app.parchment.lib.identity.Handle
+import app.parchment.lib.identity.friendDisplayName
+import app.parchment.lib.identity.nameInitials
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -31,6 +39,8 @@ import app.parchment.components.library.CollectionItemIcon
 import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
+import app.parchment.components.sharing.ShareSheet
+import app.parchment.lib.library.canShareCollection
 import app.parchment.lib.library.canWriteCollection
 import app.parchment.lib.library.collectionIcon
 import app.parchment.types.Collection
@@ -45,7 +55,10 @@ fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit
         modifier = modifier,
         onClick = onOpen,
         leading = {
-            CollectionItemIcon(collectionIcon(collection), lastSaved = lastSaved, modifier = Modifier.labelled(if (lastSaved) t("library.entities.collections.lastSaved") else null))
+            Box {
+                CollectionItemIcon(collectionIcon(collection), lastSaved = lastSaved, modifier = Modifier.labelled(if (lastSaved) t("library.entities.collections.lastSaved") else null))
+                SharerBadge(collection, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
+            }
         },
         headline = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -60,13 +73,14 @@ fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit
     )
 }
 
-/** `CollectionContextMenu`: Edit, Archive or Unarchive, Delete (after a confirmation). Share is 13g. */
+/** `CollectionContextMenu`: Edit, Share, Archive or Unarchive, Delete (after a confirmation). */
 @Composable
 fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> Unit) {
     val store = LocalAppContainer.current.collectionsStore
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     val owner = collection.role == null || collection.role == CollectionRole.OWNER
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
@@ -78,6 +92,16 @@ fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> 
                     onClick = {
                         open = false
                         onEdit()
+                    },
+                )
+            }
+            if (canShareCollection(collection)) {
+                DropdownMenuItem(
+                    text = { Text(t("general.share")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        sharing = true
                     },
                 )
             }
@@ -102,6 +126,7 @@ fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> 
             }
         }
     }
+    if (sharing) ShareSheet(collection.id) { sharing = false }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -116,6 +141,25 @@ fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> 
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(t("general.cancel")) } },
         )
     }
+}
+
+/** The sharer's avatar on a collection someone shared with this user, when they're a friend. */
+@Composable
+private fun SharerBadge(collection: Collection, modifier: Modifier) {
+    val container = LocalAppContainer.current
+    val friends by container.friendsStore.friends.collectAsStateWithLifecycle()
+    val handle = collection.senderHandle ?: return
+    val friend = friends.firstOrNull { Handle.same(it.friendHandle, handle) } ?: return
+    val name = friendDisplayName(friend)
+    val label = t("library.entities.collections.sharedBy", mapOf("name" to name))
+    Avatar(
+        friend.friendPicture,
+        nameInitials(name),
+        size = 16.dp,
+        modifier = modifier
+            .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape)
+            .semantics { contentDescription = label },
+    )
 }
 
 private fun Modifier.labelled(label: String?): Modifier = if (label == null) this else semantics { contentDescription = label }

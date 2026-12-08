@@ -55,6 +55,8 @@ import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
+import app.parchment.lib.identity.Handle
+import app.parchment.lib.identity.friendDisplayName
 import app.parchment.lib.library.canWriteCollection
 import app.parchment.lib.library.collectionIcon
 import app.parchment.lib.library.filterByPlaceTypes
@@ -166,7 +168,13 @@ fun Collection(route: Route.Collection) {
             }
         }
         if (collection.locked) {
-            item { LockedNotice(canUnlock = identity.status != IdentityStatus.Ready) { unlocking = true } }
+            item {
+                val friends by container.friendsStore.friends.collectAsStateWithLifecycle()
+                val sharer = collection.senderHandle?.takeIf { identity.status == IdentityStatus.Ready }?.let { handle ->
+                    friends.firstOrNull { Handle.same(it.friendHandle, handle) }?.let(::friendDisplayName) ?: Handle.alias(handle)
+                }
+                LockedNotice(sharer, canUnlock = identity.status != IdentityStatus.Ready) { unlocking = true }
+            }
             return@LazyColumn
         }
         item {
@@ -212,9 +220,9 @@ fun Collection(route: Route.Collection) {
 
 private const val FIT_MAX_ZOOM = 15.0
 
-/** `CollectionLockedNotice`, without a sharer until 13g: Unlock this device opens Restore. */
+/** `CollectionLockedNotice`: a shared collection asks its sharer to share again; otherwise Unlock this device opens Restore. */
 @Composable
-private fun LockedNotice(canUnlock: Boolean, onUnlock: () -> Unit) {
+private fun LockedNotice(sharer: String?, canUnlock: Boolean, onUnlock: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,11 +233,11 @@ private fun LockedNotice(canUnlock: Boolean, onUnlock: () -> Unit) {
         }
         Text(t("library.entities.collections.lockedNotice.title"), style = MaterialTheme.typography.titleMedium)
         Text(
-            t("library.entities.collections.lockedNotice.description"),
+            if (sharer != null) t("library.entities.collections.lockedNotice.reshare", mapOf("name" to sharer)) else t("library.entities.collections.lockedNotice.description"),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (canUnlock) OutlinedButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
+        if (sharer == null && canUnlock) OutlinedButton(onClick = onUnlock, modifier = Modifier.padding(top = 8.dp)) { Text(t("library.entities.collections.lockedNotice.unlock")) }
     }
 }

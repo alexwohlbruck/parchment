@@ -43,6 +43,9 @@ import app.parchment.components.library.collections.FormRow
 import app.parchment.components.library.collections.IconChoice
 import app.parchment.components.library.collections.IconPicker
 import app.parchment.components.library.collections.PrivacyTile
+import app.parchment.components.library.privacy.PrivacyConfirm
+import app.parchment.components.library.privacy.PrivacySection
+import app.parchment.components.library.privacy.PrivacySubject
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
@@ -54,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /**
  * `CanvasDialog` as a full-screen dialog: the icon beside the name, the description, and privacy, chosen when
- * creating and read-only after (switching is 13g). [editing] null creates; [onCreated] opens the new canvas.
+ * creating and switched after, with a shareable canvas's link. [editing] null creates; [onCreated] opens the new canvas.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +72,8 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
     var scheme by remember { mutableStateOf(editing?.scheme ?: initialScheme) }
     var picking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var switchTo by remember { mutableStateOf<String?>(null) }
+    val canvases by store.canvases.collectAsStateWithLifecycle()
     val canSave = name.text.isNotBlank() && !saving
 
     fun save() {
@@ -127,24 +132,33 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2, maxHeightInLines = 2),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(t("library.privacy.label"), style = MaterialTheme.typography.titleSmall)
                 if (editing == null) {
+                    Text(t("library.privacy.label"), style = MaterialTheme.typography.titleSmall)
                     val ready = identity.status == IdentityStatus.Ready
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PrivacyTile(CollectionScheme.SERVER_KEY, "Globe", scheme, enabled = true, Modifier.weight(1f)) { scheme = it }
                         PrivacyTile(CollectionScheme.USER_E2EE, "Lock", scheme, enabled = ready, Modifier.weight(1f)) { scheme = it }
                     }
                 } else {
-                    FormRow {
-                        LucideIcon(if (editing.isPrivate) "Lock" else "Globe", 20.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(t("library.privacy.schemes.${editing.scheme}.title"), style = MaterialTheme.typography.bodyLarge)
-                            Text(t("library.privacy.schemes.${editing.scheme}.description"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    val current = canvases.firstOrNull { it.id == editing.id } ?: editing
+                    PrivacySection(
+                        scheme = current.scheme,
+                        hasIdentity = identity.status == IdentityStatus.Ready,
+                        onSwitch = { switchTo = it },
+                        enabled = !saving,
+                    )
                 }
             }
         }
+    }
+    if (editing != null) switchTo?.let { target ->
+        PrivacyConfirm(PrivacySubject.Canvas, target, onDismiss = { switchTo = null }, onConfirm = {
+            saving = true
+            scope.launch {
+                store.changeScheme(editing.id, target)
+                saving = false
+            }
+        })
     }
 }
 

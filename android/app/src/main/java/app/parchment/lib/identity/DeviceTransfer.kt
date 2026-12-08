@@ -77,13 +77,4 @@ object DeviceTransfer {
     }
 }
 
-/** The 12-digit safety number for two signing keys, from the web's lib/identity/key-pinning.ts. */
-object KeyPinning {
-    fun deriveSafetyNumber(signingKeyA: String, signingKeyB: String): String {
-        val digest = hkdf(lowerFirst(Base64Text.decode(signingKeyA), Base64Text.decode(signingKeyB)), "parchment-safety-v1".encodeToByteArray(), 8)
-        val digits = BigInteger(1, digest).mod(BigInteger.TEN.pow(12)).toString().padStart(12, '0')
-        return digits.chunked(3).joinToString(" ")
-    }
-}
-
-private fun lowerFirst(a: ByteArray, b: ByteArray) = if (Signing.compareBytes(a, b) <= 0) a + b else b + a
+internal fun lowerFirst(a: ByteArray, b: ByteArray) = if (Signing.compareBytes(a, b) <= 0) a + b else b + a

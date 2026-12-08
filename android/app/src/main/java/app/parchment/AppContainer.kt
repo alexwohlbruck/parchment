@@ -109,6 +109,12 @@ import app.parchment.stores.library.BookmarksRealtime
 import app.parchment.stores.library.BookmarksStore
 import app.parchment.stores.library.CollectionsRealtime
 import app.parchment.stores.library.CollectionsStore
+import app.parchment.stores.library.CollectionKeysStore
+import app.parchment.stores.library.SharingStore
+import app.parchment.stores.friends.FriendsStore
+import app.parchment.stores.friends.FriendKeyPinsStore
+import app.parchment.services.friends.FriendsService
+import app.parchment.services.library.SharingService
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
 import app.parchment.stores.library.RoutesStore
@@ -263,6 +269,7 @@ class AppContainer(context: Context) {
             BootstrapStep("identity") { identityStore.refresh() },
             BootstrapStep("layers") { layersStore.refreshSignedIn() },
             BootstrapStep("bookmarks", LIBRARY_READ) { bookmarksStore.refresh() },
+            BootstrapStep("friends", SOCIAL_READ) { friendsStore.refresh() },
             BootstrapStep("collections", LIBRARY_READ) { collectionsStore.refresh() },
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
             BootstrapStep("recents", LIBRARY_READ) { recentsStore.hydrate() },
@@ -283,9 +290,13 @@ class AppContainer(context: Context) {
     )
     val strings = AppStrings(context)
     val historyStore = HistoryStore(scope) { strings.t("history.undoFailed") }
-    private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting)
-    val privatePointsStore = PrivatePointsStore(collectionsService)
+    val friendsStore = FriendsStore(FriendsService(api))
+    val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
+    private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
+    private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
+    val privatePointsStore = PrivatePointsStore(collectionsService).also { points -> collectionKeysStore.onVersionChange = points::clear }
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
+    val sharingStore = SharingStore(accountScope, SharingService(api), identityStore, friendsStore, friendKeyPinsStore, collectionsStore, collectionsService, collectionKeysStore, privatePointsStore)
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
     val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)
@@ -414,7 +425,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
+        accountScope.register(layersStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),
@@ -502,6 +513,7 @@ class AppContainer(context: Context) {
         const val REALTIME_TAG = "Realtime"
         const val CONNECTIVITY_TAG = "Connectivity"
         const val LIBRARY_READ = "library:read"
+        const val SOCIAL_READ = "social:read"
         const val ACCOUNT_OPEN_WAIT_MS = 15_000L
     }
 }

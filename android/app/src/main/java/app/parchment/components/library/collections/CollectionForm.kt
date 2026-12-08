@@ -51,6 +51,10 @@ import app.parchment.services.library.CollectionDraft
 import app.parchment.stores.identity.IdentityStatus
 import app.parchment.types.Collection
 import app.parchment.types.CollectionScheme
+import app.parchment.types.CollectionRole
+import app.parchment.components.library.privacy.PrivacyConfirm
+import app.parchment.components.library.privacy.PrivacySection
+import app.parchment.components.library.privacy.PrivacySubject
 import kotlinx.coroutines.launch
 
 /**
@@ -75,6 +79,7 @@ fun CollectionForm(
     var scheme by remember { mutableStateOf(editing?.scheme ?: initialScheme) }
     var picking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    var switchTo by remember { mutableStateOf<String?>(null) }
     val canSave = name.text.isNotBlank() && !saving
 
     fun save() {
@@ -134,25 +139,38 @@ fun CollectionForm(
                     lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 6),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Text(t("library.privacy.label"), style = MaterialTheme.typography.titleSmall)
                 if (editing == null) {
+                    Text(t("library.privacy.label"), style = MaterialTheme.typography.titleSmall)
                     val ready = identity.status == IdentityStatus.Ready
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         PrivacyTile(CollectionScheme.SERVER_KEY, "Globe", scheme, enabled = true, Modifier.weight(1f)) { scheme = it }
                         PrivacyTile(CollectionScheme.USER_E2EE, "Lock", scheme, enabled = ready, Modifier.weight(1f)) { scheme = it }
                     }
                 } else {
-                    FormRow {
-                        LucideIcon(if (editing.isPrivate) "Lock" else "Globe", 20.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(t("library.privacy.schemes.${editing.scheme}.title"), style = MaterialTheme.typography.bodyLarge)
-                            Text(t("library.privacy.schemes.${editing.scheme}.description"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    PrivacySection(
+                        scheme = editing.scheme,
+                        hasIdentity = identity.status == IdentityStatus.Ready,
+                        onSwitch = { switchTo = it },
+                        readonly = editing.role != null && editing.role != CollectionRole.OWNER,
+                        enabled = !saving,
+                    )
                 }
                 androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    if (editing != null) switchTo?.let { target ->
+        PrivacyConfirm(PrivacySubject.Collection, target, onDismiss = { switchTo = null }, onConfirm = {
+            saving = true
+            scope.launch {
+                container.historyStore.show(container.strings.t("library.privacy.switching"))
+                val switched = container.sharingStore.switchPrivacy(editing, target)
+                saving = false
+                if (switched == null) return@launch container.historyStore.error(container.strings.t("library.privacy.switchFailed"))
+                container.historyStore.show(container.strings.t("library.privacy.switched"))
+                onDismiss()
+            }
+        })
     }
 }
 

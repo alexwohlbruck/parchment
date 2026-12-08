@@ -1,5 +1,8 @@
 package app.parchment.views.map
 
+import app.parchment.components.map.streetview.StreetImageryPeek
+import app.parchment.components.map.streetview.rememberOpenStreetView
+import app.parchment.components.map.streetview.StreetViewControl
 import app.parchment.components.ui.rememberSharedAxisX
 
 import androidx.compose.foundation.layout.Arrangement
@@ -79,6 +82,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val CONTROL_MARGIN = 16.dp
+/** The street imagery peek sits 8 dp in from the edge and above the sheet. */
+private val PEEK_MARGIN = 8.dp
 private val CHROME_FADE_DISTANCE = 48.dp
 
 /** Map padding never counts more of a sheet than this share of the screen. */
@@ -164,11 +169,23 @@ fun MapScreen(
                 .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            StreetViewControl()
             MapControlButton(onClick = { layersOpen = true }) {
                 Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.layers__title))
             }
             LocateControl(mapCanvasState)
         }
+
+        val placeCenter = (content.lastOrNull() as? PlaceRoute)?.let { mapCanvasState.selection?.center }
+        StreetImageryPeek(
+            placeCenter,
+            visible = chromeVisible && placeCenter != null,
+            onOpen = rememberOpenStreetView(),
+            modifier = chrome
+                .align(Alignment.BottomStart)
+                .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
+                .padding(start = PEEK_MARGIN, bottom = PEEK_MARGIN),
+        )
 
         StatusBarScrim()
         GuidanceResumeOffer(

@@ -40,6 +40,8 @@ data class MapSettings(
     val locateFlySpeed: String = LocateFlySpeed.Normal.id,
     /** Null until the user picks one, so this device's default never syncs. */
     val compass: String? = null,
+    /** `controlSettings.streetView`; null until the user picks one, so the device's default holds. */
+    val streetView: String? = null,
 ) {
     val compassVisibility get() = CompassVisibility.from(compass)
 

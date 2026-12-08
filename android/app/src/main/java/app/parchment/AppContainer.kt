@@ -137,6 +137,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
+import app.parchment.services.streetview.MapillaryGraph
+import app.parchment.services.streetview.StreetImageryService
+import app.parchment.lib.streetview.MAPILLARY
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.parchment.services.guidance.AndroidGuidanceDevice
 import app.parchment.services.guidance.DockService
@@ -295,6 +298,9 @@ class AppContainer(context: Context) {
     )
     private val layersService = LayersService(api)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore)
+    val streetImageryService = StreetImageryService(api)
+    /** Mapillary's Graph API, with the client token the server publishes for it. */
+    val mapillaryGraph = MapillaryGraph(imageHttpClient) { layersStore.integrationConfigValue(MAPILLARY, "accessToken") }
     val layerEditsStore = LayerEditsStore(layersStore, layersService, historyStore, strings)
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)

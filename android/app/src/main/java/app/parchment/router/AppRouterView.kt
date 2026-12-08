@@ -1,5 +1,8 @@
 package app.parchment.router
 
+import app.parchment.components.map.streetview.LocalStreetView
+import app.parchment.components.map.streetview.StreetViewChrome
+import app.parchment.components.map.streetview.StreetViewSession
 import androidx.compose.animation.AnimatedContent
 import app.parchment.components.ui.rememberSharedAxisX
 import androidx.activity.compose.BackHandler
@@ -81,6 +84,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transit
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
         TransitNetworkSession(mapCanvasState, transitNetwork, deckView, navigator)
+        StreetViewSession(LocalStreetView.current, mapCanvasState, navigator)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 
@@ -102,11 +106,13 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transit
             shown?.let { RouteContent(it) }
         }
 
+        StreetViewChrome(LocalStreetView.current, navigator)
+
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
         }
 
-        BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1) { navigator.back() }
+        BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1 && base !is Route.Street) { navigator.back() }
 
         if (settings.isNotEmpty()) {
             SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }

@@ -1,5 +1,7 @@
 package app.parchment.views.guidance
 
+import app.parchment.components.map.streetview.StreetStepImage
+import app.parchment.components.map.streetview.rememberOpenStreetView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -163,6 +165,11 @@ private fun PreviewCard(
                     Icon(painterResource(R.drawable.ic_close), contentDescription = t("guidance.preview.close"))
                 }
             }
+            if (step != null) StreetStepImage(
+                step.instruction.coordinate,
+                onOpen = rememberOpenStreetView(),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            )
             Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onOverview, enabled = step != null) {
                     Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(18.dp))

@@ -1,5 +1,11 @@
 package app.parchment
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.parchment.components.map.streetview.LocalStreetView
+import app.parchment.components.map.streetview.StreetViewImagery
+import app.parchment.components.map.streetview.StreetViewState
+import app.parchment.components.map.streetview.mapToInset
+import app.parchment.components.map.streetview.streetFrame
 import android.util.Log
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -118,21 +124,25 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         val fixedTime = mapTime.toInstant().toEpochMilli().takeUnless { liveTime }
         globeSkySettings(basemap, canvas.mapStyle, dayNightOn, fixedTime, canvas.controls.globeSky)
     }
+    val streetView = remember { StreetViewState() }
+    CompositionLocalProvider(LocalStreetView provides streetView) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
             mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d,
-            visibility, dayNight, globeSky, Modifier.fillMaxSize(),
+            visibility, dayNight, globeSky, Modifier.fillMaxSize().streetFrame { streetView.mapToInset() },
             runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
             shadows = settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
             frameStats = launch.frameStats,
         )
+        StreetViewImagery(streetView)
         TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         val deckView = source?.canvas?.let { deckPlan(it.controls, it.deckPieces, terrain3d, objects3d, it.hdRoads) != null } == true
         AppRouterView(mapCanvasState, launch, source?.portolan, deckView)
+    }
     }
 }
 

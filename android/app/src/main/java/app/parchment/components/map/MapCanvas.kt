@@ -30,6 +30,8 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import app.parchment.lib.transit.portolan.StopService
+import app.parchment.lib.streetview.Pegman
+import app.parchment.components.map.streetview.PegmanEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -333,6 +335,15 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The open line page's line and stops. */
     var transitLine by mutableStateOf<TransitLineDrawing?>(null)
 
+    /** Street view's position and view cone (`setPegman`), or null while it's closed. */
+    var pegman by mutableStateOf<Pegman?>(null)
+
+    /** A tap on a Street imagery photo dot, asked after POIs find nothing; true when it took the tap. */
+    var onPhotoDotTap: ((PointF) -> Boolean)? = null
+
+    /** While street view is open, the map answers only photo dots, so the inset can't navigate away. */
+    var photoDotsOnly by mutableStateOf(false)
+
     /** The transit network draws the open line and its stations itself, so the line page's overlay stands down. */
     var networkDrawsLine by mutableStateOf(false)
 
@@ -407,6 +418,16 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var locateSpeed: LocateFlySpeed = LocateFlySpeed.Normal
 
     private var snapPending = false
+
+    /** Flies to [center], keeping the zoom, bearing and pitch (`flyTo({ center })`). */
+    fun flyTo(center: Coordinates) {
+        map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)))
+    }
+
+    /** Centres on [center] at once, keeping everything else (`jumpTo`). */
+    fun jumpTo(center: Coordinates) {
+        map?.moveCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)))
+    }
 
     /** Flies to [center] at [zoom], keeping the bearing and pitch, centred above [bottomPadding]. */
     fun flyTo(center: Coordinates, zoom: Double) {
@@ -632,6 +653,7 @@ fun MapCanvas(
                 if (state.onDismissTap?.invoke() == true) return@addOnMapClickListener true
                 val screen = map.projection.toScreenLocation(latLng)
                 val density = mapView.resources.displayMetrics.density
+                if (state.photoDotsOnly) return@addOnMapClickListener state.onPhotoDotTap?.invoke(screen) ?: true
                 state.onMapTap?.let { onTap ->
                     val tap = map.poiAt(screen, density, state.clickableLayers)
                     onTap(tap?.first, tap?.second ?: Coordinates(latLng.latitude, latLng.longitude))
@@ -658,7 +680,7 @@ fun MapCanvas(
                 }
                 val tap = map.poiAt(screen, density, state.clickableLayers)
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
-                tap != null
+                tap != null || state.onPhotoDotTap?.invoke(screen) == true
             }
             // Registered before the stop drag's listener, so a press on a stop is left to it.
             map.addOnMapLongClickListener { latLng ->
@@ -787,6 +809,7 @@ fun MapCanvas(
     RecentPlacesEffect(state)
     BuildingShadeEffect(state, buildings3d, shadows, now)
     ContextMenuPinEffect(state)
+    PegmanEffect(state)
 
     val accent = MaterialTheme.colorScheme.primary
     LaunchedEffect(state.loadedStyle, state.selection, accent) {

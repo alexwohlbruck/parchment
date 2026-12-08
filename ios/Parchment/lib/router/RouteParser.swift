@@ -28,6 +28,7 @@ enum RouteParser {
         case .placeLocation(let name, let lat, let lng, let q): build("place", "location", name, format(lat), format(lng), query: q.items)
         case .placeCoords(let lat, let lng, let q): build("place", "coords", format(lat), format(lng), query: q.items)
         case .placeRelated(let place, let tab): path(for: place.with(PlaceQuery(tab: tab, complex: place.placeQuery?.complex ?? false)))
+        case .placeVisits(let place): path(for: place.with(PlaceQuery(tab: "visits", complex: place.placeQuery?.complex ?? false)))
         case .myLocation: build("location")
         case .street(let id): build("street", id)
         case .directions(let q): build("directions", query: q.items, lists: q.lists)

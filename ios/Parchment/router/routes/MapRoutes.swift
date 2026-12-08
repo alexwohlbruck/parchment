@@ -17,6 +17,7 @@ struct MapRouteView: View {
         case .routePreview: RoutePreviewView(route: route)
         case .place, .placeProvider, .placeLocation, .placeCoords: PlaceView(route: route)
         case .placeRelated(let place, let tab): RelatedPlacesView(place: place, tab: tab)
+        case .placeVisits(let place): PlaceVisitsView(place: place)
         case .myLocation: MyLocationView(route: route)
         case .transitRoute: TransitRouteDetailView(route: route)
         case .noteCreate: CreateNoteView(route: route)

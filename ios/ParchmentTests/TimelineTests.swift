@@ -270,3 +270,81 @@ struct TimelineStoreTests {
         #expect(fake.calls.count == 1)
     }
 }
+
+/// `usePlaceVisitHistory.ts` and `PlaceVisitHistoryTab.vue`'s labels and grouping.
+struct PlaceVisitsTests {
+    private let units = DurationUnits(minutes: "min", hours: "h", hourMinutes: "m", hoursLong: "hr")
+
+    private func visit(_ id: String, _ start: String, duration: Double? = nil, end: String? = nil) -> PlaceVisitSummary {
+        PlaceVisitSummary(id: id, startTime: start, endTime: end ?? start, duration: duration)
+    }
+
+    @Test func labelsTotalTimeInMinutesHoursThenDays() {
+        let days: (Int) -> String = { "\($0) days" }
+        #expect(PlaceVisits.totalDuration(1_790, units: units, days: days) == "30 min")
+        #expect(PlaceVisits.totalDuration(3_600, units: units, days: days) == "1 hr")
+        #expect(PlaceVisits.totalDuration(47 * 3600, units: units, days: days) == "47 hr")
+        #expect(PlaceVisits.totalDuration(48 * 3600, units: units, days: days) == "2 days")
+    }
+
+    @Test func labelsAVisitInSecondsMinutesThenHours() {
+        #expect(PlaceVisits.visitDuration(visit("a", "t", duration: 45), units: units, seconds: "s") == "45s")
+        #expect(PlaceVisits.visitDuration(visit("a", "t", duration: 1_500), units: units, seconds: "s") == "25 min")
+        #expect(PlaceVisits.visitDuration(visit("a", "t", duration: 3_900), units: units, seconds: "s") == "1h 5m")
+        #expect(PlaceVisits.visitDuration(visit("a", "t", duration: 7_200), units: units, seconds: "s") == "2h")
+        #expect(PlaceVisits.visitDuration(visit("a", "2026-03-10T12:00:00Z", end: "2026-03-10T12:10:00Z"), units: units, seconds: "s") == "10 min")
+    }
+
+    @Test func groupsVisitsByLocalDayNewestFirst() {
+        let days = PlaceVisits.byDay([visit("c", iso(2026, 3, 10, 18, 0)), visit("b", iso(2026, 3, 10, 9, 0)), visit("a", iso(2026, 3, 2, 23, 30))],
+                                     calendar: calendar)
+        #expect(days.map(\.key) == ["2026-03-10", "2026-03-02"])
+        #expect(days[0].visits.map(\.id) == ["c", "b"])
+    }
+}
+
+@MainActor
+private final class FakeVisits: LocationHistoryFetching {
+    var calls: [PlaceVisitRequest] = []
+    var answer = PlaceVisitHistory(totalVisits: 0, totalDuration: 0, recentVisits: [])
+    var fails = false
+
+    func history(range: TimelineRange, stats: TimelineRange, timezone: String, credentials: DawarichCredentials) async throws -> LocationHistory {
+        throw ApiError.emptyResponse
+    }
+
+    func placeVisits(_ request: PlaceVisitRequest, credentials: DawarichCredentials) async throws -> PlaceVisitHistory {
+        calls.append(request)
+        if fails { throw ApiError.status(502, message: nil) }
+        return answer
+    }
+}
+
+@MainActor
+struct PlaceVisitsStoreTests {
+    private let request = PlaceVisitRequest(center: Coordinates(lat: 35.2, lng: -80.8), bounds: nil)
+
+    @Test func asksOnceWithUpTo100AndHidesWhenNeverVisitedOrFailing() async {
+        let fake = FakeVisits()
+        let store = PlaceVisitsStore(fetcher: fake, credentials: { DawarichCredentials(url: "https://d", apiToken: "t") })
+        fake.answer = PlaceVisitHistory(totalVisits: 3, totalDuration: 60, recentVisits: [])
+        await store.load(request)
+        #expect(fake.calls.map(\.query["recentLimit"]) == ["100"])
+        #expect(store.visits(for: request)?.totalVisits == 3)
+
+        fake.answer.totalVisits = 0
+        await store.load(request)
+        #expect(store.visits(for: request) == nil)
+
+        fake.fails = true
+        await store.load(request)
+        #expect(store.visits(for: request) == nil && !store.isLoading)
+    }
+
+    @Test func sendsNothingWithoutARequestOrCredentials() async {
+        let fake = FakeVisits()
+        await PlaceVisitsStore(fetcher: fake, credentials: { DawarichCredentials(url: "https://d", apiToken: "t") }).load(nil)
+        await PlaceVisitsStore(fetcher: fake, credentials: { nil }).load(request)
+        #expect(fake.calls.isEmpty)
+    }
+}

@@ -144,6 +144,7 @@ struct PlacePanel: View {
         .task(id: PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex)) {
             await widgets.load(PlaceWidgetsModel.Request(placeId: place.id, descriptors: place.widgets, complex: query.complex))
         }
+        .task(id: PlaceVisitsSummary.request(for: place)) { await PlaceVisitsSummary.load(for: place) }
         .onChange(of: transitWidget?.info, initial: true) { _, _ in updateStopBoard() }
         .task(id: stopBoard?.alertQuery?.key) { await stopBoard?.loadAlerts() }
         .task(id: stopBoard?.info.point) { await PortolanStore.shared.ensureStopIndex(at: stopBoard?.info.point) }
@@ -159,6 +160,7 @@ struct PlacePanel: View {
     private func overview(_ place: Place) -> some View {
         VStack(alignment: .leading, spacing: Self.blockSpacing) {
             DetailsList(place: place, isAddressExpanded: $isAddressExpanded, isHoursExpanded: $isHoursExpanded)
+            PlaceVisitsSummary(place: place, route: route)
             PlaceWidgets(place: place, widgets: overviewWidgets, onSelectTab: openRelated, stopBoard: stopBoard) {
                 withAnimation(.smooth) { tab = .departures }
             }

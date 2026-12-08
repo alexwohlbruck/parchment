@@ -638,14 +638,13 @@ Pair each with its web reference. The shots go in the PR or the agent's report.
   - Real taps and drags on the map: simctl can't tap, so points came from the launch argument.
   - The pointer and its crosshair cursor, VoiceOver's dot elements and announcements on a device.
   - Hiding behind guidance, `light-measure-imperial-cycled`, `light-isochrone-transit` and `light-isochrone-loading`.
+- **Save to canvas and Export (17b):** `lib/canvas/MeasurementAnnotations.swift` builds the marks; `MeasureExportActions` is a full-width `.borderedProminent` Save to canvas and an icon-only `.bordered` Export menu in one row, since both labels don't fit a phone's sheet. Save creates a shareable canvas named after the tool, closes the tool and opens the editor; Export writes through `CanvasGeo` and the share sheet.
 - **Not built:**
-  - `MeasurementAnnotations`, Save to canvas and Export (17b has no `CanvasAnnotation` on iOS yet).
   - The sheet's own `UndoManager` for the iPad Edit menu: the keyboard shortcuts stand in.
   - Restoring the edge when a resize is cancelled.
 
 ## Known gaps
 
-- **Save to canvas and Export** wait for 17b.
 - **No Clear:** Google Maps' overflow has Clear; the web doesn't, so neither do the apps. Closing and reopening, or Undo, empties a measurement.
 
 ## Open questions

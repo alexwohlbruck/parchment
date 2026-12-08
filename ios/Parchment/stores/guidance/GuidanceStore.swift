@@ -36,6 +36,8 @@ final class GuidanceStore {
     private(set) var status: GuidanceStatus = .navigating
     private(set) var isOffRoute = false
     private(set) var isLocationOff = false
+    /// Set while the traveller should turn round: facing away at the start, or heading the wrong way.
+    private(set) var turnAround: TurnAroundCue?
     private(set) var handoff: Handoff?
     private(set) var arrivedAt: Date?
     /// Where the rider is on a transit ride: to the stop, waiting, aboard or past the plan.
@@ -119,6 +121,7 @@ final class GuidanceStore {
     /// The phone's front-back tilt, degrees: 0 flat, 90 upright.
     @ObservationIgnored private var tilt: Double?
     @ObservationIgnored private var facingFilter = FacingFilter()
+    @ObservationIgnored private var turnAroundWatch: TurnAroundWatch?
     @ObservationIgnored private var lastFacing: (t: Double, facing: Facing?)?
     @ObservationIgnored private var rides: [[RideStop]?] = []
     @ObservationIgnored private var furthestS = 0.0
@@ -173,6 +176,7 @@ final class GuidanceStore {
         setLanes(from: route)
         placeRides(next)
         engine = GuidanceEngine(route)
+        turnAroundWatch = TurnAroundWatch()
         status = .navigating
         location.start(mode: next.mode)
         motion.start()
@@ -206,6 +210,8 @@ final class GuidanceStore {
         engine = nil
         puck = nil
         summary = nil
+        turnAround = nil
+        turnAroundWatch = nil
         handoff = nil
         arrivedAt = nil
         lanePlans = [:]
@@ -318,6 +324,7 @@ final class GuidanceStore {
         let summary = GuidanceDisplay.summarize(session.route, puck, durations: session.durations)
         self.summary = summary
         isOffRoute = engine.isOffRoute
+        turnAround = puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil
         guard status != .arrived, status != .away else { return publish() }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
                                            zoom: MapStore.shared.engine?.cameraState?.zoom)
@@ -351,6 +358,25 @@ final class GuidanceStore {
         if !turnsMuted { voice?.tick(self, now: now) }
         publish()
     }
+
+    private func updateTurnAround(_ route: NavRoute, _ puck: PuckState) -> TurnAroundCue? {
+        guard var watch = turnAroundWatch else { return nil }
+        let compass = compassReading
+        let heading = StartMotion.travellerHeading(HeadingSources(course: lastFix?.heading, speed: lastFix?.speed,
+                                                                  compass: compass.heading, compassAccuracy: compass.accuracy))
+        let routeBearing = route.smoothedBearing(at: puck.s, window: Self.startBearingWindow)
+        let raised = watch.update(TravelPose(mode: route.segment(at: puck.s)?.mode ?? "driving", speed: lastFix?.speed, heading: heading,
+                                             routeBearing: routeBearing, s: puck.s, t: clock))
+        turnAroundWatch = watch
+        guard watch.active else { return nil }
+        let road: String? = if case .named(let name, _) = GuidanceDisplay.roadLabel(route, puck.s) { name } else { nil }
+        let cue = TurnAroundCue(heading: Cardinal(bearing: routeBearing), road: road)
+        if raised { voice?.announce(.turnAround(heading: cue.heading, road: cue.road)) }
+        return cue
+    }
+
+    /// Metres either side of the puck the route's bearing is measured over.
+    private static let startBearingWindow = 20.0
 
     /// Turn prompts say nothing aboard, at the stop or inside a station.
     private var turnsMuted: Bool {
@@ -473,6 +499,7 @@ final class GuidanceStore {
         setLanes(from: current.route)
         placeRides(current)
         engine?.setRoute(current.route)
+        turnAroundWatch = TurnAroundWatch()
         if let lastFix { engine?.pushFix(lastFix, now: clock) }
         GuidanceSnapshot.write(current)
     }

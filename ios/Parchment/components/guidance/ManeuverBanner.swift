@@ -14,12 +14,12 @@ struct ManeuverBanner: View {
             content
                 .padding(.horizontal, 20)
                 .padding(.vertical, 16)
-            if headline == nil, let plan = store.lanesAhead, let next = store.summary?.next {
+            if headline == nil, store.turnAround == nil, let plan = store.lanesAhead, let next = store.summary?.next {
                 Divider().overlay(.white.opacity(0.2))
                 LaneStrip(plan: plan, kind: next.instruction.kind)
                     .background(.black.opacity(0.06))
             }
-            if let then = store.summary?.then, headline == nil {
+            if let then = store.summary?.then, headline == nil, store.turnAround == nil {
                 Divider().overlay(.white.opacity(0.2))
                 HStack(spacing: 8) {
                     Text("guidance.banner.then").font(.subheadline.weight(.semibold))
@@ -41,6 +41,12 @@ struct ManeuverBanner: View {
 
     /// Maps' guidance green, deeper in dark mode.
     static let fill = Color(light: Color(red: 0.11, green: 0.42, blue: 0.27), dark: Color(red: 0.07, green: 0.30, blue: 0.19))
+
+    private static func headText(_ cue: TurnAroundCue) -> String {
+        let heading = t("guidance.voice.headings.\(cue.heading.rawValue)")
+        guard let road = cue.road else { return t("guidance.banner.head", ["heading": heading]) }
+        return t("guidance.banner.headOn", ["heading": heading, "road": road])
+    }
 
     private var metric: Bool { app.unitSystem == .metric }
 
@@ -78,6 +84,15 @@ struct ManeuverBanner: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        } else if let cue = store.turnAround {
+            HStack(alignment: .center, spacing: 16) {
+                ManeuverIconView(kind: .uturn, exit: nil, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("guidance.banner.turnAround").font(.system(size: 28, weight: .bold)).lineLimit(2)
+                    Text(verbatim: Self.headText(cue)).font(.body).lineLimit(1).opacity(0.85)
+                }
+                Spacer(minLength: 0)
+            }
         } else if let next = store.summary?.next, let session = store.session {
             HStack(alignment: .top, spacing: 16) {
                 ManeuverIconView(kind: next.instruction.kind, exit: next.instruction.exitNumber, size: 48)

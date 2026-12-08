@@ -22,6 +22,12 @@ nonisolated struct TravelPose: Equatable, Sendable {
     var t: Double
 }
 
+/// The banner's turn-around: the way the route goes, and the road it follows.
+nonisolated struct TurnAroundCue: Equatable, Sendable {
+    var heading: Cardinal
+    var road: String?
+}
+
 /// Raises a turn-around when the traveller faces away at the start, or heads the wrong way later on.
 nonisolated struct TurnAroundWatch: Sendable {
     static let turnAroundDegrees = 110.0

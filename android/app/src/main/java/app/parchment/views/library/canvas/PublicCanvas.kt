@@ -68,6 +68,8 @@ import app.parchment.lib.canvas.isTextTool
 import app.parchment.lib.canvas.openCanvasBody
 import app.parchment.lib.canvas.render.RenderableCanvas
 import app.parchment.lib.canvas.render.scopedId
+import app.parchment.lib.canvas.StackAnnotation
+import app.parchment.lib.canvas.StackLayer
 import app.parchment.lib.canvas.stackDrawOrder
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
@@ -159,9 +161,9 @@ private fun Viewer(canvas: SavedCanvas, body: CanvasBody) {
         }
     }
 
-    val order = stackDrawOrder(canvasStack(body))
-    val marks = order.filterIsInstance<app.parchment.lib.canvas.StackAnnotation>().map { it.annotation }.filter { it.visible && !it.label.isNullOrEmpty() }
-    val layers = order.filterIsInstance<app.parchment.lib.canvas.StackLayer>().map { it.layer }
+    val order = stackDrawOrder(canvasStack(body)).filter { it.visible }.map { it.item }
+    val marks = order.filterIsInstance<StackAnnotation>().map { it.annotation }.filter { it.visible && !it.label.isNullOrEmpty() }
+    val layers = order.filterIsInstance<StackLayer>().map { it.layer }
     LazyColumn(Modifier.fillMaxWidth()) {
         item(key = "header") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 104.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -160,6 +160,7 @@ fun MapScreen(
         }
         if (uiHidden) return@BoxWithConstraints
         if (publicOnly) {
+            mapCanvasState.mapOverlay?.invoke { contentState.top }
             StatusBarScrim()
             content.lastOrNull()?.let { route ->
                 ContentSheet(

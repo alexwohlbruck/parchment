@@ -92,9 +92,9 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | built: 50-change stack, Redo on the banner, ⌘Z / ⇧⌘Z through the Edit menu, scopes (canvas delete has no Redo yet) | |
 | 18d | Location recording (native only) | [18d-location-recording](features/18d-location-recording.md) | built: Always flow with no sheet, visits, significant changes and GPS routes, sealed buffer, uploads straight to Dawarich, Behavior section (device checks open; no `CLMonitor` yet) | |
 | 19 | Ask (phases 19–19e in one spec) | [19-ask](features/19-ask.md) | | |
-| 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
+| 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | built: 20–20g, friends and trackers as annotation views, background sharing on 18d's Always flow (signed-in flows covered by tests and fixtures only) | |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | | |
-| 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | | |
+| 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | built: ECIES v2 and every vector, pins in `friends:pins`, queued revocations, People layer drawn (Add menu waits for 17e) | |
 | 23 | Platform integrations (native only; phases 23a–23f) | [23-platform-integrations](features/23-platform-integrations.md) | specced | specced |
 | 24 | Adaptive layouts, input and accessibility (phases 24a–24f in one spec) | [24-adaptive-input-accessibility](features/24-adaptive-input-accessibility.md) | 24a–24f specced | 24a–24f specced |
 | P | Map performance: profile build, frame-rate cap, measurements | [perf](features/perf.md) | frame cap and camera trims done; engine blockers open | profile build, frame cap and camera trims done; engine blockers open |

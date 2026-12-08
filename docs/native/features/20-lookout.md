@@ -709,6 +709,19 @@ Drawn while the **Trackers** layer (`default:trackers-locations`, configuration 
 
 ---
 
+## iOS build notes
+
+- **Files:** `views/lookout/LookoutView`, `views/friends/FriendDetailView`, `views/vehicles/VehicleDetailView`; `components/friends/` (`FriendRow`, `ShareLocationRow`, `AddFriendSheet`, `FriendTrust` with the unreadable-pins section and the remove confirmation, `FriendSecurityView`); `components/vehicles/` (`VehicleSettingsSection` with the editor and shared actions, `TrackerList`); `components/map/FriendMarkers` and `TrackerMarkers`; `stores/friends/` (`FriendsStore`, `FriendKeyPinsStore`, `FriendLocationsStore`, `LocationSharingStore`, `FriendsLayer`), `stores/vehicles/VehiclesStore`; `services/friends/` (`FriendsService`, `LocationShareService`, `LocationBroadcaster`), `services/vehicles/VehiclesService`; `lib/friends/` (`LocationData`, `FriendLocation`, `ShareDuration`, `HandleInput`, `LocationFacts`), `lib/vehicles/Vehicles`, `lib/map/motion/MovementInterpolation` (with `MarkerPace`).
+- **Markers are annotation views, not a shape source.** Friend and tracker plates are `MLNAnnotationView`s the engine moves with the camera. A friend's coordinate changes only when `markerStep` says it drifted half a pixel along its glide or dead reckoning, and the loop sleeps for the time `markerStep` returns, so nothing runs per frame while markers are still. The pulse is a Core Animation loop on the view's layer. This replaces *Native design (20d)*'s source, pulse layer and runtime images; `animation-scheduler.ts` isn't ported. Plates draw above every style layer, including the selected-place pin.
+- **MapCanvas:** one coordinator property (`FriendMarkers`), its `view(for:)` in the annotation delegate, `attach` after street view's, and `tap` at the top of the tap handler. Trackers ride on the same object.
+- **Schema:** account migration `v3` adds `friends` and `friend_invitations` (22's SQL). Pins moved from 13g's `parchment-friend-pins` setting to the `friends:pins` document; an existing setting is read and removed on the next write.
+- **No dialogs:** Lookout doesn't present setup or restore on open (*Open questions* 2); the set-up states carry the buttons. A refused location permission leaves the switch off with an inline line and Open Settings. Always is asked once, after the first share saves, with no sheet. "Stops when Parchment is closed" shows once, under Stop sharing, rather than on every row; on the detail page it sits under the status line, in orange, and opens Settings.
+- **Picking a vehicle's location:** a view can't set the content sheet's detent, so the pick shows as a row at the top of the tracker page (or the Trackers tab) with Cancel, and the sheet stays where it was. From Settings, Settings closes to the tracker page and reopens at Vehicles afterwards.
+- **Upgrade banner:** without `social:read`, a `ContentUnavailableView` with no button, since the apps have no billing yet.
+- **Background launch:** `LocationSharingStore.open` restarts the broadcaster from `location-broadcast:configs` whenever the account opens, background launches included. As in 18d, a relaunch from a location event depends on the account opening without a scene (device checklist).
+- **Not built:** guidance and recording feeding the broadcaster (it runs its own manager), the vehicle item in the long-press menu (10d's feature), and the web's use of the new `lookout.*` tracker strings.
+- **Not run live:** signed-in flows can't be exercised through a no-auth proxy. Screens were shot with `--friends-fixture` (friends, invitations, locations, shares, pins and vehicles from `FriendsFixture` and `VehiclesFixture`) and `--session-token` against an unreachable server. Crypto, pins, durations, the broadcast gate, motion, vehicles and the People layer are covered by `FriendCryptoTests`, `FriendsTests`, `VehiclesTests` and the identity vectors. Acceptance checks that need a second account, the web, a GPX route or a device are open.
+
 ## Copy and icons
 
 All keys exist in `en-US.json` and `es-ES.json` unless marked **new** (add them first, *Dependencies*) or **es missing**.
@@ -858,6 +871,8 @@ Pair each with its web reference. The shots go in the PR or the agent's report. 
 - **Background sharing:** the apps keep sharing after they're closed and after a restart, with Always location (18d's flow). iOS shows the status-bar location arrow, and the blue indicator only without Always. Android shows an ongoing notification with Stop sharing. The web shares only while its tab is alive, and shows neither.
 - **Stop sharing with everyone (both):** a Lookout action and, on Android, a notification action. The web has neither and needs each switch turned off.
 - **Error toasts** on failed accept, decline, cancel, share and vehicle location saves, where the web stays silent (*Open questions* 5, 9).
+- **Friend and tracker markers (iOS):** annotation views over the map rather than a style source, so they draw above the selected-place pin (*iOS build notes*).
+- **Identity on open (iOS):** no setup or restore sheet when Lookout opens; the Friends tab's set-up state offers it.
 
 ## Open questions
 

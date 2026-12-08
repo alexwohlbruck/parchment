@@ -27,6 +27,7 @@ final class GuidanceStore {
         var roamMode: FreeMode?
 
         var mode: String { TravelMode.canonical(segments.first?.mode ?? "walking") }
+        var destinationPlace: Place? { segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) } }
         var durations: [Double] { segments.map(\.duration) }
     }
 
@@ -50,6 +51,8 @@ final class GuidanceStore {
     private(set) var lanePlans: [Int: LanePlan] = [:]
     /// Bumped when guidance ends on its own, so whoever shows it can leave.
     private(set) var endedOnItsOwn = 0
+    /// The place to show when guidance ended on its own after the last leg's arrival.
+    private(set) var endedAtPlace: Place?
 
     /// Free roam: guidance with no destination, along the path ahead.
     struct Roam: Equatable {
@@ -165,6 +168,7 @@ final class GuidanceStore {
     /// Starts guiding a leg: location, the background session and the lock-screen card. Permission is already settled.
     func start(trip: TripOption, legIndex: Int) {
         stop(silently: true)
+        endedAtPlace = nil
         let segments = LegNavigation.segments(trip, legIndex: legIndex)
         guard !segments.isEmpty else { return }
         let route = NavRoute(segments.map(NavSegmentInput.init))
@@ -820,6 +824,7 @@ final class GuidanceStore {
     /// Drops whatever guidance was following and roams free from here.
     func startRoam(_ mode: FreeMode) {
         stop(silently: true)
+        endedAtPlace = nil
         defaults.set(mode.rawValue, forKey: "free-roam-mode")
         roam = Roam(mode: mode, startedAt: .now)
         hazardWatch = HazardWatch()
@@ -981,7 +986,9 @@ final class GuidanceStore {
     }
 
     private func endOnItsOwn() {
+        let place = status == .arrived && nextLeg == nil ? session?.destinationPlace : nil
         stop()
+        endedAtPlace = place
         endedOnItsOwn += 1
     }
 

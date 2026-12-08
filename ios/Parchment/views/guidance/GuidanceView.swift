@@ -212,7 +212,7 @@ struct GuidanceView: View {
     /// Plans from here to the end with every mode, in place of the guided leg (`findAnotherWay`).
     private func findAnotherWay() {
         guard let session = store.session, let end = session.route.points.last else { return }
-        let destination = session.segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) }
+        let destination = session.destinationPlace
         let directions = DirectionsStore.shared
         store.stop()
         if let here = directions.currentLocationStop() { directions.setStop(0, here) }
@@ -397,7 +397,7 @@ struct GuidanceView: View {
 
     private func end() {
         let arrivedAtEnd = store.status == .arrived && store.nextLeg == nil
-        let destination = store.session?.segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) }
+        let destination = store.session?.destinationPlace
         store.stop()
         if arrivedAtEnd, let destination {
             router.replace(with: PlaceRoute.route(for: destination.id))
@@ -409,6 +409,10 @@ struct GuidanceView: View {
     /// Guidance ended on its own (the auto-end after arriving): show what End would have.
     private func leave() {
         guard router.route == .guidance else { return }
-        router.back()
+        if let place = store.endedAtPlace {
+            router.replace(with: PlaceRoute.route(for: place.id))
+        } else {
+            router.back()
+        }
     }
 }

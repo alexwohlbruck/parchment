@@ -8,7 +8,7 @@ import kotlinx.serialization.json.doubleOrNull
 
 // The time, class and width expressions of the web's lib/transit/portolan/expressions.ts.
 
-private fun arr(vararg items: Any): JsonArray = JsonArray(items.map(::json))
+internal fun arr(vararg items: Any): JsonArray = JsonArray(items.map(::json))
 
 private fun json(value: Any): JsonElement = when (value) {
     is JsonElement -> value
@@ -42,6 +42,24 @@ fun actsFilter(day: Int, hour: Int): JsonArray {
         arr("match", arr("slice", acts, at, at + 1), HEX_BIT[hour % 4], true, false)
     }
     return arr("case", arr("==", acts, ""), true, JsonArray(listOf(JsonPrimitive("any")) + tests))
+}
+
+/**
+ * `routeFilterExpr`: the ribbon carries [token] (an exact `,token,` match) and, with an hour, that route's own slot is
+ * awake, found through `ridx`. Tiles without `ridx` fall back to any route awake; empty `acts` is always on.
+ */
+fun routeFilter(token: String, at: ServiceHour?): JsonArray {
+    val carries = arr("in", ",$token,", arr("concat", ",", arr("coalesce", arr("get", "routes"), ""), ","))
+    if (at == null) return carries
+    val digit = actsDigit(at.day, at.hour)
+    val acts = arr("coalesce", arr("get", "acts"), "")
+    val ridx = arr("concat", ";", arr("coalesce", arr("get", "ridx"), ""))
+    val needle = ";$token="
+    val index = arr("index-of", needle, ridx)
+    val slot = arr("to-number", arr("slice", ridx, arr("+", index, needle.length), arr("+", index, needle.length + 2)))
+    val digitAt = arr("+", arr("*", slot, ACTS_STRIDE), digit)
+    val awake = arr("match", arr("slice", acts, digitAt, arr("+", digitAt, 1)), HEX_BIT[at.hour % 4], true, false)
+    return arr("all", carries, arr("case", arr("==", acts, ""), true, arr("<", index, 0), actsFilter(at.day, at.hour), awake))
 }
 
 /** `classFilterExpr`: the classes switched off, or null when all show. */

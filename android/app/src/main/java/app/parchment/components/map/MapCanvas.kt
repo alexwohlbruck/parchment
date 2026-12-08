@@ -332,6 +332,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The open line page's line and stops. */
     var transitLine by mutableStateOf<TransitLineDrawing?>(null)
 
+    /** The transit network draws the open line as its own isolated ribbon, so the line page's overlay leaves its line out. */
+    var networkIsolatesLine by mutableStateOf(false)
+
     /** Live vehicles on a line page or a transit trip (15d). */
     var transitVehicles by mutableStateOf<VehicleDrawing?>(null)
 

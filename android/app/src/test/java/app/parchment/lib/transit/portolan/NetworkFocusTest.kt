@@ -1,0 +1,75 @@
+package app.parchment.lib.transit.portolan
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Test
+
+/** The web's `isolation.test.ts`, `route-token.test.ts` and the trip network modes. */
+class NetworkFocusTest {
+    private val at = ServiceHour(0, 15)
+    private val network = IsolationView(route = null, networkDimmed = false, dim = 0.25, at = at)
+    private val isolated = network.copy(route = "A")
+    private val isA = routeFilter("A", at)
+    private fun j(text: String): JsonElement = Json.parseToJsonElement(text)
+    private fun arr(vararg items: JsonElement) = JsonArray(items.toList())
+    private fun n(v: Number) = JsonPrimitive(v)
+
+    @Test fun `leaves the network at its own opacity, or dims all of it`() {
+        assertEquals(n(0.9), isolationOpacity(n(0.9), network))
+        assertEquals(arr(JsonPrimitive("*"), n(0.9), n(0.25)), isolationOpacity(n(0.9), network.copy(networkDimmed = true)))
+    }
+
+    @Test fun `keeps the isolated route at full strength and dims the rest, per feature`() {
+        assertEquals(arr(JsonPrimitive("*"), n(0.9), arr(JsonPrimitive("case"), isA, n(1), n(0.25))), isolationOpacity(n(0.9), isolated))
+    }
+
+    @Test fun `multiplies each zoom stop and keeps the interpolate on top`() {
+        val boost = arr(JsonPrimitive("case"), isA, n(ISOLATION_WIDTH), n(ISOLATION_THIN))
+        val out = isolationWidth(j("""["interpolate",["linear"],["zoom"],10,1,16,4]"""), isolated)
+        assertEquals(arr(JsonPrimitive("interpolate"), j("""["linear"]"""), j("""["zoom"]"""), n(10), arr(JsonPrimitive("*"), n(1), boost), n(16), arr(JsonPrimitive("*"), n(4), boost)), out)
+        assertEquals(arr(JsonPrimitive("*"), n(3), boost), isolationWidth(n(3), isolated))
+        val odd = j("""["step",["zoom"],1,12,2]""")
+        assertSame(odd, isolationWidth(odd, isolated))
+        assertEquals(n(3), isolationWidth(n(3), network))
+    }
+
+    @Test fun `zeroes the isolated route's offset and keeps a missing one missing`() {
+        assertEquals(arr(JsonPrimitive("case"), isA, n(0), n(4)), isolationOffset(n(4), isolated))
+        assertEquals(n(4), isolationOffset(n(4), network))
+        assertNull(isolationOffset(null, isolated))
+    }
+
+    @Test fun `matches a route token exactly and reads its own slot through ridx`() {
+        assertEquals(j("""["in",",A,",["concat",",",["coalesce",["get","routes"],""],","]]"""), routeFilter("A", null))
+        val timed = routeFilter("A", at).toString()
+        assertEquals(true, timed.contains(""""index-of",";A=""""))
+        assertEquals(true, timed.contains("43"))
+    }
+
+    @Test fun `picks the feed-prefixed token whose ribbons cover the route`() {
+        val path = listOf(-80.84 to 35.22, -80.85 to 35.23)
+        val ribbons = listOf(
+            RibbonFeature("2,f3:2", listOf(listOf(-80.84 to 35.22, -80.85 to 35.23))),
+            RibbonFeature("2", listOf(listOf(-73.9 to 40.7))),
+        )
+        val candidates = routeTokenCandidates(ribbons, "2", path)
+        assertEquals(listOf(RouteTokenCandidate("2", true, 2), RouteTokenCandidate("f3:2", false, 2)), candidates)
+        assertEquals("2", pickRouteToken(candidates))
+        assertEquals("f3:2", pickRouteToken(listOf(RouteTokenCandidate("2", true, 0), RouteTokenCandidate("f3:2", false, 1))))
+        assertNull(pickRouteToken(listOf(RouteTokenCandidate("2", true, 0), RouteTokenCandidate("f3:2", false, 0))))
+        assertEquals("f3:2", pickRouteToken(listOf(RouteTokenCandidate("f3:2", false, 0))))
+    }
+
+    @Test fun `dims under a transit trip, hides under any other, and leaves a line page alone`() {
+        assertEquals(NetworkMode.Dimmed, networkMode(false, listOf("walking", "transit")))
+        assertEquals(NetworkMode.Hidden, networkMode(false, listOf("driving")))
+        assertEquals(NetworkMode.Normal, networkMode(true, listOf("driving")))
+        assertEquals(NetworkMode.Normal, networkMode(false, null))
+        assertEquals(0.42, networkDim(dark = true), 0.0)
+    }
+}

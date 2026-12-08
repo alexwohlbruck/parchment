@@ -16,7 +16,17 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.map.MapCanvasState
 import app.parchment.services.transit.PortolanService
 import app.parchment.lib.transit.PortolanIndexEntry
+import app.parchment.lib.transit.portolan.IsolationView
 import app.parchment.lib.transit.portolan.MERGED_TIERS
+import app.parchment.lib.transit.portolan.NetworkMode
+import app.parchment.lib.transit.portolan.RibbonFeature
+import app.parchment.lib.transit.portolan.isolationOffset
+import app.parchment.lib.transit.portolan.isolationOpacity
+import app.parchment.lib.transit.portolan.isolationWidth
+import app.parchment.lib.transit.portolan.networkDim
+import app.parchment.lib.transit.portolan.networkMode
+import app.parchment.lib.transit.portolan.pickRouteToken
+import app.parchment.lib.transit.portolan.routeTokenCandidates
 import app.parchment.lib.transit.portolan.MergedTier
 import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.transit.portolan.PortolanRouteRef
@@ -60,13 +70,27 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 // The web's portolan-transit.service.ts for the whole network (15e, 15f): mounting, ribbons, ghosts, station symbols,
-// line bullets, filters, theme, station and line taps, and deck view's heights. Isolation and trip legs are 15g.
+// line bullets, filters, theme, station and line taps, deck view's heights, and the network focus of 15g (isolation, trip dim).
 
 /** What the network is filtered to: the classes switched off and the hour judged, or null for every service; bullets fade by [fadeAt]. */
 data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?, val fadeAt: ServiceHour? = at)
+
+/** What the network steps back for (15g): the open line page's route and points along it, and the focused trip's modes. */
+data class NetworkFocus(val lineRouteId: String? = null, val along: List<Pair<Double, Double>> = emptyList(), val tripModes: List<String>? = null)
+
+/**
+ * A ribbon's paint as it was mounted, which every focus is computed from and restores to. A legacy `{stops}` function
+ * (the ferry lanes') can't nest in an expression, so it's left as it is.
+ */
+private class RibbonPaint(val opacity: JsonElement, width: JsonElement?, offset: JsonElement?) {
+    val width = width?.takeUnless { it is JsonObject }
+    val offset = offset?.takeUnless { it is JsonObject }
+}
 
 private const val TAP_BOX_DP = 44f
 /** What lies right under the finger is asked first, so a bullet beside a station's name still opens its line. */
@@ -94,6 +118,11 @@ private class MountedNetwork(val style: Style, val layers: PortolanLayers) {
     var fingerprint = 0
     /** Whether deck view raises the network (`elevateLines`); ribbons mounted later follow it. */
     var raised = false
+    val paints = mutableMapOf<String, RibbonPaint>()
+    var view: IsolationView? = null
+    var mode = NetworkMode.Normal
+    /** The token found for a line page's route, by the route id it was found for. */
+    var token: Pair<String, String>? = null
 }
 
 /**
@@ -111,6 +140,7 @@ fun TransitNetworkEffect(
     deck: Boolean,
     onStation: (String) -> Unit,
     onRoute: (feedId: String, routeId: String) -> Unit,
+    focus: NetworkFocus = NetworkFocus(),
 ) {
     val container = LocalAppContainer.current
     val service = remember(container) { PortolanService(container.api) }
@@ -159,7 +189,10 @@ fun TransitNetworkEffect(
             if (!net.style.isFullyLoaded) return@LaunchedEffect
             changed = net.mount(region.feed, pyramidTiles(service.proxyBase, region.feed), region.maxzoom.takeIf { it > 0 } ?: 15, region.bounds, style) || changed
         }
-        if (changed) net.applyFilters(currentFilters)
+        if (changed) {
+            net.applyFilters(currentFilters)
+            net.applyFocus(net.view, net.mode, force = true)
+        }
         var unchanged = 0
         repeat(MAX_REREADS) {
             if (!net.style.isFullyLoaded || state.isMoving) return@LaunchedEffect
@@ -168,6 +201,20 @@ fun TransitNetworkEffect(
             if (unchanged >= 2) return@LaunchedEffect
             delay(REREAD_MS)
         }
+    }
+
+    val linePage = focus.lineRouteId != null
+    DisposableEffect(network, linePage) {
+        onDispose { state.networkIsolatesLine = false }
+    }
+    LaunchedEffect(network, focus, filters.at, state.cameraIdles) {
+        val net = network?.takeIf { it.style.isFullyLoaded } ?: return@LaunchedEffect
+        val routeId = focus.lineRouteId
+        val token = routeId?.let { id -> net.token?.takeIf { it.first == id }?.second ?: net.routeToken(id, focus.along)?.also { net.token = id to it } }
+        val mode = networkMode(linePage, focus.tripModes)
+        val dark = loaded?.source?.flavor == "dark"
+        net.applyFocus(IsolationView(token, mode == NetworkMode.Dimmed, networkDim(dark), filters.at), mode)
+        state.networkIsolatesLine = token != null
     }
 
     LaunchedEffect(network, deck) {
@@ -202,6 +249,48 @@ fun TransitNetworkEffect(
         state.onPriorityTap = tap
         onDispose { if (state.onPriorityTap === tap) state.onPriorityTap = null }
     }
+}
+
+/** `applyRibbonDim`, `applyStationDim` and `applyNetworkVisibility`: every ribbon from its mounted paint, the symbols flat. */
+private fun MountedNetwork.applyFocus(next: IsolationView?, nextMode: NetworkMode, force: Boolean = false) {
+    if (!force && next == view && nextMode == mode) return
+    view = next
+    mode = nextMode
+    val shown = IsolationView(null, false, 1.0, null)
+    for ((id, paint) in paints) {
+        if (style.getLayer(id) == null) continue
+        val v = next ?: shown
+        val props = buildMap<String, JsonElement> {
+            put("line-opacity", isolationOpacity(paint.opacity, v))
+            paint.width?.let { put("line-width", isolationWidth(it, v)) }
+            paint.offset?.let { put("line-offset", isolationOffset(it, v) ?: it) }
+        }
+        val visibility = JsonPrimitive(if (nextMode == NetworkMode.Hidden) "none" else "visible")
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to JsonObject(props), "layout" to JsonObject(mapOf("visibility" to visibility)))).toString()))
+    }
+    val symbolOpacity = JsonPrimitive(if (nextMode == NetworkMode.Dimmed) next?.dim ?: 1.0 else 1.0)
+    for (spec in layers.symbols()) {
+        val id = (spec["id"] as JsonPrimitive).content
+        if (style.getLayer(id) == null) continue
+        val paint = JsonObject(mapOf("icon-opacity" to symbolOpacity, "text-opacity" to symbolOpacity))
+        val layout = JsonObject(mapOf("visibility" to JsonPrimitive(if (nextMode == NetworkMode.Hidden) "none" else "visible")))
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to paint, "layout" to layout)).toString()))
+    }
+}
+
+/** `portolanRouteToken`: what the mounted ribbons call [routeId] around [along], or null when no pyramid draws it. */
+private fun MountedNetwork.routeToken(routeId: String, along: List<Pair<Double, Double>>): String? {
+    val ribbons = mounted.flatMap { feed ->
+        style.getSourceAs<VectorSource>("portolan-tiles-$feed")?.querySourceFeatures(arrayOf("ribbons"), null).orEmpty().map { f ->
+            val lines = when (val g = f.geometry()) {
+                is LineString -> listOf(g.coordinates())
+                is MultiLineString -> g.coordinates()
+                else -> emptyList()
+            }
+            RibbonFeature(f.getStringProperty("routes").orEmpty(), lines.map { line -> line.map { it.longitude() to it.latitude() } })
+        }
+    }
+    return pickRouteToken(routeTokenCandidates(ribbons, routeId, along))
 }
 
 private fun MountedNetwork.addStations() {
@@ -256,6 +345,8 @@ private fun MountedNetwork.addRibbon(spec: JsonObject, opacity: JsonElement, ram
     val theme = layers.theme
     val lowestRamp = { ghost: Boolean -> rampLayers.map { if (ghost) "$it-ghost" else it }.firstOrNull { style.getLayer(it) != null } }
     structural[id] = spec["filter"]
+    val paint = spec["paint"] as? JsonObject
+    paints[id] = RibbonPaint(opacity, paint?.get("line-width"), paint?.get("line-offset"))
     val solidBelow = (if (!ramp) lowestRamp(false) else null) ?: theme.buildings?.takeIf { style.getLayer(it) != null } ?: theme.labelsBefore
     report(id, style.addLayerFromJson(spec.withPaint("line-opacity", opacity).toString(), solidBelow?.takeIf { style.getLayer(it) != null }).error)
     if (raised) raiseLayer(id, true)
@@ -263,6 +354,7 @@ private fun MountedNetwork.addRibbon(spec: JsonObject, opacity: JsonElement, ram
     val buildings = theme.buildings?.takeIf { style.getLayer(it) != null } ?: return
     val ghost = "$id-ghost"
     structural[ghost] = spec["filter"]
+    paints[ghost] = RibbonPaint(occludedOpacity(opacity, layers.occludedOpacity), paint?.get("line-width"), paint?.get("line-offset"))
     val ghostBelow = (if (!ramp) lowestRamp(true) else null) ?: theme.ghostBefore
     val ghostSpec = JsonObject(spec + ("id" to JsonPrimitive(ghost))).withPaint("line-opacity", occludedOpacity(opacity, layers.occludedOpacity))
     report(ghost, style.addLayerFromJson(ghostSpec.toString(), ghostBelow?.takeIf { style.getLayer(it) != null }).error)
@@ -301,6 +393,7 @@ private fun MountedNetwork.unmount(feed: String) {
     for (id in structural.keys.filter { it.startsWith(prefix) && (it.endsWith(suffix) || it.endsWith("$suffix-ghost")) }) {
         style.removeLayer(id)
         structural.remove(id)
+        paints.remove(id)
         rampLayers.remove(id)
     }
     style.removeSource("portolan-tiles-$feed")

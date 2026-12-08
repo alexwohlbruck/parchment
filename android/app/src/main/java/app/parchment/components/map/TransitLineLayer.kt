@@ -43,13 +43,13 @@ private val LABEL_INK = mapOf("light" to "#283043", "dark" to "#E9EBF2")
 /** Draws [MapCanvasState.transitLine] after every style load: the line in the `route` slot, its stops under the pin. */
 @Composable
 internal fun TransitLineEffect(state: MapCanvasState) {
-    LaunchedEffect(state.loadedStyle, state.transitLine) {
+    LaunchedEffect(state.loadedStyle, state.transitLine, state.networkIsolatesLine) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
         style.clearTransitLine()
         val drawing = state.transitLine ?: return@LaunchedEffect
         val color = drawing.color?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_COLOR
-        drawing.line?.takeIf { it.size >= 2 }?.let { line ->
+        drawing.line?.takeIf { it.size >= 2 && !state.networkIsolatesLine }?.let { line ->
             // A sparse shape loses segments that cross a tile with no vertex, unless nothing simplifies it away.
             style.addSource(GeoJsonSource(LINE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it[0], it[1]) }), GeoJsonOptions().withTolerance(0f).withBuffer(128)))
             style.addInSlot(

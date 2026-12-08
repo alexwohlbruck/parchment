@@ -45,9 +45,14 @@ fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, deck: 
         }
     }
     val hour = if (live) clockHour else serviceHourOf(time)
+    val line = navigator.contentStack.lastOrNull() as? Route.TransitRoute
+    val along = state.transitLine?.stops?.map { it.lng to it.lat }.orEmpty()
+    val tripModes = state.directions?.trip?.segments?.map { it.mode }
+    val focus = remember(line?.routeId, along, tripModes) { NetworkFocus(line?.routeId, along, tripModes) }
     TransitNetworkEffect(
         state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour), deck,
         onStation = { path -> navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG)) },
         onRoute = { feedId, routeId -> navigator.navigate(Route.TransitRoute(feedId, routeId)) },
+        focus = focus,
     )
 }

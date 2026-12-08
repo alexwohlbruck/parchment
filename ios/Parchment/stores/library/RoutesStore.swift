@@ -126,6 +126,33 @@ final class RoutesStore: AccountScoped {
         if scope.isCurrent(account) { setArchivedAt(id, archivedAt) }
     }
 
+    // MARK: public link
+
+    func shareLink(_ route: SavedRoute) -> URL? {
+        guard let token = route.row["publicToken"]?.stringValue, let account else { return nil }
+        return PublicLinks.url(.route, token: token, origin: ServerPreset.webOrigin(for: account.server))
+    }
+
+    func createShareLink(_ route: SavedRoute) async throws -> URL? {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        let token = try await service.createShareLink(route.id, server: account.server)
+        setToken(route.id, token)
+        return self.route(route.id).flatMap(shareLink)
+    }
+
+    func revokeShareLink(_ route: SavedRoute) async throws {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        try await service.revokeShareLink(route.id, server: account.server)
+        setToken(route.id, nil)
+    }
+
+    private func setToken(_ id: String, _ token: String?) {
+        guard var route = route(id) else { return }
+        route.row["publicToken"] = token.map(JSONValue.string) ?? .null
+        route.row["isPublic"] = .bool(token != nil)
+        apply(upsert: route)
+    }
+
     private func setArchivedAt(_ id: String, _ archivedAt: String?) {
         guard var route = route(id) else { return }
         route.row["archivedAt"] = archivedAt.map(JSONValue.string) ?? .null

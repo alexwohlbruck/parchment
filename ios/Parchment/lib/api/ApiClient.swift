@@ -85,6 +85,11 @@ final class ApiClient {
         try decode(await send("GET", path, query: query, server: server, timeout: timeout, allowOffline: allowOffline).data)
     }
 
+    /// For the public endpoints: no session or cookies go out, and a 401 never ends a session.
+    func getAnonymous<Response: Decodable>(_ path: String, server: URL) async throws -> Response {
+        try decode(await send("GET", path, server: server, anonymous: true).data)
+    }
+
     /// The raw body, for a caller that needs more than `Decodable` keeps, such as key order.
     func getData(_ path: String, query: [String: String] = [:]) async throws -> Data {
         guard let data = try await send("GET", path, query: query).data else { throw ApiError.emptyResponse }
@@ -171,7 +176,8 @@ final class ApiClient {
         contentType: String = "application/json",
         server: URL? = nil,
         timeout: TimeInterval? = nil,
-        allowOffline: Bool = false
+        allowOffline: Bool = false,
+        anonymous: Bool = false
     ) async throws -> ApiResponse {
         let server = server ?? baseURL
         if method == "GET", !allowOffline, reachability?.isOffline == true { throw ApiError.offline }
@@ -189,10 +195,10 @@ final class ApiClient {
             request.httpBody = body
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
         }
-        if let token = sessionTokens[server] {
+        if !anonymous, let token = sessionTokens[server] {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         }
-        for (field, value) in HTTPCookie.requestHeaderFields(with: cookies[server] ?? []) {
+        for (field, value) in HTTPCookie.requestHeaderFields(with: anonymous ? [] : cookies[server] ?? []) {
             request.setValue(value, forHTTPHeaderField: field)
         }
         if let timeout { request.timeoutInterval = timeout }
@@ -206,10 +212,10 @@ final class ApiClient {
         }
         guard let http = response as? HTTPURLResponse else { return ApiResponse(status: 200, data: data) }
         if server == baseURL { reachability?.reportReachable() }
-        storeCookies(from: http, url: url, server: server)
+        if !anonymous { storeCookies(from: http, url: url, server: server) }
 
         guard (200..<300).contains(http.statusCode) else {
-            if http.statusCode == 401 { onUnauthorized?(server) }
+            if http.statusCode == 401, !anonymous { onUnauthorized?(server) }
             let message = try? decoder.decode(ErrorBody.self, from: data).message
             throw ApiError.status(http.statusCode, message: message)
         }

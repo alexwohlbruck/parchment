@@ -32,6 +32,39 @@ final class RouteActions {
         }
     }
 
+    /// Makes the link if needed, copies it and confirms; the web copies silently.
+    func copyShareLink(_ route: SavedRoute) {
+        Task {
+            guard let link = await shareLink(route) else { return }
+            UIPasteboard.general.url = link
+            banners.show(String(localized: "library.routeDetail.linkCopied"))
+        }
+    }
+
+    /// The existing link, or a new one; nil after showing why it couldn't be made.
+    func shareLink(_ route: SavedRoute) async -> URL? {
+        if let link = store.shareLink(route) { return link }
+        do {
+            return try await store.createShareLink(route)
+        } catch ApiError.status(400, _) {
+            banners.error(String(localized: "library.routeDetail.linkPrivate"))
+        } catch {
+            banners.error(String(localized: "library.routeDetail.linkCreateFailed"))
+        }
+        return nil
+    }
+
+    func turnOffLink(_ route: SavedRoute) {
+        Task {
+            do {
+                try await store.revokeShareLink(route)
+                banners.show(String(localized: "library.routeDetail.linkOff"))
+            } catch {
+                banners.error(String(localized: "library.routeDetail.linkRevokeFailed"))
+            }
+        }
+    }
+
     /// No Undo: putting a route back is the Route builder's create.
     func delete(_ route: SavedRoute) {
         Task {
@@ -46,14 +79,22 @@ final class RouteActions {
     }
 }
 
-/// The route menu's items (`RouteCard`): Archive or Unarchive, then Delete. Edit and Copy share link wait for the
-/// Route builder and 13h.
+/// The route menu's items (`RouteCard`): Copy share link for a shareable route, Archive or Unarchive, then Delete.
+/// Edit waits for the Route builder. The page adds Turn off link while a link exists.
 struct RouteMenuItems: View {
     let route: SavedRoute
     let actions: RouteActions
     var deleteTitle: LocalizedStringKey = "general.delete"
+    var onPage = false
 
     var body: some View {
+        if !route.isPrivate {
+            if !onPage {
+                Button("library.routeDetail.copyShareLink", systemImage: "link") { actions.copyShareLink(route) }
+            } else if route.row["publicToken"]?.stringValue != nil {
+                Button("library.routeDetail.turnOffLink", systemImage: "link.badge.plus") { actions.turnOffLink(route) }
+            }
+        }
         Button(route.isArchived ? "general.unarchive" : "general.archive",
                systemImage: route.isArchived ? "tray.and.arrow.up" : "archivebox") {
             actions.setArchived(route, !route.isArchived)

@@ -53,6 +53,7 @@ targets:
       properties:
         com.apple.developer.associated-domains:
           - webcredentials:map.parchment.app
+          - applinks:map.parchment.app
     info:
       path: Parchment/Info.plist
       properties:

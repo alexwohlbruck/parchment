@@ -23,6 +23,8 @@ struct AppView: View {
                     .sheet(isPresented: .constant(showsSheets)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
+            } else if router.route.isPublicLink {
+                PublicLinkShell()
             } else {
                 SignInView()
             }

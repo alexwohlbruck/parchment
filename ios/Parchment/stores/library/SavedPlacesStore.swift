@@ -34,6 +34,8 @@ struct SavedPlacesStore {
 
     /// The open collection's places after its type filter, in list order.
     var openMarkers: [Bookmark] {
+        let shared = PublicLinkStore.shared.collectionMarkers
+        if !shared.isEmpty { return shared }
         guard let id = collections.openCollectionId, let collection = collections.collection(id), !collection.locked else { return [] }
         let places = collection.isPrivate
             ? (points.points[id] ?? []).map { $0.asBookmark(ownerUserId: collection.userId ?? "") }

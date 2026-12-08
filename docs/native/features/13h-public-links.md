@@ -214,6 +214,15 @@ Nothing new. The public views hold their data in memory.
 - **Signed-out shell (both):** only the content sheet with the link's view over the map. The web renders its usual layout around the view.
 - **Canvas links (both)** open in the browser until the Canvas editor ships.
 
+## iOS as built
+
+- **Making links:** collections in the share sheet's `GeneralAccessSection` (13g), owners only; routes on `RouteDetailView` (Share opens `UIActivityViewController` through `components/ui/ActivityView.swift` with the route's name as subject and link preview, then reads Copy link; Turn off link in More) and Copy share link in the row menu (`RouteActions`); canvases in the Edit sheet's privacy section (`CanvasLinkRows`, revoke behind a confirmation). Links are built by `PublicLinks.url` on `ServerPreset.webOrigin(for:)`.
+- **Opening links:** `PublicCollectionView` and `PublicRouteView` fetch through `PublicLinksService` with `ApiClient.getAnonymous`, which sends no session or cookies and never reports a 401, so a public read can neither leak nor end a session. Collection markers go through `PublicLinkStore.collectionMarkers` into `SavedPlacesStore.openMarkers`; the route line through `RoutesStore.openRoute`. The owner opening their own route link sees its sealed name.
+- **Signed-out shell:** `components/shell/PublicLinkShell.swift`, chosen in `AppView` when the route `isPublicLink`: `MapView` without controls and one sheet (125 pt, medium, large) with the shared Close. Closing goes home, which shows sign-in. Tapping a place pushes its route, which shows sign-in and returns to it.
+- **Universal links:** `applinks:map.parchment.app` in the entitlements; `ParchmentApp` handles `onOpenURL` and `NSUserActivityTypeBrowsingWeb` through `PublicLinks.claimedPath` (`/shared/<token>` and `/r/<token>` on a known web origin only) and keeps the host so the view asks that origin's server.
+- **Tests** (`ParchmentTests/PublicLinksTests.swift`): the link shapes, claimed paths, the server per origin, public path parsing, gone and found answers, and that a 401 on a public read sends no token and ends no session.
+- **Seen** against production through a throwaway no-auth GET-only proxy: `light-public-collection-gone` and the route's gone state, signed out over the map. No public token was available, so the filled collection and route views, and every owner flow (they need a session), are covered by tests only.
+
 ## Open questions
 
 1. **Public routes have no name.** Route metadata is always encrypted (13e), so the viewer sees `body.name` only for routes Ask built, otherwise "Cycling route". Should a shareable route's name be stored in plain text, as collections and canvases do?

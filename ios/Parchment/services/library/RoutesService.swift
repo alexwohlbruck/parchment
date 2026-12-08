@@ -1,6 +1,6 @@
 import Foundation
 
-/// The read, archive and delete paths of the web's `routes.service.ts`. Every call names the account's server.
+/// The read, archive, delete and link paths of the web's `routes.service.ts`. Every call names the account's server.
 struct RoutesService {
     var api: ApiClient = .shared
 
@@ -25,6 +25,16 @@ struct RoutesService {
 
     func setArchived(_ id: String, _ archived: Bool, server: URL) async throws -> String? {
         try await LibraryArchive.set("library/routes/\(id)/archive", archived, api: api, server: server)
+    }
+
+    /// Idempotent: an existing link comes back unchanged. 400 for a private route.
+    func createShareLink(_ id: String, server: URL) async throws -> String {
+        let link: PublicLink = try await api.post("library/routes/\(id)/public-link", server: server)
+        return link.publicToken
+    }
+
+    func revokeShareLink(_ id: String, server: URL) async throws {
+        try await api.delete("library/routes/\(id)/public-link", server: server)
     }
 }
 

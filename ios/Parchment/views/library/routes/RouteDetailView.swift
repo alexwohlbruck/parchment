@@ -9,6 +9,12 @@ struct RouteDetailView: View {
     @State private var state = LoadState.loading
     @State private var gpxFile: URL?
     @State private var fitted = false
+    @State private var sharing: ShareItem?
+
+    private struct ShareItem: Identifiable {
+        let url: URL
+        var id: String { url.absoluteString }
+    }
 
     private enum LoadState { case loading, loaded, notFound }
 
@@ -33,7 +39,7 @@ struct RouteDetailView: View {
             if let saved {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute")
+                        RouteMenuItems(route: saved, actions: actions, deleteTitle: "library.routeDetail.deleteRoute", onPage: true)
                     } label: {
                         Label("general.more", systemImage: "ellipsis")
                     }
@@ -42,6 +48,10 @@ struct RouteDetailView: View {
             SheetCloseRoom()
         }
         .routeActions(actions)
+        .sheet(item: $sharing) { item in
+            ActivityView(url: item.url, title: saved.map(RouteEnvelope.title))
+                .presentationDetents([.medium, .large])
+        }
         .task(id: "\(id)|\(AccountScope.shared.current?.accountId ?? "")") { await load() }
         .onChange(of: saved) { _, saved in if let saved { show(saved) } }
         .onAppear { actions.onDeleted = { _ in router.back() } }
@@ -93,16 +103,34 @@ struct RouteDetailView: View {
                 Button("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond") { router.push(directions) }
                     .buttonStyle(.borderedProminent)
             }
+            if !saved.isPrivate { linkButton(saved) }
             if let gpxFile {
-                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "square.and.arrow.up") }
+                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "arrow.down.doc") }
                     .buttonStyle(.bordered)
             } else {
-                Button("library.routeDetail.gpx", systemImage: "square.and.arrow.up") {}
+                Button("library.routeDetail.gpx", systemImage: "arrow.down.doc") {}
                     .buttonStyle(.bordered)
                     .disabled(true)
             }
         }
         .controlSize(.regular)
+    }
+
+    /// Share makes the link and opens the share sheet; once a link exists it reads Copy link (`useShareLink`).
+    @ViewBuilder
+    private func linkButton(_ saved: SavedRoute) -> some View {
+        if let link = store.shareLink(saved) {
+            Button("library.routeDetail.copyLink", systemImage: "link") {
+                UIPasteboard.general.url = link
+                BannerStore.shared.show(String(localized: "library.routeDetail.linkCopied"))
+            }
+            .buttonStyle(.bordered)
+        } else {
+            Button("general.share", systemImage: "square.and.arrow.up") {
+                Task { if let url = await actions.shareLink(saved) { sharing = ShareItem(url: url) } }
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     /// From the first to the last waypoint in the route's mode: Directions holds two stops until 14d.

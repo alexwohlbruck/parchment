@@ -11,12 +11,24 @@ struct ParchmentApp: App {
         }
     }
 
+    /// The app's own scheme, or a public link on the web app's domain, which keeps the host so the view asks that
+    /// server.
+    private func open(_ url: URL) {
+        if url.scheme == "parchment" {
+            PublicLinkStore.shared.originHost = nil
+            Router.shared.open(url.path.isEmpty ? "/" : url.path)
+        } else if let path = PublicLinks.claimedPath(url) {
+            PublicLinkStore.shared.originHost = url.host()
+            Router.shared.open(path)
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             AppView()
-                .onOpenURL { url in
-                    guard url.scheme == "parchment" else { return }
-                    Router.shared.open(url.path.isEmpty ? "/" : url.path)
+                .onOpenURL(perform: open)
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    if let url = activity.webpageURL { open(url) }
                 }
         }
     }

@@ -24,7 +24,7 @@ struct MapView: View {
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine,
-                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
+                  transitRoute: TransitRouteStore.shared.isDrawnByNetwork ? nil : TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
                   transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
@@ -166,7 +166,25 @@ struct MapView: View {
         let fullService = LayerAppearanceStore.shared.appearance(of: TransitClassGroup.groupId)?.id == "full-service"
         return TransitNetworkState(enabled: layers.isVisible(groupId: TransitClassGroup.groupId),
                                    classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),
-                                   at: fullService ? nil : now, fadeAt: now)
+                                   at: fullService ? nil : now, fadeAt: now, isolate: isolation, trip: tripNetworkMode,
+                                   dark: colorScheme == .dark)
+    }
+
+    /// The open line page's route, with up to 8 stops spread along it to find its tile token by.
+    private var isolation: NetworkIsolation? {
+        guard let overlay = TransitRouteStore.shared.overlay, let routeId = overlay.key.split(separator: "/", maxSplits: 1).last else { return nil }
+        let stops = overlay.stops
+        let want = min(8, stops.count)
+        let step = Double(stops.count - 1) / Double(max(1, want - 1))
+        let probes = (0..<want).map { stops[Int((Double($0) * step).rounded())] }.map { Coordinates(lat: $0.lat, lng: $0.lng) }
+        return NetworkIsolation(routeId: String(routeId), probes: probes)
+    }
+
+    /// `transitFocus.networkMode`: a line page runs its own isolation; otherwise a focused trip with transit dims the
+    /// network and one without hides it.
+    private var tripNetworkMode: NetworkTripMode {
+        guard TransitRouteStore.shared.overlay == nil, let trip = focusedTrip else { return .normal }
+        return trip.contains { $0.mode == "transit" } ? .dimmed : .hidden
     }
 
     private var terrain: Bool {

@@ -45,6 +45,23 @@ nonisolated final class TransitNetworkScreenshots: XCTestCase {
         save("TAPPED_PATH")
     }
 
+    /// A line page with Transit already on (LINE_URL), pinched in on its centre; then Close, for the network restored.
+    @MainActor func testIsolatedLine() throws {
+        let app = launch(["-url", env["LINE_URL"] ?? "/transit/route/886/501", "-sheet", "peek"])
+        XCTAssertTrue(app.staticTexts["Stops"].waitForExistence(timeout: 25))
+        sleep(4)
+        let x = Double(env["TAP_X"] ?? "0.36") ?? 0.36, y = Double(env["TAP_Y"] ?? "0.3") ?? 0.3
+        for _ in 0..<(Int(env["ZOOMS"] ?? "3") ?? 3) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).doubleTap()
+            sleep(1)
+        }
+        sleep(UInt32(env["SETTLE"] ?? "10") ?? 10)
+        save("MAP_PATH")
+        app.buttons["Close"].firstMatch.tap()
+        sleep(8)
+        save("AFTER_PATH")
+    }
+
     /// Drags the map east PANS times at z11, settling between, so the log shows the mounts along the way.
     @MainActor func testPan() throws {
         let app = launch(["-layers", "map", "-expand", "default:group:transit"])

@@ -18,6 +18,9 @@ nonisolated enum PortolanFilters {
     /// Where an hour sits in a 42-char weekly mask: Monday-first day, big-endian per day, hour 0 the low bit.
     static func actsDigit(day: Int, hour: Int) -> Int { day * 6 + (5 - hour / 4) }
 
+    /// The hex digits whose bit for `hour` is set, as a match label set.
+    static func hexDigits(hour: Int) -> [String] { hexBit[hour % 4] }
+
     /// `actsFilterExpr`: any of a ribbon's routes awake at `day` (0 Monday) and `hour`; empty `acts` is always on.
     static func acts(day: Int, hour: Int) -> JSONValue {
         let digit = actsDigit(day: day, hour: hour)

@@ -145,6 +145,21 @@ nonisolated enum StationSymbols {
             .map { ($0.0, prepare($0.1, at: fadeAt, classesOff: classesOff, rows: rows)) }
     }
 
+    /// A symbol under an isolated line (`isolateMarker`): a bullet only for that line, a station or marker only when
+    /// it carries it, with a marker's dots narrowed to the line's own at the centre. Nil drops it.
+    static func isolated(_ p: Props, token: String) -> Props? {
+        if isCat(p) { return text(p, "route") == token ? p : nil }
+        let routes = list(p, "routes")
+        guard let i = routes.firstIndex(of: token) else { return nil }
+        guard text(p, "ftype") == "marker" else { return p }
+        let colors = list(p, "route_colors")
+        let hex = i < colors.count ? colors[i].uppercased() : ""
+        guard hex.wholeMatch(of: /[0-9A-F]{6}/) != nil else { return p }
+        var out = p
+        out["icon"] = "dots-\(hex)@0"
+        return out
+    }
+
     /// `stopTargetFor` as a path: the OSM station, else its first Transitland stop, always as the whole complex.
     static func stopPath(_ p: Props) -> String? {
         let osm = text(p, "osm")

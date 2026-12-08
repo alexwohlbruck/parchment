@@ -24,10 +24,10 @@ nonisolated final class LocationMarkerScreenshots: XCTestCase {
         save("MAP_PATH")
     }
 
-    /// Opens the first trip, which starts guiding; MAP_PATH after SETTLE, LATER_PATH after LATER more seconds.
+    /// Opens the first trip, which starts guiding unless EXPAND says otherwise; MAP_PATH after SETTLE, LATER_PATH after LATER more seconds.
     @MainActor func testGuidance() throws {
-        let app = launch(["-url", env["DIRECTIONS"] ?? "", "-expand", "start"] + (env["SIMULATE"].map { ["-simulate", $0] } ?? []))
-        let trip = app.buttons.matching(NSPredicate(format: "label CONTAINS 'min'")).firstMatch
+        let app = launch(["-url", env["DIRECTIONS"] ?? "", "-expand", env["EXPAND"] ?? "start"] + (env["SIMULATE"].map { ["-simulate", $0] } ?? []))
+        let trip = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", env["TRIP_MATCH"] ?? "min")).firstMatch
         XCTAssertTrue(trip.waitForExistence(timeout: 25))
         trip.tap()
         sleep(UInt32(env["SETTLE"] ?? "12") ?? 12)

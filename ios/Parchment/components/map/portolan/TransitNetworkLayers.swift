@@ -2,13 +2,25 @@
 import UIKit
 
 /// What the Transit layer asks of the network: on or off, the classes switched off, and the hour judged (nil for every
-/// service); bullets fade by `fadeAt`.
+/// service); bullets fade by `fadeAt`. A line page asks for its line isolated, and a focused trip dims or hides the rest.
 nonisolated struct TransitNetworkState: Equatable, Sendable {
     var enabled = false
     var classesOff: Set<String> = []
     var at: ServiceHour?
     var fadeAt: ServiceHour?
+    var isolate: NetworkIsolation?
+    var trip: NetworkTripMode = .normal
+    var dark = false
 }
+
+/// The open line page's route: its feed's route id and stops along it, to find the tiles' token for it.
+nonisolated struct NetworkIsolation: Equatable, Sendable {
+    var routeId: String
+    var probes: [Coordinates]
+}
+
+/// `transitFocus.networkMode`: a focused trip riding transit dims the network; one without transit hides it.
+nonisolated enum NetworkTripMode: Equatable, Sendable { case normal, dimmed, hidden }
 
 /// The web's `portolan-transit.service.ts` for the whole network (15e, 15f), from the exported layers: the feeds in view
 /// as ribbons (solid under the 3D buildings, a ghost over them), one station source with markers, names, bullet strips
@@ -30,6 +42,10 @@ final class TransitNetworkLayers {
     /// Each ribbon layer's own filter, kept so the live clauses recombine with it.
     private var structural: [String: JSONValue?] = [:]
     private var rampLayers: [String] = []
+    /// Each ribbon's paint as built, which isolation re-derives from.
+    private var ribbonPaint: [String: (width: JSONValue?, offset: JSONValue?, opacity: JSONValue, ghost: Bool)] = [:]
+    /// The tiles' token for the isolated route, once found.
+    private var token: String?
     private var poiPredicates: [String: NSPredicate?] = [:]
     private var fingerprint = 0
     private var regions: [PortolanIndexEntry]?
@@ -51,6 +67,7 @@ final class TransitNetworkLayers {
         mounted = []
         structural = [:]
         rampLayers = []
+        ribbonPaint = [:]
         poiPredicates = [:]
         fingerprint = 0
         if isOn { mountStations() }
@@ -60,13 +77,17 @@ final class TransitNetworkLayers {
     func show(_ state: TransitNetworkState) {
         guard state != self.state else { return }
         let wasOn = isOn
+        let old = self.state
         self.state = state
+        if state.isolate != old.isolate { setToken(nil) }
         if isOn != wasOn {
             if isOn { mountStations() } else { teardown() }
             return cameraDidRest()
         }
         guard isOn else { return }
+        if state.isolate != nil, token == nil { resolveToken() }
         applyFilters()
+        applyFocus()
         fingerprint = 0
         hydrate()
     }
@@ -129,6 +150,7 @@ final class TransitNetworkLayers {
             report(id) { try style.addLayer(json: PortolanLayers.json(spec), below: nil) }
         }
         hideTransitPois()
+        applyFocus()
     }
 
     /// While the network draws the stops, the basemap's own transit POIs stand down (`setBasemapTransitPoisVisible`).
@@ -153,6 +175,7 @@ final class TransitNetworkLayers {
         }
         if let source = style.source(withIdentifier: layers.stationSource) { style.removeSource(source) }
         fingerprint = 0
+        setToken(nil)
     }
 
     private func mountFeeds() async {
@@ -185,7 +208,10 @@ final class TransitNetworkLayers {
                                 bounds: region.bounds, feedStyle: feedStyles[region.feed] ?? nil) || changed
             }
         }
-        if changed { applyFilters() }
+        if changed {
+            applyFilters()
+            applyFocus()
+        }
     }
 
     /// `mountPyramid`: the feed's vector source and ribbons; false when it was already on the map.
@@ -211,13 +237,16 @@ final class TransitNetworkLayers {
         let lowestRamp = { (ghost: Bool) in self.rampLayers.lazy.compactMap { existing(ghost ? "\($0)-ghost" : $0) }.first }
         let id = ribbon.id
         structural[id] = .some(ribbon.filter)
+        let paint = ribbon.spec["paint"]?.objectValue ?? [:]
+        ribbonPaint[id] = (paint["line-width"], paint["line-offset"], ribbon.opacity, false)
         let solidBelow = (ribbon.ramp ? nil : lowestRamp(false)) ?? existing(theme.buildings) ?? existing(theme.labelsBefore)
-        report(id) { try style.addLayer(json: PortolanLayers.json(Self.withOpacity(ribbon.spec, ribbon.opacity)), below: solidBelow) }
+        report(id) { try style.addLayer(json: PortolanLayers.json(isolated(ribbon.spec, id: id)), below: solidBelow) }
         if ribbon.ramp { rampLayers.append(id) }
         guard existing(theme.buildings) != nil else { return }
         let ghost = "\(id)-ghost"
         structural[ghost] = .some(ribbon.filter)
-        var spec = Self.withOpacity(ribbon.spec, PortolanFilters.occluded(ribbon.opacity, layers.occludedOpacity))
+        ribbonPaint[ghost] = (paint["line-width"], paint["line-offset"], ribbon.opacity, true)
+        var spec = isolated(ribbon.spec, id: ghost)
         spec["id"] = .string(ghost)
         let ghostBelow = (ribbon.ramp ? nil : lowestRamp(true)) ?? existing(theme.ghostBefore)
         report(ghost) { try style.addLayer(json: PortolanLayers.json(spec), below: ghostBelow) }
@@ -228,6 +257,7 @@ final class TransitNetworkLayers {
         for id in structural.keys where id.hasPrefix("portolan-ribbon-") && (id.hasSuffix("-\(feed)") || id.hasSuffix("-\(feed)-ghost")) {
             if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
             structural[id] = nil
+            ribbonPaint[id] = nil
             rampLayers.removeAll { $0 == id }
         }
         if let source = style.source(withIdentifier: "portolan-tiles-\(feed)") { style.removeSource(source) }
@@ -252,6 +282,7 @@ final class TransitNetworkLayers {
     @discardableResult
     private func hydrate() -> Bool {
         guard isOn, let style, let layers else { return false }
+        if state.isolate != nil, token == nil { resolveToken() }
         let dedup = SymbolDedup()
         var symbols: [(CLLocationCoordinate2D, StationSymbols.Props)] = []
         for feed in mounted {
@@ -269,9 +300,11 @@ final class TransitNetworkLayers {
                 }
             }
         }
-        let shown = StationSymbols.shown(symbols, at: state.at, fadeAt: state.fadeAt, classesOff: state.classesOff, rows: rows)
+        var shown = StationSymbols.shown(symbols, at: state.at, fadeAt: state.fadeAt, classesOff: state.classesOff, rows: rows)
+        if let token { shown = shown.compactMap { at, p in StationSymbols.isolated(p, token: token).map { (at, $0) } } }
         var hasher = Hasher()
         hasher.combine(shown.count)
+        hasher.combine(token)
         for (at, p) in shown {
             hasher.combine(at.latitude)
             hasher.combine(at.longitude)
@@ -299,12 +332,81 @@ final class TransitNetworkLayers {
         StationSymbols.estRows(name) { ($0 as NSString).size(withAttributes: [.font: font]).width }
     }
 
-    private static func withOpacity(_ spec: [String: JSONValue], _ opacity: JSONValue) -> [String: JSONValue] {
+    // MARK: Focus
+
+    private var isolationView: IsolationView {
+        IsolationView(route: token, networkDimmed: state.trip == .dimmed || (state.isolate != nil && token == nil),
+                      dim: Isolation.dim(dark: state.dark), at: state.at ?? state.fadeAt)
+    }
+
+    /// A ribbon's paint as built, with the isolation folded into its width, offset and opacity.
+    private func isolatedPaint(_ id: String) -> [String: JSONValue] {
+        guard let paint = ribbonPaint[id] else { return [:] }
+        let view = isolationView
+        var out = ["line-opacity": Isolation.opacity(paint.opacity, ghost: paint.ghost, occluded: layers?.occludedOpacity ?? 0.28, view: view)]
+        if let width = paint.width { out["line-width"] = Isolation.width(width, view: view) }
+        if let offset = Isolation.offset(paint.offset, view: view) { out["line-offset"] = offset }
+        return out
+    }
+
+    private func isolated(_ spec: [String: JSONValue], id: String) -> [String: JSONValue] {
         var spec = spec
-        var paint = spec["paint"]?.objectValue ?? [:]
-        paint["line-opacity"] = opacity
-        spec["paint"] = .object(paint)
+        spec["paint"] = .object((spec["paint"]?.objectValue ?? [:]).merging(isolatedPaint(id)) { $1 })
+        if state.trip == .hidden { spec["layout"] = .object((spec["layout"]?.objectValue ?? [:]).merging(["visibility": .string("none")]) { $1 }) }
         return spec
+    }
+
+    /// `applyRibbonDim`, `applyStationDim` and `applyNetworkVisibility` from the current focus.
+    private func applyFocus() {
+        guard let style, let layers else { return }
+        for id in ribbonPaint.keys where style.layer(withIdentifier: id) != nil {
+            report(id) { try style.setLayerProperties(json: PortolanLayers.json(["paint": .object(isolatedPaint(id))]), forLayerWithIdentifier: id) }
+        }
+        let symbolOpacity = isolationView.networkDimmed && token == nil ? isolationView.dim : 1
+        let visible = state.trip != .hidden
+        for id in layers.symbols().compactMap({ $0["id"]?.stringValue }) {
+            guard let layer = style.layer(withIdentifier: id) as? MLNSymbolStyleLayer else { continue }
+            layer.iconOpacity = NSExpression(forConstantValue: symbolOpacity)
+            layer.textOpacity = NSExpression(forConstantValue: symbolOpacity)
+            if layer.isVisible != visible { layer.isVisible = visible }
+        }
+        for id in ribbonPaint.keys {
+            if let layer = style.layer(withIdentifier: id), layer.isVisible != visible { layer.isVisible = visible }
+        }
+    }
+
+    private func setToken(_ next: String?) {
+        guard next != token || next == nil else { return }
+        token = next
+        TransitRouteStore.shared.setDrawnByNetwork(next != nil)
+        guard isOn else { return }
+        applyFocus()
+        fingerprint = 0
+    }
+
+    /// `portolanRouteToken`: the mounted ribbons' token for the isolated route, scored along its stops.
+    private func resolveToken() {
+        guard let isolate = state.isolate, let style else { return }
+        var ribbons: [(routes: String, lines: [[Coordinates]])] = []
+        for feed in mounted {
+            guard let source = style.source(withIdentifier: "portolan-tiles-\(feed)") as? MLNVectorTileSource else { continue }
+            for feature in source.features(sourceLayerIdentifiers: ["ribbons"], predicate: nil) {
+                guard let routes = feature.attribute(forKey: "routes") as? String,
+                      routes.contains(isolate.routeId) else { continue }
+                ribbons.append((routes, Self.lines(feature)))
+            }
+        }
+        if let found = Isolation.pick(Isolation.candidates(ribbons, routeId: isolate.routeId, along: isolate.probes)) { setToken(found) }
+    }
+
+    private static func lines(_ feature: MLNFeature) -> [[Coordinates]] {
+        let polylines: [MLNPolyline] = (feature as? MLNMultiPolylineFeature)?.polylines ?? ((feature as? MLNPolylineFeature).map { [$0] } ?? [])
+        return polylines.map { line in
+            (0..<Int(line.pointCount)).map { i in
+                let c = line.coordinates[i]
+                return Coordinates(lat: c.latitude, lng: c.longitude)
+            }
+        }
     }
 
     /// A runtime layer the engine refuses is the export disagreeing with Native: loud in debug, skipped otherwise.

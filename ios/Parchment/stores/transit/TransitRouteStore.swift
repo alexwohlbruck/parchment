@@ -8,8 +8,14 @@ final class TransitRouteStore {
     private(set) var overlay: TransitRouteOverlay?
     /// The live vehicles drawn with it (15d).
     private(set) var vehicles: TransitVehicleDrawing?
+    /// The Transit layer's own ribbon is drawing the open line (15g), so the plain overlay's line and stops stand down.
+    private(set) var isDrawnByNetwork = false
     /// What a tap on one of the drawn vehicles does, set by the page drawing them.
     @ObservationIgnored private(set) var onVehicleTap: ((String) -> Void)?
+
+    func setDrawnByNetwork(_ drawn: Bool) {
+        if isDrawnByNetwork != drawn { isDrawnByNetwork = drawn }
+    }
 
     func show(_ overlay: TransitRouteOverlay?) {
         if self.overlay != overlay { self.overlay = overlay }

@@ -39,6 +39,7 @@
 
 ### Fixed
 
+* In Spanish, the measure tool now labels its units and no longer says to click.
 * Navigation reads road numbers the way drivers say them: "I-485" is "I 4 85", not "I four hundred eighty-five".
 * The car under you during navigation keeps a solid shadow instead of a see-through one.
 * Clearing your last name in your profile now saves, instead of keeping the old one.

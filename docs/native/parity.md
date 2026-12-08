@@ -61,7 +61,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | done | done |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 10d | Map context menu (long press and right-click) | [10d-map-context-menu](features/10d-map-context-menu.md) | built: Dropped Pin card, pointer menu, VoiceOver action (hidden items wait for their features) | built: sheet, pointer menu, TalkBack action (hidden items wait for their features) |
-| 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | specced | specced |
+| 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | built: Measure, Circle, Travel time (Clipper2 bands), crosshair and placing button, Measure submenu (Save to canvas and Export wait for 17b) | specced |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | done | done |
 | 12 | Search | [12-search](features/12-search.md) | done | done |

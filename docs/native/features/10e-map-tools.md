@@ -49,8 +49,8 @@ When both are hidden the result has no action row at all.
 
 | | iOS | Android |
 |---|---|---|
-| Tools, their store, layers | none | none |
-| Map menu | 10d specced, not built; its Measure row is hidden | same |
+| Tools, their store, layers | built (see *iOS as built*) | none |
+| Map menu | 10d built; the Measure submenu is turned on by this feature | 10d built; Measure row hidden |
 | Haversine | `GeoLine.haversineMeters` | `lib/geo/GeoLine.kt` `haversineMeters` |
 | Colour helpers | `adjustLightness` (`lib/directions/TravelMode.swift`) | `lib/color/ColorTint.kt` `adjustLightness` |
 | Unit system | `lib/units/UnitSystem.swift`, `AppStore` | `UnitSystem` in `stores/AppStore.kt` |
@@ -598,6 +598,46 @@ Pair each with its web reference. The shots go in the PR or the agent's report.
 - **Opening a canvas closes the tool (both):** both claim map taps. The web leaves both active.
 - **iOS:** Undo and Redo also reach the iPad Edit menu through the sheet's `UndoManager`.
 - **Android:** the placing button is an extended FAB, as Google Maps'.
+
+## iOS as built
+
+- **Input rule:** the menu decides the mode. A long press or VoiceOver's Drop a pin (`MapContextMenuStore.Presentation.card`) means crosshair mode; a secondary click (`.pointer`, `UITouch.type` `.indirectPointer`) means tap mode. With no gesture behind it (the debug launch) `PlacementMode.for(nil, media:)` falls back to crosshair, because an iPhone's or iPad's primary input is always touch. `InputKindRecognizer`, a never-recognizing recognizer on the map, switches the mode on the first touch of the other kind.
+- **Pure ports, with the web's tests as fixtures** (`ParchmentTests/MapToolsTests.swift`):
+  - `lib/measure/Measure.swift`, `MeasureClick.swift`, `MeasureUnits.swift` and `lib/map/PlacementMode.swift`.
+  - `lib/geo/GeoArea.swift` is turf's `area`, and `Measure.circle` is turf's `circle`.
+  - `lib/directions/IsochroneBands.swift` holds the `Isochrone` enum and `IsochroneBand`. It isn't `Isochrone.swift` because `types/Isochrone.swift` holds the API types, and Xcode rejects two files with one name.
+- **Clipper2:** 1.5.4's engine only, vendored as the local package `ios/Packages/Clipper2`, with its Boost `LICENSE`. A small C interface (`c2_difference`, even-odd, a `PolyTree64` flattened to polygons with holes) means Swift needs no C++ interop. `lib/geo/PolygonClip.swift` scales coordinates by 10⁷. The cut runs off the main actor, and a failure keeps the whole contour.
+- **Stores:**
+  - `MapToolsStore` holds the active tool, Measure's history, the Circle, the dots, the drag, the crosshair target, the placing button's state and the panel's `MeasureUnits`.
+  - `IsochroneStore` takes its fetch and debounce as parameters for the tests. A request is a `Task` that the next one cancels, and an older request id is dropped.
+  - Every failure but unreachable is `.generic`. Its tests replace the web's two Barrelman-message tests.
+- **Map** (`components/map/tools/MapToolLayers.swift`):
+  - Lines and fills are style layers in the `route` slot. The line layers carry the web's ground profile (`lib/map-elevation/GroundProfile.swift`, `line-elevation-profile` with occlusion 0), so they draw above the 3D buildings as `drawnOverlayLayer` does on the web.
+  - The dots, the crosshair, Measure's guide and Circle's live preview are layers on `MapToolOverlay`, a non-interactive view over the map.
+  - A camera move only repositions them and re-aims the crosshair. Nothing in the style changes per frame: the preview circle stays on the overlay until it's confirmed.
+  - Dot drags use a `UIPanGestureRecognizer` that every map pan `require(toFail:)`s, and it begins only on a draggable dot. The pointer gets a plus-shaped `UIPointerStyle` while a tool shows.
+  - `MapCanvas` gains six one-line hooks (install, attach, tap, two camera callbacks, the property). `MapStore` is unchanged.
+- **Sheet:** `MapToolSheet` is presented over whichever sheet is on top, as the Dropped Pin card is. It presents the card itself, so the map menu opens above it.
+  - Detents: its measured height, plus `.medium` for Travel time.
+  - Undo is `⌘Z` and Redo `⇧⌘Z` as keyboard shortcuts, and Close is `.cancelAction` (Escape).
+  - The map controls ride above it.
+- **Placing button:** a compact `.glassProminent` capsule, centred above the sheet rather than at the trailing corner, where the lifted Locate and Layers buttons sit.
+- **Menu:** `ContextMenuItem.measure(adding:)` ends the act section. It's a row menu in the card's list, below the Directions buttons, and a submenu in the pointer menu.
+- **Debug:** `--map-tool <measure|radius|isochrone> --points <lat,lng;…>` (`-map-tool`, `-points`).
+- **Seen** against production through a throwaway no-auth proxy (shots in `/tmp/parchment-native/10e/`, the first round under `before/`):
+  - `light-measure-empty`, `light-measure-distance`, `dark-measure-distance` and `light-measure-area`.
+  - `light-circle-preview` and `light-circle`.
+  - `light-isochrone-walk` and `dark-isochrone-walk`: production bands, cut by Clipper2.
+  - `light-isochrone-error`: server unreachable, Try again.
+  - Design pass against Apple Maps: the placing button went from a body-size capsule to a subheadline one, and lines moved above the buildings.
+- **Not checked:**
+  - Real taps and drags on the map: simctl can't tap, so points came from the launch argument.
+  - The pointer and its crosshair cursor, VoiceOver's dot elements and announcements on a device.
+  - Hiding behind guidance, `light-measure-imperial-cycled`, `light-isochrone-transit` and `light-isochrone-loading`.
+- **Not built:**
+  - `MeasurementAnnotations`, Save to canvas and Export (17b has no `CanvasAnnotation` on iOS yet).
+  - The sheet's own `UndoManager` for the iPad Edit menu: the keyboard shortcuts stand in.
+  - Restoring the edge when a resize is cancelled.
 
 ## Known gaps
 

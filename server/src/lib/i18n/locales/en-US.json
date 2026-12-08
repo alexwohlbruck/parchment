@@ -397,7 +397,20 @@
     "pizza": "Pizza",
     "petFacilities": "Pet facilities",
     "trashAndRecycling": "Trash & recycling",
-    "swimming": "Swimming"
+    "swimming": "Swimming",
+    "atms": "ATMs",
+    "drinkingWater": "Drinking water",
+    "showers": "Showers",
+    "airPumps": "Air pumps",
+    "bikeRepair": "Bike repair",
+    "carWashes": "Car washes",
+    "dumpStations": "Dump stations",
+    "grills": "Grills",
+    "postOffices": "Post offices",
+    "currencyExchange": "Currency exchange",
+    "iceCream": "Ice cream",
+    "playgrounds": "Playgrounds",
+    "defibrillators": "Defibrillators"
   },
   "email": {
     "verificationCode": {

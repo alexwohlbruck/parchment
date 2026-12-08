@@ -397,7 +397,20 @@
     "pizza": "Pizza",
     "petFacilities": "Áreas para mascotas",
     "trashAndRecycling": "Basura y reciclaje",
-    "swimming": "Natación"
+    "swimming": "Natación",
+    "atms": "Cajeros automáticos",
+    "drinkingWater": "Agua potable",
+    "showers": "Duchas",
+    "airPumps": "Aire para neumáticos",
+    "bikeRepair": "Reparación de bicicletas",
+    "carWashes": "Lavado de coches",
+    "dumpStations": "Vaciado de aguas residuales",
+    "grills": "Parrillas",
+    "postOffices": "Correos",
+    "currencyExchange": "Cambio de divisas",
+    "iceCream": "Helados",
+    "playgrounds": "Parques infantiles",
+    "defibrillators": "Desfibriladores"
   },
   "email": {
     "verificationCode": {

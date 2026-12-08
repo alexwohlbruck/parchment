@@ -348,6 +348,15 @@ describe('CategoryService', () => {
       ['restroom', 'group/restrooms'],
       ['bathroom', 'group/restrooms'],
       ['toilet', 'group/restrooms'],
+      ['atm', 'group/atms'],
+      ['cash machine', 'group/atms'],
+      ['water fountain', 'group/drinking_water'],
+      ['air pump', 'group/air_pumps'],
+      ['post office', 'group/post_offices'],
+      ['currency exchange', 'group/currency_exchange'],
+      ['ice cream', 'group/ice_cream'],
+      ['aed', 'group/defibrillators'],
+      ['dump station', 'group/dump_stations'],
     ])('"%s" finds %s first', (query, id) => {
       expect(service.searchCategories(query, 'en-US')[0]?.id).toBe(id)
     })

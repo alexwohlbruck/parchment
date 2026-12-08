@@ -2,6 +2,8 @@
 
 ### Added
 
+* Searching ATMs, drinking water, post offices, air pumps, ice cream and more also finds banks, shops and other places that offer them.
+
 ### Changed
 
 ### Fixed

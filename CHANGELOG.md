@@ -4,6 +4,7 @@
 
 ### Changed
 
+* Walking directions at a traffic light say whether to turn before the light or after crossing at it.
 * Walking directions keep to the sidewalk where one is mapped, rather than the middle of the street beside it.
 
 ### Fixed

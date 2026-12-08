@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import app.parchment.lib.transit.portolan.StopService
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -332,8 +333,11 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** The open line page's line and stops. */
     var transitLine by mutableStateOf<TransitLineDrawing?>(null)
 
-    /** The transit network draws the open line as its own isolated ribbon, so the line page's overlay leaves its line out. */
-    var networkIsolatesLine by mutableStateOf(false)
+    /** The transit network draws the open line and its stations itself, so the line page's overlay stands down. */
+    var networkDrawsLine by mutableStateOf(false)
+
+    /** The lines departure boards say are running, per bare stop id, by the view that read them (`setStopService`). */
+    val stopService = mutableStateMapOf<String, StopService>()
 
     /** Live vehicles on a line page or a transit trip (15d). */
     var transitVehicles by mutableStateOf<VehicleDrawing?>(null)

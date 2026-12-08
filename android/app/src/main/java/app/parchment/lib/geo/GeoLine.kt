@@ -20,7 +20,7 @@ fun haversineMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Dou
 
 /** Flat-earth metres in a degree of longitude at the equator, and in a degree of latitude, as the projections use. */
 const val METERS_PER_DEGREE = 111_320.0
-private const val METERS_PER_DEGREE_LAT = 110_540.0
+const val METERS_PER_DEGREE_LAT = 110_540.0
 
 /** The clamped fraction along segment [a]–[b] (`[lng, lat]`) nearest the point, and the squared metres off it. */
 private fun projectOnSegment(a: List<Double>, b: List<Double>, lat: Double, lng: Double, scaleLat: Double): Pair<Double, Double> {

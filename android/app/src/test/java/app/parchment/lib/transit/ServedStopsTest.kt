@@ -69,6 +69,15 @@ class ServedStopsTest {
     }
 
     @Test
+    fun `the tiles' shape is wrong only when a skipped stop lies off the track or past the served ends`() {
+        assertEquals(false, pathLeavesOwnTrack(line, line, distances))
+        assertEquals(false, pathLeavesOwnTrack(line, listOf(line[0], line[2], line[3]), distances))
+        assertEquals(true, pathLeavesOwnTrack(line, line.take(3), distances))
+        val detour = line + stop("x", 0.015, 0.01)
+        assertEquals(true, pathLeavesOwnTrack(detour, line, stopShapeDistances(detour, shape)))
+    }
+
+    @Test
     fun `the running span cuts the shape to the served ends`() {
         val slice = runningSlice(shape, listOf(line[1], line[2]))!!
         assertEquals(0.01, slice.first()[0], 1e-6)

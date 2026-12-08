@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -16,7 +18,25 @@ import app.parchment.LocalAppContainer
 import app.parchment.components.map.MapCanvasState
 import app.parchment.services.transit.PortolanService
 import app.parchment.lib.transit.PortolanIndexEntry
+import app.parchment.components.map.TransitLineDrawing
+import app.parchment.components.map.liftRouteBand
+import app.parchment.lib.transit.portolan.DrawnRoute
+import app.parchment.lib.transit.portolan.DrawnStop
 import app.parchment.lib.transit.portolan.IsolationView
+import app.parchment.lib.transit.portolan.LngLat
+import app.parchment.lib.transit.portolan.ModeStyle
+import app.parchment.lib.transit.portolan.NARROWED_BULLET_ROW
+import app.parchment.lib.transit.portolan.StopService
+import app.parchment.lib.transit.portolan.SymbolView
+import app.parchment.lib.transit.portolan.TripLeg
+import app.parchment.lib.transit.portolan.drawableRoutes
+import app.parchment.lib.transit.portolan.drawnHex
+import app.parchment.lib.transit.portolan.drawnLines
+import app.parchment.lib.transit.portolan.drawnStationSymbols
+import app.parchment.lib.transit.portolan.mergeStopService
+import app.parchment.lib.transit.portolan.narrowedMarkerSize
+import app.parchment.lib.transit.portolan.probesAlong
+import app.parchment.lib.transit.portolan.routeLineLayer
 import app.parchment.lib.transit.portolan.MERGED_TIERS
 import app.parchment.lib.transit.portolan.NetworkMode
 import app.parchment.lib.transit.portolan.RibbonFeature
@@ -66,7 +86,9 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
+import java.util.Objects
 import org.maplibre.android.style.sources.VectorSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -75,13 +97,22 @@ import org.maplibre.geojson.MultiLineString
 import org.maplibre.geojson.Point
 
 // The web's portolan-transit.service.ts for the whole network (15e, 15f): mounting, ribbons, ghosts, station symbols,
-// line bullets, filters, theme, station and line taps, deck view's heights, and the network focus of 15g (isolation, trip dim).
+// line bullets, filters, theme, station and line taps, deck view's heights, and the network focus of 15g: isolation,
+// drawn routes, the geometry override, narrowed stations, trip dim and hide, and the boards' service.
 
 /** What the network is filtered to: the classes switched off and the hour judged, or null for every service; bullets fade by [fadeAt]. */
 data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?, val fadeAt: ServiceHour? = at)
 
-/** What the network steps back for (15g): the open line page's route and points along it, and the focused trip's modes. */
-data class NetworkFocus(val lineRouteId: String? = null, val along: List<Pair<Double, Double>> = emptyList(), val tripModes: List<String>? = null)
+/** What the network steps back for (15g): an open line page and its line, and the focused trip's modes and legs. */
+data class NetworkFocus(
+    val linePage: Boolean = false,
+    val line: TransitLineDrawing? = null,
+    val tripModes: List<String>? = null,
+    val tripLegs: List<FocusLeg> = emptyList(),
+)
+
+/** A trip leg to find on the network: its line's route ids, and how to draw its stops when no pyramid draws it. */
+data class FocusLeg(val routeIds: List<String>, val drawn: DrawnRoute)
 
 /**
  * A ribbon's paint as it was mounted, which every focus is computed from and restores to. A legacy `{stops}` function
@@ -100,6 +131,15 @@ private val SYMBOL_LAYERS = arrayOf("stations", "markers", "cat")
 private const val SETTLE_MS = 150L
 private const val REREAD_MS = 1000L
 private const val MAX_REREADS = 12
+/** How long a line page or a trip waits for its route among the ribbons before drawing it (`RECONCILE_DEADLINE_MS`). */
+private const val RECONCILE_DEADLINE_MS = 2500L
+private const val HYDRATION_IDLES = 6
+/** Idles a drawn route keeps looking for the ribbon that could replace it. */
+private const val UPGRADE_IDLES = 20
+private const val STATION_MARKERS = "portolan-station-markers"
+private const val STATION_LABELS = "portolan-station-labels"
+private const val ISOLATED_LINE = "portolan-isolated-line"
+private const val DRAWN_LINES = "portolan-drawn-lines"
 
 /** Region and tier answers, kept for the session as the web's client service keeps them. */
 private class NetworkCatalog {
@@ -121,8 +161,27 @@ private class MountedNetwork(val style: Style, val layers: PortolanLayers) {
     val paints = mutableMapOf<String, RibbonPaint>()
     var view: IsolationView? = null
     var mode = NetworkMode.Normal
-    /** The token found for a line page's route, by the route id it was found for. */
-    var token: Pair<String, String>? = null
+    var narrowed = false
+    /** Tokens found for routes, by route id and the first point probed, since a bare id repeats across feeds. */
+    val tokens = mutableMapOf<String, String>()
+    val modeStyles = mutableMapOf<String, ModeStyle>()
+    /** The tiles' symbols as last read, which every narrowing re-filters without reading again. */
+    var raw: List<Pair<Point, SymbolProps>> = emptyList()
+    var rawFingerprint = 0
+    var isolatedRoute: String? = null
+    var isolatedStops: List<LngLat>? = null
+    var tripLegs: List<TripLeg>? = null
+    var service: StopService? = null
+    var drawn: List<DrawnRoute>? = null
+    var override: List<LngLat>? = null
+    val lineKeys = mutableMapOf<String, Int>()
+
+    fun symbolView(f: NetworkFilters) = SymbolView(f.at, f.classesOff, f.fadeAt, isolatedRoute, isolatedStops, tripLegs, drawn != null, service)
+}
+
+/** Counts a focus's idles while it waits for its route among the ribbons. */
+private class FocusProgress {
+    var idles = 0
 }
 
 /**
@@ -191,30 +250,81 @@ fun TransitNetworkEffect(
         }
         if (changed) {
             net.applyFilters(currentFilters)
-            net.applyFocus(net.view, net.mode, force = true)
+            net.applyFocus(net.view, net.mode, net.narrowed, force = true)
+            net.style.liftRouteBand()
         }
         var unchanged = 0
         repeat(MAX_REREADS) {
             if (!net.style.isFullyLoaded || state.isMoving) return@LaunchedEffect
-            val changedRead = net.hydrate(currentFilters, images, rows)
+            val changedRead = net.readSymbols()
+            net.applyStations(net.symbolView(currentFilters), images, rows)
             unchanged = if (changedRead || net.fingerprint == 0) 0 else unchanged + 1
             if (unchanged >= 2) return@LaunchedEffect
             delay(REREAD_MS)
         }
     }
 
-    val linePage = focus.lineRouteId != null
-    DisposableEffect(network, linePage) {
-        onDispose { state.networkIsolatesLine = false }
+    val focusKey = focus.line?.key ?: focus.tripLegs.joinToString("|") { it.routeIds.joinToString("+") + "@" + it.drawn.stops.size }
+    val progress = remember(network, focusKey) { FocusProgress() }
+    var deadline by remember(network, focusKey) { mutableStateOf(false) }
+    LaunchedEffect(network, focusKey) {
+        delay(RECONCILE_DEADLINE_MS)
+        deadline = true
     }
-    LaunchedEffect(network, focus, filters.at, state.cameraIdles) {
+    DisposableEffect(network) {
+        onDispose { state.networkDrawsLine = false }
+    }
+    val dark = loaded?.source?.flavor == "dark"
+    LaunchedEffect(network, focus, filters.at, state.cameraIdles, deadline, dark) {
         val net = network?.takeIf { it.style.isFullyLoaded } ?: return@LaunchedEffect
-        val routeId = focus.lineRouteId
-        val token = routeId?.let { id -> net.token?.takeIf { it.first == id }?.second ?: net.routeToken(id, focus.along)?.also { net.token = id to it } }
-        val mode = networkMode(linePage, focus.tripModes)
-        val dark = loaded?.source?.flavor == "dark"
-        net.applyFocus(IsolationView(token, mode == NetworkMode.Dimmed, networkDim(dark), filters.at), mode)
-        state.networkIsolatesLine = token != null
+        progress.idles++
+        val settled = deadline || progress.idles >= HYDRATION_IDLES
+        val searching = !settled || progress.idles < HYDRATION_IDLES + UPGRADE_IDLES
+        val mode = networkMode(focus.linePage, focus.tripModes)
+        val dim = networkDim(dark)
+        val line = focus.line?.takeIf { focus.linePage }
+        var view: IsolationView? = null
+        var isolated: String? = null
+        var legs: List<TripLeg>? = null
+        var drawn: List<DrawnRoute>? = null
+        if (line != null) {
+            val stops = line.stops.map { it.lng to it.lat }
+            isolated = net.cachedToken(line.routeId, probesAlong(stops), searching)
+            view = when {
+                isolated != null -> IsolationView(isolated, false, dim, filters.at, overridden = line.override != null)
+                settled -> IsolationView(null, true, dim, filters.at).also { drawn = listOf(line.drawnRoute()) }
+                else -> null
+            }
+            net.isolatedStops = stops.takeIf { isolated != null }
+            state.networkDrawsLine = view != null
+        } else if (mode == NetworkMode.Dimmed) {
+            view = IsolationView(null, true, dim, filters.at)
+            val found = mutableListOf<TripLeg>()
+            val rest = mutableListOf<DrawnRoute>()
+            for (leg in focus.tripLegs) {
+                val stops = leg.drawn.stops.map { it.lng to it.lat }
+                val probes = probesAlong(stops)
+                val routes = leg.routeIds.mapNotNull { net.cachedToken(it, probes, searching) }
+                if (routes.isNotEmpty()) found += TripLeg(routes, stops) else rest += leg.drawn
+            }
+            legs = found.ifEmpty { null }
+            drawn = rest.filter { it.stops.size >= 2 }.takeIf { settled && it.isNotEmpty() }
+        }
+        net.isolatedRoute = isolated
+        net.tripLegs = legs
+        net.setDrawn(drawn)
+        net.setOverride(isolated?.let { line?.override }?.map { it[0] to it[1] }, isolated, line?.color)
+        val narrowed = isolated != null || legs != null || drawn != null
+        net.applyFocus(view, mode, narrowed)
+        net.applyNarrowed(narrowed)
+        net.applyStations(net.symbolView(currentFilters), images, rows)
+    }
+
+    val running = mergeStopService(state.stopService.values)
+    LaunchedEffect(network, running) {
+        val net = network?.takeIf { it.style.isFullyLoaded } ?: return@LaunchedEffect
+        net.service = running
+        net.applyStations(net.symbolView(currentFilters), images, rows)
     }
 
     LaunchedEffect(network, deck) {
@@ -224,8 +334,7 @@ fun TransitNetworkEffect(
     LaunchedEffect(network, filters) {
         val net = network?.takeIf { it.style.isFullyLoaded } ?: return@LaunchedEffect
         net.applyFilters(filters)
-        net.fingerprint = 0
-        net.hydrate(filters, images, rows)
+        net.applyStations(net.symbolView(filters), images, rows)
     }
 
     DisposableEffect(network, state.map) {
@@ -252,11 +361,13 @@ fun TransitNetworkEffect(
 }
 
 /** `applyRibbonDim`, `applyStationDim` and `applyNetworkVisibility`: every ribbon from its mounted paint, the symbols flat. */
-private fun MountedNetwork.applyFocus(next: IsolationView?, nextMode: NetworkMode, force: Boolean = false) {
-    if (!force && next == view && nextMode == mode) return
+private fun MountedNetwork.applyFocus(next: IsolationView?, nextMode: NetworkMode, nextNarrowed: Boolean, force: Boolean = false) {
+    if (!force && next == view && nextMode == mode && nextNarrowed == narrowed) return
     view = next
     mode = nextMode
+    narrowed = nextNarrowed
     val shown = IsolationView(null, false, 1.0, null)
+    val visibility = JsonObject(mapOf("visibility" to JsonPrimitive(if (nextMode == NetworkMode.Hidden) "none" else "visible")))
     for ((id, paint) in paints) {
         if (style.getLayer(id) == null) continue
         val v = next ?: shown
@@ -265,18 +376,105 @@ private fun MountedNetwork.applyFocus(next: IsolationView?, nextMode: NetworkMod
             paint.width?.let { put("line-width", isolationWidth(it, v)) }
             paint.offset?.let { put("line-offset", isolationOffset(it, v) ?: it) }
         }
-        val visibility = JsonPrimitive(if (nextMode == NetworkMode.Hidden) "none" else "visible")
-        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to JsonObject(props), "layout" to JsonObject(mapOf("visibility" to visibility)))).toString()))
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to JsonObject(props), "layout" to visibility)).toString()))
     }
-    val symbolOpacity = JsonPrimitive(if (nextMode == NetworkMode.Dimmed) next?.dim ?: 1.0 else 1.0)
+    for (id in listOf(ISOLATED_LINE, "$ISOLATED_LINE-ghost", DRAWN_LINES, "$DRAWN_LINES-ghost")) {
+        if (style.getLayer(id) != null) report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("layout" to visibility)).toString()))
+    }
+    val symbolOpacity = JsonPrimitive(if (next?.networkDimmed == true && !nextNarrowed) next.dim else 1.0)
     for (spec in layers.symbols()) {
         val id = (spec["id"] as JsonPrimitive).content
         if (style.getLayer(id) == null) continue
         val paint = JsonObject(mapOf("icon-opacity" to symbolOpacity, "text-opacity" to symbolOpacity))
-        val layout = JsonObject(mapOf("visibility" to JsonPrimitive(if (nextMode == NetworkMode.Hidden) "none" else "visible")))
-        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to paint, "layout" to layout)).toString()))
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("paint" to paint, "layout" to visibility)).toString()))
     }
 }
+
+/** `applyStationZoomRelax` and `applyStationScale`: narrowed stops show from z0, strips included, with dots as wide as the line. */
+private fun MountedNetwork.applyNarrowed(on: Boolean) {
+    for (spec in layers.symbols()) {
+        val id = (spec["id"] as JsonPrimitive).content
+        if (id != STATION_MARKERS && id != STATION_LABELS) continue
+        val layer = style.getLayer(id) ?: continue
+        val usual = (spec["minzoom"] as? JsonPrimitive)?.content?.toFloatOrNull() ?: 0f
+        layer.minZoom = if (on) 0f else usual
+        val layout = spec["layout"] as? JsonObject ?: continue
+        val key = if (id == STATION_MARKERS) "icon-size" else "icon-image"
+        val base = layout[key] ?: continue
+        val value = when {
+            !on -> base
+            id == STATION_MARKERS -> narrowedMarkerSize(base)
+            else -> NARROWED_BULLET_ROW
+        }
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("layout" to JsonObject(mapOf(key to value)))).toString()))
+    }
+}
+
+/** `setDrawnRoutes`: the lines no pyramid draws, in a ribbon's style; their stops ride along in the station source. */
+private fun MountedNetwork.setDrawn(next: List<DrawnRoute>?) {
+    val routes = drawableRoutes(next).ifEmpty { null }
+    drawn = routes
+    syncLine(DRAWN_LINES, drawnLines(routes), JsonPrimitive(1), JsonPrimitive(1))
+}
+
+/** `setIsolatedRouteGeometry`: the running span drawn as the isolated line, in its ribbon's colour and class, when the tiles' is wrong. */
+private fun MountedNetwork.setOverride(next: List<LngLat>?, token: String?, fallback: String?) {
+    override = next
+    val look = if (next != null && token != null) ribbonLook(token) else null
+    val color = look?.second?.let { "#$it" } ?: "#${drawnHex(fallback)}"
+    val mode = look?.third
+    val style = look?.first?.let(modeStyles::get)
+    val line = next?.takeIf { it.size >= 2 }?.let { listOf(it to color) }.orEmpty()
+    syncLine(ISOLATED_LINE, line, style?.width ?: JsonPrimitive(1), style?.opacity ?: JsonPrimitive(1), mode)
+}
+
+/** `addRouteLine`: lines solid under the buildings and a ghost over them, redrawn only when they change. */
+private fun MountedNetwork.syncLine(id: String, lines: List<Pair<List<LngLat>, String>>, w: JsonElement, o: JsonElement, mode: String? = null) {
+    val key = Objects.hash(lines, w, o, mode)
+    if (lineKeys[id] == key && (lines.isEmpty() || style.getLayer(id) != null)) return
+    lineKeys[id] = key
+    style.removeLayer("$id-ghost")
+    style.removeLayer(id)
+    style.removeSource(id)
+    if (lines.isEmpty()) return
+    val features = lines.map { (coords, color) ->
+        Feature.fromGeometry(LineString.fromLngLats(coords.map { Point.fromLngLat(it.first, it.second) })).apply {
+            addStringProperty("color", color)
+            mode?.let { addStringProperty("mode", it) }
+        }
+    }
+    style.addSource(GeoJsonSource(id, FeatureCollection.fromFeatures(features), GeoJsonOptions().withTolerance(0f).withBuffer(128)))
+    val buildings = layers.theme.buildings?.takeIf { style.getLayer(it) != null }
+    val solidBelow = buildings ?: layers.theme.labelsBefore?.takeIf { style.getLayer(it) != null }
+    report(id, style.addLayerFromJson(routeLineLayer(id, id, w, o, ghost = false, layers.occludedOpacity).toString(), solidBelow).error)
+    if (buildings == null) return
+    report("$id-ghost", style.addLayerFromJson(routeLineLayer("$id-ghost", id, w, o, ghost = true, layers.occludedOpacity).toString(), layers.theme.ghostBefore?.takeIf { style.getLayer(it) != null }).error)
+}
+
+/** The feed, `route_color` and class of the ribbon carrying [token] (`isolatedLineStyle`); null when none is loaded. */
+private fun MountedNetwork.ribbonLook(token: String): Triple<String, String?, String?>? {
+    for (feed in mounted) {
+        val features = style.getSourceAs<VectorSource>("portolan-tiles-$feed")?.querySourceFeatures(arrayOf("ribbons"), null).orEmpty()
+        val hit = features.firstOrNull { f -> ",${f.getStringProperty("routes").orEmpty()},".contains(",$token,") } ?: continue
+        val color = if (hit.hasNonNullValueForProperty("route_color")) hit.getStringProperty("route_color").ifEmpty { null } else null
+        val mode = if (hit.hasNonNullValueForProperty("mode")) hit.getStringProperty("mode") else null
+        return Triple(feed, color, mode)
+    }
+    return null
+}
+
+/** [routeId]'s token from the cache, else, while [search], the ribbons; only a hit is kept, so a miss is asked again. */
+private fun MountedNetwork.cachedToken(routeId: String, probes: List<LngLat>, search: Boolean): String? {
+    val key = "$routeId|${probes.firstOrNull()}"
+    return tokens[key] ?: if (search) routeToken(routeId, probes)?.also { tokens[key] = it } else null
+}
+
+/** The line page's line as Portolan draws a route no pyramid covers: its own shape and its stops with their bullets. */
+private fun TransitLineDrawing.drawnRoute() = DrawnRoute(
+    color,
+    line?.takeIf { it.size >= 2 }?.map { it[0] to it[1] },
+    stops.map { DrawnStop(it.name, it.lng, it.lat, it.bullets) },
+)
 
 /** `portolanRouteToken`: what the mounted ribbons call [routeId] around [along], or null when no pyramid draws it. */
 private fun MountedNetwork.routeToken(routeId: String, along: List<Pair<Double, Double>>): String? {
@@ -316,6 +514,11 @@ private fun MountedNetwork.hideTransitPois() {
 private fun MountedNetwork.teardown() {
     for ((id, own) in poiFilters) (style.getLayer(id) as? SymbolLayer)?.let { if (own == null) it.setFilter(Expression.literal(true)) else it.setFilter(own) }
     mounted.toList().forEach(::unmount)
+    for (id in listOf(ISOLATED_LINE, DRAWN_LINES)) {
+        style.removeLayer("$id-ghost")
+        style.removeLayer(id)
+        style.removeSource(id)
+    }
     for (spec in layers.symbols()) style.removeLayer((spec["id"] as JsonPrimitive).content)
     style.removeSource(layers.stationSource)
 }
@@ -335,7 +538,9 @@ private fun MountedNetwork.mount(feed: String, tiles: String, maxzoom: Int, boun
         if (report(source, style.addSourceFromJson(source, JsonObject(spec).toString()).error)) return false
     }
     mounted += feed
-    for (ribbon in layers.ribbons(feed, modeStyle(feedStyle))) addRibbon(ribbon.spec, ribbon.opacity, ribbon.ramp)
+    val modes = modeStyle(feedStyle)
+    modeStyles[feed] = modes
+    for (ribbon in layers.ribbons(feed, modes)) addRibbon(ribbon.spec, ribbon.opacity, ribbon.ramp)
     return true
 }
 
@@ -398,6 +603,7 @@ private fun MountedNetwork.unmount(feed: String) {
     }
     style.removeSource("portolan-tiles-$feed")
     mounted -= feed
+    modeStyles -= feed
 }
 
 /** `applyTileFilters`: each ribbon's own filter with the class and hour clauses. */
@@ -410,9 +616,8 @@ private fun MountedNetwork.applyFilters(filters: NetworkFilters) {
     }
 }
 
-/** `hydrateSymbols`: every mounted source's stations and markers, filtered and prepared, into one source. */
-/** True when what the map shows changed. */
-private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImages, rows: (String) -> Int): Boolean {
+/** `hydrateSymbols`: every mounted source's stations, markers and bullets, folded across cached zooms; true when they changed. */
+private fun MountedNetwork.readSymbols(): Boolean {
     val seen = SymbolDedup()
     val symbols = mutableListOf<Pair<Point, SymbolProps>>()
     for (feed in mounted) {
@@ -430,11 +635,21 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
             }
         }
     }
-    val shown = shownSymbols(symbols, filters.at, filters.classesOff, rows, filters.fadeAt)
+    val fingerprint = symbols.fold(symbols.size) { h, (point, p) -> 31 * h + point.hashCode() + 7 * (p["routes"]?.hashCode() ?: 0) + 17 * (p["elevation"]?.hashCode() ?: 0) }
+    raw = symbols
+    if (fingerprint == rawFingerprint) return false
+    rawFingerprint = fingerprint
+    return true
+}
+
+/** `applyStations`: the symbols [view] shows, with any drawn route's stops, into the station source when they changed. */
+private fun MountedNetwork.applyStations(view: SymbolView, images: PortolanImages, rows: (String) -> Int) {
+    val drawnSymbols = drawnStationSymbols(drawn, rows).map { (at, p) -> Point.fromLngLat(at.first, at.second) to p }
+    val shown = shownSymbols(raw, view, rows) { it.longitude() to it.latitude() } + drawnSymbols
     val fingerprint = shown.fold(shown.size) { h, (point, p) ->
-        31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0) + 17 * (p["elevation"]?.hashCode() ?: 0)
+        31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0) + 17 * (p["elevation"]?.hashCode() ?: 0) + 19 * (p["name"]?.hashCode() ?: 0)
     }
-    if (fingerprint == this.fingerprint) return false
+    if (fingerprint == this.fingerprint) return
     this.fingerprint = fingerprint
     val features = shown.map { (point, p) ->
         for (image in listOfNotNull(p["icon"], p["brow"], catBulletId(p))) {
@@ -444,7 +659,6 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
         Feature.fromGeometry(point).also { f -> p.forEach { (k, v) -> f.addProperty(k, v) } }
     }
     style.getSourceAs<GeoJsonSource>(layers.stationSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
-    return true
 }
 
 /** The bullet image `portolan-cats` asks a word-free bullet for (`concat('blt-', hex, '-', shape, '-', label)`). */

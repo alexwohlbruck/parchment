@@ -3,6 +3,7 @@ package app.parchment.components.map
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.parchment.lib.mapstyle.basemapPoiLook
+import app.parchment.lib.transit.portolan.DrawnBullet
 import app.parchment.lib.transit.routeHex
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
@@ -26,10 +27,21 @@ import org.maplibre.geojson.Point
 
 // The plain overlay branch of the web's route-isolation.service.ts, and lib/transit/stop-overlay.ts.
 
-/** A line page's overlay: [line] is `[lng, lat]` pairs (the running span, else the whole shape), [color] GTFS hex. */
-data class TransitLineDrawing(val key: String, val color: String?, val line: List<List<Double>>?, val stops: List<TransitLineStop>)
+/**
+ * A line page's map: [line] is `[lng, lat]` pairs (the running span, else the whole shape), [color] GTFS hex, and
+ * [stops] the served stops. [override] is the running span when the line leaves the track its tiles draw.
+ */
+data class TransitLineDrawing(
+    val key: String,
+    val routeId: String,
+    val color: String?,
+    val line: List<List<Double>>?,
+    val stops: List<TransitLineStop>,
+    val override: List<List<Double>>? = null,
+)
 
-data class TransitLineStop(val name: String, val lat: Double, val lng: Double)
+/** A stop on the line, with the bullets its station label carries when the network draws it. */
+data class TransitLineStop(val name: String, val lat: Double, val lng: Double, val bullets: List<DrawnBullet> = emptyList())
 
 private const val LINE_SOURCE = "route-detail-shape"
 private const val LINE_LAYER = "route-detail-line"
@@ -43,13 +55,13 @@ private val LABEL_INK = mapOf("light" to "#283043", "dark" to "#E9EBF2")
 /** Draws [MapCanvasState.transitLine] after every style load: the line in the `route` slot, its stops under the pin. */
 @Composable
 internal fun TransitLineEffect(state: MapCanvasState) {
-    LaunchedEffect(state.loadedStyle, state.transitLine, state.networkIsolatesLine) {
+    LaunchedEffect(state.loadedStyle, state.transitLine, state.networkDrawsLine) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
         style.clearTransitLine()
-        val drawing = state.transitLine ?: return@LaunchedEffect
+        val drawing = state.transitLine?.takeUnless { state.networkDrawsLine } ?: return@LaunchedEffect
         val color = drawing.color?.ifEmpty { null }?.let(::routeHex) ?: DEFAULT_COLOR
-        drawing.line?.takeIf { it.size >= 2 && !state.networkIsolatesLine }?.let { line ->
+        drawing.line?.takeIf { it.size >= 2 }?.let { line ->
             // A sparse shape loses segments that cross a tile with no vertex, unless nothing simplifies it away.
             style.addSource(GeoJsonSource(LINE_SOURCE, LineString.fromLngLats(line.map { Point.fromLngLat(it[0], it[1]) }), GeoJsonOptions().withTolerance(0f).withBuffer(128)))
             style.addInSlot(

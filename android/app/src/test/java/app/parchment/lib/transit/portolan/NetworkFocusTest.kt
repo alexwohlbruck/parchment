@@ -72,4 +72,23 @@ class NetworkFocusTest {
         assertEquals(NetworkMode.Normal, networkMode(false, null))
         assertEquals(0.42, networkDim(dark = true), 0.0)
     }
+
+    @Test fun `dims and thins the route too once an override line draws its real geometry, and keeps its slot`() {
+        val overridden = isolated.copy(overridden = true)
+        assertEquals(arr(JsonPrimitive("*"), n(0.9), n(0.25)), isolationOpacity(n(0.9), overridden))
+        assertEquals(arr(JsonPrimitive("*"), n(3), n(ISOLATION_THIN)), isolationWidth(n(3), overridden))
+        assertEquals(n(4), isolationOffset(n(4), overridden))
+    }
+
+    @Test fun `probes a line at evenly spread stops, ends included`() {
+        val stops = (0 until 20).map { it.toDouble() to 0.0 }
+        assertEquals(listOf(0.0, 3.0, 5.0, 8.0, 11.0, 14.0, 16.0, 19.0), probesAlong(stops).map { it.first })
+        assertEquals(listOf(0.0 to 0.0), probesAlong(listOf(0.0 to 0.0)))
+        assertEquals(emptyList<LngLat>(), probesAlong(emptyList()))
+    }
+
+    @Test fun `widens narrowed station dots by the isolation width`() {
+        val base = j("""["interpolate",["linear"],["zoom"],11,0.38,14,1]""")
+        assertEquals(j("""["interpolate",["linear"],["zoom"],11,["*",0.38,2.0],14,["*",1,2.0]]"""), narrowedMarkerSize(base))
+    }
 }

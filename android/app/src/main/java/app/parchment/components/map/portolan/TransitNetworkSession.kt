@@ -12,6 +12,15 @@ import app.parchment.lib.router.RoutePath
 import app.parchment.lib.transit.TRANSIT_GROUP_ID
 import app.parchment.lib.transit.TransitClassGroup
 import app.parchment.lib.transit.classVisibilityFor
+import app.parchment.lib.transit.BulletLookup
+import app.parchment.lib.transit.FocusedLeg
+import app.parchment.lib.transit.StopRouteRef
+import app.parchment.lib.transit.focusedLegs
+import app.parchment.lib.transit.stopBullets
+import app.parchment.lib.transit.portolan.DrawnBullet
+import app.parchment.lib.transit.portolan.DrawnRoute
+import app.parchment.lib.transit.portolan.DrawnStop
+import app.parchment.types.Coordinates
 import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.transit.portolan.ServiceHour
 import app.parchment.router.AppNavigator
@@ -45,14 +54,25 @@ fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, deck: 
         }
     }
     val hour = if (live) clockHour else serviceHourOf(time)
-    val line = navigator.contentStack.lastOrNull() as? Route.TransitRoute
-    val along = state.transitLine?.stops?.map { it.lng to it.lat }.orEmpty()
-    val tripModes = state.directions?.trip?.segments?.map { it.mode }
-    val focus = remember(line?.routeId, along, tripModes) { NetworkFocus(line?.routeId, along, tripModes) }
+    val linePage = navigator.contentStack.lastOrNull() is Route.TransitRoute
+    val segments = state.directions?.trip?.segments
+    val version by container.portolanStore.version.collectAsStateWithLifecycle()
+    val legs = remember(segments, version) { focusLegs(focusedLegs(segments), container.portolanStore::bullet) }
+    val focus = NetworkFocus(linePage, state.transitLine, segments?.map { it.mode }, legs)
     TransitNetworkEffect(
         state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour), deck,
         onStation = { path -> navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG)) },
         onRoute = { feedId, routeId -> navigator.navigate(Route.TransitRoute(feedId, routeId)) },
         focus = focus,
     )
+}
+
+/** The trip's transit legs as the network finds them: each line's route ids, and its stops with the line's bullet. */
+private fun focusLegs(legs: List<FocusedLeg>, lookup: BulletLookup): List<FocusLeg> = legs.filter { it.stops.size >= 2 }.map { leg ->
+    val route = StopRouteRef(leg.routeIds.firstOrNull().orEmpty(), leg.shortName, leg.longName, null, leg.color)
+    val stops = leg.stops.map { stop ->
+        val bullet = stopBullets(listOf(route), Coordinates(stop.lat, stop.lng), lookup).map { (_, b) -> DrawnBullet(b.label, b.color, b.shape.id) }
+        DrawnStop(stop.name, stop.lng, stop.lat, bullet)
+    }
+    FocusLeg(leg.routeIds, DrawnRoute(leg.color, null, stops))
 }

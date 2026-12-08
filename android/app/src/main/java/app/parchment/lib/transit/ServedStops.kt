@@ -65,3 +65,14 @@ fun runningSlice(coordinates: List<List<Double>>?, served: List<RouteDetailStop>
     val b = projectAlong(coordinates, hi.lat, hi.lng)
     return sliceAlong(coordinates, minOf(a, b), maxOf(a, b)).takeIf { it.size >= 2 }
 }
+
+/** `pathLeavesOwnTrack`: a stop the line skips lies off its own track or past the served ends, so the tiles' shape is wrong. */
+fun pathLeavesOwnTrack(all: List<RouteDetailStop>, served: List<RouteDetailStop>, shapeDistance: Map<String, Double>): Boolean {
+    if (all.isEmpty() || served.size == all.size) return false
+    val ids = served.mapTo(HashSet()) { it.stopId }
+    val lo = served.minOfOrNull { it.distanceAlongRoute } ?: Double.POSITIVE_INFINITY
+    val hi = served.maxOfOrNull { it.distanceAlongRoute } ?: Double.NEGATIVE_INFINITY
+    return all.any { s ->
+        s.stopId !in ids && ((shapeDistance[s.stopId]?.let { it > OWN_TRACK_M } ?: false) || s.distanceAlongRoute < lo || s.distanceAlongRoute > hi)
+    }
+}

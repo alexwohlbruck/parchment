@@ -92,6 +92,10 @@ import app.parchment.lib.transit.lineDirections
 import app.parchment.lib.transit.runDestination
 import app.parchment.lib.transit.runningAtStops
 import app.parchment.lib.transit.runningSlice
+import app.parchment.lib.transit.StopRouteRef
+import app.parchment.lib.transit.pathLeavesOwnTrack
+import app.parchment.lib.transit.portolan.DrawnBullet
+import app.parchment.lib.transit.stopBullets
 import app.parchment.lib.transit.servedRouteStops
 import app.parchment.lib.transit.stopShapeDistances
 import app.parchment.lib.transit.stopTimes
@@ -114,6 +118,8 @@ private const val MARKER_TICK_MS = 10_000L
 private const val FIT_MAX_ZOOM = 15.0
 private const val FIT_DURATION_MS = 800
 private val PEEK_MARGIN = 12.dp
+/** Which view published the boards' answer to the map (`setStopService('route', …)`). */
+private const val STOP_SERVICE_SOURCE = "route"
 
 /**
  * A transit line's page (`TransitRouteDetail.vue` and its panel), as Google Maps shows a line: the bullet and name
@@ -185,15 +191,29 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
     }
 
     val key = "${route.feedId}/${route.routeId}"
-    val drawing = line?.let { detail ->
-        TransitLineDrawing(
-            key, detail.routeColor, runningSlice(detail.coordinates, served) ?: detail.coordinates,
-            served.ifEmpty { detail.stops }.map { TransitLineStop(it.stopName, it.lat, it.lng) },
-        )
+    val drawing = remember(line, served, shapeDistance, version) {
+        line?.let { detail ->
+            val slice = runningSlice(detail.coordinates, served)
+            val self = StopRouteRef(detail.routeId, detail.routeShortName, detail.routeLongName, detail.routeType, detail.routeColor, detail.routeTextColor)
+            TransitLineDrawing(
+                key, detail.routeId, detail.routeColor, slice ?: detail.coordinates,
+                served.ifEmpty { detail.stops }.map { stop ->
+                    val others = stop.routes.filter { it.routeId != detail.routeId }
+                        .map { StopRouteRef(it.routeId, it.routeShortName, it.routeLongName, it.routeType, it.routeColor, it.routeTextColor) }
+                    val bullets = stopBullets(listOf(self) + others, stop.point, portolan::bullet).map { (_, b) -> DrawnBullet(b.label, b.color, b.shape.id) }
+                    TransitLineStop(stop.stopName, stop.lat, stop.lng, bullets)
+                },
+                override = slice.takeIf { pathLeavesOwnTrack(detail.stops, served, shapeDistance) },
+            )
+        }
     }
     DisposableEffect(drawing) {
         canvas.transitLine = drawing
         onDispose { if (canvas.transitLine?.key == key) canvas.transitLine = null }
+    }
+    DisposableEffect(running) {
+        if (running.isEmpty()) canvas.stopService.remove(STOP_SERVICE_SOURCE) else canvas.stopService[STOP_SERVICE_SOURCE] = running
+        onDispose { canvas.stopService.remove(STOP_SERVICE_SOURCE) }
     }
     DisposableEffect(line) {
         if (line != null) canvas.returnToSelection = { frameLine(canvas, line) }

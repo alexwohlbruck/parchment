@@ -16,8 +16,11 @@ private const val NETWORK_DIM_DARK = 0.42
 /** The same alpha reads as gone against a near-black basemap, so the dark dim is lighter. */
 fun networkDim(dark: Boolean) = if (dark) NETWORK_DIM_DARK else NETWORK_DIM_LIGHT
 
-/** What the ribbons step back for: an isolated route's token, or the whole network dimmed, at [dim] and the hour [at]. */
-data class IsolationView(val route: String?, val networkDimmed: Boolean, val dim: Double, val at: ServiceHour?)
+/**
+ * What the ribbons step back for: an isolated route's token, or the whole network dimmed, at [dim] and the hour [at].
+ * [overridden] means a separate line draws the route's real geometry, so its tile ribbon dims with the rest.
+ */
+data class IsolationView(val route: String?, val networkDimmed: Boolean, val dim: Double, val at: ServiceHour?, val overridden: Boolean = false)
 
 /** How the network sits under a trip (`transitFocus.networkMode`). */
 enum class NetworkMode { Normal, Dimmed, Hidden }
@@ -32,20 +35,21 @@ fun networkMode(linePageOpen: Boolean, trip: List<String>?): NetworkMode = when 
 /** A ribbon's opacity with the dim folded in per feature; [ghost] copies already carry the occlusion. */
 fun isolationOpacity(base: JsonElement, view: IsolationView): JsonElement {
     val route = view.route ?: return if (view.networkDimmed) arr("*", base, view.dim) else base
+    if (view.overridden) return arr("*", base, view.dim)
     return arr("*", base, arr("case", routeFilter(route, view.at), 1, view.dim))
 }
 
 /** A ribbon's width, doubled for the isolated route and thinned for the rest. */
 fun isolationWidth(base: JsonElement, view: IsolationView): JsonElement {
     val route = view.route ?: return base
-    val boost = arr("case", routeFilter(route, view.at), ISOLATION_WIDTH, ISOLATION_THIN)
+    val boost = if (view.overridden) JsonPrimitive(ISOLATION_THIN) else arr("case", routeFilter(route, view.at), ISOLATION_WIDTH, ISOLATION_THIN)
     return mapZoomOutputs(base) { arr("*", it, boost) }
 }
 
 /** A ribbon's offset, zeroed for the isolated route so it runs on its own centreline. */
 fun isolationOffset(base: JsonElement?, view: IsolationView): JsonElement? {
     val route = view.route ?: return base
-    base ?: return null
+    if (base == null || view.overridden) return base
     return mapZoomOutputs(base) { arr("case", routeFilter(route, view.at), 0, it) }
 }
 
@@ -87,3 +91,19 @@ fun pickRouteToken(candidates: List<RouteTokenCandidate>): String? {
     if (candidates.none { it.covered > 0 }) return null
     return candidates.sortedWith(compareByDescending<RouteTokenCandidate> { it.covered }.thenByDescending { it.exact }.thenBy { it.token }).first().token
 }
+
+private const val TOKEN_PROBES = 8
+
+/** `probesAlong`: up to [max] stops spread evenly along a line, ends included, to find its token by. */
+fun probesAlong(stops: List<LngLat>, max: Int = TOKEN_PROBES): List<LngLat> {
+    if (stops.isEmpty()) return emptyList()
+    val want = minOf(max, stops.size)
+    val step = (stops.size - 1).toDouble() / maxOf(1, want - 1)
+    return (0 until want).map { stops[Math.round(it * step).toInt()] }
+}
+
+/** `markerSize(true)`: station dots follow the isolated line, which draws [ISOLATION_WIDTH] wider. */
+fun narrowedMarkerSize(base: JsonElement): JsonElement = mapZoomOutputs(base) { arr("*", it, ISOLATION_WIDTH) }
+
+/** `bulletRowImage(true)`: once the stops are the subject, the strip under a name shows from z0. */
+val NARROWED_BULLET_ROW: JsonElement = arr("step", arr("zoom"), "", 0, arr("coalesce", arr("get", "brow"), ""))

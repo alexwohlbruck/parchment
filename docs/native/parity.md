@@ -86,7 +86,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | | |
-| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b, 15c, 15d, 15e built and checked; 15f bullets and taps built (deck view stays flat); 15g isolation and trip dim/hide built (drawn routes, board fade open) | 15, 15b, 15c, 15d, 15e built; 15f built (deck view stays flat: Portolan's heights barely clear the terrain); 15g built (ferry lanes unboosted) |
+| 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b, 15c, 15d, 15e built and checked; 15f bullets and taps built (deck view stays flat); 15g built: isolation, drawn routes, path and trip-leg stations, board fade, trip line above the network (geometry override open) | 15, 15b, 15c, 15d, 15e built; 15f built (deck view stays flat: Portolan's heights barely clear the terrain); 15g built (ferry lanes unboosted) |
 | 16 | Street view | [16-street-view](features/16-street-view.md) | | |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | | |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | | |

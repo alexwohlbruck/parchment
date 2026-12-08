@@ -1349,15 +1349,21 @@ No new endpoints. It reuses 15c's route detail and served stops, and 14's trips.
   - `TransitRouteStore.isDrawnByNetwork` then takes the plain overlay's line and stops off; leaving the page restores every paint.
   - Until a token is found, the network dims under the plain overlay.
 - **Trips:** a focused trip (guidance, else the trip page) with a transit leg dims every ribbon and sets the station symbols to the dim; one without transit hides every `portolan-*` layer. A line page keeps the network normal.
+- **Renderer choice:** while the network is on, it draws an open line page itself and 15c's overlay stands down (`TransitRouteStore.isDrawnByNetwork`), so nothing draws until the tiles claim the line or 2.5 s pass (`reconcileDeadline`, from the web's `RECONCILE_DEADLINE_MS`). Then an unclaimed line is drawn by Portolan: `portolan-drawn-lines` (+ `-ghost` over the buildings), `tolerance: 0`, `buffer: 128`, densified, at `widthExpr(2)`, with synthetic dots and stations whose strips come from the same `stopBulletsFor` as the stop list (`PortolanStore.stopBullets`, now shared). A later claim upgrades it; the web's 20-idle upgrade cap isn't ported, since resolution only runs on the bounded rereads after a rest.
+- **Stations:** `StationSymbols.shown` takes a `View` (`SymbolView`): an isolated line keeps stations carrying it within `PATH_MATCH_M` 160 m of a stop on the running path (the overlay's served stops), a focused transit trip keeps its claimed legs' stations (`tripLegFor`, bullets within `LEG_PATH_M` 400 m of the leg's stops), and a drawn route takes the tiles' own stations off. Narrowed stops show from z0, with the bullet strip from z0 and marker `icon-size` × 2 (`Isolation.narrowedSymbol`), and keep full opacity while the ribbons dim.
+- **Trip legs:** `TransitFocus.Leg` now carries the leg's stops and names. Each leg's lines resolve to tokens along up to 8 of its stops; a leg no pyramid claims within the deadline gets its stops lettered by Portolan with the line's curated bullet, and the trip's own line stays the line.
+- **Board fade:** `StopServiceStore` keeps one answer per publisher: the place panel's board (`StopBoardModel.stopService`, the departures less the stop's skip alerts, keyed by place) and the line page's `runningAtStops` (keyed by `feedId/routeId`), each withdrawn when its page leaves. Bullets at a station whose `gtfs_ids` match a board fade by bare route id; elsewhere the timetable masks decide.
+- **Trip line above the network:** `TripLayers` adds its lines through `RouteBandSlot`, which puts them just above the last `portolan-*` line layer (ghosts included) and lifts them back after ribbons or a drawn line mount (`aboveTransitBeforeId`, `routeBandLift`). Guidance's line stays in its own slot.
 - **Not built yet:**
-  - Drawing an uncovered route through Portolan (it falls back to 15c's overlay over the dimmed network).
-  - The geometry override.
-  - Matching stations to the running path (stations are kept by carrying the line).
-  - Station zoom gates and the ×2 icon size.
-  - Trip-leg station narrowing.
-  - The board fade (`setStopService`).
+  - The geometry override (`setIsolatedRouteGeometry`): a line whose running path leaves the timetable's track keeps its tile ribbon.
+  - The plain stop overlay for trip legs with the network off.
   - The 2-frame isolate performance check on a device.
-- **Seen** in `/tmp/ios-main/shots/15g/`:
+- **Seen** in `/tmp/ios-main/shots/15g2/`:
+  - `light-network-drawn-route`/`drawn-z0`: CATS 9 Central Avenue, which no pyramid draws, drawn in its blue with dots, names and bullet strips over the dimmed Blue Line.
+  - `light-network-isolated`: the Blue Line at z13 with only its path's stations, strips showing below the usual z13.5; `isolated-after` restores the network.
+  - `light-network-trip-legs`: 9th St to Atherton Mill on the 501, the trip line over the dimmed ribbons and only the ridden stations kept (CTC/Arena keeps its Gold bullet).
+  - The board fade wasn't shot (no line was off its timetable during the check); it's covered by `StationNarrowingTests`.
+- **Seen earlier** in `/tmp/ios-main/shots/15g/`:
   - `light-network-isolated`: the Blue Line wide and solid, Gold and Amtrak at 25 %, only Blue Line stations named.
   - `after`: closing restores the network.
   - `light-network-trip-dimmed`: a 501 transit trip.

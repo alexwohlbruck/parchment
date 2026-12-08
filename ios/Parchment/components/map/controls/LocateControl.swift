@@ -5,7 +5,7 @@ struct LocateControl: View {
 
     var body: some View {
         MapControlButton(
-            label: "Show my location",
+            label: t("map.controls.locate"),
             systemImage: map.isFollowingUser ? "location.fill" : "location"
         ) {
             map.locate()

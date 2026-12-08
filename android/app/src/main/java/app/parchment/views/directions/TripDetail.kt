@@ -1,6 +1,6 @@
 package app.parchment.views.directions
 
-import androidx.browser.customtabs.CustomTabsIntent
+import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
@@ -674,7 +674,7 @@ private fun rememberTripLiveSlots(
                         Column(Modifier.padding(start = CONTENT_START, end = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             position?.let { BoardingHint(it, segment.lineColor, current?.let { run -> waitWalkSeconds(it, run.ms, now) }) }
                             if (hasGuidance(i)) StationGuidanceRows(guidance, i)
-                            if (alerts.isNotEmpty()) ServiceAlerts(TransitAlerts(alerts, instant), instant, null, { url -> CustomTabsIntent.Builder().build().launchUrl(context, android.net.Uri.parse(url)) })
+                            if (alerts.isNotEmpty()) ServiceAlerts(TransitAlerts(alerts, instant), instant, null, { url -> openInAppBrowser(context, url) })
                         }
                     }
                 } else null,

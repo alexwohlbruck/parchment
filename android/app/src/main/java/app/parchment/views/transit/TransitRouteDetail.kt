@@ -1,7 +1,6 @@
 package app.parchment.views.transit
 
-import android.net.Uri
-import androidx.browser.customtabs.CustomTabsIntent
+import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -231,7 +230,7 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
         if (query != route.query && navigator.current == route) navigator.replace(route.copy(query = query))
     }
 
-    val openUrl: (String) -> Unit = { CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(it)) }
+    val openUrl: (String) -> Unit = { openInAppBrowser(context, it) }
     val list = rememberLazyListState()
     // M3's scrolled top bar: the pinned header lifts to the next container tone once stops pass under it.
     val headerColor by animateColorAsState(

@@ -1,16 +1,12 @@
 package app.parchment.views.place
 
+import app.parchment.components.ui.copyText
+import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import app.parchment.components.place.LocalPlaceTransition
 import app.parchment.components.place.placeContainer
-import android.content.ClipData
-import android.content.Context
 import android.location.Location
-import android.net.Uri
-import android.os.Build
-import android.widget.Toast
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -134,9 +130,9 @@ fun Place(route: PlaceRoute) {
             onRetry = { store.open(route, retry = true) },
             shareUrl = ServerPreset.webOriginFor(server) + RoutePath.format(route),
             details = DetailHandlers(
-                openUrl = { url -> CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url)) },
+                openUrl = { url -> openInAppBrowser(context, url) },
                 openLink = { uri -> runCatching { uriHandler.openUri(uri) } },
-                copy = { text, message -> copy(context, text, message) },
+                copy = { text, message -> copyText(context, text, message) },
             ),
             onSelectTab = { tab -> navigator.replace(route.withQuery(route.query.copy(tab = tab.takeIf { it != "overview" }))) },
             onOpenPlace = { related ->
@@ -212,13 +208,6 @@ private fun framePlace(canvas: MapCanvasState, geometry: PlaceGeometry) {
     } else {
         canvas.flyTo(geometry.center, placeZoom(geometry.type))
     }
-}
-
-private fun copy(context: Context, text: String, message: String) {
-    val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(message, text))
-    // Android 13 and later show their own confirmation.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
 private fun Location.distanceTo(lat: Double, lng: Double): Double {

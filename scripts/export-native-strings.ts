@@ -1,7 +1,8 @@
 // Writes the native apps' string resources from the web's i18n JSON (docs/native/features/00b-i18n.md). Run from the repo root:
 //   bun scripts/export-native-strings.ts [--platform ios|android] [--out <dir>] [--check]
 // --out writes the same repo-relative paths under <dir>. --check exports to a temp dir and fails if any output differs,
-// or if UI code outside debug sources passes a natural-language literal to Text().
+// if UI code outside debug sources passes a natural-language literal to Text(), or if Swift builds a LocalizedStringKey
+// from an interpolated literal, which looks up a "%@" format key and shows the raw key.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -164,6 +165,13 @@ export function hardCodedSwiftText(source: string): string[] {
     .map(([match]) => match.slice(match.indexOf('(') + 1).trim())
 }
 
+const SWIFT_RUNTIME_KEY = new RegExp(String.raw`\b(?:LocalizedStringKey\(\s*(?:String\(|stringLiteral:|"[^"\n]*\\\()|LocalizationValue\(\s*"[^"\n]*\\\(|(?:Label|Button|LabeledContent|Toggle|Section|SettingsSection|TextField|SecureField|Picker|Menu|Link|ContentUnavailableView|navigationTitle|accessibilityLabel)\(\s*"[a-z][\w-]*\.[^"\n]*\\\(|\btitle:\s*"[a-z][\w-]*\.[^"\n]*\\\()`, 'g')
+
+/** Swift that turns a key built at runtime into a `LocalizedStringKey`; interpolating one looks up `"a.%@"`. Use `t()`. */
+export function swiftRuntimeKeys(source: string): string[] {
+  return [...source.matchAll(SWIFT_RUNTIME_KEY)].map(([match]) => match)
+}
+
 function sourceFiles(dir: string, extension: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const path = join(dir, entry.name)
@@ -176,6 +184,7 @@ function hardCodedUiText(platforms: Platform[]): string[] {
   const scans: [Platform, string, string, (source: string) => string[], (literal: string) => string][] = [
     ['android', ANDROID_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
     ['ios', IOS_SOURCES, '.swift', hardCodedSwiftText, call => `Text(${call})`],
+    ['ios', IOS_SOURCES, '.swift', swiftRuntimeKeys, call => `${call}… builds a key at runtime; use t()`],
   ]
   return scans
     .filter(([platform]) => platforms.includes(platform))

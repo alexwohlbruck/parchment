@@ -107,7 +107,7 @@ struct LocationRecordingSection: View {
 
     private func modeLabel(_ mode: RecordingMode) -> some View {
         VStack(alignment: .leading) {
-            Text(LocalizedStringKey("locationRecording.detail.\(mode.rawValue)"))
+            Text(t("locationRecording.detail.\(mode.rawValue)"))
             Text(LocalizedStringKey(mode == .routes ? "locationRecording.detail.routesHint" : "locationRecording.detail.placesHint"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)

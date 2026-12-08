@@ -214,7 +214,7 @@ private struct CanvasEditorMenu: View {
         Divider()
         Menu("geoFile.export", systemImage: "square.and.arrow.up") {
             ForEach(CanvasGeo.Format.allCases, id: \.self) { format in
-                Button(LocalizedStringKey(stringLiteral: "geoFile.formats.\(format.rawValue)")) { editor.export(format) }
+                Button(t("geoFile.formats.\(format.rawValue)")) { editor.export(format) }
             }
         }
         if !canvas.undecryptable {

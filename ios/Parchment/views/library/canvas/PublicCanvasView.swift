@@ -98,7 +98,7 @@ struct PublicCanvasView: View {
                                     .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(verbatim: mark.label ?? "").foregroundStyle(.primary).lineLimit(1)
-                                    Text(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(mark.tool.rawValue)")).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(t("canvases.toolbar.tools.\(mark.tool.rawValue)")).font(.subheadline).foregroundStyle(.secondary)
                                 }
                             }
                         }

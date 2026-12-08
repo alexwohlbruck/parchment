@@ -61,7 +61,7 @@ struct PublicRouteView: View {
     private func title(_ shared: SavedRoute) -> String {
         if let name = RouteEnvelope.body(shared)?.name?.nilIfEmpty { return name }
         if let name = shared.name?.nilIfEmpty { return name }
-        return String(localized: String.LocalizationValue("library.publicRoute.title.\(shared.mode)"))
+        return t("library.publicRoute.title.\(shared.mode)")
     }
 
     private func load() async {

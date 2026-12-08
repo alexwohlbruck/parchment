@@ -57,7 +57,7 @@ struct VoicePage: View {
                 ForEach(premium) { voice in deviceRow(voice) }
             }
             ForEach(groups.filter { $0.quality != .mostNatural }, id: \.quality) { group in
-                Section(LocalizedStringKey(String("guidance.settings.voice.qualities.\(group.quality.key)"))) {
+                Section(t("guidance.settings.voice.qualities.\(group.quality.key)")) {
                     ForEach(group.voices) { voice in deviceRow(voice) }
                 }
             }

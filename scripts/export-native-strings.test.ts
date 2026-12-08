@@ -6,6 +6,7 @@ import {
   flatten,
   hardCodedSwiftText,
   hardCodedText,
+  swiftRuntimeKeys,
   locales,
   renderStringsXml,
   infoPlistMessages,
@@ -51,6 +52,17 @@ test('flags Text literals with words but not templates or symbols', () => {
 test('flags SwiftUI Text that shows words instead of a web key', () => {
   const source = String.raw`Text("place.title") Text("\(count)") Text("·") Text("\(a) · \(b)") Text("Hello") Text("auth.otp.description \(email)") Text(verbatim: "Maki") Text(verbatim: name) Text("settings.auth.scopes.places:read.title")`
   expect(hardCodedSwiftText(source)).toEqual(['"Hello"', '"auth.otp.description \\(email)"', 'verbatim: "Maki"'])
+})
+
+test('flags LocalizedStringKeys built from interpolated or runtime strings', () => {
+  const source = String.raw`Text(LocalizedStringKey("a.detail.\(mode)")) LocalizedStringKey(String("a.b.\(x)")) LocalizedStringKey(stringLiteral: key)
+    String(localized: String.LocalizationValue("a.\(k).title")) .navigationTitle("a.tools.\(tool)") Label("a.modes.\(m)", systemImage: "x")
+    SettingsItem(title: "a.modes.\(m)", systemImage: "x") LocalizedStringKey(labelKey) LocalizedStringKey(free ? "a.b" : "a.c")
+    Text(t("a.b.\(x)")) Button("a.save") { } withIdentifier: "tiles-\(id)" Label("\(count)", systemImage: "x")`
+  expect(swiftRuntimeKeys(source)).toEqual([
+    'LocalizedStringKey("a.detail.\\(', 'LocalizedStringKey(String(', 'LocalizedStringKey(stringLiteral:',
+    'LocalizationValue("a.\\(', 'navigationTitle("a.tools.\\(', 'Label("a.modes.\\(', 'title: "a.modes.\\(',
+  ])
 })
 
 test('writes the web locales into the iOS project', () => {

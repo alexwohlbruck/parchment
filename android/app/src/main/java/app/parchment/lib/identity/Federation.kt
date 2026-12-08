@@ -8,6 +8,14 @@ import kotlinx.serialization.json.JsonPrimitive
 
 class SignedFederationEnvelope(val signature: String, val nonce: String, val timestamp: String)
 
+/** The friendship actions the user signs; each goes with an empty payload. */
+object FederationMessage {
+    const val FRIEND_INVITE = "FRIEND_INVITE"
+    const val FRIEND_ACCEPT = "FRIEND_ACCEPT"
+    const val FRIEND_REJECT = "FRIEND_REJECT"
+    const val RELATIONSHIP_REVOKE = "RELATIONSHIP_REVOKE"
+}
+
 object Federation {
     const val PROTOCOL_VERSION = 2
     private const val NONCE_BYTES = 16
@@ -16,7 +24,7 @@ object Federation {
         messageType: String,
         from: String,
         to: String,
-        payload: JsonObject,
+        payload: JsonObject = JsonObject(emptyMap()),
         signingPrivateKey: ByteArray,
         random: RandomSource = RandomSource.Secure,
         now: Long = System.currentTimeMillis(),

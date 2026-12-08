@@ -215,7 +215,7 @@ struct DirectionsView: View {
             Button {
                 Task { if await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) } }
             } label: {
-                Label(LocalizedStringKey(String("guidance.free.withoutDestination.\(mode.rawValue)")), systemImage: mode.symbol)
+                Label(t("guidance.free.withoutDestination.\(mode.rawValue)"), systemImage: mode.symbol)
                     .font(.headline)
                     .padding(.horizontal, 6)
                     .frame(minHeight: 36)

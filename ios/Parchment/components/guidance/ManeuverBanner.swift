@@ -87,7 +87,7 @@ struct ManeuverBanner: View {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(verbatim: distance.value).font(.system(size: 42, weight: .bold)).monospacedDigit()
                                 .contentTransition(.numericText())
-                            Text(LocalizedStringKey(String("guidance.units.\(distance.unit.rawValue)"))).font(.system(size: 24, weight: .semibold))
+                            Text(t("guidance.units.\(distance.unit.rawValue)")).font(.system(size: 24, weight: .semibold))
                         }
                     }
                     let rich = store.nextInstruction

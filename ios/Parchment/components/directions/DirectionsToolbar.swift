@@ -45,11 +45,11 @@ struct DirectionsToolbar: View {
     private var sortMenu: some View {
         Menu {
             Picker("directions.sort.balanced", selection: Binding(get: { store.effectiveSort }, set: { store.setSort($0) })) {
-                ForEach(TripRequest.sorts, id: \.self) { Text(LocalizedStringKey(String("directions.sort.") + $0)).tag($0) }
+                ForEach(TripRequest.sorts, id: \.self) { Text(t("directions.sort." + $0)).tag($0) }
             }
             .pickerStyle(.inline)
         } label: {
-            Label { Text(LocalizedStringKey(String("directions.sort.") + store.effectiveSort)).lineLimit(1) } icon: {
+            Label { Text(t("directions.sort." + store.effectiveSort)).lineLimit(1) } icon: {
                 Image(systemName: "arrow.up.arrow.down")
             }
             .fixedSize()

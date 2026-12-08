@@ -20,19 +20,19 @@ struct GuidanceSettingsSections: View {
     var body: some View {
         SettingsSection("guidance.settings.title", id: "turn-by-turn") {
             Picker(selection: $settings.guidance.cameraMode) {
-                ForEach(CameraMode.cycle, id: \.self) { Text(LocalizedStringKey(String("guidance.camera.modes.\($0.rawValue)"))).tag($0) }
+                ForEach(CameraMode.cycle, id: \.self) { Text(t("guidance.camera.modes.\($0.rawValue)")).tag($0) }
             } label: {
                 SettingsItem(title: "guidance.settings.cameraMode", systemImage: "view.3d")
             }
             Picker(selection: $settings.guidance.bearingMode) {
                 ForEach([BearingMode.lookAhead, .straight], id: \.self) {
-                    Text(LocalizedStringKey(String("guidance.camera.bearing.\($0.rawValue)"))).tag($0)
+                    Text(t("guidance.camera.bearing.\($0.rawValue)")).tag($0)
                 }
             } label: {
                 SettingsItem(title: "guidance.settings.bearingMode", systemImage: "safari")
             }
             Picker(selection: $settings.guidance.speedDisplay) {
-                ForEach(SpeedDisplay.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.speed.displays.\($0.rawValue)"))).tag($0) }
+                ForEach(SpeedDisplay.allCases, id: \.self) { Text(t("guidance.speed.displays.\($0.rawValue)")).tag($0) }
             } label: {
                 SettingsItem(title: "guidance.settings.speedDisplay", description: "guidance.settings.speedDisplayDescription",
                              systemImage: "gauge.with.needle")
@@ -53,7 +53,7 @@ struct GuidanceSettingsSections: View {
                     LabeledContent {
                         MarkerSwatch(choice: VehicleIndicators.choice(settings.guidance.vehicle, travelMode: mode.rawValue))
                     } label: {
-                        SettingsItem(title: LocalizedStringKey(String("guidance.vehicle.modes.\(mode.rawValue)")), systemImage: mode.symbol)
+                        SettingsItem(title: Text(t("guidance.vehicle.modes.\(mode.rawValue)")), systemImage: mode.symbol)
                     }
                 }
             }
@@ -113,7 +113,7 @@ private struct MarkerSwatch: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(LocalizedStringKey(String("guidance.vehicle.indicators.\(choice.indicator.rawValue)")))
+            Text(t("guidance.vehicle.indicators.\(choice.indicator.rawValue)"))
             Circle()
                 .fill(choice.color.swatch)
                 .overlay(Circle().strokeBorder(.primary.opacity(0.15), lineWidth: 1))
@@ -136,7 +136,7 @@ private struct MarkerPage: View {
                 Section {
                     Picker(selection: Binding(get: { choice.indicator }, set: { set(indicator: $0) })) {
                         ForEach(indicators, id: \.self) {
-                            Text(LocalizedStringKey(String("guidance.vehicle.indicators.\($0.rawValue)"))).tag($0)
+                            Text(t("guidance.vehicle.indicators.\($0.rawValue)")).tag($0)
                         }
                     } label: {
                         EmptyView()
@@ -165,7 +165,7 @@ private struct MarkerPage: View {
                 .padding(.vertical, 6)
             }
         }
-        .navigationTitle(LocalizedStringKey(String("guidance.vehicle.modes.\(mode.rawValue)")))
+        .navigationTitle(t("guidance.vehicle.modes.\(mode.rawValue)"))
         .navigationBarTitleDisplayMode(.inline)
     }
 

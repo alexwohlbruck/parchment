@@ -39,7 +39,7 @@ struct AheadSearch: View {
                     HStack(spacing: 8) {
                         ForEach(AlongRouteCategories.aheadCategories(for: mode), id: \.self) { key in
                             Button { pick(key) } label: {
-                                Label(LocalizedStringKey(String("guidance.ahead.categories.\(key.rawValue)")), systemImage: key.symbol)
+                                Label(t("guidance.ahead.categories.\(key.rawValue)"), systemImage: key.symbol)
                                     .font(.subheadline.weight(.medium))
                                     .padding(.horizontal, 4)
                                     .frame(minHeight: 32)

@@ -138,7 +138,7 @@ private struct CanvasToolSlot: View {
         ForEach(slot.tools, id: \.self) { tool in
             let unavailable = [.route, .isochrone].contains(tool) && !drawing.canRoute
             Button { drawing.arm(tool) } label: {
-                Label(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(tool.rawValue)"), systemImage: CanvasToolSymbols.symbol(tool))
+                Label(t("canvases.toolbar.tools.\(tool.rawValue)"), systemImage: CanvasToolSymbols.symbol(tool))
             }
             .disabled(unavailable)
         }
@@ -161,7 +161,7 @@ private struct CanvasToolSlot: View {
             }
             .frame(width: CanvasToolbar.buttonWidth, height: 44)
             .contentShape(.rect)
-            .accessibilityLabel(Text(slot == .select ? "canvases.toolbar.select" : LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\((tool ?? .pin).rawValue)")))
+            .accessibilityLabel(Text(slot == .select ? t("canvases.toolbar.select") : t("canvases.toolbar.tools.\((tool ?? .pin).rawValue)")))
             .accessibilityAddTraits(armed ? .isSelected : [])
     }
 }
@@ -193,7 +193,7 @@ private struct CanvasShortcuts: View {
         let off = editor.drawing.typing != nil || editor.textFocused
         Group {
             ForEach(Self.keys, id: \.tool) { item in
-                Button(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(item.tool.rawValue)")) { editor.drawing.arm(item.tool) }
+                Button(t("canvases.toolbar.tools.\(item.tool.rawValue)")) { editor.drawing.arm(item.tool) }
                     .keyboardShortcut(item.key, modifiers: [])
                     .accessibilityHidden(true)
             }

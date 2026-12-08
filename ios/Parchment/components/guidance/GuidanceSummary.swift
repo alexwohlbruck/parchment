@@ -70,7 +70,7 @@ struct ArrivalPanel: View {
             HStack(spacing: 10) {
                 if let mode = store.session?.roamMode {
                     Button { store.startRoam(mode) } label: {
-                        Text(LocalizedStringKey(String("guidance.free.keepGoing.\(mode.rawValue)"))).frame(maxWidth: .infinity)
+                        Text(t("guidance.free.keepGoing.\(mode.rawValue)")).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                 } else if store.nextLeg != nil {

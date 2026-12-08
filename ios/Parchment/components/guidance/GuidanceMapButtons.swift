@@ -12,18 +12,18 @@ struct GuidanceMapButtons: View {
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             VStack(spacing: 8) {
-                button(soundIcon, label: LocalizedStringKey(String("guidance.sound.\(settings.soundMode(mode).rawValue)"))) {
+                button(soundIcon, label: t("guidance.sound.\(settings.soundMode(mode).rawValue)")) {
                     settings.cycleSound(mode)
                 }
                 button(camera.state == .overview ? "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath.fill"
                                                  : "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
-                       label: "guidance.camera.overview") { camera.toggleOverview() }
+                       label: t("guidance.camera.overview")) { camera.toggleOverview() }
                 if camera.state == .following {
-                    button(modeIcon, label: LocalizedStringKey(String("guidance.camera.modes.\(camera.effectiveMode.rawValue)"))) {
+                    button(modeIcon, label: t("guidance.camera.modes.\(camera.effectiveMode.rawValue)")) {
                         camera.cycleMode()
                     }
                 } else {
-                    button("location.north.line.fill", label: "guidance.camera.resume") { camera.resume() }
+                    button("location.north.line.fill", label: t("guidance.camera.resume")) { camera.resume() }
                 }
             }
         }
@@ -46,7 +46,7 @@ struct GuidanceMapButtons: View {
         }
     }
 
-    private func button(_ systemImage: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private func button(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.title3.weight(.medium))

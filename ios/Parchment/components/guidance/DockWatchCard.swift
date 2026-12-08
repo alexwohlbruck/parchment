@@ -83,7 +83,7 @@ struct DockPanel: View {
         }
         .overlay {
             if !docks.isLoadingAlternatives && docks.options.isEmpty {
-                ContentUnavailableView(LocalizedStringKey(String("guidance.docks.none.\(need.rawValue)")), systemImage: "bicycle")
+                ContentUnavailableView(t("guidance.docks.none.\(need.rawValue)"), systemImage: "bicycle")
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -91,7 +91,7 @@ struct DockPanel: View {
         }
         .contentMargins(.top, 4, for: .scrollContent)
         .simultaneousGesture(DragGesture(minimumDistance: 4).onChanged { _ in touched = true })
-        .navigationTitle(LocalizedStringKey(String("guidance.docks.pick.\(need.rawValue)")))
+        .navigationTitle(t("guidance.docks.pick.\(need.rawValue)"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if docks.pickRequested {

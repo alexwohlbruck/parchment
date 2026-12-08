@@ -72,7 +72,7 @@ struct GuidanceSheet: View {
                             Label("guidance.menu.alongTheWay", systemImage: "magnifyingglass")
                         }
                         Picker(selection: Binding(get: { roam.mode }, set: { store.setFreeMode($0) })) {
-                            ForEach(FreeMode.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.free.start.\($0.rawValue)"))).tag($0) }
+                            ForEach(FreeMode.allCases, id: \.self) { Text(t("guidance.free.start.\($0.rawValue)")).tag($0) }
                         } label: {
                             Label("guidance.free.mode", systemImage: roam.mode.symbol)
                         }
@@ -114,20 +114,20 @@ struct GuidanceSheet: View {
                         camera.mode = $0
                         settings.guidance.cameraMode = $0
                     })) {
-                        ForEach(CameraMode.cycle, id: \.self) { Text(LocalizedStringKey(String("guidance.camera.modes.\($0.rawValue)"))).tag($0) }
+                        ForEach(CameraMode.cycle, id: \.self) { Text(t("guidance.camera.modes.\($0.rawValue)")).tag($0) }
                     } label: {
                         Label("guidance.settings.cameraMode", systemImage: "view.3d")
                     }
                     Picker(selection: $settings.guidance.bearingMode) {
                         ForEach([BearingMode.lookAhead, .straight], id: \.self) {
-                            Text(LocalizedStringKey(String("guidance.camera.bearing.\($0.rawValue)"))).tag($0)
+                            Text(t("guidance.camera.bearing.\($0.rawValue)")).tag($0)
                         }
                     } label: {
                         Label("guidance.settings.bearingMode", systemImage: "safari")
                     }
                     if let mode = store.travelMode {
                         Picker(selection: Binding(get: { settings.soundMode(mode) }, set: { settings.guidance.setSoundMode($0, for: mode) })) {
-                            ForEach(SoundMode.allCases, id: \.self) { Text(LocalizedStringKey(String("guidance.sound.\($0.rawValue)"))).tag($0) }
+                            ForEach(SoundMode.allCases, id: \.self) { Text(t("guidance.sound.\($0.rawValue)")).tag($0) }
                         } label: {
                             Label("guidance.sound.title", systemImage: "speaker.wave.2")
                         }

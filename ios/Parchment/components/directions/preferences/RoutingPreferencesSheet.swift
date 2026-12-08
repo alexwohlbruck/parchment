@@ -29,13 +29,13 @@ struct RoutingPreferencesSheet: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Picker("directions.preferences.title", selection: $tab) {
                             ForEach(RoutingPreferenceSlices.routingModes, id: \.self) { mode in
-                                Label(LocalizedStringKey(String("directions.preferences.modes.\(mode)")), systemImage: Self.icon(mode)).tag(mode)
+                                Label(t("directions.preferences.modes.\(mode)"), systemImage: Self.icon(mode)).tag(mode)
                             }
                         }
                         .pickerStyle(.segmented)
                         .labelStyle(.iconOnly)
                         .textCase(nil)
-                        Text(LocalizedStringKey(String("directions.preferences.modes.\(tab)")))
+                        Text(t("directions.preferences.modes.\(tab)"))
                     }
                 }
                 Section {

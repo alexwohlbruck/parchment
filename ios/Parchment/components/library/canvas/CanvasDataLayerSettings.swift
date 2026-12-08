@@ -40,7 +40,7 @@ struct CanvasDataLayerSettings: View {
             Section {
                 Picker("canvases.dataSettings.render", selection: Binding(get: { layer.render }, set: { editor.setRender(id, $0) })) {
                     ForEach(DataStyleBuilders.allowedRenders(DataStyleBuilders.countGeometries(features)), id: \.self) { render in
-                        Text(LocalizedStringKey(stringLiteral: "canvases.layers.renders.\(render)")).tag(render)
+                        Text(t("canvases.layers.renders.\(render)")).tag(render)
                     }
                 }
             }
@@ -49,7 +49,7 @@ struct CanvasDataLayerSettings: View {
                     Picker("canvases.dataSettings.ramp", selection: Binding(get: { style["heatmapRamp"]?.stringValue ?? "default" },
                                                                           set: { setting("heatmapRamp", .string($0)) })) {
                         ForEach(ColorRamps.heatmap.map(\.id), id: \.self) { ramp in
-                            Text(LocalizedStringKey(stringLiteral: "canvases.dataSettings.ramps.\(ramp)")).tag(ramp)
+                            Text(t("canvases.dataSettings.ramps.\(ramp)")).tag(ramp)
                         }
                     }
                 } else {
@@ -79,7 +79,7 @@ struct CanvasDataLayerSettings: View {
                 }
             }
             Section {
-                slider(LocalizedStringKey(stringLiteral: "canvases.dataSettings.size.\(layer.render)"), value: style["size"]?.numberValue ?? 6,
+                slider(t("canvases.dataSettings.size.\(layer.render)"), value: style["size"]?.numberValue ?? 6,
                        range: layer.render == "heatmap" ? 5...80 : 0.5...30, step: 0.5) { setting("size", .number($0)) }
                 if layer.render == "points", !numeric.isEmpty {
                     Picker("canvases.dataSettings.sizeBy", selection: Binding(get: { style["sizeBy"]?["property"]?.stringValue ?? "" }, set: { property in
@@ -90,13 +90,13 @@ struct CanvasDataLayerSettings: View {
                     }
                     if var sizeBy = style["sizeBy"]?.objectValue {
                         let range = sizeBy["range"]?.arrayValue?.compactMap(\.numberValue) ?? DataStyleBuilders.defaultSizeRange
-                        slider("canvases.dataSettings.sizeRange", value: range.last ?? 24, range: 6...40, step: 1) {
+                        slider(t("canvases.dataSettings.sizeRange"), value: range.last ?? 24, range: 6...40, step: 1) {
                             sizeBy["range"] = [.number(range.first ?? 4), .number($0)]
                             setting("sizeBy", .object(sizeBy))
                         }
                     }
                 }
-                slider("canvases.dataSettings.opacity", value: (style["opacity"]?.numberValue ?? 0.9) * 100, range: 0...100, step: 5, percent: true) {
+                slider(t("canvases.dataSettings.opacity"), value: (style["opacity"]?.numberValue ?? 0.9) * 100, range: 0...100, step: 5, percent: true) {
                     setting("opacity", .number($0 / 100))
                 }
                 if layer.render != "heatmap" {
@@ -160,7 +160,7 @@ struct CanvasDataLayerSettings: View {
         Picker("canvases.dataSettings.ramp", selection: Binding(get: { ramp }, set: { rebuild(property, $0, method, classes) })) {
             ForEach(ValueRamps.all, id: \.id) { item in
                 Label {
-                    Text(LocalizedStringKey(stringLiteral: "canvases.dataSettings.ramps.\(item.id)"))
+                    Text(t("canvases.dataSettings.ramps.\(item.id)"))
                 } icon: {
                     Image(uiImage: Self.rampImage(item))
                 }
@@ -171,7 +171,7 @@ struct CanvasDataLayerSettings: View {
             LabeledContent("canvases.dataSettings.classes") { Text(verbatim: "\(classes)") }
         }
         Picker("canvases.dataSettings.method", selection: Binding(get: { method }, set: { rebuild(property, ramp, $0, classes) })) {
-            ForEach(["quantile", "equal", "jenks"], id: \.self) { Text(LocalizedStringKey(stringLiteral: "canvases.dataSettings.methods.\($0)")).tag($0) }
+            ForEach(["quantile", "equal", "jenks"], id: \.self) { Text(t("canvases.dataSettings.methods.\($0)")).tag($0) }
         }
         let labels = DataLegend.classLabels(colorBy["breaks"]?.arrayValue?.compactMap(\.numberValue) ?? [])
         ForEach(Array((colorBy["colors"]?.arrayValue ?? []).enumerated()), id: \.offset) { index, color in
@@ -197,7 +197,7 @@ struct CanvasDataLayerSettings: View {
         if let filter, filter["kind"]?.stringValue == "range", let profile = numeric.first(where: { $0.name == property }) {
             Text("canvases.dataSettings.filterRange").font(.subheadline).foregroundStyle(.secondary)
             ForEach(["min", "max"], id: \.self) { bound in
-                LabeledContent(LocalizedStringKey(stringLiteral: bound == "min" ? "canvases.dataSettings.filterMin" : "canvases.dataSettings.filterMax")) {
+                LabeledContent(t(bound == "min" ? "canvases.dataSettings.filterMin" : "canvases.dataSettings.filterMax")) {
                     TextField("", value: Binding(get: { filter[bound]?.numberValue ?? (bound == "min" ? profile.min : profile.max) }, set: { value in
                         var object = filter.objectValue ?? [:]
                         object[bound] = .number(value)
@@ -240,7 +240,7 @@ struct CanvasDataLayerSettings: View {
         }
     }
 
-    private func slider(_ title: LocalizedStringKey, value: Double, range: ClosedRange<Double>, step: Double, percent: Bool = false,
+    private func slider(_ title: String, value: Double, range: ClosedRange<Double>, step: Double, percent: Bool = false,
                         set: @escaping (Double) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             LabeledContent(title) {

@@ -63,11 +63,11 @@ enum PrivacyCopy {
     }
 
     static func confirmTitle(_ kind: Kind, _ scheme: CollectionScheme) -> String {
-        String(localized: String.LocalizationValue("library.privacy.confirm.\(kind.rawValue).\(scheme.rawValue).title"))
+        t("library.privacy.confirm.\(kind.rawValue).\(scheme.rawValue).title")
     }
 
     static func confirmDescription(_ kind: Kind, _ scheme: CollectionScheme) -> String {
-        String(localized: String.LocalizationValue("library.privacy.confirm.\(kind.rawValue).\(scheme.rawValue).description"))
+        t("library.privacy.confirm.\(kind.rawValue).\(scheme.rawValue).description")
     }
 }
 

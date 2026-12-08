@@ -11,10 +11,10 @@ struct HazardChip: View {
         let spoken = GuidanceDisplay.bannerDistance(distance, metric: app.unitSystem == .metric)
         HStack(spacing: 8) {
             Image(systemName: HazardIcon.symbol(hazard.kind))
-            Text(LocalizedStringKey(String("guidance.hazards.\(hazard.kind)")))
+            Text(t("guidance.hazards.\(hazard.kind)"))
             HStack(spacing: 3) {
                 Text(verbatim: spoken.value).monospacedDigit()
-                Text(LocalizedStringKey(String("guidance.units.\(spoken.unit.rawValue)")))
+                Text(t("guidance.units.\(spoken.unit.rawValue)"))
             }
             .opacity(0.7)
         }

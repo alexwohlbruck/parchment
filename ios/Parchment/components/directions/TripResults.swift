@@ -35,7 +35,7 @@ struct TripResults: View {
     }
 
     private func header(_ key: String) -> some View {
-        Text(LocalizedStringKey(String("directions.tripTypes.") + key))
+        Text(t("directions.tripTypes." + key))
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
             .padding(.horizontal, Self.inset)

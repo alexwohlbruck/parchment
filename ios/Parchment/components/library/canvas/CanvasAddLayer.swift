@@ -41,7 +41,7 @@ struct CanvasLayerPicker: View {
             List {
                 Section {
                     if items.isEmpty {
-                        Text(LocalizedStringKey(stringLiteral: emptyKey)).foregroundStyle(.secondary).frame(minHeight: 44)
+                        Text(t(emptyKey)).foregroundStyle(.secondary).frame(minHeight: 44)
                     }
                     ForEach(filtered) { item in
                         Button {
@@ -57,13 +57,13 @@ struct CanvasLayerPicker: View {
                         .frame(minHeight: 44)
                     }
                 } footer: {
-                    Text(LocalizedStringKey(stringLiteral: "canvases.add.options.\(step.rawValue).description"))
+                    Text(t("canvases.add.options.\(step.rawValue).description"))
                 }
             }
             .environment(\.defaultMinListRowHeight, 44)
             .tint(.primary)
             .searchable(text: $query, prompt: Text("general.search"))
-            .navigationTitle(Text(LocalizedStringKey(stringLiteral: "canvases.add.options.\(step.rawValue).title")))
+            .navigationTitle(Text(t("canvases.add.options.\(step.rawValue).title")))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } } }
         }
@@ -126,8 +126,8 @@ struct CanvasDataSources: View {
                             HStack(spacing: 12) {
                                 ItemIcon(source.icon, iconPack: .lucide, color: .iris, size: .sm)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(LocalizedStringKey(stringLiteral: source.nameKey)).foregroundStyle(.primary)
-                                    Text(LocalizedStringKey(stringLiteral: source.descriptionKey)).font(.subheadline).foregroundStyle(.secondary)
+                                    Text(t(source.nameKey)).foregroundStyle(.primary)
+                                    Text(t(source.descriptionKey)).font(.subheadline).foregroundStyle(.secondary)
                                     Text(verbatim: source.provider).font(.caption).foregroundStyle(.tertiary)
                                 }
                             }

@@ -12,7 +12,7 @@ struct FreeRoamSummary: View {
         HStack(alignment: .center, spacing: 12) {
             if let roam = store.roam {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(LocalizedStringKey(String("guidance.free.title.\(roam.mode.rawValue)")))
+                    Text(t("guidance.free.title.\(roam.mode.rawValue)"))
                         .font(.system(size: 28, weight: .bold))
                     if store.puck != nil {
                         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in

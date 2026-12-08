@@ -36,6 +36,7 @@ struct MapView: View {
             }
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
             .overlay { MapToolPlacingButton().ignoresSafeArea() }
+            .overlay { StreetImageryPeek() }
             .overlay { TransitVehicleTargets().ignoresSafeArea() }
             .overlay { SearchThisAreaButton().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in

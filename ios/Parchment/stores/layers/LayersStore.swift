@@ -13,6 +13,8 @@ final class LayersStore: AccountScoped {
     }
 
     private(set) var sources: LayerSources? { didSet { rebuild() } }
+    /// Each configured integration's public fields, from the last answer this session.
+    private var integrationConfigs: [String: [String: JSONValue]] = [:]
     private(set) var library = LayerLibrary.empty
     private(set) var userLayers: [UserLayer] = [] { didSet { rebuild() } }
     private(set) var userGroups: [UserLayerGroup] = [] { didSet { rebuild() } }
@@ -60,9 +62,10 @@ final class LayersStore: AccountScoped {
             async let templates = service.fetchTemplates(server: server)
             let configured = try await service.fetchConfiguredIntegrations(server: server)
             let state = if let account { try await service.fetchState(account) } else { [DefaultStateRow]() }
-            let fresh = LayerSources(server: server, configuredIntegrations: configured, templates: try await templates, state: state)
+            let fresh = LayerSources(server: server, configuredIntegrations: configured.map(\.integrationId), templates: try await templates, state: state)
             guard self.server == server, account.map(scope.isCurrent) ?? true else { return }
             sources = fresh
+            integrationConfigs = Self.configs(configured)
         } catch {
             // The cached copy stays.
         }
@@ -124,7 +127,17 @@ final class LayersStore: AccountScoped {
         guard let server, let configured = try? await service.fetchConfiguredIntegrations(server: server),
               self.server == server, sources?.server == server
         else { return }
-        sources?.configuredIntegrations = configured
+        sources?.configuredIntegrations = configured.map(\.integrationId)
+        integrationConfigs = Self.configs(configured)
+    }
+
+    /// `getIntegrationConfigValue`: a configured integration's public field, as text.
+    func integrationConfigValue(_ integrationId: String, _ key: String) -> String? {
+        integrationConfigs[integrationId]?[key]?.stringValue?.nilIfEmpty
+    }
+
+    private static func configs(_ integrations: [ConfiguredIntegration]) -> [String: [String: JSONValue]] {
+        Dictionary(integrations.compactMap { i in i.config.map { (i.integrationId, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
     func isVisible(groupId: String) -> Bool {

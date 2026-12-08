@@ -139,6 +139,7 @@ struct MapCanvas: UIViewRepresentable {
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         let mapTools = MapToolLayers()
+        let streetView = StreetViewMapLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -490,6 +491,7 @@ struct MapCanvas: UIViewRepresentable {
                 return dot
             }
             if let marker = annotation as? NavigationMarkerAnnotation { return NavigationMarkerView(annotation: marker) }
+            if let pegman = streetView.view(for: annotation) { return pegman }
             return nil
         }
 
@@ -709,7 +711,9 @@ struct MapCanvas: UIViewRepresentable {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
             if transitNetwork.open(at: point, in: mapView, hitSize: PoiTap.hitSize) { return }
-            guard let (poi, point) = poi(at: point, in: mapView, style: style) else { return }
+            let streetOpen = StreetViewStore.shared.isOpen, tappedPoi = streetOpen ? nil : poi(at: point, in: mapView, style: style)
+            if tappedPoi == nil, streetView.openPhoto(at: point, hitSize: PoiTap.hitSize) { return }
+            guard let (poi, point) = tappedPoi else { return }
             PlaceService.shared.openPoi(poi, at: point)
         }
 
@@ -858,6 +862,7 @@ struct MapCanvas: UIViewRepresentable {
             }
             transitVehicles.attach(to: style)
             mapTools.attach(to: style, styleJSON: styleJSON)
+            streetView.attach(to: mapView)
             if let layers { apply(layers, force: true) }
         }
 
@@ -965,6 +970,7 @@ struct MapCanvas: UIViewRepresentable {
             publishOrientation(mapView)
             updateCameraProjection()
             updateSelectedPlacePoint()
+            streetView.cameraChanged()
             mapTools.cameraDidChange()
         }
 
@@ -1000,6 +1006,7 @@ struct MapCanvas: UIViewRepresentable {
             publishOrientation(mapView)
             updateCameraProjection()
             updateSelectedPlacePoint()
+            streetView.cameraChanged()
             applyShading()
             transitNetwork.cameraDidRest()
             store.onCameraIdle?(!reason.contains(.programmatic))

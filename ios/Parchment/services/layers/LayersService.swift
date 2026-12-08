@@ -40,11 +40,10 @@ final class LayersService {
         try? await account.database.document(Key.defaultState, as: [DefaultStateRow].self)
     }
 
-    func fetchConfiguredIntegrations(server: URL) async throws -> [String] {
+    func fetchConfiguredIntegrations(server: URL) async throws -> [ConfiguredIntegration] {
         let integrations: [ConfiguredIntegration] = try await api.get("integrations/configured", server: server)
-        let ids = integrations.map(\.integrationId)
-        await documents.write(ids, server: server, key: Key.configuredIntegrations)
-        return ids
+        await documents.write(integrations.map(\.integrationId), server: server, key: Key.configuredIntegrations)
+        return integrations
     }
 
     func fetchTemplates(server: URL) async throws -> DefaultTemplates {

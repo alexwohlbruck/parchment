@@ -65,7 +65,8 @@ struct MobileNavigation: View {
     private var contentPresented: Binding<Bool> {
         Binding(
             get: { router.isContentOpen },
-            set: { if !$0 { router.home() } }
+            // Guidance, the route preview and street view take the sheets away without closing what they show.
+            set: { if !$0, ![.immersive, .hiddenUI].contains(router.route.container) { router.home() } }
         )
     }
 

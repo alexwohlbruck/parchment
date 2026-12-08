@@ -25,7 +25,7 @@ struct PlaceGallery: View {
                         } label: {
                             GalleryThumbnail(photo: photos[index])
                         }
-                        .buttonStyle(PressScaleStyle())
+                        .buttonStyle(PressScaleStyle(scale: 0.985))
                         .matchedTransitionSource(id: index, in: zoom)
                         .accessibilityLabel(Text(verbatim: t("place.gallery.viewPhoto", ["n": index + 1, "total": photos.count])))
                         .accessibilityHint(Text(photos[index].alt ?? place.name?.value ?? ""))
@@ -87,14 +87,6 @@ private struct GalleryThumbnail: View {
     private var placeholderWidth: CGFloat {
         guard let width = photo.width, let height = photo.height, height > 0 else { return PlaceGallery.height * 4 / 3 }
         return PlaceGallery.height * width / height
-    }
-}
-
-private struct PressScaleStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.2), value: configuration.isPressed)
     }
 }
 

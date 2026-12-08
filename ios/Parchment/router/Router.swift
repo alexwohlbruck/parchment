@@ -15,10 +15,12 @@ final class Router {
     private(set) var isSettingsOpen = false
     /// Guidance or the route preview, over whatever was open, which going back returns to.
     private(set) var immersive: AppRoute?
+    /// Street view, over everything else, which closing returns to.
+    private(set) var street: AppRoute?
 
     var route: AppRoute {
         if isSettingsOpen { return settingsPath.last ?? .settings }
-        return immersive ?? contentStack.last ?? base
+        return street ?? immersive ?? contentStack.last ?? base
     }
 
     var isContentOpen: Bool { !contentStack.isEmpty }
@@ -42,6 +44,12 @@ final class Router {
 
     /// Like the web's `router.push`: a content view opened from another stacks on it.
     func push(_ next: AppRoute) {
+        if case .street = next {
+            closeSettings()
+            street = next
+            return
+        }
+        street = nil
         if next.container == .immersive {
             closeSettings()
             immersive = next
@@ -103,6 +111,10 @@ final class Router {
     }
 
     func back() {
+        if street != nil {
+            street = nil
+            return
+        }
         if immersive != nil {
             immersive = nil
             return

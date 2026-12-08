@@ -42,13 +42,7 @@ struct OffscreenMarkerHint: View {
             .frame(width: Self.size, height: Self.size)
             .contentShape(.circle)
         }
-        .buttonStyle(HintPressStyle())
+        .buttonStyle(PressScaleStyle())
         .accessibilityLabel(Text("map.returnToPlace"))
-    }
-}
-
-private struct HintPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? 0.95 : 1)
     }
 }

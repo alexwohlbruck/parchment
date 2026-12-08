@@ -50,6 +50,22 @@ struct RouterTests {
         #expect(RouteParser.route(from: "/nope").container == .page)
     }
 
+    @Test func streetViewMovesReplaceAndCloseInOneStep() {
+        let router = Router()
+        router.push(.place(type: "node", id: "1"))
+        router.push(.street(id: "a"))
+        router.push(.street(id: "b"))
+        #expect(router.route == .street(id: "b"))
+        #expect(router.isContentOpen)
+        router.back()
+        #expect(router.route == .place(type: "node", id: "1"))
+
+        router.push(.routePreview)
+        router.push(.street(id: "c"))
+        router.back()
+        #expect(router.route == .routePreview)
+    }
+
     @Test func directionsQueryIsReplacedWithoutAHistoryEntry() {
         let router = Router()
         router.push(.directions())

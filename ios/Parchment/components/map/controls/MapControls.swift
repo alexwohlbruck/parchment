@@ -17,6 +17,7 @@ struct MapControls: View {
                     CompassControl()
                     Spacer()
                     VStack(spacing: 8) {
+                        StreetViewControl()
                         LayerControl()
                         LocateControl()
                     }

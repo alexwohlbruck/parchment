@@ -59,6 +59,7 @@ struct RoutePreviewView: View {
                     }
                     Spacer(minLength: 0)
                 }
+                StepStreetImage(point: step.instruction.coordinate)
             } else if let trip = preview.trip {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: destination ?? t("guidance.arrival.destination")).font(.title3.weight(.semibold)).lineLimit(2)

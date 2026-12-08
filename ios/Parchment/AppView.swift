@@ -14,11 +14,11 @@ struct AppView: View {
             if isGallery {
                 galleryRoute
             } else if auth.isSignedIn {
-                MapView(controlsVisible: controlsVisible)
+                StreetViewLayout { MapView(controlsVisible: controlsVisible) }
                     .overlay { fullScreenRoute }
                     .overlay(alignment: .top) { RestoreNoticeBanner() }
                     .overlay(alignment: .top) {
-                        if router.route.container != .immersive { GuidanceReturnBar() }
+                        if ![.immersive, .hiddenUI].contains(router.route.container) { GuidanceReturnBar() }
                     }
                     .sheet(isPresented: .constant(showsSheets)) {
                         MobileNavigation(detent: $sheetDetent)
@@ -69,11 +69,21 @@ struct AppView: View {
         }
     }
 
+    /// Street view hides guidance or the route preview under it rather than closing it, so Close returns to it as it was.
     @ViewBuilder
     private var fullScreenRoute: some View {
+        if let route = fullScreenRouteValue {
+            MapRouteView(route: route)
+                .opacity(container == .hiddenUI ? 0 : 1)
+                .allowsHitTesting(container != .hiddenUI)
+        }
+    }
+
+    private var fullScreenRouteValue: AppRoute? {
         switch container {
-        case .immersive, .page: MapRouteView(route: router.route)
-        case .dashboard, .contentSheet, .settingsDialog, .hiddenUI: EmptyView()
+        case .immersive, .page: router.route
+        case .hiddenUI: router.immersive
+        case .dashboard, .contentSheet, .settingsDialog: nil
         }
     }
 

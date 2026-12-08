@@ -13,6 +13,7 @@ final class MapSettingsStore {
 
     private enum Key {
         static let basemap = "map-basemap"
+        static let streetViewControl = "map-control-street-view"
         static let mapStyle = "map-style"
         static let poiStyle = "map-poi-style"
         static let hdRoads = "map-hd-roads"
@@ -74,6 +75,9 @@ final class MapSettingsStore {
     /// Only a compass the user picked syncs, so a device's default never overrides another's.
     private(set) var compassChosen: Bool { didSet { defaults.set(compassChosen, forKey: Key.compassChosen) } }
 
+    /// `controlSettings.streetView`, nil until chosen so the size default applies.
+    var streetViewControl: ControlVisibility? { didSet { defaults.set(streetViewControl?.rawValue, forKey: Key.streetViewControl) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -102,6 +106,7 @@ final class MapSettingsStore {
         let compass = defaults.string(forKey: Key.compass).flatMap(CompassVisibility.init) ?? .whileRotating
         self.compass = compass
         compassChosen = defaults.object(forKey: Key.compassChosen) as? Bool ?? (compass != .whileRotating)
+        streetViewControl = defaults.string(forKey: Key.streetViewControl).flatMap(ControlVisibility.init)
     }
 
     func chooseCompass(_ visibility: CompassVisibility) {

@@ -59,6 +59,8 @@ nonisolated struct DefaultStateRow: Codable, Hashable, Sendable {
 /// An integration configured on the server, from the public `GET /integrations/configured`.
 nonisolated struct ConfiguredIntegration: Codable, Hashable, Sendable {
     var integrationId: String
+    /// The integration's public fields, such as Mapillary's client `accessToken`.
+    var config: [String: JSONValue]?
 }
 
 /// The layer type values from the server's `LayerType`.

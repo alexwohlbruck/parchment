@@ -31,7 +31,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.canvas.CanvasDialog
+import app.parchment.components.library.canvas.editor.CanvasDrawOverlay
 import app.parchment.components.library.canvas.editor.CanvasEditorHeader
+import app.parchment.components.library.canvas.editor.CanvasToolbar
+import app.parchment.components.library.canvas.editor.CanvasTools
+import app.parchment.lib.canvas.adoptStyle
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
+import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
 import app.parchment.components.library.canvas.editor.EditorMenuActions
@@ -162,18 +169,26 @@ private fun Editor(id: String) {
     var details by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("canvas", Context.MODE_PRIVATE) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    val tools = remember(id) { CanvasTools(model, map) { view } }
     var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
 
     DisposableEffect(id) {
         store.setEditing(id)
         onDispose {
             model.flush(container.appScope)
+            map.setGestures(scroll = true, doubleTap = true)
+            map.touchObserver = null
+            map.controlsLift = 0.dp
             store.setEditing(null)
             map.drawCanvases(CanvasRenderKey.EDITOR, emptyList())
         }
     }
-    LaunchedEffect(body, model.selectedId) {
-        map.drawCanvases(CanvasRenderKey.EDITOR, listOf(RenderableCanvas(id, body, model.selectedId)))
+    LaunchedEffect(body, model.selectedId, tools.suppressed) {
+        map.drawCanvases(CanvasRenderKey.EDITOR, listOf(RenderableCanvas(id, body, model.selectedId, tools.suppressed)))
+    }
+    androidx.activity.compose.BackHandler(enabled = model.drawing.tool != null || model.selectedId != null) {
+        if (model.drawing.tool != null) tools.disarm() else model.selectedId = null
     }
 
     val mapSettings = body.mapSettings
@@ -192,17 +207,23 @@ private fun Editor(id: String) {
         if (next != null) ancestorGroups(body, next).filter { g -> model.body.groups.any { it.id == g && it.collapsed } }.takeIf { it.isNotEmpty() }?.let { folded ->
             model.edit(folded.fold(model.body) { b, g -> patchGroup(b, g, mapOf("collapsed" to JsonPrimitive(false))) })
         }
-        model.body.annotations.firstOrNull { it.id == next }?.let { annotationBounds(it)?.let(::frame) }
+        model.body.annotations.firstOrNull { it.id == next }?.let { mark ->
+            model.styles = adoptStyle(model.styles, mark)
+            annotationBounds(mark)?.let(::frame)
+        }
     }
     val tapState by rememberUpdatedState(body)
     DisposableEffect(id) {
-        map.onCanvasTap = tap@{ _, screen ->
+        map.touchObserver = tools::touch
+        map.onCanvasTap = tap@{ at, screen ->
+            if (tools.tap(at, screen)) return@tap true
             val current = tapState
             val marks = map.featuresAt(screen, scopedId(CanvasRenderKey.EDITOR, id, "annotations:"))
             val markId = marks.firstNotNullOfOrNull { f -> f.takeIf { it.hasProperty("id") }?.getStringProperty("id") }
             if (markId != null) {
                 inspection = null
                 model.selectedId = markId
+                current.annotations.firstOrNull { it.id == markId }?.let { model.styles = adoptStyle(model.styles, it) }
                 return@tap true
             }
             val prefix = scopedId(CanvasRenderKey.EDITOR, id, "")
@@ -230,8 +251,17 @@ private fun Editor(id: String) {
     DisposableEffect(id) {
         onDispose { map.mapOverlay = null }
     }
-    map.mapOverlay = { _ ->
-        Box(Modifier.fillMaxSize()) {
+    tools.destination = model.selectedId?.let { sel -> if (body.groups.any { it.id == sel }) sel else parentGroupId(body, sel) }
+    map.mapOverlay = { sheetTop ->
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            CanvasDrawOverlay(tools, model, map)
+            val height = constraints.maxHeight.toFloat()
+            val shown = sheetTop() > height * 0.35f
+            androidx.compose.runtime.SideEffect { map.controlsLift = if (shown) 76.dp else 0.dp }
+            if (shown) CanvasToolbar(
+                tools, model,
+                Modifier.align(Alignment.BottomCenter).offset { androidx.compose.ui.unit.IntOffset(0, (sheetTop() - height).roundToInt() - 12.dp.roundToPx()) },
+            )
             if (legends.isNotEmpty()) CanvasLegendCard(legends, legendFolded, { legendFolded = it; prefs.edit().putBoolean(LEGEND_FOLDED, it).apply() }, Modifier.align(Alignment.TopStart))
             inspection?.let { FeatureCallout(map, it.at, it.feature, it.title) { inspection = null } }
         }

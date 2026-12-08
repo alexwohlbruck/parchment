@@ -34,6 +34,9 @@ class CanvasEditorModel(val id: String, initial: CanvasBody, private val store: 
     var selectedId by mutableStateOf<String?>(null)
     var freshId by mutableStateOf<String?>(null)
     var drawing by mutableStateOf(DrawingState())
+
+    /** Each tool's style for the next mark (`useCanvasDrawStyle`), for the editor's lifetime. */
+    var styles by mutableStateOf<Map<String, Map<String, kotlinx.serialization.json.JsonElement>>>(emptyMap())
     val history = CanvasHistory()
 
     /** Mirrors [CanvasHistory.version], so Undo and Redo recompose. */

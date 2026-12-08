@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -411,6 +412,12 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
      * and legend), given the top of the sheet in pixels.
      */
     var mapOverlay by mutableStateOf<(@Composable (sheetTop: () -> Float) -> Unit)?>(null)
+
+    /** How far the map's corner controls rise to clear something floating above the sheet, as the canvas tool bar. */
+    var controlsLift by mutableStateOf(0.dp)
+
+    /** Each raw touch on the map, seen before its gestures and never taken from them. */
+    var touchObserver: ((android.view.MotionEvent) -> Unit)? = null
 
     /** While set, a single tap goes here before anything under it; true when it took the tap at that screen point. */
     var onCanvasTap: ((Coordinates, PointF) -> Boolean)? = null
@@ -805,6 +812,7 @@ fun MapCanvas(
                 true
             }
             mapView.onGestureStart = { byMouse -> state.onGestureStart?.invoke(byMouse) }
+            mapView.touchObserver = { event -> state.touchObserver?.invoke(event) }
             mapView.onSecondaryClick = { x, y ->
                 val latLng = map.projection.fromScreenLocation(PointF(x, y))
                 state.onContextMenu?.invoke(Coordinates(latLng.latitude, latLng.longitude), PointF(x, y), true)

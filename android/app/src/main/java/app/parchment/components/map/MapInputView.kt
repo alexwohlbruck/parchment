@@ -21,6 +21,9 @@ internal class MapInputView(context: Context) : MapView(context) {
     var onSecondaryClick: ((x: Float, y: Float) -> Unit)? = null
     var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
 
+    /** Sees every touch before the map's gestures, without taking it: the canvas editor's Doodle. */
+    var touchObserver: ((MotionEvent) -> Unit)? = null
+
     private val doubleTapSlop = ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat()
     private var secondaryClick = false
     private var lastUpAt = Long.MIN_VALUE / 2
@@ -28,6 +31,7 @@ internal class MapInputView(context: Context) : MapView(context) {
     private var lastUpY = 0f
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        touchObserver?.invoke(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 startedByMouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE

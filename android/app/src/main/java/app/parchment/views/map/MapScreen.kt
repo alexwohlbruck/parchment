@@ -209,7 +209,7 @@ fun MapScreen(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift + mapCanvasState.controlsLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StreetViewControl()

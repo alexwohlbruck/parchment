@@ -35,7 +35,7 @@ internal fun DayNightEffect(state: MapCanvasState, dayNight: DayNightState?) {
         }
         if (!night.visible || drawn.epochMillis == night.epochMillis) return@LaunchedEffect
         delay(TIME_CHANGE_DEBOUNCE_MS)
-        snapshotFlow { state.isMoving }.first { !it }
+        snapshotFlow { state.isMoving && state.guidance == null }.first { !it }
         val bitmap = withContext(Dispatchers.Default) { night.images.bitmap(night.epochMillis) }
         source.setImage(bitmap)
         drawn.epochMillis = night.epochMillis

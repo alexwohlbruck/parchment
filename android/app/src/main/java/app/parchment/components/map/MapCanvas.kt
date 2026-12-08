@@ -9,8 +9,11 @@ import android.graphics.PointF
 import android.util.Log
 import android.app.ActivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import app.parchment.lib.map.FrameStatsWindow
+import app.parchment.lib.map.GuidedMove
 import app.parchment.lib.map.SourceUpdateWindow
 import app.parchment.lib.map.RenderQuality
 import app.parchment.lib.map.isLowEndDevice
@@ -299,9 +302,12 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Called when a pan, pinch or rotate starts, which frees the guidance camera. */
     var onUserGesture: (() -> Unit)? = null
 
+    internal val guidedMove = GuidedMove()
+
     /** Places the camera at once, the puck at [focalY] pixels from the top of the map view (`frameCamera`'s focal point). */
     fun placeGuidanceCamera(center: Coordinates, zoom: Double, pitch: Double, bearing: Double, focalY: Double) {
         val position = focalPosition(center, zoom, pitch, bearing, focalY) ?: return
+        guidedMove.jumped(SystemClock.uptimeMillis())
         map?.moveCamera(CameraUpdateFactory.newCameraPosition(position))
     }
 
@@ -579,6 +585,7 @@ fun MapCanvas(
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapInputView(context).apply { onCreate(null) } }
+    val settler = remember { Handler(Looper.getMainLooper()) }
     val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
     val powerSave = rememberPowerSaveMode()
     LaunchedEffect(state.map, state.guidance != null, powerSave) {
@@ -618,6 +625,7 @@ fun MapCanvas(
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
+            settler.removeCallbacksAndMessages(null)
             state.map = null
             state.planView = null
             state.loadedStyle = null
@@ -647,7 +655,26 @@ fun MapCanvas(
                 state.cameraMoves++
                 planView.update(camera)
             }
+            fun rest() {
+                state.isMoving = false
+                frameCap.moving = false
+                frameCap.gesture = false
+                frameCap.apply()
+                state.cameraMoves++
+                state.lastMoveByUser = state.gestureSinceIdle
+                state.gestureSinceIdle = false
+                state.cameraIdles++
+                state.settled(map)
+            }
+            val settle = object : Runnable {
+                override fun run() {
+                    val wait = state.guidedMove.restsIn(SystemClock.uptimeMillis())
+                    if (wait > 0) settler.postDelayed(this, wait) else rest()
+                }
+            }
             map.addOnCameraMoveStartedListener { reason ->
+                val guided = state.guidedMove.restsIn(SystemClock.uptimeMillis()) > 0
+                if (!guided || reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) settler.removeCallbacks(settle)
                 state.isMoving = true
                 frameCap.moving = true
                 frameCap.gesture = frameCap.gesture || reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE
@@ -711,15 +738,9 @@ fun MapCanvas(
                 override fun onRotateEnd(detector: RotateGestureDetector) = state.rotationEnded()
             })
             map.addOnCameraIdleListener {
-                state.isMoving = false
-                frameCap.moving = false
-                frameCap.gesture = false
-                frameCap.apply()
-                state.cameraMoves++
-                state.lastMoveByUser = state.gestureSinceIdle
-                state.gestureSinceIdle = false
-                state.cameraIdles++
-                state.settled(map)
+                settler.removeCallbacks(settle)
+                val wait = state.guidedMove.restsIn(SystemClock.uptimeMillis())
+                if (wait > 0) settler.postDelayed(settle, wait) else rest()
             }
             state.density = mapView.resources.displayMetrics.density
             state.size = mapView.width.toDouble() to mapView.height.toDouble()

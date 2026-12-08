@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -38,6 +39,7 @@ import app.parchment.lib.guidance.stepAngleSpring
 import app.parchment.lib.guidance.stepSpring
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.guidance.GuidanceStore
+import kotlinx.coroutines.flow.drop
 
 private const val ZOOM_SMOOTH_SEC = 1.2
 private const val PITCH_SMOOTH_SEC = 1.0
@@ -83,7 +85,9 @@ fun GuidanceCameraDriver(
         canvas.onUserGesture = { camera.gestureBegan() }
         onDispose { canvas.onUserGesture = null }
     }
-    LaunchedEffect(canvas.cameraIdles) { if (canvas.lastMoveByUser) camera.gestureEnded(System.currentTimeMillis()) }
+    LaunchedEffect(canvas, camera) {
+        snapshotFlow { canvas.cameraIdles }.drop(1).collect { if (canvas.lastMoveByUser) camera.gestureEnded(System.currentTimeMillis()) }
+    }
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_START) springs.reset() }
         lifecycle.addObserver(observer)

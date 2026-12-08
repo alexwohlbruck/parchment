@@ -2,7 +2,6 @@ package app.parchment.services.directions
 
 import app.parchment.lib.api.ApiClient
 import app.parchment.types.Coordinates
-import app.parchment.types.Place
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -11,9 +10,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-import java.util.Locale
 
-// The web's directions.service.ts requests, mode-estimates.service.ts, trip-snapshot.service.ts and the reverse geocode it uses.
+// The web's directions.service.ts requests, mode-estimates.service.ts, trip-snapshot.service.ts.
 
 private const val PLAN_TIMEOUT_MS = 30_000L
 private const val ESTIMATES_TIMEOUT_MS = 20_000L
@@ -23,9 +21,6 @@ private data class EstimatesResponse(val estimates: Map<String, Double?> = empty
 
 @Serializable
 private data class SnapshotResponse(val id: String)
-
-@Serializable
-private data class ReverseGeocodeResponse(val results: List<Place> = emptyList())
 
 class DirectionsService(private val api: ApiClient) {
     /** `POST /directions/`: the planner's raw answer, which `tripsResponse` maps. */
@@ -58,10 +53,4 @@ class DirectionsService(private val api: ApiClient) {
     suspend fun fetchSnapshot(pt: String): JsonObject =
         api.get<JsonObject>("/directions/snapshots/${java.net.URLEncoder.encode(pt, "UTF-8")}")["trip"] as? JsonObject
             ?: throw IllegalStateException("Snapshot $pt holds no trip")
-
-    /** The place at a point, for naming a dropped or dragged stop. */
-    suspend fun reverseGeocode(point: Coordinates): Place? =
-        api.get<ReverseGeocodeResponse>("/geocoding/reverse?lat=${point.lat.plain()}&lng=${point.lng.plain()}&limit=1").results.firstOrNull()
-
-    private fun Double.plain() = String.format(Locale.ROOT, "%.6f", this)
 }

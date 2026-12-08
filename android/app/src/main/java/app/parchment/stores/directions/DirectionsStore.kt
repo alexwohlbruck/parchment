@@ -53,6 +53,7 @@ import app.parchment.lib.directions.legFetched
 import app.parchment.lib.directions.leaveNow
 import app.parchment.lib.directions.planLegs
 import app.parchment.lib.directions.shownLeg
+import app.parchment.lib.directions.stopToFill
 import app.parchment.stores.preferences.NavigationPreferencesStore
 import app.parchment.types.WaypointTimeConstraint
 import app.parchment.types.WaypointTimeMode
@@ -256,6 +257,14 @@ class DirectionsStore(
     /** A place's Plan route: the place becomes From; To stays as it was. */
     fun directionsFrom(place: Place, at: Coordinates) = setStop(0, Waypoint(at, place))
 
+    /** Directions to a bare point, named once reverse geocoding answers. */
+    fun directionsTo(point: Coordinates) {
+        if (_state.value.waypoints.first().point == null) currentLocationStop()?.let { setStop(0, it) }
+        placeStop(1, point, null)
+    }
+
+    fun directionsFrom(point: Coordinates) = placeStop(0, point, null)
+
     // Stops
 
     fun currentLocationStop(): Waypoint? =
@@ -266,9 +275,10 @@ class DirectionsStore(
         afterStopsChanged()
     }
 
-    /** A map tap fills the first empty stop; a bare point is named once reverse geocoding answers. */
+    /** A map point fills the first empty stop, or a new last one; a bare point is named once reverse geocoding answers. */
     fun fillFromMap(point: Coordinates, place: Place?) {
-        val index = _state.value.waypoints.indexOfFirst { it.point == null }.takeIf { it >= 0 } ?: return
+        val index = stopToFill(_state.value.waypoints)
+        if (index == _state.value.waypoints.size) _state.update { s -> s.copy(waypoints = s.waypoints + Waypoint()) }
         placeStop(index, point, place)
     }
 
@@ -279,7 +289,7 @@ class DirectionsStore(
         setStop(index, Waypoint(point, place))
         if (place != null) return
         scope.launch {
-            val named = runCatching { service.reverseGeocode(point) }.getOrNull() ?: return@launch
+            val named = runCatching { places.reverseGeocode(point) }.getOrNull() ?: return@launch
             if (_state.value.waypoints.getOrNull(index)?.let { it.point == point && it.place == null } == true) setStop(index, Waypoint(point, named))
         }
     }
@@ -552,7 +562,7 @@ class DirectionsStore(
     /** Names the point a current-location trip set out from; the field still reads Current location. */
     private suspend fun nameCurrentLocationOrigin(response: TripsResponse) {
         val origin = response.waypoints.firstOrNull()?.takeIf { it.place?.id == CURRENT_LOCATION_ID } ?: return
-        val found = runCatching { service.reverseGeocode(origin.coordinate) }.getOrNull() ?: return
+        val found = runCatching { places.reverseGeocode(origin.coordinate) }.getOrNull() ?: return
         val name = getSearchResultName(found).ifEmpty { return }
         _state.update { s ->
             val trips = s.trips?.takeIf { it === response } ?: return@update s

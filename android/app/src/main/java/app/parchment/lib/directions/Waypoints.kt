@@ -53,3 +53,9 @@ fun waypointLabel(waypoint: Waypoint): String {
 private val COORDINATE_LABEL = Regex("^-?\\d+\\.\\d+,\\s*-?\\d+\\.\\d+$")
 
 fun isCoordinateLabel(text: String) = COORDINATE_LABEL.matches(text)
+
+/** The stop a point from the map fills (`fillWaypoint`): the first empty one, else a new one after the last. */
+fun stopToFill(stops: List<Waypoint>): Int = stops.indexOfFirst { it.point == null }.takeIf { it >= 0 } ?: stops.size
+
+/** More than two stops, or two of them filled (`useMultistopDirections`). */
+fun isMultistop(stops: List<Waypoint>): Boolean = stops.size > 2 || stops.count { it.point != null } >= 2

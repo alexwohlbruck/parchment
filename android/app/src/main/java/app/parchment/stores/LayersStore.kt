@@ -27,9 +27,18 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** A server's public documents, tagged with that server, since their tile URLs name it. */
-private data class ServerLayers(val server: String? = null, val templates: DefaultTemplates = DefaultTemplates(), val integrations: Set<String> = emptySet())
+private data class ServerLayers(
+    val server: String? = null,
+    val templates: DefaultTemplates = DefaultTemplates(),
+    val integrations: Set<String> = emptySet(),
+    val configs: Map<String, JsonObject> = emptyMap(),
+)
+
+private fun List<ConfiguredIntegration>.configs() = mapNotNull { i -> i.config?.let { i.integrationId to it } }.toMap()
 
 /**
  * The default layer templates merged with the user's state and this device's visibility, like the
@@ -146,10 +155,17 @@ class LayersStore(
     suspend fun refreshConfiguredIntegrations() {
         val server = servers.selected.value
         val text = service.configuredIntegrations(server)
-        val integrations = decode<List<ConfiguredIntegration>>(text)?.map { it.integrationId }?.toSet() ?: return
+        val configured = decode<List<ConfiguredIntegration>>(text) ?: return
         cache.put(server, INTEGRATIONS_DOCUMENT, text)
-        serverLayers.value.takeIf { it.server == server }?.let { serverLayers.value = it.copy(integrations = integrations) }
+        serverLayers.value.takeIf { it.server == server }?.let {
+            serverLayers.value = it.copy(integrations = configured.map { i -> i.integrationId }.toSet(), configs = configured.configs())
+        }
     }
+
+    /** A configured integration's public config value (`getIntegrationConfigValue`), for this server only. */
+    fun integrationConfigValue(integrationId: String, key: String): String? =
+        serverLayers.value.takeIf { it.server == servers.selected.value }?.configs?.get(integrationId)?.get(key)
+            ?.let { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
 
     /** Writes the group, every descendant group, and every layer inside them, as the web cascades. */
     fun setGroupVisible(groupId: String, visible: Boolean) {
@@ -190,7 +206,7 @@ class LayersStore(
         val templates = cache.get(server, TEMPLATES_DOCUMENT, maxAgeMs = null)?.let { decode<DefaultTemplates>(it.row) }
         val integrations = cache.get(server, INTEGRATIONS_DOCUMENT, maxAgeMs = null)?.let { decode<List<ConfiguredIntegration>>(it.row) }
         if (server != servers.selected.value) return
-        serverLayers.value = if (templates == null) ServerLayers() else ServerLayers(server, templates, integrations.orEmpty().map { it.integrationId }.toSet())
+        serverLayers.value = if (templates == null) ServerLayers() else ServerLayers(server, templates, integrations.orEmpty().map { it.integrationId }.toSet(), integrations.orEmpty().configs())
     }
 
     /**
@@ -207,10 +223,11 @@ class LayersStore(
                 templates.await() to state.await()
             }
             val templates = decode<DefaultTemplates>(templatesText) ?: return
-            val integrations = decode<List<ConfiguredIntegration>>(integrationsText).orEmpty().map { it.integrationId }.toSet()
+            val configured = decode<List<ConfiguredIntegration>>(integrationsText).orEmpty()
+            val integrations = configured.map { it.integrationId }.toSet()
             val state = stateText?.let { decode<List<DefaultStateRow>>(it) }
             if (server != servers.selected.value || signedIn != this.signedIn.value || (signedIn && this.account !== account)) return
-            serverLayers.value = ServerLayers(server, templates, integrations)
+            serverLayers.value = ServerLayers(server, templates, integrations, configured.configs())
             if (state != null) defaultState.value = state
             cache.put(server, TEMPLATES_DOCUMENT, templatesText)
             cache.put(server, INTEGRATIONS_DOCUMENT, integrationsText)

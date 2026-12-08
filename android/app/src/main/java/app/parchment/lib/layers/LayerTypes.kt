@@ -115,7 +115,7 @@ data class UserLayerGroup(
 
 /** An integration configured on the server (or the user's own), from `GET /integrations/configured`. */
 @Serializable
-data class ConfiguredIntegration(val integrationId: String)
+data class ConfiguredIntegration(val integrationId: String, val config: JsonObject? = null)
 
 object LayerType {
     const val CUSTOM = "custom"

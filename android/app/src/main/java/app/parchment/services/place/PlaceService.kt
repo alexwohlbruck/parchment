@@ -1,6 +1,7 @@
 package app.parchment.services.place
 
 import app.parchment.lib.api.ApiClient
+import app.parchment.lib.api.queryString
 import app.parchment.services.storage.AccountScoped
 import app.parchment.services.storage.AccountSession
 import app.parchment.types.CategoryPaletteEntry
@@ -30,7 +31,7 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
             inFlight.getOrPut(key) {
                 scope.async {
                     try {
-                        api.get<Place>("/places/details?" + query(params)).also { cache.set(key, it) }
+                        api.get<Place>("/places/details?" + queryString(params)).also { cache.set(key, it) }
                     } finally {
                         synchronized(inFlight) { inFlight.remove(key) }
                     }
@@ -42,7 +43,7 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
 
     /** `GET /places/widgets/<type>`: an async widget's data, or a further page of related places. */
     suspend fun widget(type: String, params: Map<String, String>): WidgetResponse =
-        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8)}?" + query(params))
+        api.get("/places/widgets/${URLEncoder.encode(type, Charsets.UTF_8)}?" + queryString(params))
 
     /** The place at a point (`GET /geocoding/reverse`), for a dropped pin or a dragged stop. */
     suspend fun reverseGeocode(point: Coordinates): Place? =
@@ -54,9 +55,6 @@ class PlaceService(private val api: ApiClient, private val scope: CoroutineScope
 
     /** Places carry the user's bookmarks and the server's photo URLs. */
     override fun close() = cache.clear()
-
-    private fun query(params: Map<String, String>) =
-        params.entries.joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v, Charsets.UTF_8).replace("+", "%20")}" }
 
     private fun Double.plain() = String.format(Locale.ROOT, "%.6f", this)
 }

@@ -6,6 +6,8 @@
 
 ### Fixed
 
+* Time pickers let you choose any minute, not just every fifth one
+
 ## [0.28.7] - 2026-12-07
 
 ### Added

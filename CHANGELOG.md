@@ -6,6 +6,16 @@
 
 ### Fixed
 
+## [0.28.7] - 2026-12-07
+
+### Added
+
+* Find a what3words address by typing its three words with spaces, like "normal ground faster".
+
+### Fixed
+
+* Editing a place's opening hours works again: times can be picked, and turning off 24/7 brings back the earlier hours.
+
 ## [0.28.6] - 2026-12-06
 
 ### Added

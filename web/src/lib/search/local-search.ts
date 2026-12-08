@@ -5,7 +5,12 @@
  * so search still finds something offline.
  */
 import { parseCoordinateQuery, parsePlusCode, type LatLng } from '@server/lib/search/coordinate-query'
-import { loadWhatFreeWords, parseWhat3words } from '@server/lib/whatfreewords'
+import {
+  loadWhatFreeWords,
+  parseSpacedWhat3words,
+  parseWhat3words,
+  SPACED_WORDS_RADIUS_METERS,
+} from '@server/lib/whatfreewords'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import { getBookmarkPlaceId } from '@/lib/place/place-route'
 import { everyTokenPrefixes, tokenize } from './tokenize'
@@ -63,14 +68,22 @@ export function coordinateResult(query: string, reference?: LatLng): Autocomplet
   }
 }
 
-/** A what3words address, worked out on the device from the word data. */
-export async function what3wordsResult(query: string): Promise<AutocompleteResult | null> {
-  const words = parseWhat3words(query)
+/**
+ * A what3words address, worked out on the device from the word data. Plain
+ * words ("normal ground faster") count only near `center`.
+ */
+export async function what3wordsResult(
+  query: string,
+  center?: LatLng,
+): Promise<AutocompleteResult | null> {
+  const dotted = parseWhat3words(query)
+  const words = dotted ?? (center ? parseSpacedWhat3words(query) : null)
   if (!words) return null
   const point = await loadWhatFreeWords()
     .then(w3w => w3w.wordsToLatLng(words))
     .catch(() => null)
   if (!point) return null
+  if (!dotted && haversineMeters(point.lat, point.lng, center!.lat, center!.lng) > SPACED_WORDS_RADIUS_METERS) return null
   return {
     id: coordinatePlaceId(point.lat, point.lng),
     type: 'place',

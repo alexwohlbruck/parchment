@@ -168,7 +168,7 @@ function searchService() {
       options.lat != null && options.lng != null
         ? { lat: options.lat, lng: options.lng }
         : undefined
-    const coords = coordinateResult(options.query, center) ?? (await what3wordsResult(options.query))
+    const coords = coordinateResult(options.query, center) ?? (await what3wordsResult(options.query, center))
     if (coords) return [coords]
 
     const recentsStore = useRecentsStore()

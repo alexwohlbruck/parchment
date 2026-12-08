@@ -50,7 +50,11 @@ vi.mock('@server/lib/whatfreewords', async importOriginal => ({
   ...(await importOriginal<typeof import('@server/lib/whatfreewords')>()),
   loadWhatFreeWords: async () => ({
     wordsToLatLng: (words: string) =>
-      words === 'filled.count.soap' ? { lat: 51.520847, lng: -0.195521 } : null,
+      ({
+        'filled.count.soap': { lat: 51.520847, lng: -0.195521 },
+        'normal.ground.faster': { lat: 40.673445, lng: -73.952734 },
+        'coffee.shop.downtown': { lat: 27.633638, lng: 103.297586 },
+      })[words] ?? null,
     latLngToWords: () => null,
   }),
 }))
@@ -300,6 +304,16 @@ describe('useSearchService', () => {
         }),
       ])
       expect(await service.getAutocompleteSuggestions({ query: '///no.such.place' })).toEqual([])
+    })
+
+    test('reads plain words as a what3words address only near the map offline', async () => {
+      reportServerUnreachable()
+      const service = useSearchService()
+      const brooklyn = { lat: 40.7, lng: -73.95 }
+      expect(await service.getAutocompleteSuggestions({ query: 'Normal ground faster', ...brooklyn })).toEqual([
+        expect.objectContaining({ title: '///normal.ground.faster', lat: 40.673445 }),
+      ])
+      expect(await service.getAutocompleteSuggestions({ query: 'coffee shop downtown', ...brooklyn })).toEqual([])
     })
   })
 })

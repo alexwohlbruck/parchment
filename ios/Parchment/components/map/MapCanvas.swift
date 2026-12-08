@@ -145,6 +145,7 @@ struct MapCanvas: UIViewRepresentable {
         let mapTools = MapToolLayers()
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
+        let friendMarkers = FriendMarkers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -497,6 +498,7 @@ struct MapCanvas: UIViewRepresentable {
             }
             if let marker = annotation as? NavigationMarkerAnnotation { return NavigationMarkerView(annotation: marker) }
             if let pegman = streetView.view(for: annotation) { return pegman }
+            if let friend = friendMarkers.view(for: annotation) { return friend }
             return nil
         }
 
@@ -696,6 +698,7 @@ struct MapCanvas: UIViewRepresentable {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
             if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
+            if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             let point = recognizer.location(in: mapView)
             if let onMapTap = store.onMapTap {
@@ -870,6 +873,7 @@ struct MapCanvas: UIViewRepresentable {
             transitVehicles.attach(to: style)
             mapTools.attach(to: style, styleJSON: styleJSON)
             streetView.attach(to: mapView)
+            friendMarkers.attach(to: mapView)
             canvases.attach(to: mapView)
             canvases.attach(to: style, dark: basemap?.variant.flavor == .dark)
             if let layers { apply(layers, force: true) }

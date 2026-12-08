@@ -26,6 +26,7 @@ struct LookoutView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .listSectionSpacing(.compact)
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 8, for: .scrollContent)
         .safeAreaBar(edge: .top) { picker }
@@ -134,10 +135,13 @@ struct LookoutView: View {
                     Text(verbatim: t("friends.sharing.activeCount", count: sharing.activeCount))
                         .textCase(nil)
                 } footer: {
-                    Label {
-                        Text("friends.e2ee.title").fontWeight(.medium) + Text(verbatim: "\n") + Text("friends.e2ee.description")
-                    } icon: {
-                        Image(systemName: "lock.shield")
+                    VStack(alignment: .leading, spacing: 10) {
+                        BackgroundSharingLine()
+                        Label {
+                            Text("friends.e2ee.title").fontWeight(.medium) + Text(verbatim: "\n") + Text("friends.e2ee.description")
+                        } icon: {
+                            Image(systemName: "lock.shield")
+                        }
                     }
                     .padding(.top, 4)
                 }

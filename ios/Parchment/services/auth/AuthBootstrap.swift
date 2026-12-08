@@ -69,6 +69,9 @@ final class AuthBootstrap {
         onForeground { [weak self] in self?.foregroundRefresh() }
         onForeground { LocationRecordingStore.shared.foreground() }
         onForeground { LocationSharingStore.shared.foreground() }
+        #if DEBUG
+        if LaunchOptions.friendsFixture { FriendsFixture.install() }
+        #endif
     }
 
     /// `foreground`: the app came back from the background (never on the first launch).

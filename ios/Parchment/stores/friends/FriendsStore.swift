@@ -68,6 +68,9 @@ final class FriendsStore: AccountScoped {
         resolved = [:]
         hasLoaded = false
         isLoading = false
+        #if DEBUG
+        if LaunchOptions.friendsFixture { applyFixture() }
+        #endif
     }
 
     func friend(handle: String) -> Friendship? {
@@ -252,7 +255,7 @@ final class FriendsStore: AccountScoped {
     }
 
     #if DEBUG
-    private func applyFixture() {
+    func applyFixture() {
         friends = FriendsFixture.friends
         incoming = FriendsFixture.incoming
         outgoing = FriendsFixture.outgoing

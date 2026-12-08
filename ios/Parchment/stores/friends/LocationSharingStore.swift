@@ -58,10 +58,7 @@ final class LocationSharingStore: AccountScoped {
     func open(_ account: AccountSession) async {
         self.account = account
         #if DEBUG
-        if LaunchOptions.friendsFixture {
-            configs = FriendsFixture.configs(now: .now)
-            return
-        }
+        if LaunchOptions.friendsFixture { return installFixture() }
         #endif
         configs = (try? await account.database.document(Self.configsKey, as: [LocationShareService.Config].self)) ?? []
         background = BackgroundLocationPermission.shared.authorization
@@ -71,6 +68,13 @@ final class LocationSharingStore: AccountScoped {
         apply()
         await refresh()
     }
+
+    #if DEBUG
+    func installFixture() {
+        configs = FriendsFixture.configs(now: .now)
+        background = .always
+    }
+    #endif
 
     func close() {
         broadcaster.stop()
@@ -82,6 +86,9 @@ final class LocationSharingStore: AccountScoped {
         configs = []
         saving = []
         locationDenied = false
+        #if DEBUG
+        if LaunchOptions.friendsFixture { installFixture() }
+        #endif
     }
 
     func foreground() {

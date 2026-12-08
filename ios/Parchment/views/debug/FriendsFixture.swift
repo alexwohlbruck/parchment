@@ -4,6 +4,14 @@ import Foundation
 /// Three friends in Philadelphia, two invitations and one share, for Lookout's screenshots. Debug only; no request is
 /// made and nothing here is real.
 enum FriendsFixture {
+    /// Fills the stores at launch, signed in or not.
+    static func install() {
+        FriendsStore.shared.applyFixture()
+        FriendKeyPinsStore.shared.installFixture()
+        FriendLocationsStore.shared.installFixture()
+        LocationSharingStore.shared.installFixture()
+    }
+
     static let friends: [Friendship] = [
         Friendship(id: "f1", friendHandle: "maya@parchment.example", friendSigningKey: "fixture-signing-maya",
                    friendEncryptionKey: "fixture-encryption-maya", friendName: "Maya Chen"),

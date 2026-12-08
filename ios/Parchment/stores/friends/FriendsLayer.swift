@@ -5,6 +5,9 @@ extension LayersStore {
     static let friendsTemplateId = "default:friends-locations"
 
     var isFriendsLayerVisible: Bool {
-        library.layers.first { $0.configuration?["id"]?.stringValue == "friends-locations" }?.visible ?? false
+        #if DEBUG
+        if LaunchOptions.friendsFixture { return true }
+        #endif
+        return library.layers.first { $0.configuration?["id"]?.stringValue == "friends-locations" }?.visible ?? false
     }
 }

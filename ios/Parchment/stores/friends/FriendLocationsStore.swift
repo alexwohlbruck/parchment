@@ -45,9 +45,13 @@ final class FriendLocationsStore: AccountScoped {
     func open(_ account: AccountSession) async {
         isOpen = true
         #if DEBUG
-        if LaunchOptions.friendsFixture { locations = FriendsFixture.locations(now: now()) }
+        if LaunchOptions.friendsFixture { installFixture() }
         #endif
     }
+
+    #if DEBUG
+    func installFixture() { locations = FriendsFixture.locations(now: now()) }
+    #endif
 
     func close() {
         isOpen = false
@@ -56,6 +60,9 @@ final class FriendLocationsStore: AccountScoped {
         locations = [:]
         appliedAt = [:]
         hasHydrated = false
+        #if DEBUG
+        if LaunchOptions.friendsFixture { installFixture() }
+        #endif
     }
 
     func location(for handle: String) -> Entry? {

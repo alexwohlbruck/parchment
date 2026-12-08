@@ -39,19 +39,26 @@ final class FriendKeyPinsStore: AccountScoped {
     func open(_ account: AccountSession) async {
         self.account = account
         #if DEBUG
-        if LaunchOptions.friendsFixture {
-            records = Dictionary(uniqueKeysWithValues: FriendsFixture.friends.compactMap { friend in
-                friend.keysFingerprint.map { (Handle.canonical(friend.friendHandle), Record(keys: $0, status: friend.id == "f2" ? .mismatch : .match, verified: friend.id == "f1")) }
-            })
-        }
+        if LaunchOptions.friendsFixture { installFixture() }
         #endif
     }
+
+    #if DEBUG
+    func installFixture() {
+        records = Dictionary(uniqueKeysWithValues: FriendsFixture.friends.compactMap { friend in
+            friend.keysFingerprint.map { (Handle.canonical(friend.friendHandle), Record(keys: $0, status: friend.id == "f2" ? .mismatch : .match, verified: friend.id == "f1")) }
+        })
+    }
+    #endif
 
     func close() {
         account = nil
         records = [:]
         queue = nil
         isStoreUnreadable = false
+        #if DEBUG
+        if LaunchOptions.friendsFixture { installFixture() }
+        #endif
     }
 
     func record(for handle: String) -> Record? {

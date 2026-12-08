@@ -24,21 +24,22 @@ struct ShareLocationRow: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(detailed ? "friends.detail.shareMyLocation" : "friends.locationSharing")
-                if let line = secondLine {
-                    if detailed, isOn {
+                if unavailable {
+                    Text("friends.remoteLocationUnavailable").font(.footnote).foregroundStyle(.secondary)
+                } else if detailed {
+                    if isOn {
                         Button { choosing = true } label: {
                             HStack(spacing: 3) {
-                                Text(verbatim: line)
+                                Text(verbatim: ShareDuration.formatStatus(config?.expiry, now: sharing.tick))
                                 Image(systemName: "chevron.down").imageScale(.small)
                             }
                         }
                         .buttonStyle(.plain)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                        BackgroundSharingLine()
                     } else {
-                        Text(verbatim: line)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                        Text("friends.detail.sharingDisabled").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -66,20 +67,23 @@ struct ShareLocationRow: View {
         }
     }
 
-    private var secondLine: String? {
-        if unavailable { return t("friends.remoteLocationUnavailable") }
-        guard isOn else { return detailed ? t("friends.detail.sharingDisabled") : nil }
-        var parts: [String] = []
-        if detailed { parts.append(ShareDuration.formatStatus(config?.expiry, now: sharing.tick)) }
-        if !sharing.keepsSharingWhenClosed {
-            parts.append(t("backgroundLocation.sharing.stopsWhenClosed"))
-        } else if detailed {
-            parts.append(t("backgroundLocation.sharing.continuesWhenClosed"))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: "\n")
-    }
-
     private func toggle(_ on: Bool) {
         if on { choosing = true } else { Task { await sharing.stop(friend.friendHandle) } }
+    }
+}
+
+/// Whether sharing outlives the app: without Always it stops when Parchment closes, and a tap opens Settings.
+struct BackgroundSharingLine: View {
+    private let sharing = LocationSharingStore.shared
+
+    var body: some View {
+        if sharing.keepsSharingWhenClosed {
+            Text("backgroundLocation.sharing.continuesWhenClosed").font(.footnote).foregroundStyle(.secondary)
+        } else {
+            Button { sharing.openSettings() } label: {
+                Text("backgroundLocation.sharing.stopsWhenClosed").font(.footnote).foregroundStyle(.orange)
+            }
+            .buttonStyle(.plain)
+        }
     }
 }

@@ -85,6 +85,8 @@ import app.parchment.types.TripOption
 import app.parchment.types.TripsResponse
 import app.parchment.types.Waypoint
 import java.io.IOException
+import app.parchment.lib.api.OfflineRequestException
+import app.parchment.lib.api.networkErrorKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -122,6 +124,8 @@ data class DirectionsState(
     val loading: Boolean = false,
     val refreshing: Boolean = false,
     val offline: Boolean = false,
+    /** The trips shown were planned on the device from saved areas (`plannedOffline`). */
+    val plannedOffline: Boolean = false,
     val plannedKey: String = "",
     val plannedAt: Long = 0,
     /** Legs planned one at a time, with three or more filled stops; null otherwise. */
@@ -173,6 +177,7 @@ class DirectionsStore(
     private val curateTrips: suspend (List<TripOption>) -> List<TripOption> = { it },
     /** The user's active vehicles with a location (`locatedVehicles`, 20f). */
     private val availableVehicles: () -> List<JsonObject> = { emptyList() },
+    private val isOffline: () -> Boolean = { false },
 ) {
     private val storedMode = storage.persisted(SELECTED_MODE, { it?.takeIf { mode -> mode in SelectedMode.SELECTABLE } ?: SelectedMode.MULTI }, { it })
     private val storedMix = storage.json(MODE_MIX, emptyList<String>())
@@ -522,13 +527,16 @@ class DirectionsStore(
         val request = buildRequest(stops, s)
         planJob = scope.launch {
             try {
-                val planned = fetchPlan(request, stops, timed = s.departureTime != null || s.arriveBy != null, fresh = quiet)
+                val (planned, plannedOffline) = planOnlineOrSaved(request, stops, timed = s.departureTime != null || s.arriveBy != null, fresh = quiet)
                 if (seq != planSeq) return@launch
                 // Only the trips that use the modes picked for this search.
                 val response = planned.copy(trips = planned.trips.filter { trip -> fitsSelection(s.selection, trip.segments.map { it.mode }) })
                 setTrips(response, keepSelection = quiet)
                 _state.update {
-                    it.copy(plannedKey = key, plannedAt = now(), offline = false, tripsFilteredOut = planned.trips.isNotEmpty() && response.trips.isEmpty())
+                    it.copy(
+                        plannedKey = key, plannedAt = now(), offline = false, plannedOffline = plannedOffline,
+                        tripsFilteredOut = planned.trips.isNotEmpty() && response.trips.isEmpty(),
+                    )
                 }
                 recordPlannedTime(stops, s, response)
                 nameCurrentLocationOrigin(response)
@@ -542,6 +550,20 @@ class DirectionsStore(
             } finally {
                 if (seq == planSeq) _state.update { it.copy(loading = false, refreshing = false) }
             }
+        }
+    }
+
+    /** The server's plan, or with no connection (or none answering) the saved areas' (`planFromSavedAreas`). */
+    private suspend fun planOnlineOrSaved(request: JsonObject, stops: List<Waypoint>, timed: Boolean, fresh: Boolean): Pair<TripsResponse, Boolean> {
+        suspend fun saved(error: Exception?): Pair<TripsResponse, Boolean> {
+            val answer = service.planFromSavedAreas(request, t) ?: throw error ?: OfflineRequestException()
+            return tripsResponse(answer, stops) to true
+        }
+        if (isOffline()) return saved(null)
+        return try {
+            fetchPlan(request, stops, timed, fresh) to false
+        } catch (e: IOException) {
+            if (networkErrorKind(e).isRetriable) saved(e) else throw e
         }
     }
 

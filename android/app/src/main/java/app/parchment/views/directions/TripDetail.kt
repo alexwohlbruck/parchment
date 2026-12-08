@@ -1,5 +1,7 @@
 package app.parchment.views.directions
 
+import app.parchment.components.offline.OfflineDataNotice
+
 import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.rememberUpdatedState
@@ -382,6 +384,9 @@ fun TripDetail(route: Route.Trip) {
                         GuidanceBlockedRow(guidanceStarter, Modifier.padding(start = 16.dp, end = 8.dp, bottom = 8.dp))
                         HorizontalDivider(color = if (stuck) MaterialTheme.colorScheme.outlineVariant else MaterialTheme.colorScheme.surfaceContainerLow)
                     }
+                }
+                if (state.plannedOffline) item(key = "offline-notice") {
+                    OfflineDataNotice(t("offlineMaps.notice.directions", emptyMap()), Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
                 }
                 state.onwardLeg?.let { leg ->
                     item(key = "onward") {

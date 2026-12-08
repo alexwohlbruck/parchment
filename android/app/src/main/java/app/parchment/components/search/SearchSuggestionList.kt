@@ -58,6 +58,7 @@ import app.parchment.lib.search.SuggestionTarget
 import app.parchment.lib.search.chipRows
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
+import app.parchment.components.offline.OfflineDataNotice
 
 private val ROW_INSET = 16.dp
 
@@ -85,6 +86,9 @@ fun SearchSuggestionList(state: SuggestionsState, onOpen: (Suggestion) -> Unit, 
             modifier = modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, top = 32.dp),
         )
         else -> LazyColumn(modifier.fillMaxSize().imePadding(), state = list) {
+            if (state.offline) item(key = "offline-notice") {
+                OfflineDataNotice(t("offlineMaps.notice.search", emptyMap()), Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp))
+            }
             state.sections.forEach { section ->
                 item(key = "heading-${section.group}") { GroupHeading(t(section.group.headingKey, emptyMap())) }
                 when {

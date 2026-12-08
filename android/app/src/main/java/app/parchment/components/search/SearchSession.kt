@@ -26,6 +26,10 @@ import app.parchment.lib.search.emptySuggestions
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates
 import java.io.IOException
+import app.parchment.lib.api.networkErrorKind
+import app.parchment.lib.search.LocalSearch
+import app.parchment.services.connectivity.ConnectivityStatus
+import app.parchment.types.Bookmark
 import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -53,10 +57,16 @@ class SearchSession {
 fun rememberSearchSession() = remember { SearchSession() }
 
 /** What the suggestion list shows: its sections, or the loading or empty state in their place. */
-data class SuggestionsState(val sections: List<SuggestionSection>, val loading: Boolean = false, val empty: Boolean = false)
+data class SuggestionsState(
+    val sections: List<SuggestionSection>,
+    val loading: Boolean = false,
+    val empty: Boolean = false,
+    /** The rows came from the device with no connection, so may be incomplete. */
+    val offline: Boolean = false,
+)
 
 /** The last typed query that came back, with its results and the Browse row its intent offers. */
-private class TypedQuery(val query: String, val results: List<AutocompleteResult>, val browse: SuggestionSection?)
+private class TypedQuery(val query: String, val results: List<AutocompleteResult>, val browse: SuggestionSection?, val local: Boolean = false)
 
 /**
  * The suggestions for [session]'s query, like the palette's search mode. An empty query shows the frequents, the common
@@ -89,11 +99,17 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
                     delay(SPINNER_AFTER_MS)
                     loading = true
                 }
+                val center = canvas.center() ?: Coordinates(0.0, 0.0)
+                suspend fun local() = TypedQuery(query, service.searchLocally(query, center, savedForSearch(bookmarks), places), null, local = true)
                 typed = try {
-                    val response = service.autocomplete(session.query.text.toString(), canvas.center() ?: Coordinates(0.0, 0.0))
-                    TypedQuery(query, response.results, browseSuggestion(response.intent, t) { formatClockTime(it, omitZeroMinutes = true) })
-                } catch (_: IOException) {
-                    TypedQuery(query, emptyList(), null)
+                    if (container.connectivity.isOffline) {
+                        local()
+                    } else {
+                        val response = service.autocomplete(session.query.text.toString(), center)
+                        TypedQuery(query, response.results, browseSuggestion(response.intent, t) { formatClockTime(it, omitZeroMinutes = true) })
+                    }
+                } catch (e: IOException) {
+                    if (networkErrorKind(e).isRetriable) local() else TypedQuery(query, emptyList(), null)
                 } catch (_: SerializationException) {
                     TypedQuery(query, emptyList(), null)
                 }
@@ -112,5 +128,10 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
                 buildSearchSuggestions(open.results, matchingRecentItems(open.query, places, searches), bookmarksById::get, badges)
         }
     }
-    return SuggestionsState(sections, loading = loading, empty = typed != null && !loading && sections.isEmpty())
+    val offline by container.connectivityStore.status.collectAsStateWithLifecycle()
+    val local = typed?.local == true && offline != ConnectivityStatus.Online
+    return SuggestionsState(sections, loading = loading, empty = typed != null && !loading && sections.isEmpty(), offline = local && sections.isNotEmpty())
 }
+
+/** Saved places as local search reads them. */
+private fun savedForSearch(bookmarks: List<Bookmark>) = bookmarks.map { LocalSearch.SavedPlace(it.externalIds, it.name, it.address, it.lat, it.lng, it.icon, it.iconPack) }

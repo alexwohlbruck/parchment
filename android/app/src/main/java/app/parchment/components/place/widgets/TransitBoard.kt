@@ -1,5 +1,9 @@
 package app.parchment.components.place.widgets
 
+import app.parchment.lib.api.networkErrorKind
+import app.parchment.lib.offline.transit.OfflineStopBoard
+import java.io.IOException
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -28,8 +32,12 @@ private const val EXPANDED_WINDOW_MINUTES = 1440
 
 /** A stop's board from the `transit` widget: loading until the first answer, then the last one kept through refetches. */
 @Stable
-class TransitBoard internal constructor(internal val load: suspend (Map<String, String>) -> TransitStopInfo?) {
+class TransitBoard internal constructor(internal val load: suspend (Map<String, String>) -> Pair<TransitStopInfo, Boolean>?) {
     var info by mutableStateOf<TransitStopInfo?>(null)
+        internal set
+
+    /** The board is a saved area's timetable, read with no connection. */
+    var offline by mutableStateOf(false)
         internal set
     var loading by mutableStateOf(true)
         internal set
@@ -41,7 +49,7 @@ class TransitBoard internal constructor(internal val load: suspend (Map<String, 
         if (later.loading) return
         later.loading = true
         try {
-            load(params + ("window" to EXPANDED_WINDOW_MINUTES.toString()))?.let { later.departures = it.departures }
+            load(params + ("window" to EXPANDED_WINDOW_MINUTES.toString()))?.let { later.departures = it.first.departures }
         } finally {
             later.loading = false
         }
@@ -54,13 +62,17 @@ class TransitBoard internal constructor(internal val load: suspend (Map<String, 
  */
 @Composable
 fun rememberTransitBoard(descriptor: WidgetDescriptor?, complex: Boolean): TransitBoard {
-    val service = LocalAppContainer.current.placeService
+    val container = LocalAppContainer.current
+    val service = container.placeService
     val board = remember(descriptor, complex) {
         TransitBoard { params ->
+            suspend fun saved() = container.offlineEngine.departures(offlineStopQuery(params))?.let { it to true }
             try {
-                service.widget(WidgetType.TRANSIT, params).decode<TransitStopInfo>()
+                if (container.connectivity.isOffline) saved() else service.widget(WidgetType.TRANSIT, params).decode<TransitStopInfo>()?.let { it to false }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: IOException) {
+                if (networkErrorKind(e).isRetriable) saved() else null
             } catch (_: Exception) {
                 null
             }
@@ -78,7 +90,10 @@ fun rememberTransitBoard(descriptor: WidgetDescriptor?, complex: Boolean): Trans
             return@LaunchedEffect
         }
         board.params = widgetQuery(descriptor, complex)
-        board.info = board.load(board.params) ?: board.info
+        board.load(board.params)?.let { (info, offline) ->
+            board.info = info
+            board.offline = offline
+        }
         board.loading = false
         board.later.departures = null
     }
@@ -91,3 +106,7 @@ fun rememberLoadLater(board: TransitBoard): () -> Unit {
     val scope = rememberCoroutineScope()
     return remember(board) { { scope.launch { board.loadLater() } } }
 }
+
+/** The widget's stop as the saved timetables look it up. */
+private fun offlineStopQuery(params: Map<String, String>) =
+    OfflineStopBoard.Query(params["feedId"], params["stopId"], params["lat"]?.toDoubleOrNull(), params["lng"]?.toDoubleOrNull())

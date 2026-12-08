@@ -1,6 +1,7 @@
 package app.parchment.stores.place
 
 import app.parchment.lib.api.ApiException
+import app.parchment.lib.api.networkErrorKind
 import app.parchment.lib.place.placeLookup
 import app.parchment.router.Route
 import app.parchment.services.place.PlaceService
@@ -30,6 +31,8 @@ data class PlaceState(
     val loading: Boolean = false,
     val failure: PlaceFailure? = null,
     val frame: Int = 0,
+    /** The page shows only what the device holds: a saved area's row or the seed, with no connection. */
+    val shownOffline: Boolean = false,
 )
 
 class PlaceStore(
@@ -41,6 +44,11 @@ class PlaceStore(
     private var job: Job? = null
 
     private var pendingSeed: Place? = null
+
+    /** The saved areas' version of a place, from its id and seed (`seedPlaceFromOffline`). */
+    var offlinePlace: suspend (id: String?, seed: Place?) -> Place? = { _, _ -> null }
+
+    var isOffline: () -> Boolean = { false }
 
     /** Places other views already hold, such as the listed search results, that a place opening by id can paint from. */
     var seedLookup: (String) -> Place? = { null }
@@ -59,6 +67,10 @@ class PlaceStore(
         _state.update { PlaceState(route, seed, loading = false, failure = null, frame = it.frame + if (seed != null) 1 else 0) }
 
         val cached = service.cached(lookup.params)
+        if (cached == null && isOffline()) {
+            job = scope.launch { showOffline(route, lookup.seedId, seed) }
+            return
+        }
         if (cached != null) {
             adopt(route, cached.data, seed)
             if (service.cache.isStale(cached)) job = scope.launch {
@@ -75,10 +87,31 @@ class PlaceStore(
                 throw e
             } catch (e: IOException) {
                 if (!isOpen(route)) return@launch
+                if (networkErrorKind(e).isRetriable) return@launch showOffline(route, lookup.seedId, seed)
                 val failure = if (e is ApiException) PlaceFailure.Unavailable else PlaceFailure.Offline
                 _state.update { it.copy(loading = false, failure = if (seed != null) null else failure) }
             }
         }
+    }
+
+    /** With no connection: the saved area's row over the seed, or the seed alone; nothing at all is the offline state. */
+    private suspend fun showOffline(route: Route, id: String?, seed: Place?) {
+        val saved = offlinePlace(id, seed)
+        if (!isOpen(route)) return
+        val place = saved ?: seed
+        _state.update {
+            it.copy(
+                place = place, loading = false, failure = if (place == null) PlaceFailure.Offline else null, shownOffline = place != null,
+                frame = it.frame + if (saved != null && saved != seed) 1 else 0,
+            )
+        }
+    }
+
+    /** Back online: a page shown from the device, or not at all, loads from the server. */
+    fun reconnected() {
+        val current = _state.value
+        val route = current.route ?: return
+        if (current.shownOffline || current.failure == PlaceFailure.Offline) open(route, retry = true)
     }
 
     /** Re-frames only for new data; the seed is already on the map. */

@@ -212,7 +212,9 @@ class OfflinePackService(
         packsOf(area).filter { it.region.id !in keep }.forEach { remove(it) }
     }
 
-    fun progress(area: String): List<OfflineProgress.Pack> {
+    /** Each pack's progress, or null until the engine has reported every one's status. */
+    fun progress(area: String): List<OfflineProgress.Pack>? {
+        if (current(area).values.any { it.status == null }) return null
         val failed = OfflineProgress.isFailed(lastError[area], lastProgress[area]?.second ?: 0L, clock(), online())
         return current(area).map { (part, pack) ->
             val status = pack.status

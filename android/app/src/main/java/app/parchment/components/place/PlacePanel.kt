@@ -1,5 +1,7 @@
 package app.parchment.components.place
 
+import app.parchment.components.offline.OfflineDataNotice
+
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import app.parchment.components.library.bookmarks.PlaceSaveButton
@@ -179,6 +181,7 @@ fun PlacePanel(
     actions: PlacePanelActions,
     onPeek: (Dp) -> Unit,
     travelTime: PlaceTravelTime? = null,
+    shownOffline: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val t = rememberTranslate()
@@ -262,6 +265,9 @@ fun PlacePanel(
                             )
                         }
                     }
+                    if (shownOffline) item(key = "offline-notice") {
+                        OfflineDataNotice(t("offlineMaps.notice.place", emptyMap()), Modifier.padding(start = SIDE, end = SIDE, top = 12.dp))
+                    }
                     if (loading) {
                         section("loading") { LoadingSkeleton() }
                     } else {
@@ -274,6 +280,7 @@ fun PlacePanel(
                         when {
                             active == REVIEWS -> section("reviews", tabbed = true) { ReviewsSection(place, actions.details.openUrl) }
                             active == TRANSIT && transitInfo != null -> section("transit", tabbed = true) {
+                                if (board.offline) DeparturesNotice()
                                 StopDeparturesTab(
                                     transitInfo, board.later, now, metric,
                                     onLoadLater = loadLater,
@@ -385,6 +392,7 @@ private class TransitSection(val board: TransitBoard, val stop: TransitStopState
             board.loading && info == null -> { { WidgetSkeleton(descriptor, Modifier.padding(horizontal = SIDE)) } }
             info != null && info.hasBoard && stop != null -> {
                 {
+                    if (board.offline) DeparturesNotice()
                     PlaceTransitCard(
                         info, stop.departures, now, metric,
                         onOpenTab = { actions.onSelectTab(TRANSIT) },
@@ -396,6 +404,11 @@ private class TransitSection(val board: TransitBoard, val stop: TransitStopState
             else -> null
         }
     }
+}
+
+@Composable
+private fun DeparturesNotice() {
+    OfflineDataNotice(rememberTranslate()("offlineMaps.notice.departures", emptyMap()), Modifier.padding(start = SIDE, end = SIDE, bottom = 8.dp))
 }
 
 /** A group under a divider, as the Details groups are. */

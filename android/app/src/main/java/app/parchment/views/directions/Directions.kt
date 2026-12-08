@@ -1,5 +1,7 @@
 package app.parchment.views.directions
 
+import app.parchment.components.offline.OfflineDataNotice
+
 import android.text.format.DateFormat
 import app.parchment.components.directions.LegRow
 import app.parchment.components.directions.DestinationArrivals
@@ -438,6 +440,9 @@ private fun LazyListScope.results(
             Box(Modifier.fillParentMaxHeight(0.55f).fillMaxWidth(), contentAlignment = Alignment.Center) { DirectionsLoading() }
         }
         trips != null && trips.trips.isNotEmpty() -> {
+            if (state.plannedOffline) item(key = "offline-notice") {
+                OfflineDataNotice(rememberTranslate()("offlineMaps.notice.directions", emptyMap()), Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
             tip?.let { (text, mode) -> item(key = "crossover") { CrossoverTip(text, mode, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
             tripSections(trips.trips, grouped, planned = trips) { trip, hideType ->
                 if (view == TripView.Timeline && layout != null) TripScheduleRow(trip, layout, pan, hideType, onOpen = { onOpen(trip) }, advice = statuses[trip.id])

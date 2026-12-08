@@ -13,6 +13,7 @@ import app.parchment.lib.storage.normalizeServer
 import app.parchment.services.connectivity.ConnectivityService
 import app.parchment.services.offline.OfflineFiles
 import app.parchment.services.offline.OfflineGlyphs
+import app.parchment.services.offline.OfflineEngine
 import app.parchment.services.offline.OfflineMapSources
 import app.parchment.services.offline.OfflinePackService
 import app.parchment.services.offline.OfflineRegionRepository
@@ -70,10 +71,13 @@ class OfflineStore(
     private val files: OfflineFiles,
     private val glyphs: OfflineGlyphs,
     private val sources: OfflineMapSources,
+    private val engine: OfflineEngine,
     private val api: ApiClient,
     private val connectivity: ConnectivityService,
     private val selectedServer: StateFlow<String>,
     private val platform: OfflinePlatform,
+    /** The stored settings, the selected server among them, have loaded. */
+    private val awaitSettings: suspend () -> Unit = {},
 ) {
     private val _areas = MutableStateFlow(emptyList<OfflineRegion>())
 
@@ -152,6 +156,7 @@ class OfflineStore(
             connectivity.status.collect { if (connectivity.isOffline) packs.suspendAll() }
         }
         scope.launch {
+            awaitSettings()
             _areas.value = if (fixture) {
                 persists = false
                 OfflineFixture.areas(normalizeServer(selectedServer.value))
@@ -159,6 +164,7 @@ class OfflineStore(
                 repository.all()
             }
             loaded = true
+            launch { regions.collect { engine.setRegions(engineRegions(it)) } }
             removeExpired()
             reconcile()
             ready.complete(Unit)
@@ -422,7 +428,7 @@ class OfflineStore(
         val area = region(id) ?: return
         if (fixture) return
         val parts = area.parts.toSet()
-        val packProgress = packs.progress(id).filter { it.part in parts }.toMutableList()
+        val packProgress = (packs.progress(id) ?: return).filter { it.part in parts }.toMutableList()
         for (part in area.parts) {
             if (packProgress.none { it.part == part }) packProgress += OfflineProgress.Pack(part, 0, 0, precise = false, bytes = 0, complete = false)
         }
@@ -486,4 +492,14 @@ class OfflineStore(
     }
 
     private fun key(id: String, kind: OfflinePackageKind) = "$id|${kind.id}"
+
+    /** The selected server's ready areas that hold packages, for search and directions with no connection (21c, 21d). */
+    private fun engineRegions(regions: List<OfflineRegion>): List<OfflineEngine.Region> =
+        regions.filter { it.status == OfflineRegionStatus.Ready && it.packages.orEmpty().isNotEmpty() }.map { area ->
+            fun file(kind: OfflinePackageKind) = files.pkg(area.id, kind).takeIf { kind in area.packageKinds && it.exists() }
+            OfflineEngine.Region(
+                area.id, "${area.updatedAt}|${area.timetableSavedAt.orEmpty()}",
+                file(OfflinePackageKind.Places), file(OfflinePackageKind.Timetable), file(OfflinePackageKind.Streets),
+            )
+        }
 }

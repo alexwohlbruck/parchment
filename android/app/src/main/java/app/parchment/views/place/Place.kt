@@ -158,6 +158,7 @@ fun Place(route: PlaceRoute) {
         place = place,
         loading = current?.loading ?: true,
         failure = current?.failure,
+        shownOffline = current?.shownOffline == true,
         distanceMetres = place?.geometry?.value?.center?.let { center -> lastKnownLocation(context)?.distanceTo(center.lat, center.lng) },
         metric = unitSystem == UnitSystem.Metric,
         tab = route.query.tab,

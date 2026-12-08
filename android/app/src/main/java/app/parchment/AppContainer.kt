@@ -39,6 +39,7 @@ import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
 import app.parchment.services.storage.ServerDocumentCache
 import app.parchment.services.offline.OfflineDownloadWorker
+import app.parchment.services.offline.OfflineEngine
 import app.parchment.services.offline.OfflineFiles
 import app.parchment.services.offline.OfflineGlyphs
 import app.parchment.services.offline.OfflineMapSources
@@ -301,6 +302,7 @@ class AppContainer(context: Context) {
 
     val tileSampleService = TileSampleService(http)
     val offlineMapSources = OfflineMapSources(basemapStyleService) { context.assets.list("web/fonts").orEmpty().toSet() }
+    val offlineEngine = OfflineEngine()
     val offlinePacks = OfflinePackService(context.applicationContext, scope, online = { !connectivity.isOffline })
 
     val themeStore = ThemeStore(storage)
@@ -431,7 +433,7 @@ class AppContainer(context: Context) {
     val keyShortcuts = app.parchment.services.system.KeyShortcuts()
     val geoUrlImport = app.parchment.services.library.GeoUrlImportService(http)
     val mapToolsStore = MapToolsStore(onLeaveIsochrone = isochroneStore::clear)
-    val searchService = SearchService(api)
+    val searchService = SearchService(api, offlineEngine, whatFreeWords::coordinates)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
     val searchStore = SearchStore(
         scope,
@@ -449,6 +451,9 @@ class AppContainer(context: Context) {
         },
     ).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
+        placeStore.offlinePlace = offlineEngine::placeFor
+        placeStore.isOffline = { connectivity.isOffline }
+        connectivity.onReconnected { scope.launch { placeStore.reconnected() } }
     }
     val portolanStore = PortolanStore(scope, PortolanService(api), serverStore.selected)
     val transitAlertsStore = TransitAlertsStore(scope, TransitAlertsService(api)::alerts)
@@ -458,7 +463,7 @@ class AppContainer(context: Context) {
     val navigationPreferencesStore = NavigationPreferencesStore(storage)
     val routingEnginesStore = RoutingEnginesStore(RoutingEnginesService(api))
     val speechService = SpeechService(context, api, scope)
-    val rerouteService = RerouteService(api)
+    val rerouteService = RerouteService(api, offlineEngine, strings)
     val routeSearchService = RouteSearchService(api, searchService)
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
@@ -512,7 +517,7 @@ class AppContainer(context: Context) {
 
     fun discardResumableGuidance() = guidanceDevice.saveSnapshot(null)
 
-    val directionsService = DirectionsService(api)
+    val directionsService = DirectionsService(api, offlineEngine)
     val routeSnapping = app.parchment.services.directions.RouteSnappingService(directionsService)
     val directionsStore = DirectionsStore(
         scope,
@@ -524,9 +529,10 @@ class AppContainer(context: Context) {
         userLocation = { lastKnownLocation(context) },
         curateTrips = portolanStore::withCuratedTripColors,
         availableVehicles = { Vehicles.located(vehiclesStore.activeVehicles) },
+        isOffline = { connectivity.isOffline },
     )
     val offlineStore = OfflineStore(
-        scope, OfflineRegionRepository { deviceDatabase.offlineRegions() }, offlinePacks, offlineFiles, offlineGlyphs, offlineMapSources,
+        scope, OfflineRegionRepository { deviceDatabase.offlineRegions() }, offlinePacks, offlineFiles, offlineGlyphs, offlineMapSources, offlineEngine,
         api, connectivity, serverStore.selected,
         object : OfflinePlatform {
             override val pixelRatio = context.resources.displayMetrics.density
@@ -534,6 +540,7 @@ class AppContainer(context: Context) {
             override fun stopBackground(area: String) = OfflineDownloadWorker.cancel(context, area)
             override fun isBundled(path: String) = basemapStyleService.find(path) != null
         },
+        awaitSettings = storage::awaitLoaded,
     )
     private val preferencesService = PreferencesService(api)
     val appPreferences = AppPreferences(

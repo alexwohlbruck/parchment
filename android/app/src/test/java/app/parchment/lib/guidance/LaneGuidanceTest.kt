@@ -12,6 +12,9 @@ import org.junit.Test
 import kotlin.math.cos
 
 class LaneGuidanceTest {
+    private fun LaneWatch.lookNow(next: NavStep, distance: Double, nowMs: Long, near: (Coordinates) -> List<RoadGlyph>) =
+        lookAt(next, distance, nowMs)?.let { settle(next, it, near(it)) } ?: false
+
     private val drive = buildNavRoute(listOf(NavRouteFixtures.cityDrive()))
     private val turn = drive.steps[1]
     private val stopLine = pointAt(drive, turn.startDistance)
@@ -29,8 +32,8 @@ class LaneGuidanceTest {
         val watch = LaneWatch(drive)
         var reads = 0
         val near = { _: Coordinates -> reads++; painted }
-        assertTrue(watch.look(turn, 700.0, 0, near))
-        assertFalse(watch.look(turn, 600.0, 5_000, near))
+        assertTrue(watch.lookNow(turn, 700.0, 0, near))
+        assertFalse(watch.lookNow(turn, 600.0, 5_000, near))
         assertEquals(1, reads)
         assertEquals(listOf(false, true), watch.plans.getValue(turn.index).lanes.map { it.valid })
     }
@@ -39,18 +42,18 @@ class LaneGuidanceTest {
         val watch = LaneWatch(drive)
         var reads = 0
         val nothing = { _: Coordinates -> reads++; emptyList<RoadGlyph>() }
-        watch.look(turn, 700.0, 0, nothing)
-        watch.look(turn, 690.0, 1_500, nothing)
-        watch.look(turn, 680.0, 2_000, nothing)
+        watch.lookNow(turn, 700.0, 0, nothing)
+        watch.lookNow(turn, 690.0, 1_500, nothing)
+        watch.lookNow(turn, 680.0, 2_000, nothing)
         assertEquals(2, reads)
-        assertTrue(watch.look(turn, 600.0, 4_000) { painted })
+        assertTrue(watch.lookNow(turn, 600.0, 4_000) { painted })
     }
 
     @Test fun `looks only within 800 m of a driving turn`() {
         var reads = 0
-        assertFalse(LaneWatch(drive).look(turn, 900.0, 0) { reads++; painted })
+        assertFalse(LaneWatch(drive).lookNow(turn, 900.0, 0) { reads++; painted })
         val walk = buildNavRoute(listOf(NavRouteFixtures.cityDrive().copy(mode = "walking")))
-        assertFalse(LaneWatch(walk).look(walk.steps[1], 300.0, 0) { reads++; painted })
+        assertFalse(LaneWatch(walk).lookNow(walk.steps[1], 300.0, 0) { reads++; painted })
         assertEquals(0, reads)
     }
 
@@ -59,7 +62,7 @@ class LaneGuidanceTest {
         val route = buildNavRoute(listOf(NavRouteFixtures.cityDrive().copy(lanePlan = listOf(InstructionLanePlan(1, planned.lanes)))))
         val watch = LaneWatch(route)
         assertEquals(planned, watch.plans[route.steps[1].index])
-        assertFalse(watch.look(route.steps[1], 300.0, 0) { error("read the map") })
+        assertFalse(watch.lookNow(route.steps[1], 300.0, 0) { error("read the map") })
     }
 
     @Test fun `shows the lanes within 500 m, or 30 s at speed`() {

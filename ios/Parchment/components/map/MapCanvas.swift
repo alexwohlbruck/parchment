@@ -290,7 +290,16 @@ struct MapCanvas: UIViewRepresentable {
             let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(
                 moving: isCameraMoving, gesture: isGesturing, guiding: isGuiding, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
             if mapView.preferredFramesPerSecond != fps { mapView.preferredFramesPerSecond = fps }
+            let quality: MLNRenderQuality = switch RenderTier.tier(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+                                                                   memory: ProcessInfo.processInfo.physicalMemory, model: Self.deviceModel) {
+            case .high: .high
+            case .balanced: .balanced
+            case .battery: .battery
+            }
+            if mapView.renderQuality != quality { mapView.renderQuality = quality }
         }
+
+        private static let deviceModel = RenderTier.model
 
         // MARK: Globe sky
 

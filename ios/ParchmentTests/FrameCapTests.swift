@@ -21,3 +21,18 @@ struct FrameCapTests {
         #expect(FrameCap.fps(moving: true, gesture: true, guiding: false, lowPower: true) == 60)
     }
 }
+
+struct RenderTierTests {
+    private let gb: UInt64 = 1_000_000_000
+
+    @Test func lowPowerModeSpendsLeast() {
+        #expect(RenderTier.tier(lowPower: true, memory: 8 * gb, model: "iPhone18,1") == .battery)
+    }
+
+    @Test func olderOrSmallerDevicesBalance() {
+        #expect(RenderTier.tier(lowPower: false, memory: 4 * gb, model: "iPhone14,5") == .balanced)
+        #expect(RenderTier.tier(lowPower: false, memory: 6 * gb, model: "iPhone13,3") == .balanced)
+        #expect(RenderTier.tier(lowPower: false, memory: 6 * gb, model: "iPhone14,2") == .high)
+        #expect(RenderTier.tier(lowPower: false, memory: 8 * gb, model: "iPad16,3") == .high)
+    }
+}

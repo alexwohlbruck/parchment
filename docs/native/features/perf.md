@@ -108,6 +108,8 @@ Idle on both platforms is already clean: a still map draws no frames (Pixel: 0â€
 | Still camera with the puck, vehicles or landmarks animating | 60 |
 | Battery saver or Low Power Mode | 30, or 60 during a gesture |
 
+**Render quality (iOS, terrain.36):** `RenderTier` beside `FrameCap` sets `MLNMapView.renderQuality`. It is `.battery` while Low Power Mode is on (followed live through `NSProcessInfoPowerStateDidChange`), `.balanced` on devices with under about 6 GB of memory or an iPhone older than the A15, and `.high` otherwise.
+
 - **Inputs on Android:** camera-move-started and idle listeners (`REASON_API_GESTURE`), `MapCanvasState.guidance`, and `PowerManager.ACTION_POWER_SAVE_MODE_CHANGED`.
 - **Inputs on iOS:** `regionWillChange` and `regionDidChange` gesture reasons, `showGuidanceRoute`, and `NSProcessInfoPowerStateDidChange`.
 

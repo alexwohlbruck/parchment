@@ -36745,6 +36745,23 @@
         }
       }
     },
+    "map.contextMenu.dropPin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop a pin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colocar un marcador"
+          }
+        }
+      }
+    },
     "map.contextMenu.edit": {
       "extractionState": "manual",
       "localizations": {

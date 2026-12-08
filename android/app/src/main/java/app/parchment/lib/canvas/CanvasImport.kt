@@ -73,6 +73,9 @@ fun importedDataLayer(name: String, collection: JsonObject, format: String): Jso
 }
 
 /** A layer that borrows a saved collection, route or library layer. */
+/** A People layer: everyone sharing with the user, so no picker. */
+fun peopleLayer(): JsonObject = JsonObject(mapOf("id" to JsonPrimitive(newCanvasId("cl")), "kind" to JsonPrimitive("people"), "visible" to JsonPrimitive(true)))
+
 fun borrowedLayer(kind: String, sourceId: String): JsonObject {
     val key = when (kind) {
         "collection" -> "collectionId"

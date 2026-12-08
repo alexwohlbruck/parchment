@@ -50,6 +50,7 @@ import app.parchment.components.library.canvas.editor.SourcesActions
 import app.parchment.lib.canvas.addImport
 import app.parchment.lib.canvas.addLayer
 import app.parchment.lib.canvas.borrowedLayer
+import app.parchment.lib.canvas.peopleLayer
 import app.parchment.lib.canvas.boundsOf
 import app.parchment.lib.canvas.featureAnchor
 import app.parchment.lib.canvas.geometryPositions
@@ -438,6 +439,12 @@ private fun Editor(id: String) {
         showTable = { page = EditorPage.Table(it.id) },
     )
     fun choose(kind: String) {
+        if (kind == "people") {
+            addLayerJson(peopleLayer())
+            val positions = container.friendLocationsStore.positions.value.values.map { listOf(it.location.lng, it.location.lat) }
+            boundsOf(positions)?.let(::frame)
+            return
+        }
         page = if (kind == "sources") EditorPage.Sources else EditorPage.Picker(kind)
     }
 

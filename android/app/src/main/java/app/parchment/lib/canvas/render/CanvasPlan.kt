@@ -13,6 +13,7 @@ import app.parchment.lib.canvas.feature
 import app.parchment.lib.canvas.geometry
 import app.parchment.lib.canvas.positionsJson
 import app.parchment.lib.canvas.stackDrawOrder
+import app.parchment.lib.friends.peopleColorName
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -32,7 +33,26 @@ interface CanvasSources {
 
     /** A route's geometry once its body has decrypted. */
     fun routeGeometry(routeId: String): List<Position>?
+
+    /** Friends sharing their location with the user, for a People layer. */
+    fun people(layer: CanvasLayer): List<CanvasPerson> = emptyList()
 }
+
+/** One friend's position as a People layer draws it (22b). */
+data class CanvasPerson(val handle: String, val name: String, val position: Position)
+
+private fun peopleLayers(source: String) = listOf(
+    "-halo" to obj("type" to "circle", "source" to source, "paint" to mapOf("circle-color" to listOf("get", "color"), "circle-radius" to 11, "circle-opacity" to 0.25)),
+    "-dot" to obj(
+        "type" to "circle", "source" to source,
+        "paint" to mapOf("circle-color" to listOf("get", "color"), "circle-radius" to 6, "circle-stroke-color" to "#ffffff", "circle-stroke-width" to 2),
+    ),
+    "-label" to obj(
+        "type" to "symbol", "source" to source,
+        "layout" to mapOf("text-field" to listOf("get", "name"), "text-size" to 12, "text-anchor" to "top", "text-offset" to listOf(0, 1), "text-optional" to true),
+        "paint" to mapOf("text-color" to "#111827", "text-halo-color" to "#ffffff", "text-halo-width" to 1.2),
+    ),
+)
 
 /** Everything one pass wants on the map, bottom first. */
 data class CanvasRender(val sources: Map<String, JsonObject>, val layers: List<PlannedLayer>, val drawnFrom: Map<String, List<String>>)
@@ -109,6 +129,17 @@ fun planLayer(key: String, canvasId: String, layer: CanvasLayer, sources: Canvas
                     toLayer(scoped("-circles"), collectionCircles(sourceId, isDark), layer.visible),
                     toLayer(scoped("-icons"), collectionIcons(sourceId), layer.visible),
                 ),
+            )
+        }
+        "people" -> {
+            val wanted = (layer.json["friendHandles"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.lowercase() }.orEmpty()
+            val people = sources.people(layer).filter { wanted.isEmpty() || it.handle.lowercase() in wanted }.takeIf { it.isNotEmpty() } ?: return EMPTY_PLAN
+            val features = people.map { person ->
+                feature(geometry("Point", positionsJson(listOf(person.position)).first()), mapOf("handle" to JsonPrimitive(person.handle), "name" to JsonPrimitive(person.name), "color" to JsonPrimitive(resolveColor(peopleColorName(person.handle)))))
+            }
+            return LayerPlan(
+                mapOf(sourceId to obj("type" to "geojson", "data" to app.parchment.lib.canvas.featureCollection(features))),
+                peopleLayers(sourceId).map { (suffix, configuration) -> toLayer(scoped(suffix), configuration, layer.visible) },
             )
         }
         else -> return EMPTY_PLAN

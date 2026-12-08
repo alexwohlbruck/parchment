@@ -15,6 +15,7 @@ import app.parchment.lib.canvas.Position
 import app.parchment.lib.canvas.annotationIconSpecs
 import app.parchment.lib.canvas.annotationMarkerSpecs
 import app.parchment.lib.canvas.annotationPlateSpecs
+import app.parchment.lib.canvas.render.CanvasPerson
 import app.parchment.lib.canvas.render.CanvasSources
 import app.parchment.lib.canvas.render.DataSignatures
 import app.parchment.lib.canvas.render.PlannedLayer
@@ -80,12 +81,13 @@ internal fun CanvasLayersEffect(state: MapCanvasState, key: String) {
     val points by container.privatePointsStore.points.collectAsStateWithLifecycle()
     val routes by container.routesStore.routes.collectAsStateWithLifecycle()
     val library by container.layersStore.library.collectAsStateWithLifecycle()
+    val people by container.friendLocationsStore.positions.collectAsStateWithLifecycle()
     val mounted = remember { object { var value: Mounted? = null } }
     val fonts = remember(state.loadedStyle) {
         state.loadedStyle?.style?.json?.let { json -> basemapPoiLook(json)?.layout?.get("text-font")?.let { lenientFonts(it.toString()) } }
     }
 
-    LaunchedEffect(state.loadedStyle, canvases, collections, bookmarks, points, routes, library) {
+    LaunchedEffect(state.loadedStyle, canvases, collections, bookmarks, points, routes, library, people) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val style = loaded.style
         val current = mounted.value?.takeIf { it.style === style } ?: Mounted(style).also { mounted.value = it }
@@ -108,6 +110,11 @@ internal fun CanvasLayersEffect(state: MapCanvasState, key: String) {
 
             override fun routeGeometry(routeId: String): List<Position>? =
                 routes.firstOrNull { it.id == routeId }?.let(::routeBody)?.geometry
+
+            override fun people(layer: CanvasLayer): List<CanvasPerson> {
+                container.friendLocationsStore.hydrateOnce()
+                return people.values.sortedBy { it.friendHandle }.map { CanvasPerson(it.friendHandle, it.displayName, listOf(it.location.lng, it.location.lat)) }
+            }
         }
         val render = planCanvases(key, canvases, sources, dark, ::themeColorHex)
         registerImages(context, style, canvases, render.sources, dark)

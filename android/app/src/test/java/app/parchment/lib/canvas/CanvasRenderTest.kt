@@ -132,4 +132,22 @@ class CanvasRenderTest {
         val layers = listOf(CanvasLayer(Json.parseToJsonElement("""{"id":"cl-ab"}""").jsonObject), CanvasLayer(Json.parseToJsonElement("""{"id":"cl-abc"}""").jsonObject))
         assertEquals("cl-abc", canvasLayerForMapLayer("canvas-x-c-cl-abc-points", "canvas-x-c-", layers)?.id)
     }
+
+    @Test
+    fun peopleLayerDrawsHaloDotAndLabelForEachFriend() {
+        val people = object : CanvasSources by sources {
+            override fun people(layer: CanvasLayer) = listOf(app.parchment.lib.canvas.render.CanvasPerson("maya@p.example", "Maya", listOf(2.0, 1.0)))
+        }
+        val layer = CanvasLayer(Json.parseToJsonElement("""{"id":"cl1","kind":"people","visible":true}""").jsonObject)
+        val plan = app.parchment.lib.canvas.render.planLayer("map", "c1", layer, people, false) { "#$it" }
+        assertEquals(listOf("canvas-map-c1-cl1-halo", "canvas-map-c1-cl1-dot", "canvas-map-c1-cl1-label"), plan.layers.map { it.id })
+        val feature = (plan.sources.values.single()["data"]!!.jsonObject["features"] as JsonArray).single().jsonObject
+        assertEquals("#${app.parchment.lib.friends.peopleColorName("maya@p.example")}", feature["properties"]!!.jsonObject["color"]!!.toString().trim('"'))
+        assertEquals("\"Maya\"", feature["properties"]!!.jsonObject["name"]!!.toString())
+        val hidden = CanvasLayer(Json.parseToJsonElement("""{"id":"cl1","kind":"people","visible":false}""").jsonObject)
+        assertTrue(app.parchment.lib.canvas.render.planLayer("map", "c1", hidden, people, false) { it }.layers.none { it.visible })
+        assertTrue(app.parchment.lib.canvas.render.planLayer("map", "c1", layer, sources, false) { it }.layers.isEmpty())
+        val picky = CanvasLayer(Json.parseToJsonElement("""{"id":"cl1","kind":"people","friendHandles":["priya@p.example"]}""").jsonObject)
+        assertTrue(app.parchment.lib.canvas.render.planLayer("map", "c1", picky, people, false) { it }.layers.isEmpty())
+    }
 }

@@ -25,20 +25,15 @@ class LaneWatch(private val route: NavRoute) {
         private set
     private val tried = mutableMapOf<Int, Long>()
 
-    /** Where to read the arrows before [next], at most every 2 s until a plan forms; null when not now. */
-    fun lookAt(next: NavStep, distanceToNext: Double, nowMs: Long): Coordinates? {
-        if (distanceToNext > LOOK_WITHIN_METERS || next.index in plans || travelModeAt(route, next.startDistance) != "driving") return null
+    /** Reads the arrows near [next] at most every 2 s until a plan forms; true when one did. */
+    fun look(next: NavStep, distanceToNext: Double, nowMs: Long, glyphsNear: (Coordinates) -> List<RoadGlyph>): Boolean {
+        if (distanceToNext > LOOK_WITHIN_METERS || next.index in plans || travelModeAt(route, next.startDistance) != "driving") return false
         val last = tried[next.index]
-        if (last != null && nowMs - last < RETRY_MS) return null
+        if (last != null && nowMs - last < RETRY_MS) return false
         tried[next.index] = nowMs
-        return pointAt(route, next.startDistance)
-    }
-
-    /** Forms [next]'s plan from the [glyphs] read at [at]; true when one did. */
-    fun settle(next: NavStep, at: Coordinates, glyphs: List<RoadGlyph>): Boolean {
-        if (next.index in plans) return false
+        val at = pointAt(route, next.startDistance)
         val bearing = bearingAt(route, max(0.0, next.startDistance - APPROACH_METERS))
-        val plan = lanePlan(glyphs, at, bearing, next.kind) ?: return false
+        val plan = lanePlan(glyphsNear(at), at, bearing, next.kind) ?: return false
         plans = plans + (next.index to plan)
         return true
     }

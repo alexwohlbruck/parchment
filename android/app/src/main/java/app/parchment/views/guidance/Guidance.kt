@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
-import app.parchment.components.guidance.LaneGuidanceEffect
 import app.parchment.components.transit.vehicles.TripVehicles
 import app.parchment.components.guidance.ArrivalPanel
 import app.parchment.components.guidance.DestinationSearch
@@ -129,7 +128,6 @@ fun Guidance(route: Route) {
     val store = container.guidanceStore
     val state by store.state.collectAsStateWithLifecycle()
     TripVehicles(state.segments.takeIf { state.roam == null }, canvas)
-    LaneGuidanceEffect(store, canvas)
     val transit by store.transit.state.collectAsStateWithLifecycle()
     val prefs by container.navigationPreferencesStore.guidance.collectAsStateWithLifecycle()
     val units by container.appStore.unitSystem.collectAsStateWithLifecycle()

@@ -22,6 +22,7 @@ struct MapCanvas: UIViewRepresentable {
     var routeLine: RouteLineDrawing?
     var transitRoute: TransitRouteOverlay?
     var transitVehicles: TransitVehicleDrawing?
+    var transitNetwork = TransitNetworkState()
     var guidanceRoute: GuidanceRouteDrawing?
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
@@ -62,6 +63,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
+        context.coordinator.transitNetwork.show(transitNetwork)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
         return view
@@ -80,6 +82,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.routeLine.show(routeLine)
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
+        context.coordinator.transitNetwork.show(transitNetwork)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
     }
@@ -123,6 +126,7 @@ struct MapCanvas: UIViewRepresentable {
         let routeLine = RouteLineLayers()
         let transitRoute = TransitRouteLayers()
         let transitVehicles = TransitVehicleLayers()
+        let transitNetwork = TransitNetworkLayers()
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         private var draggedStop: Int?
@@ -649,6 +653,9 @@ struct MapCanvas: UIViewRepresentable {
             if let id = recentPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
+            if let path = transitNetwork.stationPath(at: point, in: mapView, hitSize: PoiTap.hitSize) {
+                return Router.shared.open(path)
+            }
             guard let (poi, point) = poi(at: point, in: mapView, style: style) else { return }
             PlaceService.shared.openPoi(poi, at: point)
         }
@@ -792,6 +799,9 @@ struct MapCanvas: UIViewRepresentable {
             routeLine.attach(to: style, styleJSON: styleJSON)
             guidanceRoute.attach(to: style, styleJSON: styleJSON)
             transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
+            transitNetwork.attach(to: style, layers: basemap.flatMap { styles.portolanLayers(variant: $0.variant.key) }) { [weak mapView] in
+                mapView.map { let b = $0.visibleCoordinateBounds; return .init(w: b.sw.longitude, s: b.sw.latitude, e: b.ne.longitude, n: b.ne.latitude) }
+            }
             transitVehicles.attach(to: style)
             if let layers { apply(layers, force: true) }
         }
@@ -888,6 +898,7 @@ struct MapCanvas: UIViewRepresentable {
                 store.onUserCameraGesture?()
             }
             dayNight.setMoving(true)
+            transitNetwork.cameraWillMove()
             applyFrameCap()
         }
 
@@ -910,6 +921,7 @@ struct MapCanvas: UIViewRepresentable {
             updateCameraProjection()
             updateSelectedPlacePoint()
             applyShading()
+            transitNetwork.cameraDidRest()
             store.onCameraIdle?(!reason.contains(.programmatic))
             if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
         }

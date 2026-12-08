@@ -27,6 +27,8 @@ final class BasemapStyleService {
     private let session: URLSession
     private var refreshing: Task<Void, Never>?
     private var overlaysCache: (file: URL, overlays: [String: [String: JSONValue]])?
+    private var portolanFile: URL?
+    private var portolanData: Data?
 
     init(cache: BasemapCache = .live, session: URLSession = .shared) {
         self.cache = cache
@@ -93,6 +95,13 @@ final class BasemapStyleService {
     func poiBadgeColors() -> [String: [String: PoiBadgeColors]] {
         guard let file = cache.file({ $0.files["poi-badge-colors.json"] }), let data = try? Data(contentsOf: file) else { return [:] }
         return (try? JSONDecoder().decode([String: [String: PoiBadgeColors]].self, from: data)) ?? [:]
+    }
+
+    /// The transit network's layers for a basemap variant (15e), parsed once per export.
+    func portolanLayers(variant: String) -> PortolanLayers? {
+        guard let file = cache.file({ $0.files["portolan-layers.json"] }) else { return nil }
+        if portolanFile != file { portolanData = try? Data(contentsOf: file); portolanFile = file }
+        return portolanData.flatMap { PortolanLayers(data: $0, variant: variant) }
     }
 
     func poiBadgeMetrics() -> PoiBadgeMetrics {

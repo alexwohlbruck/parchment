@@ -21,4 +21,24 @@ enum PortolanService {
         guard case .object(let entries)? = try? await api.get("\(base)/\(feed)/stops.json") as JSONValue else { return nil }
         return entries.compactMapValues(\.stringValue)
     }
+
+    /// `ensureMerged`'s fetch: a merged tier's manifest and class style, or nil when the server has none.
+    static func mergedTier(_ tier: String, api: ApiClient = .shared) async -> (tier: MergedTier, style: JSONValue?)? {
+        guard let tiles = try? await api.get("\(base)/\(tier)/tiles.json") as JSONValue,
+              let merged = MergedTier(tier: tier, json: tiles) else { return nil }
+        return (merged, await feedStyle(tier, api: api))
+    }
+
+    /// `<feed>/style.json`: the feed's per-class widths and opacities.
+    static func feedStyle(_ feed: String, api: ApiClient = .shared) async -> JSONValue? {
+        guard let style = try? await api.get("\(base)/\(feed)/style.json") as JSONValue, style.objectValue != nil else { return nil }
+        return style
+    }
+
+    /// Where the network's tiles are served, for the engine to fetch directly.
+    static func proxyBase(api: ApiClient = .shared) -> String {
+        var server = api.baseURL.absoluteString
+        while server.hasSuffix("/") { server.removeLast() }
+        return server + base
+    }
 }

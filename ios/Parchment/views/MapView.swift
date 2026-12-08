@@ -24,7 +24,8 @@ struct MapView: View {
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine,
-                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing, guidanceRoute: guidanceRoute,
+                  transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
+                  transitNetwork: transitNetwork, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
             .overlay {
@@ -135,6 +136,17 @@ struct MapView: View {
             time: mapTime.time,
             isLiveTime: mapTime.isLive
         )
+    }
+
+    /// The Transit layer's network (`portolan-transit.store.ts`): on with its row, filtered by its chips and appearance.
+    private var transitNetwork: TransitNetworkState {
+        let groups = Dictionary(uniqueKeysWithValues: TransitClassGroup.allCases.map { ($0, layers.overrideVisibility($0.rowId) ?? true) })
+        let time = mapTime.time
+        let now = ServiceHour(day: MapTime.weekdayIndex(time), hour: Calendar.current.component(.hour, from: time))
+        let fullService = LayerAppearanceStore.shared.appearance(of: TransitClassGroup.groupId)?.id == "full-service"
+        return TransitNetworkState(enabled: layers.isVisible(groupId: TransitClassGroup.groupId),
+                                   classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),
+                                   at: fullService ? nil : now, fadeAt: now)
     }
 
     private var terrain: Bool {

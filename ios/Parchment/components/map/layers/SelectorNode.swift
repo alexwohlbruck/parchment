@@ -57,7 +57,7 @@ enum SelectorNodes {
         let library = layers.library
         let tree = library.groupTree
         let counts = library.groupLayerCounts
-        let drawable = { (id: String) in showsAll || OverlayLayers.drawableTemplates.contains(id) }
+        let drawable = { (id: String) in showsAll || OverlayLayers.selectableTemplates.contains(id) }
 
         for item in library.mainItems {
             switch item {

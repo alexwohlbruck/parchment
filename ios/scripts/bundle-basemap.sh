@@ -14,6 +14,7 @@ inputs=(
   "$WEB/src/lib/map/style"
   "$WEB/src/lib/layers"
   "$WEB/src/lib/map-time"
+  "$WEB/src/lib/transit/portolan"
   "$WEB/src/styles/themes.css"
   "$WEB/src/types/map.types.ts"
   "$WEB/scripts/export-map-styles.ts"

@@ -42,12 +42,15 @@ struct MobileNavigation: View {
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .droppedPinCard(when: !router.isContentOpen && !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
         .mapToolSheet(when: !router.isContentOpen && !router.isSettingsOpen)
+        .syncQueueSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
             ContentSheet()
+                .syncQueueSheet()
                 .sheetZoomTransition(in: zoom) { if router.isContentOpen { detent = .peek } }
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
+                .syncQueueSheet()
         }
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {

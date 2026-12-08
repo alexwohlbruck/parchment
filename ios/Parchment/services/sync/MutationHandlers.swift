@@ -1,12 +1,39 @@
 import Foundation
 
-/// Every queued write type, registered at launch (`mutation-handlers.ts`). Offline maps adds the rest of the
-/// Library's; a canvas body's save ships ahead of it so the editor never drops work.
+/// Every queued write type, registered at launch (`mutation-handlers.ts`). Route creates and edits and canvas creates
+/// register once the apps can make them offline.
 enum MutationHandlers {
     static func registerAll(registry: MutationRegistry = .shared) {
         registry.register("canvas:saveBody", MutationHandler(
             execute: { payload, context in try await CanvasesStore.shared.replaySaveBody(payload, resolveId: context.resolveId) },
             rollback: nil
+        ))
+        let bookmarks = BookmarksStore.shared
+        registry.register("bookmark:create", MutationHandler(
+            execute: { try await bookmarks.replayCreate($0, context: $1) },
+            rollback: { bookmarks.rollbackCreate($0) }
+        ))
+        registry.register("bookmark:update", MutationHandler(
+            execute: { try await bookmarks.replayUpdate($0, context: $1) },
+            rollback: { bookmarks.rollbackRestore($0["previous"]) }
+        ))
+        registry.register("bookmark:remove", MutationHandler(
+            execute: { try await bookmarks.replayRemove($0, context: $1) },
+            rollback: { bookmarks.rollbackRestore($0["bookmark"]) }
+        ))
+        let canvases = CanvasesStore.shared
+        registry.register("canvas:update", MutationHandler(
+            execute: { try await canvases.replayRename($0, resolveId: $1.resolveId) },
+            rollback: { canvases.rollbackRestore($0["previous"]) }
+        ))
+        registry.register("canvas:delete", MutationHandler(
+            execute: { try await canvases.replayDelete($0, resolveId: $1.resolveId) },
+            rollback: { canvases.rollbackRestore($0["previous"]) }
+        ))
+        let routes = RoutesStore.shared
+        registry.register("route:delete", MutationHandler(
+            execute: { try await routes.replayDelete($0, resolveId: $1.resolveId) },
+            rollback: { routes.rollbackRestore($0["previous"]) }
         ))
         registry.register(LocationRecordingStore.uploadType, MutationHandler(
             execute: { payload, _ in try await LocationRecordingStore.shared.upload(payload) },

@@ -158,7 +158,7 @@ final class MutationQueue {
                 }
                 log.error("queued \(entry.type, privacy: .public) failed: \(String(describing: error), privacy: .public)")
                 entry.status = .failed
-                entry.error = ErrorMessage.describe(error)
+                entry.error = (error as? ApiError)?.message
                 try? await save(entry)
                 rollback(entry)
             }

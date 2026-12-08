@@ -104,8 +104,49 @@ final class CanvasesStore: AccountScoped {
     func rename(_ canvas: SavedCanvas, _ metadata: CanvasMetadata) async throws {
         guard let account else { throw IdentityStore.Failure.noAccount }
         let seed = canvas.isPrivate ? try identity.writableSeed() : nil
+        try await SyncStore.shared.queueing {
+            let renamed = try await service.rename(canvas, metadata, seed: seed, userId: account.userId, server: account.server)
+            if scope.isCurrent(account) { apply(upsert: hydrated(renamed, account: account)) }
+        } offline: {
+            var local = canvas
+            if canvas.isPrivate {
+                local.opened = (metadata, canvas.body)
+            } else {
+                for (key, value) in Self.metadataJSON(metadata) { local.row[key] = value }
+            }
+            try await SyncStore.shared.enqueue("canvas:update", payload: ["id": .string(canvas.id), "metadata": .object(Self.metadataJSON(metadata)),
+                                                                          "previous": canvas.json], label: Self.label("update", metadata))
+            apply(upsert: local)
+        }
+    }
+
+    private static func metadataJSON(_ metadata: CanvasMetadata) -> [String: JSONValue] {
+        let value = { (text: String?) in text.map(JSONValue.string) ?? .null }
+        return ["name": value(metadata.name), "description": value(metadata.description), "icon": value(metadata.icon), "iconColor": value(metadata.iconColor)]
+    }
+
+    private static func label(_ action: String, _ metadata: CanvasMetadata) -> String {
+        t("offline.sync.labels.\(action)", ["name": metadata.name ?? String(localized: "canvases.untitled")])
+    }
+
+    func replayRename(_ payload: JSONValue, resolveId: (String) -> String) async throws {
+        guard let account, let rawId = payload["id"]?.stringValue, let fields = payload["metadata"]?.objectValue, let canvas = canvas(resolveId(rawId)) else { return }
+        let metadata = CanvasMetadata(name: fields["name"]?.stringValue, description: fields["description"]?.stringValue,
+                                      icon: fields["icon"]?.stringValue, iconColor: fields["iconColor"]?.stringValue)
+        let seed = canvas.isPrivate ? try identity.writableSeed() : nil
         let renamed = try await service.rename(canvas, metadata, seed: seed, userId: account.userId, server: account.server)
         if scope.isCurrent(account) { apply(upsert: hydrated(renamed, account: account)) }
+    }
+
+    func replayDelete(_ payload: JSONValue, resolveId: (String) -> String) async throws {
+        guard let account, let id = payload["id"]?.stringValue else { return }
+        try await service.delete(resolveId(id), server: account.server)
+    }
+
+    /// Puts back the canvas as it was before a queued write the server refused.
+    func rollbackRestore(_ snapshot: JSONValue?) {
+        guard let account, let previous = snapshot.flatMap(SavedCanvas.init(json:)) else { return }
+        apply(upsert: hydrated(previous, account: account))
     }
 
     /// Reads the body first, since the list holds summaries. Going private revokes any public link.
@@ -149,8 +190,14 @@ final class CanvasesStore: AccountScoped {
 
     func delete(_ canvas: SavedCanvas) async throws {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        try await service.delete(canvas.id, server: account.server)
-        if scope.isCurrent(account) { apply(remove: canvas.id) }
+        try await SyncStore.shared.queueing {
+            try await service.delete(canvas.id, server: account.server)
+            if scope.isCurrent(account) { apply(remove: canvas.id) }
+        } offline: {
+            try await SyncStore.shared.enqueue("canvas:delete", payload: ["id": .string(canvas.id), "previous": canvas.json],
+                                               label: Self.label("delete", canvas.metadata))
+            apply(remove: canvas.id)
+        }
     }
 
     func setArchived(_ canvas: SavedCanvas, _ archived: Bool) async throws {

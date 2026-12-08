@@ -140,6 +140,13 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 - **Where it plugs in:** `SearchSuggestionsModel` and `SearchResultsService` (offline, or a retriable failure online); `PlaceService.load` (offline only, with `PlaceStore.shownOffline` and a reload on reconnect); `PlaceWidgetsModel` (a transit widget asks the engine first while offline); `DirectionsStore.fetchPlan` (`plannedOffline` from the response's `metadata.providers`); `RerouteService.reroute`.
 - **Checked** on hand-made stand-in packages for the Uptown fixture area (`-offline-fixture-areas YES`, files copied into the container) with production tiles through a proxy that drops every API request: search with the notice, First Ward Park's page, a station's scheduled board, and walking, cycling and transit trips. No real package was fetched (they need a session), and the web goldens (*Dependencies* 2) don't exist yet, so only the ported unit tests compare with the web.
 
+### iOS build notes (21e)
+
+- **Handlers** (`MutationHandlers.registerAll`): `bookmark:create`, `bookmark:update`, `bookmark:remove`, `canvas:update`, `canvas:delete`, `route:delete`, with their replays and rollbacks on `BookmarksStore`, `CanvasesStore` and `RoutesStore` (as `canvas:saveBody` already was). `canvas:create`, `route:create` and `route:update` aren't registered: the app makes no canvas offline yet and has no route builder.
+- **Queue or call:** `SyncStore.queueing(online:offline:)` checks `isOffline`, then falls back on a retriable failure. A failed row's second line is the server's `message`, else `offline.sync.failed` (`MutationQueue` no longer stores the generic error text).
+- **Chip:** `components/sync/SyncStatusChip.swift` between the search field and the account button; where the field leaves no room it drops its label and keeps the symbol and count. **Sheet:** `SyncQueueSheet.swift`, presented by `.syncQueueSheet()` from whichever sheet is on top (dashboard, content, Settings), so the failure banner's Review works over any page.
+- **Checked:** the chip reading *Reconnecting…* against an unreachable API. The sheet, the banner and real replays weren't run live: a stand-in server can't open an account, so nothing could be queued; the queue-or-call decision and the chip's words are unit-tested.
+
 ## Data model
 
 ### The area (`OfflineRegion`)
@@ -823,7 +830,7 @@ Both apps reuse the web's keys (Android: `.` → `_`), from `web/src/lib/i18n/en
 | `offline.badge` / `offline.reconnecting` | Offline / Reconnecting… | 21e |
 | `offline.sync.title` / `.willSync` / `.syncing` / `.failed` | Pending changes / Your changes will sync when you reconnect / Syncing… / Couldn't sync | 21e |
 | `offline.sync.pendingCount` | {count} pending change \| {count} pending changes | 21e |
-| `offline.sync.retryAction` / `.discard` | Retry / Discard change (**missing in Spanish**, *Dependencies* 1) | 21e |
+| `offline.sync.retryAction` / `.discard` | Retry / Discard change | 21e |
 | `offline.sync.reviewAction` / `.failedToast` / `.failedManyToast` | Review sync / Couldn't sync "{label}" / Couldn't sync {count} changes | 21e |
 | `offline.sync.labels.save` / `.update` / `.remove` / `.create` / `.delete` | Save "{name}" / Update "{name}" / Remove "{name}" / Create "{name}" / Delete "{name}" | 21e |
 | `library.entities.bookmarks.title.singular` | the bookmark label fallback | 21e |

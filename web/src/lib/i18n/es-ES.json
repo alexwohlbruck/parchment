@@ -5107,7 +5107,8 @@
         "remove": "Eliminar «{name}»",
         "create": "Crear «{name}»",
         "delete": "Eliminar «{name}»"
-      }
+      },
+      "discard": "Descartar cambio"
     },
     "viewUnavailable": {
       "title": "Esta vista debe cargarse primero",

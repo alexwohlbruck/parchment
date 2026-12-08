@@ -127,19 +127,27 @@ final class BookmarksStore: AccountScoped {
 
     func create(_ fields: [String: JSONValue]) async throws -> Bookmark {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        let created = try await service.create(fields, server: account.server)
-        if scope.isCurrent(account) { apply(upsert: created) }
-        return created
+        return try await SyncStore.shared.queueing {
+            let created = try await service.create(fields, server: account.server)
+            if scope.isCurrent(account) { apply(upsert: created) }
+            return created
+        } offline: {
+            try await createOffline(fields)
+        }
     }
 
     /// Nil when the server deleted it, as it does a bookmark left in no collection that isn't a frequent.
     @discardableResult
     func update(_ id: String, _ fields: [String: JSONValue]) async throws -> Bookmark? {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        let updated = try await service.update(id, fields, server: account.server)
-        guard scope.isCurrent(account) else { return updated }
-        if let updated { applyRemote(updated.json) } else { apply(remove: id) }
-        return updated
+        return try await SyncStore.shared.queueing {
+            let updated = try await service.update(id, fields, server: account.server)
+            guard scope.isCurrent(account) else { return updated }
+            if let updated { applyRemote(updated.json) } else { apply(remove: id) }
+            return updated
+        } offline: {
+            try await updateOffline(id, fields)
+        }
     }
 
     /// Optimistic membership: the check moves at once and goes back if the server refuses. Nil when the server
@@ -188,9 +196,99 @@ final class BookmarksStore: AccountScoped {
                     apply(unlink: bookmark.id, from: [collectionId])
                 }
             },
-            request: { try await service.remove(bookmark.id, from: [collectionId], server: account.server) },
+            request: {
+                try await SyncStore.shared.queueing {
+                    try await service.remove(bookmark.id, from: [collectionId], server: account.server)
+                } offline: {
+                    let payload: JSONValue = ["bookmarkId": .string(bookmark.id), "collectionIds": [.string(collectionId)], "bookmark": bookmark.json]
+                    try await SyncStore.shared.enqueue("bookmark:remove", payload: payload, label: Self.label("remove", bookmark))
+                }
+            },
             restore: { previous in if let previous, scope.isCurrent(account) { apply(upsert: previous) } }
         )
+    }
+
+    // MARK: queued writes (21e)
+
+    private static func label(_ action: String, _ bookmark: Bookmark?) -> String {
+        guard let name = bookmark?.name, !name.isEmpty else { return String(localized: "library.entities.bookmarks.title.singular") }
+        return t("offline.sync.labels.\(action)", ["name": name])
+    }
+
+    /// Saved at once under an offline id; the create replays on reconnect.
+    private func createOffline(_ fields: [String: JSONValue]) async throws -> Bookmark {
+        let tempId = OfflineId.make()
+        let now = ISODate.format(.now)
+        var row = fields
+        row["id"] = .string(tempId)
+        row["createdAt"] = .string(now)
+        row["updatedAt"] = .string(now)
+        row["collectionIds"] = fields["collectionIds"] ?? .array([])
+        guard let local = Bookmark(json: .object(row)) else { throw ApiError.emptyResponse }
+        try await SyncStore.shared.enqueue("bookmark:create", payload: ["tempId": .string(tempId), "params": .object(fields)],
+                                           label: Self.label("save", local))
+        apply(upsert: local)
+        return local
+    }
+
+    /// The merged bookmark at once, gone when it leaves its last collection and isn't a frequent.
+    private func updateOffline(_ id: String, _ fields: [String: JSONValue]) async throws -> Bookmark? {
+        let previous = bookmark(id)
+        var merged = previous
+        for (key, value) in fields { merged?.row[key] = value }
+        try await SyncStore.shared.enqueue("bookmark:update", payload: ["id": .string(id), "updates": .object(fields), "previous": previous?.json ?? .null],
+                                           label: Self.label("update", merged ?? previous))
+        guard let merged else { return nil }
+        if merged.collectionIds.isEmpty && merged.frequentType == nil {
+            apply(remove: id)
+            return nil
+        }
+        apply(upsert: merged)
+        return merged
+    }
+
+    private static func resolved(_ fields: [String: JSONValue], _ resolveId: (String) -> String) -> [String: JSONValue] {
+        var out = fields
+        if let ids = fields["collectionIds"]?.stringArrayValue { out["collectionIds"] = .array(ids.map { .string(resolveId($0)) }) }
+        return out
+    }
+
+    func replayCreate(_ payload: JSONValue, context: MutationContext) async throws {
+        guard let account, let tempId = payload["tempId"]?.stringValue, let raw = payload["params"]?.objectValue else { return }
+        let params = Self.resolved(raw, context.resolveId)
+        var created = try await service.create(params, server: account.server)
+        try await context.mapId(tempId, created.id)
+        if created.row["collectionIds"] == nil { created.row["collectionIds"] = params["collectionIds"] }
+        guard scope.isCurrent(account) else { return }
+        bookmarks = OfflineRows.replace(bookmarks, offlineId: tempId, with: created, id: \.id)
+        let row = created
+        persist {
+            try await $0.remove(tempId)
+            try await $0.upsert(row)
+        }
+    }
+
+    func replayUpdate(_ payload: JSONValue, context: MutationContext) async throws {
+        guard let account, let rawId = payload["id"]?.stringValue, let updates = payload["updates"]?.objectValue else { return }
+        let id = context.resolveId(rawId)
+        let updated = try await service.update(id, Self.resolved(updates, context.resolveId), server: account.server)
+        guard scope.isCurrent(account) else { return }
+        if let updated { applyRemote(updated.json) } else { apply(remove: id) }
+    }
+
+    func replayRemove(_ payload: JSONValue, context: MutationContext) async throws {
+        guard let account, let id = payload["bookmarkId"]?.stringValue else { return }
+        let collectionIds = (payload["collectionIds"]?.stringArrayValue ?? []).map(context.resolveId)
+        try await service.remove(context.resolveId(id), from: collectionIds, server: account.server)
+    }
+
+    func rollbackCreate(_ payload: JSONValue) {
+        if let tempId = payload["tempId"]?.stringValue { apply(remove: tempId) }
+    }
+
+    /// Puts back the bookmark as it was before an update or a removal.
+    func rollbackRestore(_ snapshot: JSONValue?) {
+        if let previous = snapshot.flatMap(Bookmark.init(json:)) { apply(upsert: previous) }
     }
 
     func persist(_ write: @escaping (BookmarkRepository) async throws -> Void) {

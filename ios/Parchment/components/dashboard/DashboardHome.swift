@@ -159,6 +159,7 @@ struct DashboardHome: View {
             .padding(.leading, 16)
             .padding(.trailing, 12)
             .frame(height: MobileNavigation.searchHeight)
+            .frame(minWidth: 180)
             .background(.fill.tertiary, in: .capsule)
 
             if isSearching {
@@ -171,6 +172,7 @@ struct DashboardHome: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("general.close"))
             } else {
+                SyncStatusChip(height: MobileNavigation.searchHeight)
                 AccountMenu(size: MobileNavigation.searchHeight)
             }
         }

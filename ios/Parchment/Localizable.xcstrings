@@ -40199,6 +40199,12 @@
             "state": "translated",
             "value": "Discard change"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar cambio"
+          }
         }
       }
     },

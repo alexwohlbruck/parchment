@@ -108,9 +108,26 @@ final class RoutesStore: AccountScoped {
 
     func delete(_ route: SavedRoute) async throws {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        try await service.delete(route.id, server: account.server)
-        guard scope.isCurrent(account) else { return }
-        apply(remove: route.id)
+        try await SyncStore.shared.queueing {
+            try await service.delete(route.id, server: account.server)
+            guard scope.isCurrent(account) else { return }
+            apply(remove: route.id)
+        } offline: {
+            let label = t("offline.sync.labels.delete", ["name": route.metadata.name ?? String(localized: "library.entities.routes.untitled")])
+            try await SyncStore.shared.enqueue("route:delete", payload: ["id": .string(route.id), "previous": route.json], label: label)
+            apply(remove: route.id)
+        }
+    }
+
+    func replayDelete(_ payload: JSONValue, resolveId: (String) -> String) async throws {
+        guard let account, let id = payload["id"]?.stringValue else { return }
+        try await service.delete(resolveId(id), server: account.server)
+    }
+
+    /// Puts back the route as it was before a queued delete the server refused.
+    func rollbackRestore(_ snapshot: JSONValue?) {
+        guard let account, let previous = snapshot.flatMap(SavedRoute.init(json:)) else { return }
+        apply(upsert: hydrated(previous, account: account))
     }
 
     /// Optimistic, as `setArchived` in `archive.service.ts`.

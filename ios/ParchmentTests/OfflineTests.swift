@@ -119,6 +119,26 @@ struct OfflineLayerOptionsTests {
         #expect(options.first?.sources.count == 1)
     }
 
+    @Test func addsTheTransitPyramidsToATransitGroup() throws {
+        var input = base
+        input.styleSources["portolan-nyc"] = .init(type: "vector", tiles: ["https://api/proxy/portolan/nyc/{z}/{x}/{y}.mvt"])
+        input.portolan = .init(base: "https://api/proxy/portolan", feeds: [PortolanIndexEntry(feed: "nyc", bounds: [-75, 40, -73, 41], maxzoom: 15),
+                                                                           PortolanIndexEntry(feed: "mta-bus", maxzoom: 14)],
+                               merged: [MergedTier(tier: "_local", feeds: ["mta-bus"], maxzoom: 13, version: "3")])
+        input.groups = [.init(id: "transit", name: "Transit")]
+        input.layers = [.init(id: "t", name: "Lines", groupId: "transit", showInLayerSelector: true, isTransit: true)]
+        let options = LayerOptions.build(input)
+        let transit = try #require(options.first { $0.id == "transit" })
+        #expect(transit.sources.map { $0.tiles[0] } == [
+            PortolanMounts.tiles(proxyBase: "https://api/proxy/portolan", feed: "_local", version: "3"),
+            PortolanMounts.tiles(proxyBase: "https://api/proxy/portolan", feed: "nyc"),
+        ])
+        #expect(transit.sources[1].files == ["https://api/proxy/portolan/nyc/style.json"])
+        #expect(transit.sources[1].bounds == OfflineBounds(west: -75, south: 40, east: -73, north: 41))
+        #expect(transit.files == ["https://api/proxy/portolan/index.json"])
+        #expect(options.first?.sources.count == 1)
+    }
+
     @Test func readsFontStacksTheWayTheEngineAsksForThem() {
         let layers: [JSONValue] = [
             .object(["layout": .object(["text-font": .array([.string("Geist Regular"), .string("Noto Sans Regular")])])]),

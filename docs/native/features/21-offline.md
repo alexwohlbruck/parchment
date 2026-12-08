@@ -131,7 +131,8 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 - **3D terrain's option** carries the DEM, the detail source with the deck param and the tunnel cuts (`terrainExtras`), so they count toward its bytes and the plan; the `tiles` pack takes every vector source, so the copies land there.
 - **Parts:** vector sources and 512-pixel rasters go in `tiles`, raster-dem in `terrain`, 256-pixel rasters in `raster`. Sources served from a web origin (`globe-relief`) count toward the plan but aren't saved.
 - **Packages for another server's areas** wait until that server is selected (the background session needs its token).
-- **Fixtures:** `-offline-fixture-areas YES` loads the screenshot areas without packs or writes. Transit layer options have no Portolan sources until 15e's client is wired into `OfflineMapSources`.
+- **Fixtures:** `-offline-fixture-areas YES` loads the screenshot areas without packs or writes (Uptown lists all three packages, for 21c and 21d).
+- **Transit's Portolan pyramids** (`LayerOptions.portolanSources`, the web's `portolanOption`): the transit layer's option carries every merged tier and every feed outside them, with their manifests and the index, built by `PortolanMounts.tiles` so the URLs are the ones the map mounts. Save an area adds the option once `OfflineMapSources.loadPortolan` has the index (a moment after the page opens), preselected when the layer is visible. Not run live: the transit layer comes from the signed-in layer library.
 
 ### iOS build notes (21c, 21d)
 
@@ -353,7 +354,7 @@ Ported as a pure function in `lib/offline/` with the web's tests, fed from the a
 | `styleSources` | the current variant's substituted style (03), plus the runtime sources: terrain's DEM source from `controls.json` `terrain3d` (06), the tunnel cuts from `controls.json` `tunnels` |
 | `glyphs`, `fontstacks` | the style's `glyphs`; font stacks from every bundled variant |
 | `layers`, `groups` | 09's `LayersStore` (user layers, groups, visibility), with each layer's source URL built as the map builds it |
-| `portolan` | 15e's Portolan client: the feed index, the merged tiers and the elevation query (`withElevationFormat`). Until 15e ships, a transit layer option has no Portolan sources. |
+| `portolan` | 15e's Portolan client: the feed index, the merged tiers and the elevation query (`withElevationFormat`). |
 
 Its rules, unchanged: a hidden layer's source stays in the style, so the basemap must not claim it; templates under `/proxy/portolan/` belong to the transit layer; the basemap option is required; raster-dem sources form the 3D terrain option; each top-level group (with its descendants) and each loose layer shown in the selector is an option; an option with no saveable sources is dropped.
 

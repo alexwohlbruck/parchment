@@ -98,7 +98,7 @@ nonisolated enum PortolanMounts {
     }
 
     /// `encodeURIComponent`.
-    private static func encode(_ s: String) -> String {
+    static func encode(_ s: String) -> String {
         s.addingPercentEncoding(withAllowedCharacters: uriComponent) ?? s
     }
 }

@@ -7,6 +7,8 @@ final class OfflineMapSources {
 
     private let styles: BasemapStyleService
     private var fontstackCache: [String]?
+    /// Portolan's index and merged tiers, fetched once a session for the transit layer's option.
+    private(set) var portolan: LayerOptions.Portolan?
 
     init(styles: BasemapStyleService = .shared) {
         self.styles = styles
@@ -38,10 +40,33 @@ final class OfflineMapSources {
                                   showInLayerSelector: layer.showInLayerSelector,
                                   source: OverlayLayers.resolve([layer], overlays: overlays, flavor: .light, server: server).first?.configuration["source"])
         }
+        let drawnIds = Set(drawn.map(\.id))
+        let transit = layers.library.layers.filter { $0.type == "transit" && !drawnIds.contains($0.id) }.map { layer in
+            LayerOptions.MapLayer(id: layer.id, name: layer.name, icon: layer.icon, groupId: layer.groupId,
+                                  showInLayerSelector: layer.showInLayerSelector, source: nil, isTransit: true)
+        }
         let groups = layers.library.groups.map { LayerOptions.Group(id: $0.id, name: $0.name, icon: $0.icon, parentGroupId: $0.parentGroupId) }
         return LayerOptions.Inputs(styleSources: styleSources, glyphs: flat["glyphs"]?.stringValue, sprite: flat["sprite"]?.stringValue,
-                                   fontstacks: fontstacks(), layers: mapLayers, groups: groups,
-                                   terrainExtras: terrain == nil ? [] : terrainExtras(selection: selection, server: server))
+                                   fontstacks: fontstacks(), layers: mapLayers + transit, groups: groups,
+                                   terrainExtras: terrain == nil ? [] : terrainExtras(selection: selection, server: server),
+                                   portolan: portolan.flatMap { $0.base == PortolanService.proxyBase() ? $0 : nil })
+    }
+
+    /// Fetches Portolan's index and merged tiers for the selected server, once; true when they changed.
+    func loadPortolan() async -> Bool {
+        let base = PortolanService.proxyBase()
+        guard portolan?.base != base else { return false }
+        async let feeds = PortolanService.regions()
+        let merged = await withTaskGroup(of: MergedTier?.self) { group in
+            for tier in PortolanMounts.mergedTiers { group.addTask { await PortolanService.mergedTier(tier)?.tier } }
+            var tiers: [MergedTier] = []
+            for await tier in group { if let tier { tiers.append(tier) } }
+            return tiers.sorted { $0.tier < $1.tier }
+        }
+        let found = await feeds
+        guard !found.isEmpty || !merged.isEmpty else { return false }
+        portolan = LayerOptions.Portolan(base: base, feeds: found, merged: merged)
+        return true
     }
 
     /// With 3D terrain the map asks for the detail tiles with the deck pieces and draws the tunnel cuts, so both are saved.

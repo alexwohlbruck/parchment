@@ -104,6 +104,18 @@ struct NewOfflineMapView: View {
 
     // MARK: Setup
 
+    /// The transit layer's option waits for Portolan's index; it joins the list, preselected as the others were.
+    private func addTransitOption() async {
+        guard await OfflineMapSources.shared.loadPortolan() else { return }
+        let before = Set(options.map(\.id))
+        let loaded = OfflineMapSources.shared.load(server: ServerStore.shared.selected)
+        options = loaded.options
+        guard editingId == nil else { return }
+        let layers = LayersStore.shared.library
+        let visible = Set(layers.groups.filter(\.visible).map(\.id) + layers.layers.filter(\.visible).map(\.id))
+        selected.formUnion(options.map(\.id).filter { !before.contains($0) && visible.contains($0) })
+    }
+
     private func prepare() {
         guard !prepared else { return frameNow() }
         if editingId != nil, editing == nil { return Router.shared.replace(with: .offlineMaps) }
@@ -123,6 +135,7 @@ struct NewOfflineMapView: View {
         }
         store.refreshFreeSpace()
         frameNow()
+        Task { await addTransitOption() }
         if let editing {
             let b = editing.bounds
             map.engine?.fit(PlaceGeometry.Bounds(minLat: b.south, minLng: b.west, maxLat: b.north, maxLng: b.east), into: square)

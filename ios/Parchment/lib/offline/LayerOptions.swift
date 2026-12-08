@@ -59,6 +59,15 @@ nonisolated enum LayerOptions {
         var showInLayerSelector: Bool
         /// A style source id, or an inline source with its own `id` and `tiles`.
         var source: JSONValue?
+        /// The transit layer, which brings the Portolan pyramids.
+        var isTransit = false
+    }
+
+    /// Portolan's pyramids as the map mounts them: the index's feeds and the merged tiers.
+    struct Portolan: Equatable {
+        var base: String
+        var feeds: [PortolanIndexEntry]
+        var merged: [MergedTier]
     }
 
     struct Group: Equatable {
@@ -77,6 +86,25 @@ nonisolated enum LayerOptions {
         var groups: [Group]
         /// Saved with 3D terrain besides its DEM: the detail tiles with the deck pieces and the tunnel cuts.
         var terrainExtras: [OfflineSource] = []
+        var portolan: Portolan?
+    }
+
+    /// `portolanOption`: every merged tier and every feed outside them, with their manifests and the index.
+    static func portolanSources(_ portolan: Portolan) -> (sources: [OfflineSource], files: [String]) {
+        let feedUrl = { (feed: String, file: String) in "\(portolan.base)/\(PortolanMounts.encode(feed))/\(file)" }
+        func pyramid(_ tiles: String, _ maxzoom: Double?, _ bounds: [Double]?, _ files: [String]) -> OfflineSource {
+            OfflineSource(kind: .vector, tiles: [tiles], minzoom: 0, maxzoom: min(Int(maxzoom ?? 15), maxZoom(.vector)),
+                          bounds: bounds?.count == 4 ? OfflineBounds(west: bounds![0], south: bounds![1], east: bounds![2], north: bounds![3]) : nil,
+                          files: files)
+        }
+        let merged = portolan.merged.map { tier in
+            pyramid(PortolanMounts.tiles(proxyBase: portolan.base, feed: tier.tier, version: tier.version), Double(tier.maxzoom), tier.bounds,
+                    [feedUrl(tier.tier, "tiles.json"), feedUrl(tier.tier, "style.json")])
+        }
+        let feeds = PortolanMounts.perFeed(portolan.feeds, merged: portolan.merged).map { feed in
+            pyramid(PortolanMounts.tiles(proxyBase: portolan.base, feed: feed.feed), feed.maxzoom, feed.bounds, [feedUrl(feed.feed, "style.json")])
+        }
+        return (merged + feeds, ["\(portolan.base)/index.json"])
     }
 
     private static func allowsBulk(_ template: String) -> Bool {
@@ -167,9 +195,10 @@ nonisolated enum LayerOptions {
         func descendants(_ id: String) -> [String] { [id] + (children[id] ?? []).flatMap(descendants) }
 
         func add(_ id: String, _ name: String, _ icon: String?, _ members: [MapLayer]) {
-            let sources = unique(members.map { offlineSource(sourceSpec($0, input.styleSources)) })
+            let extra = members.contains(where: \.isTransit) ? input.portolan.map(portolanSources) : nil
+            let sources = unique(members.map { offlineSource(sourceSpec($0, input.styleSources)) } + (extra?.sources ?? []))
             guard !sources.isEmpty else { return }
-            options.append(OfflineLayerOption(id: id, name: name, icon: icon, sources: sources, files: []))
+            options.append(OfflineLayerOption(id: id, name: name, icon: icon, sources: sources, files: extra?.files ?? []))
         }
         for group in input.groups where group.parentGroupId == nil {
             let ids = Set(descendants(group.id))

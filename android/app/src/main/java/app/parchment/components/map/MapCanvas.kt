@@ -854,7 +854,7 @@ fun MapCanvas(
     RecentPlacesEffect(state)
     BuildingShadeEffect(state, buildings3d, shadows, now)
     ContextMenuPinEffect(state)
-    PegmanEffect(state)
+    PegmanEffect(state, mapView)
 
     val accent = MaterialTheme.colorScheme.primary
     LaunchedEffect(state.loadedStyle, state.selection, accent) {

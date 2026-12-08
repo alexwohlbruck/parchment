@@ -118,6 +118,7 @@ final class SearchResultsService {
         store.pendingAreaSearch = false
         store.error = nil
         store.isOffline = false
+        store.shownOffline = false
         if refresh { store.isRefreshing = true } else { store.isSearching = true }
 
         let nearby = store.context == .nearby ? map.engine?.userLocation : nil
@@ -151,8 +152,24 @@ final class SearchResultsService {
                     store.brand = response.brand
                     store.fields = []
                     if let logo = response.brand?.logoUrl { RecentsStore.shared.recordBrandSearch(key: key, name: name ?? key, logoUrl: logo) }
+                case .text(let text) where ConnectivityStore.shared.isOffline:
+                    places = await localPlaces(text, near: center)
+                    guard self.generation == generation else { return }
+                    store.fields = []
+                    store.shownOffline = !places.isEmpty
+                    store.isOffline = places.isEmpty
                 case .text(let text):
-                    let response = try await search.search(text, near: center)
+                    let response: SearchResponse
+                    do {
+                        response = try await search.search(text, near: center)
+                    } catch where error.networkErrorKind.isRetriable {
+                        let local = await localPlaces(text, near: center)
+                        guard self.generation == generation else { return }
+                        guard !local.isEmpty else { throw error }
+                        store.fields = []
+                        finish(local, bounds: bounds, refit: refit, kind: kind)
+                        return
+                    }
                     guard self.generation == generation else { return }
                     store.fields = []
                     places = response.results.compactMap(\.place)
@@ -176,6 +193,13 @@ final class SearchResultsService {
                 store.isRefreshing = false
             }
         }
+    }
+
+    /// `fullSearch` with no server: the same local results the suggestions show, as a results list.
+    private func localPlaces(_ text: String, near center: Coordinates) async -> [Place] {
+        let results = await search.searchLocally(text, near: center, saved: BookmarksStore.shared.localSearchPlaces,
+                                                 recents: RecentsStore.shared.places.entries)
+        return results.compactMap(LocalSearch.place)
     }
 
     private func finish(_ places: [Place], bounds: MapBounds?, refit: Bool, kind: Kind? = nil) {

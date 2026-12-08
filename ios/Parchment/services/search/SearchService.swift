@@ -24,6 +24,22 @@ final class SearchService {
         ])
     }
 
+    /// What the device can find with no server (`searchLocally`): a typed point, then saved and recent places, then the
+    /// saved areas' places, minus ids already listed.
+    func searchLocally(_ query: String, near center: Coordinates, saved: [LocalSearch.SavedPlace], recents: [RecentPlaceEntry],
+                       limit: Int = LocalSearch.limit) async -> [AutocompleteResult] {
+        if let words = LocalSearch.parseWhat3words(query) {
+            if let point = try? await WhatFreeWordsService.shared.encoder().coordinates(words) { return [LocalSearch.what3wordsResult(words, at: point)] }
+        }
+        var results = LocalSearch.autocomplete(query, saved: saved, recents: recents, center: center, limit: limit)
+        if results.first?.id.hasPrefix("coords/") == true { return results }
+        guard results.count < limit, OfflineEngine.hasRegions else { return results }
+        let listed = Set(results.map(\.id))
+        let found = await OfflineEngine.shared.search(query, near: center, limit: limit)
+        results += found.map(PackagePlaceMapping.result).filter { !listed.contains($0.id) }
+        return Array(results.prefix(limit))
+    }
+
     /// A committed text search (`fullSearch`).
     func search(_ query: String, near center: Coordinates) async throws -> SearchResponse {
         try await api.get("/search", query: [

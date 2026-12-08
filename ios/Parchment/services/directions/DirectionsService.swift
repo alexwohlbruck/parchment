@@ -19,6 +19,37 @@ final class DirectionsService {
         try await api.post("/directions/", body: body, timeout: Self.planTimeout)
     }
 
+    /// `planFromSavedAreas`: trips planned on the device between the first and last stops, worded in the app's language;
+    /// nil when no saved area covers both ends or none is found.
+    func planFromSavedAreas(_ body: TripRequestBody) async -> JSONValue? {
+        guard OfflineEngine.hasRegions, let first = body.waypoints.first, let last = body.waypoints.last, body.waypoints.count >= 2 else { return nil }
+        let departAfter = body.preferredDepartureTime.flatMap(ISODate.parse) ?? .now
+        let request = OfflineTrips.Request(origin: first.location, destination: last.location, selectedMode: body.selectedMode,
+                                           departAfter: departAfter, requestId: body.requestId)
+        guard let response = await OfflineEngine.shared.plan(request) else { return nil }
+        return Self.worded(response)
+    }
+
+    /// Fills each instruction's text with `stepText`, as the web does after the worker answers.
+    static func worded(_ response: JSONValue) -> JSONValue {
+        guard case .object(var root) = response, let trips = root["trips"]?.arrayValue else { return response }
+        root["trips"] = .array(trips.map { candidate in
+            guard case .object(var c) = candidate, case .object(var trip)? = c["trip"], let segments = trip["segments"]?.arrayValue else { return candidate }
+            trip["segments"] = .array(segments.map { segment in
+                guard case .object(var s) = segment, let steps = s["instructions"]?.arrayValue else { return segment }
+                s["instructions"] = .array(steps.map { step in
+                    guard case .object(var o) = step, let instruction = NavInstruction(json: o) else { return step }
+                    o["text"] = .string(InstructionText.stepText(instruction))
+                    return .object(o)
+                })
+                return .object(s)
+            })
+            c["trip"] = .object(trip)
+            return .object(c)
+        })
+        return .object(root)
+    }
+
     /// `POST /directions/estimates`: seconds per mode, nil where a mode has no route. Premium only.
     func estimates(_ points: [Coordinates], modes: [String], preferences: JSONValue, departureTime: String?) async throws -> TravelTimes {
         let body = EstimatesRequest(waypoints: points, modes: modes, routingPreferences: preferences, departureTime: departureTime)

@@ -24,7 +24,12 @@ struct PlaceWidgets: View {
             case .loaded(.bikeshare(let status)):
                 PlaceBikeshare(status: status)
             case .loaded(.transit):
-                if let stopBoard { PlaceTransitCard(board: stopBoard, onOpenTab: onOpenDepartures) }
+                if let stopBoard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if widget.offline { OfflineDataNotice(text: "offlineMaps.notice.departures") }
+                        PlaceTransitCard(board: stopBoard, onOpenTab: onOpenDepartures)
+                    }
+                }
             case .hidden:
                 EmptyView()
             }

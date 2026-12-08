@@ -19,6 +19,8 @@ final class SearchStore {
     var error: String?
     /// The last search failed for want of a connection.
     var isOffline = false
+    /// The results came from this device with no connection (21c).
+    var shownOffline = false
     var hasMore = false
     var brand: BrandHeader?
     var fields: [CategoryFieldDefinition] = [] { didSet { refilter() } }
@@ -77,6 +79,7 @@ final class SearchStore {
         lastSearchBounds = nil
         error = nil
         isOffline = false
+        shownOffline = false
         brand = nil
         fields = []
         hasMore = false

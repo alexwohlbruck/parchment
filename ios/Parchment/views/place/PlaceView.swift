@@ -12,7 +12,7 @@ struct PlaceView: View {
 
     var body: some View {
         let state = store.state(for: route)
-        PlacePanel(place: state.place, loading: state.loading, failure: state.failure, route: route) { attempt += 1 }
+        PlacePanel(place: state.place, loading: state.loading, failure: state.failure, shownOffline: state.shownOffline, route: route) { attempt += 1 }
             .task(id: attempt) { await service.load(route) }
             .task { await palette.refreshIfStale() }
             .onDisappear { service.close(route) }

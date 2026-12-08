@@ -65,6 +65,12 @@ struct SearchView: View {
                 .allowsHitTesting(false)
         } else {
             let unlisted = store.unlistedHoursStart ?? places.count
+            if isCurrent, store.shownOffline {
+                OfflineDataNotice(text: "offlineMaps.notice.search")
+                    .listRowInsets(Self.rowInsets)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             Section {
                 ForEach(places.prefix(unlisted), id: \.id) { row($0) }
             }

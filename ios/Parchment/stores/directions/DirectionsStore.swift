@@ -36,6 +36,8 @@ final class DirectionsStore {
     private(set) var loading = false
     private(set) var refreshing = false
     private(set) var offline = false
+    /// The trips came from saved areas, with no live data (21d).
+    var plannedOffline: Bool { trips?.metadata?["providers"]?.arrayValue?.contains(.string(PackagePlaceMapping.sourceId)) == true }
     /// Bumped when fresh trips arrive, so the map frames them once.
     private(set) var framingRequest = 0
 
@@ -511,7 +513,18 @@ final class DirectionsStore {
     private func fetchPlan(_ body: TripRequestBody, stops: [Waypoint], timed: Bool, fresh: Bool) async throws -> TripsResponse {
         let key = PlanCache.key(body)
         if !fresh, let cached = cache.read(key, ttl: timed ? PlanCache.timedTTL : PlanCache.leaveNowTTL) { return cached }
-        let data = try await service.plan(body)
+        let data: JSONValue
+        if ConnectivityService.shared.status.isOffline {
+            guard let offline = await service.planFromSavedAreas(body) else { throw ApiError.offline }
+            data = offline
+        } else {
+            do {
+                data = try await service.plan(body)
+            } catch where error.networkErrorKind.isRetriable {
+                guard let offline = await service.planFromSavedAreas(body) else { throw error }
+                data = offline
+            }
+        }
         try Task.checkCancellation()
         var response = TripResponse.tripsResponse(data, waypoints: stops, now: now())
         response.trips = await portolan.curatedColors(response.trips)

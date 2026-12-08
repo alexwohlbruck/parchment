@@ -55,6 +55,7 @@ final class ServerStore {
         selected = url
         ApiClient.shared.baseURL = url
         persist()
+        OfflineStore.shared.publishToEngine()
     }
 
     func canRemove(_ url: URL) -> Bool {

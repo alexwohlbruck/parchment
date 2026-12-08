@@ -19,7 +19,7 @@ final class OfflineStore {
     static let shared = OfflineStore()
 
     /// Every area on the device, whatever its server.
-    private(set) var areas: [OfflineRegion] = []
+    private(set) var areas: [OfflineRegion] = [] { didSet { publishToEngine() } }
     /// Each downloading area's percent, from the engine's counts.
     private(set) var percents: [String: Int] = [:]
     private(set) var freeBytes: Int64 = 0
@@ -409,4 +409,16 @@ final class OfflineStore {
     }
 
     private static func key(_ id: String, _ kind: OfflinePackageKind) -> String { "\(id)|\(kind.rawValue)" }
+
+    /// The selected server's ready areas that hold packages, for search and directions with no connection (21c, 21d).
+    func publishToEngine() {
+        let ready = regions.filter { $0.status == .ready && !($0.packages ?? []).isEmpty }.map { area in
+            let file = { (kind: OfflinePackageKind) in
+                area.packageKinds.contains(kind) && OfflineFiles.exists(OfflineFiles.package(area.id, kind)) ? OfflineFiles.package(area.id, kind) : nil
+            }
+            return OfflineEngine.Region(id: area.id, savedAt: "\(area.updatedAt)|\(area.timetableSavedAt ?? "")",
+                                        places: file(.places), timetable: file(.timetable), streets: file(.streets))
+        }
+        OfflineEngine.publish(ready)
+    }
 }

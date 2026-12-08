@@ -431,6 +431,7 @@ struct TripDetailView: View {
             stopLabel: t("directions.waypointName.stop")
         )
         return VStack(alignment: .leading, spacing: 20) {
+            if stored == nil, store.plannedOffline { OfflineDataNotice(text: "offlineMaps.notice.directions") }
             TripStripView(trip: trip, strip: strip, stops: stops, colorBy: $colorBy)
             TripTimelineView(trip: trip, details: details, entries: entries, context: TripTimelineContext(
                 openLegs: openLegs,

@@ -16,6 +16,8 @@ final class SearchSuggestionsModel {
     private(set) var asksFirst = false
     private(set) var isLoading = false
     private(set) var hasTypedQuery = false
+    /// The list came from this device with no connection (`offlineMaps.notice.search`).
+    private(set) var showsOfflineNotice = false
 
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private let search: SearchService
@@ -52,6 +54,7 @@ final class SearchSuggestionsModel {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             hasTypedQuery = false
+            showsOfflineNotice = false
             isLoading = false
             browse = nil
             asksFirst = false
@@ -69,15 +72,30 @@ final class SearchSuggestionsModel {
             }
             defer { spinner.cancel() }
             let center = map.engine?.center ?? Coordinates(lat: 0, lng: 0)
-            let response = try? await search.autocomplete(query, near: center)
+            var response: AutocompleteResponse?
+            var local: [AutocompleteResult]?
+            if ConnectivityStore.shared.isOffline {
+                local = await self?.searchLocally(query, near: center)
+            } else {
+                do {
+                    response = try await search.autocomplete(query, near: center)
+                } catch where error.networkErrorKind.isRetriable {
+                    local = await self?.searchLocally(query, near: center)
+                } catch {}
+            }
             guard !Task.isCancelled, let self else { return }
             hasTypedQuery = true
             isLoading = false
-            results = response?.results ?? []
+            showsOfflineNotice = local?.isEmpty == false && ConnectivityStore.shared.isOffline
+            results = local ?? response?.results ?? []
             self.query = trimmed
             browse = response?.intent.flatMap { $0.intent == .browse && $0.category != nil ? $0 : nil }
             asksFirst = response?.intent?.intent == .ask && AskStore.shared.suggests
         }
+    }
+
+    private func searchLocally(_ query: String, near center: Coordinates) async -> [AutocompleteResult] {
+        await search.searchLocally(query, near: center, saved: bookmarks.localSearchPlaces, recents: recents.places.entries)
     }
 
     func cancel() {

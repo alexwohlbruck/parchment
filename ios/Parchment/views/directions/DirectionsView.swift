@@ -197,6 +197,9 @@ struct DirectionsView: View {
             SwiftUI.TimelineView(.periodic(from: .now, by: TripListAdvice.tick)) { context in
                 let raw = TripListAdvice.raw(response.trips, prefs: store.transitPrefs, now: context.date)
                 VStack(alignment: .leading, spacing: 8) {
+                    if store.plannedOffline {
+                        OfflineDataNotice(text: "offlineMaps.notice.directions").padding(.horizontal, Self.inset)
+                    }
                     if let warning = timezoneWarning { timezoneNotice(warning) }
                     if let crossover = TripAdvice.crossover(response.trips, now: context.date.timeIntervalSince1970 * 1000) {
                         CrossoverTip(text: TripAdviceStatus.crossoverText(crossover), iconMode: crossover.iconMode)

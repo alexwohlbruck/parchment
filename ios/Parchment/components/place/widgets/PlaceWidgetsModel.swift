@@ -28,6 +28,8 @@ final class PlaceWidgetsModel {
         var id: String
         var descriptor: WidgetDescriptor
         var state: State
+        /// A board read from a saved area's timetable with no connection (21d).
+        var offline = false
     }
 
     private(set) var widgets: [Widget] = []
@@ -49,13 +51,19 @@ final class PlaceWidgetsModel {
             Widget(id: WidgetDescriptors.key(descriptor), descriptor: descriptor, state: Self.initialState(descriptor))
         }
         let extra = request.complex ? ["complex": "1"] : [:]
-        await withTaskGroup(of: (String, State).self) { group in
+        await withTaskGroup(of: (String, State, Bool).self) { group in
             for widget in widgets where widget.descriptor.dataType == .async {
                 let descriptor = widget.descriptor
-                group.addTask { (widget.id, await Self.fetch(descriptor, extra: extra)) }
+                group.addTask {
+                    if let board = await Self.offlineBoard(descriptor) { return (widget.id, .loaded(.transit(board)), true) }
+                    return (widget.id, await Self.fetch(descriptor, extra: extra), false)
+                }
             }
-            for await (id, state) in group where !Task.isCancelled {
-                if let index = widgets.firstIndex(where: { $0.id == id }) { widgets[index].state = state }
+            for await (id, state, offline) in group where !Task.isCancelled {
+                if let index = widgets.firstIndex(where: { $0.id == id }) {
+                    widgets[index].state = state
+                    widgets[index].offline = offline
+                }
             }
         }
         if !Task.isCancelled { loadedFor = request }
@@ -93,6 +101,15 @@ final class PlaceWidgetsModel {
             guard !Task.isCancelled, case .loaded = state, let index = widgets.firstIndex(where: { $0.id == widget.id }) else { continue }
             widgets[index].state = state
         }
+    }
+
+    /// `offlineWidget`: with no connection, a stop's scheduled departures from a saved timetable.
+    private static func offlineBoard(_ descriptor: WidgetDescriptor) async -> TransitStopInfo? {
+        guard descriptor.widgetType == .transit, ConnectivityStore.shared.isOffline, OfflineEngine.hasRegions else { return nil }
+        let p = descriptor.params
+        let query = OfflineStopBoard.Query(feedId: p["feedId"]?.stringValue, stopId: p["stopId"]?.stringValue,
+                                           lat: p["lat"]?.numberValue, lng: p["lng"]?.numberValue)
+        return await OfflineEngine.shared.departures(query)
     }
 
     private static func fetch(_ descriptor: WidgetDescriptor, extra: [String: String]) async -> State {

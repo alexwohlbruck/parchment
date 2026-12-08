@@ -24,8 +24,26 @@ final class RerouteService {
                  preferences: JSONValue) async throws -> [String: JSONValue]? {
         let body = Body(position: position, heading: heading, speed: speed, destination: destination,
                         mode: TravelMode.canonical(mode), routingPreferences: preferences)
-        let response: JSONValue = try await api.post("/directions/reroute", body: body)
-        return response["segment"]?.objectValue
+        do {
+            let response: JSONValue = try await api.post("/directions/reroute", body: body)
+            return response["segment"]?.objectValue
+        } catch where error.networkErrorKind.isRetriable {
+            guard let segment = await rerouteFromSavedAreas(position: position, destination: destination, mode: mode) else { throw error }
+            return segment
+        }
+    }
+
+    /// Walking and cycling plan again from a saved area when the server can't be reached; driving can't.
+    private func rerouteFromSavedAreas(position: Coordinates, destination: Coordinates, mode: String) async -> [String: JSONValue]? {
+        let canonical = TravelMode.canonical(mode)
+        guard canonical == "walking" || canonical == "cycling", OfflineEngine.hasRegions else { return nil }
+        let request = OfflineTrips.Request(origin: position, destination: destination, selectedMode: canonical == "cycling" ? "biking" : "walking",
+                                           departAfter: .now)
+        guard let response = await OfflineEngine.shared.plan(request),
+              let segment = DirectionsService.worded(response)["trips"]?.arrayValue?.first?["trip"]?["segments"]?.arrayValue?.first?.objectValue
+        else { return nil }
+        return ["mode": .string(mode), "duration": segment["duration"] ?? .number(0), "distance": segment["distance"] ?? .number(0),
+                "geometry": segment["geometry"] ?? .array([]), "instructions": segment["instructions"] ?? .array([])]
     }
 
     /// `POST /directions/alternatives`: up to three other ways to the same end, each a server segment with `metrics`.

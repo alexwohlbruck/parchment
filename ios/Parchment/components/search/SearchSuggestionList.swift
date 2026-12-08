@@ -32,6 +32,12 @@ struct SearchSuggestionList: View {
 
     private var list: some View {
         List {
+            if model.showsOfflineNotice {
+                OfflineDataNotice(text: "offlineMaps.notice.search")
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
             if model.asksFirst { askSection }
             if let browse = model.browse, let title = QueryIntentFilters.browseTitle(for: browse, locale: locale) {
                 Section {

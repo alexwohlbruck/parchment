@@ -14,9 +14,11 @@ final class PlaceStore {
     var currentPlace: Place?
     var loading = false
     var failure: Failure?
+    /// Only device data shows, with no connection (21c): a saved area's row or a local seed.
+    var shownOffline = false
 
-    func state(for route: AppRoute) -> (place: Place?, loading: Bool, failure: Failure?) {
-        guard self.route == route else { return (nil, true, nil) }
-        return (currentPlace, loading, failure)
+    func state(for route: AppRoute) -> (place: Place?, loading: Bool, failure: Failure?, shownOffline: Bool) {
+        guard self.route == route else { return (nil, true, nil, false) }
+        return (currentPlace, loading, failure, shownOffline)
     }
 }

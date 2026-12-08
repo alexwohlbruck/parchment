@@ -200,3 +200,11 @@ final class BookmarksStore: AccountScoped {
         }
     }
 }
+
+extension BookmarksStore {
+    /// Bookmarks and decrypted private points, as search reads them with no connection (21c).
+    var localSearchPlaces: [LocalSearch.SavedPlace] {
+        let points = PrivatePointsStore.shared.points.values.flatMap { $0 }.map { $0.asBookmark(ownerUserId: "") }
+        return (bookmarks + points).compactMap(LocalSearch.SavedPlace.init)
+    }
+}

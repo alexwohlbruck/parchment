@@ -16,7 +16,10 @@ final class PlaceService {
         self.store = store
         self.map = map
         self.cache = cache
+        reconnected = ConnectivityService.shared.onReconnected { [weak self] in self?.reloadAfterReconnect() }
     }
+
+    private var reconnected: Subscription?
 
     /// The place at a point (`reverseGeocode`): a dropped pin's or a dragged stop's.
     func reverseGeocode(_ point: Coordinates) async throws -> Place? {
@@ -51,9 +54,24 @@ final class PlaceService {
         let seed = seed(for: route)
         store.route = route
         store.failure = nil
+        store.shownOffline = false
         store.currentPlace = seed
         if let seed { show(seed, owner: route) }
         guard let params = Self.requestParams(route) else { return }
+
+        // A fetch with no connection answers only from the cache, which may hold less than the device knows.
+        if ConnectivityService.shared.status.isOffline {
+            var offline: Place?
+            if let id = Self.seedId(route) { offline = await seedFromOffline(id, known: seed) }
+            guard !Task.isCancelled, store.route == route else { return }
+            if let shown = offline ?? seed {
+                store.currentPlace = shown
+                store.shownOffline = true
+                if shown != seed { show(shown, owner: route) }
+                RecentsStore.shared.recordPlace(shown)
+                return
+            }
+        }
 
         let place = await fetch(params, route: route, hasSeed: seed != nil)
         guard !Task.isCancelled, store.route == route else { return }
@@ -151,6 +169,29 @@ final class PlaceService {
         place.placeType = AttributedValue(value: "Coordinates", sourceId: "local")
         place.geometry = AttributedValue(value: PlaceGeometry(type: .point, center: Coordinates(lat: lat, lng: lng)), sourceId: "local")
         return place
+    }
+
+    /// `seedPlaceFromOffline`: the saved area's row for this place, else the seed with the departures of the stop it
+    /// stands on.
+    private func seedFromOffline(_ placeId: String, known: Place?) async -> Place? {
+        guard OfflineEngine.hasRegions else { return nil }
+        if let id = PackagePlaceMapping.rowId(placeId: placeId), let row = await OfflineEngine.shared.place(id) {
+            return PackagePlaceMapping.place(row)
+        }
+        guard var known, let name = known.name?.value, let center = known.geometry?.value.center else { return nil }
+        let nearby = await OfflineEngine.shared.search(name, near: center, limit: 5)
+        guard let stop = nearby.first(where: { $0.transit != nil && GeoLine.haversineMeters(center.lat, center.lng, $0.lat, $0.lng) < Self.sameStopMetres })
+        else { return nil }
+        known.widgets = PackagePlaceMapping.place(stop).widgets
+        return known
+    }
+
+    static let sameStopMetres = 150.0
+
+    /// A page shown from device data, or left empty for want of a connection, loads again once the network is back.
+    private func reloadAfterReconnect() {
+        guard let route = store.route, store.shownOffline || store.failure == .offline else { return }
+        Task { await load(route) }
     }
 
     // MARK: - Fetching

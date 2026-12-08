@@ -133,6 +133,13 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 - **Packages for another server's areas** wait until that server is selected (the background session needs its token).
 - **Fixtures:** `-offline-fixture-areas YES` loads the screenshot areas without packs or writes. Transit layer options have no Portolan sources until 15e's client is wired into `OfflineMapSources`.
 
+### iOS build notes (21c, 21d)
+
+- **Files:** `types/OfflinePackage.swift`; `lib/search/Tokenize.swift`, `CoordinateQuery.swift` (with plus code decoding), `LocalSearch.swift`; `lib/offline/search/PlaceIndex.swift`, `PackagePlaceMapping.swift`; `lib/offline/streets/StreetGraph.swift`, `StreetRouter.swift`; `lib/offline/transit/Timetable.swift`, `OfflineStopBoard.swift` (`StopBoard` was taken by 15's board), `Raptor.swift`; `lib/offline/OfflineTrips.swift`; `services/offline/OfflineEngine.swift` (an `actor`); `components/offline/OfflineDataNotice.swift`.
+- **The planner answers in the server's JSON,** so `TripResponse.tripsResponse` maps offline trips exactly as online ones; `DirectionsService.worded` fills each instruction's text with 14e's `stepText`. Times stay `Double`, as the web's, so results match its goldens once they exist.
+- **Where it plugs in:** `SearchSuggestionsModel` and `SearchResultsService` (offline, or a retriable failure online); `PlaceService.load` (offline only, with `PlaceStore.shownOffline` and a reload on reconnect); `PlaceWidgetsModel` (a transit widget asks the engine first while offline); `DirectionsStore.fetchPlan` (`plannedOffline` from the response's `metadata.providers`); `RerouteService.reroute`.
+- **Checked** on hand-made stand-in packages for the Uptown fixture area (`-offline-fixture-areas YES`, files copied into the container) with production tiles through a proxy that drops every API request: search with the notice, First Ward Park's page, a station's scheduled board, and walking, cycling and transit trips. No real package was fetched (they need a session), and the web goldens (*Dependencies* 2) don't exist yet, so only the ported unit tests compare with the web.
+
 ## Data model
 
 ### The area (`OfflineRegion`)

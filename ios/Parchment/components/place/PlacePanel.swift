@@ -5,6 +5,8 @@ struct PlacePanel: View {
     let place: Place?
     let loading: Bool
     let failure: PlaceStore.Failure?
+    /// Only device data shows, from a saved area or a local seed (21c).
+    var shownOffline = false
     let route: AppRoute
     let onRetry: () -> Void
 
@@ -23,10 +25,11 @@ struct PlacePanel: View {
     @State private var backgroundedAt: Date?
     @Environment(\.scenePhase) private var scenePhase
 
-    init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, route: AppRoute, onRetry: @escaping () -> Void) {
+    init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, shownOffline: Bool = false, route: AppRoute, onRetry: @escaping () -> Void) {
         self.place = place
         self.loading = loading
         self.failure = failure
+        self.shownOffline = shownOffline
         self.route = route
         self.onRetry = onRetry
         let tab = route.placeQuery?.tab
@@ -75,6 +78,7 @@ struct PlacePanel: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Self.blockSpacing) {
                 VStack(alignment: .leading, spacing: 0) {
+                    if shownOffline { OfflineDataNotice(text: "offlineMaps.notice.place").padding(.bottom, 12) }
                     PlaceHeader(place: place)
                     if let stopBoard { stationLines(stopBoard).padding(.top, 8) }
                     PlaceActions(place: place, route: route).padding(.top, 16)

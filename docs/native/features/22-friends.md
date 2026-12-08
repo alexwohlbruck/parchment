@@ -245,7 +245,7 @@ CREATE TABLE friend_invitations (id TEXT PRIMARY KEY NOT NULL, position INTEGER 
 
 - **Files:** `lib/identity/FriendShare` (relationship id, ECIES v2), `FederationEnvelope`, `Revocations`; `KeyPinning` writes pin fields in the web's order; `stores/friends/FriendKeyPinsStore` (the `friends:pins` document, accept, verify, forget, retry, start over); `services/identity/RevocationsService` and `stores/identity/RevocationsStore` (realtime owner `identity`); `lib/friends/PeopleColor` and the `people` branch of `lib/canvas/CanvasRenderPlan`.
 - **Vectors:** no identity vector is skipped. `friend-share-v2` opens the web's blob, and the app's own blob with the injected randomness matches it in everything but the randomized signature.
-- **People layer:** the plan reads `FriendLocationsStore.people()`, which hydrates on first use, so a canvas draws people with the Friends layer off. iOS has no canvas Add menu yet (17e), so **People** in it waits for that.
+- **People layer:** the plan reads `FriendLocationsStore.people()`, which hydrates on first use, so a canvas draws people with the Friends layer off. **People** is in the Add menu under *From your library* (`CanvasAddMenu`), adding the layer at once through `CanvasEditorStore.addPeople`.
 - **Not run live:** interop with the web, replay refusal and a real reset's queued revocations need signed-in accounts. The vectors and `FriendCryptoTests` (tamper, binding, wrong signer before decryption, envelope, pin store shape, revocation payload) cover them.
 
 ## Android build notes

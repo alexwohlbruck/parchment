@@ -10,12 +10,14 @@ enum CanvasAddStep: String, Identifiable {
 /// `addMenuItems`: From your library and Bring in data.
 struct CanvasAddMenu: View {
     @Binding var step: CanvasAddStep?
+    let addPeople: () -> Void
 
     var body: some View {
         Section("canvases.add.groups.yours") {
             Button("canvases.add.options.collection.title", systemImage: "bookmark") { step = .collection }
             Button("canvases.add.options.route.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { step = .route }
             Button("canvases.add.options.library.title", systemImage: "square.3.layers.3d") { step = .library }
+            Button("canvases.add.options.people.title", systemImage: "person.2", action: addPeople)
         }
         Section("canvases.add.groups.data") {
             Button("canvases.add.options.sources.title", systemImage: "cylinder.split.1x2") { step = .sources }

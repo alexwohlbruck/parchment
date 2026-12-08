@@ -14,6 +14,11 @@ extension CanvasEditorStore {
         add(CanvasImport.borrowed(kind, sourceId))
     }
 
+    /// Everyone sharing their location with the user, live (22b).
+    func addPeople() {
+        add(CanvasLayer(["id": .string(CanvasBody.newId("cl")), "kind": .string(CanvasLayer.Kind.people.rawValue), "visible": true]))
+    }
+
     func addSource(_ source: CanvasImport.Source) {
         add(CanvasImport.layer(for: source, name: t(source.nameKey)))
     }

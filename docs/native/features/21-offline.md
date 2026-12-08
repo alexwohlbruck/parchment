@@ -147,6 +147,12 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 - **Chip:** `components/sync/SyncStatusChip.swift` between the search field and the account button; where the field leaves no room it drops its label and keeps the symbol and count. **Sheet:** `SyncQueueSheet.swift`, presented by `.syncQueueSheet()` from whichever sheet is on top (dashboard, content, Settings), so the failure banner's Review works over any page.
 - **Checked:** the chip reading *Reconnecting…* against an unreachable API. The sheet, the banner and real replays weren't run live: a stand-in server can't open an account, so nothing could be queued; the queue-or-call decision and the chip's words are unit-tested.
 
+### iOS build notes (21f)
+
+- `lib/guidance/RouteTiles.swift` (the stretch's tiles, the halfway rule, the distance ahead per mode) and `services/guidance/RoutePrefetchService.swift`, called from `GuidanceStore.tick` and stopped when guidance ends. Tile URLs come from `TileMath.tileUrl` over the basemap's sources (`OfflineMapSources`), the same subdomain pick the engine makes, and each response goes in with `MLNOfflineStorage.preload(_:for:modifiedOn:expiresOn:eTag:mustRevalidate:)` and its caching headers.
+- **Sources:** the basemap's xyz sources (the DEM only with 3D terrain on), not every source a visible layer uses: the app keeps no live layer list outside `MapCanvas`, and overlay layers rarely matter for a dead zone.
+- **Not run live:** guidance needs a planned route, and the stand-in server can't plan one online; the halfway rule, the per-route memo and the tile lists are unit-tested.
+
 ## Data model
 
 ### The area (`OfflineRegion`)

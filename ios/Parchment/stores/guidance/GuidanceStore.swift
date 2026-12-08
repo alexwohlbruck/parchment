@@ -200,6 +200,7 @@ final class GuidanceStore {
         liveActivity.end(immediately: true)
         voice?.stopped()
         GuidanceSnapshot.clear()
+        RoutePrefetchService.shared.stop()
         session = nil
         roam = nil
         engine = nil
@@ -318,6 +319,8 @@ final class GuidanceStore {
         self.summary = summary
         isOffRoute = engine.isOffRoute
         guard status != .arrived, status != .away else { return publish() }
+        RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
+                                           zoom: MapStore.shared.engine?.cameraState?.zoom)
 
         if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)

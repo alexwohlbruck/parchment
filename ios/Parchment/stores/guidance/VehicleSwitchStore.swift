@@ -143,6 +143,9 @@ final class VehicleSwitchStore {
                                                fixMs: guidance.lastFixTime.map { $0 * 1000 }))
         }
         if nowMs - watched.fetchedAt > refresh(stage), !watched.fetching { Task { await refresh(watched) } }
+        #if DEBUG
+        if (LaunchOptions.expand ?? "").contains("vehicle-question") { return stageQuestion(watched) }
+        #endif
 
         // Underground there is often no fix to time the boarding by, so the runs that could have left between sightings stand.
         guard riding, let set = watched.set, let boardedAt = watched.observer.boardedAtMs ?? watched.ridingSinceMs else { return }
@@ -168,6 +171,16 @@ final class VehicleSwitchStore {
         }
         if guidance.transitInputs[safe: watched.segmentIndex]?.tripId != best.tripId { Task { await retarget(watched, best) } }
     }
+
+    #if DEBUG
+    /// Asks about the feed's next runs from the stop as if the ride couldn't tell them apart, for screenshots.
+    private func stageQuestion(_ watched: Watch) {
+        guard question == nil, let candidates = watched.set?.candidates.prefix(3), candidates.count >= 2 else { return }
+        let options = candidates.map { RankedCandidate(candidate: $0, probability: 1 / Double(candidates.count)) }
+        question = Question(segmentIndex: watched.segmentIndex, options: options,
+                            routeType: guidance.transitInputs[safe: watched.segmentIndex]?.routeType)
+    }
+    #endif
 
     private func refresh(_ stage: TransitStage) -> Double {
         switch stage {

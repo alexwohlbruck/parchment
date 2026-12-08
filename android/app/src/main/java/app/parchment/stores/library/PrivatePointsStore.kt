@@ -62,6 +62,10 @@ class PrivatePointsStore(private val service: CollectionsService) : AccountScope
     fun remove(collectionId: String, pointId: String) =
         _points.update { map -> map[collectionId]?.let { map + (collectionId to it.filterNot { p -> p.id == pointId }) } ?: map }
 
+    fun clearAll() {
+        _points.value = emptyMap()
+    }
+
     /** Drops a collection's plaintext, so the next [load] decrypts again. */
     fun clear(collectionId: String) = _points.update { it - collectionId }
 

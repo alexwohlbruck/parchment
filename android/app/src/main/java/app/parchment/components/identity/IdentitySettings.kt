@@ -45,6 +45,11 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
     val store = LocalAppContainer.current.identityStore
     val state by store.state.collectAsStateWithLifecycle()
     var editingAlias by remember { mutableStateOf(false) }
+    val keyManagement = LocalAppContainer.current.keyManagementStore
+    var rotating by remember { mutableStateOf(keyManagement.consumeRotateRequest()) }
+    var transferring by remember { mutableStateOf(false) }
+    if (rotating) RotateKeysDialog { rotating = false }
+    if (transferring) TransferIdentityDialog(TransferStart.Choose) { transferring = false }
 
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
         if (state.status == IdentityStatus.OutOfSync) OutOfSyncCard()
@@ -117,7 +122,19 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
                                 }
                             },
                         ),
-                    ),
+                        SettingsRow(
+                            headline = stringResource(R.string.friends__security__rotateKeys),
+                            supporting = stringResource(R.string.friends__security__rotateKeysDescription),
+                            leading = { Icon(painterResource(R.drawable.ic_refresh), contentDescription = null) },
+                            trailing = { TextButton(onClick = { rotating = true }) { Text(stringResource(R.string.friends__security__rotate)) } },
+                        ).takeIf { state.status == IdentityStatus.Ready },
+                        SettingsRow(
+                            headline = stringResource(R.string.friends__security__setupAnotherDevice),
+                            supporting = stringResource(R.string.friends__security__setupAnotherDeviceDescription),
+                            leading = { Icon(painterResource(R.drawable.ic_devices), contentDescription = null) },
+                            trailing = { TextButton(onClick = { transferring = true }) { Text(stringResource(R.string.friends__security__setupAction)) } },
+                        ),
+                    ).filterNotNull(),
                     title = stringResource(R.string.friends__security__title),
                     footer = stringResource(R.string.friends__security__description),
                 )

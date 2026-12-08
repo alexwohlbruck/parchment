@@ -91,6 +91,13 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
         if (mode == RecoveryWordsMode.Setup) store.cancelSetup()
         onDismiss()
     }
+    var pairing by remember { mutableStateOf(false) }
+    var resetting by remember { mutableStateOf(false) }
+    if (pairing) TransferIdentityDialog(TransferStart.Receive) {
+        pairing = false
+        if (store.seedForReading() != null) onDismiss()
+    }
+    if (resetting) ResetIdentityDialog(onDismiss = { resetting = false }, onReset = onDismiss)
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         if (step == Step.Words || step == Step.Check) SecureWindow()
@@ -126,10 +133,12 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
                             snackbar = snackbar,
                         )
                         Step.PasskeyOffer -> PasskeyOfferStep(onFinish = onDismiss)
-                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onDone = onDismiss)
+                        Step.Choose -> ChooseStep(onWords = { step = Step.TypeWords }, onPair = { pairing = true }, onDone = onDismiss)
                         Step.TypeWords -> TypeWordsStep(
                             canUsePasskey = state.slotIds.isNotEmpty(),
                             onPasskey = { step = Step.Choose },
+                            onPair = { pairing = true },
+                            onLost = { resetting = true },
                             onDone = onDismiss,
                         )
                     }
@@ -141,7 +150,7 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
 
 /** Keeps the words out of screenshots and the recents preview while they're on screen. */
 @Composable
-private fun SecureWindow() {
+internal fun SecureWindow() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window
     if (LocalAppContainer.current.allowSecureScreenshots) return
     DisposableEffect(window) {
@@ -151,7 +160,7 @@ private fun SecureWindow() {
 }
 
 @Composable
-private fun StepTitle(title: String, description: String) {
+internal fun StepTitle(title: String, description: String) {
     Text(title, style = MaterialTheme.typography.headlineSmall)
     Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
@@ -338,7 +347,7 @@ private fun PasskeyOfferStep(onFinish: () -> Unit) {
 }
 
 @Composable
-private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
+private fun ChooseStep(onWords: () -> Unit, onPair: () -> Unit, onDone: () -> Unit) {
     val store = LocalAppContainer.current.identityStore
     val activity = LocalActivity.current
     val resources = LocalResources.current
@@ -372,13 +381,17 @@ private fun ChooseStep(onWords: () -> Unit, onDone: () -> Unit) {
         Icon(painterResource(R.drawable.ic_passkey), contentDescription = null, modifier = Modifier.size(18.dp))
         Text(stringResource(R.string.settings__identity__recoveryKey__import__unlockWithPasskey), modifier = Modifier.padding(start = 8.dp))
     }
+    OutlinedButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.ic_qr_code_2), contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(R.string.settings__identity__recoveryKey__import__pairWithOtherDevice), modifier = Modifier.padding(start = 8.dp))
+    }
     TextButton(onClick = onWords, modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.settings__identity__recoveryKey__import__useRecoveryKeyInstead))
     }
 }
 
 @Composable
-private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onDone: () -> Unit) {
+private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onPair: () -> Unit, onLost: () -> Unit, onDone: () -> Unit) {
     val store = LocalAppContainer.current.identityStore
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -417,5 +430,12 @@ private fun TypeWordsStep(canUsePasskey: Boolean, onPasskey: () -> Unit, onDone:
         TextButton(onClick = onPasskey, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings__identity__recoveryKey__import__usePasskeyInstead))
         }
+    } else {
+        TextButton(onClick = onPair, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings__identity__recoveryKey__import__pairWithOtherDevice))
+        }
+    }
+    TextButton(onClick = onLost, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.settings__identity__recoveryKey__import__lostKeyLink), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

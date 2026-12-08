@@ -6,6 +6,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -61,6 +62,21 @@ fun PasskeysPage(onBack: () -> Unit) {
         } catch (e: Exception) {
             val message = fallback?.let(resources::getString) ?: errorMessage(e, resources)
             scope.launch { snackbar.showSnackbar(message) }
+        }
+    }
+
+    /** After a passkey with a recovery slot goes: in case its device was lost, offer to rotate (`requestRotateKeys`). */
+    fun offerRefresh() {
+        scope.launch {
+            val result = snackbar.showSnackbar(
+                resources.getString(R.string.settings__auth__passkeys__refreshKeysTitle),
+                actionLabel = resources.getString(R.string.settings__auth__passkeys__refreshKeysAction),
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                container.keyManagementStore.requestRotate()
+                onBack()
+            }
         }
     }
 
@@ -167,9 +183,11 @@ fun PasskeysPage(onBack: () -> Unit) {
             onConfirm = {
                 scope.launch {
                     attempt {
+                        val hadSlot = passkey.id in identity.state.value.slotIds
                         service.deletePasskey(passkey.id)
                         passkeys = passkeys?.filter { it.id != passkey.id }
                         identity.refreshSlots()
+                        if (hadSlot && identity.state.value.status == IdentityStatus.Ready) offerRefresh()
                     }
                 }
             },

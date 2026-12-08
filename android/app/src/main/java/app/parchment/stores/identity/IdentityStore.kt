@@ -64,7 +64,7 @@ class RestoreResult(val problem: RestoreProblem? = null, val word: String? = nul
 enum class RestoreNotice { Restoring, Restored, Failed }
 
 /**
- * The web's identity.store.ts (minus rotation and reset, which are 13i). Every phase reads the seed
+ * The web's identity.store.ts; rotation, transfer and reset orchestrate through `KeyManagementStore`. Every phase reads the seed
  * through [seedForReading]; writes that seal with it go through [seedForWriting], which refuses while
  * out of sync.
  */
@@ -216,6 +216,30 @@ class IdentityStore(
             Log.w(TAG, "Restore failed", e)
             RestoreResult(RestoreProblem.Failed)
         }
+    }
+
+    /** Stores a seed that replaced this device's (a rotation or a transfer) and refreshes. Marks the words saved when [checked]. */
+    suspend fun replaceSeed(seed: ByteArray, checked: Boolean = false) {
+        val account = account ?: error("No account is open")
+        seeds.store(account.account, seed)
+        adoptSeed(seed)
+        stale = false
+        blobs.resetKeyVersion()
+        fetchIdentity(account)
+        publish()
+        if (checked) markWordsSaved()
+    }
+
+    /** After a reset erased the identity: the seed goes, and the state reads Needs setup. */
+    suspend fun forgetSeed() {
+        val account = account ?: return
+        seeds.clear(account.account)
+        adoptSeed(null)
+        stale = false
+        blobs.resetKeyVersion()
+        fetchIdentity(account)
+        _state.update { it.copy(slotIds = emptySet()) }
+        publish()
     }
 
     /** The words for this device's seed. */

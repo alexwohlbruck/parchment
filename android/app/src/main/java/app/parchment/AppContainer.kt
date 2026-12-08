@@ -116,6 +116,8 @@ import app.parchment.stores.friends.FriendKeyPinsStore
 import app.parchment.services.friends.FriendsService
 import app.parchment.services.library.SharingService
 import app.parchment.services.library.PublicLinksService
+import app.parchment.services.identity.KeyManagementService
+import app.parchment.stores.identity.KeyManagementStore
 import app.parchment.lib.router.PublicLinkTarget
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
@@ -191,7 +193,8 @@ class AppContainer(context: Context) {
     val secrets = SecureStore.secrets(context)
     val api = ApiClient(AppInfo.defaultServer.url, AppInfo.userAgent, deviceStore::token)
     val healthService = HealthService(api)
-    val authService = AuthService(api, PasskeyService())
+    private val passkeyService = PasskeyService()
+    val authService = AuthService(api, passkeyService)
     val userService = UserService(api)
 
     val connectivity = ConnectivityService(scope, probe = ::probeServer, log = { if (realtimeLog) Log.d(CONNECTIVITY_TAG, it) })
@@ -300,6 +303,20 @@ class AppContainer(context: Context) {
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val sharingStore = SharingStore(accountScope, SharingService(api), identityStore, friendsStore, friendKeyPinsStore, collectionsStore, collectionsService, collectionKeysStore, privatePointsStore)
     val publicLinksService = PublicLinksService(api)
+    val keyManagementStore = KeyManagementStore(
+        scope, accountScope, KeyManagementService(api), SharingService(api), identityService, authService, passkeyService,
+        identityStore, friendsStore, friendKeyPinsStore, words = { recoveryWords },
+        afterReset = {
+            collectionKeysStore.close()
+            privatePointsStore.clearAll()
+            scope.launch { bookmarksStore.refresh() }
+            scope.launch { routesStore.refresh() }
+            scope.launch { canvasesStore.refresh() }
+            scope.launch { recentsStore.hydrate() }
+            if (savedTripsStore.loaded.value) scope.launch { savedTripsStore.refresh() }
+            collectionsStore.refresh()
+        },
+    )
 
     /** An App Link that arrived, waiting to be opened, and the server its public endpoint lives on. */
     val incomingLink = MutableStateFlow<PublicLinkTarget?>(null)

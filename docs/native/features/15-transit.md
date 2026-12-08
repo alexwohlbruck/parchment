@@ -1133,7 +1133,16 @@ None new: `layers.transit.*` and `layers.appearances.transit.*` are 09's. Statio
 - **Basemap stops:** while the network shows, each POI layer's predicate is ANDed with the export's transit-POI clause, and restored when it goes.
 - **Taps:** a tap on a station opens `/place/…?complex=1` or the Transitland stop; it's checked before basemap POIs and after vehicles, search results and pins.
 - **Design:** the ribbons, names and strips come from the web's expressions, so they look like the web and Android rather than Apple Maps' transit view. Apple Maps draws thicker, fully opaque lines and white station pills with no bullet strips at network zooms; matching it would mean changing the shared export, so that's left for a decision.
-- **Seen on the simulator**, with production tiles through the no-auth proxy (`TRANSIT_ON=1` turns the layer on), in `/tmp/ios-main/shots/15e/`: `light-network-charlotte-z13`, `dark-network-charlotte-z13`, `light-network-nyc-z15` (the E/F and the 4/5/6 in parallel, with strips) and `light-network-station-strips` (Times Sq z16: as on Android, most corridor names draw without their strip). Not run: station taps, Bus off, Live at 03:00, the 3D ghost shot, and the Charlotte → Raleigh pan.
+- **Seen on the simulator**, with production tiles through the no-auth proxy (`TRANSIT_ON=1` turns the layer on), in `/tmp/ios-main/shots/15e/`: `light-network-charlotte-z13`, `dark-network-charlotte-z13`, `light-network-nyc-z15` (the E/F and the 4/5/6 in parallel, with strips) and `light-network-station-strips` (Times Sq z16).
+- **Copies across zooms:** iOS's `features(sourceLayerIdentifiers:)` returns far fewer cached copies than Android's query (one Times Sq read: 388 features, 363 after the fold; later reads none), so stations never drew twice. The missing strips at Times Sq z16 are the corridor's markers colliding (`icon-optional`), as on Android after its fold; the S and 7 strips show.
+- **Clock:** with no map time set, the network's hour follows the clock. `MapTimeStore.liveHour` changes only when the hour does, so the minute check re-renders nothing between hours; `now` itself ticks by the minute only while Day & night draws. Under Full service the clock still runs, for the bullets' fade.
+- **Checks run** (`ParchmentUITests/TransitNetworkScreenshots`, shots in `/tmp/ios-main/shots/15f/`):
+  - **Station tap:** "Times Sq-42 St" opens Times Square–42nd Street (`light-station-tap`).
+  - **Bus off:** the chip switches off, but production's Manhattan and Raleigh tiles carry no bus ribbons, so the map doesn't change (`nyc-z13-bus-on`, `light-network-bus-off`), as on Android.
+  - **Live at 03:00 Tuesday:** the 42 St shuttle, the 53 St line, Metro-North's Hudson line and a ferry drop out, and Full service brings them back (`light-network-night`, `light-network-night-full`).
+  - **3D ghost:** the 7 shows faintly through Midtown's towers, pitched 60° (`light-network-3d-ghost`).
+  - **Pan:** 13 drags east from Charlotte at z11 reached Carthage, not Raleigh: the map rotated slightly and drifted south. Only `_intercity` and `_local` were ever mounted, and every station write came after a rest, never mid-gesture. Raleigh at z12 draws the Amtrak line from the same tiers (`raleigh-z12`).
+  - **VoiceOver:** the simulator can't run VoiceOver, so the check reads the accessibility tree and runs `performAccessibilityAudit` on the layer sheet. Transit reads as a switch with its value, Live and Full service as buttons with the selected trait, and Rail, Bus, Ferry and Other as switches with their state, 28 pt tall. The audit's only finding is "potentially inaccessible text" with no element, most likely the map's drawn labels behind the sheet; stations aren't accessibility nodes, as in Apple Maps. Not checked with VoiceOver running on a device.
 
 ---
 
@@ -1221,6 +1230,23 @@ Bullets match Apple Maps / Google Maps line shields along routes. Taps give `.se
 - **Hour while live:** the map time only ticks while a temporal layer shows, so with no map time set the network checks the clock once a minute and redraws only when the hour changes.
 - **Basemap station badges in dark (checked on terrain.34):** not reproduced. Cold dark launches at three NYC z14 cameras and live light/dark switches all show the network's "51 St" and no basemap "51st Street" badge; the hide clause covers the same `poi` layers in all 52 variants. The earlier dark shot was taken on terrain.32, a minute before terrain.33 landed.
 - **Seen** in `/tmp/parchment-native/android-15f/shots/`: `light-network-bullets-z14`, `dark-network-bullets-z14`, `light-bullet-tap` (the 6's line page, resolved to the subway's feed), `light-network-deck` (flat, as above) and `light-network-3d-ghost-deck` (Midtown pitched with station names on).
+
+## iOS as built
+
+- **Export:** reads `routeClickLayers` and adds `portolan-cats` and `portolan-cat-text` with the other symbol layers.
+- **Hydration:** `cat` features are read with the stations and markers.
+  - `catAnchors` parses `vec` / `veclo` from their JSON text into number pairs, and drops a bullet whose offsets can't be read.
+  - `routes` / `modes` come from `route` / `mode` before the class and hour filters.
+  - Copies fold on route, band, label and `vec` within the stations' 2 m.
+  - A bullet the image layer letters (`text` not true) gets its `blt-` image before the write.
+- **Taps:** `TransitNetworkLayers.open(at:)` asks an 8 pt box under the finger, then the 44 pt one, each for a station first and a bullet second, so a bullet beside a name still opens its line.
+  - A bullet gives selection feedback and resolves through `TransitRoutesService.resolveRoute` (`/transit/resolve-route`), cached per pyramid and tile id. A 404 stays cached; a request with no answer is asked again.
+  - The line page is then pushed. Route tokens are stripped of `fN:`, as on Android; `portolanRouteToken`'s scoring isn't ported.
+- **Deck view isn't raised:** the network stays flat in deck view on iOS too, until the engine's line elevation is checked on both platforms.
+- **Seen** in `/tmp/ios-main/shots/15f/`:
+  - `light-network-bullets-z14` and `dark-network-bullets-z14`: 4/5/6 on Lexington, E/F on 53rd and the "Hudson" lettering on Park Av, with bullets for lines not running now faded.
+  - `light-bullet-tap`: the 6 opens the Lexington Avenue Local.
+- **Not checked:** rotating the map with bullets on screen, and a station name overlapping a bullet.
 
 ---
 

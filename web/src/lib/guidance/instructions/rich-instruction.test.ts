@@ -276,9 +276,20 @@ describe('on foot', () => {
   })
 
   test('a turn onto a street says nothing of crossing the one it leaves', () => {
-    const route = walk({ edges: [{ startDistance: 612, endDistance: 625, roadClass: 'footway', crossing: 'traffic_signals' }] })
+    const route = walk({ edges: [{ startDistance: 612, endDistance: 625, roadClass: 'footway', crossing: 'marked' }] })
     expect(voiceText(step(route), t)).toBe('Turn right onto Trade Street')
     expect(bannerCue(step(route), t)).toBeNull()
+  })
+
+  test('turning at a light without crossing first is before it', () => {
+    const route = walk({ edges: [{ startDistance: 612, endDistance: 625, roadClass: 'footway', crossing: 'traffic_signals' }] })
+    expect(voiceText(step(route), t)).toBe('Turn right before the light onto Trade Street')
+    expect(voiceText(step(route), tEs)).toBe('Gira a la derecha antes del semáforo hacia Trade Street')
+    expect(bannerCue(step(route), t)).toBe('Before the light')
+  })
+
+  test('a light at the corner with no crosswalk on the way is before it', () => {
+    expect(voiceText(step(walk({ hazards: [['traffic_signals', 598]] })), t)).toBe('Turn right before the light onto Trade Street')
   })
 
   test('a turn onto a path says which street it then crosses, and the banner keeps the turn', () => {
@@ -289,7 +300,7 @@ describe('on foot', () => {
   })
 
   /** North on Tryon, across Trade at the corner, then right onto Trade. */
-  function acrossFirst(hazards: [RouteHazardKind, number][] = []) {
+  function acrossFirst(hazards: [RouteHazardKind, number][] = [], crossing = 'traffic_signals', way: Partial<RouteEdgeSegment> = {}) {
     const line = polyline([[0, 600], [0, 15], [90, 400]])
     return buildNavRoute([{
       mode: 'walking',
@@ -301,21 +312,28 @@ describe('on foot', () => {
         { type: 'destination', text: '', coordinate: line.at(-1)!, distance: 0, duration: 0 },
       ],
       hazards: hazards.map(([kind, s]) => ({ kind, severity: 'low' as const, startDistance: s, coordinate: line[0] })),
-      edgeSegments: [{ startDistance: 600, endDistance: 615, roadClass: 'footway', crossing: 'traffic_signals', crossingName: 'Trade Street' }],
+      edgeSegments: [{ startDistance: 600, endDistance: 615, roadClass: 'footway', crossing, crossingName: 'Trade Street', ...way }],
     }])
   }
 
-  test('crossing the street turned onto first, then turning onto it', () => {
-    const route = acrossFirst()
-    expect(voiceText(step(route), t)).toBe('Cross Trade Street, then turn right onto it')
-    expect(voiceText(step(route), tEs)).toBe('Cruza Trade Street y luego gira a la derecha por esa calle')
+  test('crossing at the light first, then turning, is after it', () => {
+    const route = acrossFirst([['traffic_signals', 605]])
+    expect(voiceText(step(route), t)).toBe('Turn right after the light onto Trade Street')
+    expect(voiceText(step(route), tEs)).toBe('Gira a la derecha después del semáforo hacia Trade Street')
     expect(bannerTitle(step(route), t)).toBe('Trade Street')
+    expect(bannerCue(step(route), t)).toBe('After the light')
   })
 
-  test('a light the walker crosses at is not also their landmark', () => {
-    const instruction = step(acrossFirst([['traffic_signals', 605]]))
-    expect(instruction.crossing).toBeDefined()
-    expect(instruction.anchor).toBeUndefined()
+  test('crossing the street turned onto first, then turning onto it', () => {
+    const route = acrossFirst([], 'marked')
+    expect(voiceText(step(route), t)).toBe('Cross Trade Street, then turn right onto it')
+    expect(voiceText(step(route), tEs)).toBe('Cruza Trade Street y luego gira a la derecha por esa calle')
+  })
+
+  test('a signalled crossing with its own instructions keeps them', () => {
+    const route = acrossFirst([], 'traffic_signals', { crossingIsland: true })
+    expect(voiceText(step(route), t)).toBe('Cross Trade Street to the median, then wait for the next light, then turn right onto it')
+    expect(step(route).anchor).toBeUndefined()
   })
 
   test('a turn onto a road through a signalled junction stays a turn', () => {

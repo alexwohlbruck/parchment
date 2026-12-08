@@ -33,7 +33,7 @@ const SALIENCE: Record<AnchorKind, number> = {
   overpass: 2,
   intersection: 1,
 }
-const RELATION: Record<Anchor['relation'], number> = { at: 2, after: 1, past: 0.5 }
+const RELATION: Record<Anchor['relation'], number> = { at: 2, before: 2, after: 1, past: 0.5 }
 
 const CONTROLS = new Set<RouteHazardKind>(['traffic_signals', 'stop', 'give_way'])
 const WALKING_TURNS = new Set<ManeuverKind>(['left', 'right', 'sharp-left', 'sharp-right'])
@@ -125,6 +125,15 @@ function pastAnchor(controls: number[], from: number, turn: number): Anchor | nu
   return beyond.length ? null : { kind: 'intersection', relation: 'past', s: next }
 }
 
+/** On foot, a turn at a signalled corner says which side of the light: crossing the street ahead first, or not. */
+function cornerLight(step: NavStep, light: Anchor | null): Anchor | null {
+  // A street crossed after turning already says the order.
+  if (!WALKING_TURNS.has(maneuverKind(step.instruction)) || step.crossing?.first === false) return null
+  const atLight = light?.relation === 'at' ? (step.crossing?.first ? 'after' : 'before') : null
+  const side = step.lightSide ?? atLight
+  return side && { kind: 'traffic_signals', relation: side, corner: true, s: light?.s ?? step.startDistance }
+}
+
 /** The most salient unambiguous landmark for `step`, seen from route distance `from`. */
 export function landmarkAnchor(route: NavRoute, step: NavStep, from: number, speed: number, mode: string): Anchor | null {
   const turn = step.startDistance
@@ -133,10 +142,10 @@ export function landmarkAnchor(route: NavRoute, step: NavStep, from: number, spe
     route.hazards.filter(h => kinds.includes(h.kind) && h.startDistance <= turn + CLUSTER_METERS).map(h => h.startDistance)
   const walking = mode === 'walking'
 
-  // A walker passes a light at every corner, so only the one they turn at, unless crossing at it says so already.
+  // A walker passes a light at every corner, so only the one they turn at.
   const light = lightAnchor(positions(['traffic_signals']), from, turn, reach)
   const candidates = [
-    walking && (light?.relation !== 'at' || step.crossing?.signals || !WALKING_TURNS.has(maneuverKind(step.instruction))) ? null : light,
+    walking ? cornerLight(step, light) : light,
     walking ? null : pointAnchor('stop', positions(['stop']), from, turn, reach),
     walking ? null : pointAnchor('give_way', positions(['give_way']), from, turn, reach),
     pointAnchor('rail_crossing', positions(['rail_crossing']), from, turn, reach),

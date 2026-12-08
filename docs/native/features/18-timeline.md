@@ -59,8 +59,8 @@ Needs [13](13-library.md) (the seed and the personal key, to open the tracker's 
 |---|---|---|
 | Route | `AppRoute.timeline`, parsed by `RouteParser.swift` (no query) | `Route.Timeline`, parsed by `RoutePath.kt` (no query) |
 | Dashboard tile | `DashboardHome.swift`, amber, `clock.arrow.circlepath` | `DashboardHome.kt`, amber, `ic_history` |
-| View | `views/timeline/TimelineView.swift`, built (18) | `views/timeline/Timeline.kt`, a placeholder |
-| Configured integrations | `LayersStore` hands each fetch to `stores/integrations/IntegrationsStore`, which keeps the records (ciphertext only) in the account database and opens the Dawarich config in memory (`lib/integrations/DawarichConfig`) | fetched by `LayersService`; `encryptedConfig` isn't decoded or opened |
+| View | `views/timeline/TimelineView.swift`, built (18) | `views/timeline/Timeline.kt`, built (18) |
+| Configured integrations | `LayersStore` hands each fetch to `stores/integrations/IntegrationsStore`, which keeps the records (ciphertext only) in the account database and opens the Dawarich config in memory (`lib/integrations/DawarichConfig`) | `LayersStore` hands each fetch to `stores/integrations/IntegrationsStore`, which keeps the records (ciphertext only) in the account database and opens the Dawarich config in memory |
 | Personal-blob decryption | 13 (`personalBlobAad`, the personal key) | 13 |
 | Travel-mode colours and icons | `lib/directions/TravelMode.swift`, `TravelModeIcons.swift` | `lib/directions/TravelMode.kt` |
 | Trip line on the map | not yet (14) | `components/map/TripLayer.kt` |
@@ -291,6 +291,17 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 - **Degraded flag:** kept by `IntegrationsStore` in the account database document `integrations:degraded` until Integrations settings exists.
 - **Debug:** `scripts/preview.sh --timeline-fixture` answers every range from `views/debug/TimelineFixture` (a Philadelphia day, as the web's showcase).
 - **Not run live:** signed-in flows can't be exercised against production without auth, so the request, 502/503 handling, cache and stale-request rules are covered by `TimelineTests` (store tests use a fake fetcher). The Dawarich envelope test opens an envelope sealed by the web's own `encryptEnvelopeString`. The screenshots use the fixture.
+
+## Android build notes
+
+- **Files:** `types/LocationHistory.kt`; `lib/timeline/` (`TimelineRange`, `TimelineDays`, `TimelineDrawing`); `lib/integrations/DawarichConfig`; `services/timeline/TimelineService`; `stores/timeline/TimelineStore`, `stores/integrations/IntegrationsStore`; `components/timeline/` (`TimelineHeader`, `TimelineRows`, `DailyDistanceChart`); `components/map/TimelineLayer`; `views/timeline/Timeline`. `Route.Timeline` carries `day`.
+- **Credentials:** `LayersStore` hands each configured-integrations answer to `IntegrationsStore` as soon as it arrives (before the templates, so a failing template fetch can't hide the tracker). The records go to the account document `integrations:configurations`; the opened `{ url, apiToken }` is cached in memory per envelope and seed, and `DawarichCredentials.toString()` never prints them. `ApiClient.request` gained `headers` for the two `X-Integration-*` headers.
+- **Map:** `MapCanvasState.timeline` takes the `TimelineDrawing` the store builds once per answer. One `timeline-paths` source with data-driven case and main colours, and a `timeline-stops` symbol layer with the `default` MapPin badge from `PoiMarkers`. The camera fits once the style has loaded, with 40 dp padding above `bottomPadding`, and a stop row flies to zoom 16. `line-emissive-strength` has no Native property, so only `line-occlusion-opacity` 0.5 is set.
+- **List:** one `LazyColumn` with the controls as its first item, `stickyHeader` per day for ranges, 48 dp rail rows and `animateItem()`. The bar chart is a row of weighted bars, each a button with its date and distance as its content description.
+- **The view reloads when the account opens,** since opening an account closes every account-scoped store, Timeline's included.
+- **Degraded flag:** the account document `integrations:degraded`, as on iOS.
+- **Debug:** `--ez timeline-fixture true` answers every range from `views/debug/TimelineFixture` (the Philadelphia day).
+- **Not run live:** checked on emulator-5554 through a throwaway no-auth proxy to production that answers the session and permissions and adds an active Dawarich record to `/integrations/configured`, with the day from the fixture. The request, the 502/503 handling, the cache and stale-request rules are covered by `TimelineStoreTest` with a fake fetcher, and `DawarichConfigTest` opens the web's sealed envelope. Seen: one day at half height framed on the map, This week with day headers, the chart picking a day, dark mode.
 
 ## Acceptance checks
 

@@ -488,6 +488,21 @@ Present it the way Google Maps' Timeline settings and Android's location setting
   - Relaunching from a background location event depends on the account opening without a scene. That's a device-checklist item.
 - **Not run live:** nothing here can run in the simulator against a real Dawarich without the user's credentials. Thinning, stays, the encoder, batching, the result table, permission steps and the sealed buffer are covered by `LocationRecordingTests`. The settings screenshots show the no-tracker state and a fixture tracker (`--timeline-fixture`).
 
+## Android build notes
+
+- **Files:** `lib/locationhistory/` (`RecordingPoint`: thinning, the location-only stay detector, the Overland encoder, the upload result table and the 422 halves; `BackgroundLocationSteps`), `components/location/BackgroundLocationFlow` (the shared flow and Play's disclosure sheet), `services/locationhistory/` (`LocationRecorder`, `BackgroundLocationService`, `RecordingReceiver`, `RecordingBuffer`, `DawarichUploader`, `RecordingUploadWorker`, `RecordingResumeWorker`), `stores/locationhistory/` (`LocationRecordingStore`, `BackgroundPermissionStore`), `components/settings/LocationRecordingSection` on the Behavior page, and Timeline's "Record on this phone" menu. New dependencies: `play-services-location` and WorkManager.
+- **Schema:** the account database is at version 3, matching iOS: Room migrations 1→2 (`recording_points`) and 2→3 (`friends`, `friend_invitations`, run now so Android's numbering stays in step for 20). Points are vault-sealed with record id `recording_points:<seq>`.
+- **Flow:** only undecided steps run, each once per turn-on: When In Use, then the precise upgrade (before background, so "Allow all the time" isn't approximate), Play's disclosure (once per device, `background-location-explainer`), `ACCESS_BACKGROUND_LOCATION`, activity recognition, notifications. A refusal turns the switch on with the reason as its status line and an inline Open Settings row; swiping the disclosure away leaves it off.
+- **Recorder:** activity transitions (STILL, walking, running, cycling, vehicle) and a 150 m exit geofence through `PendingIntent`s to `RecordingReceiver`; coarse balanced-power fixes every 15 min / 500 m; the `location` service records routes at 5 s (2 s in a vehicle) and 10 m. Boot and `MY_PACKAGE_REPLACED` re-apply everything. The notification's tap opens the section (`MainActivity.EXTRA_OPEN_PATH`), and Pause pauses for an hour. A timed pause ends through a one-time WorkManager request.
+- **Differences from the plan above, to revisit on a device:**
+  - In Places only, a STILL transition records the stay at once at a balanced fix, without waiting 3 minutes; Places and routes waits 3 minutes of slow fixes as specified.
+  - The current stay's centre is kept in memory, not in a sealed settings row, so a process restart forgets it until the next stay.
+  - 11's Battery saver doesn't exist on Android yet, so Battery Saver, the location power-save mode and a battery under 15 % switch to Places only.
+  - Signing out or switching accounts both close the store and stop recording, since `AccountScope` doesn't tell them apart.
+  - A 401 batch stays `failed` in the queue; Upload now clears the refusal and retries it.
+- **Debug:** `adb shell am broadcast -a app.parchment.recording.DEBUG_TRANSITION --es activity walking -p app.parchment.debug` fakes a transition (debug manifest only).
+- **Not run live:** no real Dawarich, so no upload reached a tracker. Thinning, stays, the encoder, batching, the result table, the 422 split, the steps and the sealed buffer are covered by `LocationRecordingTest`, `RecordingBufferTest` and `SchemaTest` (v1 fixture migrating to v3). Seen on emulator-5554 through the throwaway proxy: the whole permission flow (system prompt, disclosure, "Allow all the time", activity, notifications), the section on and off, a faked walking transition starting the foreground service with its notification, emulator fixes buffered as points ("8 points" waiting), no plaintext coordinates in the account database, the notification path opening the section, and the Timeline menu.
+
 ## Acceptance checks
 
 ### Simulator and emulator

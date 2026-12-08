@@ -86,6 +86,13 @@ No new keys. The shortcut names ("Undo", "Take back the last change", "Put back 
 - **Keys:** the scene's `.commands` replaces the Edit menu's Undo and Redo (`components/shell/UndoCommands`), with ⌘Z and ⇧⌘Z. A focused text field keeps its own undo: the command forwards to that field's `undoManager` unless the newest scope asked for the keys.
 - **Not run live:** undoing and redoing against the server is covered by `HistoryStoreTests` and the existing library tests. The hardware-keyboard path still needs a check on a device.
 
+## Android build notes
+
+- `stores/HistoryStore` ports the web store: `record` (with `redo` and `quiet`), `undo`, `redo`, `claim`, `undoKey`, `redoKey`, the newest 50, and `clear` on account close (it's registered as account scoped). A `Notice` carries one step, Undo or Redo, beside a change's own action; the Redo snackbar drops View.
+- Every library change records a Redo: bookmarks, private points, collections (create, update, archive), canvases and trips (delete, re-made under a new id that redo then deletes), routes, layers and groups.
+- **Keys:** `MainActivity.dispatchKeyEvent` sends Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y to `undoKey` / `redoKey` after the screen's own `KeyShortcuts` (the canvas editor's stack wins while it's open). While a text field takes input the field keeps the keys unless the newest scope allows them. `onProvideKeyboardShortcuts` lists Undo and Redo in the Meta+/ helper.
+- **Not run live:** undo and redo against the server are covered by `HistoryStoreTest` and the library stores' existing tests; the hardware-keyboard path still needs a check on a device with a keyboard.
+
 ## Acceptance checks
 
 1. **Undo then redo.** Remove a place from a collection, tap Undo: it's back, and the confirmation offers Redo. Tap Redo: it's removed again, and the web shows the same after a refresh.

@@ -142,6 +142,13 @@ Present it as Google Maps does on a place you've been to ("You've been here 12 t
 - `?tab=visits` opens the place and then pushes the list once it has visits.
 - **Not run live:** the request runs only signed in with a tracker. It's covered by `PlaceVisitsStoreTests` with a fake fetcher. The screenshots show a real place (Independence Hall, from production through an auth-stripping proxy) with fixture visits (`--timeline-fixture`).
 
+## Android build notes
+
+- **Files:** `lib/timeline/PlaceVisits` (labels and grouping), `stores/timeline/PlaceVisitsStore` (one request with `recentLimit=100`, newest answer wins, failures hide the row), `components/timeline/PlaceVisits` (`rememberPlaceVisitRequest`, the Overview row, the tab's items), wired into `components/place/PlacePanel`.
+- `PlacePanel` asks in a `LaunchedEffect` keyed to the request (centre, bounds, and whether a tracker and `location:sharing` are there), so a newer place cancels the older answer.
+- **Tab:** `visits`, after the related tabs, registered while the answer has visits. The summary row selects it. Day titles are plain rows on the rail rather than sticky headers, because the place's tab bar is already the panel's pinned header.
+- **Not run live:** covered by `PlaceVisitsStoreTest` with a fake fetcher. Seen on emulator-5554 with Independence Hall from production through the throwaway proxy and fixture visits (`--ez timeline-fixture true`): the Overview row, the Visits tab, and a visit opening Timeline on its day.
+
 ## Acceptance checks
 
 1. **Shown.** A place the user has been to shows "You've visited N times" with the same N, last visit and total as the web.

@@ -124,4 +124,26 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
         app.textViews.firstMatch.typeText("Bring a blanket")
         try capture("light-canvas-text")
     }
+
+    @MainActor func testRouteSnaps() throws {
+        let app = launch()
+        tool(app, "Line").press(forDuration: 0.8)
+        tool(app, "Route").tap()
+        point(app, 120, 180).tap()
+        sleep(1)
+        point(app, 300, 260).tap()
+        sleep(6)
+        try capture("light-canvas-route")
+        tool(app, "Done").tap()
+        sleep(1)
+    }
+
+    @MainActor func testTravelTime() throws {
+        let app = launch()
+        tool(app, "Polygon").press(forDuration: 0.8)
+        tool(app, "Travel time").tap()
+        point(app, 200, 240).tap()
+        sleep(12)
+        try capture("light-canvas-isochrone")
+    }
 }

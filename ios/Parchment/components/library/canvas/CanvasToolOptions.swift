@@ -96,6 +96,7 @@ struct CanvasToolOptions: View {
             } label: {
                 Text(verbatim: t("isochrone.minutes", ["count": drawing.isochroneMinutes], count: drawing.isochroneMinutes))
                     .monospacedDigit()
+                    .fixedSize()
                     .padding(.horizontal, 6)
                     .frame(height: 36)
                     .contentShape(.rect)

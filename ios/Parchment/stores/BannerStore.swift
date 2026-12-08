@@ -40,6 +40,13 @@ final class BannerStore {
         HistoryStore.shared.record(HistoryStore.Entry(label: text, undoneLabel: undone, undo: undo, redo: redo), extra: extra)
     }
 
+    /// Confirms an archive or unarchive already made, with Undo and Redo through `set`.
+    func archived(_ archived: Bool, set: @escaping (Bool) async throws -> Void) {
+        undoable(String(localized: archived ? "services.archive.archived" : "services.archive.unarchived"),
+                 undone: String(localized: archived ? "services.archive.unarchived" : "services.archive.archived"),
+                 undo: { try await set(!archived) }, redo: { try await set(archived) })
+    }
+
     func dismiss(_ id: UUID? = nil) {
         if id == nil || banner?.id == id { banner = nil }
     }

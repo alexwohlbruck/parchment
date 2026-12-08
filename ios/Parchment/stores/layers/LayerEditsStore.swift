@@ -41,10 +41,10 @@ final class LayerEditsStore {
     func setArchived(_ item: LayerItem, _ archived: Bool) async {
         let done = await write { server in try await self.update(item, ["archived": .bool(archived)], server: server) }
         guard done else { return banners.error(String(localized: "services.archive.error")) }
-        banners.show(String(localized: archived ? "services.archive.archived" : "services.archive.unarchived"),
-                     actions: [BannerStore.Action(title: String(localized: "general.undo")) { [weak self] in
-                         Task { await self?.write { server in try await self?.update(item, ["archived": .bool(!archived)], server: server) } }
-                     }])
+        banners.archived(archived) { [self] value in
+            guard let server = layers.accountServer else { return }
+            try await update(item, ["archived": .bool(value)], server: server)
+        }
     }
 
     // MARK: delete

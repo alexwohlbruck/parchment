@@ -22,10 +22,7 @@ final class RouteActions {
         Task {
             do {
                 try await store.setArchived(route, archived)
-                banners.show(String(localized: archived ? "services.archive.archived" : "services.archive.unarchived"),
-                             actions: [BannerStore.Action(title: String(localized: "general.undo")) { [store] in
-                                 Task { try? await store.setArchived(route, !archived) }
-                             }])
+                banners.archived(archived) { [store] in try await store.setArchived(route, $0) }
             } catch {
                 banners.error(String(localized: "services.archive.error"))
             }

@@ -154,6 +154,13 @@ struct TripTimelineTests {
         #expect(TripTimeAxis.intervals(forMinutes: 181) == .minutes(tick: 15, label: 60))
     }
 
+    @Test func leavesOffALabelThatWouldRunIntoTheOneBefore() {
+        let ticks = [0.0, 20, 40, 60, 80].map { TimeTick(time: "6:\(Int($0)) AM", position: $0, isLabel: true) }
+            + [TimeTick(time: "x", position: 10, isLabel: false)]
+        let shown = TripTimeAxis.fittingLabels(ticks) { _ in 30 }
+        #expect(shown.map(\.position) == [0, 40, 80])
+    }
+
     private let newYork = TimeZone(identifier: "America/New_York")!
     private let usEnglish = Locale(identifier: "en_US")
 

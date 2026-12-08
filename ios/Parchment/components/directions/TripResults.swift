@@ -15,6 +15,8 @@ struct TripResults: View {
 
     private static let column: CGFloat = 64
     private static let inset: CGFloat = 16
+    private static let labelFont = UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+    private static func labelWidth(_ text: String) -> Double { (text as NSString).size(withAttributes: [.font: labelFont]).width }
 
     var body: some View {
         let sections = sections
@@ -101,14 +103,12 @@ struct TripResults: View {
             Color(.systemBackground).frame(width: Self.column + Self.inset * 1.5).offset(x: scrollX).zIndex(1)
             ZStack(alignment: .topLeading) {
                 ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
-                    VStack(spacing: 2) {
-                        Rectangle().fill(.secondary.opacity(0.5)).frame(width: 1, height: tick.isLabel ? 8 : 6)
-                        if tick.isLabel {
-                            Text(verbatim: tick.time).font(.system(size: 10).monospacedDigit()).foregroundStyle(.secondary).fixedSize()
-                        }
-                    }
-                    .frame(width: 1)
-                    .offset(x: CGFloat(tick.position))
+                    Rectangle().fill(.secondary.opacity(0.5)).frame(width: 1, height: tick.isLabel ? 8 : 6)
+                        .offset(x: CGFloat(tick.position))
+                }
+                ForEach(Array(TripTimeAxis.fittingLabels(ticks, width: Self.labelWidth).enumerated()), id: \.offset) { _, tick in
+                    Text(verbatim: tick.time).font(Font(Self.labelFont)).foregroundStyle(.secondary).fixedSize()
+                        .offset(x: max(0, CGFloat(tick.position - TripTimeAxis.labelLead)), y: 10)
                 }
             }
             .frame(width: content, height: 28, alignment: .topLeading)

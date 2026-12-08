@@ -66,6 +66,21 @@ nonisolated enum TripTimeAxis {
         return ticks
     }
 
+    /// Labels drawn from just left of their tick; one that would run into the label before it is left off, keeping its tick.
+    static func fittingLabels(_ ticks: [TimeTick], width: (String) -> Double) -> [TimeTick] {
+        var clearFrom = -Double.infinity
+        return ticks.filter { tick in
+            guard tick.isLabel else { return false }
+            let left = tick.position - labelLead
+            guard left >= clearFrom else { return false }
+            clearFrom = left + width(tick.time) + labelGap
+            return true
+        }
+    }
+
+    static let labelLead = 2.0
+    private static let labelGap = 6.0
+
     /// The timeline's scale (`TripScheduleList`): it spans every trip, and fits the second-longest trip at 1.3× when the
     /// longest is more than twice it, so an outlier doesn't squash the rest. Points per minute stay within 1.5–50.
     static func scale(segmentTimes: [Date], tripMinutes: [Double], earliest: Date, latest: Date, barWidth: Double) -> TimelineScale {

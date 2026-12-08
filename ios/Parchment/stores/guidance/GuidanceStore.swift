@@ -119,6 +119,7 @@ final class GuidanceStore {
     /// The phone's front-back tilt, degrees: 0 flat, 90 upright.
     @ObservationIgnored private var tilt: Double?
     @ObservationIgnored private var facingFilter = FacingFilter()
+    @ObservationIgnored private var lastFacing: (t: Double, facing: Facing?)?
     @ObservationIgnored private var rides: [[RideStop]?] = []
     @ObservationIgnored private var furthestS = 0.0
     @ObservationIgnored private var spokenTransit: Set<String> = []
@@ -356,6 +357,13 @@ final class GuidanceStore {
 
     /// Which way the traveller faces this frame (`facing.service.ts`): the compass leads on foot.
     func facing(at t: Double) -> Facing? {
+        if let last = lastFacing, abs(t - last.t) < Self.frameSec { return last.facing }
+        let facing = sampleFacing(at: t)
+        lastFacing = (t, facing)
+        return facing
+    }
+
+    private func sampleFacing(at t: Double) -> Facing? {
         guard let session, let puck = engine?.sample(t) else {
             facingFilter.reset()
             return nil
@@ -365,12 +373,23 @@ final class GuidanceStore {
         return facingFilter.update(FacingInput(
             routeBearing: VehicleIndicators.headingKnown(snapped: puck.snapped, speed: puck.speed) ? puck.bearing : nil,
             course: course, speed: puck.speed, mode: session.route.segment(at: puck.s)?.mode ?? "driving",
-            compass: CompassReading(heading: location.heading?.degrees, accuracy: location.heading?.accuracy, tilt: tilt)
+            compass: compassReading
         ), t: t)
+    }
+
+    private var compassReading: CompassReading {
+        #if DEBUG
+        if location.heading == nil, let fake = LaunchOptions.heading {
+            return CompassReading(heading: fake.degrees, accuracy: fake.accuracy, tilt: tilt)
+        }
+        #endif
+        return CompassReading(heading: location.heading?.degrees, accuracy: location.heading?.accuracy, tilt: tilt)
     }
 
     /// A course older than this no longer says which way the traveller is going.
     private static let courseMaxAgeSec = 4.0
+    /// The camera and the marker ask within one frame; they share its facing (`FRAME_SEC`).
+    private static let frameSec = 0.008
 
     /// Moves the station walk on a step, from its Next button.
     func nextStationStep() {

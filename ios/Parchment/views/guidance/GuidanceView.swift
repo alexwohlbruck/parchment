@@ -256,26 +256,31 @@ struct GuidanceView: View {
         }
     }
 
-    /// Poses the 3D vehicle each frame while the mode's indicator is a model.
+    /// Poses the 3D vehicle, or else the arrow marker turned to the facing, each frame.
     private func drawVehicle() async {
         defer {
             map.engine?.setVehiclePuck(nil)
-            map.engine?.setGuidancePuckColor(nil)
+            map.engine?.setNavigationMarker(nil)
         }
         while !Task.isCancelled {
             let budget = camera.budget
             let choice = store.vehicle(allow3d: budget.allow3d)
-            if let model = choice.indicator.model, scenePhase == .active, let puck = store.framePuck() {
-                map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing,
-                                                                 lift: map.engine?.deckLift(at: puck.s) ?? 0))
-                try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))
-            } else {
-                if choice.indicator.model == nil {
-                    map.engine?.setVehiclePuck(nil)
-                    map.engine?.setGuidancePuckColor(choice.color)
-                }
+            guard scenePhase == .active, let puck = store.framePuck() else {
                 try? await Task.sleep(for: .seconds(0.25))
+                continue
             }
+            if let model = choice.indicator.model {
+                map.engine?.setNavigationMarker(nil)
+                map.engine?.setVehiclePuck(VehiclePose(model: model, color: choice.color, position: puck.position, bearing: puck.bearing,
+                                                       lift: map.engine?.deckLift(at: puck.s) ?? 0))
+            } else {
+                map.engine?.setVehiclePuck(nil)
+                map.engine?.setNavigationMarker(NavigationMarkerPose(
+                    position: puck.position, heading: store.facing(at: Date().timeIntervalSince1970)?.bearing,
+                    color: choice.color, estimated: puck.estimated
+                ))
+            }
+            try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))
         }
     }
 

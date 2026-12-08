@@ -30,8 +30,8 @@ protocol MapEngine: AnyObject {
     func roadGlyphs(near: Coordinates) -> [RoadGlyph]
     /// The signed level names of the indoor venue at a point, from the indoor tiles already loaded.
     func venueLevelNames(at: Coordinates) -> [Double: String]
-    /// The arrow puck's colour while guiding, or nil for the app's tint.
-    func setGuidancePuckColor(_ hex: String?)
+    /// Guidance's arrow marker at the engine's puck, or nil for none.
+    func setNavigationMarker(_ pose: NavigationMarkerPose?)
     /// The 3D vehicle drawn in place of the puck, or nil for none.
     func setVehiclePuck(_ pose: VehiclePose?)
     /// Metres the guided route runs above the ground on a deck, `s` metres along it.

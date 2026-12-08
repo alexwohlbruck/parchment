@@ -393,13 +393,14 @@ struct MapCanvas: UIViewRepresentable {
             return (mapView.zoomLevel, Double(mapView.camera.pitch), mapView.direction)
         }
 
-        /// Shows the system puck pointing along the course, and clears the map's places away while guiding.
+        /// Hands the location dot over to guidance's marker, and clears the map's places away while guiding.
         func showGuidancePuck(_ shown: Bool) {
             guard let mapView else { return }
             isGuidanceDecluttered = shown
             applyGuidanceDeclutter()
             mapView.showsUserLocation = true
-            mapView.showsUserHeadingIndicator = shown
+            userDot?.isSuppressed = shown
+            if !shown { setNavigationMarker(nil) }
             if !shown {
                 mapView.setContentInset(.zero, animated: false, completionHandler: nil)
                 setBottomPadding(store.bottomPadding)
@@ -437,10 +438,39 @@ struct MapCanvas: UIViewRepresentable {
             return levels.map(IndoorVenue.signedNames) ?? [:]
         }
 
-        func setGuidancePuckColor(_ hex: String?) {
+        /// Guidance's arrow at the engine's puck; nil takes it off the map.
+        func setNavigationMarker(_ pose: NavigationMarkerPose?) {
             guard let mapView else { return }
-            let tint = hex.flatMap(CSSColor.init).map { UIColor(red: $0.red, green: $0.green, blue: $0.blue, alpha: 1) }
-            if mapView.tintColor != tint { mapView.tintColor = tint }
+            guard let pose else {
+                if let navigationMarker { mapView.removeAnnotation(navigationMarker) }
+                navigationMarker = nil
+                return
+            }
+            let coordinate = CLLocationCoordinate2D(latitude: pose.position.lat, longitude: pose.position.lng)
+            if let navigationMarker {
+                if navigationMarker.coordinate.latitude != coordinate.latitude || navigationMarker.coordinate.longitude != coordinate.longitude {
+                    navigationMarker.coordinate = coordinate
+                }
+            } else {
+                let marker = NavigationMarkerAnnotation()
+                marker.coordinate = coordinate
+                navigationMarker = marker
+                mapView.addAnnotation(marker)
+            }
+            (mapView.view(for: navigationMarker!) as? NavigationMarkerView)?
+                .show(pose, mapBearing: mapView.direction, pitch: Double(mapView.camera.pitch))
+        }
+
+        func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {
+            if annotation is MLNUserLocation {
+                mapView.showsUserHeadingIndicator = true
+                let dot = userDot ?? UserLocationDotView(annotation: annotation, reuseIdentifier: nil)
+                dot.isSuppressed = isGuidanceDecluttered
+                userDot = dot
+                return dot
+            }
+            if let marker = annotation as? NavigationMarkerAnnotation { return NavigationMarkerView(annotation: marker) }
+            return nil
         }
 
         func showGuidanceRoute(_ drawing: GuidanceRouteDrawing?) {
@@ -502,6 +532,8 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         private var isGuidanceDecluttered = false
+        private var userDot: UserLocationDotView?
+        private var navigationMarker: NavigationMarkerAnnotation?
         private var guidanceStationStep = false
         private var guidanceHidden: [String] = []
 

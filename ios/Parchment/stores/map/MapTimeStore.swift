@@ -13,6 +13,8 @@ final class MapTimeStore {
     private(set) var isLive = true
     /// Also anchors a fixed time's week.
     private(set) var now = Date.now
+    /// The clock's hour while live, which the network's filters read so they change only on the hour.
+    private(set) var liveHour = ServiceHour(date: .now)
     private var fixedDay = 0
     private var fixedMinutes = 0
     /// From the style export's `controls.json`.
@@ -48,6 +50,8 @@ final class MapTimeStore {
         isLive ? now : MapTime.dateAtDaySlot(fixedDay, minutes: fixedMinutes, from: now)
     }
 
+    var serviceHour: ServiceHour { isLive ? liveHour : ServiceHour(date: time) }
+
     var displayDay: Int { MapTime.weekdayIndex(time) }
     var displayMinutes: Int { MapTime.minutesOfDay(time) }
 
@@ -59,11 +63,15 @@ final class MapTimeStore {
 
     func goLive() {
         now = .now
+        liveHour = ServiceHour(date: now)
         isLive = true
     }
 
-    /// Follows the clock while live.
-    func advance() {
-        if isLive { now = .now }
+    /// Follows the clock while live: `now` every minute only `byMinute` (the terminator), else on the hour.
+    func advance(byMinute: Bool, at date: Date = .now) {
+        guard isLive else { return }
+        let hour = ServiceHour(date: date)
+        if hour != liveHour { liveHour = hour }
+        if byMinute || hour != ServiceHour(date: now) { now = date }
     }
 }

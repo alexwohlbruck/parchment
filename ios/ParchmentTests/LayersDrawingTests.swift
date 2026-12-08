@@ -85,6 +85,28 @@ struct MapTimeTests {
         }
     }
 
+    @Test func theLiveClockMovesOnTheHourUnlessFollowedByTheMinute() {
+        let store = MapTimeStore(temporalLayers: [])
+        let local = Calendar.current
+        let at = { (hour: Int, minute: Int) in local.date(from: DateComponents(year: 2026, month: 8, day: 18, hour: hour, minute: minute))! }
+        store.advance(byMinute: true, at: at(9, 10))
+        store.advance(byMinute: false, at: at(9, 40))
+        #expect(store.now == at(9, 10))
+        #expect(store.serviceHour == ServiceHour(day: 1, hour: 9))
+        store.advance(byMinute: false, at: at(10, 1))
+        #expect(store.now == at(10, 1))
+        #expect(store.serviceHour == ServiceHour(day: 1, hour: 10))
+        store.advance(byMinute: true, at: at(10, 2))
+        #expect(store.now == at(10, 2))
+    }
+
+    @Test func aFixedTimeIsNotAdvanced() {
+        let store = MapTimeStore(temporalLayers: [])
+        store.setFixedTime(day: 2, minutes: 3 * 60 + 30)
+        store.advance(byMinute: true)
+        #expect(store.serviceHour == ServiceHour(day: 2, hour: 3))
+    }
+
     private let temporal = [TemporalLayer(groupId: transit, appearances: ["live"]), TemporalLayer(groupId: daynight)]
 
     private func active(_ visible: [String], _ appearances: [String: String] = [:]) -> [String] {

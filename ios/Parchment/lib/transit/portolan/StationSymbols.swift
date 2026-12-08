@@ -6,6 +6,12 @@ nonisolated struct ServiceHour: Equatable, Sendable {
     var hour: Int
 }
 
+extension ServiceHour {
+    init(date: Date, calendar: Calendar = .current) {
+        self.init(day: MapTime.weekdayIndex(date, calendar: calendar), hour: calendar.component(.hour, from: date))
+    }
+}
+
 /// Station symbols of the web's `lib/transit/portolan/station-symbols.ts` and `expressions.ts`, network view only.
 nonisolated enum StationSymbols {
     /// A tile symbol's properties, as read off the source.

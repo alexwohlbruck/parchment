@@ -55,13 +55,19 @@ struct MapView: View {
             .task(id: scenePhase == .active ? focusedTrip.map(TransitFocus.legs) : nil) {
                 if scenePhase == .active, let segments = focusedTrip { await TripVehiclesStore.shared.follow(segments) }
             }
-            .task(id: mapTime.isActive && mapTime.isLive) {
-                guard mapTime.isActive && mapTime.isLive else { return }
+            .task(id: clockFollowed) {
+                guard let byMinute = clockFollowed else { return }
                 while !Task.isCancelled {
+                    mapTime.advance(byMinute: byMinute)
                     try? await Task.sleep(for: MapTimeStore.tick)
-                    mapTime.advance()
                 }
             }
+    }
+
+    /// Whether the live clock is followed, and by the minute or only the hour; nil when nothing reads it.
+    private var clockFollowed: Bool? {
+        guard mapTime.isLive, mapTime.isActive || layers.isVisible(groupId: TransitClassGroup.groupId) else { return nil }
+        return mapTime.activeLayerIds.contains(DayNight.groupId)
     }
 
     /// The trip whose vehicles are yours: guidance's leg, else the trip page's.
@@ -141,8 +147,7 @@ struct MapView: View {
     /// The Transit layer's network (`portolan-transit.store.ts`): on with its row, filtered by its chips and appearance.
     private var transitNetwork: TransitNetworkState {
         let groups = Dictionary(uniqueKeysWithValues: TransitClassGroup.allCases.map { ($0, layers.overrideVisibility($0.rowId) ?? true) })
-        let time = mapTime.time
-        let now = ServiceHour(day: MapTime.weekdayIndex(time), hour: Calendar.current.component(.hour, from: time))
+        let now = mapTime.serviceHour
         let fullService = LayerAppearanceStore.shared.appearance(of: TransitClassGroup.groupId)?.id == "full-service"
         return TransitNetworkState(enabled: layers.isVisible(groupId: TransitClassGroup.groupId),
                                    classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),

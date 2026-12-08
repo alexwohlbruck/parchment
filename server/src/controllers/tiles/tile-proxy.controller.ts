@@ -222,15 +222,17 @@ app.get(
 
 app.get(
   '/portolan/*',
-  async ({ params }) => {
+  async ({ params, query }) => {
     const rest = params['*']
     if (!isPortolanPath(rest)) return notFound()
-    return proxyPortolanFile(rest)
+    return proxyPortolanFile(rest, query.v)
   },
   {
     detail: {
       tags: ['Proxy'],
       summary: 'Proxy portolan transit tiles from Barrelman',
+      description:
+        'Optional `v` query: the merged pyramid version from its tiles.json, so a rebuild is not answered from the server cache.',
     },
   },
 )

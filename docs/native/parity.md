@@ -94,7 +94,34 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 19 | Ask (phases 19–19e in one spec) | [19-ask](features/19-ask.md) | 19 built: access and locked states, dashboard tile, the search field's Ask row and Return on a question, streamed conversation (trace, answer with mentions, place cards, quotes, sources, More nearby, follow-ups, Stop, Try again), cited places and reach on the map; 19b's Ask about this place. Checked against a stand-in stream citing production places (no live model). 19b built: Find on the web, drafts, a lone web-found place opening, Not on the map yet (text only), the composer raising the sheet, the word-by-word reveal; checked on a stand-in stream. 19c built: proposed trips planned through Directions with the trip card, saved-route card, canvas row and archive sync. 19d built: saved conversations (e2ee blob), Home's grouped list, Ask recents, Settings → Ask with usage. 19e built: Connect OpenRouter through the system web authentication session, hosted server only (not run live) | |
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | built: 20–20g, friends and trackers as annotation views, background sharing on 18d's Always flow (signed-in flows covered by tests and fixtures only) | built: 20–20g, friend and tracker plates as Compose views over the map, sharing in 18d's `location` service (sticky with background location, boot restart), Stop sharing in the notification (signed-in flows covered by tests and fixtures only) |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | 21b built: Offline maps page and Save an area, engine packs over region styles, background `URLSession` packages, continued-processing task, glyphs saved once per device, expiry, timetable refresh; a 1 km area downloaded through production tiles and drawn with the network gone. 21c–21d built: the offline engine (place index, timetable, stop board, street router, RAPTOR, trips), search, place pages, departures, directions and the reroute fallback, checked on stand-in packages with the API unreachable (no real package fetched). 21e built: bookmark, canvas rename and delete, and route delete writes queue offline, with the status chip, Pending changes sheet and failure banner (sheet not run live). 21f built: tiles along the road ahead preloaded into the ambient cache during guidance, skipped offline and in Low Data Mode (not run live) | |
-| 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | built: ECIES v2 and every vector, pins in `friends:pins`, queued revocations, People layer drawn (Add menu waits for 17e) | built: ECIES v2 byte for byte with the web and every vector, tamper tests, pins in `friends:pins` with statuses, queued revocations, People layer drawn and in the Add menu |
+| 22 | Friends: crypto, revocations, People layer | [22-friends](features/22-friends.md) | built: ECIES v2 and every vector, pins in `friends:pins`, queued revocations, People layer drawn and in the Add menu | built: ECIES v2 byte for byte with the web and every vector, tamper tests, pins in `friends:pins` with statuses, queued revocations, People layer drawn and in the Add menu |
 | 23 | Platform integrations (native only; phases 23a–23f) | [23-platform-integrations](features/23-platform-integrations.md) | specced | specced |
 | 24 | Adaptive layouts, input and accessibility (phases 24a–24f in one spec) | [24-adaptive-input-accessibility](features/24-adaptive-input-accessibility.md) | 24a–24f specced | 24a–24f specced |
 | P | Map performance: profile build, frame-rate cap, measurements | [perf](features/perf.md) | frame cap and camera trims done; engine blockers open | profile build, frame cap and camera trims done; engine blockers open |
+
+## Parity review (2026-12-08)
+
+The first systematic pass over every spec built on both apps: each spec's *as built* and *Platform differences* notes, a diff of the web i18n keys each app's code uses, the synced settings keys and defaults, and the code wherever those pointed at a gap.
+
+**Fixed on iOS:**
+
+- Guidance shows and speaks **Turn around** (14e banner precedence 3): `TurnAroundWatch` was ported but never run.
+- Guidance that ends on its own after the last arrival opens the destination's place page, as End does; at a leg end it returns to the trip page.
+- Transit guidance shows the station exit after a ride (`guidance.transit.after.exit`).
+- Route preview shows the step count on the overview (`guidance.preview.steps`) and falls back to `guidance.preview.title`.
+- The trip page's Share retries a link that failed to build, then says `directions.tripPage.shareFailed`, instead of spinning.
+- A failed collection edit says `services.collections.updateError`, not the system error.
+- Archive and unarchive of collections, routes, trips, canvases and layers go through the history with Redo; canvas edits (name, icon) are undoable (`history.updated`), as on the web.
+- People in the canvas Add menu (22b).
+- The locate button's accessibility label is localised (`map.controls.locate`); the custom routing model field has its label and description (`directions.preferences.customModel`).
+- The trip timeline leaves off axis labels that would collide, as Android does, instead of clipping the first.
+
+**For the Android agent:**
+
+- **14 Directions:** the origin's heading has no compass fallback (`DirectionsStore` sends `compass = null`), so a standing traveller's first instruction ignores which way they face. Guidance's turn-around also passes no compass accuracy.
+- **13i Key management:** no offer to refresh the keys after deleting a passkey.
+- **17 / 13f Canvases:** `CanvasesStore.rename` records no history; the web and iOS offer Undo and Redo with `history.updated` / `history.changedBack`.
+- **10c, 19, 21c–21f:** not built yet (see the table).
+
+**Spot check on the iPhone 17 Pro simulator** (light and dark; dashboard, settings, library, offline maps, Lookout with fixtures, a place, search, directions, the trip page and a transit line, through a throwaway proxy to production): no regressions beyond the timeline labels above. Guidance wasn't shot, since starting it needs a tap the tooling couldn't make; the Library and Canvases showed the upgrade state because the proxy's cached permissions were empty.
+

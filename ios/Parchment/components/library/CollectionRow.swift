@@ -6,6 +6,12 @@ struct CollectionRow: View {
     var isLastSaved = false
     var actions: CollectionActions
 
+    /// The friend who shared it, shown only when they are a friend.
+    private var sharer: Friendship? {
+        guard !collection.isMine, let handle = collection["senderHandle"]?.stringValue else { return nil }
+        return FriendsStore.shared.friend(handle: handle)
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             BadgedIcon(look: CollectionDisplay.icon(collection), size: .md) {
@@ -16,6 +22,16 @@ struct CollectionRow: View {
                         .padding(2)
                         .background(Color(.systemBackground), in: .circle)
                         .accessibilityLabel(Text("library.entities.collections.lastSaved"))
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if let sender = sharer {
+                    RemoteAvatar(url: sender.pictureURL(server: AuthStore.shared.server), initials: sender.initials, size: 16)
+                        .padding(1.5)
+                        .background(Color(.systemBackground), in: .circle)
+                        .offset(x: 5, y: 5)
+                        .accessibilityHidden(false)
+                        .accessibilityLabel(Text(t("library.entities.collections.sharedBy", ["name": sender.displayName])))
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
@@ -65,7 +81,7 @@ struct CollectionRow: View {
     }
 }
 
-/// `CollectionContextMenu.vue`, minus Share (13g). Viewers see neither Edit nor Delete.
+/// `CollectionContextMenu.vue`. Viewers see neither Edit nor Delete.
 struct CollectionMenuItems: View {
     let collection: Collection
     let actions: CollectionActions
@@ -73,6 +89,9 @@ struct CollectionMenuItems: View {
     var body: some View {
         if !collection.locked && collection.canWrite {
             Button("general.edit", systemImage: "pencil") { actions.edit(collection) }
+        }
+        if CollectionActions.canShare(collection) {
+            Button("general.share", systemImage: "person.crop.circle.badge.plus") { actions.share(collection) }
         }
         Button(collection.isArchived ? "general.unarchive" : "general.archive",
                systemImage: collection.isArchived ? "tray.and.arrow.up" : "archivebox") {

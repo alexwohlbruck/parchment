@@ -90,6 +90,8 @@ struct PlaceTypeFilterBar: View {
 
 /// `CollectionLockedNotice.vue`: a private collection this device can't open, with a way to unlock it.
 struct CollectionLockedNotice: View {
+    /// A shared collection names its sharer and has nothing to unlock: only they can share it again.
+    var sharerName: String?
     var onUnlock: () -> Void
 
     var body: some View {
@@ -101,13 +103,20 @@ struct CollectionLockedNotice: View {
                 .background(.fill.tertiary, in: .circle)
             Text("library.entities.collections.lockedNotice.title")
                 .font(.headline)
-            Text("library.entities.collections.lockedNotice.description")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Button("library.entities.collections.lockedNotice.unlock", action: onUnlock)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            if let sharerName {
+                Text(verbatim: t("library.entities.collections.lockedNotice.reshare", ["name": sharerName]))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text("library.entities.collections.lockedNotice.description")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button("library.entities.collections.lockedNotice.unlock", action: onUnlock)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)

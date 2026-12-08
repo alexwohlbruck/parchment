@@ -73,7 +73,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 13d | Recents | [13d-recents](features/13d-recents.md) | done | done |
 | 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | done | done |
 | 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | done | done |
-| 13g | Sharing | [13g-sharing](features/13g-sharing.md) | | |
+| 13g | Sharing | [13g-sharing](features/13g-sharing.md) | built: share sheet, shared-with-me with sharer avatar, private keys from envelopes, rotation on remove, privacy switch for collections and canvases (server flows covered by tests only) | |
 | 13h | Public links | [13h-public-links](features/13h-public-links.md) | | |
 | 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |
 | 14 | Directions | [14-directions](features/14-directions.md) | done | done |

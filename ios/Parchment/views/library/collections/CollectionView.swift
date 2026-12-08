@@ -28,7 +28,7 @@ struct CollectionView: View {
                     .listSectionSeparator(.hidden)
                 if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
                 if collection.locked {
-                    CollectionLockedNotice { restoring = true }
+                    CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
                         .listRowSeparator(.hidden)
                 } else {
                     if facets.count >= 2 {
@@ -90,6 +90,11 @@ struct CollectionView: View {
     }
 
     private var collection: Collection? { store.collection(id) }
+
+    private func sharerName(_ collection: Collection) -> String? {
+        guard !collection.isMine, let handle = collection["senderHandle"]?.stringValue else { return nil }
+        return FriendsStore.shared.friend(handle: handle)?.displayName ?? Handle.alias(of: handle)
+    }
 
     private var typeFilter: Binding<Set<String>> {
         Binding(get: { store.openTypeFilter }, set: { store.openTypeFilter = $0 })

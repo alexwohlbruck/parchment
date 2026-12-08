@@ -49,6 +49,39 @@ struct CanvasesService {
         try await LibraryArchive.set("library/canvases/\(id)/archive", archived, api: api, server: server)
     }
 
+    /// The full canvas with its body, which the list leaves out.
+    func fetch(_ id: String, server: URL) async throws -> SavedCanvas? {
+        let json: JSONValue = try await api.get("library/canvases/\(id)", server: server)
+        return SavedCanvas(json: json)
+    }
+
+    /// `changeScheme`: the whole record re-packaged in the target scheme, swapped in by the server at once.
+    func changeScheme(_ canvas: SavedCanvas, to scheme: CollectionScheme, seed: Data?, userId: String, server: URL) async throws -> SavedCanvas {
+        var fields = try metadataFields(canvas.metadata, id: canvas.id, seed: scheme == .userE2ee ? seed : nil, userId: userId)
+        fields["targetScheme"] = .string(scheme.rawValue)
+        if scheme == .userE2ee {
+            guard let seed else { throw IdentityStore.Failure.noSeed }
+            fields["bodyEncrypted"] = .string(try LibraryCrypto.sealRecord(.canvasBody, plaintext: JSONText.string(.object(canvas.body)), seed: seed,
+                                                                           userId: userId, id: canvas.id))
+            fields["body"] = .null
+        } else {
+            fields["body"] = .object(canvas.body)
+            fields["bodyEncrypted"] = .null
+        }
+        let json: JSONValue = try await api.post("library/canvases/\(canvas.id)/change-scheme", body: JSONValue.object(fields), server: server)
+        guard let changed = SavedCanvas(json: json) else { throw ApiError.emptyResponse }
+        return changed
+    }
+
+    func createPublicLink(_ id: String, server: URL) async throws -> String {
+        let link: PublicLink = try await api.post("library/canvases/\(id)/public-link", server: server)
+        return link.publicToken
+    }
+
+    func revokePublicLink(_ id: String, server: URL) async throws {
+        try await api.delete("library/canvases/\(id)/public-link", server: server)
+    }
+
     /// Shareable sends plain text and no envelope; private only the envelope, clearing the plain fields.
     private func metadataFields(_ metadata: CanvasMetadata, id: String, seed: Data?, userId: String) throws -> [String: JSONValue] {
         if let seed {

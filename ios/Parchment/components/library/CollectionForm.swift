@@ -11,6 +11,7 @@ struct CollectionForm: View {
     @State private var look: IconLook
     @State private var scheme: CollectionScheme = .serverKey
     @State private var isSaving = false
+    @State private var switchTarget: CollectionScheme?
 
     private let identity = IdentityStore.shared
 
@@ -57,14 +58,15 @@ struct CollectionForm: View {
                     TextField("library.form.placeholders.collectionDescription", text: $description, axis: .vertical)
                         .lineLimit(3, reservesSpace: true)
                 }
-                Section("library.privacy.label") {
-                    switch mode {
-                    case .create:
+                switch mode {
+                case .create:
+                    Section("library.privacy.label") {
                         PrivacyPicker(scheme: $scheme, privateAvailable: identity.status == .ready)
                             .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-                    case .edit(let collection):
-                        PrivacyOption(scheme: collection.scheme, selected: true, enabled: true)
                     }
+                case .edit(let collection):
+                    PrivacySection(scheme: collection.scheme, hasIdentity: identity.status == .ready, readonly: !collection.isMine,
+                                   disabled: isSaving) { switchTarget = $0 }
                 }
             }
             .navigationTitle(isCreating ? "library.dialog.createCollection.title" : "library.dialog.editCollection.title")
@@ -80,6 +82,12 @@ struct CollectionForm: View {
             }
         }
         .interactiveDismissDisabled(isSaving)
+        .privacySwitchConfirmation(.collection, target: $switchTarget) { scheme in
+            guard case .edit(let collection) = mode, let current = CollectionsStore.shared.collection(collection.id) else { return }
+            try await CollectionSharingStore.shared.switchPrivacy(current, to: scheme)
+        } completed: {
+            dismiss()
+        }
     }
 
     private func save() {

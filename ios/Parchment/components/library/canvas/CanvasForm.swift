@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// `CanvasDialog.vue` in a sheet: the icon and name, a description and, when creating, privacy. Editing shows the
-/// scheme read-only until 13g.
+/// `CanvasDialog.vue` in a sheet: the icon and name, a description and privacy, which editing can switch, with a
+/// shareable canvas's public link (`CanvasPrivacySection.vue`).
 struct CanvasForm: View {
     let mode: CanvasActions.Form
     let actions: CanvasActions
@@ -13,6 +13,7 @@ struct CanvasForm: View {
     @State private var scheme: CollectionScheme = .serverKey
     @State private var isSaving = false
     @State private var isPickingIcon = false
+    @State private var switchTarget: CollectionScheme?
 
     private let identity = IdentityStore.shared
 
@@ -46,13 +47,17 @@ struct CanvasForm: View {
                     TextField("canvases.dialog.descriptionPlaceholder", text: $description, axis: .vertical)
                         .lineLimit(2, reservesSpace: true)
                 }
-                Section("library.privacy.label") {
-                    switch mode {
-                    case .create:
+                switch mode {
+                case .create:
+                    Section("library.privacy.label") {
                         PrivacyPicker(scheme: $scheme, privateAvailable: identity.status == .ready)
                             .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
-                    case .edit(let canvas):
-                        PrivacyOption(scheme: canvas.scheme, selected: true, enabled: true)
+                    }
+                case .edit(let canvas):
+                    let current = CanvasesStore.shared.canvas(canvas.id) ?? canvas
+                    PrivacySection(scheme: current.scheme, hasIdentity: identity.status == .ready, disabled: isSaving,
+                                   onSwitch: { switchTarget = $0 }) {
+                        if !current.isPrivate { CanvasLinkRows(canvas: current) }
                     }
                 }
             }
@@ -71,6 +76,10 @@ struct CanvasForm: View {
             }
         }
         .interactiveDismissDisabled(isSaving)
+        .privacySwitchConfirmation(.canvas, target: $switchTarget) { scheme in
+            guard case .edit(let canvas) = mode else { return }
+            try await CanvasesStore.shared.changeScheme(CanvasesStore.shared.canvas(canvas.id) ?? canvas, to: scheme)
+        }
     }
 
     private var canSave: Bool { !name.trimmingCharacters(in: .whitespaces).isEmpty && !isSaving }
@@ -87,6 +96,71 @@ struct CanvasForm: View {
             }
             isSaving = false
             if saved { dismiss() }
+        }
+    }
+}
+
+/// A shareable canvas's link: create and copy it, or copy and revoke it after a confirmation.
+private struct CanvasLinkRows: View {
+    let canvas: SavedCanvas
+
+    @State private var busy = false
+    @State private var confirmingRevoke = false
+
+    private let store = CanvasesStore.shared
+    private let banners = BannerStore.shared
+
+    var body: some View {
+        if let link = store.shareLink(canvas) {
+            HStack {
+                Text(verbatim: link.absoluteString)
+                    .font(.footnote.monospaced())
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+                Spacer(minLength: 8)
+                Button { copy(link) } label: { Image(systemName: "doc.on.doc") }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(Text("canvases.share.copy"))
+            }
+            Button("canvases.share.revoke", role: .destructive) { confirmingRevoke = true }
+                .disabled(busy)
+                .confirmationDialog("canvases.share.revokeConfirm.title", isPresented: $confirmingRevoke, titleVisibility: .visible) {
+                    Button("canvases.share.revoke", role: .destructive) { revoke() }
+                    Button("general.cancel", role: .cancel) {}
+                } message: {
+                    Text("canvases.share.revokeConfirm.description")
+                }
+        } else {
+            Button("canvases.share.create", systemImage: "link") { create() }
+                .disabled(busy)
+        }
+    }
+
+    private func copy(_ link: URL) {
+        UIPasteboard.general.url = link
+        banners.show(String(localized: "canvases.share.copied"))
+    }
+
+    private func create() {
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                if let link = try await store.createShareLink(canvas) { copy(link) }
+            } catch ApiError.status(400, _) {
+                banners.error(String(localized: "canvases.share.private"))
+            } catch {
+                banners.error(String(localized: "canvases.share.createFailed"))
+            }
+        }
+    }
+
+    private func revoke() {
+        busy = true
+        Task {
+            defer { busy = false }
+            do { try await store.revokeShareLink(canvas) } catch { banners.error(String(localized: "canvases.share.revokeFailed")) }
         }
     }
 }

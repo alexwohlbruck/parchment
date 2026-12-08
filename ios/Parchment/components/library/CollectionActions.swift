@@ -19,6 +19,7 @@ final class CollectionActions {
 
     var form: Form?
     var deleting: Collection?
+    var sharing: Collection?
     /// Runs after a delete succeeds, so a page can leave.
     @ObservationIgnored var onDeleted: (Collection) -> Void = { _ in }
     /// Runs after a collection is created, before the confirmation.
@@ -37,6 +38,13 @@ final class CollectionActions {
     func create() { form = .create }
     func edit(_ collection: Collection) { form = .edit(collection) }
     func confirmDelete(_ collection: Collection) { deleting = collection }
+    func share(_ collection: Collection) { sharing = collection }
+
+    /// Owners, and editors when the owner lets editors share (`editors-can-share`). A locked collection can't be.
+    static func canShare(_ collection: Collection) -> Bool {
+        guard !collection.locked else { return false }
+        return collection.isMine || (collection.role == "editor" && collection["resharingPolicy"]?.stringValue == "editors-can-share")
+    }
 
     func setArchived(_ collection: Collection, _ archived: Bool) {
         Task {
@@ -113,6 +121,9 @@ private struct CollectionActionsModifier: ViewModifier {
         content
             .sheet(item: $actions.form) { form in
                 CollectionForm(mode: form, actions: actions)
+            }
+            .sheet(item: $actions.sharing) { collection in
+                ShareSheet(collectionId: collection.id)
             }
             .confirmationDialog(
                 deleteTitle,

@@ -97,6 +97,45 @@ final class CanvasesStore: AccountScoped {
         if scope.isCurrent(account) { apply(upsert: hydrated(renamed, account: account)) }
     }
 
+    /// Reads the body first, since the list holds summaries. Going private revokes any public link.
+    func changeScheme(_ canvas: SavedCanvas, to scheme: CollectionScheme) async throws {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard canvas.scheme != scheme else { return }
+        let seed = scheme == .userE2ee || canvas.isPrivate ? try identity.writableSeed() : nil
+        guard let fetched = try await service.fetch(canvas.id, server: account.server) else { throw ApiError.emptyResponse }
+        let full = hydrated(fetched, account: account)
+        guard !full.undecryptable else { throw IdentityStore.Failure.noSeed }
+        var changed = try await service.changeScheme(full, to: scheme, seed: seed, userId: account.userId, server: account.server)
+        changed.row["archivedAt"] = canvas.row["archivedAt"]
+        if scope.isCurrent(account) { apply(upsert: hydrated(changed, account: account)) }
+    }
+
+    func shareLink(_ canvas: SavedCanvas) -> URL? {
+        guard let token = canvas.row["publicToken"]?.stringValue, let account else { return nil }
+        return PublicLinks.url(.canvas, token: token, origin: ServerPreset.webOrigin(for: account.server))
+    }
+
+    /// Creates the link, or returns the one that exists.
+    func createShareLink(_ canvas: SavedCanvas) async throws -> URL? {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        let token = try await service.createPublicLink(canvas.id, server: account.server)
+        setToken(canvas.id, token)
+        return self.canvas(canvas.id).flatMap(shareLink)
+    }
+
+    func revokeShareLink(_ canvas: SavedCanvas) async throws {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        try await service.revokePublicLink(canvas.id, server: account.server)
+        setToken(canvas.id, nil)
+    }
+
+    private func setToken(_ id: String, _ token: String?) {
+        guard var canvas = canvas(id) else { return }
+        canvas.row["publicToken"] = token.map(JSONValue.string) ?? .null
+        canvas.row["isPublic"] = .bool(token != nil)
+        apply(upsert: canvas)
+    }
+
     func delete(_ canvas: SavedCanvas) async throws {
         guard let account else { throw IdentityStore.Failure.noAccount }
         try await service.delete(canvas.id, server: account.server)

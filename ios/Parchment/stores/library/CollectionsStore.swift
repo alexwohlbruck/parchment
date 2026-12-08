@@ -26,12 +26,19 @@ final class CollectionsStore: AccountScoped {
     @ObservationIgnored private let service: CollectionsService
     @ObservationIgnored private let scope: AccountScope
     @ObservationIgnored private let identity: IdentityStore
+    @ObservationIgnored private let keys: CollectionKeysStore
+    @ObservationIgnored private let friends: FriendsStore
+    @ObservationIgnored private let pins: FriendKeyPinsStore
     @ObservationIgnored private let log = Logger(subsystem: "app.parchment", category: "collections")
 
-    init(service: CollectionsService = CollectionsService(), scope: AccountScope = .shared, identity: IdentityStore = .shared) {
+    init(service: CollectionsService = CollectionsService(), scope: AccountScope = .shared, identity: IdentityStore = .shared,
+         keys: CollectionKeysStore = .shared, friends: FriendsStore = .shared, pins: FriendKeyPinsStore = .shared) {
         self.service = service
         self.scope = scope
         self.identity = identity
+        self.keys = keys
+        self.friends = friends
+        self.pins = pins
     }
 
     var byId: [String: Collection] { Dictionary(collections.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }) }
@@ -87,6 +94,8 @@ final class CollectionsStore: AccountScoped {
         do {
             let fresh = try await service.list(server: account.server)
             guard scope.isCurrent(account) else { return }
+            await openShareEnvelopes(fresh)
+            guard scope.isCurrent(account) else { return }
             var opened = fresh.map { hydrated($0, account: account) }
             for (index, collection) in opened.enumerated() where CollectionsService.isUnnamedStarter(collection) {
                 if let named = await service.nameStarter(collection, server: account.server) { opened[index] = named }
@@ -115,13 +124,14 @@ final class CollectionsStore: AccountScoped {
     func fetch(_ id: String) async -> Fetched {
         guard let account else { return .unavailable }
         do {
-            guard let (row, bookmarks) = try await service.fetch(id, server: account.server) else {
+            guard let (fetched, bookmarks) = try await service.fetch(id, server: account.server) else {
                 if scope.isCurrent(account) { apply(remove: id) }
                 return .notFound
             }
             guard scope.isCurrent(account) else { return .unavailable }
-            var collection = hydrated(row, account: account)
-            collection.row["role"] = collection.row["role"] ?? self.collection(id)?.row["role"]
+            var row = fetched
+            for key in ["role", "senderHandle", "shareEnvelope"] { row.row[key] = row.row[key] ?? self.collection(id)?.row[key] }
+            let collection = hydrated(row, account: account)
             apply(upsert: collection)
             return .found(collection, bookmarks)
         } catch {
@@ -188,8 +198,8 @@ final class CollectionsStore: AccountScoped {
 
     func update(_ collection: Collection, _ metadata: CollectionMetadata) async throws -> Collection {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        let seed = collection.isPrivate ? try identity.writableSeed() : nil
-        let updated = try await service.update(collection, metadata: metadata, seed: seed, userId: account.userId, server: account.server)
+        let source = collection.isPrivate ? try writableKeySource(collection) : nil
+        let updated = try await service.update(collection, metadata: metadata, source: source, userId: account.userId, server: account.server)
         guard scope.isCurrent(account) else { return updated }
         apply(upsert: updated)
         return updated
@@ -215,10 +225,60 @@ final class CollectionsStore: AccountScoped {
         if scope.isCurrent(account) { setArchivedAt(id, archivedAt) }
     }
 
+    // MARK: keys
+
+    /// How this device reaches a collection's current key (`collectionKeySource`): the owner's seed, or a shared key
+    /// only while its version is the collection's.
+    func keySource(_ collection: Collection) -> LibraryCrypto.KeySource? {
+        if collection.isMine { return identity.readableSeed.map(LibraryCrypto.KeySource.seed) }
+        guard let shared = keys.get(collection.id), shared.version == collection.metadataKeyVersion else { return nil }
+        return .key(shared.key)
+    }
+
+    /// For writes, which an owner can't make while out of sync.
+    func writableKeySource(_ collection: Collection) throws -> LibraryCrypto.KeySource {
+        if collection.isMine { return .seed(try identity.writableSeed()) }
+        guard let source = keySource(collection) else { throw IdentityStore.Failure.noSeed }
+        return source
+    }
+
+    /// The current key itself, for sealing into a friend's envelope (`collectionKey`).
+    func key(_ collection: Collection) -> Data? {
+        keySource(collection)?.key(collectionId: collection.id, version: collection.metadataKeyVersion)
+    }
+
+    /// `openShareEnvelope` for each collection shared with the user: keeps the key a private one carries, and drops
+    /// places opened under an older version.
+    private func openShareEnvelopes(_ rows: [Collection]) async {
+        let shared = rows.filter { !$0.isMine && $0["shareEnvelope"]?.objectValue != nil && $0["senderHandle"]?.stringValue != nil }
+        guard !shared.isEmpty, let privateKey = identity.keys?.encryptionPrivateKey else { return }
+        await friends.loadIfNeeded()
+        for collection in shared {
+            guard let envelope = collection["shareEnvelope"], let ciphertext = envelope["encryptedData"]?.stringValue,
+                  let nonce = envelope["nonce"]?.stringValue, let sender = friends.friend(handle: collection["senderHandle"]?.stringValue ?? ""),
+                  let trusted = await pins.trustedKeys(sender), let senderKey = Data(base64Encoded: trusted.encryptionKey),
+                  let share = try? CollectionShare.open(.init(ciphertext: ciphertext, nonce: nonce), recipientPrivateKey: privateKey,
+                                                        senderPublicKey: senderKey),
+                  share.collectionId == collection.id, let key = share.key
+            else { continue }
+            let version = share.keyVersion ?? 1
+            if keys.get(collection.id)?.version != version { PrivatePointsStore.shared.clear(collection.id) }
+            keys.set(collection.id, .init(key: key, version: version))
+        }
+    }
+
+    /// After a key rotation or a scheme switch: forget what was opened under the old key, then refetch.
+    func rekeyed(_ id: String) async {
+        keys.remove(id)
+        PrivatePointsStore.shared.clear(id)
+        await refresh()
+        if case .found(let collection, _) = await fetch(id) { await PrivatePointsStore.shared.load(collection) }
+    }
+
     // MARK: hydrating
 
     private func hydrated(_ collection: Collection, account: AccountSession) -> Collection {
-        switch CollectionsService.hydrate(collection, seed: identity.readableSeed, userId: account.userId) {
+        switch CollectionsService.hydrate(collection, source: keySource(collection), userId: account.userId) {
         case .opened(let opened):
             return opened
         case .moveToCleartext(let opened, let metadata):
@@ -234,6 +294,8 @@ final class CollectionsStore: AccountScoped {
         } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.account === account else { return }
+                await self.openShareEnvelopes(self.collections)
+                guard self.account === account else { return }
                 self.collections = self.collections.map { self.hydrated($0, account: account) }
                 self.watchIdentity(account)
             }

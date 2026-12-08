@@ -49,12 +49,12 @@ struct CollectionsService {
     }
 
     /// Plain text for a shareable collection; a private one re-seals at its current key version, since the server
-    /// refuses plain text for it.
-    func update(_ collection: Collection, metadata: CollectionMetadata, seed: Data?, userId: String, server: URL) async throws -> Collection {
+    /// refuses plain text for it. An editor seals with the key the owner shared, under the owner's id.
+    func update(_ collection: Collection, metadata: CollectionMetadata, source: LibraryCrypto.KeySource?, userId: String, server: URL) async throws -> Collection {
         var body: [String: JSONValue]
         if collection.isPrivate {
-            guard let seed else { throw IdentityStore.Failure.noSeed }
-            let envelope = try LibraryCrypto.sealCollectionMetadata(metadata.plaintext, source: .seed(seed), userId: userId,
+            guard let source else { throw IdentityStore.Failure.noSeed }
+            let envelope = try LibraryCrypto.sealCollectionMetadata(metadata.plaintext, source: source, userId: collection.userId ?? userId,
                                                                     collectionId: collection.id, version: collection.metadataKeyVersion)
             body = ["metadataEncrypted": .string(envelope)]
         } else {
@@ -62,8 +62,7 @@ struct CollectionsService {
         }
         let json: JSONValue = try await api.put("library/collections/\(collection.id)", body: JSONValue.object(body), server: server)
         var updated = Collection(json: json) ?? collection
-        updated.row["role"] = collection.row["role"]
-        updated.row["archivedAt"] = collection.row["archivedAt"]
+        for key in ["role", "archivedAt", "senderHandle", "shareEnvelope"] { updated.row[key] = collection.row[key] }
         if collection.isPrivate { CollectionDisplay.stamp(&updated, with: metadata) }
         return updated
     }
@@ -78,21 +77,26 @@ struct CollectionsService {
     }
 
     /// The private collection's places, opened with the key at its current version. A point that won't open is skipped.
-    func points(of collection: Collection, seed: Data, server: URL) async throws -> [DecryptedPoint] {
-        struct Response: Decodable { var points: [Row] }
-        struct Row: Decodable { var id, collectionId, userId, encryptedData: String; var createdAt, updatedAt: String? }
-        let response: Response = try await api.get("library/collections/\(collection.id)/encrypted-points", server: server)
+    func points(of collection: Collection, source: LibraryCrypto.KeySource, server: URL) async throws -> [DecryptedPoint] {
         let owner = collection.userId ?? ""
-        return response.points.compactMap { row in
-            guard let point = try? LibraryCrypto.openPoint(row.encryptedData, pointId: row.id, source: .seed(seed), ownerUserId: owner,
+        return try await encryptedPointRows(collection.id, server: server).compactMap { row in
+            guard let point = try? LibraryCrypto.openPoint(row.encryptedData, pointId: row.id, source: source, ownerUserId: owner,
                                                            collectionId: collection.id, version: collection.metadataKeyVersion)
             else { return nil }
             return DecryptedPoint(id: row.id, collectionId: collection.id, point: point, createdAt: row.createdAt ?? "", updatedAt: row.updatedAt ?? "")
         }
     }
 
-    func addPoint(_ point: CollectionPoint, id: String, to collection: Collection, seed: Data, server: URL) async throws {
-        let envelope = try LibraryCrypto.sealPoint(point, pointId: id, source: .seed(seed), ownerUserId: collection.userId ?? "",
+    struct PointRow: Decodable { var id, encryptedData: String; var createdAt, updatedAt: String? }
+
+    func encryptedPointRows(_ collectionId: String, server: URL) async throws -> [PointRow] {
+        struct Response: Decodable { var points: [PointRow] }
+        let response: Response = try await api.get("library/collections/\(collectionId)/encrypted-points", server: server)
+        return response.points
+    }
+
+    func addPoint(_ point: CollectionPoint, id: String, to collection: Collection, source: LibraryCrypto.KeySource, server: URL) async throws {
+        let envelope = try LibraryCrypto.sealPoint(point, pointId: id, source: source, ownerUserId: collection.userId ?? "",
                                                    collectionId: collection.id, version: collection.metadataKeyVersion)
         try await api.post("library/collections/\(collection.id)/encrypted-points",
                            body: ["id": id, "encryptedData": envelope, "nonce": ""], server: server)
@@ -110,14 +114,16 @@ struct CollectionsService {
         case moveToCleartext(Collection, CollectionMetadata)
     }
 
-    /// Opens a collection's sealed metadata (`hydrateDecryptedMetadata`). Until 13g, a private collection shared
-    /// with the user has no key and stays locked.
-    static func hydrate(_ collection: Collection, seed: Data?, userId: String) -> Hydrated {
+    /// Opens a collection's sealed metadata (`hydrateDecryptedMetadata`) with the owner's seed or a shared key.
+    static func hydrate(_ collection: Collection, source: LibraryCrypto.KeySource?, userId: String) -> Hydrated {
         var collection = collection
         collection.locked = false
-        guard let envelope = collection.metadataEncrypted else { return .opened(collection) }
-        guard collection.isMine, let seed,
-              let json = try? LibraryCrypto.openCollectionMetadata(envelope, source: .seed(seed), userId: collection.userId ?? userId,
+        guard let envelope = collection.metadataEncrypted else {
+            collection.locked = collection.isPrivate && source == nil
+            return .opened(collection)
+        }
+        guard let source,
+              let json = try? LibraryCrypto.openCollectionMetadata(envelope, source: source, userId: collection.userId ?? userId,
                                                                    collectionId: collection.id, version: collection.metadataKeyVersion)
         else {
             collection.locked = collection.isPrivate
@@ -125,7 +131,7 @@ struct CollectionsService {
         }
         let metadata = CollectionMetadata(json: json)
         CollectionDisplay.stamp(&collection, with: metadata)
-        if !collection.isPrivate { return .moveToCleartext(collection, metadata) }
+        if !collection.isPrivate && collection.isMine { return .moveToCleartext(collection, metadata) }
         return .opened(collection)
     }
 

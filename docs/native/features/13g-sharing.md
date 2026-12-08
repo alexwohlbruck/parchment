@@ -280,6 +280,16 @@ Canvases have no recipients, so there's nothing to re-seal. A public link is rev
 - **Shareable confirmation (both):** uses the normal button style, since nothing is destroyed; the web styles it destructive.
 - **Rotation progress (both):** blocks the sheet with progress while the rotation runs. The web only disables the buttons.
 
+## iOS as built
+
+- **Friends, ported here:** `FriendsStore` (`GET /friends`, memory only) and `FriendKeyPinsStore`, with the pure `lib/identity/KeyPinning.swift`. The pins keep the web's sealed `{ciphertext, nonce, version: 1}` (personal key, no AAD) in the account database's settings under `parchment-friend-pins`, so Friends (22) picks them up as they are. Reads and writes of the pin blob run one at a time.
+- **Keys:** `CollectionKeysStore` holds shared keys in memory. `CollectionsStore.keySource` is `collectionKeySource`; the list fetch opens every share envelope first (`openShareEnvelopes`), and again when the identity's keys arrive. Points, editor saves and adds go through the key source, sealed under the owner's id.
+- **Pure builders** (`lib/library/CollectionRekey.swift`, `ShareRequest.swift`, `ShareLinks.swift`), tested in `ParchmentTests/SharingTests.swift`: the rotation and both scheme-switch bodies with fixed seeds (every point under its own id, version + 1, an envelope per recipient that opens to the new key), refusal on any unreadable point or metadata, the federation signature verified against the canonical v2 signable, the pin store against a web-shaped blob, and the friend search.
+- **Orchestration:** `CollectionSharingStore` (add, role, remove with rotation and one retry on 409, privacy switch, public link). Rotation and adding both use pinned keys, unlike the web's rotation (*Open questions* 2). Going private sends `expectedUpdatedAt`; the web doesn't.
+- **UI:** `components/sharing/ShareSheet.swift` (`Form`: add field with matches, People with access with a `.menu` role picker, a `minus.circle` button and a swipe to remove, Privacy, General access, Done), `components/library/privacy/PrivacySection.swift` with `privacySwitchConfirmation` (an `.alert`, both buttons normal style, then banners). The switch is also in the collection and canvas Edit sheets. Share sits in the collection menu for owners and, under `editors-can-share`, editors.
+- **Remote check:** a friend is remote when their handle's domain differs from this user's own handle's domain (the server host only without a handle). The web compares with the API host.
+- **Not exercised against a server:** every flow here needs a session, and the throwaway proxy forwards none, so they are covered by the tests above only. No screenshots of the share sheet were taken.
+
 ## Open questions
 
 1. **Sharing routes, canvases and layers is half-built.** `POST /sharing` accepts `route`, `map` (canvases) and `layer`. But every read of those is owner-only and there's no shared-with-me endpoint for them, so a recipient can never open one. Also, canvases are called `map` in sharing and `canvases` everywhere else.

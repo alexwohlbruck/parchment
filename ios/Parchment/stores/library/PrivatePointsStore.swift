@@ -13,13 +13,15 @@ final class PrivatePointsStore: AccountScoped {
     @ObservationIgnored private var loading: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private let service: CollectionsService
     @ObservationIgnored private let scope: AccountScope
-    @ObservationIgnored private let identity: IdentityStore
+    @ObservationIgnored private let collectionsStore: () -> CollectionsStore
 
-    init(service: CollectionsService = CollectionsService(), scope: AccountScope = .shared, identity: IdentityStore = .shared) {
+    init(service: CollectionsService = CollectionsService(), scope: AccountScope = .shared, collections: @escaping () -> CollectionsStore = { .shared }) {
         self.service = service
         self.scope = scope
-        self.identity = identity
+        collectionsStore = collections
     }
+
+    private var collections: CollectionsStore { collectionsStore() }
 
     func isLoaded(_ collectionId: String) -> Bool { points[collectionId] != nil }
 
@@ -37,9 +39,9 @@ final class PrivatePointsStore: AccountScoped {
     func load(_ collection: Collection) async {
         guard collection.isPrivate, !collection.locked, points[collection.id] == nil else { return }
         if let task = loading[collection.id] { return await task.value }
-        guard let account, let seed = identity.readableSeed else { return }
+        guard let account, let source = collections.keySource(collection) else { return }
         let task = Task {
-            let opened = try? await service.points(of: collection, seed: seed, server: account.server)
+            let opened = try? await service.points(of: collection, source: source, server: account.server)
             guard scope.isCurrent(account), let opened else { return }
             points[collection.id] = opened
         }
@@ -82,14 +84,14 @@ final class PrivatePointsStore: AccountScoped {
 
     func add(_ fields: CollectionPoint, to collection: Collection) async throws -> DecryptedPoint {
         guard let account else { throw IdentityStore.Failure.noAccount }
-        let seed = try identity.writableSeed()
+        let source = try collections.writableKeySource(collection)
         let id = UUID().uuidString.lowercased()
         let now = ISODate.format(.now)
         let point = DecryptedPoint(id: id, collectionId: collection.id, point: fields, createdAt: now, updatedAt: now)
         if points[collection.id] == nil { points[collection.id] = [] }
         apply(add: point)
         do {
-            try await service.addPoint(fields, id: id, to: collection, seed: seed, server: account.server)
+            try await service.addPoint(fields, id: id, to: collection, source: source, server: account.server)
         } catch {
             if scope.isCurrent(account) { apply(remove: id, from: collection.id) }
             throw error

@@ -112,7 +112,7 @@ struct AskExchangeView: View {
                             Button {
                                 if let url { actions.openSource(url) }
                             } label: {
-                                Label(AskText.siteName(source.url), systemImage: "globe")
+                                Label(WebLink.siteName(source.url), systemImage: "globe")
                             }
                             .buttonStyle(.bordered)
                             .buttonBorderShape(.capsule)

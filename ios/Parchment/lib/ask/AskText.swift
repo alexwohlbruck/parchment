@@ -48,12 +48,6 @@ nonisolated enum AskText {
         skill == "find-on-web" ? "Find \"\(question)\" on the web" : question
     }
 
-    /// The host without `www.`.
-    static func siteName(_ url: String) -> String {
-        guard let host = URL(string: url)?.host() else { return url }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-    }
-
     /// The tool's icon (`TOOL_ICONS`), as an SF Symbol.
     static func toolSymbol(_ tool: String) -> String {
         switch tool {

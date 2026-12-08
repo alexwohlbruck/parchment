@@ -61,7 +61,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | done | done |
 | 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
 | 10d | Map context menu (long press and right-click) | [10d-map-context-menu](features/10d-map-context-menu.md) | built: Dropped Pin card, pointer menu, VoiceOver action (hidden items wait for their features) | built: sheet, pointer menu, TalkBack action (hidden items wait for their features) |
-| 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | built: Measure, Circle, Travel time (Clipper2 bands), crosshair and placing button, Measure submenu (Save to canvas and Export wait for 17b) | built: Measure, Circle, Travel time (JTS bands), crosshair and placing button, Measure submenu, live drags on an overlay (Save to canvas and Export wait for 17b) |
+| 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | built: Measure, Circle, Travel time (Clipper2 bands), crosshair and placing button, Measure submenu (Save to canvas and Export wait for 17b) | built: Measure, Circle, Travel time (JTS bands), crosshair and placing button, Measure submenu, live drags on an overlay, Save to canvas and Export |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | done | done |
 | 12 | Search | [12-search](features/12-search.md) | done | done |
@@ -83,7 +83,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 14e | Guidance | [14e-guidance](features/14e-guidance.md) | built, with its own neural voice (iOS only, see *Platform differences*); device checks open | done; design pass shot; device checks open |
 | 14f | Guidance extras | [14f-guidance-extras](features/14f-guidance-extras.md) | built (painted lanes on) | built (lanes from planner plans only) |
 | 14g | Transit guidance | [14g-transit-guidance](features/14g-transit-guidance.md) | built, leftovers done; design pass shot on real plans (vehicle question not shot) | built |
-| 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | |
+| 17 | Canvas editor (phases 17b–17f in one spec) | [17-canvas](features/17-canvas.md) | | 17b built (canvases on the map, stack, autosave, inspect, legend, export); 17c drawing built without the mark page, style options or long-press menu; 17d–17f not started |
 | 18 | Timeline | [18-timeline](features/18-timeline.md) | built: range, presets, chart, totals, day list, map layers, credentials in memory (signed-in requests covered by tests only) | |
 | 18b | Place visits | [18b-place-visits](features/18b-place-visits.md) | built: Overview row, pushed visits list, opens Timeline on a day (request covered by tests only) | |
 | 15 | Transit (phases 15–15g in one spec) | [15-transit](features/15-transit.md) | 15, 15b, 15c, 15d, 15e built and checked; 15f bullets and taps built (deck view stays flat); 15g built: isolation, drawn routes, path and trip-leg stations, board fade, trip line above the network (geometry override open) | 15, 15b, 15c, 15d, 15e built; 15f built (deck view stays flat: Portolan's heights barely clear the terrain); 15g built (ferry lanes unboosted) |

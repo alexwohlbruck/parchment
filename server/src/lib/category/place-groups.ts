@@ -2,6 +2,7 @@ import type { PlaceCategory } from '../../types/place.types'
 import type { CategoryResult } from '../../types/search.types'
 import type { TagSet } from './place-attributes'
 import type enUS from '../i18n/locales/en-US.json'
+import { CUISINE_GROUPS } from './cuisine-groups'
 
 /**
  * Kinds of place that answer the same need without sharing an OSM tag:
@@ -43,16 +44,6 @@ export const PLACE_GROUPS: PlaceGroup[] = [
       'leisure/bleachers', 'amenity/lounger',
     ],
     aliases: ['seats', 'place to sit', 'somewhere to sit', 'sit down', 'benches', 'picnic'],
-  },
-  {
-    id: 'group/pizza',
-    nameKey: 'pizza',
-    icon: 'Pizza',
-    category: 'food_and_drink',
-    // Barrelman files every listed cuisine as its own category, so this also
-    // finds places serving `pizza;italian`, which a cuisine=pizza tag filter misses.
-    members: [{ cuisine: 'pizza' }],
-    aliases: ['pizzeria', 'pizza place', 'pizza shop', 'slice', 'pizza delivery'],
   },
   {
     id: 'group/pet_facilities',
@@ -167,7 +158,7 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     category: 'park',
     replaces: 'amenity/bbq',
     members: ['amenity/bbq', { bbq: 'yes' }],
-    aliases: ['bbq', 'barbecue', 'barbeque', 'public grill', 'grill'],
+    aliases: ['public grill', 'grill', 'bbq grill', 'barbecue grill', 'grill pit'],
   },
   {
     id: 'group/post_offices',
@@ -197,7 +188,9 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     icon: 'IceCreamCone',
     category: 'food_and_drink',
     replaces: 'amenity/ice_cream',
-    members: ['amenity/ice_cream', { cuisine: 'ice_cream' }, { ice_cream: 'yes' }],
+    members: [
+      'amenity/ice_cream', { cuisine: 'ice_cream' }, { cuisine: 'frozen_yogurt' }, { ice_cream: 'yes' },
+    ],
     aliases: ['ice cream', 'ice cream parlor', 'creamery'],
   },
   {
@@ -218,6 +211,83 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     members: ['emergency/defibrillator', { defibrillator: 'yes' }],
     aliases: ['aed', 'defib', 'defibrillator'],
   },
+  {
+    id: 'group/gyms',
+    nameKey: 'gyms',
+    icon: 'Dumbbell',
+    category: 'sport_and_leisure',
+    replaces: 'leisure/fitness_centre',
+    members: ['leisure/fitness_centre', { leisure: 'sports_centre', sport: 'fitness' }],
+    aliases: ['gym', 'fitness', 'workout', 'weights', 'fitness center', 'health club'],
+  },
+  {
+    id: 'group/pharmacies',
+    nameKey: 'pharmacies',
+    icon: 'Pill',
+    category: 'medical',
+    replaces: 'amenity/pharmacy',
+    members: ['amenity/pharmacy', { healthcare: 'pharmacy' }],
+    aliases: ['pharmacy', 'drugstore', 'drug store', 'prescriptions'],
+  },
+  {
+    id: 'group/thrift_stores',
+    nameKey: 'thriftStores',
+    icon: 'Shirt',
+    category: 'store',
+    replaces: 'shop/second_hand',
+    // second_hand on its own is mostly used-car lots.
+    members: [
+      'shop/second_hand', 'shop/charity',
+      { shop: 'clothes', second_hand: 'only' }, { shop: 'clothes', second_hand: 'yes' },
+    ],
+    aliases: ['thrift store', 'thrift shop', 'secondhand', 'second hand', 'charity shop', 'op shop', 'used goods'],
+  },
+  {
+    id: 'group/breweries',
+    nameKey: 'breweries',
+    icon: 'Beer',
+    category: 'food_and_drink',
+    replaces: 'craft/brewery',
+    members: ['craft/brewery', { microbrewery: 'yes' }],
+    aliases: ['brewery', 'brewpub', 'microbrewery', 'craft beer', 'taproom'],
+  },
+  {
+    id: 'group/beer_gardens',
+    nameKey: 'beerGardens',
+    icon: 'Beer',
+    category: 'food_and_drink',
+    replaces: 'amenity/biergarten',
+    members: ['amenity/biergarten', { beer_garden: 'yes' }],
+    aliases: ['beer garden', 'biergarten'],
+  },
+  {
+    id: 'group/saunas',
+    nameKey: 'saunas',
+    icon: 'Heater',
+    category: 'sport_and_leisure',
+    replaces: 'leisure/sauna',
+    members: ['leisure/sauna', { sauna: 'yes' }],
+    aliases: ['sauna', 'steam room'],
+  },
+  {
+    id: 'group/karaoke',
+    nameKey: 'karaoke',
+    icon: 'Mic',
+    category: 'arts_and_entertainment',
+    replaces: 'amenity/karaoke_box',
+    members: ['amenity/karaoke_box', { karaoke: 'yes' }],
+    aliases: ['karaoke bar', 'karaoke night', 'sing'],
+  },
+  {
+    id: 'group/bike_rental',
+    nameKey: 'bikeRental',
+    icon: 'Bike',
+    category: 'commercial_services',
+    replaces: 'amenity/bicycle_rental',
+    members: ['amenity/bicycle_rental', { 'service:bicycle:rental': 'yes' }],
+    aliases: ['bike rental', 'bicycle rental', 'rent a bike', 'bike share', 'e-bike rental'],
+  },
+  ...CUISINE_GROUPS,
 ]
 
 const groupsById = new Map(PLACE_GROUPS.map((g) => [g.id, g]))

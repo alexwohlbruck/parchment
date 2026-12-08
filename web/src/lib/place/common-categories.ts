@@ -40,12 +40,12 @@ const key = (name: string) => `palette.commands.search.commonCategories.${name}`
 
 export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/restaurant', labelKey: key('restaurants'), icon: 'Utensils', category: 'food_and_drink' },
-  { id: 'amenity/cafe', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
+  { id: 'group/coffee_shop', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
   { id: 'amenity/fuel', labelKey: key('gas'), icon: 'Fuel', category: 'commercial_services' },
   { id: 'shop/supermarket', labelKey: key('groceries'), icon: 'ShoppingCart', category: 'store' },
   { id: 'amenity/fast_food', labelKey: key('fastFood'), icon: 'Sandwich', category: 'food_and_drink' },
   { id: 'amenity/parking', labelKey: key('parking'), icon: 'SquareParking', category: 'commercial_services' },
-  { id: 'amenity/pharmacy', labelKey: key('pharmacy'), icon: 'Pill', category: 'medical' },
+  { id: 'group/pharmacies', labelKey: key('pharmacy'), icon: 'Pill', category: 'medical' },
   { id: 'tourism/hotel', labelKey: key('hotels'), icon: 'Hotel', category: 'commercial_services' },
   { id: 'group/atms', labelKey: key('atms'), icon: 'Banknote', category: 'commercial_services' },
   { id: 'amenity/bar', labelKey: key('bars'), icon: 'Beer', category: 'food_and_drink' },
@@ -66,7 +66,7 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   // (bus stops carry both tags, so none are lost).
   { id: 'public_transport/platform', labelKey: key('transitStops'), icon: 'Bus', category: 'commercial_services' },
   { id: 'railway/station', labelKey: key('trainStations'), icon: 'TrainFront', category: 'commercial_services' },
-  { id: 'leisure/fitness_centre', labelKey: key('gyms'), icon: 'Dumbbell', category: 'sport_and_leisure' },
+  { id: 'group/gyms', labelKey: key('gyms'), icon: 'Dumbbell', category: 'sport_and_leisure' },
   { id: 'amenity/place_of_worship', labelKey: key('placesOfWorship'), icon: 'Church', category: 'default' },
   { id: 'amenity/school', labelKey: key('schools'), icon: 'GraduationCap', category: 'education' },
   { id: 'group/ice_cream', labelKey: key('iceCream'), icon: 'IceCreamCone', category: 'food_and_drink' },

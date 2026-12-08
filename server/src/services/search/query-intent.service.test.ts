@@ -35,10 +35,11 @@ describe('classifyQuery', () => {
     { query: 'cafes with outdoor seating open now', category: 'amenity/cafe', tags: { outdoor_seating: 'yes' }, openNow: true },
     { query: 'open cafes', category: 'amenity/cafe', openNow: true },
     { query: 'grocery stores nearby open now', category: 'shop/supermarket', openNow: true },
-    { query: 'coffee shops with wifi', category: 'amenity/cafe', tags: { internet_access: 'wlan', 'internet_access:fee': 'no' } },
+    { query: 'coffee shops with wifi', category: 'group/coffee_shop', tags: { internet_access: 'wlan', 'internet_access:fee': 'no' } },
     { query: 'restaurants with takeout', category: 'amenity/restaurant', tags: { takeaway: 'yes' } },
     { query: 'fast food drive through', category: 'amenity/fast_food', tags: { drive_through: 'yes' } },
     { query: 'outdoor seating open now', category: 'outdoor_seating/yes', openNow: true },
+    { query: 'pharmacies with a drive through', category: 'group/pharmacies', tags: { drive_through: 'yes' } },
   ])('browses $query', ({ query, category, tags, openNow }) => {
     const intent = classify(query)
     expect(intent).toMatchObject({ intent: 'browse', category: { id: category }, residual: '' })

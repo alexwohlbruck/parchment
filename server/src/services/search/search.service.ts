@@ -46,6 +46,9 @@ const BRAND_BELOW_NAMED_PLACE = 0.8
  */
 const PERMANENTLY_CLOSED_PENALTY = 1
 
+/** A what3words square far from the map, typed as plain words: kept, but below real matches. */
+const TENTATIVE_COORDINATE_RELEVANCE = 0.1
+
 /** A house number followed by a word: "350 5th Ave", "12b Elm St". */
 const ADDRESS_QUERY = /^\s*\d+[a-z]?\s+\S/i
 
@@ -119,7 +122,7 @@ export async function search(
             } as any,
           },
         },
-        relevance: 1.0,
+        relevance: coords.tentative ? TENTATIVE_COORDINATE_RELEVANCE : 1.0,
       })
     }
   }

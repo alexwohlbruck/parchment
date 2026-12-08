@@ -473,6 +473,21 @@ Present it the way Google Maps' Timeline settings and Android's location setting
 5. **Privacy policy** (`parchment-docs`): a section on background location covering both uses, what goes where, and how to stop. Plus a native "Location history" docs page when 18d ships.
 6. **Release checklist:** the App Store and Play answers above, and the review video.
 
+## iOS build notes
+
+- **Files:** `lib/location-history/` (`RecordingPoint`: thinning, the location-only stay detector, the Overland encoder and the upload result table; `BackgroundLocationSteps`), `services/location/BackgroundLocationPermission`, `services/location-history/` (`LocationRecorder`, `RecordingBuffer`), `stores/location-history/LocationRecordingStore` (settings, status line, batching, the `location-history.upload` handler), `components/settings/LocationRecordingSection` on the Behavior page, and Timeline's "Record on this phone" menu.
+- **Schema:** account migration `v2` adds `recording_points` with the SQL above. Points are vault-sealed with `recordId` `recording_points:<seq>`. Android needs the matching Room 1→2 migration.
+- **Batches:** the oldest 500 are queued, then deleted from the buffer. A crash in between sends the batch twice, which Dawarich ignores. That's simpler than one transaction across the buffer and 13a's queue.
+- **Refusals inline, no sheets:** the Settings and precise sheets became the status line, in orange, with an inline Open Settings button (the no-dialogs rule). Turning on goes straight to iOS's prompt.
+- **Differences from the plan above, to revisit on a device:**
+  - Departures come from `CLVisit`, motion changes and significant changes more than 200 m from the stay. There's no `CLMonitor` geofence yet.
+  - Routes use `startUpdatingLocation` inside a `CLBackgroundActivitySession`, not `CLLocationUpdate.liveUpdates`.
+  - 11's Battery saver doesn't exist on iOS yet, so only Low Power Mode and a battery under 15 % switch to Places only.
+  - A refused (401) batch stays `failed` in the queue rather than going back to the buffer. Upload now retries it.
+  - The settings search index has no entry for the section, because the web's index doesn't list it.
+  - Relaunching from a background location event depends on the account opening without a scene. That's a device-checklist item.
+- **Not run live:** nothing here can run in the simulator against a real Dawarich without the user's credentials. Thinning, stays, the encoder, batching, the result table, permission steps and the sealed buffer are covered by `LocationRecordingTests`. The settings screenshots show the no-tracker state and a fixture tracker (`--timeline-fixture`).
+
 ## Acceptance checks
 
 ### Simulator and emulator

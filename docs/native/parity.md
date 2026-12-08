@@ -90,7 +90,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 16 | Street view | [16-street-view](features/16-street-view.md) | 16 built (pegman drawn as a view; peek opens by scale-and-fade, not a matched zoom) | 16 built (map inset square-cornered; the peek grows into street view by a hand-built container transform) |
 | 16b | Photorealistic 3D | [16b-photorealistic-3d](features/16b-photorealistic-3d.md) | Imagery stack editor and gate built; the mesh waits for a `3d-tiles` engine source | Imagery stack editor and gate built; the mesh waits for a `3d-tiles` engine source |
 | 18c | Undo and redo history | [18c-history](features/18c-history.md) | built: 50-change stack, Redo on the banner, ⌘Z / ⇧⌘Z through the Edit menu, scopes (canvas delete has no Redo yet) | |
-| 18d | Location recording (native only) | [18d-location-recording](features/18d-location-recording.md) | | |
+| 18d | Location recording (native only) | [18d-location-recording](features/18d-location-recording.md) | built: Always flow with no sheet, visits, significant changes and GPS routes, sealed buffer, uploads straight to Dawarich, Behavior section (device checks open; no `CLMonitor` yet) | |
 | 19 | Ask (phases 19–19e in one spec) | [19-ask](features/19-ask.md) | | |
 | 20 | Lookout, friends and vehicles (phases 20–20g in one spec) | [20-lookout](features/20-lookout.md) | | |
 | 21 | Offline maps (phases 21b–21f in one spec) | [21-offline](features/21-offline.md) | | |

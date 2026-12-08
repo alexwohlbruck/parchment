@@ -127,3 +127,15 @@ class CanvasEditorModel(val id: String, initial: CanvasBody, private val store: 
         }
     }
 }
+
+/** What the editor sheet shows: the stack, or a page pushed over it. */
+sealed interface EditorPage {
+    data object Stack : EditorPage
+    data class Mark(val id: String, val focusName: Boolean = false) : EditorPage
+    data class LayerSettings(val id: String) : EditorPage
+    data class Table(val id: String) : EditorPage
+    data class Picker(val kind: String) : EditorPage
+    data object Sources : EditorPage
+
+    val depth: Int get() = if (this == Stack) 0 else 1
+}

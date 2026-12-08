@@ -22,6 +22,27 @@ val TOOL_STYLE_OPTIONS = mapOf(
     "note" to listOf("color", "labelSize"),
 )
 
+fun hasStyleOption(tool: String, option: String) = option in TOOL_STYLE_OPTIONS[tool].orEmpty()
+
+/** A numeric setting's range; opacities are held as percentages, as both controls show them. */
+data class StyleRange(val min: Float, val max: Float, val step: Float)
+
+val STYLE_RANGES = mapOf(
+    "strokeWidth" to StyleRange(1f, 24f, 1f),
+    "strokeOpacity" to StyleRange(0f, 100f, 5f),
+    "fillOpacity" to StyleRange(0f, 100f, 5f),
+    "markerSize" to StyleRange(4f, 20f, 0.5f),
+    "labelSize" to StyleRange(8f, 32f, 1f),
+)
+
+fun percentLabel(value: Double) = "${Math.round(value * 100)}%"
+
+val STROKE_STYLES = listOf("solid", "dashed", "dotted")
+val STROKE_CAPS = listOf("round", "butt", "square")
+val TEXT_BACKGROUNDS = listOf("none", "halo", "plate")
+val LABEL_POSITIONS = listOf("top", "bottom", "left", "right", "center")
+val MARKER_SHAPES = listOf("disc", "square", "glyph")
+
 /** Only the fields set that [tool] can draw. */
 fun drawStylePatch(tool: String, style: Map<String, JsonElement>): Map<String, JsonElement> =
     TOOL_STYLE_OPTIONS[tool].orEmpty().mapNotNull { key -> style[key]?.let { key to it } }.toMap()
@@ -85,3 +106,18 @@ fun isochroneAnnotations(origin: Coordinates?, bands: List<IsochroneBand>, mode:
 /** A body holding only [marks], for a new canvas (`emptyCanvasBody` plus them). */
 fun bodyWithMarks(marks: List<CanvasAnnotation>): JsonObject =
     JsonObject(mapOf("layers" to JsonArray(emptyList()), "annotations" to JsonArray(marks.map { it.json })))
+
+/**
+ * A travel-time mark's `isochrone` from the engine's answer: the outermost contour, its parts flattened into one list of
+ * rings as the web does (`coordinates.flat()`), or null when nothing is reachable.
+ */
+fun canvasIsochrone(bands: List<IsochroneBand>, mode: String, minutes: Int): JsonObject? {
+    val outer = bands.lastOrNull()?.polygons?.flatten()?.takeIf { it.isNotEmpty() } ?: return null
+    val geometry = JsonArray(outer.map { ring -> positionsJson(ring.map(::position)) })
+    return JsonObject(mapOf("geometry" to geometry, "mode" to JsonPrimitive(mode), "minutes" to JsonPrimitive(minutes)))
+}
+
+/** A route mark's `routed` from a snapped path. */
+fun canvasRouted(geometry: List<Position>, mode: String, distance: Double, duration: Double): JsonObject = JsonObject(
+    mapOf("geometry" to positionsJson(geometry), "mode" to JsonPrimitive(mode), "distance" to JsonPrimitive(distance), "duration" to JsonPrimitive(duration)),
+)

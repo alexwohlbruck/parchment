@@ -32,6 +32,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.canvas.CanvasDialog
 import app.parchment.components.library.canvas.editor.CanvasDrawOverlay
+import app.parchment.components.library.canvas.editor.CanvasEngines
+import app.parchment.components.library.canvas.editor.CanvasMarkPage
+import app.parchment.components.library.canvas.editor.DestinationChoice
+import app.parchment.components.library.canvas.editor.EditorPage
+import app.parchment.components.library.canvas.editor.MarkMenuActions
+import app.parchment.components.library.canvas.editor.MarkPageActions
+import app.parchment.components.ui.PanelSwitch
+import app.parchment.lib.canvas.groupOptions
+import app.parchment.lib.isochrone.contourDurations
+import app.parchment.views.map.LocalSheetLower
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import app.parchment.components.library.canvas.editor.CanvasEditorHeader
 import app.parchment.components.library.canvas.editor.CanvasToolbar
 import app.parchment.components.library.canvas.editor.CanvasTools
@@ -155,6 +167,7 @@ private fun Editor(id: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val strings = container.strings
+    val lowerSheet = LocalSheetLower.current
     val canvases by store.canvases.collectAsStateWithLifecycle()
     val canvas = canvases.first { it.id == id }
     val model = remember(id) {
@@ -165,13 +178,23 @@ private fun Editor(id: String) {
     val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
     val routes by container.routesStore.routes.collectAsStateWithLifecycle()
     val library by container.layersStore.library.collectAsStateWithLifecycle()
+    val engines by container.routingEnginesStore.engines.collectAsStateWithLifecycle()
     var inspection by remember { mutableStateOf<Inspection?>(null) }
     var details by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var page by remember(id) { mutableStateOf<EditorPage>(EditorPage.Stack) }
     val prefs = remember { context.getSharedPreferences("canvas", Context.MODE_PRIVATE) }
     val view = androidx.compose.ui.platform.LocalView.current
-    val tools = remember(id) { CanvasTools(model, map) { view } }
+    val tools = remember(id) {
+        CanvasTools(model, map, scope, CanvasEngines(
+            snap = { waypoints, mode -> container.routeSnapping.snap(waypoints, mode) },
+            reach = { origin, mode, minutes -> container.isochroneService.bands(Coordinates(origin[1], origin[0]), mode, contourDurations(minutes, 1), false).bands },
+            error = { container.historyStore.error(strings.t(it)) },
+        )) { view }
+    }
     var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
+    LaunchedEffect(Unit) { runCatching { container.routingEnginesStore.refresh() } }
+    tools.canRoute = engines.isNotEmpty()
 
     DisposableEffect(id) {
         store.setEditing(id)
@@ -179,6 +202,7 @@ private fun Editor(id: String) {
             model.flush(container.appScope)
             map.setGestures(scroll = true, doubleTap = true)
             map.touchObserver = null
+            map.onCanvasLongPress = null
             map.controlsLift = 0.dp
             store.setEditing(null)
             map.drawCanvases(CanvasRenderKey.EDITOR, emptyList())
@@ -186,9 +210,6 @@ private fun Editor(id: String) {
     }
     LaunchedEffect(body, model.selectedId, tools.suppressed) {
         map.drawCanvases(CanvasRenderKey.EDITOR, listOf(RenderableCanvas(id, body, model.selectedId, tools.suppressed)))
-    }
-    androidx.activity.compose.BackHandler(enabled = model.drawing.tool != null || model.selectedId != null) {
-        if (model.drawing.tool != null) tools.disarm() else model.selectedId = null
     }
 
     val mapSettings = body.mapSettings
@@ -201,29 +222,77 @@ private fun Editor(id: String) {
     }
 
     fun frame(bounds: CanvasBounds) = frameBounds(map, bounds)
-    fun select(entryId: String) {
-        val next = if (model.selectedId == entryId) null else entryId
-        model.selectedId = next
-        if (next != null) ancestorGroups(body, next).filter { g -> model.body.groups.any { it.id == g && it.collapsed } }.takeIf { it.isNotEmpty() }?.let { folded ->
-            model.edit(folded.fold(model.body) { b, g -> patchGroup(b, g, mapOf("collapsed" to JsonPrimitive(false))) })
-        }
-        model.body.annotations.firstOrNull { it.id == next }?.let { mark ->
-            model.styles = adoptStyle(model.styles, mark)
-            annotationBounds(mark)?.let(::frame)
+    fun openFolded(entryId: String) {
+        val folded = ancestorGroups(model.body, entryId).filter { g -> model.body.groups.any { it.id == g && it.collapsed } }
+        if (folded.isNotEmpty()) model.edit(folded.fold(model.body) { b, g -> patchGroup(b, g, mapOf("collapsed" to JsonPrimitive(false))) })
+    }
+    fun openMark(markId: String, fromMap: Boolean, focusName: Boolean = false) {
+        inspection = null
+        model.selectedId = markId
+        openFolded(markId)
+        model.body.annotations.firstOrNull { it.id == markId }?.let { model.styles = adoptStyle(model.styles, it) }
+        if (model.drawing.tool == null) {
+            page = EditorPage.Mark(markId, focusName)
+            if (fromMap) lowerSheet()
         }
     }
+    fun select(entryId: String) {
+        if (model.body.annotations.any { it.id == entryId }) return openMark(entryId, fromMap = false)
+        model.selectedId = if (model.selectedId == entryId) null else entryId
+        model.selectedId?.let(::openFolded)
+    }
+    fun zoomTo(markId: String) = model.body.annotations.firstOrNull { it.id == markId }?.let { annotationBounds(it)?.let(::frame) }
+    fun closeMark() {
+        model.selectedId = null
+        page = EditorPage.Stack
+    }
+    tools.menuActions = MarkMenuActions(
+        select = { openMark(it, fromMap = true) },
+        rename = { openMark(it, fromMap = true, focusName = true) },
+        zoomTo = ::zoomTo,
+    )
+
+    /** Esc and back work through what's open: the menus, the tool, the callout, a page, the selection, then the editor. */
+    fun back(): Boolean {
+        when {
+            tools.markMenu != null -> tools.markMenu = null
+            tools.deletePoint != null -> tools.deletePoint = null
+            model.drawing.tool != null -> tools.disarm()
+            inspection != null -> inspection = null
+            page is EditorPage.Mark -> closeMark()
+            page != EditorPage.Stack -> page = EditorPage.Stack
+            model.selectedId != null -> model.selectedId = null
+            else -> return false
+        }
+        return true
+    }
+    DisposableEffect(id) {
+        val unregister = container.keyShortcuts.register { event -> tools.key(event) { back() || run { navigator.back(); true } } }
+        onDispose { unregister() }
+    }
+
+    val shownMark = (page as? EditorPage.Mark)?.let { p -> body.annotations.firstOrNull { it.id == p.id } }
+    LaunchedEffect(shownMark == null, page) { if (page is EditorPage.Mark && shownMark == null) page = EditorPage.Stack }
+    LaunchedEffect(model.selectedId) {
+        val current = page
+        if (current is EditorPage.Mark && model.selectedId != current.id) {
+            page = model.selectedId?.takeIf { sel -> model.drawing.tool == null && model.body.annotations.any { it.id == sel } }?.let { EditorPage.Mark(it) } ?: EditorPage.Stack
+        }
+    }
+
     val tapState by rememberUpdatedState(body)
     DisposableEffect(id) {
         map.touchObserver = tools::touch
+        map.onCanvasLongPress = tools::longPress
         map.onCanvasTap = tap@{ at, screen ->
             if (tools.tap(at, screen)) return@tap true
             val current = tapState
             val marks = map.featuresAt(screen, scopedId(CanvasRenderKey.EDITOR, id, "annotations:"))
             val markId = marks.firstNotNullOfOrNull { f -> f.takeIf { it.hasProperty("id") }?.getStringProperty("id") }
             if (markId != null) {
-                inspection = null
-                model.selectedId = markId
-                current.annotations.firstOrNull { it.id == markId }?.let { model.styles = adoptStyle(model.styles, it) }
+                val mark = current.annotations.firstOrNull { it.id == markId }
+                if (markId == model.selectedId && mark != null && (mark.tool == "text" || mark.tool == "note")) tools.typing = markId
+                else openMark(markId, fromMap = true)
                 return@tap true
             }
             val prefix = scopedId(CanvasRenderKey.EDITOR, id, "")
@@ -234,34 +303,46 @@ private fun Editor(id: String) {
             if (hit != null) {
                 val (layer, feature) = hit
                 val properties = feature.properties()?.let { Json.parseToJsonElement(it.toString()) as? JsonObject }
-                val at = map.coordinatesAt(screen.x, screen.y) ?: return@tap true
+                val point = map.coordinatesAt(screen.x, screen.y) ?: return@tap true
                 val inspected = inspectFeature(properties, Locale.getDefault(), strings.t("canvases.inspect.yes"), strings.t("canvases.inspect.no"))
                 val title = if (layer.kind == "collection") strings.t("canvases.inspect.place") else layer.name ?: ""
-                inspection = Inspection(at, inspected, title)
+                inspection = Inspection(point, inspected, title)
                 return@tap true
             }
             inspection = null
-            model.selectedId = null
+            if (page is EditorPage.Mark) closeMark() else model.selectedId = null
             true
         }
-        onDispose { map.onCanvasTap = null }
+        onDispose {
+            map.onCanvasTap = null
+        }
     }
 
     val legends = visibleDataLayers(body).filter(::needsLegend).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
     DisposableEffect(id) {
         onDispose { map.mapOverlay = null }
     }
-    tools.destination = model.selectedId?.let { sel -> if (body.groups.any { it.id == sel }) sel else parentGroupId(body, sel) }
+    val destination = model.selectedId?.let { sel -> if (body.groups.any { it.id == sel }) sel else parentGroupId(body, sel) }
+    tools.destination = destination
+    val entries = canvasStack(body)
+    val destinationChoice = DestinationChoice(groupOptions(entries), destination) { group ->
+        model.selectedId = group
+        group?.let(::openFolded)
+    }
     map.mapOverlay = { sheetTop ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CanvasDrawOverlay(tools, model, map)
             val height = constraints.maxHeight.toFloat()
             val shown = sheetTop() > height * 0.35f
             androidx.compose.runtime.SideEffect { map.controlsLift = if (shown) 76.dp else 0.dp }
-            if (shown) CanvasToolbar(
-                tools, model,
-                Modifier.align(Alignment.BottomCenter).offset { androidx.compose.ui.unit.IntOffset(0, (sheetTop() - height).roundToInt() - 12.dp.roundToPx()) },
-            )
+            androidx.compose.animation.AnimatedVisibility(
+                visible = shown,
+                enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
+                modifier = Modifier.align(Alignment.BottomCenter).offset { androidx.compose.ui.unit.IntOffset(0, (sheetTop() - height).roundToInt() - 12.dp.roundToPx()) },
+            ) {
+                CanvasToolbar(tools, model, destinationChoice)
+            }
             if (legends.isNotEmpty()) CanvasLegendCard(legends, legendFolded, { legendFolded = it; prefs.edit().putBoolean(LEGEND_FOLDED, it).apply() }, Modifier.align(Alignment.TopStart))
             inspection?.let { FeatureCallout(map, it.at, it.feature, it.title) { inspection = null } }
         }
@@ -282,7 +363,6 @@ private fun Editor(id: String) {
         val mode = (mark.routed?.get("mode") as? JsonPrimitive)?.content?.let { strings.t("directions.modes.$it") }
         return listOfNotNull(mode, measurement).joinToString(" · ").ifEmpty { null }
     }
-    val destination = model.selectedId?.let { sel -> if (body.groups.any { it.id == sel }) sel else parentGroupId(body, sel) }
     val actions = StackActions(
         layerName = ::layerName,
         layerDetail = { layer ->
@@ -314,18 +394,27 @@ private fun Editor(id: String) {
             if (model.selectedId == it) model.selectedId = null
             model.edit(removeAnnotation(body, it))
         },
-        zoomTo = { mark -> body.annotations.firstOrNull { it.id == mark }?.let { annotationBounds(it)?.let(::frame) } },
+        zoomTo = { zoomTo(it) },
         move = { entry, group, index -> model.edit(moveInStack(body, entry, group, index)) },
     )
 
-    val listState = rememberLazyListState()
-    val drag = remember { StackDrag(listState) }
-    val entries = canvasStack(body)
-    val rows = drag.rows ?: stackRows(entries)
-    val name = store.displayName(canvas)
-    LazyColumn(Modifier.fillMaxWidth(), state = listState) {
-        item(key = "header") {
-            CanvasEditorHeader(canvas, name, model.status, EditorMenuActions(
+    androidx.activity.compose.BackHandler(enabled = page == EditorPage.Stack && model.selectedId != null) { model.selectedId = null }
+    PanelSwitch(page, EditorPage::depth, onBack = { back(); Unit }.takeIf { page != EditorPage.Stack }) { shown ->
+        when {
+            shown is EditorPage.Mark -> body.annotations.firstOrNull { it.id == shown.id }?.let { mark ->
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    CanvasMarkPage(mark, system, shown.focusName, MarkPageActions(
+                        back = ::closeMark,
+                        update = { patch -> model.edit(patchAnnotation(model.body, mark.id, patch)) },
+                        remove = {
+                            closeMark()
+                            model.edit(removeAnnotation(model.body, mark.id))
+                        },
+                        zoomTo = { zoomTo(mark.id) },
+                    ))
+                }
+            }
+            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, EditorMenuActions(
                 mapSettings = mapSettings,
                 currentSettings = { container.mapStore.canvasSettings(CANVAS_MAP_SETTING_KEYS) },
                 setMapSettings = { model.edit(setMapSettings(model.body, it)) },
@@ -340,6 +429,7 @@ private fun Editor(id: String) {
                 },
                 details = { details = true },
                 export = { format ->
+                    val name = store.displayName(canvas)
                     scope.launch {
                         val text = withContext(Dispatchers.Default) { writeGeoFile(canvasCollection(model.body, ::themeColorHex), format, name) }
                         shareFile(context, geoFilename(name, format.extension), format.mime, text)
@@ -350,6 +440,44 @@ private fun Editor(id: String) {
                 delete = { deleting = true },
             ))
         }
+    }
+    androidx.activity.compose.BackHandler(enabled = tools.markMenu != null || tools.deletePoint != null || model.drawing.tool != null || inspection != null) { back() }
+
+    if (details) CanvasDialog(canvas, onDismiss = { details = false })
+    if (deleting) {
+        val name = store.displayName(canvas)
+        ConfirmDialog(
+            title = t("canvases.delete.title"),
+            text = t("canvases.delete.description", mapOf("name" to name)),
+            confirmLabel = t("general.delete"),
+            onConfirm = {
+                scope.launch {
+                    if (store.delete(id)) navigator.replace(Route.Library(LibraryKind.Canvases))
+                }
+            },
+            onDismiss = { deleting = false },
+            destructive = true,
+        )
+    }
+}
+
+/** The stack page: the header with its menu, then the layers, groups and marks in draw order. */
+@Composable
+private fun StackPage(
+    canvas: app.parchment.types.SavedCanvas,
+    name: String,
+    model: CanvasEditorModel,
+    entries: List<app.parchment.lib.canvas.StackEntry>,
+    destination: String?,
+    actions: StackActions,
+    menu: EditorMenuActions,
+) {
+    val strings = LocalAppContainer.current.strings
+    val listState = rememberLazyListState()
+    val drag = remember { StackDrag(listState) }
+    val rows = drag.rows ?: stackRows(entries)
+    LazyColumn(Modifier.fillMaxWidth(), state = listState) {
+        item(key = "header") { CanvasEditorHeader(canvas, name, model.status, menu) }
         item(key = "stack-title") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -361,24 +489,11 @@ private fun Editor(id: String) {
         if (rows.isEmpty()) item(key = "empty") {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(t("canvases.stack.empty"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                Text(t("canvases.stack.emptyHint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
         stackItems(rows, drag, entries, model.selectedId, destination, model.freshId, actions)
     }
-
-    if (details) CanvasDialog(canvas, onDismiss = { details = false })
-    if (deleting) ConfirmDialog(
-        title = t("canvases.delete.title"),
-        text = t("canvases.delete.description", mapOf("name" to name)),
-        confirmLabel = t("general.delete"),
-        onConfirm = {
-            scope.launch {
-                if (store.delete(id)) navigator.replace(Route.Library(LibraryKind.Canvases))
-            }
-        },
-        onDismiss = { deleting = false },
-        destructive = true,
-    )
 }
 
 /** `useCanvasCamera.frame`: the saved view, or a fit around the marks and inline data. */

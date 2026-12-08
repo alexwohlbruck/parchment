@@ -89,7 +89,7 @@ class StackActions(
 /** The tool glyphs a mark row's swatch carries. */
 val TOOL_GLYPHS = mapOf(
     "pin" to "MapPin", "line" to "Minus", "route" to "Waypoints", "polygon" to "Pentagon", "rectangle" to "Square",
-    "circle" to "Circle", "isochrone" to "Timer", "doodle" to "Pencil", "text" to "Type", "note" to "StickyNote",
+    "circle" to "Circle", "isochrone" to "Timer", "doodle" to "Pencil", "text" to "Type", "note" to "StickyNote", "erase" to "Eraser",
 )
 
 val LAYER_GLYPHS = mapOf(

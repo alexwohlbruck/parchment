@@ -43,6 +43,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -89,6 +90,7 @@ import app.parchment.router.Route
 import app.parchment.router.sheet
 import app.parchment.components.sheet.of
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -253,7 +255,11 @@ fun MapScreen(
                 onClose = navigator::home,
                 contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
             ) {
-                CompositionLocalProvider(LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek }) {
+                val lowerScope = rememberCoroutineScope()
+                CompositionLocalProvider(
+                    LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek },
+                    LocalSheetLower provides { if (contentState.detent == SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Half) } },
+                ) {
                 val axis = rememberSharedAxisX()
                 SharedTransitionLayout {
                     CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -337,6 +343,9 @@ private fun ContentSheetEffects(
 
 /** Reports a content view's measured peek: the height of what it shows collapsed, below the drag handle. */
 val LocalSheetPeek = staticCompositionLocalOf<(Route, Dp) -> Unit> { { _, _ -> } }
+
+/** Lowers the content sheet from full height to half, so what it points at on the map comes into view. */
+val LocalSheetLower = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half

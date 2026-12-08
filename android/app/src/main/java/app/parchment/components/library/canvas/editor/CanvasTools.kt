@@ -2,6 +2,7 @@ package app.parchment.components.library.canvas.editor
 
 import android.graphics.PointF
 import android.view.HapticFeedbackConstants
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import androidx.compose.foundation.Canvas
@@ -38,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -102,7 +104,19 @@ import app.parchment.lib.canvas.removeAnnotation
 import app.parchment.lib.canvas.removeNode
 import app.parchment.lib.canvas.render.scopedId
 import app.parchment.lib.canvas.smoothStroke
+import app.parchment.lib.canvas.canvasIsochrone
+import app.parchment.lib.canvas.canvasRouted
+import app.parchment.lib.canvas.translateAnnotation
+import app.parchment.lib.canvas.with
+import app.parchment.lib.directions.SnappedPath
+import app.parchment.lib.isochrone.IsochroneBand
+import app.parchment.lib.isochrone.MIN_CONTOUR_MINUTES
+import app.parchment.lib.isochrone.maxMinutesForMode
 import app.parchment.types.Coordinates
+import app.parchment.types.IsochroneMode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.JsonArray
@@ -113,54 +127,91 @@ private const val CLOSE_DP = 22f
 private const val ERASE_BOX_DP = 44f
 private val GUIDE = Color(0xFF6B7280)
 private const val SEGMENT_DEGREES = 0.002
+private const val LIFT_BOX_DP = 32f
+private const val LIFT_SLOP_DP = 8f
 
-/** A tool bar slot: one tool, or a group that remembers the last tool used from it. */
-private data class ToolSlot(val tools: List<String>)
+private val ENGINE_TOOLS = setOf("route", "isochrone")
 
-private val SLOTS = listOf(
-    ToolSlot(listOf("pin")), ToolSlot(listOf("line")), ToolSlot(listOf("polygon", "rectangle", "circle")),
-    ToolSlot(listOf("doodle")), ToolSlot(listOf("text", "note")), ToolSlot(listOf("erase")),
-)
-
-private val TOOL_ICONS = mapOf(
-    "pin" to "MapPin", "line" to "Minus", "route" to "Waypoints", "polygon" to "Pentagon", "rectangle" to "Square", "circle" to "Circle",
-    "isochrone" to "Timer", "doodle" to "Pencil", "text" to "Type", "note" to "StickyNote", "erase" to "Eraser",
+/** The web's single-key shortcuts. */
+private val TOOL_KEYS = mapOf(
+    KeyEvent.KEYCODE_P to "pin", KeyEvent.KEYCODE_L to "line", KeyEvent.KEYCODE_R to "route", KeyEvent.KEYCODE_O to "polygon",
+    KeyEvent.KEYCODE_E to "rectangle", KeyEvent.KEYCODE_I to "circle", KeyEvent.KEYCODE_T to "isochrone", KeyEvent.KEYCODE_D to "doodle",
+    KeyEvent.KEYCODE_X to "erase", KeyEvent.KEYCODE_A to "text", KeyEvent.KEYCODE_N to "note",
 )
 
 /** A handle mid-drag: which mark (or the draft), which node, and where the finger is. */
 private data class HandleDrag(val markId: String?, val node: AnnotationNode, val inserting: Int?, val at: Position)
 
+/** A selected mark held by a long press: where it was picked up, where the finger is now, and whether it has moved. */
+private data class Lift(val markId: String, val from: Position, val at: Position, val down: Offset, val moved: Boolean = false)
+
+/** The engine calls Route and Travel time make (17d), and where their failures are reported. */
+class CanvasEngines(
+    val snap: suspend (waypoints: List<Position>, mode: String) -> SnappedPath?,
+    val reach: suspend (origin: Position, mode: IsochroneMode, minutes: Int) -> List<IsochroneBand>,
+    val error: (key: String) -> Unit,
+)
+
+/** What a mark's long-press menu does beyond the tools themselves. */
+class MarkMenuActions(val select: (String) -> Unit, val rename: (String) -> Unit, val zoomTo: (String) -> Unit)
+
 /**
  * `useCanvasAnnotations` and `useAnnotationEditing` for touch: arming tools, placing points, committing marks, erasing,
- * dragging handles on the overlay (the mark held out of the style meanwhile), and typing text on the map.
+ * dragging handles and lifting marks on the overlay (the mark held out of the style meanwhile), typing text on the map,
+ * and the Route and Travel time engine calls.
  */
 @Stable
-class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanvasState, private val view: () -> View?) {
+class CanvasTools(
+    private val model: CanvasEditorModel,
+    private val map: MapCanvasState,
+    private val scope: CoroutineScope,
+    private val engines: CanvasEngines,
+    private val view: () -> View?,
+) {
     private val remembered = mutableMapOf<Int, String>()
     var typing by mutableStateOf<String?>(null)
     private var drag by mutableStateOf<HandleDrag?>(null)
+    private var lift by mutableStateOf<Lift?>(null)
     var deletePoint by mutableStateOf<Pair<String, Int>?>(null)
+    var markMenu by mutableStateOf<Pair<String, Offset>?>(null)
     val stroke = mutableStateListOf<Position>()
     var destination: String? = null
+    var menuActions: MarkMenuActions? = null
+
+    var canRoute by mutableStateOf(false)
+    var routeMode by mutableStateOf("walking")
+        private set
+    var isochroneMode by mutableStateOf(IsochroneMode.Walk)
+        private set
+    var isochroneMinutes by mutableIntStateOf(15)
+        private set
+    private var drafting: Job? = null
+    private val refetches = mutableMapOf<String, Job>()
+    var pending by mutableStateOf(false)
+        private set
 
     val armed: String? get() = model.drawing.tool
-    val suppressed: String? get() = drag?.markId
+    val suppressed: String? get() = drag?.markId ?: lift?.takeIf { it.moved }?.markId
+    val lifted: Boolean get() = lift != null
 
     private fun haptic(constant: Int) {
         view()?.performHapticFeedback(constant)
     }
 
-    fun slotTool(index: Int): String = remembered[index] ?: SLOTS[index].tools.first()
+    fun slotTool(index: Int): String = remembered[index]?.takeIf { canRoute || it !in ENGINE_TOOLS } ?: TOOL_SLOTS[index].first()
 
     fun arm(tool: String?) {
         if (tool == armed) return disarm()
-        SLOTS.indexOfFirst { tool in it.tools }.takeIf { it >= 0 }?.let { remembered[it] = tool!! }
+        if (tool in ENGINE_TOOLS && !canRoute) return
+        TOOL_SLOTS.indexOfFirst { tool in it }.takeIf { it >= 0 }?.let { remembered[it] = tool!! }
+        cancelDraft()
         model.setDrawingState(DrawingState(tool), record = false)
         model.history.checkpoint()
         applyGestures()
     }
 
     fun disarm() {
+        cancelDraft()
         model.setDrawingState(DrawingState(), record = false)
         stroke.clear()
         applyGestures()
@@ -168,13 +219,14 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
 
     fun applyGestures() {
         val tool = armed
-        map.setGestures(scroll = tool != "doodle", doubleTap = tool == null)
+        map.setGestures(scroll = tool != "doodle" && lift == null, doubleTap = tool == null && lift == null)
     }
 
     private fun style(tool: String): Map<String, kotlinx.serialization.json.JsonElement> = model.styles[tool].orEmpty()
 
-    private fun commit(tool: String, positions: List<Position>) {
-        val annotation = createAnnotation(tool, positions, style(tool))
+    private fun commit(tool: String, positions: List<Position>, routed: JsonObject? = null, isochrone: JsonObject? = null) {
+        var annotation = createAnnotation(tool, positions, style(tool), routed)
+        if (isochrone != null) annotation = CanvasAnnotation(annotation.json.with("isochrone", isochrone))
         model.setDrawingState(DrawingState(tool), record = false)
         model.edit(addAnnotation(model.body, annotation.json, destination))
         model.freshId = annotation.id
@@ -187,6 +239,11 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
 
     private fun screen(p: Position): Offset? = map.screenLocation(Coordinates(p[1], p[0]))?.let { (x, y) -> Offset(x, y) }
 
+    private fun markAt(point: PointF, boxDp: Float): String? {
+        val prefix = scopedId(CanvasRenderKey.EDITOR, model.id, "annotations:")
+        return map.featuresAt(point, prefix, boxDp).firstNotNullOfOrNull { f -> f.takeIf { it.hasProperty("id") }?.getStringProperty("id") }
+    }
+
     /** A tap on the map with a tool armed; false leaves it to selecting and inspecting. */
     fun tap(at: Coordinates, point: PointF): Boolean {
         val tool = armed ?: return false
@@ -195,6 +252,13 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
             return true
         }
         if (tool == "doodle") return true
+        if (tool == "isochrone") {
+            if (pending && model.drawing.positions.isNotEmpty()) return true
+            model.setDrawingState(model.drawing.copy(positions = listOf(position(at)), isochrone = null))
+            haptic(HapticFeedbackConstants.CLOCK_TICK)
+            reachDraft()
+            return true
+        }
         val positions = model.drawing.positions
         val closes = tool == "polygon" && positions.size >= 3 && screen(positions[0])?.let { hypot(it.x - point.x, it.y - point.y) <= CLOSE_DP * map.density } == true
         when (val step = drawStep(tool, positions, position(at), closes)) {
@@ -202,32 +266,146 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
             is DrawStep.Continue -> {
                 model.setDrawingState(model.drawing.copy(positions = step.positions))
                 haptic(HapticFeedbackConstants.CLOCK_TICK)
+                if (tool == "route") snapDraft()
             }
         }
         return true
     }
 
+    /** A tap on a placed point other than the first adds a point there, as a tap on the map would. */
+    fun tapAt(screen: Offset) {
+        val at = map.coordinatesAt(screen.x, screen.y) ?: return
+        tap(at, PointF(screen.x, screen.y))
+    }
+
     private fun erase(point: PointF) {
-        val prefix = scopedId(CanvasRenderKey.EDITOR, model.id, "annotations:")
-        val id = map.featuresAt(point, prefix, ERASE_BOX_DP).firstNotNullOfOrNull { f -> f.takeIf { it.hasProperty("id") }?.getStringProperty("id") } ?: return
+        val id = markAt(point, ERASE_BOX_DP) ?: return
         if (model.selectedId == id) model.selectedId = null
         model.edit(removeAnnotation(model.body, id))
         haptic(HapticFeedbackConstants.CONFIRM)
     }
 
     /** The shape in progress has enough points to keep. */
-    val canFinish: Boolean get() = armed?.let { tool -> tool !in TOOL_AUTOCOMPLETES && model.drawing.positions.size >= (TOOL_MINIMUM[tool] ?: 1) } == true
+    val canFinish: Boolean get() = armed?.let { tool -> tool !in TOOL_AUTOCOMPLETES && tool != "isochrone" && model.drawing.positions.size >= (TOOL_MINIMUM[tool] ?: 1) } == true
     val drawingInProgress: Boolean get() = model.drawing.positions.isNotEmpty()
 
     fun finish() {
         val tool = armed ?: return
         if (!canFinish) return
-        commit(tool, model.drawing.positions)
+        cancelDraft()
+        commit(tool, model.drawing.positions, routed = model.drawing.routed.takeIf { tool == "route" })
         haptic(HapticFeedbackConstants.CONFIRM)
     }
 
-    /** Doodle draws from raw touches with one finger; a second finger or a system cancel drops the stroke. */
+    fun undo() {
+        cancelDraft()
+        model.undo()
+        if (armed == "route" && model.drawing.positions.size >= 2 && model.drawing.routed == null) snapDraft()
+    }
+
+    fun redo() {
+        cancelDraft()
+        model.redo()
+    }
+
+    fun chooseRouteMode(mode: String) {
+        routeMode = mode
+        if (armed == "route") snapDraft()
+    }
+
+    fun setReach(mode: IsochroneMode, minutes: Int) {
+        isochroneMode = mode
+        isochroneMinutes = minutes.coerceIn(MIN_CONTOUR_MINUTES, maxMinutesForMode(mode))
+        if (armed == "isochrone" && model.drawing.positions.isNotEmpty()) reachDraft()
+    }
+
+    private fun cancelDraft() {
+        drafting?.cancel()
+        drafting = null
+        pending = false
+    }
+
+    /** Snaps the route in progress through its waypoints; a newer ask supersedes it, and a miss keeps the last path. */
+    private fun snapDraft() {
+        cancelDraft()
+        val waypoints = model.drawing.positions
+        if (waypoints.size < 2) {
+            if (model.drawing.routed != null) model.setDrawingState(model.drawing.copy(routed = null), record = false)
+            return
+        }
+        val mode = routeMode
+        pending = true
+        drafting = scope.launch {
+            val path = runCatching { engines.snap(waypoints, mode) }.getOrNull()
+            pending = false
+            if (path == null || armed != "route" || model.drawing.positions != waypoints) return@launch
+            model.setDrawingState(model.drawing.copy(routed = canvasRouted(path.geometry, mode, path.distance, path.duration)), record = false)
+        }
+    }
+
+    /** Asks how far the origin reaches; the answer commits the mark, and a failure drops the origin. */
+    private fun reachDraft() {
+        cancelDraft()
+        val origin = model.drawing.positions.firstOrNull() ?: return
+        val mode = isochroneMode
+        val minutes = isochroneMinutes
+        pending = true
+        drafting = scope.launch {
+            val result = runCatching { engines.reach(origin, mode, minutes) }
+            pending = false
+            if (armed != "isochrone" || model.drawing.positions.firstOrNull() != origin) return@launch
+            val isochrone = result.getOrNull()?.let { canvasIsochrone(it, mode.id, minutes) }
+            if (isochrone == null) {
+                model.setDrawingState(model.drawing.copy(positions = emptyList()), record = false)
+                engines.error(if (result.isSuccess) "isochrone.unreachable" else "isochrone.errorGeneric")
+                return@launch
+            }
+            commit("isochrone", listOf(origin), isochrone = isochrone)
+        }
+    }
+
+    /** After a reshape: a route re-snaps in its own mode, a travel-time area asks again for its new origin. */
+    private fun refetch(mark: CanvasAnnotation) {
+        val routed = mark.routed
+        val isochrone = mark.isochrone
+        if (mark.tool == "route") {
+            val mode = (routed?.get("mode") as? JsonPrimitive)?.content ?: "walking"
+            refetches.remove(mark.id)?.cancel()
+            refetches[mark.id] = scope.launch {
+                val path = runCatching { engines.snap(mark.positions, mode) }.getOrNull() ?: return@launch
+                model.edit(patchAnnotation(model.body, mark.id, mapOf("routed" to canvasRouted(path.geometry, mode, path.distance, path.duration))))
+            }
+        } else if (mark.tool == "isochrone" && isochrone != null) {
+            val mode = IsochroneMode.entries.firstOrNull { it.id == (isochrone["mode"] as? JsonPrimitive)?.content } ?: IsochroneMode.Walk
+            val minutes = (isochrone["minutes"] as? JsonPrimitive)?.content?.toDoubleOrNull()?.toInt() ?: 15
+            val origin = mark.positions.firstOrNull() ?: return
+            refetches.remove(mark.id)?.cancel()
+            refetches[mark.id] = scope.launch {
+                val bands = runCatching { engines.reach(origin, mode, minutes) }.getOrNull() ?: return@launch
+                val geometry = canvasIsochrone(bands, mode.id, minutes)?.get("geometry") ?: return@launch
+                val current = model.body.annotations.firstOrNull { it.id == mark.id }?.isochrone ?: return@launch
+                model.edit(patchAnnotation(model.body, mark.id, mapOf("isochrone" to current.with("geometry", geometry))))
+            }
+        }
+    }
+
+    /** Raw touches: Doodle strokes with one finger, and a lifted mark following the finger. */
     fun touch(event: MotionEvent) {
+        lift?.let { held ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> {
+                    val moved = held.moved || hypot(event.x - held.down.x, event.y - held.down.y) > LIFT_SLOP_DP * map.density
+                    val at = map.coordinatesAt(event.x, event.y)?.let(::position) ?: held.at
+                    lift = held.copy(at = at, moved = moved)
+                }
+                MotionEvent.ACTION_UP -> drop(held)
+                MotionEvent.ACTION_CANCEL -> {
+                    lift = null
+                    applyGestures()
+                }
+            }
+            return
+        }
         if (armed != "doodle") return
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -247,6 +425,61 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
                 if (points.size >= 2) commit("doodle", points)
             }
         }
+    }
+
+    /**
+     * A long press with nothing armed: on the selected mark it lifts it to follow the finger, and a press that never moves
+     * opens its menu instead. Any other mark is selected and gets its menu.
+     */
+    fun longPress(at: Coordinates, point: PointF): Boolean {
+        if (armed != null || typing != null) return false
+        val id = markAt(point, LIFT_BOX_DP) ?: return false
+        haptic(HapticFeedbackConstants.LONG_PRESS)
+        if (model.selectedId != id) {
+            menuActions?.select?.invoke(id)
+            markMenu = id to Offset(point.x, point.y)
+            return true
+        }
+        lift = Lift(id, position(at), position(at), Offset(point.x, point.y))
+        applyGestures()
+        return true
+    }
+
+    private fun drop(held: Lift) {
+        lift = null
+        applyGestures()
+        if (!held.moved) {
+            markMenu = held.markId to held.down
+            return
+        }
+        val mark = model.body.annotations.firstOrNull { it.id == held.markId } ?: return
+        model.edit(patchAnnotation(model.body, mark.id, translateAnnotation(mark, held.from, held.at)))
+        model.history.checkpoint()
+        model.body.annotations.firstOrNull { it.id == mark.id }?.let { if (it.tool == "isochrone") refetch(it) }
+    }
+
+    /** Hardware keys: the tool shortcuts, Ctrl+Z and Ctrl+Shift+Z, Return for Done, Delete for the selected mark. */
+    fun key(event: KeyEvent, back: () -> Boolean): Boolean {
+        if (event.action != KeyEvent.ACTION_DOWN || typing != null) return false
+        val ctrl = event.isCtrlPressed || event.isMetaPressed
+        when {
+            ctrl && event.keyCode == KeyEvent.KEYCODE_Z -> if (event.isShiftPressed) redo() else undo()
+            ctrl && event.keyCode == KeyEvent.KEYCODE_Y -> redo()
+            ctrl || event.isAltPressed -> return false
+            event.keyCode == KeyEvent.KEYCODE_ESCAPE -> return back()
+            event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (!canFinish) return false
+                finish()
+            }
+            event.keyCode == KeyEvent.KEYCODE_DEL || event.keyCode == KeyEvent.KEYCODE_FORWARD_DEL -> {
+                val id = model.selectedId?.takeIf { armed == null && model.body.annotations.any { m -> m.id == it } } ?: return false
+                model.selectedId = null
+                model.edit(removeAnnotation(model.body, id))
+            }
+            event.keyCode in TOOL_KEYS -> arm(TOOL_KEYS.getValue(event.keyCode))
+            else -> return false
+        }
+        return true
     }
 
     fun finishTyping(text: String) {
@@ -269,11 +502,14 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
         if (held.markId == null) {
             val moved = model.drawing.positions.mapIndexed { i, p -> if (i == held.node.index) at else p }
             model.setDrawingState(model.drawing.copy(positions = moved))
+            if (armed == "route") snapDraft()
             return
         }
         val mark = model.body.annotations.firstOrNull { it.id == held.markId } ?: return
         val patch = if (held.inserting != null) insertNode(mark, held.inserting, at) else moveNode(mark, held.node, at)
         model.edit(patchAnnotation(model.body, mark.id, patch))
+        model.history.checkpoint()
+        model.body.annotations.firstOrNull { it.id == mark.id }?.let(::refetch)
     }
 
     fun removePoint() {
@@ -283,11 +519,22 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
         removeNode(mark, index)?.let {
             model.edit(patchAnnotation(model.body, id, it))
             haptic(HapticFeedbackConstants.CONFIRM)
+            model.body.annotations.firstOrNull { m -> m.id == id }?.let(::refetch)
         }
     }
 
-    /** The mark being reshaped as it looks right now, for the overlay. */
+    fun removeMark(id: String) {
+        if (model.selectedId == id) model.selectedId = null
+        model.edit(removeAnnotation(model.body, id))
+        haptic(HapticFeedbackConstants.CONFIRM)
+    }
+
+    /** The mark being reshaped or carried as it looks right now, for the overlay. */
     fun liveMark(): CanvasAnnotation? {
+        lift?.takeIf { it.moved }?.let { held ->
+            val mark = model.body.annotations.firstOrNull { it.id == held.markId } ?: return null
+            return CanvasAnnotation(mark.json.patched(translateAnnotation(mark, held.from, held.at)))
+        }
         val held = drag ?: return null
         val mark = model.body.annotations.firstOrNull { it.id == held.markId } ?: return null
         val patch = if (held.inserting != null) insertNode(mark, held.inserting, held.at) else moveNode(mark, held.node, held.at)
@@ -298,281 +545,5 @@ class CanvasTools(private val model: CanvasEditorModel, private val map: MapCanv
         val held = drag
         val positions = model.drawing.positions
         return if (held != null && held.markId == null) positions.mapIndexed { i, p -> if (i == held.node.index) held.at else p } else positions
-    }
-}
-
-/** Splits long edges along the Mercator line, so a hand-drawn edge sits on what the map draws. */
-private fun densify(points: List<Position>): List<Position> = if (points.size < 2) points else buildList {
-    add(points[0])
-    for (i in 1 until points.size) {
-        val a = points[i - 1]
-        val b = points[i]
-        val steps = (hypot(b[0] - a[0], b[1] - a[1]) / SEGMENT_DEGREES).toInt().coerceIn(1, 64)
-        for (s in 1..steps) add(if (s == steps) b else mercatorLerp(a, b, s.toDouble() / steps))
-    }
-}
-
-/** What's not yet committed, over the map and under the sheet: the draft, a mark being reshaped, handles, text being typed. */
-@Composable
-fun CanvasDrawOverlay(tools: CanvasTools, model: CanvasEditorModel, map: MapCanvasState) {
-    val tool = model.drawing.tool
-    val draftColor = cssColor(themeColorHex((model.styles[tool]?.get("color") as? JsonPrimitive)?.content ?: if (tool == "note") DEFAULT_NOTE_COLOR else DEFAULT_ANNOTATION_COLOR))
-    Canvas(Modifier.fillMaxSize()) {
-        map.cameraMoves
-        val project = { p: Position -> map.screenLocation(Coordinates(p[1], p[0]))?.let { (x, y) -> Offset(x, y) } }
-        fun path(points: List<Position>, close: Boolean): Path? {
-            val projected = densify(if (close && points.size > 2) points + listOf(points[0]) else points).mapNotNull(project)
-            if (projected.size < 2) return null
-            return Path().apply {
-                moveTo(projected[0].x, projected[0].y)
-                projected.drop(1).forEach { lineTo(it.x, it.y) }
-            }
-        }
-        val draft = if (tool == "doodle") tools.stroke.toList() else tools.liveDraft()
-        if (tool != null && draft.size >= 2) {
-            val closed = tool == "polygon" || tool == "rectangle"
-            val shape = when (tool) {
-                "rectangle" -> if (draft.size >= 2) app.parchment.lib.canvas.rectangleRing(draft) else draft
-                else -> draft
-            }
-            path(shape, closed)?.let {
-                if (isAreaTool(tool) && shape.size > 2) drawPath(it, draftColor.copy(alpha = 0.18f))
-                drawPath(it, draftColor, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            if (tool == "polygon" && draft.size >= 2) {
-                val a = project(draft.last())
-                val b = project(draft.first())
-                if (a != null && b != null) drawLine(GUIDE, a, b, 2.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
-            }
-        }
-        tools.liveMark()?.let { mark ->
-            val color = cssColor(themeColorHex(mark.color ?: DEFAULT_ANNOTATION_COLOR))
-            val style = annotationStyle(mark)
-            val geometry = annotationFeature(mark)?.get("geometry") as? JsonObject ?: return@let
-            val rings = when (geometry["type"].let { (it as? JsonPrimitive)?.content }) {
-                "Polygon" -> (geometry["coordinates"] as JsonArray).map { app.parchment.lib.canvas.positionsOf(it) }
-                else -> listOf(geometryPositions(geometry))
-            }
-            for (ring in rings) path(ring, false)?.let {
-                if (isAreaTool(mark.tool)) drawPath(it, color.copy(alpha = style.fillOpacity.toFloat()))
-                drawPath(it, color.copy(alpha = style.strokeOpacity.toFloat()), style = Stroke(style.strokeWidth.toFloat().dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-        }
-    }
-
-    val selected = model.body.annotations.firstOrNull { it.id == model.selectedId }?.takeIf { tool == null && hasHandles(it) && tools.typing == null }
-    if (tool != null && tool != "doodle" && tool != "erase") {
-        val positions = model.drawing.positions
-        positions.forEachIndexed { i, p ->
-            val closes = i == 0 && tool == "polygon" && positions.size >= 3
-            Handle(map, tools, p, draftColor, first = closes, onTap = if (closes) tools::finish else null) { at -> tools.dragHandle(null, AnnotationNode(i, p), null, at) }
-        }
-    }
-    selected?.let { mark ->
-        val live = tools.liveMark() ?: mark
-        val color = cssColor(themeColorHex(mark.color ?: DEFAULT_ANNOTATION_COLOR))
-        annotationMidpoints(live).forEach { (index, p) ->
-            Handle(map, tools, p, color, midpoint = true, onTap = null) { at -> tools.dragHandle(mark.id, AnnotationNode(index, p), index, at) }
-        }
-        annotationNodes(live).forEach { node ->
-            Handle(map, tools, node.position, color, onTap = if (node.radius) null else ({ tools.deletePoint = mark.id to node.index })) { at -> tools.dragHandle(mark.id, node, null, at) }
-        }
-        tools.deletePoint?.takeIf { it.first == mark.id }?.let { (_, index) ->
-            val p = mark.positions.getOrNull(index) ?: return@let
-            val canRemove = removeNode(mark, index) != null
-            Anchored(map, p) {
-                DropdownMenu(expanded = true, onDismissRequest = { tools.deletePoint = null }) {
-                    DropdownMenuItem(
-                        text = { Text(t("canvases.annotations.removePoint"), color = if (canRemove) MaterialTheme.colorScheme.error else LocalContentColor.current) },
-                        leadingIcon = { LucideIcon("Trash2", 20.dp, tint = MaterialTheme.colorScheme.error) },
-                        enabled = canRemove,
-                        onClick = tools::removePoint,
-                    )
-                }
-            }
-        }
-    }
-    tools.typing?.let { id ->
-        val mark = model.body.annotations.firstOrNull { it.id == id } ?: return@let
-        TextOnMap(map, mark, tools)
-    }
-}
-
-/** A zero-size box at a point on the map, for a menu or field to hang from. */
-@Composable
-private fun Anchored(map: MapCanvasState, at: Position, content: @Composable () -> Unit) {
-    Box(Modifier.offset {
-        map.cameraMoves
-        val (x, y) = map.screenLocation(Coordinates(at[1], at[0])) ?: (-1000f to -1000f)
-        IntOffset(x.roundToInt(), y.roundToInt())
-    }) { content() }
-}
-
-/** A vertex (9 dp, 44 dp to grab) or a hollow midpoint (6 dp, 32 dp to grab) that takes a drag before the map can pan. */
-@Composable
-private fun Handle(
-    map: MapCanvasState,
-    tools: CanvasTools,
-    at: Position,
-    color: Color,
-    midpoint: Boolean = false,
-    first: Boolean = false,
-    onTap: (() -> Unit)?,
-    onDrag: (Position) -> Unit,
-) {
-    val hit = if (midpoint) 32.dp else 44.dp
-    val half = with(LocalDensity.current) { hit.toPx() / 2 }
-    val current by rememberUpdatedState(at)
-    val drag by rememberUpdatedState(onDrag)
-    val tap by rememberUpdatedState(onTap)
-    var held by remember { mutableStateOf(false) }
-    Box(
-        Modifier
-            .offset {
-                map.cameraMoves
-                val (x, y) = map.screenLocation(Coordinates(at[1], at[0])) ?: (-1000f to -1000f)
-                IntOffset((x - half).roundToInt(), (y - half).roundToInt())
-            }
-            .size(hit)
-            .pointerInput(Unit) { detectTapGestures { tap?.invoke() } }
-            .pointerInput(Unit) {
-                var position = Offset.Zero
-                var last: Position? = null
-                detectDragGestures(
-                    onDragStart = { start ->
-                        held = true
-                        tools.grab()
-                        val (x, y) = map.screenLocation(Coordinates(current[1], current[0])) ?: return@detectDragGestures
-                        position = Offset(x, y) + (start - Offset(half, half))
-                    },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        position += amount
-                        map.coordinatesAt(position.x, position.y)?.let { c -> listOf(c.lng, c.lat).also { last = it; drag(it) } }
-                    },
-                    onDragEnd = { held = false; tools.dropHandle(last); last = null },
-                    onDragCancel = { held = false; tools.dropHandle(null); last = null },
-                )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        val size = if (midpoint) 6.dp else if (held) 14.dp else 9.dp
-        Box(
-            Modifier
-                .size(size)
-                .then(if (first) Modifier.scale(1.5f) else Modifier)
-                .background(if (midpoint) Color.White.copy(alpha = 0.85f) else Color.White, CircleShape)
-                .border(if (midpoint) 1.5.dp else 2.dp, color, CircleShape),
-        )
-    }
-}
-
-@Composable
-private fun TextOnMap(map: MapCanvasState, mark: CanvasAnnotation, tools: CanvasTools) {
-    var text by remember(mark.id) { mutableStateOf(mark.label.orEmpty()) }
-    val focus = remember { FocusRequester() }
-    val note = mark.tool == "note"
-    Anchored(map, mark.positions[0]) {
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            shape = RoundedCornerShape(12.dp),
-            shadowElevation = 3.dp,
-            modifier = Modifier.offset(y = (-24).dp).widthIn(min = 160.dp, max = 260.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),
-                    singleLine = !note,
-                    keyboardOptions = KeyboardOptions(imeAction = if (note) ImeAction.Default else ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { tools.finishTyping(text) }),
-                    decorationBox = { inner ->
-                        if (text.isEmpty()) Text(t(if (note) "canvases.annotations.notePlaceholder" else "canvases.annotations.textPlaceholder"), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        inner()
-                    },
-                    modifier = Modifier.focusRequester(focus),
-                )
-                if (note) TextButton(onClick = { tools.finishTyping(text) }, modifier = Modifier.align(Alignment.End)) { Text(t("general.done")) }
-            }
-        }
-    }
-    androidx.compose.runtime.LaunchedEffect(mark.id) { focus.requestFocus() }
-}
-
-/** The floating tool bar above the sheet, with its hint, and Undo with Redo or Done at its end. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun CanvasToolbar(tools: CanvasTools, model: CanvasEditorModel, modifier: Modifier = Modifier) {
-    val armed = model.drawing.tool
-    model.historyVersion
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val hint = armed?.takeIf { it !in setOf("pin", "erase") && model.drawing.positions.isEmpty() && tools.stroke.isEmpty() }
-        if (hint != null) {
-            val text = t("canvases.toolbar.tapHints.$hint")
-            Surface(
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                shape = RoundedCornerShape(8.dp),
-                modifier = Modifier.padding(bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            ) {
-                Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-            }
-        }
-        HorizontalFloatingToolbar(expanded = true) {
-            SLOTS.forEachIndexed { index, slot ->
-                val tool = if (armed != null && armed in slot.tools) armed else tools.slotTool(index)
-                ToolButton(tools, slot, tool, selected = armed == tool)
-            }
-            IconButton(onClick = { model.undo() }, enabled = model.history.canUndo) {
-                Icon(painterResource(R.drawable.ic_undo), contentDescription = t("canvases.toolbar.undoEdit"))
-            }
-            if (tools.drawingInProgress && armed !in TOOL_AUTOCOMPLETES) {
-                FilledIconButton(onClick = tools::finish, enabled = tools.canFinish) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = t("general.done"))
-                }
-            } else {
-                IconButton(onClick = { model.redo() }, enabled = model.history.canRedo) {
-                    Icon(painterResource(R.drawable.ic_redo), contentDescription = t("canvases.toolbar.redoEdit"))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolButton(tools: CanvasTools, slot: ToolSlot, tool: String, selected: Boolean) {
-    var menu by remember { mutableStateOf(false) }
-    val name = t("canvases.toolbar.tools.$tool")
-    Box {
-        IconToggleButton(
-            checked = selected,
-            onCheckedChange = { if (slot.tools.size > 1 && selected) menu = true else tools.arm(tool) },
-            colors = IconButtonDefaults.iconToggleButtonColors(
-                checkedContainerColor = MaterialTheme.colorScheme.primary,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-            modifier = Modifier
-                .semantics { contentDescription = name }
-                .pointerInput(slot) { detectTapGestures(onLongPress = { if (slot.tools.size > 1) menu = true }) },
-        ) {
-            LucideIcon(TOOL_ICONS[tool] ?: "MapPin", 20.dp, tint = LocalContentColor.current)
-        }
-        if (slot.tools.size > 1) Box(
-            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = 8.dp).size(4.dp)
-                .background(LocalContentColor.current.copy(alpha = 0.6f), RoundedCornerShape(topStart = 4.dp)),
-        )
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            slot.tools.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(t("canvases.toolbar.tools.$option")) },
-                    leadingIcon = { LucideIcon(TOOL_ICONS[option] ?: "MapPin", 20.dp, tint = LocalContentColor.current) },
-                    onClick = {
-                        menu = false
-                        tools.arm(option)
-                    },
-                )
-            }
-        }
     }
 }

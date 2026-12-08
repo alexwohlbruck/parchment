@@ -356,7 +356,9 @@ class AppContainer(context: Context) {
     val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
     val mapContextMenuStore = MapContextMenuStore(scope, placeService::reverseGeocode, whatFreeWords::words)
-    val isochroneStore = IsochroneStore(scope, IsochroneService(api)::bands)
+    val isochroneService = IsochroneService(api)
+    val isochroneStore = IsochroneStore(scope, isochroneService::bands)
+    val keyShortcuts = app.parchment.services.system.KeyShortcuts()
     val mapToolsStore = MapToolsStore(onLeaveIsochrone = isochroneStore::clear)
     val searchService = SearchService(api)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
@@ -438,9 +440,11 @@ class AppContainer(context: Context) {
 
     fun discardResumableGuidance() = guidanceDevice.saveSnapshot(null)
 
+    val directionsService = DirectionsService(api)
+    val routeSnapping = app.parchment.services.directions.RouteSnappingService(directionsService)
     val directionsStore = DirectionsStore(
         scope,
-        DirectionsService(api),
+        directionsService,
         placeService,
         storage,
         navigationPreferencesStore,

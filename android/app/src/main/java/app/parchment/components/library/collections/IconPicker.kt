@@ -66,26 +66,7 @@ fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modi
     val lucide = remember { context.assets.open("lucide-names.json").bufferedReader().use { LucideNames.parse(it.readText()) }.names }
     val maki = remember { makiNames() }
     Column(modifier.fillMaxSize()) {
-        if (!lucideOnly) LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(PICKER_COLORS) { color ->
-                val selected = color.id == value.color
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(color.hue!!.shade(500)))
-                        .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-                        .clickable { onChange(value.copy(color = color.id)) }
-                        .semantics { contentDescription = color.id },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (selected) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(18.dp))
-                }
-            }
-        }
+        if (!lucideOnly) ThemeColorRow(value.color, { onChange(value.copy(color = it)) })
         if (!lucideOnly) PrimaryTabRow(selectedTabIndex = tab) {
             Tab(tab == 0, onClick = { tab = 0 }, text = { Text(t("iconPicker.tabs.lucide")) })
             Tab(tab == 1, onClick = { tab = 1 }, text = { Text(t("iconPicker.tabs.maki")) })
@@ -123,6 +104,32 @@ fun IconPicker(value: IconChoice, onChange: (IconChoice) -> Unit, modifier: Modi
                         variant = if (selected) ItemIconVariant.Solid else ItemIconVariant.Ghost,
                     )
                 }
+            }
+        }
+    }
+}
+
+/** The theme colours as a scrolling row of swatches, the chosen one ticked. */
+@Composable
+fun ThemeColorRow(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+    LazyRow(
+        modifier,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(PICKER_COLORS) { color ->
+            val chosen = color.id == selected
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(color.hue!!.shade(500)))
+                    .then(if (chosen) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
+                    .clickable { onSelect(color.id) }
+                    .semantics { contentDescription = color.id },
+                contentAlignment = Alignment.Center,
+            ) {
+                if (chosen) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = MaterialTheme.colorScheme.surface, modifier = Modifier.size(18.dp))
             }
         }
     }

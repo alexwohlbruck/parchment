@@ -82,3 +82,23 @@ class CanvasDrawingTest {
         assertTrue(smooth.size < stroke.size)
     }
 }
+
+class CanvasEngineMarksTest {
+    private fun ring(vararg points: Pair<Double, Double>) = points.map { (lng, lat) -> app.parchment.types.Coordinates(lat, lng) }
+
+    @Test
+    fun aTravelTimeMarkKeepsEveryPartOfTheOutermostContourAsRings() {
+        val inner = app.parchment.lib.isochrone.IsochroneBand(0, 300.0, 5.0, listOf(listOf(ring(0.0 to 0.0, 1.0 to 0.0, 0.0 to 1.0, 0.0 to 0.0))), 1.0, 1.0, 0.5)
+        val outer = inner.copy(bucket = 1, polygons = listOf(listOf(ring(0.0 to 0.0, 2.0 to 0.0, 0.0 to 2.0, 0.0 to 0.0)), listOf(ring(5.0 to 5.0, 6.0 to 5.0, 5.0 to 6.0, 5.0 to 5.0))))
+        val isochrone = canvasIsochrone(listOf(inner, outer), "walk", 15)!!
+        val rings = (isochrone["geometry"] as kotlinx.serialization.json.JsonArray).map(::positionsOf)
+        assertEquals(2, rings.size)
+        assertEquals(listOf(2.0, 0.0), rings[0][1])
+        assertEquals(JsonPrimitive(15), isochrone["minutes"])
+    }
+
+    @Test
+    fun nothingReachableIsNoMark() {
+        assertNull(canvasIsochrone(emptyList(), "walk", 15))
+    }
+}

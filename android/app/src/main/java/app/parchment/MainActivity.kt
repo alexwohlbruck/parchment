@@ -4,7 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import app.parchment.services.guidance.GuidanceNotification
 import kotlinx.coroutines.flow.update
+import android.view.KeyEvent
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -40,6 +42,12 @@ class MainActivity : ComponentActivity() {
                 App(launch)
             }
         }
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
+        if (!typing && (application as ParchmentApp).container.keyShortcuts.dispatch(event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {

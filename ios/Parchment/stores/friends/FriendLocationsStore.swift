@@ -25,6 +25,7 @@ final class FriendLocationsStore: AccountScoped {
     @ObservationIgnored private var fetching: Task<Void, Never>?
     @ObservationIgnored private var lastKeyResync: Date?
     @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private var hydrateRequested = false
     @ObservationIgnored private let service: LocationShareService
     @ObservationIgnored private let friends: FriendsStore
     @ObservationIgnored private let identity: IdentityStore
@@ -60,6 +61,7 @@ final class FriendLocationsStore: AccountScoped {
         locations = [:]
         appliedAt = [:]
         hasHydrated = false
+        hydrateRequested = false
         #if DEBUG
         if LaunchOptions.friendsFixture { installFixture() }
         #endif
@@ -117,6 +119,17 @@ final class FriendLocationsStore: AccountScoped {
         locations[key] = Entry(friendHandle: friend.friendHandle, friendName: friend.friendName, friendPicture: friend.friendPicture,
                                location: location, updatedAt: updatedAt)
         appliedAt[key] = now()
+    }
+
+    /// What a canvas People layer draws. A canvas asks for them even with the Friends layer off, so the first ask
+    /// hydrates.
+    func people() -> [CanvasPerson] {
+        if !hasHydrated, !hydrateRequested {
+            hydrateRequested = true
+            Task { await hydrate() }
+        }
+        return locations.values.map { CanvasPerson(handle: $0.friendHandle, name: $0.displayName, position: $0.location.coordinates) }
+            .sorted { $0.handle < $1.handle }
     }
 
     func remove(_ handle: String) {

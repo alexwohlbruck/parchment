@@ -16,6 +16,8 @@ struct AddFriendSheet: View {
 
     private var trimmed: String { handle.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var ownDomain: String { identity.handle.map(Handle.domain) ?? "" }
+    /// The web's `username@<own domain>`.
+    private var placeholder: String { "username@" + (ownDomain.isEmpty ? "server.com" : ownDomain) }
 
     var body: some View {
         NavigationStack {
@@ -23,7 +25,7 @@ struct AddFriendSheet: View {
                 Section {
                     HStack {
                         TextField("friends.addDialog.handleLabel", text: $handle,
-                                  prompt: Text(verbatim: "username@\(ownDomain.isEmpty ? "server.com" : ownDomain)"))
+                                  prompt: Text(verbatim: placeholder))
                             .keyboardType(.emailAddress)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()

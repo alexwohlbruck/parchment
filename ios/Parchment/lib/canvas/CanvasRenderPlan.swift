@@ -40,6 +40,8 @@ nonisolated enum CanvasRenderPlan {
         var color: (String) -> String = { $0 }
         var collectionPlaces: (CanvasLayer) -> [SavedPlaces.Place] = { _ in [] }
         var routeGeometry: (String) -> [[Double]]? = { _ in nil }
+        /// Friends' decrypted positions, for People layers.
+        var people: () -> [CanvasPerson] = { [] }
         var libraryConfiguration: (String) -> [String: JSONValue]? = { _ in nil }
     }
 
@@ -130,7 +132,25 @@ nonisolated enum CanvasRenderPlan {
                             layers: [make("-circles", SavedPlaceDots.circles(sourceId, dark: context.dark)), make("-icons", SavedPlaceDots.icons(sourceId))])
             plan.images = Set(places.map { .glyph(icon: $0.look.icon ?? "Bookmark", pack: $0.look.iconPack.rawValue) })
             return plan
-        case .people, nil:
+        case .people:
+            let wanted = Set(layer.json["friendHandles"]?.arrayValue?.compactMap(\.stringValue) ?? [])
+            let people = context.people().filter { wanted.isEmpty || wanted.contains($0.handle) }
+            guard !people.isEmpty else { return Plan() }
+            let features: [JSONValue] = people.map { person in
+                ["type": "Feature", "geometry": ["type": "Point", "coordinates": [.number(person.position.lng), .number(person.position.lat)]],
+                 "properties": ["handle": .string(person.handle), "name": .string(person.name),
+                                "color": .string(context.color(PeopleColor.name(for: person.handle)))]]
+            }
+            let color: JSONValue = ["get", "color"]
+            return Plan(sources: [(sourceId, ["type": "geojson", "data": ["type": "FeatureCollection", "features": .array(features)]])], layers: [
+                make("-halo", ["type": "circle", "source": .string(sourceId), "paint": ["circle-color": color, "circle-radius": 11, "circle-opacity": 0.25]]),
+                make("-dot", ["type": "circle", "source": .string(sourceId),
+                              "paint": ["circle-color": color, "circle-radius": 6, "circle-stroke-width": 2, "circle-stroke-color": "#ffffff"]]),
+                make("-label", ["type": "symbol", "source": .string(sourceId),
+                                "layout": ["text-field": ["get", "name"], "text-size": 12, "text-anchor": "top", "text-offset": [0, 1], "text-optional": true],
+                                "paint": ["text-color": "#111827", "text-halo-color": "#ffffff", "text-halo-width": 1.2]]),
+            ])
+        case nil:
             return Plan()
         }
     }

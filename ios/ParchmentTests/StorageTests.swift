@@ -29,6 +29,8 @@ struct SchemaTests {
                       "attempts INTEGER 1 0", "status TEXT 1 0", "error TEXT 0 0"],
         "offline_ids": ["temp_id TEXT 1 1", "server_id TEXT 1 0"],
         "recording_points": ["seq INTEGER 0 1", "recorded_at INTEGER 1 0", "point BLOB 1 0"],
+        "friends": ["id TEXT 1 1", "position INTEGER 1 0", "handle TEXT 1 0", "row TEXT 1 0"],
+        "friend_invitations": ["id TEXT 1 1", "position INTEGER 1 0", "direction TEXT 1 0", "row TEXT 1 0"],
     ]
 
     private static let device: [String: [String]] = [
@@ -89,13 +91,13 @@ struct SchemaTests {
         let url = temporaryPaths().accountDatabase("newer")
         var future = AccountSchema.migrator
         future.registerMigration("v-future") { db in
-            try db.execute(sql: "CREATE TABLE friends (id TEXT PRIMARY KEY NOT NULL)")
+            try db.execute(sql: "CREATE TABLE vehicles_future (id TEXT PRIMARY KEY NOT NULL)")
             try db.execute(sql: "INSERT INTO settings VALUES ('kept', 'no')")
         }
         try AppDatabase.open(at: url, migrator: future).close()
 
         let pool = try AppDatabase.open(at: url, migrator: AccountSchema.migrator)
-        #expect(try pool.read { try $0.tableExists("friends") } == false)
+        #expect(try pool.read { try $0.tableExists("vehicles_future") } == false)
         #expect(try pool.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM settings") } == 0)
     }
 

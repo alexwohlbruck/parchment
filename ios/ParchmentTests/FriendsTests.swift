@@ -167,3 +167,34 @@ struct FriendsTests {
         #expect(MovementInterpolation.easeOut(0) == 0 && MovementInterpolation.easeOut(1) == 1 && MovementInterpolation.easeOut(0.5) == 0.875)
     }
 }
+
+/// 22b: the People layer on canvases.
+struct CanvasPeopleTests {
+    @Test func colorForHandleMatchesTheWeb() {
+        func web(_ handle: String) -> String {
+            var hash: UInt64 = 0
+            for unit in handle.utf16 { hash = (hash * 31 + UInt64(unit)) % 4_294_967_296 }
+            return PeopleColor.palette[Int(hash % 8)]
+        }
+        for handle in ["alice@a.example", "Bob@B.example", "bob@b.example", "zoë@café.example", "李@例子.example", "a"] {
+            #expect(PeopleColor.name(for: handle) == web(handle))
+        }
+        #expect(PeopleColor.name(for: "a") == "coral")
+    }
+
+    @Test func peopleLayerDrawsHaloDotAndLabelForEachFriend() {
+        let layer = CanvasLayer(["id": "cl1", "kind": "people", "visible": true])
+        var context = CanvasRenderPlan.Context(dark: false)
+        context.people = { [CanvasPerson(handle: "maya@p.example", name: "Maya", position: Coordinates(lat: 1, lng: 2))] }
+        let plan = CanvasRenderPlan.layerPlan(layer, visible: true, key: "map", canvasId: "c1", context: context)
+        #expect(plan.layers.map(\.id) == ["canvas-map-c1-cl1-halo", "canvas-map-c1-cl1-dot", "canvas-map-c1-cl1-label"])
+        let feature = plan.sources.first?.spec["data"]?["features"]?.arrayValue?.first
+        #expect(feature?["properties"]?["color"]?.stringValue == PeopleColor.name(for: "maya@p.example"))
+        #expect(feature?["properties"]?["name"]?.stringValue == "Maya")
+        let hidden = CanvasRenderPlan.layerPlan(layer, visible: false, key: "map", canvasId: "c1", context: context)
+        #expect(hidden.layers.allSatisfy { !$0.visible })
+        #expect(CanvasRenderPlan.layerPlan(layer, visible: true, key: "map", canvasId: "c1", context: .init(dark: false)).layers.isEmpty)
+        let picky = CanvasLayer(["id": "cl1", "kind": "people", "friendHandles": ["priya@p.example"]])
+        #expect(CanvasRenderPlan.layerPlan(picky, visible: true, key: "map", canvasId: "c1", context: context).layers.isEmpty)
+    }
+}

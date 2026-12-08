@@ -81,6 +81,7 @@ final class CanvasMapLayers: CanvasMap {
                                           visibility: SavedPlaces.Visibility(enabled: true, collectionIds: [id]), collections: byId)
             },
             routeGeometry: { id in routes.route(id).flatMap(RouteEnvelope.body)?.geometry },
+            people: { FriendLocationsStore.shared.people() },
             libraryConfiguration: { id in
                 guard let layer = layers.library.layers.first(where: { $0.id == id }), !OverlayLayers.nonOverlayTypes.contains(layer.type) else { return nil }
                 return layer.configuration?.objectValue

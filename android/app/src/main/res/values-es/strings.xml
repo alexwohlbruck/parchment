@@ -3789,6 +3789,15 @@
     <string name="sharing__role__viewer">Lector</string>
     <string name="sharing__searchPlaceholder">Añadir personas por identificador</string>
     <string name="sharing__title">Compartir \"{name}\"</string>
+    <string name="streetView__capturedBy">{creator} · {date}</string>
+    <string name="streetView__facing">Mirando al {heading}</string>
+    <string name="streetView__move">Avanzar hacia el {heading}</string>
+    <string name="streetView__openInMapillary">Abrir en Mapillary</string>
+    <string name="streetView__previewLabel">Vista a pie de calle cerca de este lugar</string>
+    <string name="streetView__stepBack">Retroceder</string>
+    <string name="streetView__stepForward">Avanzar</string>
+    <string name="streetView__unavailable__description">No se pudo cargar esta imagen</string>
+    <string name="streetView__unavailable__title">Vista de calle no disponible</string>
     <string name="subscription__upgradeBanner__description">Esta función requiere una suscripción {tier}.</string>
     <string name="subscription__upgradeBanner__title">Mejorar a {tier}</string>
     <string name="systemPermissions__location">Parchment muestra dónde estás en el mapa y te sigue guiando con la pantalla apagada mientras navegas.</string>

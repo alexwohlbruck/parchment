@@ -3856,6 +3856,15 @@
     <string name="sharing__role__viewer">Viewer</string>
     <string name="sharing__searchPlaceholder">Add people by handle</string>
     <string name="sharing__title">Share \"{name}\"</string>
+    <string name="streetView__capturedBy">{creator} · {date}</string>
+    <string name="streetView__facing">Facing {heading}</string>
+    <string name="streetView__move">Move {heading}</string>
+    <string name="streetView__openInMapillary">Open in Mapillary</string>
+    <string name="streetView__previewLabel">Street-level view near this place</string>
+    <string name="streetView__stepBack">Step back</string>
+    <string name="streetView__stepForward">Step forward</string>
+    <string name="streetView__unavailable__description">This image couldn\'t be loaded</string>
+    <string name="streetView__unavailable__title">Street view unavailable</string>
     <string name="subscription__upgradeBanner__description">This feature requires a {tier} subscription.</string>
     <string name="subscription__upgradeBanner__title">Upgrade to {tier}</string>
     <string name="systemPermissions__location">Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.</string>

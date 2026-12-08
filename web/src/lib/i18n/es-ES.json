@@ -5395,5 +5395,18 @@
       "guidance": "Las indicaciones paso a paso necesitan tu ubicación exacta para seguir la calle."
     },
     "motion": "Parchment usa el movimiento para mantener tu posición estable en túneles y cuando se pierde la señal."
+  },
+  "streetView": {
+    "previewLabel": "Vista a pie de calle cerca de este lugar",
+    "stepBack": "Retroceder",
+    "stepForward": "Avanzar",
+    "facing": "Mirando al {heading}",
+    "move": "Avanzar hacia el {heading}",
+    "capturedBy": "{creator} · {date}",
+    "openInMapillary": "Abrir en Mapillary",
+    "unavailable": {
+      "title": "Vista de calle no disponible",
+      "description": "No se pudo cargar esta imagen"
+    }
   }
 }

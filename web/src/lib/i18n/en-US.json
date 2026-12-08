@@ -5455,5 +5455,18 @@
       "guidance": "Turn-by-turn directions need your precise location to follow the road."
     },
     "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops."
+  },
+  "streetView": {
+    "previewLabel": "Street-level view near this place",
+    "stepBack": "Step back",
+    "stepForward": "Step forward",
+    "facing": "Facing {heading}",
+    "move": "Move {heading}",
+    "capturedBy": "{creator} · {date}",
+    "openInMapillary": "Open in Mapillary",
+    "unavailable": {
+      "title": "Street view unavailable",
+      "description": "This image couldn't be loaded"
+    }
   }
 }

@@ -248,6 +248,13 @@ CREATE TABLE friend_invitations (id TEXT PRIMARY KEY NOT NULL, position INTEGER 
 - **People layer:** the plan reads `FriendLocationsStore.people()`, which hydrates on first use, so a canvas draws people with the Friends layer off. iOS has no canvas Add menu yet (17e), so **People** in it waits for that.
 - **Not run live:** interop with the web, replay refusal and a real reset's queued revocations need signed-in accounts. The vectors and `FriendCryptoTests` (tamper, binding, wrong signer before decryption, envelope, pin store shape, revocation payload) cover them.
 
+## Android build notes
+
+- **Files:** `lib/identity/FriendShare` (relationship id, ECIES v2, with an injectable key-agreement seam the tamper test spies on), `Revocations`, `FederationMessage` in `Federation`; `stores/friends/FriendKeyPinsStore` (the `friends:pins` document with `PinStatus` records, accept, verify, forget, retry, start over; an old `parchment-friend-pins` document is read and removed on the next write); `services/identity/RevocationsService` and `stores/identity/RevocationsStore` (realtime owner `identity`); `lib/friends/PeopleColor`, the `people` branch of `lib/canvas/render/CanvasPlan` and `peopleLayer()` in `CanvasImport`.
+- **Vectors:** no identity vector is skipped. Tink's Ed25519 is deterministic, so `friend-share-v2` matches the web's blob byte for byte and opens. `FriendCryptoTest` flips every byte, swaps `from`, `to` and `ts`, and checks a foreign signature fails before any key agreement.
+- **People layer:** the canvas renderer reads `FriendLocationsStore.positions` and calls `hydrateOnce()`, so a canvas draws people with the Friends layer off. **People** is in the Add menu under *From your library*, and frames the people drawn.
+- **Not run live:** web interop, replay refusal and a reset's queued revocations need signed-in accounts; the vectors and unit tests cover the bytes.
+
 ## Acceptance checks
 
 **22**

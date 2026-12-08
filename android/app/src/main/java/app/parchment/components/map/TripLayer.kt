@@ -371,7 +371,7 @@ private fun StopDrag(state: MapCanvasState, mapView: MapView, features: StopFeat
     }
 }
 
-private fun MapLibreMap.stopAt(tap: PointF, density: Float): Int? {
+internal fun MapLibreMap.stopAt(tap: PointF, density: Float): Int? {
     if (style?.getLayer(STOPS_LAYER) == null) return null
     val half = HIT_BOX_DP * density / 2
     val feature = queryRenderedFeatures(RectF(tap.x - half, tap.y - half, tap.x + half, tap.y + half), STOPS_LAYER)

@@ -7,6 +7,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PointF
 import android.util.Log
+import android.view.HapticFeedbackConstants
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -326,6 +330,27 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Called when a stop's marker is dragged to a new point. */
     var onStopDragged: ((Int, Coordinates) -> Unit)? = null
+
+    /** A long press off a trip stop, or a mouse's secondary click: the point, where it is on the view, and whether a mouse started it. */
+    var onContextMenu: ((point: Coordinates, screen: PointF, pointer: Boolean) -> Unit)? = null
+
+    /** Asked first on every map tap; true when it took the tap, as an open menu does to close. */
+    var onDismissTap: (() -> Boolean)? = null
+
+    /** The pin a long press drops, while its menu is open. */
+    var contextPin by mutableStateOf<ContextPin?>(null)
+
+    /** TalkBack actions on the map itself. */
+    var accessibilityActions by mutableStateOf<List<CustomAccessibilityAction>>(emptyList())
+
+    /** The centre of the map above the content sheet, and where it is on the view. */
+    fun visibleCenter(): Pair<Coordinates, PointF>? {
+        val map = map ?: return null
+        val (width, height) = size ?: return null
+        val screen = PointF((width / 2).toFloat(), ((height - bottomPadding) / 2).toFloat())
+        val latLng = map.projection.fromScreenLocation(screen)
+        return Coordinates(latLng.latitude, latLng.longitude) to screen
+    }
     /** A saved place's dot or an open collection's marker was tapped. */
     var onSavedPlaceTap: ((Bookmark) -> Unit)? = null
 
@@ -515,7 +540,7 @@ fun MapCanvas(
     val context = LocalContext.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val mapView = remember { MapView(context).apply { onCreate(null) } }
+    val mapView = remember { MapInputView(context).apply { onCreate(null) } }
     val frameCap = remember(mapView) { FrameCap(mapView) }
     val powerSave = rememberPowerSaveMode()
     LaunchedEffect(state.map, state.guidance != null, powerSave) {
@@ -579,6 +604,7 @@ fun MapCanvas(
                 }
             }
             map.addOnMapClickListener { latLng ->
+                if (state.onDismissTap?.invoke() == true) return@addOnMapClickListener true
                 val screen = map.projection.toScreenLocation(latLng)
                 val density = mapView.resources.displayMetrics.density
                 state.onMapTap?.let { onTap ->
@@ -608,6 +634,20 @@ fun MapCanvas(
                 val tap = map.poiAt(screen, density, state.clickableLayers)
                 tap?.let { (poi, point) -> state.onPoiTap?.invoke(poi, point ?: Coordinates(latLng.latitude, latLng.longitude)) }
                 tap != null
+            }
+            // Registered before the stop drag's listener, so a press on a stop is left to it.
+            map.addOnMapLongClickListener { latLng ->
+                val onPress = state.onContextMenu ?: return@addOnMapLongClickListener false
+                val screen = map.projection.toScreenLocation(latLng)
+                if (mapView.inDoubleTap) return@addOnMapLongClickListener false
+                if (state.onStopDragged != null && map.stopAt(screen, mapView.resources.displayMetrics.density) != null) return@addOnMapLongClickListener false
+                if (!mapView.startedByMouse) mapView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                onPress(Coordinates(latLng.latitude, latLng.longitude), screen, mapView.startedByMouse)
+                true
+            }
+            mapView.onSecondaryClick = { x, y ->
+                val latLng = map.projection.fromScreenLocation(PointF(x, y))
+                state.onContextMenu?.invoke(Coordinates(latLng.latitude, latLng.longitude), PointF(x, y), true)
             }
             map.addOnRotateListener(object : MapLibreMap.OnRotateListener {
                 override fun onRotateBegin(detector: RotateGestureDetector) = Unit
@@ -721,6 +761,7 @@ fun MapCanvas(
     CollectionMarkersEffect(state)
     RecentPlacesEffect(state)
     BuildingShadeEffect(state, buildings3d, shadows, now)
+    ContextMenuPinEffect(state)
 
     val accent = MaterialTheme.colorScheme.primary
     LaunchedEffect(state.loadedStyle, state.selection, accent) {
@@ -737,7 +778,8 @@ fun MapCanvas(
         state.map?.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, state.bottomPadding.toDouble()))
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier)
+    val actions = state.accessibilityActions
+    AndroidView(factory = { mapView }, modifier = modifier.semantics { if (actions.isNotEmpty()) customActions = actions })
 }
 
 /** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on a flat map, the default otherwise. */

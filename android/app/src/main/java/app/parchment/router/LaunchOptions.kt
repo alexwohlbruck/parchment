@@ -11,6 +11,7 @@ import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.router.RoutePath
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.styles.AccentChoice
+import app.parchment.types.Coordinates
 
 /** A sign-in state a debug launch can open at, for screenshots. */
 enum class SigninPreview { Code, Servers }
@@ -114,6 +115,8 @@ data class LaunchOptions(
     val richGuidance: Boolean = false,
     /** `--es dock-scenario fill`: the first bike share station watched fills up within 15 s. */
     val fillDock: Boolean = false,
+    /** `--es context-menu <lat>,<lng>[,pointer]` opens the map's tap-and-hold menu there, as a long press or a right-click would. */
+    val contextMenu: ContextMenuPreview? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -171,7 +174,20 @@ data class LaunchOptions(
                 transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
                 richGuidance = intent.getBooleanExtra("rich-guidance", false),
                 fillDock = intent.getStringExtra("dock-scenario") == "fill",
+                contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
             )
+        }
+    }
+}
+
+/** Where a debug launch opens the map's menu, and whether as the pointer menu. */
+data class ContextMenuPreview(val point: Coordinates, val pointer: Boolean) {
+    companion object {
+        fun parse(value: String?): ContextMenuPreview? {
+            val parts = value?.split(',')?.map { it.trim() } ?: return null
+            val lat = parts.getOrNull(0)?.toDoubleOrNull() ?: return null
+            val lng = parts.getOrNull(1)?.toDoubleOrNull() ?: return null
+            return ContextMenuPreview(Coordinates(lat, lng), parts.getOrNull(2) == "pointer")
         }
     }
 }

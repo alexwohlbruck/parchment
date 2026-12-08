@@ -115,6 +115,8 @@ fun BottomSheet(
     collapseOnBack: Boolean = true,
     /** Keeps content out of the navigation bar's band, so the peek ends where its content does. */
     protectNavigationBar: Boolean = false,
+    /** The share of the container it covers at full; null reaches up to the status bar. */
+    fullRatio: Float? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -142,7 +144,7 @@ fun BottomSheet(
         val offsets = with(density) {
             resolveDetentOffsets(
                 containerHeight = containerHeight,
-                topInset = topInset.toFloat(),
+                topInset = maxOf(topInset.toFloat(), fullRatio?.let { containerHeight * (1 - it) } ?: 0f),
                 peekHeight = peekHeight.toPx() + bottomInset,
                 minGap = DETENT_GAP.toPx(),
                 halfRatio = halfRatio ?: DEFAULT_HALF_RATIO,

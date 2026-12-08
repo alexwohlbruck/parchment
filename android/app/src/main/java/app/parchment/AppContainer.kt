@@ -1,5 +1,6 @@
 package app.parchment
 
+import app.parchment.stores.map.MapContextMenuStore
 import app.parchment.services.guidance.FacingService
 import app.parchment.services.device.CompassService
 import android.content.Context
@@ -301,6 +302,7 @@ class AppContainer(context: Context) {
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
+    val mapContextMenuStore = MapContextMenuStore(scope, placeService::reverseGeocode, whatFreeWords::words)
     val searchService = SearchService(api)
     val categoryStore = CategoryStore(scope, searchService, serverDocuments, serverStore)
     val searchStore = SearchStore(

@@ -51,6 +51,7 @@ import app.parchment.components.place.gallery.PhotoViewerState
 import app.parchment.components.ui.LocalSharedTransitionScope
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.contextmenu.MapContextMenuHost
 import app.parchment.components.map.layers.LayersSheet
 import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.map.controls.CompassControl
@@ -101,6 +102,7 @@ fun MapScreen(
     val navigator = LocalAppNavigator.current
     val dashboardState = rememberBottomSheetState(initialSheet)
     val contentState = rememberBottomSheetState(SheetDetent.Hidden)
+    val pinSheetState = rememberBottomSheetState(SheetDetent.Hidden)
     val fadeDistance = with(LocalDensity.current) { CHROME_FADE_DISTANCE.toPx() }
     var layersOpen by remember { mutableStateOf(layersPreview.tab != null) }
 
@@ -135,8 +137,9 @@ fun MapScreen(
         OffscreenMarkerHint(mapCanvasState)
         SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp + topBar))
 
-        val sheetTop = { if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top }
-        val alpha = { chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance) }
+        val pinSheetTop = { if (pinSheetState.offsets.hidden > 0f) pinSheetState.top else containerHeight }
+        val sheetTop = { min(pinSheetTop(), if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top) }
+        val alpha = { min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
         val chromeVisible by remember { derivedStateOf { alpha() > 0f } }
 
@@ -212,6 +215,8 @@ fun MapScreen(
                 }
             }
         }
+
+        MapContextMenuHost(mapCanvasState, pinSheetState)
 
         if (layersOpen) LayersSheet(
             initialTab = layersPreview.tab ?: LayersTab.Map,
@@ -298,6 +303,10 @@ private fun chromeAlpha(
     fadeDistance: Float,
 ): Float {
     val dashboardAlpha = 1f - (dashboard.offsets.peek - dashboard.top) / fadeDistance
-    val contentAlpha = content?.let { 1f - (containerHeight * MAX_OBSTRUCTING_RATIO - it.top) / fadeDistance } ?: 1f
+    val contentAlpha = content?.let { coverAlpha(it.top, containerHeight, fadeDistance) } ?: 1f
     return min(dashboardAlpha, contentAlpha).coerceIn(0f, 1f)
 }
+
+/** Fades out over [fadeDistance] once a sheet whose top edge is at [top] covers more than half the screen. */
+private fun coverAlpha(top: Float, containerHeight: Float, fadeDistance: Float) =
+    (1f - (containerHeight * MAX_OBSTRUCTING_RATIO - top) / fadeDistance).coerceIn(0f, 1f)

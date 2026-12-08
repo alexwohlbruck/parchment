@@ -28,9 +28,9 @@ data class MapSelection(val owner: Any, val center: Coordinates?, val outline: S
 
 private const val PIN_SOURCE = "selected-poi"
 private const val PIN_LAYER = "selected-poi"
-private const val PIN_IMAGE = "selected-poi"
+internal const val PIN_IMAGE = "selected-poi"
 /** The pin's tip sits 34.8 of its 41 points down, so a bottom anchor needs it moved down by the rest. */
-private const val PIN_TIP_OFFSET = 6.2f
+internal const val PIN_TIP_OFFSET = 6.2f
 private const val OUTLINE_SOURCE = "place-polygon-source-internal"
 private const val OUTLINE_FILL = "place-polygon-fill-internal"
 private const val OUTLINE_STROKE = "place-polygon-stroke-internal"

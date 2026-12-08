@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.28.9] - 2026-12-07
+
+### Added
+
+* Searching groceries finds supermarkets, greengrocers, convenience stores, farmers markets and farm stands together.
+
 ## [0.28.8] - 2026-12-07
 
 ### Added

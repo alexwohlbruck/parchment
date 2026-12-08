@@ -6,7 +6,6 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   // Cycling
   'amenity/bicycle_parking':  ['bike rack', 'bike racks', 'bike stand', 'bike lock', 'cycle rack', 'bicycle stand', 'bicycle rack', 'cycle parking'],
   'amenity/bicycle_repair_station': ['bike repair', 'bike fix', 'bicycle fix', 'bike tool station', 'bike pump', 'bike repair stand', 'bicycle repair stand', 'repair stand', 'bike tools'],
-  'amenity/luggage_locker':   ['luggage storage', 'left luggage', 'bag storage', 'baggage storage'],
   'amenity/bicycle_rental':   ['bike hire', 'bike share', 'bikeshare', 'cycle hire'],
   'shop/bicycle':             ['bike shop', 'bike store', 'cycle shop', 'cycling store'],
 
@@ -40,6 +39,7 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   'amenity/bureau_de_change': ['currency exchange', 'money exchange', 'forex'],
 
   // Transport
+  'amenity/luggage_locker':   ['luggage storage', 'left luggage', 'bag storage', 'baggage storage'],
   'amenity/parking':          ['car park', 'parking lot', 'parking garage', 'parking deck', 'garage'],
   'amenity/fuel':             ['gas station', 'petrol station', 'filling station', 'service station', 'gas'],
   'amenity/bus_stop':         ['bus shelter', 'transit stop', 'coach stop'],
@@ -57,6 +57,7 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   'amenity/post_office':      ['mail office', 'postal office', 'USPS', 'Royal Mail'],
 
   // Shopping
+  'amenity/marketplace':      ['farmers market', "farmer's market", 'market', 'open-air market', 'street market'],
   'shop/mall':                ['shopping mall', 'shopping center', 'shopping centre', 'plaza', 'outlet mall'],
   'shop/clothes':             ['clothing store', 'apparel store', 'fashion store', 'boutique'],
   'shop/shoes':               ['shoe store', 'footwear', 'sneaker store', 'boot store'],

@@ -212,6 +212,21 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     aliases: ['aed', 'defib', 'defibrillator'],
   },
   {
+    id: 'group/groceries',
+    nameKey: 'groceries',
+    icon: 'ShoppingCart',
+    category: 'store',
+    members: [
+      'shop/supermarket', 'shop/greengrocer', 'shop/convenience', 'amenity/marketplace',
+      'shop/farm', 'shop/health_food', 'shop/wholesale', 'shop/frozen_food',
+      { shop: 'grocery' }, { shop: 'food' },
+    ],
+    aliases: [
+      'grocery', 'grocery store', 'grocery shopping', 'food shopping', 'buy food',
+      'produce', 'fresh produce', 'farmers market', "farmer's market", 'food market',
+    ],
+  },
+  {
     id: 'group/gyms',
     nameKey: 'gyms',
     icon: 'Dumbbell',

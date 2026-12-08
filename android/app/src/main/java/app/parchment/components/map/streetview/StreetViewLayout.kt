@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.roundToIntRect
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlin.math.roundToInt
@@ -43,7 +45,20 @@ fun Modifier.streetFrame(toInset: () -> Float): Modifier {
 }
 
 /** How far the map has gone into the inset: all the way once street view is open with the imagery large. */
-fun StreetViewState.mapToInset(): Float = enter.value * (1f - swapProgress.value)
+fun StreetViewState.mapToInset(): Float = mapEnter.value * (1f - swapProgress.value)
+
+/** Whether the imagery is still growing from (or shrinking back to) the peek, over the full-size map. */
+fun StreetViewState.growing(): Boolean = origin != null && mapEnter.value == 0f
+
+/** Places its content in [from] at [progress] 0, growing to fill its constraints at 1. */
+fun Modifier.growFrom(from: () -> Rect?, progress: () -> Float): Modifier = layout { measurable, constraints ->
+    val full = IntRect(0, 0, constraints.maxWidth, constraints.maxHeight)
+    val start = from()?.roundToIntRect()
+    val t = progress().coerceIn(0f, 1f)
+    val rect = if (start == null || t == 1f) full else lerpRect(start, full, t)
+    val placeable = measurable.measure(Constraints.fixed(rect.width.coerceAtLeast(1), rect.height.coerceAtLeast(1)))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(rect.left, rect.top) }
+}
 
 /** How far the imagery has gone into the inset: all the way once swapped. */
 fun StreetViewState.imageryToInset(): Float = swapProgress.value

@@ -1,5 +1,9 @@
 package app.parchment.components.map.streetview
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.coroutineScope
+import androidx.compose.animation.core.CubicBezierEasing
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
@@ -53,6 +57,12 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val TAG = "StreetView"
 private const val MOVE_MS = 350
 private const val MOVE_REDUCED_MS = 200
+private const val GROW_MS = 450
+/** Frames to let the street route's first, heaviest compositions pass before the grow starts, so it doesn't skip. */
+private const val SETTLE_FRAMES = 3
+private const val SHRINK_MS = 300
+private const val MAP_TO_INSET_MS = 250
+private val EMPHASIZED_ACCELERATE = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 /** Moving narrows the old image's field of view by this much as the new one fades in. */
 private const val MOVE_NARROWING = 0.85
 /** The original only loads past this zoom, and at most this wide. */
@@ -88,6 +98,32 @@ internal fun setCoverage(library: LayerLibrary, setGroup: (String, Boolean) -> U
     val layers = library.streetLayers()
     layers.forEach { setLayer(it.id, on) }
     layers.mapNotNull { it.groupId }.distinct().forEach { setGroup(it, on) }
+}
+
+/** Grows the imagery from the peek and then sends the map into the inset; from anywhere else, both at once. */
+private suspend fun enterStreetView(state: StreetViewState, reduced: Boolean) = coroutineScope {
+    if (reduced) state.origin = null
+    if (state.origin != null) {
+        repeat(SETTLE_FRAMES) { withFrameNanos { } }
+        state.enter.animateTo(1f, tween(GROW_MS, easing = FastOutSlowInEasing))
+        state.mapEnter.animateTo(1f, tween(MAP_TO_INSET_MS))
+    } else {
+        val spec = tween<Float>(if (reduced) MOVE_REDUCED_MS else 300)
+        launch { state.mapEnter.animateTo(1f, spec) }
+        state.enter.animateTo(1f, spec)
+    }
+}
+
+/** Closing reverses [enterStreetView]: the map fills the screen again before the imagery shrinks back into the peek. */
+internal suspend fun leaveStreetView(state: StreetViewState, reduced: Boolean) = coroutineScope {
+    if (state.origin != null && !reduced) {
+        state.mapEnter.animateTo(0f, tween(MAP_TO_INSET_MS))
+        state.enter.animateTo(0f, tween(SHRINK_MS, easing = EMPHASIZED_ACCELERATE))
+    } else {
+        val spec = tween<Float>(if (reduced) 150 else 250)
+        launch { state.mapEnter.animateTo(0f, spec) }
+        state.enter.animateTo(0f, spec)
+    }
 }
 
 /** Opens street view on a request: flies the map there and pushes `/street/<id>`, or replaces it when already open. */
@@ -129,7 +165,7 @@ fun StreetViewSession(state: StreetViewState, canvas: MapCanvasState, navigator:
     LaunchedEffect(open) {
         if (open) {
             canvas.photoDotsOnly = true
-            launch { state.enter.animateTo(1f, tween(if (reduced) MOVE_REDUCED_MS else 300)) }
+            launch { enterStreetView(state, reduced) }
             val library = withTimeoutOrNull(INTEGRATIONS_WAIT_MS) { layers.library.first { it.hasCoverage() } } ?: currentLibrary
             state.autoEnabledCoverage = autoEnablesCoverage(library.coverageVisible())
             if (state.autoEnabledCoverage) setCoverage(library, layers::setGroupVisible, layers::setLayerVisible, true)
@@ -139,6 +175,7 @@ fun StreetViewSession(state: StreetViewState, canvas: MapCanvasState, navigator:
             if (state.autoEnabledCoverage) setCoverage(currentLibrary, layers::setGroupVisible, layers::setLayerVisible, false)
             state.autoEnabledCoverage = false
             state.enter.snapTo(0f)
+            state.mapEnter.snapTo(0f)
             state.swapProgress.snapTo(0f)
             state.reset()
         }

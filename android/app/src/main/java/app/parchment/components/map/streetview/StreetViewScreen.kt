@@ -1,5 +1,10 @@
 package app.parchment.components.map.streetview
 
+import androidx.compose.runtime.derivedStateOf
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -87,6 +92,9 @@ import kotlinx.coroutines.launch
 private const val ENTRY_SCALE = 0.92f
 private const val BACK_SCALE = 0.1f
 private val INSET_SHAPE = RoundedCornerShape(16.dp)
+/** The peek card's medium shape, which the imagery's corners start from as it grows. */
+private val PEEK_CORNER = 12.dp
+private const val THUMB_FADE_MS = 250
 private const val TURN_DEGREES = 45.0
 /** A proper noun the licence names, never translated. */
 private const val MAPILLARY_NAME = "Mapillary"
@@ -98,16 +106,29 @@ fun StreetViewImagery(state: StreetViewState) {
     val t = rememberTranslate()
     val swap = state.swapProgress.value
     val inset = swap > 0.5f
+    val origin = state.origin
+    val growing by remember(state) { derivedStateOf { state.growing() } }
+    val thumbAlpha by animateFloatAsState(if (state.texture == null) 1f else 0f, tween(THUMB_FADE_MS), label = "thumb")
     Box(
         Modifier
-            .zIndex(if (inset) 0f else -1f)
+            .zIndex(if (inset) 0f else if (growing) 1f else -1f)
+            .growFrom({ state.origin?.bounds }, { state.enter.value })
             .streetFrame { state.imageryToInset() }
             .graphicsLayer {
-                val entry = ENTRY_SCALE + (1 - ENTRY_SCALE) * state.enter.value
                 val back = 1 - BACK_SCALE * state.back
-                scaleX = entry * back
-                scaleY = entry * back
-                alpha = state.enter.value
+                if (origin != null) {
+                    scaleX = back
+                    scaleY = back
+                    if (state.enter.value < 1f) {
+                        shape = RoundedCornerShape(PEEK_CORNER * (1 - state.enter.value))
+                        clip = true
+                    }
+                } else {
+                    val entry = ENTRY_SCALE + (1 - ENTRY_SCALE) * state.enter.value
+                    scaleX = entry * back
+                    scaleY = entry * back
+                    alpha = state.enter.value
+                }
                 if (swap > 0f) {
                     shape = INSET_SHAPE
                     clip = true
@@ -124,6 +145,14 @@ fun StreetViewImagery(state: StreetViewState) {
             },
             modifier = Modifier.fillMaxSize(),
         )
+        if (origin != null && thumbAlpha > 0f) {
+            AsyncImage(
+                model = origin.thumbUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = thumbAlpha },
+            )
+        }
         Box(Modifier.fillMaxSize().panoramaSemantics(state, t))
         AnimatedVisibility(state.loading, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
             Box(Modifier.fillMaxSize().background(if (state.current == null) Color.Black.copy(alpha = 0.3f) else Color.Transparent), contentAlignment = Alignment.Center) {
@@ -183,7 +212,7 @@ fun StreetViewChrome(state: StreetViewState, navigator: AppNavigator) {
     val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val close: () -> Unit = {
         scope.launch {
-            state.enter.animateTo(0f, androidx.compose.animation.core.tween(if (reduced) 150 else 250))
+            leaveStreetView(state, reduced)
             if (navigator.backStack.size > 1) navigator.back() else navigator.home()
         }
     }
@@ -200,7 +229,7 @@ fun StreetViewChrome(state: StreetViewState, navigator: AppNavigator) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = state.enter.value }) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = state.mapEnter.value }) {
         val density = LocalDensity.current
         val statusTop = WindowInsets.statusBars.getTop(density)
         val inset = with(density) { streetInset(constraints.maxWidth, statusTop, density) }

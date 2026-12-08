@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import app.parchment.components.map.streetview.panorama.PanoramaLayer
 import app.parchment.components.map.streetview.panorama.PanoramaRenderer
 import app.parchment.lib.streetview.CameraModel
@@ -22,6 +23,9 @@ import app.parchment.lib.streetview.verticalFov
 import app.parchment.lib.streetview.Vec3
 import app.parchment.types.Coordinates
 import app.parchment.types.StreetImage
+
+/** The card street view opens from: its frame and the image already showing in it. */
+class StreetOrigin(val bounds: Rect, val thumbUrl: String)
 
 /** Why the large view shows an empty state. */
 enum class StreetFailure { Unavailable, Offline }
@@ -70,6 +74,10 @@ class StreetViewState {
     var aspect by mutableFloatStateOf(0.5f)
     /** Street view's entry, 0 closed to 1 open; predictive back drives [back]. */
     val enter = Animatable(0f)
+    /** The map's move into the inset; it waits for [enter] when the imagery grows from the peek. */
+    val mapEnter = Animatable(0f)
+    /** The peek the imagery grows from, in root coordinates, with its thumbnail; null for every other way in. */
+    var origin by mutableStateOf<StreetOrigin?>(null)
     /** The swap between imagery and map, 0 with the imagery large to 1 with the map large. */
     val swapProgress = Animatable(0f)
     var back by mutableFloatStateOf(0f)
@@ -116,6 +124,7 @@ class StreetViewState {
         target = null
         renderer = null
         back = 0f
+        origin = null
     }
 }
 

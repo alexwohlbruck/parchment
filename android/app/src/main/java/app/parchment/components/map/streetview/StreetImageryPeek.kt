@@ -31,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -76,6 +79,7 @@ fun rememberStreetImagery(at: Coordinates?): StreetImageryPreview? {
 @Composable
 fun StreetImageryPeek(at: Coordinates?, visible: Boolean, onOpen: (StreetOpenRequest) -> Unit, modifier: Modifier = Modifier) {
     val preview = rememberStreetImagery(at)
+    val streetView = LocalStreetView.current
     var failed by remember(preview?.imageId) { mutableStateOf(false) }
     var loaded by remember(preview?.imageId) { mutableStateOf(false) }
     val rise = { full: Int -> PEEK_RISE_DP * full / 80 }
@@ -91,11 +95,19 @@ fun StreetImageryPeek(at: Coordinates?, visible: Boolean, onOpen: (StreetOpenReq
         val scale by animateFloatAsState(if (pressed) 0.95f else 1f, label = "press")
         val imageAlpha by animateFloatAsState(if (loaded) 1f else 0f, tween(500), label = "image")
         val label = rememberTranslate()("streetView.previewLabel")
+        var bounds by remember { mutableStateOf<Rect?>(null) }
         ElevatedCard(
-            onClick = { onOpen(StreetOpenRequest(shown.imageId, shown.position, at)) },
+            onClick = {
+                streetView.origin = bounds?.let { StreetOrigin(it, shown.thumbUrl) }
+                onOpen(StreetOpenRequest(shown.imageId, shown.position, at))
+            },
             interactionSource = interaction,
             shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.size(128.dp, 80.dp).scale(scale).semantics { contentDescription = label },
+            modifier = Modifier
+                .size(128.dp, 80.dp)
+                .onGloballyPositioned { bounds = it.boundsInRoot() }
+                .scale(scale)
+                .semantics { contentDescription = label },
         ) {
             Box(Modifier.fillMaxSize()) {
                 AsyncImage(

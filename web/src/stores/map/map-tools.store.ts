@@ -3,6 +3,12 @@ import { ref, computed } from 'vue'
 import type { LngLat } from '@/types/map.types'
 import { MEASURE_SOURCE_ID, MEASURE_LAYER_ID, MEASURE_POINTS_LAYER_ID } from '@/lib/layers/tool-layers'
 import { useIsochroneStore } from '@/stores/directions/isochrone.store'
+import { isClosedPath } from '@/lib/measure/measure'
+import {
+  placementModeFor,
+  readPointerMedia,
+  type PlacementMode,
+} from '@/lib/map/interaction/placement-mode'
 
 export type MapToolId = 'none' | 'measure' | 'radius' | 'isochrone'
 
@@ -54,19 +60,16 @@ export const useMapToolsStore = defineStore('map-tools', () => {
     () => measureHistoryIndex.value < measureHistory.value.length - 1,
   )
 
-  const isMeasureClosed = computed(() => {
-    const points = measurePoints.value
-    if (points.length < 3) return false
-    const first = points[0]
-    const last = points[points.length - 1]
-    const tol = 1e-9
-    return (
-      Math.abs(first.lng - last.lng) < tol && Math.abs(first.lat - last.lat) < tol
-    )
-  })
+  const isMeasureClosed = computed(() => isClosedPath(measurePoints.value))
 
-  function setActiveTool(tool: MapToolId) {
+  /** Set from the input that opened the tool, and switched by the first input of the other kind. */
+  const placementMode = ref<PlacementMode>('tap')
+
+  function setActiveTool(tool: MapToolId, pointerType?: string | null) {
     activeTool.value = tool
+    if (tool !== 'none') {
+      placementMode.value = placementModeFor(pointerType, readPointerMedia())
+    }
     if (tool !== 'measure') {
       clearMeasure()
     }
@@ -163,6 +166,7 @@ export const useMapToolsStore = defineStore('map-tools', () => {
     canUndo,
     canRedo,
     isMeasureClosed,
+    placementMode,
     radiusCenter,
     radiusEdgePoint,
     radiusMeters,

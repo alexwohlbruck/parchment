@@ -1,4 +1,5 @@
 import { MOON_ATTRIBUTION } from '@/lib/map-globe/moon'
+import { eventPointerType } from '@/lib/map/interaction/placement-mode'
 import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 import { CLOUDS_ATTRIBUTION } from '@/lib/map-globe/clouds'
 import { attachPoiElevation } from '@/services/map/poi-elevation.service'
@@ -545,7 +546,7 @@ export class MaplibreStrategy extends MapStrategy {
     })
     this.mapInstance.on('contextmenu', e => {
       e.preventDefault()
-      this.emitContextMenu(e.lngLat, e.point)
+      this.emitContextMenu(e.lngLat, e.point, eventPointerType(e.originalEvent))
     })
 
     this.mapInstance.on('click', 'mapillary-image', e => {

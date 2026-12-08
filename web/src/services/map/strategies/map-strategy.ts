@@ -97,9 +97,10 @@ export class MapStrategy {
   protected async emitContextMenu(
     lngLat: { lng: number; lat: number },
     point: { x: number; y: number },
+    pointerType: string | null,
   ) {
     await hapticImpact('medium')
-    mapEventBus.emit('contextmenu', { lngLat, point })
+    mapEventBus.emit('contextmenu', { lngLat, point, pointerType })
   }
 
   /** Attach the shared single/double/drag tap recognizer after map creation. */

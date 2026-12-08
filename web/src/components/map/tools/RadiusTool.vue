@@ -11,6 +11,8 @@ import MeasureReadout from './MeasureReadout.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
+import MapCrosshair from './MapCrosshair.vue'
+import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   circleCircumferenceMeters,
@@ -73,7 +75,32 @@ const radiusMarks = computed(() => {
   return mark ? [mark] : []
 })
 
+const {
+  enabled: crosshairOn,
+  target: crosshairTarget,
+  container: mapContainer,
+} = useMapCrosshair(isActive)
+
+function metersFromCenter(lngLat: LngLat): number {
+  const center = radiusCenter.value
+  return center ? haversineMeters(center.lat, center.lng, lngLat.lat, lngLat.lng) : 0
+}
+
+watch(crosshairTarget, target => {
+  if (target && crosshairOn.value && radiusCenter.value && !radiusConfirmed.value) {
+    setRadiusMeters(metersFromCenter(target.lngLat))
+  }
+})
+
+function placeAtCrosshair() {
+  const target = crosshairTarget.value
+  if (target) handleMapClick(target)
+}
+
 const radiusHint = computed(() => formatDistance(radiusMeters.value))
+const announcement = computed(() =>
+  radiusConfirmed.value ? `${t('radius.radius')}, ${radiusHint.value}` : '',
+)
 const circumferenceHint = computed(() => formatDistance(circumferenceMeters.value))
 const areaHint = computed(() => formatArea(areaSquareMeters.value))
 
@@ -192,15 +219,13 @@ function syncRadiusMarkers() {
 let mouseMoveHandler: ((e: { lngLat: LngLat }) => void) | null = null
 
 function handleMapClick(data: { lngLat: LngLat }) {
-  const center = radiusCenter.value
-  if (!center) {
+  if (!radiusCenter.value) {
     setRadiusCenter(data.lngLat)
     return
   }
   if (radiusConfirmed.value) return
-  const meters = haversineMeters(center.lat, center.lng, data.lngLat.lat, data.lngLat.lng)
   setRadiusEdgePoint(data.lngLat)
-  setRadiusMeters(meters)
+  setRadiusMeters(metersFromCenter(data.lngLat))
   confirmRadius()
 }
 
@@ -208,10 +233,8 @@ function setupMouseMove() {
   const map = mapService.mapStrategy?.mapInstance
   if (!map || mouseMoveHandler) return
   mouseMoveHandler = (e: { lngLat: LngLat }) => {
-    const center = radiusCenter.value
-    if (!center || radiusConfirmed.value) return
-    const meters = haversineMeters(center.lat, center.lng, e.lngLat.lat, e.lngLat.lng)
-    setRadiusMeters(meters)
+    if (!radiusCenter.value || radiusConfirmed.value || crosshairOn.value) return
+    setRadiusMeters(metersFromCenter(e.lngLat))
   }
   ;(map as { on: (ev: string, fn: (e: { lngLat: LngLat }) => void) => void }).on(
     'mousemove',
@@ -277,42 +300,50 @@ onUnmounted(() => {
     v-if="isActive"
     :title="t('measure.circle')"
     :close-label="t('radius.close')"
+    :announcement="announcement"
     @close="closeRadius"
   >
     <template #header-actions>
       <UnitSystemToggle v-model="radiusUnitSystem" />
     </template>
-    <template v-if="radiusCenter && radiusMeters > 0">
-      <div class="flex flex-col gap-1.5">
-        <MeasureReadout
-          prominent
-          :label="t('radius.radius')"
-          :value="radiusHint"
-          :cycle-label="t('measure.cycleUnit')"
-          @cycle="cycleDistance(radiusMeters)"
-        />
-        <MeasureReadout
-          :label="t('radius.circumference')"
-          :value="circumferenceHint"
-          :cycle-label="t('measure.cycleUnit')"
-          @cycle="cycleDistance(circumferenceMeters)"
-        />
-        <MeasureReadout
-          v-if="areaHint"
-          :label="t('measure.area')"
-          :value="areaHint"
-          :cycle-label="t('measure.cycleUnit')"
-          @cycle="cycleArea(areaSquareMeters)"
-        />
-      </div>
-      <MeasureExportActions
-        :annotations="radiusMarks"
-        :name="t('measure.circle')"
+    <div v-if="radiusCenter && radiusMeters > 0" class="flex flex-col gap-1.5">
+      <MeasureReadout
+        prominent
+        :label="t('radius.radius')"
+        :value="radiusHint"
+        :cycle-label="t('measure.cycleUnit')"
+        @cycle="cycleDistance(radiusMeters)"
       />
-    </template>
+      <MeasureReadout
+        :label="t('radius.circumference')"
+        :value="circumferenceHint"
+        :cycle-label="t('measure.cycleUnit')"
+        @cycle="cycleDistance(circumferenceMeters)"
+      />
+      <MeasureReadout
+        v-if="areaHint"
+        :label="t('measure.area')"
+        :value="areaHint"
+        :cycle-label="t('measure.cycleUnit')"
+        @cycle="cycleArea(areaSquareMeters)"
+      />
+    </div>
     <p v-else class="m-0 text-[13px] leading-[1.4] text-muted-foreground">
       {{ radiusCenter ? t('radius.clickToConfirm') : t('radius.empty') }}
     </p>
+    <MapCrosshair
+      v-if="crosshairOn && !radiusConfirmed"
+      :container="mapContainer"
+      :point="crosshairTarget?.point ?? null"
+      :label="t(radiusCenter ? 'radius.setRadius' : 'radius.setCenter')"
+      :disabled="!crosshairTarget || (!!radiusCenter && radiusMeters <= 0)"
+      @place="placeAtCrosshair"
+    />
+    <MeasureExportActions
+      v-if="radiusCenter && radiusMeters > 0"
+      :annotations="radiusMarks"
+      :name="t('measure.circle')"
+    />
   </MeasureToolPanel>
 </template>
 

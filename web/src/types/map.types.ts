@@ -239,6 +239,8 @@ export type MapEvents = {
   contextmenu: {
     lngLat: LngLat
     point: { x: number; y: number }
+    /** `touch`, `pen` or `mouse` when the browser says which input opened it. */
+    pointerType: string | null
   }
   // TODO: Fold this into 'click' event
   'click:friend-marker': {

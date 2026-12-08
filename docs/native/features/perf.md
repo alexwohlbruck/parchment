@@ -110,6 +110,10 @@ Idle on both platforms is already clean: a still map draws no frames (Pixel: 0â€
 
 **Render quality (iOS, terrain.36):** `RenderTier` beside `FrameCap` sets `MLNMapView.renderQuality`. It is `.battery` while Low Power Mode is on (followed live through `NSProcessInfoPowerStateDidChange`), `.balanced` on devices with under about 6 GB of memory or an iPhone older than the A15, and `.high` otherwise.
 
+**Render quality (Android, terrain.36):** `mapRenderQuality` in `lib/map/FrameCap.kt`, applied by `FrameCap` in `MapCanvas`, calls `MapLibreMap.setRenderQuality`. It is `BATTERY` while battery saver is on (followed live), `BALANCED` when `ActivityManager.isLowRamDevice`, the device has under about 6 GB of memory, or it declares a media performance class below Android 12's, and `HIGH` otherwise.
+
+**Frame stats (Android):** `--es frame-stats on` (debug and profile builds) logs the engine's `gpuFrameMs`, `gpuPassMs` and `numVertexArraysCreated` under `ParchmentFrames` about once a second, as the p50 and max of the frames drawn (`FrameStatsWindow`). Off, no listener is registered. The emulator reports âˆ’1 for the GPU timings.
+
 - **Inputs on Android:** camera-move-started and idle listeners (`REASON_API_GESTURE`), `MapCanvasState.guidance`, and `PowerManager.ACTION_POWER_SAVE_MODE_CHANGED`.
 - **Inputs on iOS:** `regionWillChange` and `regionDidChange` gesture reasons, `showGuidanceRoute`, and `NSProcessInfoPowerStateDidChange`.
 

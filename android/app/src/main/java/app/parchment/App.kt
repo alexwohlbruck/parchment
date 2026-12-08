@@ -126,6 +126,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
             seasons = settings.seasons,
             shadows = settings.shadowMode,
             now = launch.time?.let { fixed -> { fixed } } ?: System::currentTimeMillis,
+            frameStats = launch.frameStats,
         )
         TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }

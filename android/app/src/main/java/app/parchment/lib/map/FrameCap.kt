@@ -18,3 +18,21 @@ fun mapFrameCap(moving: Boolean, gesture: Boolean, guiding: Boolean, powerSave: 
     moving -> DISPLAY_RATE
     else -> ANIMATING_FPS
 }
+
+/** How finely the engine draws, as the fork's `MapLibreMap.RENDER_QUALITY_*`. */
+enum class RenderQuality { High, Balanced, Battery }
+
+/** A 6 GB phone reports about 5.6 GiB, a 4 GB one about 3.7. */
+private const val LOW_END_MEMORY_BYTES = 5_000_000_000L
+private const val ANDROID_12 = 31
+
+/** Battery saver draws for battery, a low-end device balanced, anything else at full quality. */
+fun mapRenderQuality(powerSave: Boolean, lowEnd: Boolean): RenderQuality = when {
+    powerSave -> RenderQuality.Battery
+    lowEnd -> RenderQuality.Balanced
+    else -> RenderQuality.High
+}
+
+/** Android calls it low-RAM, it has under about 6 GB of memory, or it declares a media performance class below Android 12's. */
+fun isLowEndDevice(lowRam: Boolean, totalMemoryBytes: Long, performanceClass: Int): Boolean =
+    lowRam || totalMemoryBytes < LOW_END_MEMORY_BYTES || performanceClass in 1 until ANDROID_12

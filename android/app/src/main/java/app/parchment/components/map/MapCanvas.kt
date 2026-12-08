@@ -7,6 +7,13 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PointF
 import android.util.Log
+import android.app.ActivityManager
+import android.os.Build
+import android.os.SystemClock
+import app.parchment.lib.map.FrameStatsWindow
+import app.parchment.lib.map.RenderQuality
+import app.parchment.lib.map.isLowEndDevice
+import app.parchment.lib.map.mapRenderQuality
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -536,18 +543,29 @@ fun MapCanvas(
     seasons: Boolean = true,
     shadows: ShadowMode = ShadowMode.DEFAULT,
     now: () -> Long = System::currentTimeMillis,
+    /** Logs the engine's GPU frame stats under `ParchmentFrames` once a second. */
+    frameStats: Boolean = false,
 ) {
     val context = LocalContext.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapInputView(context).apply { onCreate(null) } }
-    val frameCap = remember(mapView) { FrameCap(mapView) }
+    val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
     val powerSave = rememberPowerSaveMode()
     LaunchedEffect(state.map, state.guidance != null, powerSave) {
-        if (state.map == null) return@LaunchedEffect
+        val map = state.map ?: return@LaunchedEffect
         frameCap.guiding = state.guidance != null
         frameCap.powerSave = powerSave
         frameCap.apply()
+        frameCap.applyQuality(map)
+    }
+    if (frameStats) DisposableEffect(mapView) {
+        val window = FrameStatsWindow()
+        val listener = MapView.OnDidFinishRenderingFrameWithStatsListener { _, stats ->
+            window.add(SystemClock.elapsedRealtime(), stats.gpuFrameMs, stats.gpuPassMs, stats.numVertexArraysCreated)?.let { Log.i("ParchmentFrames", it) }
+        }
+        mapView.addOnDidFinishRenderingFrameListener(listener)
+        onDispose { mapView.removeOnDidFinishRenderingFrameListener(listener) }
     }
 
     DisposableEffect(lifecycle, mapView) {
@@ -849,8 +867,8 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
     private fun viewHeightDp() = view.height / view.resources.displayMetrics.density.toDouble()
 }
 
-/** Applies [mapFrameCap] to the view, only when it changes. */
-private class FrameCap(private val view: MapView) {
+/** Applies [mapFrameCap] and [mapRenderQuality] to the view, only when they change. */
+private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
     var moving = false
     var gesture = false
     var guiding = false
@@ -863,6 +881,28 @@ private class FrameCap(private val view: MapView) {
         applied = fps
         view.setMaximumFps(fps)
     }
+
+    private var appliedQuality: RenderQuality? = null
+
+    fun applyQuality(map: MapLibreMap) {
+        val quality = mapRenderQuality(powerSave, lowEnd)
+        if (quality == appliedQuality) return
+        appliedQuality = quality
+        map.setRenderQuality(
+            when (quality) {
+                RenderQuality.High -> MapLibreMap.RENDER_QUALITY_HIGH
+                RenderQuality.Balanced -> MapLibreMap.RENDER_QUALITY_BALANCED
+                RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
+            },
+        )
+    }
+}
+
+private fun Context.isLowEndDevice(): Boolean {
+    val activity = getSystemService(ActivityManager::class.java)
+    val memory = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
+    val performanceClass = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0
+    return isLowEndDevice(activity.isLowRamDevice, memory.totalMem, performanceClass)
 }
 
 private class EngineTerrainMap(private val map: MapLibreMap, private val style: Style) : TerrainMap {

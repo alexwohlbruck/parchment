@@ -115,6 +115,8 @@ data class LaunchOptions(
     val richGuidance: Boolean = false,
     /** `--es dock-scenario fill`: the first bike share station watched fills up within 15 s. */
     val fillDock: Boolean = false,
+    /** `--es frame-stats on` logs the engine's GPU frame stats under `ParchmentFrames`, in debug and profile builds. */
+    val frameStats: Boolean = false,
     /** `--es context-menu <lat>,<lng>[,pointer]` opens the map's tap-and-hold menu there, as a long press or a right-click would. */
     val contextMenu: ContextMenuPreview? = null,
 ) {
@@ -174,6 +176,7 @@ data class LaunchOptions(
                 transitScenario = TransitScenarioKind.entries.find { it.id == intent.getStringExtra("transit-scenario") },
                 richGuidance = intent.getBooleanExtra("rich-guidance", false),
                 fillDock = intent.getStringExtra("dock-scenario") == "fill",
+                frameStats = intent.getStringExtra("frame-stats") == "on",
                 contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
             )
         }

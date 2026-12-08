@@ -11,8 +11,8 @@ struct CanvasToolbarOverlay: View {
         ZStack(alignment: .bottom) {
             if let editor = canvases.editing, editor.phase == .ready, !isSheetFull {
                 CanvasToolbar(editor: editor)
-                    .padding(.bottom, max(map.contentSheetCover, 0) + 10)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { canvases.toolbarHeight = $0 + 10 }
+                    .padding(.bottom, max(map.contentSheetCover, 0) + 10)
                     .onDisappear { canvases.toolbarHeight = 0 }
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
@@ -39,7 +39,7 @@ struct CanvasToolbar: View {
                     .font(.footnote)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .glassEffect(.regular, in: .capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
                     .accessibilityAddTraits(.updatesFrequently)
                     .transition(motion)
                     .onAppear { UIAccessibility.post(notification: .announcement, argument: t(key)) }
@@ -138,7 +138,7 @@ private struct CanvasToolSlot: View {
         ForEach(slot.tools, id: \.self) { tool in
             let unavailable = [.route, .isochrone].contains(tool) && !drawing.canRoute
             Button { drawing.arm(tool) } label: {
-                Label(LocalizedStringKey("canvases.toolbar.tools.\(tool.rawValue)"), systemImage: CanvasToolSymbols.symbol(tool))
+                Label(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(tool.rawValue)"), systemImage: CanvasToolSymbols.symbol(tool))
             }
             .disabled(unavailable)
         }
@@ -161,7 +161,7 @@ private struct CanvasToolSlot: View {
             }
             .frame(width: CanvasToolbar.buttonWidth, height: 44)
             .contentShape(.rect)
-            .accessibilityLabel(Text(slot == .select ? "canvases.toolbar.select" : LocalizedStringKey("canvases.toolbar.tools.\((tool ?? .pin).rawValue)")))
+            .accessibilityLabel(Text(slot == .select ? "canvases.toolbar.select" : LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\((tool ?? .pin).rawValue)")))
             .accessibilityAddTraits(armed ? .isSelected : [])
     }
 }
@@ -193,16 +193,20 @@ private struct CanvasShortcuts: View {
         let off = editor.drawing.typing != nil || editor.textFocused
         Group {
             ForEach(Self.keys, id: \.tool) { item in
-                Button(LocalizedStringKey("canvases.toolbar.tools.\(item.tool.rawValue)")) { editor.drawing.arm(item.tool) }
+                Button(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(item.tool.rawValue)")) { editor.drawing.arm(item.tool) }
                     .keyboardShortcut(item.key, modifiers: [])
+                    .accessibilityHidden(true)
             }
             Button("general.done") { editor.drawing.finish() }
                 .keyboardShortcut(.return, modifiers: [])
+                .accessibilityHidden(true)
                 .disabled(!editor.drawing.inProgress)
             Button("general.close") { _ = editor.escape() }
                 .keyboardShortcut(.escape, modifiers: [])
+                .accessibilityHidden(true)
             Button("canvases.annotations.remove") { editor.deleteSelected() }
                 .keyboardShortcut(.delete, modifiers: [])
+                .accessibilityHidden(true)
                 .disabled(editor.selectedAnnotation == nil || editor.drawing.isArmed)
         }
         .disabled(off)

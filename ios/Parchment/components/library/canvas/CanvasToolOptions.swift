@@ -61,7 +61,7 @@ struct CanvasToolOptions: View {
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(LocalizedStringKey("directions.modes.\(mode)")))
+                .accessibilityLabel(Text(LocalizedStringKey(stringLiteral: "directions.modes.\(mode)")))
                 .accessibilityAddTraits(drawing.routeMode == mode ? .isSelected : [])
             }
         }
@@ -143,7 +143,7 @@ private struct CanvasToolStyleList: View {
                 }
             }
             .environment(\.defaultMinListRowHeight, 44)
-            .navigationTitle(Text(LocalizedStringKey("canvases.toolbar.tools.\(tool.rawValue)")))
+            .navigationTitle(Text(LocalizedStringKey(stringLiteral: "canvases.toolbar.tools.\(tool.rawValue)")))
             .navigationBarTitleDisplayMode(.inline)
         }
         .frame(idealWidth: 340, idealHeight: 460)

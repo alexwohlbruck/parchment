@@ -8,7 +8,9 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-parchment-selected-server", server, "-session-token", "preview", "-url", "/canvases/cv-fixture1", "-sheet", "half"]
         app.launch()
-        XCTAssertTrue(app.buttons["Pin"].waitForExistence(timeout: 20))
+        let ready = app.buttons["Select"].waitForExistence(timeout: 20)
+        if !ready { try? app.debugDescription.write(toFile: "/tmp/ios-17c/tree.txt", atomically: true, encoding: .utf8) }
+        XCTAssertTrue(ready)
         sleep(3)
         return app
     }
@@ -19,13 +21,27 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
         try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: directory).appending(path: "\(name).png"))
     }
 
+    /// A tool bar button by its name: the visible 44 pt one, not the keyboard shortcut of the same name.
+    @MainActor private func tool(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).allElementsBoundByIndex
+            .first { $0.frame.height >= 40 } ?? app.buttons[name].firstMatch
+    }
+
     @MainActor private func point(_ app: XCUIApplication, _ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
         app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
     }
 
+    /// Street view coverage left on by earlier testing covers the streets in dots; this turns it off for the shots.
+    @MainActor func testCoverageOff() throws {
+        let app = launch()
+        let control = app.buttons["Street view"]
+        if control.exists, control.isSelected { control.tap() }
+    }
+
+
     @MainActor func testLineToolbar() throws {
         let app = launch()
-        app.buttons["Line"].firstMatch.tap()
+        tool(app, "Line").tap()
         XCTAssertTrue(app.staticTexts["Tap to add points"].waitForExistence(timeout: 5))
         try capture("light-canvas-toolbar")
         app.buttons["More options"].firstMatch.tap()
@@ -35,14 +51,14 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
 
     @MainActor func testShapeMenu() throws {
         let app = launch()
-        app.buttons["Polygon"].firstMatch.press(forDuration: 0.8)
-        XCTAssertTrue(app.buttons["Rectangle"].waitForExistence(timeout: 5))
+        tool(app, "Polygon").press(forDuration: 0.8)
+        sleep(1); XCTAssertTrue(tool(app, "Rectangle").frame.height >= 40)
         try capture("light-canvas-toolbar-shapes")
     }
 
     @MainActor func testPolygonClosesOnItsFirstPoint() throws {
         let app = launch()
-        app.buttons["Polygon"].firstMatch.tap()
+        tool(app, "Polygon").tap()
         point(app, 250, 150).tap()
         sleep(1)
         point(app, 330, 230).tap()
@@ -55,33 +71,33 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
         sleep(2)
         XCTAssertTrue(app.staticTexts["Polygon"].waitForExistence(timeout: 5))
         try capture("light-canvas-polygon-committed")
-        app.buttons["Undo"].firstMatch.tap()
+        tool(app, "Undo").tap()
         sleep(1)
         try capture("light-canvas-polygon-undone")
     }
 
     @MainActor func testTwoQuickTapsPlaceTwoPoints() throws {
         let app = launch()
-        app.buttons["Line"].firstMatch.tap()
+        tool(app, "Line").tap()
         point(app, 150, 200).tap()
         point(app, 260, 260).tap()
         sleep(1)
-        XCTAssertTrue(app.buttons["Done"].isEnabled)
-        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(tool(app, "Done").isEnabled)
+        tool(app, "Done").tap()
         sleep(1)
         try capture("light-canvas-line-done")
     }
 
     @MainActor func testPinThenUndoRedo() throws {
         let app = launch()
-        app.buttons["Pin"].firstMatch.tap()
+        tool(app, "Pin").tap()
         point(app, 200, 220).tap()
         point(app, 300, 180).tap()
         sleep(1)
         try capture("light-canvas-pins")
-        app.buttons["Undo"].firstMatch.tap()
+        tool(app, "Undo").tap()
         sleep(1)
-        app.buttons["Redo"].firstMatch.tap()
+        tool(app, "Redo").tap()
         sleep(1)
     }
 
@@ -101,11 +117,11 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
 
     @MainActor func testNoteTyping() throws {
         let app = launch()
-        app.buttons["Text"].firstMatch.press(forDuration: 0.8)
-        app.buttons["Note"].firstMatch.tap()
+        tool(app, "Text").press(forDuration: 0.8)
+        tool(app, "Note").tap()
         point(app, 200, 200).tap()
         sleep(1)
-        app.typeText("Bring a blanket")
+        app.textViews.firstMatch.typeText("Bring a blanket")
         try capture("light-canvas-text")
     }
 }

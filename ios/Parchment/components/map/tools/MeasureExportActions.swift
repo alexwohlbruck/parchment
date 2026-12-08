@@ -25,7 +25,7 @@ struct MeasureExportActions: View {
                 Menu {
                     Section("geoFile.export") {
                         ForEach(CanvasGeo.Format.allCases, id: \.self) { format in
-                            Button(LocalizedStringKey("geoFile.formats.\(format.rawValue)")) { export(marks, format) }
+                            Button(LocalizedStringKey(stringLiteral: "geoFile.formats.\(format.rawValue)")) { export(marks, format) }
                         }
                     }
                 } label: {

@@ -4,6 +4,8 @@ import SwiftUI
 struct MapControls: View {
     /// The safe area's bottom edge in screen points.
     @State private var safeBottom: CGFloat = 0
+    @State private var height: CGFloat = 0
+    @State private var stackHeight: CGFloat = 0
 
     private let map = MapStore.shared
 
@@ -21,13 +23,15 @@ struct MapControls: View {
                         LayerControl()
                         LocateControl()
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
                 }
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .padding(.bottom, bottomInset)
+        .padding(.bottom, min(bottomInset, max(MobileNavigation.peekHeight, height - stackHeight - 64)))
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
 
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.

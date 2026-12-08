@@ -71,10 +71,10 @@ struct CanvasMarkPage: View {
             if !metrics.isEmpty || mark.tool == .route {
                 Section {
                     if mark.tool == .route, let mode = mark.routedMode {
-                        Label(LocalizedStringKey("directions.modes.\(mode)"), systemImage: CanvasRouteModes.symbol(mode))
+                        Label(LocalizedStringKey(stringLiteral: "directions.modes.\(mode)"), systemImage: CanvasRouteModes.symbol(mode))
                     }
                     ForEach(metrics, id: \.key) { metric in
-                        LabeledContent(LocalizedStringKey("canvases.annotations.metrics.\(metric.key)")) {
+                        LabeledContent(LocalizedStringKey(stringLiteral: "canvases.annotations.metrics.\(metric.key)")) {
                             Text(verbatim: AnnotationMetrics.format(metric.measurement, app.unitSystem)).monospacedDigit()
                         }
                     }
@@ -92,7 +92,7 @@ struct CanvasMarkPage: View {
                             get: { mark.labelPosition ?? AnnotationStyle.defaultLabelPosition },
                             set: { editor.setStyle(id, "labelPosition", .string($0)) })) {
                             ForEach(["top", "bottom", "left", "right", "center"], id: \.self) { position in
-                                Text(LocalizedStringKey("canvases.annotations.positions.\(position)")).tag(position)
+                                Text(LocalizedStringKey(stringLiteral: "canvases.annotations.positions.\(position)")).tag(position)
                             }
                         }
                     }

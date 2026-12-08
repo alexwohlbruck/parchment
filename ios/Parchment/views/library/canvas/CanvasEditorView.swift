@@ -27,7 +27,7 @@ struct CanvasEditorView: View {
             self.editor = editor
             await editor.open()
         }
-        .onDisappear { editor?.close() }
+        .onDisappear { if editor?.pageMarkId == nil { editor?.close() } }
         .onChange(of: editor?.phase == .ready && store.canvas(id) == nil) { _, deleted in
             if deleted { router.back() }
         }
@@ -191,7 +191,7 @@ private struct CanvasEditorMenu: View {
         Divider()
         Menu("geoFile.export", systemImage: "square.and.arrow.up") {
             ForEach(CanvasGeo.Format.allCases, id: \.self) { format in
-                Button(LocalizedStringKey("geoFile.formats.\(format.rawValue)")) { editor.export(format) }
+                Button(LocalizedStringKey(stringLiteral: "geoFile.formats.\(format.rawValue)")) { editor.export(format) }
             }
         }
         if !canvas.undecryptable {

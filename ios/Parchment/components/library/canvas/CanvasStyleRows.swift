@@ -80,7 +80,7 @@ struct CanvasStyleRows: View {
     private func segmented(_ title: LocalizedStringKey, option: CanvasDrawStyle.Option, value: String, choices: [String], key: String) -> some View {
         Picker(title, selection: Binding(get: { value }, set: { set(option, .string($0)) })) {
             ForEach(choices, id: \.self) { choice in
-                Text(LocalizedStringKey("\(key).\(choice)")).tag(choice)
+                Text(LocalizedStringKey(stringLiteral: "\(key).\(choice)")).tag(choice)
             }
         }
         .pickerStyle(.menu)
@@ -93,7 +93,7 @@ struct CanvasStyleRows: View {
             Picker("canvases.annotations.strokeStyle", selection: Binding(get: { style.strokeStyle }, set: { set(.strokeStyle, .string($0)) })) {
                 ForEach(["solid", "dashed", "dotted"], id: \.self) { dash in
                     Image(uiImage: Self.dashImage(dash))
-                        .accessibilityLabel(Text(LocalizedStringKey("canvases.annotations.strokeStyles.\(dash)")))
+                        .accessibilityLabel(Text(LocalizedStringKey(stringLiteral: "canvases.annotations.strokeStyles.\(dash)")))
                         .tag(dash)
                 }
             }

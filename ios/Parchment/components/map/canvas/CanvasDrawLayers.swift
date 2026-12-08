@@ -58,7 +58,6 @@ final class CanvasDrawLayers: NSObject {
             self?.typingKey = nil
             self?.editor?.finishTyping(text)
         }
-        mapView.addSubview(typingField)
 
         pan.addTarget(self, action: #selector(dragged(_:)))
         pan.maximumNumberOfTouches = 1
@@ -97,7 +96,12 @@ final class CanvasDrawLayers: NSObject {
         let typing = editor?.drawing.typing
         if typing != typingKey {
             typingKey = typing
-            if let typing { typingField.begin(typing) } else { typingField.cancel() }
+            if let typing {
+                if typingField.superview == nil, let host = mapView?.window { host.addSubview(typingField) }
+                typingField.begin(typing)
+            } else {
+                typingField.cancel()
+            }
         }
         overlay.isHidden = editor == nil
         cameraDidChange()
@@ -131,7 +135,9 @@ final class CanvasDrawLayers: NSObject {
     func cameraDidChange() {
         guard let editor, mapView != nil else { return }
         overlay.render(scene(editor), project: project)
-        if let typing = editor.drawing.typing, let point = project(typing.position) { typingField.place(at: point) }
+        if let typing = editor.drawing.typing, let point = project(typing.position), let host = typingField.superview, let mapView {
+            typingField.place(at: host.convert(point, from: mapView))
+        }
     }
 
     private func scene(_ editor: CanvasEditorStore) -> CanvasDrawOverlay.Scene {
@@ -209,7 +215,7 @@ final class CanvasDrawLayers: NSObject {
     func tap(at point: CGPoint, shift: Bool) -> Bool {
         guard let editor else { return false }
         if typingField.isTyping {
-            if !typingField.frame.contains(point) { typingField.finish() }
+            if let mapView, let host = typingField.superview, !typingField.frame.contains(host.convert(point, from: mapView)) { typingField.finish() }
             return true
         }
         let drawing = editor.drawing
@@ -409,7 +415,8 @@ final class CanvasDrawLayers: NSObject {
         guard let mapView, typingField.isTyping, let window = mapView.window,
               let frame = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
         let keyboardTop = mapView.convert(window.convert(frame, from: nil), from: window).minY
-        let overlap = typingField.frame.maxY + 16 - keyboardTop
+        guard let host = typingField.superview else { return }
+        let overlap = mapView.convert(typingField.frame, from: host).maxY + 16 - keyboardTop
         guard overlap > 0 else { return }
         let centre = CGPoint(x: mapView.bounds.midX, y: mapView.bounds.midY + overlap)
         mapView.setCenter(mapView.convert(centre, toCoordinateFrom: mapView), animated: true)

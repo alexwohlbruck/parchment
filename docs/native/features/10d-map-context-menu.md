@@ -49,7 +49,7 @@ This feature clones:
 | Map tap | `handleTap`, after the double tap fails: `onMapTap` (directions), vehicles, search results, saved, recents, stations, POIs | `addOnMapClickListener`: `onMapTap`, then the same order |
 | Secondary click | none | none |
 | Reverse geocoding | `DirectionsService.reverseGeocode(_:)` (`GET /geocoding/reverse?limit=1`) | `DirectionsService.reverseGeocode(point)` |
-| Waypoints from a point | `DirectionsStore.fillFromMap` (fills the first empty stop, **appends one** when all are filled), `directionsTo(_:at:)`, `directionsFrom(_:at:)` take a `Place` | `fillFromMap` (fills the first empty stop, **does nothing** when all are filled), `directionsTo`, `directionsFrom` take a `Place` |
+| Waypoints from a point | `DirectionsStore.fillFromMap` (fills the first empty stop, **appends one** when all are filled), `directionsTo(_:at:)`, `directionsFrom(_:at:)` take a `Place` | `fillFromMap` (fills the first empty stop, **appends one** when all are filled, since 10d), `directionsTo`, `directionsFrom` take a `Place` or a bare point |
 | Place routes | `AppRoute.placeCoords`, `placeLocation`, `PlaceRoute.route(externalIds:)` | `Route.PlaceCoords`, `PlaceLocation`, `getPlaceRouteFromExternalIds` |
 | Plus code, what3words | `lib/place/OpenLocationCode.swift`, `lib/whatfreewords/WhatFreeWords.swift` + `WhatFreeWordsService` | `lib/place/PlusCode.kt` (`com.google.openlocationcode`), `lib/place/WhatFreeWords.kt` + `WhatFreeWordsService` |
 | Copy with confirmation | `DetailsList.swift` `copyActions` (success haptic + banner) | `DetailsList.kt` `RowActions` (snackbar; system preview on 13+) |
@@ -313,9 +313,11 @@ Proper nouns (OpenStreetMap, Google Maps, Apple Maps, Yandex Maps, 2GIS, OpenStr
 | `lib/map/ContextMenuItems.kt` | the pure item list |
 | `lib/map/ExternalMapLinks.kt` | `externalMapUrl`, `mapEditorUrl` |
 | `components/map/ContextMenuPin.kt` | the pin source, layer and drop animation |
-| `components/map/DroppedPinSheet.kt` | the sheet |
-| `components/map/MapContextMenu.kt` | the pointer `DropdownMenu` |
-| `components/map/MapCanvas.kt` | the long-click listener (stop-aware), secondary-click detection, the accessibility action |
+| `components/map/contextmenu/DroppedPinSheet.kt` | the sheet |
+| `components/map/contextmenu/PointerMenu.kt` | the pointer `DropdownMenu` |
+| `components/map/contextmenu/MapContextMenuHost.kt` | wires the store to the map and the two presentations; the accessibility action and the pin's TalkBack element |
+| `components/map/MapInputView.kt` | the `MapView` subclass that records the tool type that started each gesture and takes a mouse's secondary click |
+| `components/map/MapCanvas.kt` | the long-click listener (stop-aware, ignores the hold of a double tap) and the dismissing first tap |
 | `services/place/PlaceService.kt` | `reverseGeocode`, moved from `DirectionsService` |
 | `stores/directions/DirectionsStore.kt` | point-only `directionsTo` / `directionsFrom`; `fillFromMap` appends when full |
 
@@ -377,6 +379,13 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 - **Ask access isn't prefetched (both)** until the Ask row is built.
 - **iOS: the pointer menu is an edit menu interaction**, which iPadOS draws as a context menu at the pointer; UIKit has no way to present a `UIContextMenuInteraction` at an arbitrary point on a view without a long press.
 - **Android: pointer submenus replace the menu's content** with a back row, since Compose's `DropdownMenu` has no cascading submenus.
+
+## Android build notes
+
+- **Input rule (10e):** the tool type of the `ACTION_DOWN` that started the gesture decides: `TOOL_TYPE_MOUSE` gets the pointer menu (a secondary click, or a primary press held 0.5 s), a finger or stylus gets the sheet with a haptic. Checked: long press, map-tap dismiss, stop drag beside the menu, Directions here, Add stop appending a third stop, Copy (full-precision coordinates on the clipboard), View in. Not checked on a device with a mouse (`adb input` can't send a secondary button); the pointer menu was shot through `--es context-menu <lat>,<lng>,pointer`.
+- **Hidden items aren't modelled.** `ContextMenuItems.kt` holds only the items with a native destination; the feature that ships Ask, Notes, vehicles, Measure or Quick edit adds its item and test there.
+- **Pin sheet height:** `BottomSheet(fullRatio = 0.7)`; the map controls ride above it and fade once it passes half the screen, as under the content sheet.
+- **View in** builds its URL when tapped, at the zoom the map has then.
 
 ## Known gaps
 

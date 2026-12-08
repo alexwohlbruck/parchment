@@ -34,6 +34,7 @@ nonisolated struct PortolanLayers: Sendable {
     let theme: PortolanTheme
     let stationSource: String
     let stopClickLayers: [String]
+    let routeClickLayers: [String]
     let transitPoiLayers: [String]
     let hideTransitPoi: JSONValue?
     let occludedOpacity: Double
@@ -66,6 +67,7 @@ nonisolated struct PortolanLayers: Sendable {
         symbolTemplates = symbols
         stationSource = root["stationSource"]?.stringValue ?? "portolan-stations"
         stopClickLayers = root["stopClickLayers"]?.stringArrayValue ?? []
+        routeClickLayers = root["routeClickLayers"]?.stringArrayValue ?? []
         transitPoiLayers = root["transitPoi"]?["layers"]?.stringArrayValue ?? []
         hideTransitPoi = root["transitPoi"]?["hide"]
         occludedOpacity = root["constants"]?["occludedOpacity"]?.numberValue ?? 0.28

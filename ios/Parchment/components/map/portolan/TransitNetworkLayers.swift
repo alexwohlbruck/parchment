@@ -10,12 +10,14 @@ nonisolated struct TransitNetworkState: Equatable, Sendable {
     var fadeAt: ServiceHour?
 }
 
-/// The web's `portolan-transit.service.ts` for the whole network (15e), from the exported layers: the feeds in view as
-/// ribbons (solid under the 3D buildings, a ghost over them), one station source with markers, names and bullet strips,
-/// and the basemap's own transit stops filtered out.
+/// The web's `portolan-transit.service.ts` for the whole network (15e, 15f), from the exported layers: the feeds in view
+/// as ribbons (solid under the 3D buildings, a ghost over them), one station source with markers, names, bullet strips
+/// and the line bullets riding the ribbons, and the basemap's own transit stops filtered out.
 @MainActor
 final class TransitNetworkLayers {
-    private static let symbolSourceLayers: Set<String> = ["stations", "markers"]
+    private static let symbolSourceLayers: Set<String> = ["stations", "markers", "cat"]
+    /// What lies right under the finger is asked first, so a bullet beside a station's name still opens its line.
+    private static let exactHit: CGFloat = 8
     private static let settle: Duration = .milliseconds(150)
     /// The engine has no "tiles changed" signal, so stations are reread after a move until the read is unchanged twice.
     private static let reread: Duration = .seconds(1)
@@ -90,13 +92,29 @@ final class TransitNetworkLayers {
         }
     }
 
-    /// The place a tap on a station opens, or nil when no station is under it.
-    func stationPath(at point: CGPoint, in mapView: MLNMapView, hitSize: CGFloat) -> String? {
-        guard isOn, let style, let layers else { return nil }
-        let ids = Set(layers.stopClickLayers.filter { style.layer(withIdentifier: $0) != nil })
-        guard !ids.isEmpty else { return nil }
-        let box = CGRect(x: point.x - hitSize / 2, y: point.y - hitSize / 2, width: hitSize, height: hitSize)
-        return mapView.visibleFeatures(in: box, styleLayerIdentifiers: ids).lazy.compactMap { StationSymbols.stopPath($0.attributes) }.first
+    /// Opens the station or line under a tap; false when neither is there. A line opens once its tile id resolves.
+    func open(at point: CGPoint, in mapView: MLNMapView, hitSize: CGFloat) -> Bool {
+        guard isOn, let style, let layers else { return false }
+        let stops = Set(layers.stopClickLayers.filter { style.layer(withIdentifier: $0) != nil })
+        let routes = Set(layers.routeClickLayers.filter { style.layer(withIdentifier: $0) != nil })
+        for size in [Self.exactHit, hitSize] {
+            let box = CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size)
+            if !stops.isEmpty, let path = mapView.visibleFeatures(in: box, styleLayerIdentifiers: stops).lazy
+                .compactMap({ StationSymbols.stopPath($0.attributes) }).first {
+                Router.shared.open(path)
+                return true
+            }
+            if !routes.isEmpty, let ref = mapView.visibleFeatures(in: box, styleLayerIdentifiers: routes).lazy
+                .compactMap({ PortolanRouteRef($0.attributes, lng: $0.coordinate.longitude, lat: $0.coordinate.latitude) }).first {
+                UISelectionFeedbackGenerator().selectionChanged()
+                Task {
+                    guard let line = await TransitRoutesService.resolveRoute(ref) else { return }
+                    Router.shared.push(.transitRoute(feedId: line.feedId, routeId: line.routeId))
+                }
+                return true
+            }
+        }
+        return false
     }
 
     // MARK: Mounting
@@ -242,10 +260,12 @@ final class TransitNetworkLayers {
                 for case let feature as MLNPointFeature in source.features(sourceLayerIdentifiers: [layer], predicate: nil) {
                     var props = feature.attributes
                     props["_feed"] = feed
-                    let identity = "\(layer)|\(props["name"] ?? "")|\(props["routes"] ?? "")"
-                    if dedup.add(identity, lng: feature.coordinate.longitude, lat: feature.coordinate.latitude) {
-                        symbols.append((feature.coordinate, props))
-                    }
+                    let identity = layer == "cat"
+                        ? "cat|\(props["route"] ?? "")|\(props["band"] ?? "")|\(props["label"] ?? "")|\(props["vec"] ?? "")"
+                        : "\(layer)|\(props["name"] ?? "")|\(props["routes"] ?? "")"
+                    guard dedup.add(identity, lng: feature.coordinate.longitude, lat: feature.coordinate.latitude),
+                          let shown = layer == "cat" ? StationSymbols.catAnchors(props) : props else { continue }
+                    symbols.append((feature.coordinate, shown))
                 }
             }
         }
@@ -262,7 +282,8 @@ final class TransitNetworkLayers {
         guard print != fingerprint else { return false }
         fingerprint = print
         let features = shown.map { at, p -> MLNPointFeature in
-            for name in [p["icon"], p["brow"]].compactMap({ $0 as? String }) where style.image(forName: name) == nil {
+            for name in [p["icon"] as? String, p["brow"] as? String, StationSymbols.catImageId(p)].compactMap({ $0 })
+            where style.image(forName: name) == nil {
                 if let image = images.draw(name) { style.setImage(image, forName: name) }
             }
             let feature = MLNPointFeature()

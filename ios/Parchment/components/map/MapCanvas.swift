@@ -653,9 +653,7 @@ struct MapCanvas: UIViewRepresentable {
             if let id = recentPlaces.placeId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
-            if let path = transitNetwork.stationPath(at: point, in: mapView, hitSize: PoiTap.hitSize) {
-                return Router.shared.open(path)
-            }
+            if transitNetwork.open(at: point, in: mapView, hitSize: PoiTap.hitSize) { return }
             guard let (poi, point) = poi(at: point, in: mapView, style: style) else { return }
             PlaceService.shared.openPoi(poi, at: point)
         }

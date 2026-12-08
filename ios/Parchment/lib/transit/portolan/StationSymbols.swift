@@ -12,7 +12,8 @@ extension ServiceHour {
     }
 }
 
-/// Station symbols of the web's `lib/transit/portolan/station-symbols.ts` and `expressions.ts`, network view only.
+/// Station and line bullet symbols of the web's `lib/transit/portolan/station-symbols.ts` and `expressions.ts`,
+/// network view only.
 nonisolated enum StationSymbols {
     /// A tile symbol's properties, as read off the source.
     typealias Props = [String: Any]
@@ -85,10 +86,42 @@ nonisolated enum StationSymbols {
         return out.map { dim[$0] == true ? $0 + dimSuffix : $0 }
     }
 
+    /// A line bullet riding a ribbon, rather than a station or marker.
+    static func isCat(_ p: Props) -> Bool { p["ftype"] as? String == "cat" }
+
+    /// `parseCatAnchors`: a bullet with its `vec` and `veclo` offsets, which tiles carry as JSON text, as number pairs;
+    /// nil when either can't be read.
+    static func catAnchors(_ p: Props) -> Props? {
+        var out = p
+        for key in ["vec", "veclo"] {
+            let raw: Any? = (p[key] as? String).map { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } ?? p[key]
+            guard let pair = (raw as? [Any])?.compactMap({ ($0 as? NSNumber)?.doubleValue }), pair.count == 2,
+                  (raw as? [Any])?.count == 2 else { return nil }
+            out[key] = pair
+        }
+        return out
+    }
+
+    /// The image `portolan-cats` asks a bullet for; nil for the ones `portolan-cat-text` letters instead.
+    static func catImageId(_ p: Props) -> String? {
+        guard isCat(p), (p["text"] as? Bool) != true else { return nil }
+        return "blt-\(text(p, "hex"))-\(text(p, "shape"))-\(text(p, "label"))"
+    }
+
+    /// A bullet's one route as the aligned lists the class and hour filters read.
+    private static func withCatRoutes(_ p: Props) -> Props {
+        guard isCat(p) else { return p }
+        var out = p
+        out["routes"] = p["route"]
+        out["modes"] = p["mode"]
+        return out
+    }
+
     /// `prepareSymbol`: a marker's icon, and for anything that letters a name its bullet strip and wrap count, with
     /// the routes not running at `at` faded rather than dropped.
     static func prepare(_ p: Props, at: ServiceHour?, classesOff: Set<String>, rows: (String) -> Int) -> Props {
-        var out = p
+        var out = withCatRoutes(p)
+        if isCat(p) { return out }
         if p["ftype"] as? String == "marker" {
             let dots = text(p, "dots")
             out["icon"] = dots.isEmpty ? "pill-\(number(p, "span_px").map(JSONText.number) ?? "0")" : "dots-\(dots)"
@@ -108,7 +141,7 @@ nonisolated enum StationSymbols {
                            rows: (String) -> Int) -> [(Key, Props)] {
         let filtered = at != nil || !classesOff.isEmpty
         return symbols
-            .filter { !filtered || visible($0.1, at: at, classesOff: classesOff) }
+            .filter { !filtered || visible(withCatRoutes($0.1), at: at, classesOff: classesOff) }
             .map { ($0.0, prepare($0.1, at: fadeAt, classesOff: classesOff, rows: rows)) }
     }
 

@@ -37,6 +37,13 @@ struct PortolanLayersTests {
         #expect(PortolanLayers(data: try data(), variant: "nowhere") == nil)
     }
 
+    @Test func letsTheLineBulletsBeTapped() throws {
+        let layers = try layers("charlotte-light-badge-hd")
+        #expect(layers.routeClickLayers == ["portolan-cats", "portolan-cat-text"])
+        let ids = Set(layers.symbols().compactMap { $0["id"]?.stringValue })
+        #expect(ids.isSuperset(of: layers.routeClickLayers))
+    }
+
     @Test func buildsTheSameHourFilterAsTheWeb() throws {
         let samples = try #require(try JSONValue(data: data())["actsSamples"]?.arrayValue)
         #expect(!samples.isEmpty)
@@ -167,11 +174,57 @@ struct StationSymbolsTests {
         #expect(S.estRows("Just Over") { _ in 1100 } == 1)
     }
 
+    private func cat(_ extra: S.Props = [:]) -> S.Props {
+        let base: S.Props = ["ftype": "cat", "route": "f2:6", "mode": "metro", "label": "6", "hex": "00933C", "band": 14,
+                             "vec": "[0,-1.5]", "veclo": "[0,-0.75]"]
+        return base.merging(extra) { _, new in new }
+    }
+
+    @Test func readsABulletsOffsetsFromTheirJSONTextOrDropsIt() throws {
+        let p = try #require(S.catAnchors(cat()))
+        #expect(p["vec"] as? [Double] == [0, -1.5])
+        #expect(p["veclo"] as? [Double] == [0, -0.75])
+        #expect(S.catAnchors(cat(["vec": "[0,"])) == nil)
+        #expect(S.catAnchors(cat(["veclo": "[1]"])) == nil)
+    }
+
+    @Test func aBulletGoesWithItsLinesClassAndHourAndKeepsNoStrip() {
+        let shown = S.shown([(1, cat())], at: nil, fadeAt: nil, classesOff: [], rows: rows)
+        #expect(shown.first?.1["routes"] as? String == "f2:6")
+        #expect(shown.first?.1["brow"] == nil)
+        #expect(S.shown([(1, cat())], at: nil, fadeAt: nil, classesOff: ["metro"], rows: rows).isEmpty)
+        #expect(S.shown([(1, cat(["acts": asleep]))], at: ServiceHour(day: 0, hour: 3), fadeAt: nil, classesOff: [], rows: rows).isEmpty)
+    }
+
+    @Test func drawsAnImageOnlyForBulletsThatAreNotLettered() {
+        #expect(S.catImageId(cat()) == "blt-00933C--6")
+        #expect(S.catImageId(cat(["text": true, "label": "Hudson"])) == nil)
+        #expect(S.catImageId(station("Hub", "6")) == nil)
+    }
+
     @Test func foldsASymbolsCopiesFromCachedZoomLevelsNotItsNeighbours() {
         let seen = SymbolDedup()
         #expect(seen.add("markers|Times Sq-42 St|S", lng: -73.98637533, lat: 40.75634358))
         #expect(!seen.add("markers|Times Sq-42 St|S", lng: -73.98636996, lat: 40.75633850))
         #expect(seen.add("markers|Times Sq-42 St|7", lng: -73.98636996, lat: 40.75633850))
         #expect(seen.add("markers|Times Sq-42 St|S", lng: -73.98710489, lat: 40.75527081))
+    }
+}
+
+struct PortolanRouteRefTests {
+    @Test func stripsOnlyAMergedPyramidsFeedPrefix() {
+        #expect(PortolanRouteRef.bareRouteId("f3:2") == "2")
+        #expect(PortolanRouteRef.bareRouteId("SEPTA:BSL") == "SEPTA:BSL")
+        #expect(PortolanRouteRef.bareRouteId("f:2") == "f:2")
+    }
+
+    @Test func namesTheRouteItsClassWhereAndItsCacheKey() throws {
+        let ref = try #require(PortolanRouteRef(["route": "f2:6", "mode": "metro", "_feed": "_local"], lng: -73.97, lat: 40.75))
+        #expect(ref.routeId == "6")
+        #expect(ref.mode == "metro")
+        #expect(ref.key == "_local|f2:6")
+        #expect(PortolanRouteRef(["route": "6", "mode": ""], lng: 0, lat: 0)?.mode == nil)
+        #expect(PortolanRouteRef(["mode": "metro"], lng: 0, lat: 0) == nil)
+        #expect(PortolanRouteRef(["route": "6"], lng: .nan, lat: 0) == nil)
     }
 }

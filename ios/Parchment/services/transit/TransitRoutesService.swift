@@ -13,6 +13,34 @@ enum TransitRoutesService {
         enum CodingKeys: CodingKey { case stops }
     }
 
+    private nonisolated struct ResolvedRoute: Decodable {
+        var feedId: String?
+        var routeId: String?
+    }
+
+    private static var resolved: [String: (feedId: String, routeId: String)?] = [:]
+
+    /// `resolveRouteRef`: the line a map bullet names, or nil when no feed claims it there. A "no such route" answer
+    /// is cached per bullet; a request that got no answer is asked again next time.
+    static func resolveRoute(_ ref: PortolanRouteRef, api: ApiClient = .shared) async -> (feedId: String, routeId: String)? {
+        if let cached = resolved[ref.key] { return cached }
+        var query = ["routeId": ref.routeId, "lat": String(ref.lat), "lng": String(ref.lng)]
+        query["mode"] = ref.mode
+        let answer: (feedId: String, routeId: String)?
+        do {
+            let route: ResolvedRoute = try await api.get("/transit/resolve-route", query: query)
+            answer = route.feedId.flatMap { feed in
+                route.routeId.flatMap { feed.isEmpty || $0.isEmpty ? nil : (feedId: feed, routeId: $0) }
+            }
+        } catch ApiError.status {
+            answer = nil
+        } catch {
+            return nil
+        }
+        resolved[ref.key] = .some(answer)
+        return answer
+    }
+
     static func routeDetail(feedId: String, routeId: String, api: ApiClient = .shared) async throws -> TransitRouteDetail {
         try await api.get("/transit/route-detail", query: ["feedId": feedId, "routeId": routeId])
     }

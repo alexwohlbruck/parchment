@@ -81,7 +81,7 @@ The emulator's GL encoder showed about 1,000 `glGenVertexArrays` and 550 `glBuff
 6. 0.85–2 GB PSS from z14 up.
 7. The globe at z3–6 runs at 20–22 ms a frame.
 
-Since then (fork `terrain.33`–`39`): items 1 and 3 are fixed (`terrain.33`). Item 3's walk is now also skipped for GeoJSON data, paint and image changes (`terrain.39`). Faded-out symbol drawables are skipped (`terrain.37`). A following camera no longer rebuilds landmarks, object models or terrain drapes (`terrain.39`). The allocation counter in `mbgl-pan` (`--allocation-samples`) is the tool for item 4.
+Since then (fork `terrain.33`–`39`): items 1 and 3 are fixed (`terrain.33`). Item 3's walk is now also skipped for GeoJSON data, paint and image changes (`terrain.39`). Faded-out symbol drawables are skipped (`terrain.37`). A following camera no longer rebuilds landmarks, object models or terrain drapes (`terrain.39`). The allocation counter in `mbgl-pan` (`--allocation-samples`) is the tool for item 4. `terrain.40` fixes no cost item: it binds a buffer under every attribute Metal reads from a uniform, a lifetime bug that could crash in the shadow passes, and draws terrain with GL JS's near plane.
 
 **App:** nothing found that costs whole frames. The app-side fixes below remove per-frame JNI and recomposition, and the frame cap removes wasted frames.
 
@@ -143,6 +143,17 @@ The emulator's GPU and driver time means nothing. About 80–90% of the render t
 - **The UI thread costs 1.5–3 ms a frame** when the emulator draws quickly (Aerial, Hybrid, z12). That's room to spare against an 8.3 ms budget.
 - **VAOs created a frame (corrected):** 9 on Aerial, 260–370 at z12 and z17, 650–750 at Brooklyn z15 and about 1,400 at Midtown z15. At 1–4 fps every frame covers a large slice of the pan, so these are tile-arrival counts, not steady-state ones. Re-check on the Pixel.
 - **The z15 cliff still needs the Pixel.** These emulator figures can't show GPU-bound cost. Next: the Pixel sweep with `--es overlays none` against the user's own layer state, isolating objects, terrain and transit. Then a simpleperf run symbolised against a .so whose build ID matches (the terrain.38 profile APK's is `0ad23725…`; the engine agent can build it).
+
+## Overlays in the engine (terrain.40, `mbgl-pan`, M4 Pro)
+
+The app's styles merged as the apps merge them (light base; transit; every overlay that needs no key: cycling, Mapillary, station buildings and platforms, Loom, time zones, air quality), Brooklyn 40.676, -73.968, flat, 393 × 852 at 2×, panning from a filled cache. Render CPU a frame on Metal and map-thread allocations a frame:
+
+| Zoom | None | Transit | All |
+|---|---|---|---|
+| 15 | 0.98 ms, 820 | 1.23 ms, 1,393 | 1.74 ms, 2,746 |
+| 12 | 0.31 ms, 500 | 0.42 ms, 820 | 2.2–2.8 ms, 2,079 |
+
+On ANGLE all overlays at z12 add 0.75 ms of GPU (translucent) and 0.6 vertex arrays a frame; cycling's 16 line layers are the largest share (about 0.25 ms), each other group within noise. Sampled, the map thread spreads its time over the tile pyramid, the render tree and the tweakers, with no per-frame relayout or placement from any overlay; feature parsing runs on the workers for tiles coming into view. The cost is the layers themselves, so expect several times these figures on a Pixel.
 
 ## Frame-rate cap
 

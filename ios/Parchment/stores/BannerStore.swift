@@ -33,19 +33,11 @@ final class BannerStore {
         show(text, systemImage: "exclamationmark.triangle.fill")
     }
 
-    /// Shows the change with Undo; undoing runs `undo` and confirms with `undone`, or says it couldn't.
-    func undoable(_ text: String, undone: String, extra: [Action] = [], undo: @escaping () async throws -> Void) {
-        let undoAction = Action(title: String(localized: "general.undo")) { [weak self] in
-            Task {
-                do {
-                    try await undo()
-                    self?.show(undone)
-                } catch {
-                    self?.error(String(localized: "history.undoFailed"))
-                }
-            }
-        }
-        show(text, actions: extra + [undoAction])
+    /// Records the change in the undo history and shows it with Undo; undoing confirms with `undone` and offers Redo
+    /// when the change can be put again.
+    func undoable(_ text: String, undone: String, extra: [Action] = [], undo: @escaping () async throws -> Void,
+                  redo: (() async throws -> Void)? = nil) {
+        HistoryStore.shared.record(HistoryStore.Entry(label: text, undoneLabel: undone, undo: undo, redo: redo), extra: extra)
     }
 
     func dismiss(_ id: UUID? = nil) {

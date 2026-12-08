@@ -185,16 +185,24 @@ struct CollectionView: View {
                 if collection.isPrivate {
                     guard let point = points.points[collection.id]?.first(where: { $0.id == bookmark.id }) else { return }
                     try await points.remove(point)
+                    var current = point
                     banners.undoable(t("history.removedFrom", ["name": name, "collection": collectionName]),
                                      undone: t("history.putBackIn", ["name": name, "collection": collectionName])) {
-                        _ = try await points.add(point.point, to: collection)
+                        current = try await points.add(point.point, to: collection)
+                    } redo: {
+                        try await points.remove(current)
                     }
                 } else {
                     try await bookmarks.remove(bookmark, from: collection.id)
+                    var currentId = bookmark.id
                     banners.undoable(t("history.removedFrom", ["name": name, "collection": collectionName]),
                                      undone: t("history.putBackIn", ["name": name, "collection": collectionName])) {
-                        try await bookmarks.restore(SavedState(bookmark: bookmark, collectionIds: bookmark.collectionIds),
-                                                    currentId: bookmarks.bookmark(bookmark.id)?.id)
+                        let restored = try await bookmarks.restore(SavedState(bookmark: bookmark, collectionIds: bookmark.collectionIds),
+                                                                   currentId: bookmarks.bookmark(currentId)?.id)
+                        if let restored { currentId = restored.id }
+                    } redo: {
+                        guard let current = bookmarks.bookmark(currentId) else { return }
+                        try await bookmarks.remove(current, from: collection.id)
                     }
                 }
             } catch {

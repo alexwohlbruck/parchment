@@ -79,8 +79,11 @@ final class CollectionActions {
             onCreated(created)
             let name = CollectionDisplay.title(created)
             let view = BannerStore.Action(title: String(localized: "general.view")) { [router] in router.push(.collection(id: created.id)) }
+            var current = created
             banners.undoable(t("history.created", ["name": name]), undone: t("history.removed", ["name": name]), extra: [view]) {
-                [store] in try await store.delete(created)
+                [store] in try await store.delete(current)
+            } redo: { [store] in
+                current = try await store.create(metadata, scheme: scheme)
             }
             return true
         } catch {
@@ -96,8 +99,11 @@ final class CollectionActions {
         do {
             let updated = try await store.update(collection, metadata)
             let name = CollectionDisplay.title(updated)
+            var current = updated
             banners.undoable(t("history.updated", ["name": name]), undone: t("history.changedBack", ["name": name])) {
-                [store] in _ = try await store.update(updated, before)
+                [store] in current = try await store.update(current, before)
+            } redo: { [store] in
+                current = try await store.update(current, metadata)
             }
             return true
         } catch {

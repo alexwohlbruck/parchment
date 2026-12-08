@@ -31,5 +31,6 @@ struct ParchmentApp: App {
                     if let url = activity.webpageURL { open(url) }
                 }
         }
+        .commands { UndoCommands() }
     }
 }

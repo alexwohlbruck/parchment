@@ -40,7 +40,7 @@ final class AuthBootstrap {
         installed = true
         LegacyCaches.remove()
 
-        let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared,
+        let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared]

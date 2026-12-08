@@ -63,6 +63,9 @@ final class LayerEditsStore {
             return banners.undoable(t("history.deleted", ["name": name]), undone: undone) { [self] in
                 guard let server = layers.accountServer else { return }
                 try await patchState(item.id, type, ["hidden": .bool(false)], server: server)
+            } redo: { [self] in
+                guard let server = layers.accountServer else { return }
+                try await patchState(item.id, type, ["hidden": .bool(true)], server: server)
             }
         }
         if item.isLayer {
@@ -72,10 +75,16 @@ final class LayerEditsStore {
                 self.layers.setUserLayers(self.layers.userLayers.filter { $0.id != item.id })
             }
             guard done else { return }
+            var current = owned.id
             banners.undoable(t("history.deleted", ["name": name]), undone: undone) { [self] in
                 guard let server = layers.accountServer else { return }
                 let created = try await service.createLayer(owned.fields, server: server)
+                current = created.id
                 layers.setUserLayers(layers.userLayers + [created])
+            } redo: { [self] in
+                guard let server = layers.accountServer else { return }
+                try await service.deleteLayer(current, server: server)
+                layers.setUserLayers(layers.userLayers.filter { $0.id != current })
             }
         } else {
             let done = await write { server in

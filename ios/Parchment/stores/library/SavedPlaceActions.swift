@@ -83,9 +83,12 @@ struct SavedPlaceActions {
         if let point = privatePoints(for: target)[collection.id] {
             do {
                 try await points.remove(point)
+                var current = point
                 banners.undoable(t("history.removedFrom", ["name": point.point.name, "collection": name]),
                                  undone: t("history.putBackIn", ["name": point.point.name, "collection": name])) {
-                    _ = try await points.add(point.point, to: collection)
+                    current = try await points.add(point.point, to: collection)
+                } redo: {
+                    try await points.remove(current)
                 }
             } catch {
                 banners.error(String(localized: "services.bookmarks.removeFromCollectionError"))
@@ -94,11 +97,13 @@ struct SavedPlaceActions {
         }
         guard let fields = checked(target.fields) else { return }
         do {
-            let point = try await points.add(CollectionPoint(json: .object(fields)), to: collection)
+            var point = try await points.add(CollectionPoint(json: .object(fields)), to: collection)
             collections.setLastSaved(collection.id)
             banners.undoable(t("history.savedTo", ["name": point.point.name, "collection": name]),
                              undone: t("history.removed", ["name": point.point.name]), extra: [view(collection)]) {
                 try await points.remove(point)
+            } redo: {
+                point = try await points.add(point.point, to: collection)
             }
         } catch {
             banners.error(String(localized: "services.bookmarks.saveError"))
@@ -150,10 +155,9 @@ struct SavedPlaceActions {
                 result = try await bookmarks.create(fields)
             }
             guard let result else { return }
-            banners.undoable(t("services.bookmarks.frequentSet", ["label": label]),
-                             undone: describe(from: SavedState(bookmark: result, collectionIds: result.collectionIds), to: before, undoing: true)) {
-                try await bookmarks.restore(before, currentId: result.id)
-            }
+            restorable(t("services.bookmarks.frequentSet", ["label": label]),
+                       undone: describe(from: SavedState(bookmark: result, collectionIds: result.collectionIds), to: before, undoing: true),
+                       before: before, after: SavedState(bookmark: result, collectionIds: result.collectionIds), id: result.id)
         } catch {
             banners.error(String(localized: "services.bookmarks.saveError"))
         }
@@ -165,10 +169,9 @@ struct SavedPlaceActions {
         let before = SavedState(bookmark: bookmark, collectionIds: bookmark.collectionIds)
         do {
             let result = try await bookmarks.update(bookmark.id, ["frequentType": .null])
-            banners.undoable(t("services.bookmarks.frequentRemoved", ["label": label]),
-                             undone: describe(from: result.map { SavedState(bookmark: $0, collectionIds: $0.collectionIds) }, to: before, undoing: true)) {
-                try await bookmarks.restore(before, currentId: result?.id)
-            }
+            let after = result.map { SavedState(bookmark: $0, collectionIds: $0.collectionIds) }
+            restorable(t("services.bookmarks.frequentRemoved", ["label": label]),
+                       undone: describe(from: after, to: before, undoing: true), before: before, after: after, id: result?.id ?? bookmark.id)
         } catch {
             banners.error(String(localized: "services.bookmarks.updateError"))
         }
@@ -190,10 +193,18 @@ struct SavedPlaceActions {
     // MARK: confirming
 
     private func confirm(from before: SavedState?, to after: SavedState?, id: String, view collection: Collection?) {
-        let extra = collection.map { [view($0)] } ?? []
-        banners.undoable(describe(from: before, to: after, undoing: false), undone: describe(from: after, to: before, undoing: true), extra: extra) {
-            try await bookmarks.restore(before, currentId: bookmarks.bookmark(id)?.id)
+        restorable(describe(from: before, to: after, undoing: false), undone: describe(from: after, to: before, undoing: true),
+                   extra: collection.map { [view($0)] } ?? [], before: before, after: after, id: id)
+    }
+
+    /// Undo puts the bookmark back as it was, and Redo as it became; either may make it again under a new id.
+    private func restorable(_ text: String, undone: String, extra: [BannerStore.Action] = [], before: SavedState?, after: SavedState?, id: String) {
+        var current = id
+        let restore = { [bookmarks] (state: SavedState?) in
+            let restored = try await bookmarks.restore(state, currentId: bookmarks.bookmark(current)?.id)
+            if let restored { current = restored.id }
         }
+        banners.undoable(text, undone: undone, extra: extra) { try await restore(before) } redo: { try await restore(after) }
     }
 
     private func describe(from: SavedState?, to: SavedState?, undoing: Bool) -> String {

@@ -46,6 +46,8 @@ final class TripActions {
                 guard trip.body != nil else { return banners.show(t("history.deleted", ["name": name])) }
                 banners.undoable(t("history.deleted", ["name": name]), undone: t("history.restored", ["name": name])) { [store] in
                     try await store.restore(trip)
+                } redo: { [store] in
+                    try await store.delete(trip)
                 }
             } catch {
                 banners.error(String(localized: "library.trips.deleteFailed"))

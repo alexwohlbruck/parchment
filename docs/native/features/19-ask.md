@@ -81,6 +81,12 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 - **Fixed:** `AskStore.preference` read `ask` from the synced sections, which never held it, so every Ask setting read as its default.
 - **Checked** on a stand-in server: Settings → Ask with the system key's usage. Saved threads weren't run live (a stand-in account has no identity to open the blob); the thread logic is unit-tested.
 
+### iOS build notes (19e)
+
+- `lib/ask/OpenRouterPkce.swift` (verifier, state, S256 challenge, the authorize URL, the callback's code checked against the state), `services/ask/OpenRouterConnectService.swift` (the key exchange with OpenRouter, then `POST /integrations`, then access loaded fresh) and `views/ask/ConnectOpenRouterView.swift`, which runs SwiftUI's `webAuthenticationSession` with `callback: .https(host:path:)` and the shared browser session. The pending verifier lives only in the view's task: the session returns the callback in-process, so nothing has to survive a relaunch.
+- Connect shows only on the hosted server (`ServerPreset.production`); success and cancel go back to the question, failure shows `ask.connect.failed` with Paste a key.
+- **Not run live:** completing it needs a real OpenRouter sign-in and the hosted API (down during this run); the PKCE vector, the URL, the state check and the hosted-only rule are unit-tested.
+
 ---
 
 # Phase 19 · Asking and answers

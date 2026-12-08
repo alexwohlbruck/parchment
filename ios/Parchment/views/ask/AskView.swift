@@ -73,7 +73,9 @@ struct AskView: View {
             Text(verbatim: description)
         } actions: {
             VStack(spacing: 8) {
-                Button("ask.connect.action") { Router.shared.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
+                if OpenRouterConnectService.isOffered(server: ServerStore.shared.selected) {
+                    Button("ask.connect.action") { Router.shared.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
+                }
                 Button("ask.locked.addKey") { Router.shared.push(.integrations) }.buttonStyle(.bordered)
             }
         }

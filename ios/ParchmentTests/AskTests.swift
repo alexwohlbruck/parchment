@@ -283,3 +283,34 @@ struct AskThreadsTests {
         #expect(read.keepDays == 30)
     }
 }
+
+/// 19e: `openrouter-pkce.test.ts`, and reading the callback.
+struct OpenRouterPkceTests {
+    @Test func matchesTheRfc7636Example() {
+        #expect(OpenRouterPkce.codeChallenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
+    }
+
+    @Test func asksForAnS256CodeBoundToOurState() throws {
+        let url = OpenRouterPkce.authorizeURL(callback: URL(string: "https://app.test/cb")!, challenge: "c", state: "s")
+        let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
+        #expect(Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") }) == [
+            "callback_url": "https://app.test/cb", "code_challenge": "c", "code_challenge_method": "S256", "state": "s", "key_label": "Parchment",
+        ])
+    }
+
+    @Test func makesUrlSafeTokens() {
+        #expect(OpenRouterPkce.randomToken().wholeMatch(of: /[A-Za-z0-9_-]{43}/) != nil)
+    }
+
+    @Test func takesTheCodeOnlyWithOurState() {
+        let callback = URL(string: "https://map.parchment.app/connect/openrouter?code=abc&state=s")!
+        #expect(OpenRouterPkce.code(from: callback, state: "s") == "abc")
+        #expect(OpenRouterPkce.code(from: callback, state: "tampered") == nil)
+        #expect(OpenRouterPkce.code(from: URL(string: "https://map.parchment.app/connect/openrouter?state=s")!, state: "s") == nil)
+    }
+
+    @Test func isOfferedOnlyOnTheHostedServer() {
+        #expect(OpenRouterConnectService.isOffered(server: ServerPreset.production.url))
+        #expect(!OpenRouterConnectService.isOffered(server: URL(string: "https://maps.example.org")!))
+    }
+}

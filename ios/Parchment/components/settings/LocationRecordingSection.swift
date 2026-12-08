@@ -4,6 +4,7 @@ import SwiftUI
 /// the detail and pause rows while on, what's waiting to upload, and the privacy promise as the footer.
 struct LocationRecordingSection: View {
     private let store = LocationRecordingStore.shared
+    private let sharing = LocationSharingStore.shared
     @State private var confirmingDelete = false
     @Environment(\.openURL) private var openURL
 
@@ -72,12 +73,13 @@ struct LocationRecordingSection: View {
                 }
             }
 
-            if store.settings.enabled || store.hasTracker {
+            if store.settings.enabled || store.hasTracker || sharing.activeCount > 0 {
                 Button { store.openSettings() } label: {
                     LabeledContent {
                         Text(backgroundState)
                     } label: {
                         SettingsItem(title: "backgroundLocation.title", systemImage: "location.fill")
+                        if let usedBy { Text(verbatim: usedBy) }
                     }
                 }
                 .tint(.primary)
@@ -139,6 +141,15 @@ struct LocationRecordingSection: View {
 
     private var needsSettings: Bool {
         store.status == .needsAlways || store.status == .needsPrecise
+    }
+
+    /// 20e: what holds background location right now, recording and sharing.
+    private var usedBy: String? {
+        var uses: [String] = []
+        if store.settings.enabled { uses.append(t("backgroundLocation.uses.recording")) }
+        if sharing.activeCount > 0 { uses.append(t("backgroundLocation.uses.sharing", count: sharing.activeCount)) }
+        guard !uses.isEmpty else { return nil }
+        return t("backgroundLocation.usedBy", ["uses": uses.formatted(.list(type: .and))])
     }
 
     private var backgroundState: LocalizedStringKey {

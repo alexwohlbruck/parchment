@@ -48,6 +48,7 @@ final class DirectionsStore {
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let service: DirectionsService
+    @ObservationIgnored private let places: PlaceService
     @ObservationIgnored private let location: LocationService
     @ObservationIgnored private let portolan: PortolanStore
     @ObservationIgnored let preferences: NavigationPreferencesStore
@@ -63,10 +64,12 @@ final class DirectionsStore {
     /// Tokens by `savedTripKey`, so each trip is stored once however often it's opened or shared (`trip-snapshot.service`).
     @ObservationIgnored private var snapshots: [String: Task<String?, Never>] = [:]
 
-    init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, location: LocationService = .shared,
-         portolan: PortolanStore = .shared, preferences: NavigationPreferencesStore = .shared, now: @escaping () -> Date = { .now }) {
+    init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, places: PlaceService = .shared,
+         location: LocationService = .shared, portolan: PortolanStore = .shared, preferences: NavigationPreferencesStore = .shared,
+         now: @escaping () -> Date = { .now }) {
         self.defaults = defaults
         self.service = service
+        self.places = places
         self.location = location
         self.portolan = portolan
         self.preferences = preferences
@@ -168,6 +171,17 @@ final class DirectionsStore {
         setStop(0, Waypoint(point: point, place: place))
     }
 
+    /// The map menu's Directions here: as a place's, with the bare point named once geocoding answers.
+    func directionsTo(_ point: Coordinates) {
+        if waypoints[0].point == nil, let here = currentLocationStop() { waypoints[0] = here }
+        placeStop(1, point, nil)
+    }
+
+    /// The map menu's Plan route from here.
+    func directionsFrom(_ point: Coordinates) {
+        placeStop(0, point, nil)
+    }
+
     // MARK: Stops
 
     func currentLocationStop() -> Waypoint? {
@@ -201,7 +215,7 @@ final class DirectionsStore {
         setStop(index, Waypoint(point: point, place: place))
         guard place == nil else { return }
         Task { [service] in
-            guard let named = try? await service.reverseGeocode(point) else { return }
+            guard let named = try? await places.reverseGeocode(point) else { return }
             guard waypoints.indices.contains(index), waypoints[index].point == point, waypoints[index].place == nil else { return }
             waypoints[index] = Waypoint(point: point, place: named)
             renamePlannedStops()
@@ -516,7 +530,7 @@ final class DirectionsStore {
     /// Names the point a current-location trip set out from; the field still reads Current location.
     private func nameCurrentLocationOrigin(_ response: TripsResponse) async {
         guard let origin = response.waypoints.first, origin.place?.id == Waypoints.currentLocationId,
-              let found = try? await service.reverseGeocode(origin.coordinate)
+              let found = try? await places.reverseGeocode(origin.coordinate)
         else { return }
         let name = SearchResults.name(found)
         guard !name.isEmpty, var current = trips, current == response else { return }

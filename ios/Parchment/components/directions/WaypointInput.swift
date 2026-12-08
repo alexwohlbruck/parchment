@@ -59,16 +59,25 @@ struct WaypointInput: View {
 
     // MARK: Rows
 
+    /// The caller syncs `texts` after `waypoints` changes, so a stop added from outside renders once before its text.
+    private func text(_ index: Int) -> String {
+        texts.indices.contains(index) ? texts[index] : ""
+    }
+
+    private func textBinding(_ index: Int) -> Binding<String> {
+        Binding(get: { text(index) }, set: { if texts.indices.contains(index) { texts[index] = $0 } })
+    }
+
     private func row(_ index: Int) -> some View {
         let waypoint = waypoints[index]
-        let showsChip = Waypoints.isCurrentLocation(waypoint) && texts[index].isEmpty
+        let showsChip = Waypoints.isCurrentLocation(waypoint) && text(index).isEmpty
         return HStack(spacing: 12) {
             marker(waypoint, index: index)
                 .frame(width: Self.markerColumn, height: Self.rowHeight)
                 .contentShape(.rect)
                 .draggable(String(index)) { marker(waypoint, index: index) }
             ZStack(alignment: .leading) {
-                TextField(showsChip ? "" : (index == 0 ? "directions.from" : "directions.to"), text: $texts[index])
+                TextField(showsChip ? "" : (index == 0 ? "directions.from" : "directions.to"), text: textBinding(index))
                     .focused($focus, equals: index)
                     .submitLabel(.route)
                     .onSubmit(onSubmit)
@@ -107,12 +116,12 @@ struct WaypointInput: View {
                     onTime(index)
                 }
             }
-            if texts[index].isEmpty, waypoint.point == nil || !Waypoints.isCurrentLocation(waypoint), canUseCurrentLocation {
+            if text(index).isEmpty, waypoint.point == nil || !Waypoints.isCurrentLocation(waypoint), canUseCurrentLocation {
                 Button("directions.currentLocation", systemImage: "location") { onCurrentLocation(index) }
             }
             Divider()
             Button("general.clear", systemImage: waypoints.count > 2 ? "minus.circle" : "xmark.circle") { onClear(index) }
-                .disabled(waypoints.count <= 2 && waypoint.point == nil && texts[index].isEmpty)
+                .disabled(waypoints.count <= 2 && waypoint.point == nil && text(index).isEmpty)
         } label: {
             Image(systemName: "ellipsis")
                 .foregroundStyle(.secondary)

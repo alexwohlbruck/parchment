@@ -25,7 +25,7 @@ struct MapView: View {
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine,
                   transitRoute: TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
-                  transitNetwork: transitNetwork, guidanceRoute: guidanceRoute,
+                  transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
             .overlay {
@@ -49,6 +49,16 @@ struct MapView: View {
             .task(id: saved.visiblePrivate.map(\.id)) {
                 for collection in saved.visiblePrivate { await PrivatePointsStore.shared.load(collection) }
             }
+            #if DEBUG
+            .task {
+                guard let point = LaunchOptions.contextMenu, !LaunchOptions.consumed("context-menu") else { return }
+                try? await Task.sleep(for: .seconds(3))
+                MapContextMenuStore.shared.open(at: point, screenPoint: .zero, presentation: .card)
+            }
+            #endif
+            .onChange(of: Router.shared.route.container == .immersive) { _, immersive in
+                if immersive { MapContextMenuStore.shared.close() }
+            }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
             }
@@ -62,6 +72,11 @@ struct MapView: View {
                     try? await Task.sleep(for: MapTimeStore.tick)
                 }
             }
+    }
+
+    private var contextPin: ContextMenuPinDrawing? {
+        let menu = MapContextMenuStore.shared
+        return menu.spot.map { ContextMenuPinDrawing(point: $0.point, drops: menu.presentation == .card) }
     }
 
     /// Whether the live clock is followed, and by the minute or only the hour; nil when nothing reads it.

@@ -51,6 +51,7 @@ struct ContentSheet: View {
         }
         .onDisappear { map.contentSheetTop = nil }
         .layerSelectorSheet()
+        .droppedPinCard()
     }
 
     /// The route's heights, with its measured peek in place of the first once it has one.

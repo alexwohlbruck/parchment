@@ -18,6 +18,14 @@ final class PlaceService {
         self.cache = cache
     }
 
+    /// The place at a point (`reverseGeocode`): a dropped pin's or a dragged stop's.
+    func reverseGeocode(_ point: Coordinates) async throws -> Place? {
+        let response: ReverseGeocodeResponse = try await api.get("/geocoding/reverse", query: [
+            "lat": String(format: "%.6f", point.lat), "lng": String(format: "%.6f", point.lng), "limit": "1",
+        ])
+        return response.results.first
+    }
+
     /// A tap on a basemap POI: show what the tile knows, then open its route. Tapping the open place does nothing.
     func openPoi(_ poi: TappedPoi, at point: Coordinates, router: Router = .shared) {
         let route = AppRoute.place(type: poi.type.rawValue, id: poi.osmId)
@@ -223,4 +231,8 @@ extension PlaceService: AccountScoped {
     func close() {
         clearCache()
     }
+}
+
+private nonisolated struct ReverseGeocodeResponse: Decodable {
+    var results: [Place] = []
 }

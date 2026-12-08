@@ -51,6 +51,13 @@ enum LaunchOptions {
     static var debugEnqueue: Int { UserDefaults.standard.integer(forKey: "debug-enqueue") }
     /// Fixes the clock the sun's shadows follow, as an ISO 8601 date and time, e.g. `2026-06-15T14:00:00-04:00`.
     static var time: Date? { UserDefaults.standard.string(forKey: "time").flatMap { try? Date($0, strategy: .iso8601) } }
+    /// Opens the map's Dropped Pin card at `lat,lng`, since a long press can't be scripted reliably.
+    static var contextMenu: Coordinates? {
+        guard let parts = UserDefaults.standard.string(forKey: "context-menu")?.split(separator: ",").compactMap({ Double($0) }),
+              parts.count == 2
+        else { return nil }
+        return Coordinates(lat: parts[0], lng: parts[1])
+    }
     /// Stands in for the compass, which the simulator lacks: `degrees,accuracy`.
     static var heading: (degrees: Double, accuracy: Double)? {
         guard let parts = UserDefaults.standard.string(forKey: "heading")?.split(separator: ",").compactMap({ Double($0) }),

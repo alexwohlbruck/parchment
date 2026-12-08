@@ -23,6 +23,7 @@ struct MapCanvas: UIViewRepresentable {
     var transitRoute: TransitRouteOverlay?
     var transitVehicles: TransitVehicleDrawing?
     var transitNetwork = TransitNetworkState()
+    var contextPin: ContextMenuPinDrawing?
     var guidanceRoute: GuidanceRouteDrawing?
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
@@ -48,6 +49,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.deckRoute.mapView = view
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
+        context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -64,6 +66,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.transitNetwork.show(transitNetwork)
+        context.coordinator.contextPin.show(contextPin)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
         return view
@@ -83,6 +86,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.transitNetwork.show(transitNetwork)
+        context.coordinator.contextPin.show(contextPin)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
     }
@@ -127,6 +131,8 @@ struct MapCanvas: UIViewRepresentable {
         let transitRoute = TransitRouteLayers()
         let transitVehicles = TransitVehicleLayers()
         let transitNetwork = TransitNetworkLayers()
+        let contextPin = ContextMenuPin()
+        var contextGestures: ContextMenuGestures?
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         private var draggedStop: Int?
@@ -675,6 +681,7 @@ struct MapCanvas: UIViewRepresentable {
         /// A single tap on a search result's badge or a basemap POI opens its place; a tap anywhere else does nothing.
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
+            if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
             let point = recognizer.location(in: mapView)
             if let onMapTap = store.onMapTap {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
@@ -830,6 +837,7 @@ struct MapCanvas: UIViewRepresentable {
             }
             dayNight.attach(to: style, globe: isGlobe)
             selectedPlace.attach(to: style, styleJSON: styleJSON)
+            contextPin.attach(to: style)
             selectedPlace.show(store.selectedPlace)
             searchResults.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             savedPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
@@ -1199,6 +1207,7 @@ extension MapCanvas.Coordinator: UIGestureRecognizerDelegate {
     /// Only a press that lands on a stop starts a drag; anywhere else the map's own gestures keep it.
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
         guard recognizer is UILongPressGestureRecognizer, let mapView else { return true }
-        return trips.stopIndex(at: recognizer.location(in: mapView), in: mapView) != nil
+        let onStop = trips.stopIndex(at: recognizer.location(in: mapView), in: mapView) != nil
+        return recognizer === contextGestures?.press ? !onStop : onStop
     }
 }

@@ -39,14 +39,6 @@ final class DirectionsService {
         guard let trip = response["trip"], trip.objectValue != nil else { throw ApiError.emptyResponse }
         return trip
     }
-
-    /// The place at a point, for naming a dropped or dragged stop.
-    func reverseGeocode(_ point: Coordinates) async throws -> Place? {
-        let response: ReverseGeocodeResponse = try await api.get("/geocoding/reverse", query: [
-            "lat": String(format: "%.6f", point.lat), "lng": String(format: "%.6f", point.lng), "limit": "1",
-        ])
-        return response.results.first
-    }
 }
 
 private nonisolated struct EstimatesRequest: Encodable {
@@ -62,8 +54,4 @@ private nonisolated struct EstimatesResponse: Decodable {
 
 private nonisolated struct SnapshotResponse: Decodable {
     var id: String
-}
-
-private nonisolated struct ReverseGeocodeResponse: Decodable {
-    var results: [Place] = []
 }

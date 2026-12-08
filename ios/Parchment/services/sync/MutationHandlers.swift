@@ -1,9 +1,13 @@
 import Foundation
 
-/// Every queued write type, registered at launch (`mutation-handlers.ts`). Offline maps adds the
-/// Library's; until then only the debug handler exists.
+/// Every queued write type, registered at launch (`mutation-handlers.ts`). Offline maps adds the rest of the
+/// Library's; a canvas body's save ships ahead of it so the editor never drops work.
 enum MutationHandlers {
     static func registerAll(registry: MutationRegistry = .shared) {
+        registry.register("canvas:saveBody", MutationHandler(
+            execute: { payload, context in try await CanvasesStore.shared.replaySaveBody(payload, resolveId: context.resolveId) },
+            rollback: nil
+        ))
         #if DEBUG
         if LaunchOptions.debugMutations { registerDebugEcho(registry) }
         #endif

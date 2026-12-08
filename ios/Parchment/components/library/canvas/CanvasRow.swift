@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// `CanvasCard.vue` as a compact row: its icon, the name with a lock when private, and the layer count with the
-/// description. The Show on the map switch waits for canvas rendering.
+/// `CanvasCard.vue` as a compact row: its icon, the name with a lock when private, the layer count with the
+/// description, and Show on the map.
 struct CanvasRow: View {
     let canvas: SavedCanvas
     let actions: CanvasActions
@@ -27,6 +27,10 @@ struct CanvasRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
+            Toggle("canvases.showOnMap", isOn: Binding(get: { CanvasesStore.shared.activeIds.contains(canvas.id) },
+                                                        set: { CanvasesStore.shared.setActive(canvas.id, $0) }))
+                .labelsHidden()
+                .disabled(canvas.undecryptable)
             Menu {
                 CanvasMenuItems(canvas: canvas, actions: actions)
             } label: {

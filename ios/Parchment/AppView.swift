@@ -32,6 +32,7 @@ struct AppView: View {
         .tint(Theme.primary)
         .onAppear {
             ThemeStore.shared.apply()
+            CanvasMapAppearance.restore()
             BannerWindow.install()
         }
         .task(id: AccountKey(server: auth.server, signedIn: auth.isSignedIn, userId: auth.me?.id)) {

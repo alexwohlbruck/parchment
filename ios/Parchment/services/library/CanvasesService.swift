@@ -55,6 +55,20 @@ struct CanvasesService {
         return SavedCanvas(json: json)
     }
 
+    /// `saveBody`: a private body sealed with the canvas body key, a shareable one in plain text. The answer is a
+    /// summary without the body.
+    func saveBody(id: String, body: [String: JSONValue], isPrivate: Bool, seed: Data?, userId: String, server: URL) async throws {
+        let fields: [String: JSONValue]
+        if isPrivate {
+            guard let seed else { throw IdentityStore.Failure.noSeed }
+            let sealed = try LibraryCrypto.sealRecord(.canvasBody, plaintext: JSONText.string(.object(body)), seed: seed, userId: userId, id: id)
+            fields = ["bodyEncrypted": .string(sealed), "body": .null]
+        } else {
+            fields = ["body": .object(body), "bodyEncrypted": .null]
+        }
+        let _: JSONValue = try await api.put("library/canvases/\(id)", body: JSONValue.object(fields), server: server)
+    }
+
     /// `changeScheme`: the whole record re-packaged in the target scheme, swapped in by the server at once.
     func changeScheme(_ canvas: SavedCanvas, to scheme: CollectionScheme, seed: Data?, userId: String, server: URL) async throws -> SavedCanvas {
         var fields = try metadataFields(canvas.metadata, id: canvas.id, seed: scheme == .userE2ee ? seed : nil, userId: userId)

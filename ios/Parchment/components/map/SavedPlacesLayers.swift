@@ -128,15 +128,22 @@ final class SavedPlacesLayers {
     private func glyph(icon: String, pack: IconPack, in style: MLNStyle) -> String {
         let name = "bm-\(pack.rawValue)-\(icon)"
         guard !glyphs.contains(name) else { return name }
-        let color = UIColor(css: CSSColor(contrast)!)
-        let size = CGSize(width: Self.imageSize, height: Self.imageSize)
+        let image = Self.glyphImage(icon: icon, pack: pack, color: UIColor(css: CSSColor(contrast)!))
+        style.setImage(image, forName: name)
+        glyphs.insert(name)
+        return name
+    }
+
+    /// A glyph alone in one colour, 24 points at twice the pixels, as the `bm-` images draw.
+    static func glyphImage(icon: String, pack: IconPack, color: UIColor, size side: Double = imageSize) -> UIImage {
+        let size = CGSize(width: side, height: side)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
-        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             switch pack {
             case .lucide:
                 let text = LucideIcon.glyph(icon) as NSString
-                let font = UIFont(name: LucideIcon.fontName, size: Self.imageSize) ?? .systemFont(ofSize: Self.imageSize)
+                let font = UIFont(name: LucideIcon.fontName, size: side) ?? .systemFont(ofSize: side)
                 let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
                 let bounds = text.size(withAttributes: attributes)
                 text.draw(at: CGPoint(x: (size.width - bounds.width) / 2, y: (size.height - bounds.height) / 2), withAttributes: attributes)
@@ -145,9 +152,6 @@ final class SavedPlacesLayers {
                     .draw(in: CGRect(origin: .zero, size: size))
             }
         }
-        style.setImage(image, forName: name)
-        glyphs.insert(name)
-        return name
     }
 
     // MARK: the open collection

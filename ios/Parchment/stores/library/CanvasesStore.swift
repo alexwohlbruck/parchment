@@ -12,6 +12,10 @@ final class CanvasesStore: AccountScoped {
     private(set) var isFetching = false
     private(set) var hasFetched = false
     private(set) var isOffline = false
+    /// Canvases switched on for the main map, in activation order: the last one draws on top (`canvases-active`).
+    private(set) var activeIds: [String] = []
+    /// The open account, observed so pages that need it can wait for it.
+    private(set) var accountId: String?
 
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var repository: CanvasRepository?
@@ -35,20 +39,25 @@ final class CanvasesStore: AccountScoped {
 
     func open(_ account: AccountSession) async {
         self.account = account
+        accountId = account.accountId
         let repository = CanvasRepository(account: account)
         self.repository = repository
         let stored = (try? await repository.load()) ?? []
         guard self.account === account else { return }
         canvases = stored.map { hydrated($0, account: account) }
+        activeIds = UserDefaults.standard.stringArray(forKey: Self.activeKey(account)) ?? []
         watchIdentity(account)
+        for id in activeIds where canvas(id).map({ !Self.hasBody($0) }) ?? false { Task { try? await loadFull(id) } }
     }
 
     func close() {
         fetching?.cancel()
         fetching = nil
         account = nil
+        accountId = nil
         repository = nil
         canvases = []
+        activeIds = []
         isFetching = false
         hasFetched = false
         isOffline = false
@@ -69,10 +78,12 @@ final class CanvasesStore: AccountScoped {
         do {
             let fresh = try await service.list(server: account.server)
             guard scope.isCurrent(account) else { return }
-            canvases = fresh.map { hydrated($0, account: account) }
+            let previous = Dictionary(canvases.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let kept = fresh.map { Self.keepingBody($0, from: previous[$0.id]) }
+            canvases = kept.map { hydrated($0, account: account) }
             hasFetched = true
             isOffline = false
-            persist { try await $0.replaceAll(fresh) }
+            persist { try await $0.replaceAll(kept) }
         } catch {
             guard scope.isCurrent(account) else { return }
             isOffline = (error as? ApiError).map { if case .network = $0 { true } else { false } } ?? false
@@ -154,6 +165,92 @@ final class CanvasesStore: AccountScoped {
         if scope.isCurrent(account) { setArchivedAt(id, archivedAt) }
     }
 
+    // MARK: Bodies and the main map
+
+    /// The unarchived, readable canvases switched on, in activation order.
+    var activeCanvases: [SavedCanvas] {
+        activeIds.compactMap(canvas).filter { !$0.isArchived && !$0.undecryptable }
+    }
+
+    func setActive(_ id: String, _ on: Bool) {
+        guard let account else { return }
+        activeIds.removeAll { $0 == id }
+        if on { activeIds.append(id) }
+        UserDefaults.standard.set(activeIds, forKey: Self.activeKey(account))
+        if on, let canvas = canvas(id), !Self.hasBody(canvas) { Task { try? await loadFull(id) } }
+    }
+
+    private static func activeKey(_ account: AccountSession) -> String { "canvases-active:\(account.userId)" }
+
+    /// Whether the row holds its body, which the list leaves out.
+    static func hasBody(_ canvas: SavedCanvas) -> Bool {
+        canvas.isPrivate ? canvas.bodyEncrypted != nil : canvas.row["body"]?.objectValue != nil
+    }
+
+    /// A listed row without a body keeps the one cached for it while the canvas hasn't changed since.
+    private static func keepingBody(_ fresh: SavedCanvas, from old: SavedCanvas?) -> SavedCanvas {
+        guard let old, !hasBody(fresh), hasBody(old), old.updatedAt == fresh.updatedAt else { return fresh }
+        var kept = fresh
+        kept.row["body"] = old.row["body"]
+        kept.row["bodyEncrypted"] = old.row["bodyEncrypted"]
+        return kept
+    }
+
+    /// Fetches the canvas with its body and keeps it.
+    @discardableResult
+    func loadFull(_ id: String) async throws -> SavedCanvas? {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard let fetched = try await service.fetch(id, server: account.server), scope.isCurrent(account) else { return nil }
+        let full = hydrated(fetched, account: account)
+        apply(upsert: full)
+        return full
+    }
+
+    enum SaveOutcome { case saved, queued, failed }
+
+    /// `saveBody`: sends the body, or on a retryable failure keeps it on the device and queues one save per canvas.
+    func saveBody(_ id: String, _ body: [String: JSONValue]) async -> SaveOutcome {
+        guard let account, let canvas = canvas(id) else { return .failed }
+        keep(body, for: id, account: account)
+        do {
+            let seed = canvas.isPrivate ? try identity.writableSeed() : nil
+            try await service.saveBody(id: id, body: body, isPrivate: canvas.isPrivate, seed: seed, userId: account.userId, server: account.server)
+            return .saved
+        } catch let error as ApiError where error.isRetryable {
+            let label = t("offline.sync.labels.update", ["name": canvas.metadata.name ?? String(localized: "canvases.untitled")])
+            let queued = try? await SyncStore.shared.enqueueLatest("canvas:saveBody", key: "canvas:saveBody:\(id)",
+                                                                   payload: ["id": .string(id), "body": .object(body)], label: label)
+            return queued == nil ? .failed : .queued
+        } catch {
+            log.error("canvas save failed: \(error.localizedDescription, privacy: .public)")
+            return .failed
+        }
+    }
+
+    /// `replaySaveBody`: the queued body, sealed for the canvas's scheme as it is now.
+    func replaySaveBody(_ payload: JSONValue, resolveId: (String) -> String) async throws {
+        guard let account, let rawId = payload["id"]?.stringValue, let body = payload["body"]?.objectValue else { return }
+        let id = resolveId(rawId)
+        guard let canvas = canvas(id) else { return }
+        let seed = canvas.isPrivate ? try identity.writableSeed() : nil
+        try await service.saveBody(id: id, body: body, isPrivate: canvas.isPrivate, seed: seed, userId: account.userId, server: account.server)
+    }
+
+    /// The body held on the row, so the main map and a relaunch see the latest. A private one is sealed for the cache.
+    private func keep(_ body: [String: JSONValue], for id: String, account: AccountSession) {
+        guard var canvas = canvas(id) else { return }
+        if canvas.isPrivate {
+            guard let seed = identity.readableSeed,
+                  let sealed = try? LibraryCrypto.sealRecord(.canvasBody, plaintext: JSONText.string(.object(body)), seed: seed, userId: account.userId, id: id)
+            else { return }
+            canvas.row["bodyEncrypted"] = .string(sealed)
+            canvas.opened = (canvas.metadata, body)
+        } else {
+            canvas.row["body"] = .object(body)
+        }
+        apply(upsert: canvas)
+    }
+
     private func setArchivedAt(_ id: String, _ archivedAt: String?) {
         guard var canvas = canvas(id) else { return }
         canvas.row["archivedAt"] = archivedAt.map(JSONValue.string) ?? .null
@@ -199,5 +296,13 @@ final class CanvasesStore: AccountScoped {
         Task { [log] in
             do { try await write(repository) } catch { log.error("canvases cache write failed: \(error.localizedDescription, privacy: .public)") }
         }
+    }
+}
+
+private extension ApiError {
+    /// Worth keeping on the device and trying again: no network, or the server overloaded.
+    var isRetryable: Bool {
+        if case .network = self { return true }
+        return statusCode.map { $0 >= 500 || $0 == 429 } ?? false
     }
 }

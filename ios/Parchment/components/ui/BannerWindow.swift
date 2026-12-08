@@ -5,6 +5,11 @@ import UIKit
 @MainActor
 enum BannerWindow {
     private static var window: UIWindow?
+    private static var host: OverlayHost?
+    /// Light status bar text, over imagery that ignores the colour scheme. The topmost full-screen window decides it.
+    static var lightStatusBar = false {
+        didSet { if lightStatusBar != oldValue { host?.setNeedsStatusBarAppearanceUpdate() } }
+    }
     /// The banner's frame in the window, the only part that takes touches.
     fileprivate static var bannerFrame: CGRect = .null
 
@@ -13,12 +18,19 @@ enum BannerWindow {
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
         else { return }
         let window = PassThroughWindow(windowScene: scene)
-        let host = UIHostingController(rootView: BannerOverlay())
+        let host = OverlayHost(rootView: BannerOverlay())
+        self.host = host
         host.view.backgroundColor = .clear
         window.rootViewController = host
         window.windowLevel = .alert + 1
         window.isHidden = false
         self.window = window
+    }
+}
+
+private final class OverlayHost: UIHostingController<BannerOverlay> {
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        BannerWindow.lightStatusBar ? .lightContent : .default
     }
 }
 

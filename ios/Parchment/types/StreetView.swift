@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// `StreetImageryPreview` (`server/src/types/place-widget.types.ts`): the nearest Mapillary image to a point.
@@ -101,4 +102,10 @@ nonisolated struct StreetViewRequest: Equatable, Sendable {
     var imageId: String
     var position: Coordinates?
     var target: Coordinates?
+}
+
+/// The peek street view opened from: its frame on screen and its thumbnail, which the imagery grows out of.
+nonisolated struct StreetPeekOrigin: Equatable, Sendable {
+    var frame: CGRect
+    var thumbUrl: String
 }

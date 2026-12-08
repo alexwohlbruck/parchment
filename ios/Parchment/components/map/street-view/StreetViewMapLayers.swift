@@ -10,6 +10,7 @@ final class StreetViewMapLayers: StreetViewMap {
     private weak var mapView: MLNMapView?
     private var pegman: Pegman?
     private var annotation: PegmanAnnotation?
+    private var pin: StreetViewPinAnnotation?
 
     func attach(to mapView: MLNMapView) {
         self.mapView = mapView
@@ -44,6 +45,7 @@ final class StreetViewMapLayers: StreetViewMap {
         guard let pegman else {
             if let annotation { mapView.removeAnnotation(annotation) }
             annotation = nil
+            liftPin(nil)
             return
         }
         let coordinate = CLLocationCoordinate2D(latitude: pegman.position.lat, longitude: pegman.position.lng)
@@ -56,6 +58,7 @@ final class StreetViewMapLayers: StreetViewMap {
             added.coordinate = coordinate
             annotation = added
             mapView.addAnnotation(added)
+            liftPin(MapStore.shared.selectedPlace?.center)
         }
         cameraChanged()
     }
@@ -67,7 +70,23 @@ final class StreetViewMapLayers: StreetViewMap {
                   metresPerPoint: mapView.metersPerPoint(atLatitude: pegman.position.lat))
     }
 
+    /// Annotation views draw over every style layer, so while the cone shows, the selected pin moves into a view above
+    /// it and its style layer hides.
+    private func liftPin(_ point: Coordinates?) {
+        guard let mapView else { return }
+        if let pin { mapView.removeAnnotation(pin) }
+        pin = nil
+        let image = mapView.style?.image(forName: SelectedPlaceLayers.pinImage)
+        mapView.style?.layer(withIdentifier: SelectedPlaceLayers.pinLayerId)?.isVisible = point == nil || image == nil
+        guard let point, let image else { return }
+        let added = StreetViewPinAnnotation(image: image)
+        added.coordinate = CLLocationCoordinate2D(latitude: point.lat, longitude: point.lng)
+        pin = added
+        mapView.addAnnotation(added)
+    }
+
     func view(for annotation: MLNAnnotation) -> MLNAnnotationView? {
+        if let pin = annotation as? StreetViewPinAnnotation { return StreetViewPinView(annotation: pin) }
         guard let annotation = annotation as? PegmanAnnotation else { return nil }
         let view = PegmanView(annotation: annotation)
         DispatchQueue.main.async { [weak self] in self?.cameraChanged() }
@@ -77,5 +96,40 @@ final class StreetViewMapLayers: StreetViewMap {
     /// The photo dots' style layer, as the export names it.
     private static func photoLayerId() -> String? {
         BasemapStyleService.shared.overlays()[photoTemplate]?.values.lazy.compactMap { $0["id"]?.stringValue }.first
+    }
+}
+
+nonisolated final class StreetViewPinAnnotation: MLNPointAnnotation {
+    let image: UIImage
+
+    init(image: UIImage) {
+        self.image = image
+        super.init()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+}
+
+/// The `selected-poi` teardrop as a view, its tip on the place as the style layer anchors it.
+private final class StreetViewPinView: MLNAnnotationView {
+    private static let tipInset: CGFloat = 41 - 34.8
+
+    init(annotation: StreetViewPinAnnotation) {
+        super.init(annotation: annotation, reuseIdentifier: nil)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        let image = UIImageView(image: annotation.image)
+        frame = CGRect(origin: .zero, size: annotation.image.size)
+        image.frame = bounds
+        addSubview(image)
+        centerOffset = CGVector(dx: 0, dy: -(bounds.height / 2 - Self.tipInset))
+        layer.zPosition = 1
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.zPosition = 1
     }
 }

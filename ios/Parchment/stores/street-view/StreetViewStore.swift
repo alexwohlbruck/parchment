@@ -45,6 +45,14 @@ final class StreetViewStore {
     }
     /// The map is large and the imagery in the inset.
     var mapLarge = false
+    /// The peek street view grew from, which Close shrinks it back into.
+    private(set) var peekOrigin: StreetPeekOrigin?
+    /// The imagery sits in the peek's frame: before it grows, and after it shrinks back on Close.
+    var atPeek = false
+    /// Close is shrinking the imagery back into the peek.
+    private(set) var closingToPeek = false
+    /// The imagery just shrank into the peek, so the peek takes its place without a transition.
+    @ObservationIgnored var returnedToPeek = false
     private(set) var neighbours: [StreetNeighbour] = []
 
     @ObservationIgnored weak var map: StreetViewMap?
@@ -95,9 +103,14 @@ final class StreetViewStore {
 
     /// `click:mapillary-image`: the map flies to the image, the route opens on it (replacing street view's own), and
     /// the coverage comes on if nothing showed it.
-    func open(_ request: StreetViewRequest) {
+    func open(_ request: StreetViewRequest, from peek: StreetPeekOrigin? = nil) {
         if let position = request.position { map?.flyStreetView(to: position) }
-        if !isOpen { target = request.target }
+        if !isOpen {
+            returnedToPeek = false
+            target = request.target
+            peekOrigin = peek
+            atPeek = peek != nil
+        }
         router.push(.street(id: request.imageId))
     }
 
@@ -110,8 +123,16 @@ final class StreetViewStore {
         }
     }
 
-    /// Close: back to whatever opened street view.
+    /// Close: back to whatever opened street view. From the peek, the imagery first shrinks back into it, and
+    /// `finishClose` leaves.
     func close() {
+        guard peekOrigin != nil, !mapLarge else { return router.back() }
+        closingToPeek = true
+    }
+
+    /// The imagery is back in the peek's frame.
+    func finishClose() {
+        returnedToPeek = true
         router.back()
     }
 
@@ -130,6 +151,9 @@ final class StreetViewStore {
         neighbours = []
         loadedId = nil
         target = nil
+        peekOrigin = nil
+        atPeek = false
+        closingToPeek = false
         phase = .loading
         map?.showPegman(nil)
     }

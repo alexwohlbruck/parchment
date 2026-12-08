@@ -2088,7 +2088,9 @@
       "verified": "Verificado",
       "keysTrusted": "Claves de confianza",
       "trustFailed": "No se pudieron aceptar las claves nuevas",
-      "loadFailed": "No se pudo cargar este amigo"
+      "loadFailed": "No se pudo cargar este amigo",
+      "removeTitle": "¿Eliminar a {name}?",
+      "directions": "Cómo llegar"
     },
     "sharing": {
       "title": "Compartir mi ubicación",
@@ -2103,7 +2105,11 @@
       "until": "Hasta las {time}",
       "untilTomorrow": "Hasta mañana a las {time}",
       "untilTurnedOff": "Hasta que lo desactives",
-      "change": "Cambiar duración"
+      "change": "Cambiar duración",
+      "stopAll": "Dejar de compartir",
+      "activeCount": "Compartiendo con {n} amigo | Compartiendo con {n} amigos",
+      "failed": "No se pudo cambiar el uso compartido",
+      "locationDenied": "La ubicación está desactivada para Parchment. Actívala en Ajustes para compartir."
     },
     "pins": {
       "unreadableTitle": "No pudimos comprobar las claves de tus amigos",
@@ -5519,5 +5525,13 @@
     "openTracker": "Abrir mi rastreador",
     "timelineEntry": "Registrar en este teléfono",
     "privacy": "Tu ubicación va directamente de este teléfono a tu propio Dawarich. Los servidores de Parchment nunca la ven. Los puntos pendientes de subir se cifran en este teléfono."
+  },
+  "lookout": {
+    "title": "Lookout",
+    "tabs": {
+      "friends": "Amigos",
+      "trackers": "Rastreadores",
+      "invitations": "Invitaciones"
+    }
   }
 }

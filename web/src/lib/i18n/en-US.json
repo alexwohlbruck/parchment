@@ -2112,7 +2112,11 @@
       "until": "Until {time}",
       "untilTomorrow": "Until tomorrow, {time}",
       "untilTurnedOff": "Until you turn it off",
-      "change": "Change how long"
+      "change": "Change how long",
+      "stopAll": "Stop sharing",
+      "activeCount": "Sharing with {n} friend | Sharing with {n} friends",
+      "failed": "Couldn't change sharing",
+      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share."
     },
     "pins": {
       "unreadableTitle": "We couldn't check your friends' keys",
@@ -5579,5 +5583,13 @@
     "openTracker": "Open my tracker",
     "timelineEntry": "Record on this phone",
     "privacy": "Your location goes straight from this phone to your own Dawarich. Parchment's servers never see it. Points waiting to upload are encrypted on this phone."
+  },
+  "lookout": {
+    "title": "Lookout",
+    "tabs": {
+      "friends": "Friends",
+      "trackers": "Trackers",
+      "invitations": "Invitations"
+    }
   }
 }

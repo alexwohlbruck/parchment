@@ -14236,6 +14236,12 @@
             "state": "translated",
             "value": "Directions"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar"
+          }
         }
       }
     },
@@ -14569,6 +14575,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove {name}?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar a {name}?"
           }
         }
       }
@@ -16681,6 +16693,23 @@
         }
       }
     },
+    "friends.sharing.activeCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing with {n} friend | Sharing with {n} friends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartiendo con {n} amigo | Compartiendo con {n} amigos"
+          }
+        }
+      }
+    },
     "friends.sharing.change": {
       "extractionState": "manual",
       "localizations": {
@@ -16766,6 +16795,23 @@
         }
       }
     },
+    "friends.sharing.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't change sharing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cambiar el uso compartido"
+          }
+        }
+      }
+    },
     "friends.sharing.hoursLeft": {
       "extractionState": "manual",
       "localizations": {
@@ -16783,6 +16829,23 @@
         }
       }
     },
+    "friends.sharing.locationDenied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location is off for Parchment. Turn it on in Settings to share."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ubicación está desactivada para Parchment. Actívala en Ajustes para compartir."
+          }
+        }
+      }
+    },
     "friends.sharing.minutesLeft": {
       "extractionState": "manual",
       "localizations": {
@@ -16796,6 +16859,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quedan {n} min"
+          }
+        }
+      }
+    },
+    "friends.sharing.stopAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop sharing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de compartir"
           }
         }
       }
@@ -37863,6 +37943,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar el historial de ubicaciones"
+          }
+        }
+      }
+    },
+    "lookout.tabs.friends": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amigos"
+          }
+        }
+      }
+    },
+    "lookout.tabs.invitations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitaciones"
+          }
+        }
+      }
+    },
+    "lookout.tabs.trackers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rastreadores"
+          }
+        }
+      }
+    },
+    "lookout.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lookout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lookout"
           }
         }
       }

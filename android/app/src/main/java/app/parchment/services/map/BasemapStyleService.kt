@@ -93,8 +93,9 @@ class BasemapStyleService(
         }
 
     /**
-     * Fetches the web origin's manifest and any files [variant] needs that the device lacks, for
-     * the next [load]. Leaves the cache as it was when anything fails, or the origin has no styles.
+     * Fetches the web origin's manifest and any files [variant] and its other flavor need that the device lacks, for
+     * the next [load], so a theme switch never pairs a refreshed flavor with a bundled one from another export.
+     * Leaves the cache as it was when anything fails, or the origin has no styles.
      */
     suspend fun refresh(variant: MapStyleVariant, server: String) = withContext(Dispatchers.IO) {
         refreshing.withLock {
@@ -116,7 +117,8 @@ class BasemapStyleService(
                 return@withContext
             }
             val manifest = StyleManifest.parse(text) ?: return@withContext
-            val needed = manifest.filesFor(variant) ?: return@withContext
+            val needed = listOf(variant, variant.copy(dark = !variant.dark)).distinctBy { it.key }
+                .map { manifest.filesFor(it) ?: return@withContext }.flatten().distinct()
             try {
                 for (name in needed.filter { find("$STYLES_PATH/$it") == null }) download("$base/$name", name)
                 cache.commit(text, newEtag)

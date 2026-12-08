@@ -31,7 +31,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
-DERIVED="$ROOT/build/DerivedData"
+DERIVED="${DERIVED_DATA:-$ROOT/build/DerivedData}"
 BUNDLE_ID=app.parchment
 DEVICE_NAME="iPhone 17 Pro"
 SCREENSHOT=""

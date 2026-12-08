@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -35,6 +36,7 @@ import app.parchment.components.ui.t
 import app.parchment.lib.geo.boundsOfPoints
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.integrations.DawarichConfig
+import app.parchment.lib.map.camera.Padding
 import app.parchment.lib.timeline.TimelineDays
 import app.parchment.lib.timeline.TimelineRanges
 import app.parchment.router.LocalAppNavigator
@@ -48,6 +50,8 @@ import app.parchment.types.PermissionId
 
 private const val FIT_MAX_ZOOM = 15.0
 private const val STOP_ZOOM = 16.0
+private const val FIT_PADDING_DP = 40
+private const val FIT_DURATION_MS = 1_000
 
 /** `Timeline.vue`: where the user has been over a range, from their own tracker, drawn on the map behind the sheet. */
 @Composable
@@ -55,15 +59,17 @@ fun Timeline(route: Route.Timeline) {
     val container = LocalAppContainer.current
     val navigator = LocalAppNavigator.current
     val map = LocalMapCanvasState.current
+    val density = LocalDensity.current
     val store = container.timelineStore
     val state by store.state.collectAsStateWithLifecycle()
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val records by container.integrationsStore.records.collectAsStateWithLifecycle()
+    val account by container.accountScope.current.collectAsStateWithLifecycle()
     val fixture = container.timelineFixture
     val hasAccess = fixture || permissions.isEmpty() || PermissionId.LOCATION_SHARING.id in permissions
     val active = fixture || IntegrationsStore.isLocationHistoryActive(records)
 
-    LaunchedEffect(hasAccess, active) {
+    LaunchedEffect(hasAccess, active, account?.account) {
         if (!hasAccess || !active) return@LaunchedEffect store.clear()
         val day = TimelineRanges.day(route.day)
         if (day != null) store.setRange(day) else store.load()
@@ -73,9 +79,12 @@ fun Timeline(route: Route.Timeline) {
         map.timeline = state.drawing
         onDispose { map.timeline = null }
     }
-    LaunchedEffect(state.drawing) {
+    LaunchedEffect(state.drawing, map.isStyleLoaded) {
+        if (!map.isStyleLoaded) return@LaunchedEffect
         val points = state.drawing?.points?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
-        boundsOfPoints(points)?.let { map.fitBounds(it, FIT_MAX_ZOOM) }
+        val bounds = boundsOfPoints(points) ?: return@LaunchedEffect
+        val edge = FIT_PADDING_DP * density.density.toDouble()
+        map.fitBounds(bounds, Padding(edge, edge, map.bottomPadding + edge, edge), FIT_MAX_ZOOM, FIT_DURATION_MS)
     }
 
     val openIntegrations = { navigator.navigate(Route.Integrations) }

@@ -20,6 +20,7 @@
 * Export a route as GPX, or import a GPX or KML track to edit as a new route.
 * Shared route links now open a page with the route on the map, and you can turn a link off.
 * Cycling, transit, street imagery and the other built-in layers are now available to everyone, not just testers.
+* Started from a long-press, Measure, Circle and Travel time place points with a crosshair: move the map under it and tap Add point. Measure also gets an Undo button.
 
 ### Changed
 

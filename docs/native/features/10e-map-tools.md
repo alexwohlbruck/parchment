@@ -114,6 +114,7 @@ While a tool is active, it takes every single tap on the map before anything els
 
 Google Maps' *Measure distance* places points with a fixed crosshair at the centre of the map and an **Add point** button: you move the map, not your finger. The apps add the same to all three tools, alongside tapping. It lets a point be placed precisely under a fingertip-sized target, and it's how VoiceOver and TalkBack users place points at all.
 
+- **When it shows:** chosen by the input that opened the tool, not by screen size, so touchscreen laptops, iPads with a trackpad and Chromebooks get the right one. A touch or pen long-press opens it in crosshair mode; a mouse or trackpad secondary click opens it in tap mode, without the crosshair, the button or the guide. With no gesture behind it, it falls back to the device: no fine pointer attached means crosshair, otherwise a coarse primary pointer means crosshair. The first map input of the other kind switches the mode, and a tap places in either mode. Web: the `contextmenu` event's `pointerType` (`touch` and `pen` versus `mouse`), then `(any-pointer: fine)` and `(pointer: coarse)` (`placementModeFor`). iOS: `UITouch.type` `.direct` or `.pencil` versus `.indirectPointer`. Android: `MotionEvent.getToolType` `FINGER` or `STYLUS` versus `MOUSE`. Crosshair mode uses the finger thresholds below; tap mode the cursor ones.
 - **Crosshair:** a 24 pt/dp `plus`-shaped mark (2 pt strokes, the label colour with a 1 pt halo in the background colour) centred on the **visible** map: the area above the tool's sheet and below the top bar. It isn't hit-testable. Hidden with the tool.
 - **Button:** a single placing button at the bottom trailing corner of the visible map, above the sheet. Its label and action follow the tool's state:
 
@@ -608,7 +609,7 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 1. **Server-side bands.** Cutting nested contours into rings needs a polygon-difference library in each client (turf on the web, JTS and Clipper2 in the apps). Barrelman has PostGIS; a `rings=true` option returning disjoint bands would leave one implementation. Worth adding before 17d ships?
 2. **Web: taps during Circle and Travel time** can open a POI under the finger (only Measure is excluded in the POI handlers). Should the web check `activeTool !== 'none'` there?
 3. **Web: error messages** show untranslated server text. Should the web use `isochrone.errorGeneric` as the apps do?
-4. **Web: an Undo button** in Measure's phone sheet, since phones have no ⌘Z?
-5. **Web: the crosshair** on the phone layout, for the same reasons the apps have it?
+4. **Web: an Undo button.** Resolved: Measure's sheet shows Undo in crosshair mode.
+5. **Web: the crosshair.** Resolved: the web now has it on mobile and other touch input, for all three tools. It picks the mode by input, as in *The crosshair and the placing button*, and keeps its placing button inside the tool's sheet rather than floating above it.
 6. **Web: canvas editor and tools together.** Opening a canvas while a tool is active leaves both capturing taps on the web.
 7. **es-ES:** `measure.units` is missing and `measure.cycleUnit` says "click"; fixed here as a dependency, but other locales added later should be checked for the same.

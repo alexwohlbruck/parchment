@@ -38,6 +38,15 @@ nonisolated enum AskReducer {
             current.browse = browse
             current.followUps = followUps
             current.sources = sources
+        case .trip(let trip):
+            current.trip = trip
+            current.plan = .planning
+        case .route(let route):
+            current.route = route
+        case .canvas(let canvas):
+            current.canvas = canvas
+        case .archived:
+            return exchanges
         case .error(let message):
             return fail(exchanges, message: message, now: now)
         case .done:

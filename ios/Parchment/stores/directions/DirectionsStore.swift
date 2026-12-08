@@ -269,6 +269,40 @@ final class DirectionsStore {
         plan()
     }
 
+    // MARK: Ask (19c)
+
+    /// Ask's proposed trip, planned as Directions plans it: its stops, time and mode, then the answer's own plan shown
+    /// without a request, or planned now. The trips, or nil when none came back.
+    func preview(stops: [Waypoint], departureTime: String?, kind: String, plan data: JSONValue?) async -> TripsResponse? {
+        clearTrip()
+        waypoints = stops
+        self.departureTime = departureTime
+        if selectedMode != SelectedMode.multi && selectedMode != kind {
+            selectedMode = SelectedMode.multi
+            modeMix = []
+        }
+        if let data { return showPlan(data) }
+        plan()
+        await planTask?.value
+        return trips
+    }
+
+    /// `showPlan`: a plan made elsewhere for the current stops, listed exactly as if Directions had planned it.
+    @discardableResult
+    func showPlan(_ data: JSONValue) -> TripsResponse? {
+        planTask?.cancel()
+        let stops = filledStops
+        let key = requestKey(stops)
+        lastRequestKey = key
+        let response = TripResponse.tripsResponse(data, waypoints: stops, now: now())
+        guard !response.trips.isEmpty else { return nil }
+        setTrips(response, keepSelection: false)
+        plannedKey = key
+        plannedAt = now()
+        offline = false
+        return response
+    }
+
     /// The rider is at the stop starting this leg and sets off now.
     func leaveNow(_ leg: Int) {
         legs.leaveNow(leg)

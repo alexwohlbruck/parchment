@@ -170,6 +170,11 @@ final class RoutesStore: AccountScoped {
         apply(upsert: route)
     }
 
+    /// An `archived` event from Ask (19c): the library follows at once, ahead of the realtime update.
+    func applyArchived(_ id: String, archived: Bool) {
+        setArchivedAt(id, archived ? ISODate.format(.now) : nil)
+    }
+
     private func setArchivedAt(_ id: String, _ archivedAt: String?) {
         guard var route = route(id) else { return }
         route.row["archivedAt"] = archivedAt.map(JSONValue.string) ?? .null

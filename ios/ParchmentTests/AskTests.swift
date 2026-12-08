@@ -21,7 +21,8 @@ struct AskSseTests {
     }
 
     @Test func skipsUnknownTypesAndBrokenJSON() {
-        let events = SseParser.events([Data(#"{"type":"trip","from":{}}"#.utf8), Data("{nope".utf8), Data(#"{"type":"done"}"#.utf8)])
+        let events = SseParser.events([Data(#"{"type":"weather","at":{}}"#.utf8), Data(#"{"type":"trip","from":{}}"#.utf8), Data("{nope".utf8),
+                                       Data(#"{"type":"done"}"#.utf8)])
         #expect(events == [.unknown, .done])
     }
 }
@@ -149,5 +150,65 @@ struct AskWebLookupTests {
         #expect(AskText.loneWebPlace(exchange(places: 2)) == nil)
         #expect(AskText.loneWebPlace(exchange(places: 1, tool: "find_places")) == nil)
         #expect(AskText.loneWebPlace(exchange(places: 1, status: .running)) == nil)
+    }
+}
+
+/// 19c: `ask-trip.test.ts`'s `proposedTrip` and `endpointPlace`, and the 50 m current-location rule.
+struct AskTripTests {
+    private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func trip(_ id: String, rank: Int, _ legs: [(String, String?)]) -> TripOption {
+        let segments = legs.enumerated().map { i, leg in
+            var segment = TimelineSegment(id: "\(id)\(i)", legIndex: 0, mode: leg.0, vehicleType: leg.0, startTime: base.addingTimeInterval(Double(i) * 600),
+                                          endTime: base.addingTimeInterval(Double(i + 1) * 600), duration: 600, distance: 1000)
+            segment.lineName = leg.1
+            return segment
+        }
+        return TripOption(id: id, mode: legs[0].0, vehicleType: legs[0].0, totalDuration: 600 * Double(legs.count), totalDistance: 0, segments: segments,
+                          startTime: segments[0].startTime, endTime: segments.last!.endTime, isRecommended: rank == 1, rank: rank)
+    }
+
+    @Test func prefersTheSameLinesThenPlainTransitThenTheKind() {
+        let bike = trip("bike", rank: 1, [("biking", nil)])
+        let blue = trip("blue", rank: 2, [("walking", nil), ("transit", "Blue"), ("walking", nil)])
+        let gold = trip("gold", rank: 3, [("walking", nil), ("transit", "Gold"), ("walking", nil)])
+        #expect(AskTrips.proposedTrip([bike, blue, gold], kind: "transit", lines: ["Gold"])?.id == "gold")
+        #expect(AskTrips.proposedTrip([bike, blue, gold], kind: "transit")?.id == "blue")
+        #expect(AskTrips.proposedTrip([blue, bike], kind: "biking")?.id == "bike")
+        #expect(AskTrips.proposedTrip([blue, gold], kind: "driving")?.id == "blue")
+    }
+
+    @Test func namesAnEndpointByItsPlaceOrItsPoint() {
+        #expect(AskTrips.endpointPlace(AskEndpoint(lat: 35.2, lng: -80.8, name: "Airport", placeId: "osm/way/1")).externalIds == ["osm": "way/1"])
+        let bare = AskTrips.endpointPlace(AskEndpoint(lat: 35.2, lng: -80.8))
+        #expect(bare.id == "coords/35.2/-80.8")
+        #expect(bare.name?.value == "35.2, -80.8")
+    }
+
+    @Test func usesTheCurrentLocationWithin50Metres() {
+        let here = Waypoints.currentLocation(lat: 35.2, lng: -80.8)
+        let near = AskTrips.waypoint(AskEndpoint(lat: 35.2003, lng: -80.8), currentLocation: here) { _ in nil }
+        let far = AskTrips.waypoint(AskEndpoint(lat: 35.21, lng: -80.8), currentLocation: here) { _ in nil }
+        #expect(Waypoints.isCurrentLocation(near))
+        #expect(!Waypoints.isCurrentLocation(far))
+    }
+
+    @Test func givesStopsTheirStayAndTheEndItsArrival() {
+        let proposed = AskTrip(from: AskEndpoint(lat: 35.2, lng: -80.8), to: AskEndpoint(lat: 35.3, lng: -80.9), kind: "biking",
+                               stops: [AskEndpoint(lat: 35.25, lng: -80.85, name: "Cafe", minutes: 20)],
+                               time: AskTripTime(mode: "arriveBy", at: "2026-12-08T17:00:00Z"))
+        let stops = AskTrips.waypoints(proposed, currentLocation: nil) { _ in nil }
+        #expect(stops.count == 3)
+        #expect(stops[1].timeConstraint == WaypointTimeConstraint(mode: .departAfter, dwellTime: 20))
+        #expect(stops[2].timeConstraint == WaypointTimeConstraint(mode: .arriveBy, time: "2026-12-08T17:00:00Z"))
+    }
+
+    @Test func decodesTheTripEvent() throws {
+        let json = #"{"type":"trip","from":{"lat":1,"lng":2,"here":true},"to":{"lat":3,"lng":4,"name":"Park"},"kind":"transit","lines":["A"],"tripIndex":0}"#
+        let event = try JSONDecoder().decode(AskEvent.self, from: Data(json.utf8))
+        guard case .trip(let trip) = event else { Issue.record("not a trip"); return }
+        #expect(trip.from.here == true)
+        #expect(trip.lines == ["A"])
+        #expect(trip.tripIndex == 0)
     }
 }

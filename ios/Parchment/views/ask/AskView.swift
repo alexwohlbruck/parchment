@@ -228,9 +228,18 @@ struct AskView: View {
         if search.route == route { search.isCovered = true }
         guard !Router.shared.contentStack.contains(where: { if case .ask = $0 { true } else { false } }) else { return }
         service.cancel()
+        if store.exchanges.contains(where: { $0.trip != nil }), !Self.keepsTrip(Router.shared.route) { DirectionsStore.shared.clearTrip() }
         store.reset()
         if search.route == route { search.clear() }
         map.onSearchResultTap = nil
+    }
+
+    /// Going to Directions or a trip's page keeps Ask's trip on the map.
+    private static func keepsTrip(_ route: AppRoute) -> Bool {
+        switch route {
+        case .directions, .trip: true
+        default: false
+        }
     }
 }
 

@@ -348,15 +348,7 @@ struct DirectionsView: View {
     private func open(_ trip: TripOption) {
         if store.choose(trip) { return }
         guard let trip = store.legs.isActive ? store.journey : trip else { return }
-        let url = store.query
-        var query = DirectionsQuery(url: url, sig: trip.signature)
-        let page = AppRoute.trip(id: trip.id, query: query)
-        Router.shared.push(page)
-        Task {
-            guard let token = await store.snapshot(trip, query: url) else { return }
-            query.pt = token
-            Router.shared.setQuery(query, for: page)
-        }
+        TripOpener.open(trip, store: store)
     }
 
     // MARK: Travel times and map

@@ -36,6 +36,9 @@ struct AskExchangeView: View {
                 AskAnswerText(text: exchange.text, names: exchange.places.map { $0.place.name?.value ?? $0.place.placeType?.value ?? "" },
                               reveals: exchange.status == .running)
             }
+            if let trip = exchange.trip, let plan = exchange.plan { AskTripCard(trip: trip, plan: plan) }
+            if let route = exchange.route { AskRouteCard(saved: route) }
+            if let canvas = exchange.canvas { AskCanvasRow(saved: canvas) }
             if exchange.isEmpty {
                 ContentUnavailableView("ask.empty.title", systemImage: "mappin.slash", description: Text("ask.empty.description"))
                     .padding(.vertical, -12)

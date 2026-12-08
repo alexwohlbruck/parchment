@@ -78,6 +78,46 @@ nonisolated struct AskEndpoint: Codable, Equatable, Sendable {
     var lat: Double
     var lng: Double
     var name: String?
+    /// The place a looked-up name resolved to.
+    var placeId: String?
+    /// The user's own position, shown as their current location.
+    var here: Bool?
+    /// A stop's stay, in minutes.
+    var minutes: Int?
+}
+
+/// When a proposed trip leaves or must arrive.
+nonisolated struct AskTripTime: Codable, Equatable, Sendable {
+    /// `departAfter` or `arriveBy`.
+    var mode: String
+    var at: String
+}
+
+/// A trip the answer recommends (`trip` event, 19c).
+nonisolated struct AskTrip: Decodable, Equatable, Sendable {
+    var from: AskEndpoint
+    var to: AskEndpoint
+    /// `bikeshare`, `transit`, `walking`, `biking`, `driving` or `rideshare`.
+    var kind: String
+    var stops: [AskEndpoint]?
+    var time: AskTripTime?
+    var lines: [String]?
+    /// The planner's answer the trip was written from, in the shape `POST /directions/` returns.
+    var plan: JSONValue?
+    var tripIndex: Int?
+}
+
+/// Directions' trips for the proposed trip, and which one it is; failed when none could be planned.
+nonisolated enum AskTripPlan: Equatable, Sendable {
+    case planning
+    case planned(TripsResponse, tripId: String)
+    case failed
+}
+
+/// A route or canvas a tool saved to the library.
+nonisolated struct AskSaved: Equatable, Sendable {
+    var id: String
+    var name: String
 }
 
 /// One frame of `POST /ask`'s stream, by its `type`. Kinds this build doesn't draw are kept as `.unknown`.
@@ -86,11 +126,15 @@ nonisolated enum AskEvent: Equatable, Sendable, Decodable {
     case draft(id: String, place: Place?)
     case reach(IsochroneGeometry)
     case answer(text: String, places: [AskCitation], browse: QueryIntent?, followUps: [String]?, sources: [AskSource]?)
+    case trip(AskTrip)
+    case route(AskSaved)
+    case canvas(AskSaved)
+    case archived(kind: String, id: String, archived: Bool)
     case error(message: String)
     case done
     case unknown
 
-    private enum CodingKeys: String, CodingKey { case type, id, place, geometry, text, places, browse, followUps, sources, message }
+    private enum CodingKeys: String, CodingKey { case type, id, place, geometry, text, places, browse, followUps, sources, message, name, kind, archived }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -104,6 +148,12 @@ nonisolated enum AskEvent: Equatable, Sendable, Decodable {
                            browse: try? container.decodeIfPresent(QueryIntent.self, forKey: .browse),
                            followUps: try container.decodeIfPresent([String].self, forKey: .followUps),
                            sources: try container.decodeIfPresent([AskSource].self, forKey: .sources))
+        case "trip": self = .trip(try AskTrip(from: decoder))
+        case "route": self = .route(AskSaved(id: try container.decode(String.self, forKey: .id), name: try container.decodeIfPresent(String.self, forKey: .name) ?? ""))
+        case "canvas": self = .canvas(AskSaved(id: try container.decode(String.self, forKey: .id), name: try container.decodeIfPresent(String.self, forKey: .name) ?? ""))
+        case "archived":
+            self = .archived(kind: try container.decode(String.self, forKey: .kind), id: try container.decode(String.self, forKey: .id),
+                             archived: try container.decode(Bool.self, forKey: .archived))
         case "error": self = .error(message: try container.decodeIfPresent(String.self, forKey: .message) ?? "")
         case "done": self = .done
         default: self = .unknown
@@ -129,6 +179,11 @@ nonisolated struct AskExchange: Equatable, Sendable, Identifiable {
     var browse: QueryIntent?
     var followUps: [String]?
     var sources: [AskSource]?
+    var trip: AskTrip?
+    /// Nil until the trip arrives.
+    var plan: AskTripPlan?
+    var route: AskSaved?
+    var canvas: AskSaved?
     var startedAt: Date
     var finishedAt: Date?
     var status: Status = .running
@@ -138,11 +193,11 @@ nonisolated struct AskExchange: Equatable, Sendable, Identifiable {
         a.id == b.id && a.question == b.question && a.steps == b.steps && a.text == b.text && a.places == b.places
             && a.drafts.map(\.id) == b.drafts.map(\.id) && a.drafts.map(\.place) == b.drafts.map(\.place) && a.reach == b.reach
             && a.browse == b.browse && a.followUps == b.followUps && a.sources == b.sources && a.status == b.status && a.error == b.error
-            && a.finishedAt == b.finishedAt
+            && a.finishedAt == b.finishedAt && a.trip == b.trip && a.plan == b.plan && a.route == b.route && a.canvas == b.canvas
     }
 
     /// Finished with nothing to show.
-    var isEmpty: Bool { status == .done && text.isEmpty && places.isEmpty }
+    var isEmpty: Bool { status == .done && text.isEmpty && places.isEmpty && trip == nil && route == nil && canvas == nil }
 }
 
 /// Where the user is, sent with each question (`AskWhere`).

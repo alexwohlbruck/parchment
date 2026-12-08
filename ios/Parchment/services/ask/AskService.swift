@@ -50,10 +50,10 @@ final class AskService {
                 for try await byte in bytes {
                     chunk.append(byte)
                     guard byte == 0x0A else { continue }
-                    for event in SseParser.events(parser.feed(chunk)) { store.apply(event) }
+                    for event in SseParser.events(parser.feed(chunk)) { self.apply(event) }
                     chunk.removeAll(keepingCapacity: true)
                 }
-                for event in SseParser.events(parser.feed(chunk + [0x0A, 0x0A])) { store.apply(event) }
+                for event in SseParser.events(parser.feed(chunk + [0x0A, 0x0A])) { self.apply(event) }
                 guard !Task.isCancelled else { return }
                 store.apply(.done)
                 if store.isOnMap, let place = AskText.loneWebPlace(store.current) {
@@ -65,6 +65,41 @@ final class AskService {
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
                 store.fail(t("ask.error"))
             }
+        }
+    }
+
+    /// Applies an event to the conversation, and its side effects: a proposed trip planned, the library following an
+    /// archive (19c).
+    private func apply(_ event: AskEvent) {
+        store.apply(event)
+        switch event {
+        case .trip(let trip):
+            if let id = store.current?.id { preview(trip, exchange: id) }
+        case .archived(let kind, let id, let archived):
+            if kind == "route" { RoutesStore.shared.applyArchived(id, archived: archived) }
+            if kind == "canvas" { CanvasesStore.shared.applyArchived(id, archived: archived) }
+        default: break
+        }
+    }
+
+    /// `useAskTripPreview`: plans the trip as Directions does and draws only the one Ask proposes.
+    private func preview(_ trip: AskTrip, exchange id: UUID) {
+        let directions = DirectionsStore.shared
+        let here = String(localized: "directions.currentLocation")
+        let stops = AskTrips.waypoints(trip, currentLocation: directions.currentLocationStop()) {
+            Waypoints.currentLocation(lat: $0.lat, lng: $0.lng, name: here)
+        }
+        Task { [store] in
+            let trips = await directions.preview(stops: stops, departureTime: trip.time?.mode == "departAfter" ? trip.time?.at : nil,
+                                                 kind: trip.kind, plan: trip.plan)
+            guard store.exchanges.first(where: { $0.id == id })?.trip == trip else { return }
+            let chosen = trips.flatMap { response in
+                trip.tripIndex.flatMap { response.trips.indices.contains($0) ? response.trips[$0] : nil }
+                    ?? AskTrips.proposedTrip(response.trips, kind: trip.kind, lines: trip.lines ?? [])
+            }
+            guard let trips, let chosen else { return store.setPlan(id, .failed) }
+            store.setPlan(id, .planned(trips, tripId: chosen.id))
+            directions.selectTrip(chosen.id)
         }
     }
 

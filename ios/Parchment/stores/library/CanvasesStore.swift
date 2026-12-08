@@ -298,6 +298,11 @@ final class CanvasesStore: AccountScoped {
         apply(upsert: canvas)
     }
 
+    /// An `archived` event from Ask (19c): the library follows at once, ahead of the realtime update.
+    func applyArchived(_ id: String, archived: Bool) {
+        setArchivedAt(id, archived ? ISODate.format(.now) : nil)
+    }
+
     private func setArchivedAt(_ id: String, _ archivedAt: String?) {
         guard var canvas = canvas(id) else { return }
         canvas.row["archivedAt"] = archivedAt.map(JSONValue.string) ?? .null

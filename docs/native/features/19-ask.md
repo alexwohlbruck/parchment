@@ -67,6 +67,12 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 - **Not on the map yet:** `components/place/details/UnmappedPlaceCard.swift` at the top of the overview, title and description only; Add to map, Update map and Tell mappers wait for OSM editing (*Scope*).
 - **Checked** against a stand-in server (session, access, an empty `/search` and an SSE stream with a step, a draft filling in and one cited web place): the row under empty results, the draft while reading, and the place opening by itself with its card. No live model.
 
+### iOS build notes (19c)
+
+- **Files:** `lib/ask/AskTrips.swift` (`endpointPlace`, the 50 m current-location rule, the stops with their stays and arrive-by, `proposedTrip`); `components/ask/AskTripCard.swift` (the trip card, `AskRouteCard`, `AskCanvasRow`); `components/directions/TripOpener.swift` (`useOpenTrip`, shared with Directions); `DirectionsStore.preview` and `showPlan`.
+- **Planning:** `AskService` plans a `trip` event as it arrives: Directions' stops, time and mode are set, the answer's `plan` is shown through `TripResponse.tripsResponse` without a request (else Directions plans), and only the chosen trip is drawn (`selectTrip`). Leaving Ask clears the trip unless Directions or a trip page is next.
+- **Checked** against a stand-in stream whose `plan` came from the offline planner (21d) over stand-in packages: the card with the trip row, All ways and Open trip, and the trip on the map. The saved-route card and `archived` weren't run live.
+
 ---
 
 # Phase 19 · Asking and answers

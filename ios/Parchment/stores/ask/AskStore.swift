@@ -34,6 +34,11 @@ final class AskStore {
     }
 
     func apply(_ event: AskEvent) { exchanges = AskReducer.apply(event, to: exchanges, now: .now) }
+    func setPlan(_ id: UUID, _ plan: AskTripPlan) {
+        guard let index = exchanges.firstIndex(where: { $0.id == id }) else { return }
+        exchanges[index].plan = plan
+    }
+
     func fail(_ message: String) { exchanges = AskReducer.fail(exchanges, message: message, now: .now) }
 
     /// Stop: the running exchange goes, and its question comes back for the composer.

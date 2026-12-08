@@ -2,6 +2,7 @@ package app.parchment.lib.directions
 
 import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.i18n.Translate
+import app.parchment.lib.transit.routeHex
 import app.parchment.types.CurrencyAmount
 import java.text.NumberFormat
 import java.time.Instant

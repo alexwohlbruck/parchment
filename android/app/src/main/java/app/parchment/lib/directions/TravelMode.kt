@@ -2,6 +2,7 @@ package app.parchment.lib.directions
 
 import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.adjustLightness
+import app.parchment.lib.transit.routeHex
 
 // The web's travel-mode.ts, travel-mode-colors.ts and segment-colors.ts.
 
@@ -28,9 +29,6 @@ private val DEFAULT_COLORS = ramp(PaletteHue.Parchment)
 fun getTravelModeColor(mode: String): String = (TRAVEL_MODE_COLORS[mode] ?: DEFAULT_COLORS).first
 
 fun getTravelModeCaseColor(mode: String): String = (TRAVEL_MODE_COLORS[mode] ?: DEFAULT_COLORS).second
-
-/** A GTFS colour as CSS hex, with the `#` added when it's missing. */
-fun routeHex(color: String): String = if (color.startsWith("#")) color else "#$color"
 
 fun getSegmentColor(mode: String, lineColor: String?): String =
     lineColor?.takeIf { it.isNotEmpty() }?.let(::routeHex) ?: getTravelModeColor(mode)

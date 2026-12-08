@@ -33,7 +33,7 @@ import app.parchment.lib.directions.formatTimeRange
 import app.parchment.lib.directions.getModeIcon
 import app.parchment.lib.directions.getSegmentIcon
 import app.parchment.lib.directions.getTravelModeColor
-import app.parchment.lib.directions.routeHex
+import app.parchment.lib.transit.routeHex
 import app.parchment.lib.directions.tripChips
 import app.parchment.types.TripOption
 

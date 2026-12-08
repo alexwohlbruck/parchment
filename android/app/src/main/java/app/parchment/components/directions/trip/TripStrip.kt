@@ -40,7 +40,7 @@ import app.parchment.lib.directions.barSegments
 import app.parchment.lib.directions.colorRuns
 import app.parchment.lib.directions.formatClock
 import app.parchment.lib.directions.getTravelModeColor
-import app.parchment.lib.directions.routeHex
+import app.parchment.lib.transit.routeHex
 import app.parchment.lib.directions.tripBarScale
 import app.parchment.lib.directions.tripStrip
 import app.parchment.types.TripOption

@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.getSegmentIcon
 import app.parchment.lib.directions.modeColor
-import app.parchment.lib.directions.routeHex
+import app.parchment.lib.transit.routeHex
 
 /**
  * The web's `SegmentIcon`: a leg's mode or vehicle glyph on a circle in the line's colour, else the mode's. [ring] draws the

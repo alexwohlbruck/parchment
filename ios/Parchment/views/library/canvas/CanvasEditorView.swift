@@ -69,6 +69,18 @@ struct CanvasEditorView: View {
                 CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
             }
             Section {
+                HStack {
+                    Text("canvases.stack.title").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(Text("canvases.groups.add"))
+                    Menu { CanvasAddMenu(step: $adding) } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(Text("canvases.add.trigger"))
+                        .padding(.leading, 12)
+                }
+                .listRowSeparator(.hidden)
+                .accessibilityAddTraits(.isHeader)
                 if editor.entries.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -83,17 +95,6 @@ struct CanvasEditorView: View {
                     .padding(.vertical, 6)
                 } else {
                     CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
-                }
-            } header: {
-                HStack {
-                    Text("canvases.stack.title")
-                    Spacer()
-                    Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("canvases.groups.add"))
-                    Menu { CanvasAddMenu(step: $adding) } label: { Image(systemName: "plus") }
-                        .accessibilityLabel(Text("canvases.add.trigger"))
-                        .padding(.leading, 12)
                 }
             }
         }

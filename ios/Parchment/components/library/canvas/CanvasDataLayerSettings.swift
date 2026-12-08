@@ -339,6 +339,7 @@ struct CanvasAttributeTable: View {
         let label = editor.body.layers.first { $0.id == id }?.style?["labelProperty"]?.stringValue
         if let label, let value = feature["properties"]?[label]?.stringValue?.nilIfEmpty { return value }
         let properties = feature["properties"]?.objectValue ?? [:]
+        for key in ["name", "title", "label"] { if let text = properties[key]?.stringValue?.nilIfEmpty { return text } }
         for column in columns { if let text = properties[column.key]?.stringValue?.nilIfEmpty, Double(text) == nil { return text } }
         return row.cells.compactMap { $0 }.first ?? "#\(row.index + 1)"
     }

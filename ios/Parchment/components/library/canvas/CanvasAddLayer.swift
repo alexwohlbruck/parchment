@@ -61,6 +61,7 @@ struct CanvasLayerPicker: View {
                 }
             }
             .environment(\.defaultMinListRowHeight, 44)
+            .tint(.primary)
             .searchable(text: $query, prompt: Text("general.search"))
             .navigationTitle(Text(LocalizedStringKey(stringLiteral: "canvases.add.options.\(step.rawValue).title")))
             .navigationBarTitleDisplayMode(.inline)
@@ -188,6 +189,7 @@ struct CanvasDataSources: View {
                 }
             }
             .environment(\.defaultMinListRowHeight, 44)
+            .tint(.primary)
             .searchable(text: $query, prompt: Text("canvases.sources.search"))
             .navigationTitle(Text("canvases.sources.title"))
             .navigationBarTitleDisplayMode(.inline)

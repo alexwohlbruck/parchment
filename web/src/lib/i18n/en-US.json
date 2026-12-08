@@ -5025,6 +5025,32 @@
       "sections": {
         "library": "Library",
         "new": "Your data"
+      },
+      "catalogue": {
+        "timezones": {
+          "name": "Time zones",
+          "description": "The world’s time zone boundaries, as filled regions."
+        },
+        "osm-raster": {
+          "name": "OpenStreetMap",
+          "description": "The standard OpenStreetMap raster tiles."
+        },
+        "opentopomap": {
+          "name": "Topographic",
+          "description": "Contours, relief shading and trails over OSM data."
+        },
+        "terrain-dem": {
+          "name": "Elevation",
+          "description": "Terrain elevation tiles, drawn as shaded relief."
+        },
+        "openrailwaymap": {
+          "name": "Railways",
+          "description": "Railway lines, stations and infrastructure."
+        },
+        "openseamap": {
+          "name": "Nautical",
+          "description": "Seamarks, buoys and navigation aids."
+        }
       }
     },
     "saving": "Saving…",

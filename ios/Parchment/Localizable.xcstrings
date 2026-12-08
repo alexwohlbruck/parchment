@@ -5424,6 +5424,210 @@
         }
       }
     },
+    "canvases.sources.catalogue.openrailwaymap.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Railway lines, stations and infrastructure."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líneas de ferrocarril, estaciones e infraestructura."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.openrailwaymap.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Railways"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferrocarriles"
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.openseamap.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seamarks, buoys and navigation aids."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balizas, boyas y ayudas a la navegación."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.openseamap.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nautical"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Náutico"
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.opentopomap.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contours, relief shading and trails over OSM data."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvas de nivel, sombreado de relieve y senderos sobre datos de OSM."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.opentopomap.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topographic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Topográfico"
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.osm-raster.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The standard OpenStreetMap raster tiles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mosaicos ráster estándar de OpenStreetMap."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.osm-raster.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenStreetMap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenStreetMap"
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.terrain-dem.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terrain elevation tiles, drawn as shaded relief."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mosaicos de elevación del terreno, dibujados como relieve sombreado."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.terrain-dem.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevación"
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.timezones.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The world’s time zone boundaries, as filled regions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los límites de los husos horarios del mundo, como regiones rellenas."
+          }
+        }
+      }
+    },
+    "canvases.sources.catalogue.timezones.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time zones"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Husos horarios"
+          }
+        }
+      }
+    },
     "canvases.sources.connectToSource": {
       "extractionState": "manual",
       "localizations": {

@@ -4968,6 +4968,32 @@
       "sections": {
         "library": "Biblioteca",
         "new": "Tus datos"
+      },
+      "catalogue": {
+        "timezones": {
+          "name": "Husos horarios",
+          "description": "Los límites de los husos horarios del mundo, como regiones rellenas."
+        },
+        "osm-raster": {
+          "name": "OpenStreetMap",
+          "description": "Los mosaicos ráster estándar de OpenStreetMap."
+        },
+        "opentopomap": {
+          "name": "Topográfico",
+          "description": "Curvas de nivel, sombreado de relieve y senderos sobre datos de OSM."
+        },
+        "terrain-dem": {
+          "name": "Elevación",
+          "description": "Mosaicos de elevación del terreno, dibujados como relieve sombreado."
+        },
+        "openrailwaymap": {
+          "name": "Ferrocarriles",
+          "description": "Líneas de ferrocarril, estaciones e infraestructura."
+        },
+        "openseamap": {
+          "name": "Náutico",
+          "description": "Balizas, boyas y ayudas a la navegación."
+        }
       }
     },
     "saving": "Guardando…",

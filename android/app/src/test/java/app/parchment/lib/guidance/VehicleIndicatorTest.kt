@@ -39,4 +39,17 @@ class VehicleIndicatorTest {
     fun `keeps the model when only the colour changes`() {
         assertEquals(VehicleChoice(VehicleIndicator.Suv, "#2fa84f"), vehicleChoice(withVehicle(stored, "driving", color = "#2fa84f"), "driving"))
     }
+
+    @Test
+    fun `knows the heading once snapped or moving`() {
+        assertEquals(true, headingKnown(snapped = true, speed = 0.0))
+        assertEquals(false, headingKnown(snapped = false, speed = 0.3))
+        assertEquals(true, headingKnown(snapped = false, speed = 4.0))
+    }
+
+    @Test
+    fun `inks a light disc dark and a dark one white`() {
+        assertEquals("#1c1c1e", inkOn("#f2f2f2"))
+        assertEquals("#ffffff", inkOn("#007aff"))
+    }
 }

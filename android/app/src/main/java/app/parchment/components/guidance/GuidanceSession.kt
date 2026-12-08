@@ -1,5 +1,8 @@
 package app.parchment.components.guidance
 
+import app.parchment.types.Coordinates
+import app.parchment.components.map.markers.NavigationPose
+import app.parchment.lib.guidance.PuckState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +79,7 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         val puck = state.progress?.puck ?: return@LaunchedEffect
         val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
         val choice = vehicleChoice(container.navigationPreferencesStore.guidance.value.vehicle, state.travelMode)
-        drawGuidancePuck(canvas, choice, shown.lat, shown.lng, puck.bearing, canvas.deckLiftAt(puck.s))
+        drawGuidancePuck(canvas, choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
     LaunchedEffect(store) {
@@ -104,12 +107,15 @@ private fun returnToTrip(navigator: AppNavigator, trip: TripOption, directions: 
     navigator.show(Route.Trip(trip.id))
 }
 
-/** Draws the traveller: the chosen 3D vehicle where one applies, else the platform's puck (`useGuidanceVehicle`). */
-fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, lat: Double, lng: Double, bearing: Double, lift: Double) {
+/**
+ * Draws the traveller turned to [facing]: the chosen 3D vehicle where one applies (`useGuidanceVehicle`), else the
+ * navigation disc, which shows a dot while the facing is unknown.
+ */
+fun drawGuidancePuck(canvas: MapCanvasState, choice: VehicleChoice, puck: PuckState, at: Coordinates, facing: Double?, lift: Double) {
     val model = VEHICLE_MODELS[choice.indicator]
     val color = android.graphics.Color.parseColor(choice.color)
-    canvas.showVehiclePuck(model, color, lat, lng, bearing, lift)
-    canvas.showGuidancePuck?.invoke(if (model == null) lat else Double.NaN, lng, bearing, color)
+    canvas.showVehiclePuck(model, color, at.lat, at.lng, facing ?: puck.bearing, lift)
+    canvas.showGuidancePuck?.invoke(if (model == null) NavigationPose(at, facing, color, choice.color, puck.estimated, lift) else null)
 }
 
 private val VEHICLE_MODELS = mapOf(

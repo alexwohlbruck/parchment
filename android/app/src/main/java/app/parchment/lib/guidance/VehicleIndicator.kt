@@ -53,3 +53,17 @@ fun withVehicle(stored: JsonElement?, mode: String, indicator: VehicleIndicator?
     val modes = PUCK_MODES.associateWith { m -> vehicleChoice(stored, m) } + (puckMode(mode) to VehicleChoice(indicator ?: current.indicator, color ?: current.color))
     return JsonObject((stored as? JsonObject).orEmpty() + modes.mapValues { (_, c) -> JsonObject(mapOf("indicator" to JsonPrimitive(c.indicator.id), "color" to JsonPrimitive(c.color))) })
 }
+
+/** Below this an unsnapped puck's course says nothing about which way it faces, m/s. */
+private const val HEADING_MIN_SPEED = 1.0
+
+fun headingKnown(snapped: Boolean, speed: Double): Boolean = snapped || speed >= HEADING_MIN_SPEED
+
+/** Glyph colour that stays legible on a disc of [hex]. */
+fun inkOn(hex: String): String {
+    fun linear(i: Int): Double {
+        val c = hex.substring(1 + i * 2, 3 + i * 2).toInt(16) / 255.0
+        return if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+    }
+    return if (0.2126 * linear(0) + 0.7152 * linear(1) + 0.0722 * linear(2) > 0.45) "#1c1c1e" else "#ffffff"
+}

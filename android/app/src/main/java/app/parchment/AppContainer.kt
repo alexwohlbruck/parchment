@@ -1,5 +1,7 @@
 package app.parchment
 
+import app.parchment.services.guidance.FacingService
+import app.parchment.services.device.CompassService
 import android.content.Context
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -339,6 +341,11 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
     )
+    val compassService = CompassService(context)
+    /** The traveller's facing each frame, from the route, the course and the compass. */
+    val facingService = FacingService(guidanceStore, compassService).also { facing ->
+        scope.launch { guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect(facing::guiding) }
+    }
     private val dockService = DockService(api)
     private var dockSource: DockSource = dockService
 

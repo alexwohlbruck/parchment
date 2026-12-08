@@ -12,11 +12,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.parchment.LocalAppContainer
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.guidance.BearingMode
 import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.CameraState
+import app.parchment.lib.guidance.FacingPull
 import app.parchment.lib.guidance.FramingInput
+import app.parchment.lib.guidance.holdBearing
 import app.parchment.lib.guidance.FramingSpeed
 import app.parchment.lib.guidance.GuidanceCameraState
 import app.parchment.lib.guidance.NavPowerBudget
@@ -73,6 +76,7 @@ fun GuidanceCameraDriver(
     val bearing by rememberUpdatedState(bearingMode)
     val area by rememberUpdatedState(viewport)
     val springs = remember { CameraSprings() }
+    val facingService = LocalAppContainer.current.facingService
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     DisposableEffect(canvas, camera) {
@@ -99,6 +103,7 @@ fun GuidanceCameraDriver(
     LaunchedEffect(store, canvas, camera) {
         val speed = FramingSpeed()
         var heldZoom: Double? = null
+        var heldFacing: Double? = null
         var lastNanos = 0L
         while (true) {
             val nanos = withFrameNanos { it }
@@ -111,11 +116,17 @@ fun GuidanceCameraDriver(
             val puck = store.samplePuck() ?: continue
             val shown = if (puck.snapped) drawnPoint(route, puck.s) else puck.position
             val travelMode = travelModeAt(route, puck.s)
-            drawGuidancePuck(canvas, drawnVehicle(vehicleChoice(vehicle(), travelMode), budget.allow3d), shown.lat, shown.lng, puck.bearing, canvas.deckLiftAt(puck.s))
+            val facing = facingService.sample()
+            drawGuidancePuck(canvas, drawnVehicle(vehicleChoice(vehicle(), travelMode), budget.allow3d), puck, shown, facing?.bearing, canvas.deckLiftAt(puck.s))
+            heldFacing = facing?.compass?.let { holdBearing(heldFacing, it) }
             if (camera.state != CameraState.Following) continue
             val height = ((area.bottom - area.top) / area.density).toDouble().coerceAtLeast(1.0)
             val target = frameCamera(
-                FramingInput(route, puck, mode, bearing, travelMode, height, speed = speed.step(framingSpeed(route, puck, travelMode), nowMs / 1000.0)),
+                FramingInput(
+                    route, puck, mode, bearing, travelMode, height,
+                    speed = speed.step(framingSpeed(route, puck, travelMode), nowMs / 1000.0),
+                    facing = heldFacing?.takeIf { facing != null && facing.weight > 0 }?.let { FacingPull(it, facing!!.weight) },
+                ),
             )
             heldZoom = holdZoom(heldZoom, target.zoom, target.framingManeuver)
             val zoom = springs.zoom(heldZoom!!, dt)

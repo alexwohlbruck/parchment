@@ -259,6 +259,9 @@ class GuidanceStore(
     /** The engine's puck now, for drawing a frame; null while nothing is guided. */
     fun samplePuck(): PuckState? = engine?.sample(nowSec)
 
+    /** The latest usable fix, for its course. */
+    fun lastFix(): Fix? = engine?.diagnostics?.lastFix
+
     fun legToStart(trip: TripOption): Int? = nextNavigableLeg(trip, _state.value.completedLegs[trip.id] ?: -1)
 
     /** Guides [leg] of [trip], or [segments] when resuming it as last replanned; call only from a visible Start tap. */

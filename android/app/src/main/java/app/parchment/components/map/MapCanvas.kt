@@ -1,5 +1,6 @@
 package app.parchment.components.map
 
+import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
 import android.content.Context
@@ -154,6 +155,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     var isFollowingUser by mutableStateOf(false)
         internal set
 
+    /** Whether the location component is drawing the traveller, so the dot's look can be applied. */
+    var locationShown by mutableStateOf(false)
+        private set
+
     /** True from a camera move's start until the map comes to rest. */
     var isMoving by mutableStateOf(false)
         internal set
@@ -257,8 +262,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Another way to finish the guided segment, drawn faded while it's offered. */
     var alternativeLine by mutableStateOf<List<Coordinates>?>(null)
 
-    /** Moves the guidance arrow to a latitude, longitude and bearing in an ARGB colour; NaN latitude hides it. Null while no guidance route is drawn. */
-    var showGuidancePuck: ((Double, Double, Double, Int) -> Unit)? = null
+    /** Draws the navigation disc at a pose, or hides it with null. Null while no guidance route is drawn. */
+    var showGuidancePuck: ((app.parchment.components.map.markers.NavigationPose?) -> Unit)? = null
         internal set
 
     private var vehiclePuck: VehiclePuck? = null
@@ -429,6 +434,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
                 addOnCameraTrackingChangedListener(trackingListener)
             }
             isLocationComponentEnabled = true
+            locationShown = true
             val location = lastKnownLocation
             if (location == null) {
                 cameraMode = CameraMode.TRACKING
@@ -707,6 +713,7 @@ fun MapCanvas(
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
     GuidanceRouteEffect(state)
+    UserLocationDotEffect(state)
     GuidanceDeckEffect(state, mapView)
     TransitLineEffect(state)
     TransitVehiclesEffect(state)

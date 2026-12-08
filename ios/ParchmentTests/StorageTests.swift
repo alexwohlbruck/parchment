@@ -28,6 +28,7 @@ struct SchemaTests {
         "mutations": ["seq INTEGER 0 1", "id TEXT 1 0", "type TEXT 1 0", "key TEXT 0 0", "envelope BLOB 1 0", "created_at INTEGER 1 0",
                       "attempts INTEGER 1 0", "status TEXT 1 0", "error TEXT 0 0"],
         "offline_ids": ["temp_id TEXT 1 1", "server_id TEXT 1 0"],
+        "recording_points": ["seq INTEGER 0 1", "recorded_at INTEGER 1 0", "point BLOB 1 0"],
     ]
 
     private static let device: [String: [String]] = [
@@ -87,7 +88,7 @@ struct SchemaTests {
     @Test func aDatabaseFromANewerBuildIsDeleted() throws {
         let url = temporaryPaths().accountDatabase("newer")
         var future = AccountSchema.migrator
-        future.registerMigration("v2") { db in
+        future.registerMigration("v-future") { db in
             try db.execute(sql: "CREATE TABLE friends (id TEXT PRIMARY KEY NOT NULL)")
             try db.execute(sql: "INSERT INTO settings VALUES ('kept', 'no')")
         }

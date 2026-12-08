@@ -33,10 +33,18 @@ nonisolated enum AccountSchema {
         "CREATE TABLE offline_ids (temp_id TEXT PRIMARY KEY NOT NULL, server_id TEXT NOT NULL)",
     ]
 
+    /// 18d: points recorded on this phone, vault-sealed, until they reach the user's tracker.
+    static let v2 = [
+        "CREATE TABLE recording_points (seq INTEGER PRIMARY KEY AUTOINCREMENT, recorded_at INTEGER NOT NULL, point BLOB NOT NULL)",
+    ]
+
     static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("v1") { db in
             for statement in v1 { try db.execute(sql: statement) }
+        }
+        migrator.registerMigration("v2") { db in
+            for statement in v2 { try db.execute(sql: statement) }
         }
         return migrator
     }

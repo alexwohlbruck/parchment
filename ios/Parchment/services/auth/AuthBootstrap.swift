@@ -43,7 +43,8 @@ final class AuthBootstrap {
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, RoutesStore.shared,
-                                        SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared]
+                                        SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
+                                        LocationRecordingStore.shared]
         for member in members { scope.register(member) }
         auth.onPasskeySignIn = { IdentityStore.shared.queueAutoUnlock($0) }
         PreferencesStore.shared.follow(auth)
@@ -65,6 +66,7 @@ final class AuthBootstrap {
         connectivity.start()
         subscriptions.append(connectivity.onReconnected { [weak self] in self?.reconnected() })
         onForeground { [weak self] in self?.foregroundRefresh() }
+        onForeground { LocationRecordingStore.shared.foreground() }
     }
 
     /// `foreground`: the app came back from the background (never on the first launch).

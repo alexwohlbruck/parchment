@@ -5419,7 +5419,8 @@
       "guidance": "Las indicaciones paso a paso necesitan tu ubicación exacta para seguir la calle."
     },
     "camera": "Parchment usa la cámara para escanear el código que muestra tu otro dispositivo.",
-    "motion": "Parchment usa el movimiento para mantener tu posición estable en túneles y cuando se pierde la señal."
+    "motion": "Parchment usa el movimiento para mantener tu posición estable en túneles y cuando se pierde la señal.",
+    "locationAlways": "Parchment usa tu ubicación en segundo plano solo para lo que actives: guardar tu historial de ubicaciones en tu propio rastreador y compartir tu ubicación con los amigos que elijas."
   },
   "streetView": {
     "previewLabel": "Vista a pie de calle cerca de este lugar",
@@ -5433,5 +5434,90 @@
       "title": "Vista de calle no disponible",
       "description": "No se pudo cargar esta imagen"
     }
+  },
+  "backgroundLocation": {
+    "explainer": {
+      "titleRecording": "Registra por dónde vas",
+      "titleSharing": "Sigue compartiendo con Parchment cerrado",
+      "leadRecording": "Parchment guardará los lugares que visitas y las rutas entre ellos en tu Dawarich, incluso con la app cerrada.",
+      "leadSharing": "Los amigos con quienes compartes seguirán viendo dónde estás, incluso con la app cerrada o si reinicias el teléfono.",
+      "continue": "Continuar"
+    },
+    "settings": {
+      "title": "Permitir la ubicación siempre",
+      "body": "Para que siga funcionando con Parchment cerrado, elige \"{option}\" en Ubicación en Ajustes.",
+      "open": "Abrir Ajustes"
+    },
+    "precise": {
+      "title": "Activa la ubicación exacta",
+      "body": "El historial de ubicaciones necesita tu ubicación exacta. Actívala en Ajustes."
+    },
+    "notificationsOff": "Las notificaciones están desactivadas, así que no verás cuándo Parchment usa tu ubicación",
+    "title": "Ubicación en segundo plano",
+    "state": {
+      "always": "Siempre",
+      "whileUsing": "Mientras se usa la app",
+      "off": "Desactivada"
+    },
+    "usedBy": "La usa: {uses}",
+    "uses": {
+      "recording": "Historial de ubicaciones",
+      "sharing": "Compartir con {n} amigo | Compartir con {n} amigos"
+    },
+    "sharing": {
+      "stopsWhenClosed": "Se detiene al cerrar Parchment",
+      "continuesWhenClosed": "Sigue compartiendo con Parchment cerrado"
+    },
+    "channel": {
+      "name": "Ubicación en uso",
+      "description": "Aparece cuando Parchment registra un trayecto o comparte tu ubicación"
+    },
+    "notification": {
+      "recording": "Registrando este trayecto",
+      "sharing": "Compartiendo tu ubicación con {n} amigo | Compartiendo tu ubicación con {n} amigos",
+      "both": "Registrando este trayecto · Compartiendo con {n} amigos"
+    }
+  },
+  "locationRecording": {
+    "sectionTitle": "Historial de ubicaciones",
+    "title": "Registrar el historial de ubicaciones",
+    "descriptionOff": "Guarda por dónde vas en tu Dawarich",
+    "detail": {
+      "title": "Detalle",
+      "routes": "Lugares y rutas",
+      "places": "Solo lugares",
+      "routesHint": "Usa más batería mientras te desplazas",
+      "placesHint": "Apenas usa batería"
+    },
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "pauseFor": {
+      "1h": "Durante 1 hora",
+      "tomorrow": "Hasta mañana",
+      "untilResumed": "Hasta que lo reanude"
+    },
+    "pausedUntil": "En pausa hasta las {time}",
+    "pausedIndefinitely": "En pausa",
+    "queue": {
+      "title": "Pendiente de subir",
+      "count": "{n} punto | {n} puntos",
+      "upload": "Subir ahora",
+      "delete": "Eliminar",
+      "deleteConfirm": "¿Eliminar {n} puntos que aún no se han guardado? No se podrán recuperar.",
+      "dropped": "Tu rastreador no respondió durante demasiado tiempo, así que se eliminaron los puntos más antiguos"
+    },
+    "status": {
+      "recording": "Registrando",
+      "lastSaved": "Guardado {time}",
+      "needsTracker": "Conecta Dawarich para registrar tu historial",
+      "needsAlways": "Necesita acceso a la ubicación siempre",
+      "needsPrecise": "Necesita la ubicación exacta",
+      "trackerRefused": "Tu rastreador rechazó la subida. Revisa su clave de API y su límite de puntos.",
+      "needsHttps": "Tu rastreador necesita una dirección https para registrar desde este teléfono",
+      "savingBattery": "Solo lugares mientras ahorras batería"
+    },
+    "openTracker": "Abrir mi rastreador",
+    "timelineEntry": "Registrar en este teléfono",
+    "privacy": "Tu ubicación va directamente de este teléfono a tu propio Dawarich. Los servidores de Parchment nunca la ven. Los puntos pendientes de subir se cifran en este teléfono."
   }
 }

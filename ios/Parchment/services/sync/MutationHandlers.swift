@@ -8,6 +8,10 @@ enum MutationHandlers {
             execute: { payload, context in try await CanvasesStore.shared.replaySaveBody(payload, resolveId: context.resolveId) },
             rollback: nil
         ))
+        registry.register(LocationRecordingStore.uploadType, MutationHandler(
+            execute: { payload, _ in try await LocationRecordingStore.shared.upload(payload) },
+            rollback: nil
+        ))
         #if DEBUG
         if LaunchOptions.debugMutations { registerDebugEcho(registry) }
         #endif

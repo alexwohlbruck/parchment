@@ -35,6 +35,23 @@
         }
       }
     },
+    "NSLocationAlwaysAndWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment uses your location in the background only for what you turn on: saving your location history to your own tracker, and sharing your location with friends you choose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment usa tu ubicación en segundo plano solo para lo que actives: guardar tu historial de ubicaciones en tu propio rastreador y compartir tu ubicación con los amigos que elijas."
+          }
+        }
+      }
+    },
     "NSLocationWhenInUseUsageDescription": {
       "extractionState": "manual",
       "localizations": {

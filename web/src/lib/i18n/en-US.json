@@ -5479,7 +5479,8 @@
       "guidance": "Turn-by-turn directions need your precise location to follow the road."
     },
     "camera": "Parchment uses the camera to scan the code your other device shows.",
-    "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops."
+    "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops.",
+    "locationAlways": "Parchment uses your location in the background only for what you turn on: saving your location history to your own tracker, and sharing your location with friends you choose."
   },
   "streetView": {
     "previewLabel": "Street-level view near this place",
@@ -5493,5 +5494,90 @@
       "title": "Street view unavailable",
       "description": "This image couldn't be loaded"
     }
+  },
+  "backgroundLocation": {
+    "explainer": {
+      "titleRecording": "Record where you go",
+      "titleSharing": "Keep sharing when Parchment is closed",
+      "leadRecording": "Parchment will save the places you visit and the routes between them to your Dawarich, even when the app is closed.",
+      "leadSharing": "Friends you share with will keep seeing where you are, even when the app is closed or your phone restarts.",
+      "continue": "Continue"
+    },
+    "settings": {
+      "title": "Allow location all the time",
+      "body": "To keep this working when Parchment is closed, set Location to \"{option}\" in Settings.",
+      "open": "Open Settings"
+    },
+    "precise": {
+      "title": "Turn on Precise Location",
+      "body": "Location history needs your exact location. Turn on Precise Location in Settings."
+    },
+    "notificationsOff": "Notifications are off, so you won't see when Parchment is using your location",
+    "title": "Background location",
+    "state": {
+      "always": "Always",
+      "whileUsing": "While using the app",
+      "off": "Off"
+    },
+    "usedBy": "Used by {uses}",
+    "uses": {
+      "recording": "Location history",
+      "sharing": "Sharing with {n} friend | Sharing with {n} friends"
+    },
+    "sharing": {
+      "stopsWhenClosed": "Stops when Parchment is closed",
+      "continuesWhenClosed": "Keeps sharing when Parchment is closed"
+    },
+    "channel": {
+      "name": "Location in use",
+      "description": "Shows when Parchment is recording a trip or sharing your location"
+    },
+    "notification": {
+      "recording": "Recording this trip",
+      "sharing": "Sharing your location with {n} friend | Sharing your location with {n} friends",
+      "both": "Recording this trip · Sharing with {n} friends"
+    }
+  },
+  "locationRecording": {
+    "sectionTitle": "Location history",
+    "title": "Record location history",
+    "descriptionOff": "Saves where you go to your Dawarich",
+    "detail": {
+      "title": "Detail",
+      "routes": "Places and routes",
+      "places": "Places only",
+      "routesHint": "Uses more battery while you travel",
+      "placesHint": "Barely uses battery"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "pauseFor": {
+      "1h": "For 1 hour",
+      "tomorrow": "Until tomorrow",
+      "untilResumed": "Until I resume"
+    },
+    "pausedUntil": "Paused until {time}",
+    "pausedIndefinitely": "Paused",
+    "queue": {
+      "title": "Waiting to upload",
+      "count": "{n} point | {n} points",
+      "upload": "Upload now",
+      "delete": "Delete",
+      "deleteConfirm": "Delete {n} points that haven't been saved yet? They can't be recovered.",
+      "dropped": "Your tracker was unreachable for too long, so the oldest points were removed"
+    },
+    "status": {
+      "recording": "Recording",
+      "lastSaved": "Saved {time}",
+      "needsTracker": "Connect Dawarich to record your history",
+      "needsAlways": "Needs location access all the time",
+      "needsPrecise": "Needs Precise Location",
+      "trackerRefused": "Your tracker turned down the upload. Check its API key and point limit.",
+      "needsHttps": "Your tracker needs an https address to record from this phone",
+      "savingBattery": "Places only while saving battery"
+    },
+    "openTracker": "Open my tracker",
+    "timelineEntry": "Record on this phone",
+    "privacy": "Your location goes straight from this phone to your own Dawarich. Parchment's servers never see it. Points waiting to upload are encrypted on this phone."
   }
 }

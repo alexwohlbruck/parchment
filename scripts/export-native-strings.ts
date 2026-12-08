@@ -15,6 +15,7 @@ const IOS_INFO_PLIST_CATALOG = 'ios/Parchment/InfoPlist.xcstrings'
 /** Web keys behind iOS's Info.plist usage strings; a key inside a plist dictionary is localised by its own name. */
 export const INFO_PLIST_KEYS: Record<string, string> = {
   'systemPermissions.location': 'NSLocationWhenInUseUsageDescription',
+  'systemPermissions.locationAlways': 'NSLocationAlwaysAndWhenInUseUsageDescription',
   'systemPermissions.preciseLocation.guidance': 'Guidance',
   'systemPermissions.motion': 'NSMotionUsageDescription',
   'systemPermissions.camera': 'NSCameraUsageDescription',

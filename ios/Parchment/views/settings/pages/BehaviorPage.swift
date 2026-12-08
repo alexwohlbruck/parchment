@@ -68,6 +68,8 @@ struct BehaviorPage: View {
                 }
             }
 
+            LocationRecordingSection()
+
             SettingsSection("settings.behavior.units.title", id: "units") {
                 Picker(selection: $app.unitSystem) {
                     Text("settings.behavior.units.metric").tag(UnitSystem.metric)

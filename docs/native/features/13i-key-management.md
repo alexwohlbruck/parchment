@@ -291,6 +291,15 @@ Nothing new. The seed changes in place (13's storage).
 - **Scanning (both):** the platform scanners (VisionKit, ML Kit or the Google code scanner) instead of `jsQR` over a video element.
 - **Screen stays on (both):** during rotation and while the QR is shown.
 
+## Android as built
+
+- **Rotation:** the pure `lib/identity/rotation/RotationPlan.kt` re-seals blobs, collection metadata and points (same version and ids), routes, canvases and trips, and outgoing and incoming shares, in memory; it throws `RotationAbortedException` (unreadable record, remote recipients, missing friend key) before anything is sent. `stores/identity/KeyManagementStore.rotate` fetches through `services/identity/KeyManagementService`, re-seals each slot with one `prf-enroll` tap, waits for the new words, commits, and stores the seed through `FriendKeyPinsStore.keepAcrossSeedChange`. Share keys come from the pins, as in 13g. `components/identity/RotateKeysDialog.kt` is a full-screen dialog that can't be dismissed while running, with `FLAG_KEEP_SCREEN_ON`, the progress line under a `LinearProgressIndicator`, the words with `FLAG_SECURE` and the optional check, then the outcome.
+- **Device transfer:** `components/identity/TransferIdentityDialog.kt` (chooser, receiver, sender). The QR is ZXing core at error correction M (`lib/identity/TransferQr.kt` encodes and parses it), shown at full brightness with the screen on; polling every 2 s for 60 s. The sender confirms with the framework `BiometricPrompt` (`BIOMETRIC_STRONG or DEVICE_CREDENTIAL`, so no Fragment dependency) and scans with the Google code scanner, which needs no camera permission.
+- **Reset:** `components/identity/ResetIdentityDialog.kt`: an `AlertDialog` with the RESET field, then the proof (passkey through Credential Manager, or the 8-digit code) with an error-coloured Erase. Afterwards the seed, pins, shared keys and decrypted points are cleared and the lists refetched; the Restore sheet closes and Settings shows Set up.
+- **Entries:** Rotate encryption keys (Ready only) and Set up another device in Settings → Account → Encryption keys; Pair with your other device and Lost your words? on the Restore sheet. Deleting a passkey with a slot offers Refresh as a snackbar action rather than a dialog, which opens the rotate sheet from the Account page.
+- **Tests:** `RotationPlanTest` (fixed seeds: every record opens under the new seed, versions and ids kept, shares to the right keys; aborts on unreadable, remote and unknown keys), `TransferQrTest` (payload and its errors, the code both ways, a wrong signing key refused) and the `device-transfer` vector.
+- **Not exercised against a server:** every flow needs a session and the proxy forwards none, so they are covered by the tests above only.
+
 ## Open questions
 
 1. **Reset erases shareable data too.** `identity-reset.service.ts` deletes *every* collection, bookmark, canvas, route and trip, including shareable ones the server could have kept. The confirmation lists "saved places, collections", so users are told. But should shareable content survive a reset?

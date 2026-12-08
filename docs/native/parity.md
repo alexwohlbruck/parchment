@@ -73,9 +73,9 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 13d | Recents | [13d-recents](features/13d-recents.md) | done | done |
 | 13e | Routes and trips | [13e-routes-trips](features/13e-routes-trips.md) | done | done |
 | 13f | Layers and canvases | [13f-layers-canvases](features/13f-layers-canvases.md) | done | done |
-| 13g | Sharing | [13g-sharing](features/13g-sharing.md) | built: share sheet, shared-with-me with sharer avatar, private keys from envelopes, rotation on remove, privacy switch for collections and canvases (server flows covered by tests only) | |
-| 13h | Public links | [13h-public-links](features/13h-public-links.md) | built: collection, route and canvas links, public views signed in or out, universal links (owner flows covered by tests only) | |
-| 13i | Key management | [13i-key-management](features/13i-key-management.md) | | |
+| 13g | Sharing | [13g-sharing](features/13g-sharing.md) | built: share sheet, shared-with-me with sharer avatar, private keys from envelopes, rotation on remove, privacy switch for collections and canvases (server flows covered by tests only) | built: share sheet, friend key pins, shared-with-me with sharer avatar, private keys from envelopes, rotation on remove, privacy switch for collections and canvases (server flows covered by tests only) |
+| 13h | Public links | [13h-public-links](features/13h-public-links.md) | built: collection, route and canvas links, public views signed in or out, universal links (owner flows covered by tests only) | built: collection, route and canvas links, signed-out shared views, App Links (owner flows covered by tests only) |
+| 13i | Key management | [13i-key-management](features/13i-key-management.md) | | built: rotation, device transfer by QR (code scanner, biometric gate), reset (server flows covered by tests only) |
 | 14 | Directions | [14-directions](features/14-directions.md) | done | done |
 | 14b | Trip detail | [14b-trip-detail](features/14b-trip-detail.md) | done | done |
 | 14c | Transit trips | [14c-transit-trips](features/14c-transit-trips.md) | done | done |

@@ -223,6 +223,15 @@ Nothing new. The public views hold their data in memory.
 - **Tests** (`ParchmentTests/PublicLinksTests.swift`): the link shapes, claimed paths, the server per origin, public path parsing, gone and found answers, and that a 401 on a public read sends no token and ends no session.
 - **Seen** against production through a throwaway no-auth GET-only proxy: `light-public-collection-gone` and the route's gone state, signed out over the map. No public token was available, so the filled collection and route views, and every owner flow (they need a session), are covered by tests only.
 
+## Android as built
+
+- **Making links:** collections in the share sheet's `GeneralAccessSection` (owners only; the link in a `SelectionContainer`, Copy as an `OutlinedButton`, Revoke as a `TextButton`); routes on `RouteDetail` (Share opens the `ACTION_SEND` chooser with the route's name, then reads Copy link) and Copy share link and Turn off link in `RouteMenu`; canvases in the Edit sheet's privacy card (`CanvasLink`, revoke behind a confirmation). URLs come from `lib/library/PublicLinks.kt` on `ServerPreset.webOriginFor`. Copies confirm through the system clipboard preview on 13+, a toast before.
+- **Opening links:** `PublicCollection` and `PublicRoute` read through `services/library/PublicLinksService` with `ApiClient.getPublic`, which never sends a session, so a link to another server can't leak one and a 401 ends nothing. The collection's markers reuse 13b's open-collection layer; the route line reuses 13e's. An owner opening their own route link sees its sealed name.
+- **Signed-out shell:** `App` keeps a public route (from the launch or an App Link) and shows the map with only the content sheet (`MapScreen(publicOnly = true)`): no dashboard, controls or account. Closing or swiping it away shows sign-in, which then lands on the dashboard; opening a place from the list shows sign-in and opens that place after.
+- **App Links:** the manifest's `autoVerify` filter for `https://map.parchment.app` with `/shared/` and `/r/`; `MainActivity` parses `ACTION_VIEW` through `lib/router/PublicLink.kt` (`publicLinkTarget`, which claims only Production's origin or the selected server's own) and keeps the server in `AppContainer.publicLinkServer`. Verification only applies to the release package `app.parchment`; debug builds (`app.parchment.debug`) open links through the chooser.
+- **Tests:** `PublicLinkTest` (link shapes, claimed origins, every path shape), `ApiClientTest` (a public read sends no token and its 401 signs nobody out) and `RoutePathTest`.
+- **Seen** against production through the throwaway no-auth proxy on the emulator: the collection's and route's gone states signed out over the map, and Close going to sign-in. No public token was available, so the filled views and every owner flow are covered by tests only.
+
 ## Open questions
 
 1. **Public routes have no name.** Route metadata is always encrypted (13e), so the viewer sees `body.name` only for routes Ask built, otherwise "Cycling route". Should a shareable route's name be stored in plain text, as collections and canvases do?

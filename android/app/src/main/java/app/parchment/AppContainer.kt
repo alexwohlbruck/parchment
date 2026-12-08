@@ -124,6 +124,13 @@ import app.parchment.stores.friends.FriendKeyPinsStore
 import app.parchment.stores.identity.RevocationsStore
 import app.parchment.services.identity.RevocationsService
 import app.parchment.services.friends.FriendsService
+import app.parchment.services.friends.LocationShareService
+import app.parchment.stores.friends.FriendLocationsStore
+import app.parchment.stores.friends.LocationSharingStore
+import app.parchment.stores.vehicles.VehiclesStore
+import app.parchment.services.vehicles.VehiclesService
+import app.parchment.lib.vehicles.Vehicles
+import app.parchment.components.ui.errorMessage
 import app.parchment.services.library.SharingService
 import app.parchment.services.library.PublicLinksService
 import app.parchment.services.identity.KeyManagementService
@@ -196,7 +203,7 @@ private const val MAP_REQUESTS_PER_HOST = 20
 private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
 class AppContainer(context: Context) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Work that has to outlive the screen that started it, such as a canvas's last save on the way out. */
     val appScope: CoroutineScope get() = scope
@@ -222,6 +229,9 @@ class AppContainer(context: Context) {
 
     /** `--ez timeline-fixture true` (debug): Timeline and place visits answer from `TimelineFixture`, with no tracker. */
     @Volatile var timelineFixture = false
+
+    /** `--ez friends-fixture true`: Lookout, friend markers and vehicles answer from fixtures. */
+    @Volatile var friendsFixture = false
 
     /** `--realtime-log`: state changes and frames in logcat. */
     @Volatile var realtimeLog = false
@@ -290,10 +300,11 @@ class AppContainer(context: Context) {
             BootstrapStep("identity") { identityStore.refresh() },
             BootstrapStep("layers") { layersStore.refreshSignedIn() },
             BootstrapStep("bookmarks", LIBRARY_READ) { bookmarksStore.refresh() },
-            BootstrapStep("friends", SOCIAL_READ) { friendsStore.refresh() },
+            BootstrapStep("friends", SOCIAL_READ) { friendsStore.loadAll() },
             BootstrapStep("collections", LIBRARY_READ) { collectionsStore.refresh() },
             BootstrapStep("categories") { categoryPaletteStore.refresh() },
             BootstrapStep("recents", LIBRARY_READ) { recentsStore.hydrate() },
+            BootstrapStep("vehicles") { vehiclesStore.refresh() },
         ),
         realtime = realtime,
         queue = mutationQueue,
@@ -311,8 +322,18 @@ class AppContainer(context: Context) {
     )
     val strings = AppStrings(context)
     val historyStore = HistoryStore(scope) { strings.t(it) }
-    val friendsStore = FriendsStore(FriendsService(api))
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
+    /** `canReadSocial`: the Friends and Invitations content, and every friends request. */
+    val canReadSocial = { friendsFixture || authStore.permissions.value.let { it.isEmpty() || SOCIAL_READ in it } }
+    val friendsStore = FriendsStore(scope, FriendsService(api), identityStore, friendKeyPinsStore, canReadSocial)
+    private val locationShareService = LocationShareService(api)
+    val friendLocationsStore = FriendLocationsStore(scope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial)
+        .also { locations -> friendsStore.afterKeySync = locations::fetch }
+    val vehiclesStore = VehiclesStore(VehiclesService(api))
+    val locationSharingStore = LocationSharingStore(
+        context.applicationContext, scope, accountScope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial,
+        onError = { historyStore.error(errorMessage(it, context.resources)) },
+    )
     private val revocationsStore = RevocationsStore(scope, identityStore, RevocationsService(api))
     private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
     private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
@@ -483,6 +504,7 @@ class AppContainer(context: Context) {
         t = strings,
         userLocation = { lastKnownLocation(context) },
         curateTrips = portolanStore::withCuratedTripColors,
+        availableVehicles = { Vehicles.located(vehiclesStore.activeVehicles) },
     )
     private val preferencesService = PreferencesService(api)
     val appPreferences = AppPreferences(
@@ -494,7 +516,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore)
+        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
@@ -503,6 +525,9 @@ class AppContainer(context: Context) {
             BookmarksRealtime(bookmarksStore),
             PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch),
             revocationsStore,
+            friendsStore,
+            friendLocationsStore,
+            locationSharingStore,
         ))
         scope.launch {
             // The bootstrap ran with cached permissions; a fresh grant of library:read loads what it skipped.
@@ -531,12 +556,16 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground(appPreferences::foregrounded)
         authBootstrap.onForeground(::refetchListsWithoutEvents)
         authBootstrap.onForeground(locationRecordingStore::reapply)
+        authBootstrap.onForeground(locationSharingStore::foregrounded)
+        authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }
 
     /** 13a's foreground refetch for the lists the server sends no events for. Trips only once they've been shown. */
     private fun refetchListsWithoutEvents() {
-        if (accountScope.current.value == null || LIBRARY_READ !in authStore.permissions.value) return
+        if (accountScope.current.value == null) return
+        scope.launch { vehiclesStore.refresh() }
+        if (LIBRARY_READ !in authStore.permissions.value) return
         scope.launch { routesStore.refresh() }
         scope.launch { canvasesStore.refresh() }
         scope.launch { layersStore.refreshSignedIn() }

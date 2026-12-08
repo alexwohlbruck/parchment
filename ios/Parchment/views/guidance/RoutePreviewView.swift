@@ -62,7 +62,7 @@ struct RoutePreviewView: View {
                 StepStreetImage(point: step.instruction.coordinate)
             } else if let trip = preview.trip {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: destination ?? t("guidance.arrival.destination")).font(.title3.weight(.semibold)).lineLimit(2)
+                    Text(verbatim: destination ?? t("guidance.preview.title")).font(.title3.weight(.semibold)).lineLimit(2)
                     HStack(spacing: 6) {
                         DurationText(seconds: legDuration(trip), valueFont: .subheadline.weight(.semibold), unitFont: .subheadline)
                         Text(verbatim: "· " + DistanceFormat.format(meters: preview.route?.length ?? 0, units: app.unitSystem))
@@ -76,10 +76,9 @@ struct RoutePreviewView: View {
                     .buttonStyle(.bordered)
                     .disabled(preview.stepIndex == nil)
                 Spacer()
-                if let index = preview.stepIndex {
-                    Text(verbatim: t("guidance.preview.stepOf", ["n": index + 1, "total": preview.steps.count]))
-                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                }
+                Text(verbatim: preview.stepIndex.map { t("guidance.preview.stepOf", ["n": $0 + 1, "total": preview.steps.count]) }
+                    ?? t("guidance.preview.steps", ["n": preview.steps.count]))
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 Button { preview.previous() } label: { Image(systemName: "chevron.left").frame(width: 20, height: 20) }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.circle)

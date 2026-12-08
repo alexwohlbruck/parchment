@@ -143,3 +143,21 @@ export function announcementText(announcement: Announcement, metric: boolean, t:
     }
   }
 }
+
+const TURN_KINDS = new Set(['left', 'right', 'slight-left', 'slight-right', 'sharp-left', 'sharp-right', 'uturn', 'keep-left', 'keep-right'])
+
+/**
+ * The prompt at a maneuver, minus what the warning before it already said: the
+ * bare turn ("Turn left") in place of the sentence heard, or nothing at all.
+ * `own` is the prompt without the maneuver chained after it.
+ */
+export function unrepeated(text: string, own: string, said: string | undefined, instruction: RouteInstruction, t: Translate): string | null {
+  if (!said?.toLocaleLowerCase().includes(inline(own).toLocaleLowerCase())) return text
+  const rest = text.startsWith(own) ? text.slice(own.length) : null
+  if (rest == null) return text
+  const kind = maneuverKind(instruction)
+  const bare = TURN_KINDS.has(kind) ? t(`guidance.voice.maneuvers.${kind}`) : null
+  if (bare && bare !== own) return bare + rest
+  // A chained maneuver can't be said without the one before it.
+  return rest ? text : null
+}

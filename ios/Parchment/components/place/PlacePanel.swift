@@ -111,7 +111,7 @@ struct PlacePanel: View {
                     case .departures:
                         if let stopBoard { StopDeparturesTab(board: stopBoard).padding(.horizontal, Self.inset) }
                     case .reviews:
-                        ReviewsSection(place: place).padding(.horizontal, Self.inset)
+                        ReviewsSection(place: place) { await PlaceService.shared.refresh(route) }.padding(.horizontal, Self.inset)
                     case .about:
                         OsmTagsWidget(tags: osmTags).padding(.horizontal, Self.inset)
                     }
@@ -184,7 +184,7 @@ struct PlacePanel: View {
     private func tabs(_ place: Place) -> [PlaceTab] {
         var tabs: [PlaceTab] = [.overview]
         if stopBoard != nil { tabs.append(.departures) }
-        if !place.reviews.isEmpty { tabs.append(.reviews) }
+        if !place.reviews.isEmpty || MangroveReviewModel.canReview(place) { tabs.append(.reviews) }
         if OsmTagsWidget.hasRows(osmTags) { tabs.append(.about) }
         return tabs
     }

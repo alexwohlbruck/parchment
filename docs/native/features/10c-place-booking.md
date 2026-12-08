@@ -180,8 +180,8 @@ All keys exist in English and Spanish: `place.booking.*` (titles, policy, provid
 
 | Fixture | Needs | Id |
 |---|---|---|
-| `restaurant` | `reservation` tag and a known venue | *to record* |
-| `hotel` | a hotel with offers | *to record* |
+| `restaurant` | `reservation` tag and a known venue | `way/323192233` (Supperland, Charlotte); the proxy adds `reservation=recommended`, an OpenTable venue and a DoorDash action |
+| `hotel` | a hotel with offers | `way/985188329` (The Ivey's Hotel, Charlotte); the proxy stands in seven sellers, since production returned none |
 
 | Name | State | Route |
 |---|---|---|
@@ -192,8 +192,17 @@ All keys exist in English and Spanish: `place.booking.*` (titles, policy, provid
 | `light-place-review-form` | `cafe`, the form open | `/place/node/<cafe>?tab=reviews` |
 | `light-place-review-signin` | the Mangrove sign-in panel | same |
 | `light-place-listings` | `restaurant`, listings card (editor account) | `/place/node/<restaurant>` |
+| `light-place-listings-picker` | the Google listing's picker, searching | same |
+
+iOS records them with `ParchmentUITests/PlaceBookingScreenshots` (plan menu, review form and sign-in, listings and picker) against a throwaway proxy that stands in the fixtures above, Mangrove's configuration and the `places:listings:write` permission; the table and stay cards are launch screenshots (`-url /place/way/<id> -sheet full`).
 
 ## Platform differences
+
+- **iOS: captions sit inside their row.** "No booking page found yet" sits under the plan chips in the header row, and "Order delivery" and "All options" above the first row they introduce, so the card's dividers only separate rows a person can tap. Rows end in `arrow.up.right` rather than an external-link glyph.
+- **iOS: the card hosts Details below it.** `PlaceBooking` wraps Details, so its venue and price lookups run even while it shows nothing (an untagged restaurant waiting on `/places/booking-venues`) without adding an empty block's spacing.
+- **iOS: sign-in providers are stacked full-width buttons**, OpenStreetMap with its mark and Passkey with `person.badge.key`, since "OpenStreetMap" doesn't fit half a phone's width. There's no Cancel beside the waiting line: the authentication sheet has its own.
+- **iOS: the Mangrove callback is always `https://map.parchment.app/oauth/mangrove.html`**, the domain in the app's associated domains, whichever server the app talks to.
+- **iOS: Post drops the keyboard**, so the sign-in panel it may open is in view.
 
 - **Mangrove session storage (both):** in the Keychain / encrypted preferences, since the token can sign reviews as the user. The web keeps it in plain `localStorage`.
 - **Sign-in window (both):** the system authentication browser instead of a popup and a `BroadcastChannel`.

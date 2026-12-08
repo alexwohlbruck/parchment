@@ -59,7 +59,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |
 | 10 | Place detail | [10-place](features/10-place.md) | done | done |
 | 10b | Place widgets and reviews | [10b-place-widgets](features/10b-place-widgets.md) | done | done |
-| 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | | |
+| 10c | Place booking and listings | [10c-place-booking](features/10c-place-booking.md) | done | |
 | 10d | Map context menu (long press and right-click) | [10d-map-context-menu](features/10d-map-context-menu.md) | built: Dropped Pin card, pointer menu, VoiceOver action (hidden items wait for their features) | built: sheet, pointer menu, TalkBack action (hidden items wait for their features) |
 | 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | built: Measure, Circle, Travel time (Clipper2 bands), crosshair and placing button, Measure submenu, Save to canvas and Export | built: Measure, Circle, Travel time (JTS bands), crosshair and placing button, Measure submenu, live drags on an overlay, Save to canvas and Export |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |

@@ -32,7 +32,7 @@ This feature clones:
 | **Ask about this spot** | `isAskOffered(askStore.access)` | Ask, 19b ([19-ask](19-ask.md)) | `AskView.swift`, `Ask.kt` are placeholders |
 | **Add note** | always | Notes (not specced) | `CreateNoteView.swift`, `CreateNote.kt` are placeholders |
 | **Set vehicle location here** | the user has at least one vehicle | Lookout, 20f ([20-lookout](20-lookout.md)) | no vehicles store on either platform |
-| **Measure** submenu: Distance / Add measurement, Circle, Travel time | always | Map tools (not specced; see *Open questions*) | no measure, radius or isochrone code on either platform |
+| **Measure** submenu: Distance / Add measurement, Circle, Travel time | always | Map tools, 10e ([10e-map-tools](10e-map-tools.md)) | no measure, radius or isochrone code on either platform |
 | **Edit map → Add a place** (and the separator under it) | always | Quick edit (not specced) | `QuickEditNewView.swift`, `QuickEditNew.kt` are placeholders |
 
 **Not planned:**
@@ -142,13 +142,13 @@ The lat and lng in the routes are the pressed point at full precision (`toString
 | **Ask about this spot** (`ask`) | *hidden until 19b.* Then: `isAskOffered(access)`, i.e. Ask is allowed, or refused with `not-permitted` or `quota-exceeded` (shown so the user meets the upsell) | `ask.aboutPoint` | `message-circle-question` | `/ask?place=osm/<osm>&name=<name>` when the geocoded place has an OSM id, else `/ask?lat=&lng=&name=`; `name` is the name, else the address, else omitted |
 | **Add note** (`add-note`) | *hidden until Notes.* Then always | `notes.addNote` | `message-square-plus` | `/note/create?lat=&lng=`. That view asks for an OpenStreetMap connection first when there's none (`ConnectPrompt`) |
 | **Set {name} location here** / **Set vehicle location here** (`set-vehicle-location`) | *hidden until 20f.* Then: one vehicle → the direct item; several → a submenu of `vehicleDisplayName`s | 20f's new keys | `car-front` | `updateVehicleLocation(id, point, 'manual')`, specified in 20f |
-| **Measure** (`measure`) submenu | *hidden until Map tools.* Then always | `map.contextMenu.measure` | `ruler` | see below |
+| **Measure** (`measure`) submenu | *hidden until 10e.* Then always | `map.contextMenu.measure` | `ruler` | see below |
 
 **Multistop** (`useMultistopDirections`): more than 2 stops, or at least 2 stops filled. It depends only on the directions store, not on whether the directions view is open: a planned trip left behind on another screen still counts. The web reads the shared waypoints; the apps read `DirectionsStore.waypoints`.
 
 **Each directions item** opens `/directions` (a no-op when it's already the current route) and sets the stop with the bare point and no place, so the stop shows the coordinates at once and its name once its own reverse geocode answers (`setWaypointWithGeocoding`). Add point-only overloads to both stores, `directionsTo(point)` and `directionsFrom(point)`, built on the existing `placeStop`; `fillFromMap(point, place: nil)` covers Add stop.
 
-**Measure submenu**, for the Map tools spec to build:
+**Measure submenu**, built by [10e](10e-map-tools.md) (which also specifies each tool):
 
 | Row | Label | Icon | Action |
 |---|---|---|---|
@@ -380,12 +380,12 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
 
 ## Known gaps
 
-- **Measure, Circle, Travel time** need the Map tools feature, which 14 and 17 assumed this feature would build. See *Open questions* 1.
+- **Measure, Circle, Travel time** need Map tools, specced in [10e](10e-map-tools.md).
 - **Notes and Quick edit** have no spec yet; their menu rows wait for them.
 
 ## Open questions
 
-1. **Map tools need their own spec.** 14 (isochrones) and 17 (Measure, Circle, Travel time and Save to canvas) defer the tools to "Map context menu". They're about 1,500 lines of web UI (`components/map/tools/**`) plus 17's handles and isochrone client, too large to fold into this menu. Proposal: a separate *Map tools* spec (10e) after 17c, which adds the Measure row; 14's and 17's deferred tables should point there.
+1. **Map tools need their own spec.** Resolved: [10e](10e-map-tools.md) specifies Measure, Circle and Travel time and turns on the Measure row; 14's and 17's deferred tables point there.
 2. **Vehicle strings are hard-coded English** on the web ("Set {name} location here", "Set vehicle location here"). 20f adds the keys; the web should use them too.
 3. **Should the web drop a pin** on long press and right-click, as the apps do? On the phone layout the menu sheet covers the spot it describes.
 4. **The web's Apple Maps link** opens an embed page in the browser. Should it switch to `maps.apple.com/?ll=&z=`?

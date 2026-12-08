@@ -55,8 +55,8 @@ This phase clones:
 | Planning offline from a saved area | Offline maps | `planOffline` runs in a worker over the saved region's graph and timetable |
 | Curated transit line colours (`withCuratedTripColors`) | Transit | Reads Portolan's `routes.json` through the transit proxy |
 | Dimming the transit network around a trip (`trip-isolation.service.ts`) | Transit | Only Portolan's layers are dimmed |
-| The right-click / long-press menu's Directions here, Plan route from here and Add stop | Map context menu | `/directions` links already work |
-| Isochrones (Measure → Isochrone) | Map context menu | Reached only from the context menu, not from Directions |
+| The right-click / long-press menu's Directions here, Plan route from here and Add stop | Map context menu, [10d](10d-map-context-menu.md) | `/directions` links already work |
+| Isochrones (Measure → Travel time) | Map tools, [10e](10e-map-tools.md) | Reached only from the map menu (10d), not from Directions |
 | Ask's trip card | Ask | |
 
 ## What the apps have today

@@ -134,9 +134,9 @@ struct MapToolPlacingButton: View {
         if store.isShown, store.placementMode == .crosshair, let placing = store.placing, let top = store.sheetTop {
             Button { store.placeAtCrosshair() } label: {
                 Label(label(placing), systemImage: store.activeTool == .measure ? "plus" : "scope")
-                    .font(.body.weight(.semibold))
-                    .padding(.horizontal, 6)
-                    .frame(minHeight: 36)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 32)
             }
             .buttonStyle(.glassProminent)
             .buttonBorderShape(.capsule)

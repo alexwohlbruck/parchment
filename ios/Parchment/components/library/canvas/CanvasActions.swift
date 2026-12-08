@@ -76,8 +76,11 @@ final class CanvasActions {
             do {
                 try await store.delete(canvas)
                 guard !canvas.undecryptable else { return banners.show(t("history.deleted", ["name": name])) }
+                var recreated = canvas
                 banners.undoable(t("history.deleted", ["name": name]), undone: t("history.restored", ["name": name])) { [store] in
-                    _ = try await store.create(canvas.metadata, scheme: canvas.scheme, body: canvas.body)
+                    recreated = try await store.create(canvas.metadata, scheme: canvas.scheme, body: canvas.body)
+                } redo: { [store] in
+                    try await store.delete(recreated)
                 }
             } catch {
                 banners.error(String(localized: "canvases.deleteFailed"))

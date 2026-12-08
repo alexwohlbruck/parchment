@@ -52,6 +52,7 @@ class LayersStore(
     private val cache: ServerDocumentCache,
     private val signedIn: StateFlow<Boolean>,
     private val servers: ServerStore,
+    private val onConfigured: (List<ConfiguredIntegration>) -> Unit = {},
 ) : AccountScoped {
     private val serverLayers = MutableStateFlow(ServerLayers())
     private val defaultState = MutableStateFlow(emptyList<DefaultStateRow>())
@@ -159,6 +160,7 @@ class LayersStore(
         val text = service.configuredIntegrations(server)
         val configured = decode<List<ConfiguredIntegration>>(text) ?: return
         cache.put(server, INTEGRATIONS_DOCUMENT, text)
+        if (signedIn.value) onConfigured(configured)
         serverLayers.value.takeIf { it.server == server }?.let {
             serverLayers.value = it.copy(integrations = configured.map { i -> i.integrationId }.toSet(), configs = configured.configs())
         }
@@ -240,6 +242,7 @@ class LayersStore(
             val state = stateText?.let { decode<List<DefaultStateRow>>(it) }
             if (server != servers.selected.value || signedIn != this.signedIn.value || (signedIn && this.account !== account)) return
             serverLayers.value = ServerLayers(server, templates, integrations, configured.configs())
+            if (signedIn) onConfigured(configured)
             if (state != null) defaultState.value = state
             cache.put(server, TEMPLATES_DOCUMENT, templatesText)
             cache.put(server, INTEGRATIONS_DOCUMENT, integrationsText)

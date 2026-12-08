@@ -103,7 +103,7 @@ object RoutePath {
         is Route.TransitRoute -> path("transit", "route", route.feedId, route.routeId) +
             queryString("direction" to route.query.direction, "vehicle" to route.query.vehicle, "trip" to route.query.trip)
         Route.Dashboard -> "/dashboard"
-        Route.Timeline -> "/timeline"
+        is Route.Timeline -> "/timeline" + queryString("day" to route.day)
         Route.OfflineMaps -> "/offline-maps"
         Route.OfflineMapsNew -> "/offline-maps/new"
         is Route.OfflineMapsEdit -> path("offline-maps", route.id, "edit")
@@ -185,7 +185,7 @@ object RoutePath {
             at("friends", null) -> Route.FriendDetail(s[1])
             at("lookout", "tracker", null) -> Route.TrackerDetail(s[2])
             at("trackers", null) -> Route.TrackerDetail(s[1])
-            at("timeline") -> Route.Timeline
+            at("timeline") -> Route.Timeline(query["day"]?.ifEmpty { null })
             at("offline-maps") -> Route.OfflineMaps
             at("offline-maps", "new") -> Route.OfflineMapsNew
             at("offline-maps", null, "edit") -> Route.OfflineMapsEdit(s[1])

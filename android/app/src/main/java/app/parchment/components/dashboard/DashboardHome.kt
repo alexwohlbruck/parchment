@@ -86,7 +86,7 @@ private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
     DashboardTile(R.string.directions__title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
     askTile.takeIf { askOffered },
     DashboardTile(R.string.palette__commands__goto__pages__lookout, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
-    DashboardTile(R.string.timeline__title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline),
+    DashboardTile(R.string.timeline__title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline()),
     DashboardTile(R.string.offlineMaps__title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
     DashboardTile(R.string.settings__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Settings),
 )

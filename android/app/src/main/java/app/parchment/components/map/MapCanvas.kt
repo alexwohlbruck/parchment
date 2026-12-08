@@ -350,6 +350,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** A saved route's line, while its page is open. */
     var routeLine by mutableStateOf<RouteLineDrawing?>(null)
 
+    /** The open Timeline's trips and stops. */
+    var timeline by mutableStateOf<app.parchment.lib.timeline.TimelineDrawing?>(null)
+
     /** The open line page's line and stops. */
     var transitLine by mutableStateOf<TransitLineDrawing?>(null)
 
@@ -914,6 +917,7 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
+    TimelineLayerEffect(state)
     GuidanceRouteEffect(state, mapView)
     UserLocationDotEffect(state)
     GuidanceDeckEffect(state, mapView)

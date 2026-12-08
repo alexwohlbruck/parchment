@@ -114,9 +114,10 @@ class ApiClient(
         server: String = baseUrl,
         timeoutMs: Long? = null,
         allowOffline: Boolean = false,
+        headers: Map<String, String> = emptyMap(),
     ): ApiResponse {
         if (method == "GET" && !allowOffline && reachability?.isOffline == true) throw OfflineRequestException()
-        return sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs)
+        return sendBody(method, path, body?.toRequestBody(JSON), server, timeoutMs, headers = headers)
     }
 
     /** Posts JSON and returns the raw response bytes and their media type. */
@@ -160,7 +161,15 @@ class ApiClient(
     }
 
     @PublishedApi
-    internal suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null, anonymous: Boolean = false): ApiResponse {
+    internal suspend fun sendBody(
+        method: String,
+        path: String,
+        body: RequestBody?,
+        server: String = baseUrl,
+        timeoutMs: Long? = null,
+        anonymous: Boolean = false,
+        headers: Map<String, String> = emptyMap(),
+    ): ApiResponse {
         val reachability = reachability
         val token = if (anonymous) null else sessionToken(server)
         val request = Request.Builder()
@@ -169,6 +178,7 @@ class ApiClient(
             .header("Accept-Language", Locale.getDefault().toLanguageTag())
             .apply { if (userAgent != null) header("User-Agent", userAgent) }
             .apply { if (token != null) header("Authorization", "Bearer $token") }
+            .apply { headers.forEach { (name, value) -> header(name, value) } }
             .method(method, body ?: if (method == "GET") null else EMPTY_BODY)
             .build()
         val selected = isSelected(server)

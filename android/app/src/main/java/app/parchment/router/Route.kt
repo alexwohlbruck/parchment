@@ -172,7 +172,8 @@ sealed interface Route {
         override val name = AppRoute.TRANSIT_ROUTE
     }
     data object Dashboard : Route { override val name = AppRoute.DASHBOARD }
-    data object Timeline : Route { override val name = AppRoute.TIMELINE }
+    /** [day] is `?day=YYYY-MM-DD`, the day to open. */
+    data class Timeline(val day: String? = null) : Route { override val name = AppRoute.TIMELINE }
     data object OfflineMaps : Route { override val name = AppRoute.OFFLINE_MAPS }
     data object OfflineMapsNew : Route { override val name = AppRoute.OFFLINE_MAPS_NEW }
     data class OfflineMapsEdit(val id: String) : Route { override val name = AppRoute.OFFLINE_MAPS_EDIT }

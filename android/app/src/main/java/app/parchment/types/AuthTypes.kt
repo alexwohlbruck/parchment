@@ -65,4 +65,5 @@ enum class PermissionId(val id: String) {
     INTEGRATIONS_WRITE_SYSTEM("integrations:write:system"),
     PREMIUM_NAVIGATION("premium:navigation"),
     PREMIUM_PHOTOREALISTIC_3D("premium:photorealistic_3d"),
+    LOCATION_SHARING("location:sharing"),
 }

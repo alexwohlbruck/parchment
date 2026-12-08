@@ -111,7 +111,7 @@ fun RouteContent(route: Route) {
         is Route.TrackerDetail -> VehicleDetail(route)
         is Route.TransitRoute -> TransitRouteDetail(route)
         Route.Dashboard -> Dashboard(route)
-        Route.Timeline -> Timeline(route)
+        is Route.Timeline -> Timeline(route)
         Route.OfflineMaps -> OfflineMaps(route)
         Route.OfflineMapsNew, is Route.OfflineMapsEdit -> NewOfflineMap(route)
         is Route.NotFound -> NotFound()

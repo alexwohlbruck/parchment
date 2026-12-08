@@ -104,6 +104,10 @@ import app.parchment.services.library.CanvasesService
 import app.parchment.services.library.SavedTripsService
 import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
+import app.parchment.stores.integrations.IntegrationsStore
+import app.parchment.stores.timeline.TimelineStore
+import app.parchment.services.timeline.TimelineService
+import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.stores.identity.IdentityStatus
 import app.parchment.stores.library.BookmarksRealtime
 import app.parchment.stores.library.BookmarksStore
@@ -209,6 +213,9 @@ class AppContainer(context: Context) {
 
     /** `--ez allow-screenshots true` (debug): the recovery words skip `FLAG_SECURE`, so the spec's screenshots can be taken. */
     @Volatile var allowSecureScreenshots = false
+
+    /** `--ez timeline-fixture true` (debug): Timeline and place visits answer from `TimelineFixture`, with no tracker. */
+    @Volatile var timelineFixture = false
 
     /** `--realtime-log`: state changes and frames in logcat. */
     @Volatile var realtimeLog = false
@@ -344,7 +351,13 @@ class AppContainer(context: Context) {
         },
     )
     private val layersService = LayersService(api)
-    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore)
+    val integrationsStore = IntegrationsStore(identityStore::seedForReading)
+    val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
+    private val timelineService = TimelineService(api)
+    val timelineStore = TimelineStore(
+        scope, timelineService, integrationsStore::dawarichCredentials,
+        onTrackerDown = { integrationsStore.markDegraded(DawarichConfig.INTEGRATION_ID) },
+    )
     val streetImageryService = StreetImageryService(api)
     /** Mapillary's Graph API, with the client token the server publishes for it. */
     val mapillaryGraph = MapillaryGraph(imageHttpClient) { layersStore.integrationConfigValue(MAPILLARY, "accessToken") }
@@ -463,7 +476,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(layersStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
+        accountScope.register(integrationsStore, layersStore, timelineStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),

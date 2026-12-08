@@ -1,10 +1,156 @@
 package app.parchment.views.timeline
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
 import app.parchment.R
-import app.parchment.components.placeholder.SheetPlaceholder
+import app.parchment.components.timeline.DailyDistanceChart
+import app.parchment.components.timeline.TimelineDayHeader
+import app.parchment.components.timeline.TimelineMessage
+import app.parchment.components.timeline.TimelinePresets
+import app.parchment.components.timeline.TimelineRangeBar
+import app.parchment.components.timeline.TimelineSegmentRow
+import app.parchment.components.timeline.TimelineStopRow
+import app.parchment.components.timeline.TimelineTitleRow
+import app.parchment.components.timeline.TimelineTotals
+import app.parchment.components.ui.t
+import app.parchment.lib.geo.boundsOfPoints
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.integrations.DawarichConfig
+import app.parchment.lib.timeline.TimelineDays
+import app.parchment.lib.timeline.TimelineRanges
+import app.parchment.router.LocalAppNavigator
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
+import app.parchment.stores.UnitSystem
+import app.parchment.stores.integrations.IntegrationsStore
+import app.parchment.stores.timeline.TimelineFailure
+import app.parchment.types.LocationHistoryEntry
+import app.parchment.types.PermissionId
+
+private const val FIT_MAX_ZOOM = 15.0
+private const val STOP_ZOOM = 16.0
+
+/** `Timeline.vue`: where the user has been over a range, from their own tracker, drawn on the map behind the sheet. */
+@Composable
+fun Timeline(route: Route.Timeline) {
+    val container = LocalAppContainer.current
+    val navigator = LocalAppNavigator.current
+    val map = LocalMapCanvasState.current
+    val store = container.timelineStore
+    val state by store.state.collectAsStateWithLifecycle()
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
+    val records by container.integrationsStore.records.collectAsStateWithLifecycle()
+    val fixture = container.timelineFixture
+    val hasAccess = fixture || permissions.isEmpty() || PermissionId.LOCATION_SHARING.id in permissions
+    val active = fixture || IntegrationsStore.isLocationHistoryActive(records)
+
+    LaunchedEffect(hasAccess, active) {
+        if (!hasAccess || !active) return@LaunchedEffect store.clear()
+        val day = TimelineRanges.day(route.day)
+        if (day != null) store.setRange(day) else store.load()
+    }
+    DisposableEffect(Unit) { onDispose { store.clear() } }
+    DisposableEffect(state.drawing) {
+        map.timeline = state.drawing
+        onDispose { map.timeline = null }
+    }
+    LaunchedEffect(state.drawing) {
+        val points = state.drawing?.points?.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+        boundsOfPoints(points)?.let { map.fitBounds(it, FIT_MAX_ZOOM) }
+    }
+
+    val openIntegrations = { navigator.navigate(Route.Integrations) }
+    Column(Modifier.fillMaxWidth()) {
+        TimelineTitleRow(t("timeline.title")) {
+        }
+        when {
+            !hasAccess -> UpgradeMessage()
+            !active -> TimelineMessage(
+                R.drawable.ic_history,
+                t("timeline.noIntegration.title"),
+                t("timeline.noIntegration.description"),
+                t("timeline.noIntegration.details"),
+            ) { Button(onClick = openIntegrations) { Text(t("timeline.noIntegration.configure")) } }
+            else -> TimelineList(state, onIntegrations = openIntegrations, onStop = { map.flyTo(it, STOP_ZOOM) })
+        }
+    }
+}
 
 @Composable
-fun Timeline(route: Route) = SheetPlaceholder(stringResource(R.string.timeline__title), route)
+private fun TimelineList(
+    state: app.parchment.stores.timeline.TimelineState,
+    onIntegrations: () -> Unit,
+    onStop: (app.parchment.types.Coordinates) -> Unit,
+) {
+    val container = LocalAppContainer.current
+    val store = container.timelineStore
+    val units by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val degraded by container.integrationsStore.degraded.collectAsStateWithLifecycle()
+    val translate = rememberTranslate()
+    val metric = units == UnitSystem.Metric
+    val entries = state.data?.entries.orEmpty()
+    val days = remember(entries, state.range) { TimelineDays.group(entries, state.range.start) }
+    val single = TimelineRanges.isSingleDay(state.range)
+    LazyColumn(Modifier.fillMaxWidth()) {
+        item(key = "controls") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                TimelineRangeBar(state.range, onShift = { store.setRange(TimelineRanges.shift(state.range, it)) }, onPickDay = { store.setRange(TimelineRanges.day(it)) })
+                TimelinePresets(TimelineRanges.matchingPreset(state.range), onSelect = { store.setRange(TimelineRanges.preset(it)) })
+                state.data?.dailyStats?.takeIf { it.isNotEmpty() }?.let { stats ->
+                    DailyDistanceChart(stats, state.range, metric, onPick = { store.setRange(TimelineRanges.day(it)) }, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (entries.isNotEmpty()) TimelineTotals(TimelineDays.summarize(entries), metric)
+            }
+        }
+        when {
+            state.loading -> item(key = "loading") {
+                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            }
+            state.failure == TimelineFailure.NoAccess -> item(key = "upgrade") { UpgradeMessage() }
+            state.failure != null -> item(key = "error") {
+                TimelineMessage(R.drawable.ic_history, t("timeline.loadFailed")) {
+                    if (state.failure == TimelineFailure.TrackerDown || DawarichConfig.INTEGRATION_ID in degraded) {
+                        FilledTonalButton(onClick = onIntegrations) { Text(t("timeline.checkIntegration")) }
+                    }
+                }
+            }
+            state.data != null && entries.isEmpty() -> item(key = "empty") { TimelineMessage(R.drawable.ic_history, t("timeline.noEvents")) }
+            else -> days.forEach { day ->
+                if (!single) stickyHeader(key = "day:${day.key}") { TimelineDayHeader(TimelineDays.dayTitle(day.key, translate), day.summary, metric) }
+                items(day.entries, key = { "${day.key}:${it.key}" }) { entry ->
+                    when (entry) {
+                        is LocationHistoryEntry.Stop -> TimelineStopRow(entry.stop, day.key, onClick = { onStop(entry.stop.coordinate) }, modifier = Modifier.animateItem())
+                        is LocationHistoryEntry.Segment -> TimelineSegmentRow(entry.segment, day.key, metric, modifier = Modifier.animateItem())
+                    }
+                }
+            }
+        }
+        item(key = "end") { Box(Modifier.padding(bottom = 24.dp)) }
+    }
+}
+
+@Composable
+private fun UpgradeMessage() {
+    val tier = t("settings.billing.plan.basic")
+    TimelineMessage(R.drawable.ic_lock, t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier)))
+}
+

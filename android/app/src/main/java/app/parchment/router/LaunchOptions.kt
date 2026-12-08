@@ -153,6 +153,8 @@ data class LaunchOptions(
     val contextMenu: ContextMenuPreview? = null,
     /** `--es map-tool measure|radius|isochrone [--es points "<lat>,<lng>;…"] [--es units imperial]` opens a map tool with the points applied as taps. */
     val mapTool: MapToolPreview? = null,
+    /** `--ez timeline-fixture true`: Timeline and place visits answer from a fixture day in Philadelphia. */
+    val timelineFixture: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -214,6 +216,7 @@ data class LaunchOptions(
                 frameStats = intent.getStringExtra("frame-stats") == "on",
                 contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
+                timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
             )
         }
     }

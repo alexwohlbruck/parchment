@@ -17,13 +17,13 @@ fun formatDurationParts(seconds: Double): List<DurationPart> {
     return listOfNotNull(DurationPart(total / 60, DurationUnit.Hours), minutes.takeIf { it > 0 }?.let { DurationPart(it, DurationUnit.HourMinutes) })
 }
 
-/** `<1m` / `4m` / `1h 5m`, for countdowns in tight spaces. */
-fun formatDurationCompact(seconds: Double): String {
-    if (seconds > 0 && seconds < 60) return "<1m"
-    val hours = floor(seconds / 3600).toInt()
-    val minutes = floor((seconds % 3600) / 60).toInt()
-    if (hours == 0) return "${minutes}m"
-    return if (minutes > 0) "${hours}h ${minutes}m" else "${hours}h"
+/** `<1m` / `4m` / `1h 5m`, for countdowns in tight spaces, in [hours] and [minutes]. */
+fun formatDurationCompact(seconds: Double, hours: String = "h", minutes: String = "m", lessThanMinute: String = "<1m"): String {
+    if (seconds > 0 && seconds < 60) return lessThanMinute
+    val h = floor(seconds / 3600).toInt()
+    val m = floor((seconds % 3600) / 60).toInt()
+    if (h == 0) return "$m$minutes"
+    return if (m > 0) "$h$hours $m$minutes" else "$h$hours"
 }
 
 /** `45 min` / `1 hr 5 min` / `2 hr`, in [hr] and [min]. */

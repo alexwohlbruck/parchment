@@ -115,7 +115,19 @@ data class UserLayerGroup(
 
 /** An integration configured on the server (or the user's own), from `GET /integrations/configured`. */
 @Serializable
-data class ConfiguredIntegration(val integrationId: String, val config: JsonObject? = null)
+data class ConfiguredIntegration(
+    val integrationId: String,
+    val config: JsonObject? = null,
+    val scheme: String? = null,
+    val capabilities: List<IntegrationCapability>? = null,
+    /** A `user-e2ee` record's config, sealed under the personal key as the blob `integration-config:<id>`. */
+    val encryptedConfig: String? = null,
+) {
+    fun isActive(capability: String) = capabilities?.firstOrNull { it.id == capability }?.active == true
+}
+
+@Serializable
+data class IntegrationCapability(val id: String, val active: Boolean? = null)
 
 object LayerType {
     const val CUSTOM = "custom"

@@ -2,6 +2,8 @@
 
 ### Added
 
+* Searching groceries finds supermarkets, greengrocers, convenience stores, farmers markets and farm stands together.
+
 ### Changed
 
 ### Fixed

@@ -42,7 +42,7 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/restaurant', labelKey: key('restaurants'), icon: 'Utensils', category: 'food_and_drink' },
   { id: 'group/coffee_shop', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
   { id: 'amenity/fuel', labelKey: key('gas'), icon: 'Fuel', category: 'commercial_services' },
-  { id: 'shop/supermarket', labelKey: key('groceries'), icon: 'ShoppingCart', category: 'store' },
+  { id: 'group/groceries', labelKey: key('groceries'), icon: 'ShoppingCart', category: 'store' },
   { id: 'amenity/fast_food', labelKey: key('fastFood'), icon: 'Sandwich', category: 'food_and_drink' },
   { id: 'amenity/parking', labelKey: key('parking'), icon: 'SquareParking', category: 'commercial_services' },
   { id: 'group/pharmacies', labelKey: key('pharmacy'), icon: 'Pill', category: 'medical' },

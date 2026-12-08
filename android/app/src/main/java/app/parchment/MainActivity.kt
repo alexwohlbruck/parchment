@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
         if (launch.timelineFixture) {
             container.timelineFixture = true
             container.timelineStore.fixture = app.parchment.views.debug.TimelineFixture::history
+            container.placeVisitsStore.fixture = { app.parchment.views.debug.TimelineFixture.visits() }
         }
         if (launch.fillDock) container.fillWatchedDock()
         launch.server?.let(container.serverStore::select)

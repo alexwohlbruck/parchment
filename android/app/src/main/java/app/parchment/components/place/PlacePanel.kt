@@ -20,6 +20,7 @@ import app.parchment.components.ui.LocalTabShift
 import app.parchment.components.ui.rememberTabShift
 import app.parchment.components.ui.tabShift
 import androidx.compose.material3.Tab
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,11 @@ import app.parchment.components.place.widgets.rememberLoadLater
 import app.parchment.components.place.widgets.rememberTransitBoard
 import app.parchment.components.transit.departures.PlaceTransitCard
 import app.parchment.components.transit.departures.StopDeparturesTab
+import app.parchment.components.timeline.PlaceVisitsPlaceholder
+import app.parchment.components.timeline.PlaceVisitsSummary
+import app.parchment.components.timeline.placeVisitsTab
+import app.parchment.components.timeline.rememberPlaceVisitRequest
+import app.parchment.types.PlaceVisitHistory
 import app.parchment.components.transit.departures.TransferStation
 import app.parchment.components.transit.departures.TransitStopState
 import app.parchment.components.transit.departures.at
@@ -145,6 +151,7 @@ class PlacePanelActions(
 private const val OVERVIEW = "overview"
 private const val REVIEWS = "reviews"
 private const val TRANSIT = "transit"
+private const val VISITS = "visits"
 private const val TAB_BAR_KEY = "tabs"
 
 /** A tab in the bar: its `?tab=` id, label and an optional count badge. */
@@ -193,11 +200,17 @@ fun PlacePanel(
     val now = rememberTransitClock()
     val transitStop = transitInfo?.let { rememberTransitStop(it, now) }
     PublishStopService(transitInfo?.stopId, transitStop?.running)
+    val visitsStore = LocalAppContainer.current.placeVisitsStore
+    val visitsState by visitsStore.state.collectAsStateWithLifecycle()
+    val visitRequest = rememberPlaceVisitRequest(place)
+    LaunchedEffect(visitRequest) { visitsStore.load(visitRequest) }
+    val visits = visitsState.visits(visitRequest)
     val tabs = buildList {
         add(PlaceTab(OVERVIEW, t("place.tabs.overview", emptyMap())))
         if (reviewCount > 0) add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount))
         if (transitInfo != null) add(PlaceTab(TRANSIT, t("place.transit.departures", emptyMap())))
         related.sortedBy { relatedTabOrder(it.data.strategy) }.forEach { add(PlaceTab(it.tabId, it.heading)) }
+        if (visits != null) add(PlaceTab(VISITS, t("place.tabs.visits", emptyMap())))
     }
     val active = tabs.firstOrNull { it.id == tab }?.id ?: OVERVIEW
     val activeRelated = related.firstOrNull { it.tabId == active }
@@ -269,6 +282,10 @@ fun PlacePanel(
                                     modifier = Modifier.padding(horizontal = SIDE),
                                 )
                             }
+                            active == VISITS && visits != null -> {
+                                item(key = "visits-top") { Spacer(Modifier.height(4.dp)) }
+                                placeVisitsTab(visits, SIDE, { tabShift() }) { day -> actions.onOpenRoute(Route.Timeline(day)) }
+                            }
                             pager != null -> {
                                 item(key = "related-top") { Spacer(Modifier.height(4.dp)) }
                                 relatedPlacesTab(pager, actions.onOpenPlace)
@@ -276,6 +293,7 @@ fun PlacePanel(
                             else -> overview(
                                 place, descriptors, widgetStates, related, metric, actions, underTabs = tabs.size > 1,
                                 transit = TransitSection(board, transitStop, now, openStation),
+                                visits = VisitsSection(visits, visitsState.isLoading(visitRequest)) { actions.onSelectTab(VISITS) },
                             )
                         }
                         section("sources") { PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE)) }
@@ -312,11 +330,16 @@ private fun LazyListScope.overview(
     actions: PlacePanelActions,
     underTabs: Boolean,
     transit: TransitSection,
+    visits: VisitsSection,
 ) {
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {
         if (underTabs) Box(Modifier.padding(top = 8.dp).tabShift()) { DetailsList(place, actions.details, actions.onChip) }
         else DividedSection { DetailsList(place, actions.details, actions.onChip) }
+    }
+    when {
+        visits.loading -> item(key = "visits") { DividedSection { PlaceVisitsPlaceholder(VISITS_PLACEHOLDER, SIDE) } }
+        visits.history != null -> item(key = "visits") { DividedSection { PlaceVisitsSummary(visits.history, visits.open, SIDE) } }
     }
     descriptors.forEach { descriptor ->
         val key = descriptorKey(descriptor)
@@ -348,6 +371,11 @@ private fun LazyListScope.overview(
         item(key = "nearby") { DividedSection { NearbyCategories(categories, actions.onNearby, Modifier.padding(horizontal = SIDE)) } }
     }
 }
+
+/** 18b's row in Overview: a placeholder while the first answer is pending, then the summary. */
+private class VisitsSection(val history: PlaceVisitHistory?, val loading: Boolean, val open: () -> Unit)
+
+private val VISITS_PLACEHOLDER = 120.dp
 
 /** The stop's board in Overview: a skeleton while the first answer loads, then the departures section. */
 private class TransitSection(val board: TransitBoard, val stop: TransitStopState?, val now: Instant, val openStation: (TransferStation) -> Unit) {

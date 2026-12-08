@@ -106,6 +106,7 @@ import app.parchment.services.system.AppStrings
 import app.parchment.stores.HistoryStore
 import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.stores.timeline.TimelineStore
+import app.parchment.stores.timeline.PlaceVisitsStore
 import app.parchment.services.timeline.TimelineService
 import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.stores.identity.IdentityStatus
@@ -358,6 +359,7 @@ class AppContainer(context: Context) {
         scope, timelineService, integrationsStore::dawarichCredentials,
         onTrackerDown = { integrationsStore.markDegraded(DawarichConfig.INTEGRATION_ID) },
     )
+    val placeVisitsStore = PlaceVisitsStore(timelineService, integrationsStore::dawarichCredentials)
     val streetImageryService = StreetImageryService(api)
     /** Mapillary's Graph API, with the client token the server publishes for it. */
     val mapillaryGraph = MapillaryGraph(imageHttpClient) { layersStore.integrationConfigValue(MAPILLARY, "accessToken") }
@@ -476,7 +478,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(integrationsStore, layersStore, timelineStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
+        accountScope.register(integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),

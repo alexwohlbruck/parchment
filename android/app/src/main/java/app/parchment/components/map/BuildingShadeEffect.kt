@@ -40,6 +40,7 @@ internal fun BuildingShadeEffect(state: MapCanvasState, buildings3d: Boolean, sh
             return@LaunchedEffect
         }
         fun apply() {
+            if (!loaded.style.isFullyLoaded) return
             val center = map.cameraPosition.target ?: return
             val shading = buildingShading(
                 source.controls, source.flavor, source.mapStyle, shadows,

@@ -11,6 +11,7 @@ enum PermissionId: String, Codable, Sendable {
     case libraryWrite = "library:write"
     case layersDelete = "layers:delete"
     case premiumNavigation = "premium:navigation"
+    case premiumPhotorealistic3d = "premium:photorealistic_3d"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

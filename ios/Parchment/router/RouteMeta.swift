@@ -41,7 +41,7 @@ extension AppRoute {
             .hiddenUI
         case .oauthConsent, .notFound:
             .page
-        case .settings, .account, .passkeys, .sessions, .behavior, .appearance, .users, .userDetail, .roles, .roleDetail,
+        case .settings, .account, .passkeys, .sessions, .behavior, .appearance, .satelliteImagery, .users, .userDetail, .roles, .roleDetail,
              .permissionsPage, .permissionDetail, .navigationSettings, .askSettings, .connections, .integrations,
              .systemIntegrations, .developer:
             .settingsDialog
@@ -69,6 +69,7 @@ extension AppRoute {
         switch self {
         case .settings: []
         case .passkeys, .sessions: [.account(), self]
+        case .satelliteImagery: [.appearance(), self]
         case .userDetail, .roles, .permissionsPage: [.users, self]
         case .roleDetail: [.users, .roles, self]
         case .permissionDetail: [.users, .permissionsPage, self]

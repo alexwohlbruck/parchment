@@ -88,9 +88,24 @@ struct AppearancePage: View {
                     SettingsItem(title: "settings.mapSettings.style.poiStyle", systemImage: "mappin.and.ellipse", syncKey: "app.map.poiStyle")
                 }
                 .pickerStyle(.menu)
+
+                NavigationLink(value: AppRoute.satelliteImagery) {
+                    LabeledContent {
+                        Text(verbatim: topImagery ?? "")
+                    } label: {
+                        SettingsItem(title: "settings.mapSettings.style.imagery.title", systemImage: "square.2.layers.3d", syncKey: "app.map.satelliteImagery")
+                    }
+                }
+                .id("satellite-imagery")
             }
         }
         .navigationTitle("settings.appearance.title")
+    }
+
+    /// The stack's top source the user can see, by name.
+    private var topImagery: String? {
+        let available = ImageryStack.available(LayersStore.shared.library.layers, photorealistic: SatelliteImageryPage.photorealistic)
+        return map.satelliteImagery.lazy.compactMap { id in available.first { $0.id == id }?.name }.first
     }
 
     private func toggle(_ title: LocalizedStringKey, note: LocalizedStringKey? = nil, systemImage: String, syncKey: String? = nil,

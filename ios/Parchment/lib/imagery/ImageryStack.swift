@@ -7,19 +7,36 @@ nonisolated struct ImagerySource: Equatable, Sendable {
     var paint: [String: JSONValue]?
 }
 
-/// The aerial imagery under Hybrid and Aerial, from the web's `imagery-stack.ts`. Photorealistic 3D isn't drawn.
+/// The aerial imagery under Hybrid and Aerial, from the web's `imagery-stack.ts`. Photorealistic 3D isn't drawn yet.
 nonisolated enum ImageryStack {
     static let prefix = "imagery:"
     /// The stack when the user hasn't chosen one, top first (`DEFAULT_IMAGERY_STACK`).
     static let defaultStack = ["default:imagery-usgs-naip", "default:imagery-esri"]
 
+    private static let photorealisticType = "3d-tiles"
+    /// The engine can't draw 3D tiles yet (16b), so Photorealistic 3D isn't offered even to premium users.
+    static let engineDrawsMesh = false
+
     static func isImageryLayer(_ layer: Layer) -> Bool {
         layer.type == LayerKind.imagery && sourceType(layer) == "raster"
     }
 
-    /// The imagery a user may pick. Only rasters: the apps skip Photorealistic 3D.
-    static func available(_ layers: [Layer]) -> [Layer] {
-        layers.filter(isImageryLayer)
+    /// The imagery a user may pick: the rasters, and Photorealistic 3D when `photorealistic`.
+    static func available(_ layers: [Layer], photorealistic: Bool = false) -> [Layer] {
+        layers.filter { isImageryLayer($0) || (photorealistic && $0.type == LayerKind.imagery && sourceType($0) == photorealisticType) }
+    }
+
+    /// Whether the editor offers Photorealistic 3D: the premium permission, once the engine draws it.
+    static func canPickPhotorealistic(premium: Bool, engineDrawsMesh: Bool = engineDrawsMesh) -> Bool {
+        engineDrawsMesh && premium
+    }
+
+    /// The stored stack with its shown sources put in `shownOrder`. Stored ids the user can't see (a source they lost
+    /// access to) keep their slots, so they come back if access does.
+    static func reorder(_ stored: [String], shownOrder: [String]) -> [String] {
+        let shown = Set(shownOrder)
+        var next = shownOrder.makeIterator()
+        return stored.map { shown.contains($0) ? next.next() ?? $0 : $0 }
     }
 
     /// The chosen imagery, top first, without any that left the library.

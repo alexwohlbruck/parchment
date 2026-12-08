@@ -41,6 +41,8 @@ enum AppRoute: Hashable {
     case sessions
     case behavior(section: String? = nil)
     case appearance(section: String? = nil)
+    /// The appearance page's satellite imagery stack, a page of its own here.
+    case satelliteImagery
     case users
     case userDetail(id: String)
     case roles
@@ -172,7 +174,7 @@ enum AppRoute: Hashable {
         case .settings: .settings
         case .account, .passkeys, .sessions: .account
         case .behavior: .behavior
-        case .appearance: .appearance
+        case .appearance, .satelliteImagery: .appearance
         case .users: .users
         case .userDetail: .userDetail
         case .roles: .roles

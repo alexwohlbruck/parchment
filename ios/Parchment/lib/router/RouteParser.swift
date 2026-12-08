@@ -65,6 +65,7 @@ enum RouteParser {
         case .sessions: build("settings", "account", fragment: "sessions")
         case .behavior(let section): build("settings", "behavior", fragment: section)
         case .appearance(let section): build("settings", "appearance", fragment: section)
+        case .satelliteImagery: build("settings", "appearance", fragment: "satellite-imagery")
         case .users: build("settings", "users")
         case .userDetail(let id): build("settings", "users", id)
         case .roles: build("settings", "roles")
@@ -183,7 +184,9 @@ enum RouteParser {
             }
         }
         if p.match("settings", "behavior") != nil { return .behavior(section: p.fragment) }
-        if p.match("settings", "appearance") != nil || p.match("settings", "map") != nil { return .appearance(section: p.fragment) }
+        if p.match("settings", "appearance") != nil || p.match("settings", "map") != nil {
+            return p.fragment == "satellite-imagery" ? .satelliteImagery : .appearance(section: p.fragment)
+        }
         if p.match("settings", "navigation") != nil { return .navigationSettings(section: p.fragment) }
         if p.match("settings", "vehicles") != nil { return .navigationSettings(section: "vehicles") }
         if p.match("settings", "ask") != nil { return .askSettings }

@@ -153,6 +153,19 @@ struct ImageryStackTests {
         #expect(stack[0].source["id"] == nil)
     }
 
+    @Test func offersPhotorealisticOnlyWithThePermissionOnceTheEngineDrawsIt() {
+        let layers = [imagery("default:imagery-esri"), imagery("default:imagery-google", type: "3d-tiles")]
+        #expect(!ImageryStack.canPickPhotorealistic(premium: true))
+        #expect(!ImageryStack.canPickPhotorealistic(premium: false, engineDrawsMesh: true))
+        #expect(ImageryStack.canPickPhotorealistic(premium: true, engineDrawsMesh: true))
+        #expect(ImageryStack.available(layers).map(\.id) == ["default:imagery-esri"])
+        #expect(ImageryStack.available(layers, photorealistic: true).map(\.id) == ["default:imagery-esri", "default:imagery-google"])
+    }
+
+    @Test func reordersTheShownSourcesKeepingHiddenOnesInTheirSlots() {
+        #expect(ImageryStack.reorder(["naip", "google", "esri"], shownOrder: ["esri", "naip"]) == ["esri", "google", "naip"])
+    }
+
     @Test func drawsTheBottomSourceFirstUnderEverything() {
         let stack = ImageryStack.resolve(ImageryStack.defaultStack, layers: [imagery("default:imagery-esri"), imagery("default:imagery-usgs-naip")])
         var style: [String: Any] = ["sources": ["base": [:]], "layers": [["id": "Background"]]]

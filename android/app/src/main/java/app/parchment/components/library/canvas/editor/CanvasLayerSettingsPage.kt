@@ -90,10 +90,11 @@ private fun numbers(element: JsonElement?) = (element as? JsonArray)?.mapNotNull
 /** Which renders the geometry allows: points and heatmaps need points, lines lines, shapes polygons. */
 private fun allowedRenders(features: List<JsonObject>): Set<String> {
     val counts = countGeometries(features)
+    fun has(vararg types: String) = types.any { (counts[it] ?: 0) > 0 }
     return buildSet {
-        if ((counts["points"] ?: 0) > 0) addAll(listOf("points", "heatmap"))
-        if ((counts["lines"] ?: 0) > 0) add("lines")
-        if ((counts["shapes"] ?: 0) > 0) add("shapes")
+        if (has("Point", "MultiPoint")) addAll(listOf("points", "heatmap"))
+        if (has("LineString", "MultiLineString")) add("lines")
+        if (has("Polygon", "MultiPolygon")) add("shapes")
     }.ifEmpty { RENDERS.toSet() }
 }
 

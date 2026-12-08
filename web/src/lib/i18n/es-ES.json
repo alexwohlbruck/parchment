@@ -4875,6 +4875,17 @@
         "erase": "Haz clic en una marca para quitarla del lienzo",
         "text": "Haz clic para colocar texto",
         "note": "Haz clic para fijar una nota"
+      },
+      "tapHints": {
+        "line": "Toca para añadir puntos",
+        "route": "Toca para añadir paradas en el camino",
+        "polygon": "Toca las esquinas y luego la primera para cerrar",
+        "rectangle": "Toca 2 esquinas y luego otra vez para la profundidad",
+        "circle": "Toca el centro y luego el borde",
+        "isochrone": "Toca para ver hasta dónde puedes llegar",
+        "doodle": "Arrastra para dibujar · 2 dedos mueven el mapa",
+        "text": "Toca para colocar texto",
+        "note": "Toca para fijar una nota"
       }
     },
     "annotations": {
@@ -4935,7 +4946,8 @@
         "halo": "Contorno",
         "plate": "Tarjeta"
       },
-      "editText": "Editar texto"
+      "editText": "Editar texto",
+      "removePoint": "Eliminar punto"
     },
     "sources": {
       "title": "Orígenes de datos",

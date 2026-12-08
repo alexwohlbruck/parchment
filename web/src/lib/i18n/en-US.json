@@ -4934,7 +4934,18 @@
         "text": "Click to place text",
         "note": "Click to pin a note"
       },
-      "advanced": "More tools"
+      "advanced": "More tools",
+      "tapHints": {
+        "line": "Tap to add points",
+        "route": "Tap to add stops along the way",
+        "polygon": "Tap the corners, then the first one to close",
+        "rectangle": "Tap 2 corners, then tap again for the depth",
+        "circle": "Tap the center, then the edge",
+        "isochrone": "Tap to see how far you can get",
+        "doodle": "Drag to draw · 2 fingers move the map",
+        "text": "Tap to place text",
+        "note": "Tap to pin a note"
+      }
     },
     "annotations": {
       "remove": "Delete annotation",
@@ -4994,7 +5005,8 @@
         "halo": "Outline",
         "plate": "Card"
       },
-      "editText": "Edit text"
+      "editText": "Edit text",
+      "removePoint": "Delete point"
     },
     "sources": {
       "title": "Data sources",

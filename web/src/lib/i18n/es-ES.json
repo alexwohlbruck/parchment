@@ -643,7 +643,8 @@
       "viewIn": "Ver en",
       "copyLocation": "Copiar ubicación",
       "loadingAddress": "Cargando dirección...",
-      "measure": "Medir"
+      "measure": "Medir",
+      "dropPin": "Colocar un marcador"
     }
   },
   "measure": {

@@ -650,7 +650,8 @@
       "viewIn": "View in",
       "copyLocation": "Copy location",
       "loadingAddress": "Loading address...",
-      "measure": "Measure"
+      "measure": "Measure",
+      "dropPin": "Drop a pin"
     }
   },
   "measure": {

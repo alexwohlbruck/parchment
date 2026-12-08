@@ -2166,6 +2166,7 @@
     <string name="libraryImport__starred">Starred places</string>
     <string name="libraryImport__title">Import from other maps</string>
     <string name="map__contextMenu__copyLocation">Copy location</string>
+    <string name="map__contextMenu__dropPin">Drop a pin</string>
     <string name="map__contextMenu__edit">Edit map</string>
     <string name="map__contextMenu__loadingAddress">Loading address...</string>
     <string name="map__contextMenu__measure">Measure</string>

@@ -2153,6 +2153,7 @@
     <string name="libraryImport__starred">Lugares destacados</string>
     <string name="libraryImport__title">Importar de otros mapas</string>
     <string name="map__contextMenu__copyLocation">Copiar ubicación</string>
+    <string name="map__contextMenu__dropPin">Colocar un marcador</string>
     <string name="map__contextMenu__edit">Editar mapa</string>
     <string name="map__contextMenu__loadingAddress">Cargando dirección...</string>
     <string name="map__contextMenu__measure">Medir</string>

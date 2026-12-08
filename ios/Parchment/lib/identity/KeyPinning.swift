@@ -24,9 +24,10 @@ nonisolated struct FriendPin: Equatable, Sendable {
                   firstSeenAt: json["firstSeenAt"]?.numberValue ?? 0, verified: json["verified"]?.boolValue ?? false)
     }
 
-    var json: JSONValue {
-        .object(["handle": .string(handle), "signingKey": .string(signingKey), "encryptionKey": .string(encryptionKey),
-                 "firstSeenAt": .number(firstSeenAt), "verified": .bool(verified)])
+    /// The web's field order: handle, signingKey, encryptionKey, firstSeenAt, verified.
+    var jsonText: String {
+        JSONText.object([("handle", .string(handle)), ("signingKey", .string(signingKey)), ("encryptionKey", .string(encryptionKey)),
+                         ("firstSeenAt", .number(firstSeenAt)), ("verified", .bool(verified))])
     }
 }
 
@@ -60,7 +61,8 @@ nonisolated enum KeyPinning {
     }
 
     static func seal(_ pins: [String: FriendPin], seed: Data, random: RandomSource = SystemRandom()) throws -> String {
-        let plaintext = JSONText.string(.object(pins.mapValues(\.json)))
+        let plaintext = "{" + pins.keys.sorted(by: JSONText.utf16Order).map { JSONText.quote($0) + ":" + pins[$0]!.jsonText }
+            .joined(separator: ",") + "}"
         let sealed = try FriendEncryption.encrypt(plaintext, key: KeyDerivation.personalKey(seed: seed), random: random)
         return JSONText.object([("ciphertext", .string(sealed.ciphertext)), ("nonce", .string(sealed.nonce)), ("version", .number(1))])
     }

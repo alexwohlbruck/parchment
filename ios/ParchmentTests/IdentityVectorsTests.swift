@@ -19,14 +19,14 @@ struct IdentityVectorsTests {
         }
     }
 
-    nonisolated static let skipped: Set<String> = ["friend-share-v2", "relationship-id"]
+    nonisolated static let skipped: Set<String> = []
     nonisolated static let vectors = IdentityVectors.all.indices.map(Vector.init).filter { !skipped.contains($0.kind) }
 
     static let kinds: Set<String> = [
         "base64", "hkdf", "x25519", "ed25519", "aes-256-gcm", "recovery-words", "seed-keys", "collection-key", "aad-encoding",
         "envelope-v2", "legacy-v1-blob", "personal-blob", "metadata-field", "collection-metadata", "collection-metadata-legacy-context",
         "collection-point", "sealed-record", "static-dh", "collection-share", "prf-salt", "passkey-slot", "device-transfer",
-        "safety-number", "compare-bytes", "canonical-json", "signable-v1", "signable-v2",
+        "safety-number", "compare-bytes", "canonical-json", "signable-v1", "signable-v2", "relationship-id", "friend-share-v2",
     ]
 
     @Test func everyKindHasAVectorAndARunner() {
@@ -217,6 +217,23 @@ struct IdentityVectorsTests {
                 nonce: e["nonce"]!.stringValue!, timestamp: e["timestamp"]!.stringValue!, payload: e["payload"]!.objectValue!)
             #expect(message == exp("message"))
             #expect(Signing.verify(message, signature: exp("signature")!, publicKey: keys.signingPublicKey))
+        case "relationship-id":
+            #expect(FriendShare.relationshipId(str("a"), str("b")) == exp("id"))
+            #expect(FriendShare.relationshipId(str("b"), str("a")) == exp("swapped"))
+        case "friend-share-v2":
+            let sender = try KeyDerivation.keys(seed: hex("senderSeed")), recipient = try KeyDerivation.keys(seed: hex("recipientSeed"))
+            let b = input["binding"]!
+            let binding = FriendShare.Binding(senderId: b["senderId"]!.stringValue!, recipientId: b["recipientId"]!.stringValue!,
+                                              relationshipId: b["relationshipId"]!.stringValue!, timestamp: b["timestamp"]!.stringValue!)
+            let webBlob = exp("blob")!
+            #expect(try FriendShare.decrypt(webBlob, encryptionPrivateKey: recipient.encryptionPrivateKey,
+                                            senderSigningKey: sender.signingPublicKey, binding: binding) == exp("opened"))
+            let ours = try FriendShare.encrypt(str("plaintext"), signingPrivateKey: sender.signingPrivateKey,
+                                               recipientEncryptionKey: recipient.encryptionPublicKey, binding: binding, random: random)
+            let web = Data(base64Encoded: webBlob)!, mine = Data(base64Encoded: ours)!
+            #expect(mine.count == web.count && mine.dropLast(64) == web.dropLast(64))
+            #expect(try FriendShare.decrypt(ours, encryptionPrivateKey: recipient.encryptionPrivateKey,
+                                            senderSigningKey: sender.signingPublicKey, binding: binding) == exp("opened"))
         default:
             Issue.record("no runner for \(vector.kind)")
         }

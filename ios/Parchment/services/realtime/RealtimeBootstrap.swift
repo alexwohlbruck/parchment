@@ -10,6 +10,7 @@ enum RealtimeBootstrap {
         PreferencesRealtime.register(events: events)
         CollectionsRealtime.register(events: events)
         BookmarksRealtime.register(events: events)
+        RevocationsStore.register(events: events)
     }
 
     #if DEBUG

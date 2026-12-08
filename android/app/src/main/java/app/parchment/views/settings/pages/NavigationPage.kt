@@ -38,6 +38,9 @@ import app.parchment.components.settings.menuRow
 import app.parchment.components.settings.switchRow
 import app.parchment.components.speech.VoicePickerSheet
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.vehicles.VEHICLES_SECTION
+import app.parchment.components.vehicles.VehicleSettingsSection
+import androidx.compose.foundation.layout.Column
 import app.parchment.lib.directions.DEFAULT_TRIP_SORT
 import app.parchment.lib.directions.PreferenceSection
 import app.parchment.lib.directions.TRIP_SORTS
@@ -66,7 +69,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOf("modes", "trip-preference", "routing") + ROUTING_MODES.map { "routing-$it" } + listOf("guidance", "location-marker", "voice")
+private val SECTIONS = listOf("modes", "trip-preference", "routing") + ROUTING_MODES.map { "routing-$it" } + listOf(VEHICLES_SECTION, "guidance", "location-marker", "voice")
 
 private val LISTED_MODES = TRIP_MODE_TOKENS - "rideshare"
 private val CAMERA_MODES = listOf(CameraMode.Follow3d, CameraMode.HeadingUp, CameraMode.NorthUp)
@@ -129,6 +132,7 @@ fun NavigationPage(route: Route.NavigationSettings, onBack: () -> Unit) {
                 )
             }
         }
+        item(key = VEHICLES_SECTION) { Column { VehicleSettingsSection(flash = target == VEHICLES_SECTION) } }
         item {
             SettingsSection(
                 title = t("guidance.settings.title"),

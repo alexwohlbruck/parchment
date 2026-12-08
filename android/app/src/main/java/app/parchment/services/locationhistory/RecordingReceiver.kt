@@ -11,17 +11,28 @@ import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.LocationResult
 import java.time.Instant
+import kotlinx.coroutines.launch
 
 /**
  * Where the system delivers what the recorder registered for: activity transitions, the stay's geofence, coarse fixes,
- * and boot and app updates, which clear every registration and so re-apply it.
+ * and boot and app updates, which clear every registration and so re-apply it, and restart a share still on.
  */
 class RecordingReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val container = (context.applicationContext as ParchmentApp).container
         val recorder = container.locationRecorder
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> container.locationRecordingStore.reapply()
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                container.locationRecordingStore.reapply()
+                val pending = goAsync()
+                container.scope.launch {
+                    try {
+                        container.locationSharingStore.resumeInBackground()
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
             ACTION_TRANSITION -> ActivityTransitionResult.extractResult(intent)?.transitionEvents
                 ?.filter { it.transitionType == ActivityTransition.ACTIVITY_TRANSITION_ENTER }
                 ?.forEach { event -> recorder.onTransition(LocationRecorder.activityOf(event.activityType), Instant.now()) }

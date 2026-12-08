@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
             container.timelineStore.fixture = app.parchment.views.debug.TimelineFixture::history
             container.placeVisitsStore.fixture = { app.parchment.views.debug.TimelineFixture.visits() }
         }
+        if (launch.friendsFixture) app.parchment.views.debug.FriendsFixture.install(container)
         if (launch.fillDock) container.fillWatchedDock()
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)

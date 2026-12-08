@@ -155,6 +155,10 @@ data class LaunchOptions(
     val mapTool: MapToolPreview? = null,
     /** `--ez timeline-fixture true`: Timeline and place visits answer from a fixture day in Philadelphia. */
     val timelineFixture: Boolean = false,
+    /** `--ez friends-fixture true`: Lookout, friend and tracker markers and vehicles answer from fixtures. */
+    val friendsFixture: Boolean = false,
+    /** `--es lookout-tab friends|trackers|invitations` opens Lookout on that tab. */
+    val lookoutTab: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -217,6 +221,8 @@ data class LaunchOptions(
                 contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
+                friendsFixture = intent.getBooleanExtra("friends-fixture", false),
+                lookoutTab = intent.getStringExtra("lookout-tab"),
             )
         }
     }

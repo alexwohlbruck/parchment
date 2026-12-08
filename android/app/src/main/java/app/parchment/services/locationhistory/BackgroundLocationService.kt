@@ -18,57 +18,86 @@ import androidx.core.content.ContextCompat
 import app.parchment.MainActivity
 import app.parchment.ParchmentApp
 import app.parchment.R
+import app.parchment.services.friends.SharingTier
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
- * The one `location` foreground service for background location (18d, and 20e's sharing later): it runs only while a
- * route is being recorded, with one quiet notification, and hands every high-accuracy fix to the recorder.
+ * The one `location` foreground service for background location, carrying both of its reasons: recording a route (18d)
+ * and sharing with friends (20e). One quiet notification says which; every fix goes to whichever is on.
  */
 class BackgroundLocationService : Service() {
+    private val container get() = (application as ParchmentApp).container
     private val fused by lazy { LocationServices.getFusedLocationProviderClient(this) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var requested: String? = null
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
-            val recorder = (application as ParchmentApp).container.locationRecorder
-            result.locations.forEach(recorder::onRouteFix)
+            if (recording) result.locations.forEach(container.locationRecorder::onRouteFix)
+            if (sharing) result.locations.lastOrNull()?.let(container.locationSharingStore.broadcaster::onFix)
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch { container.locationSharingStore.broadcaster.tier.collect { if (sharing) request() } }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> return stop()
             ACTION_PAUSE -> {
-                (application as ParchmentApp).container.locationRecordingStore.pauseFromNotification()
-                return stop()
+                container.locationRecordingStore.pauseFromNotification()
+                recording = false
             }
+            ACTION_STOP_SHARING -> scope.launch { container.locationSharingStore.stopAll() }
         }
-        // A restart by the system brings no reason back with it.
-        if (intent == null && !recording) return stop()
+        val restarted = intent == null && !recording && !sharing
+        if (!recording && !sharing && !restarted) return stop()
         try {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } catch (_: Exception) {
             return stop()
         }
-        request(intent?.getBooleanExtra(EXTRA_VEHICLE, false) == true)
-        return START_STICKY
+        // A restart by the system brings no reason back with it; a share cached on the account may still be on.
+        if (restarted) scope.launch { if (!container.locationSharingStore.resumeInBackground()) stop() }
+        else request()
+        return if (recording || (sharing && sticky)) START_STICKY else START_NOT_STICKY
     }
 
     override fun onDestroy() {
         fused.removeLocationUpdates(callback)
+        scope.cancel()
         recording = false
+        sharing = false
         super.onDestroy()
     }
 
     @SuppressLint("MissingPermission")
-    private fun request(vehicle: Boolean) {
+    private fun request() {
+        val tier = container.locationSharingStore.broadcaster.tier.value
+        val key = "$recording|$vehicle|$tier"
+        if (key == requested) return
+        requested = key
         fused.removeLocationUpdates(callback)
-        val interval = if (vehicle) VEHICLE_INTERVAL_MS else FOOT_INTERVAL_MS
-        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, interval).setMinUpdateDistanceMeters(MIN_DISTANCE_M).build()
+        val request = when {
+            recording -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, if (vehicle) VEHICLE_INTERVAL_MS else FOOT_INTERVAL_MS)
+                .setMinUpdateDistanceMeters(MIN_DISTANCE_M).build()
+            tier == SharingTier.Foreground -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, FOREGROUND_INTERVAL_MS)
+                .setMinUpdateDistanceMeters(FOREGROUND_DISTANCE_M).build()
+            tier == SharingTier.Moving -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, MOVING_INTERVAL_MS)
+                .setMinUpdateDistanceMeters(MIN_DISTANCE_M).build()
+            else -> LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, STILL_INTERVAL_MS).build()
+        }
         try {
             fused.requestLocationUpdates(request, callback, Looper.getMainLooper())
         } catch (_: SecurityException) {
@@ -78,65 +107,109 @@ class BackgroundLocationService : Service() {
 
     private fun stop(): Int {
         recording = false
+        sharing = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         return START_NOT_STICKY
     }
 
     private fun notification(): Notification {
-        val strings = (application as ParchmentApp).container.strings
+        val strings = container.strings
         channel(this)
+        val showsSharing = sharing || !recording
+        val path = if (showsSharing && !recording) LOOKOUT_PATH else SETTINGS_PATH
         val open = PendingIntent.getActivity(
             this, 0,
-            Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_PATH, SETTINGS_PATH).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_PATH, path).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val pause = PendingIntent.getService(
-            this, 1, Intent(this, BackgroundLocationService::class.java).setAction(ACTION_PAUSE), PendingIntent.FLAG_IMMUTABLE,
-        )
-        return NotificationCompat.Builder(this, CHANNEL)
+        val title = when {
+            recording && sharing -> strings.t("backgroundLocation.notification.both", mapOf("n" to friendCount), count = friendCount)
+            showsSharing -> strings.t("backgroundLocation.notification.sharing", mapOf("n" to friendCount), count = friendCount)
+            else -> strings.t("backgroundLocation.notification.recording")
+        }
+        val builder = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_location_on)
-            .setContentTitle(strings.t("backgroundLocation.notification.recording"))
+            .setContentTitle(title)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(open)
-            .addAction(0, strings.t("locationRecording.pause"), pause)
-            .build()
+        if (recording) builder.addAction(0, strings.t("locationRecording.pause"), action(ACTION_PAUSE, 1))
+        if (sharing) builder.addAction(0, strings.t("friends.sharing.stopAll"), action(ACTION_STOP_SHARING, 2))
+        return builder.build()
     }
+
+    private fun action(name: String, code: Int) =
+        PendingIntent.getService(this, code, Intent(this, BackgroundLocationService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE)
 
     companion object {
         private const val CHANNEL = "background-location"
         private const val NOTIFICATION_ID = 18_04
-        private const val ACTION_STOP = "app.parchment.recording.STOP"
+        private const val ACTION_UPDATE = "app.parchment.location.UPDATE"
         private const val ACTION_PAUSE = "app.parchment.recording.PAUSE"
-        private const val EXTRA_VEHICLE = "vehicle"
+        private const val ACTION_STOP_SHARING = "app.parchment.sharing.STOP"
         private const val FOOT_INTERVAL_MS = 5_000L
         private const val VEHICLE_INTERVAL_MS = 2_000L
+        private const val FOREGROUND_INTERVAL_MS = 5_000L
+        private const val MOVING_INTERVAL_MS = 10_000L
+        private const val STILL_INTERVAL_MS = 60_000L
         private const val MIN_DISTANCE_M = 10f
+        private const val FOREGROUND_DISTANCE_M = 3f
         const val SETTINGS_PATH = "/settings/behavior#location-history"
+        const val LOOKOUT_PATH = "/lookout"
 
         /** Whether a route is being recorded right now. */
         @Volatile var recording = false
             private set
 
+        /** Whether the user's location is being shared with friends right now. */
+        @Volatile var sharing = false
+            private set
+
+        @Volatile private var vehicle = false
+        @Volatile private var sticky = false
+        @Volatile private var friendCount = 0
+
         /** Allowed from the background: the transition or geofence event, and background location, exempt the start. */
         fun startRecording(context: Context, vehicle: Boolean) {
             recording = true
-            try {
-                ContextCompat.startForegroundService(context, Intent(context, BackgroundLocationService::class.java).putExtra(EXTRA_VEHICLE, vehicle))
-            } catch (_: ForegroundServiceStartNotAllowedException) {
-                recording = false
-            } catch (_: SecurityException) {
-                recording = false
-            }
+            this.vehicle = vehicle
+            if (!update(context)) recording = false
         }
 
         fun stopRecording(context: Context) {
             if (!recording) return
             recording = false
-            context.startService(Intent(context, BackgroundLocationService::class.java).setAction(ACTION_STOP))
+            update(context)
+        }
+
+        /** [sticky] with background location: the system restarts it after the app is closed, and boot starts it. */
+        fun startSharing(context: Context, friends: Int, sticky: Boolean) {
+            if (sharing && friendCount == friends && this.sticky == sticky) return
+            sharing = true
+            friendCount = friends
+            this.sticky = sticky
+            if (!update(context)) sharing = false
+        }
+
+        fun stopSharing(context: Context) {
+            if (!sharing) return
+            sharing = false
+            update(context)
+        }
+
+        private fun update(context: Context): Boolean = try {
+            val intent = Intent(context, BackgroundLocationService::class.java).setAction(ACTION_UPDATE)
+            if (recording || sharing) ContextCompat.startForegroundService(context, intent) else context.startService(intent)
+            true
+        } catch (_: ForegroundServiceStartNotAllowedException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
 
         fun channel(context: Context) {

@@ -65,6 +65,7 @@ val SHIPPED_SECTIONS = setOf(
     "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
     "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
     "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",
+    "navigation.vehicles",
 )
 
 /** Items under a shipped section whose row the app leaves out. */

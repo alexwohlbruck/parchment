@@ -81,6 +81,9 @@ import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.components.map.markers.FriendMarkers
+import app.parchment.components.map.markers.TrackerMarkers
+import app.parchment.components.vehicles.VehiclePickBanner
 import app.parchment.components.guidance.GuidanceResumeOffer
 import app.parchment.components.map.StatusBarScrim
 import app.parchment.components.sheet.LocalTopBarInset
@@ -179,9 +182,12 @@ fun MapScreen(
             return@BoxWithConstraints
         }
         val topBar = LocalTopBarInset.current
+        TrackerMarkers(mapCanvasState)
+        FriendMarkers(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)
         SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp + topBar))
+        VehiclePickBanner(mapCanvasState, Modifier.align(Alignment.TopCenter).padding(top = topBar))
 
         val pinSheetTop = { if (pinSheetState.offsets.hidden > 0f) pinSheetState.top else containerHeight }
         val toolSheetTop = { if (toolsUi.sheet.offsets.hidden > 0f) toolsUi.sheet.top else containerHeight }

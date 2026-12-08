@@ -171,6 +171,8 @@ class DirectionsStore(
     private val now: () -> Long = System::currentTimeMillis,
     /** The lines in the map's curated colours, before the trips reach the state (`withCuratedTripColors`). */
     private val curateTrips: suspend (List<TripOption>) -> List<TripOption> = { it },
+    /** The user's active vehicles with a location (`locatedVehicles`, 20f). */
+    private val availableVehicles: () -> List<JsonObject> = { emptyList() },
 ) {
     private val storedMode = storage.persisted(SELECTED_MODE, { it?.takeIf { mode -> mode in SelectedMode.SELECTABLE } ?: SelectedMode.MULTI }, { it })
     private val storedMix = storage.json(MODE_MIX, emptyList<String>())
@@ -463,6 +465,7 @@ class DirectionsStore(
                 departureTime = if (leg != null) leg.timing.departAt else s.departureTime,
                 arriveBy = if (leg != null) leg.timing.arriveBy else s.arriveBy,
                 heldVehicle = leg?.heldVehicle,
+                availableVehicles = availableVehicles(),
                 originMotion = fix?.let {
                     startMotion(
                         HeadingSources(

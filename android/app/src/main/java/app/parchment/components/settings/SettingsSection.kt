@@ -70,6 +70,8 @@ class SettingsRow(
     val headlineAccessory: (@Composable () -> Unit)? = null,
     /** Drawn under the row from the text's start, such as a slider. */
     val below: (@Composable () -> Unit)? = null,
+    /** Drawn under the supporting text in the text column, such as a status line. */
+    val caption: (@Composable () -> Unit)? = null,
 )
 
 /**
@@ -161,6 +163,7 @@ internal fun SettingsRowItem(row: SettingsRow, shape: Shape, modifier: Modifier 
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    row.caption?.invoke()
                 }
                 row.trailing?.let { trailing ->
                     Box(Modifier.padding(start = 12.dp), contentAlignment = Alignment.Center) {

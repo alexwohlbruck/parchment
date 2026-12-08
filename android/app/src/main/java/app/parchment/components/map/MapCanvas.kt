@@ -248,6 +248,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         return screen.x to screen.y
     }
 
+    /** Metres one screen point spans at [lat], or null before the map is up. */
+    fun metersPerPixel(lat: Double): Double? = map?.projection?.getMetersPerPixelAtLatitude(lat)
+
     /** Where [x], [y] on the map view falls, or null before the map is up. */
     fun coordinatesAt(x: Float, y: Float): Coordinates? =
         map?.projection?.fromScreenLocation(PointF(x, y))?.let { Coordinates(it.latitude, it.longitude) }

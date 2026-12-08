@@ -24,7 +24,7 @@ import app.parchment.lib.recents.RECENT_PLACES_TOGGLE_ID
 import app.parchment.R
 import app.parchment.lib.imagery.availableImagery
 import app.parchment.lib.imagery.resolveImageryStack
-import app.parchment.lib.layers.DRAWABLE_TEMPLATES
+import app.parchment.lib.layers.SELECTABLE_TEMPLATES
 import app.parchment.lib.layers.GroupTreeNode
 import app.parchment.lib.layers.Layer
 import app.parchment.lib.layers.LayerGroup
@@ -135,7 +135,7 @@ private fun mapLayerNodes(
         SelectorNode("basemap-labels", labels.labels, "Type", settings.roadLabels || settings.placeLabels, mapStore::setLabels),
     )
     for (item in library.mainItems) {
-        if (!showAll && item.id !in DRAWABLE_TEMPLATES) continue
+        if (!showAll && item.id !in SELECTABLE_TEMPLATES) continue
         when (item) {
             is LayerGroup -> {
                 val node = findGroupNode(item.id, library.tree) ?: continue

@@ -39,6 +39,7 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.location.openAppSettings
 import app.parchment.components.location.rememberBackgroundLocationFlow
+import app.parchment.components.friends.sharingUse
 import app.parchment.components.ui.t
 import app.parchment.lib.locationhistory.BackgroundReason
 import app.parchment.lib.locationhistory.RecordingMode
@@ -65,6 +66,7 @@ fun LocationRecordingSection(flash: Boolean, onConnect: () -> Unit) {
     val saving by store.savingBattery.collectAsStateWithLifecycle()
     val records by container.integrationsStore.records.collectAsStateWithLifecycle()
     val flow = rememberBackgroundLocationFlow()
+    val sharing = sharingUse()
     var choosingMode by remember { mutableStateOf(false) }
     var confirmingDelete by remember { mutableStateOf(false) }
     LifecycleResumeEffect(store) {
@@ -120,13 +122,14 @@ fun LocationRecordingSection(flash: Boolean, onConnect: () -> Unit) {
                 ),
             )
         }
-        if (settings.enabled || hasTracker) {
+        if (settings.enabled || hasTracker || sharing != null) {
             val state = when {
                 container.locationRecorder.backgroundGranted() -> "backgroundLocation.state.always"
                 container.locationRecorder.missingPermission() == app.parchment.lib.locationhistory.BackgroundOutcome.Denied -> "backgroundLocation.state.off"
                 else -> "backgroundLocation.state.whileUsing"
             }
-            val usedBy = if (settings.enabled) t("backgroundLocation.usedBy", mapOf("uses" to t("backgroundLocation.uses.recording"))) else null
+            val uses = listOfNotNull(t("backgroundLocation.uses.recording").takeIf { settings.enabled }, sharing)
+            val usedBy = if (uses.isEmpty()) null else t("backgroundLocation.usedBy", mapOf("uses" to uses.joinToString(", ")))
             add(
                 SettingsRow(
                     headline = t("backgroundLocation.title"),

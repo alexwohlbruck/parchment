@@ -93,6 +93,7 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.androidx.browser)
     implementation(libs.openlocationcode)
+    implementation(libs.jts.core)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)

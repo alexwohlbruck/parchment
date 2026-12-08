@@ -145,6 +145,23 @@ internal class MarkerRenderer(private val context: Context) {
         return bitmap
     }
 
+    /** A canvas text plate (`text-plates.ts`): a 24 dp rounded card, 6 dp corners, the border at 45 %, stretched in the middle. */
+    fun textPlate(fill: String, border: String?): Bitmap {
+        val size = ceil(24 * density).toInt()
+        val (bitmap, canvas) = canvas(size)
+        val inset = density
+        val rect = android.graphics.RectF(inset, inset, size - inset, size - inset)
+        canvas.drawRoundRect(rect, 6 * density, 6 * density, paint(fill))
+        border?.let {
+            canvas.drawRoundRect(rect, 6 * density, 6 * density, paint(it).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = density
+                alpha = (0.45f * 255).toInt()
+            })
+        }
+        return bitmap
+    }
+
     /** The 16 dp ring a directions stop with no place of its own draws: the background with a 1.5 dp border and a soft shadow. */
     fun plainStop(dark: Boolean): Bitmap {
         val radius = 8 * density

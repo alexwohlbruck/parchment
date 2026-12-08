@@ -13,6 +13,12 @@ import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** The map settings, stored under the web's `map-settings` names and defaults. */
 @Serializable
@@ -95,6 +101,41 @@ data class StoredCamera(val center: List<Double>, val zoom: Double, val bearing:
 class MapStore(storage: PreferenceStorage) {
     private val stored = storage.json(SETTINGS, MapSettings())
     private val camera = storage.json<StoredCamera?>(CAMERA, null)
+    private val parked = storage.json<Map<String, JsonElement>?>(PARKED, null)
+
+    init {
+        unparkCanvasSettings()
+    }
+
+    /** The values a canvas can override, as stored (an unchosen HD roads stays null). */
+    fun canvasSettings(keys: List<String>): JsonObject {
+        val all = Json.encodeToJsonElement(MapSettings.serializer(), settings.value).jsonObject
+        return JsonObject(keys.associateWith { key -> if (key == "hdRoads") JsonPrimitive(settings.value.hdRoadsOn) else all[key] ?: JsonNull })
+    }
+
+    /**
+     * A canvas's own map appearance: the user's values are parked on the device first, so a crash while a canvas is
+     * open still hands them back at the next launch; null puts them back.
+     */
+    fun applyCanvasSettings(overrides: JsonObject?, keys: List<String>) {
+        if (overrides == null) return unparkCanvasSettings()
+        if (parked.value == null) {
+            val all = Json.encodeToJsonElement(MapSettings.serializer(), settings.value).jsonObject
+            parked.value = keys.associateWith { all[it] ?: JsonNull }
+        }
+        write(overrides.filterKeys { it in keys })
+    }
+
+    private fun unparkCanvasSettings() {
+        val values = parked.value ?: return
+        write(values)
+        parked.value = null
+    }
+
+    private fun write(values: Map<String, JsonElement>) = update { current ->
+        val merged = Json.encodeToJsonElement(MapSettings.serializer(), current).jsonObject + values
+        runCatching { lenientJson.decodeFromJsonElement(MapSettings.serializer(), JsonObject(merged)) }.getOrDefault(current)
+    }
 
     /** Where the map last came to rest, or null before it ever has. */
     val persistedCamera: MapCamera? get() = camera.value?.toMapCamera()
@@ -125,5 +166,7 @@ class MapStore(storage: PreferenceStorage) {
     private companion object {
         val SETTINGS = stringPreferencesKey("map-settings")
         val CAMERA = stringPreferencesKey("map-camera")
+        val PARKED = stringPreferencesKey("canvas-parked-map-settings")
+        val lenientJson = Json { ignoreUnknownKeys = true; explicitNulls = false }
     }
 }

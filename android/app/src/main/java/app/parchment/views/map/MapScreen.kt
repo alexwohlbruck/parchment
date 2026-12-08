@@ -186,6 +186,7 @@ fun MapScreen(
         val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat() + with(LocalDensity.current) { topBar.toPx() }
         toolsUi.visibleTop = { statusTop }
         toolsUi.visibleBottom = sheetTop
+        mapCanvasState.mapOverlay?.invoke(sheetTop)
         val alpha = { min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
         val chromeVisible by remember { derivedStateOf { alpha() > 0f } }

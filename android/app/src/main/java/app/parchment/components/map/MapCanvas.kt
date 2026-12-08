@@ -399,6 +399,65 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** A recent place's marker was tapped, by its place id. */
     var onRecentPlaceTap: ((String) -> Unit)? = null
 
+    /** The canvases each renderer draws ([CanvasRenderKey]), bottom first. */
+    var canvasDrawings by mutableStateOf<Map<String, List<app.parchment.lib.canvas.render.RenderableCanvas>>>(emptyMap())
+
+    fun drawCanvases(key: String, canvases: List<app.parchment.lib.canvas.render.RenderableCanvas>) {
+        if (canvasDrawings[key] != canvases) canvasDrawings = canvasDrawings + (key to canvases)
+    }
+
+    /**
+     * What an open view draws over the map and under the sheets (the canvas editor's marks in progress, handles, tool bar
+     * and legend), given the top of the sheet in pixels.
+     */
+    var mapOverlay by mutableStateOf<(@Composable (sheetTop: () -> Float) -> Unit)?>(null)
+
+    /** While set, a single tap goes here before anything under it; true when it took the tap at that screen point. */
+    var onCanvasTap: ((Coordinates, PointF) -> Boolean)? = null
+
+    /** A long press for the canvas editor, before the map menu; true when it took the press. */
+    var onCanvasLongPress: ((Coordinates, PointF) -> Boolean)? = null
+
+    /** The rendered features under a 48 dp box around [screen] in layers whose id starts with [prefix], topmost first. */
+    fun featuresAt(screen: PointF, prefix: String, boxDp: Float = 48f): List<org.maplibre.geojson.Feature> {
+        val map = map ?: return emptyList()
+        val style = map.style ?: return emptyList()
+        val ids = style.layers.map { it.id }.filter { it.startsWith(prefix) }
+        if (ids.isEmpty()) return emptyList()
+        val half = boxDp * density / 2
+        return map.queryRenderedFeatures(android.graphics.RectF(screen.x - half, screen.y - half, screen.x + half, screen.y + half), *ids.toTypedArray())
+    }
+
+    /** The rendered features under [screen] with the id of the layer that drew each, topmost first. */
+    fun layeredFeaturesAt(screen: PointF, prefix: String, boxDp: Float = 48f): List<Pair<String, org.maplibre.geojson.Feature>> {
+        val map = map ?: return emptyList()
+        val style = map.style ?: return emptyList()
+        val ids = style.layers.map { it.id }.filter { it.startsWith(prefix) }.asReversed()
+        val half = boxDp * density / 2
+        val box = android.graphics.RectF(screen.x - half, screen.y - half, screen.x + half, screen.y + half)
+        return ids.flatMap { id -> map.queryRenderedFeatures(box, id).map { id to it } }
+    }
+
+    /** The camera as a canvas saves it. */
+    fun currentCamera(): MapCamera? = map?.cameraPosition?.let { c -> c.target?.let { MapCamera(it.latitude, it.longitude, c.zoom, c.bearing, c.tilt) } }
+
+    /** Flies to [camera] (`flyTo` with every field). */
+    fun flyTo(camera: MapCamera) {
+        map?.animateCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder().target(LatLng(camera.lat, camera.lng)).zoom(camera.zoom).bearing(camera.bearing).tilt(camera.pitch).build()))
+    }
+
+    /** The zoom now, or null before the map is up. */
+    val zoom: Double? get() = map?.cameraPosition?.zoom
+
+    /** Turns the map's own one-finger pan and its double-tap zoom on or off, for drawing. */
+    fun setGestures(scroll: Boolean, doubleTap: Boolean) {
+        map?.uiSettings?.apply {
+            isScrollGesturesEnabled = scroll
+            isDoubleTapGesturesEnabled = doubleTap
+            isQuickZoomGesturesEnabled = doubleTap
+        }
+    }
+
     /** What the saved-place layers drew, by feature id. */
     internal var savedPlaceLookup: Map<String, Bookmark> = emptyMap()
 
@@ -702,6 +761,7 @@ fun MapCanvas(
                     onTap(Coordinates(latLng.latitude, latLng.longitude), screen)
                     return@addOnMapClickListener true
                 }
+                if (state.onCanvasTap?.invoke(Coordinates(latLng.latitude, latLng.longitude), screen) == true) return@addOnMapClickListener true
                 val density = mapView.resources.displayMetrics.density
                 if (state.photoDotsOnly) return@addOnMapClickListener state.onPhotoDotTap?.invoke(screen) ?: true
                 state.onMapTap?.let { onTap ->
@@ -734,8 +794,10 @@ fun MapCanvas(
             }
             // Registered before the stop drag's listener, so a press on a stop is left to it.
             map.addOnMapLongClickListener { latLng ->
+                val pressed = map.projection.toScreenLocation(latLng)
+                if (!mapView.inDoubleTap && state.onCanvasLongPress?.invoke(Coordinates(latLng.latitude, latLng.longitude), pressed) == true) return@addOnMapLongClickListener true
                 val onPress = state.onContextMenu ?: return@addOnMapLongClickListener false
-                val screen = map.projection.toScreenLocation(latLng)
+                val screen = pressed
                 if (mapView.inDoubleTap) return@addOnMapLongClickListener false
                 if (state.onStopDragged != null && map.stopAt(screen, mapView.resources.displayMetrics.density) != null) return@addOnMapLongClickListener false
                 if (!mapView.startedByMouse) mapView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -849,6 +911,9 @@ fun MapCanvas(
     GuidanceDeckEffect(state, mapView)
     TransitLineEffect(state)
     TransitVehiclesEffect(state)
+    CanvasLayersEffect(state, CanvasRenderKey.MAP)
+    CanvasLayersEffect(state, CanvasRenderKey.EDITOR)
+    CanvasLayersEffect(state, CanvasRenderKey.PUBLIC)
     SavedPlacesEffect(state)
     CollectionMarkersEffect(state)
     RecentPlacesEffect(state)

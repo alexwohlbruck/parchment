@@ -12,7 +12,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -37,7 +41,7 @@ import kotlinx.coroutines.launch
 
 /**
  * `CanvasCard` as a compact row: its icon and colour, the name with a lock for private, then the layer count and
- * description. A private canvas this device can't open shows a lock instead. Show on the map waits for the Canvas editor.
+ * description, and Show on the map. A private canvas this device can't open shows a lock instead.
  */
 @Composable
 fun CanvasRow(canvas: SavedCanvas, onOpen: () -> Unit, onRename: () -> Unit, modifier: Modifier = Modifier) {
@@ -56,7 +60,19 @@ fun CanvasRow(canvas: SavedCanvas, onOpen: () -> Unit, onRename: () -> Unit, mod
             }
         },
         supporting = if (canvas.undecryptable) null else { { Text(meta, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
-        trailing = { CanvasMenu(canvas, onRename) },
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val active by store.activeIds.collectAsStateWithLifecycle()
+                val label = t("canvases.showOnMap")
+                Switch(
+                    checked = canvas.id in active && !canvas.undecryptable,
+                    onCheckedChange = { store.setActive(canvas.id, it) },
+                    enabled = !canvas.undecryptable,
+                    modifier = Modifier.semantics { contentDescription = label },
+                )
+                CanvasMenu(canvas, onRename)
+            }
+        },
     )
 }
 

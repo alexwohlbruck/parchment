@@ -24,6 +24,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,6 +127,7 @@ internal fun MapToolSheet(ui: MapToolsUi, state: MapToolsState, iso: IsochroneSt
                 MapTool.Isochrone -> IsochronePanel(iso, container.isochroneStore, units, locale)
                 MapTool.None -> Unit
             }
+            ToolResultActions(tool, state, iso, ui)
             Spacer(Modifier.padding(bottom = 16.dp))
         }
     }
@@ -268,6 +270,79 @@ private fun ColumnScope.RadiusPanel(state: MapToolsState, preview: Double?, unit
             ProminentReadout(stringResource(R.string.radius__radius), units.formatDistance(meters, locale)) { onUnits(units.cycleDistance(meters)) }
             ReadoutRow(stringResource(R.string.radius__circumference), units.formatDistance(circumference, locale)) { onUnits(units.cycleDistance(circumference)) }
             ReadoutRow(stringResource(R.string.measure__area), units.formatArea(area, locale)) { onUnits(units.cycleArea(area)) }
+        }
+    }
+}
+
+/** Save to canvas and Export, once there's a result: the tool's marks as a new canvas, or as a file to share. */
+@Composable
+private fun ToolResultActions(tool: MapTool, state: MapToolsState, iso: IsochroneState, ui: MapToolsUi) {
+    val container = LocalAppContainer.current
+    val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
+    val navigator = app.parchment.router.LocalAppNavigator.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val strings = container.strings
+    val name = stringResource(
+        when (tool) {
+            MapTool.Measure -> R.string.measure__title
+            MapTool.Radius -> R.string.measure__circle
+            else -> R.string.isochrone__title
+        },
+    )
+    val marks = when (tool) {
+        MapTool.Measure -> listOfNotNull(app.parchment.lib.canvas.measureAnnotation(state.measurePoints, state.measureClosed))
+        MapTool.Radius -> listOfNotNull(app.parchment.lib.canvas.radiusAnnotation(state.radius.center.takeIf { state.radius.confirmed }, state.radius.meters))
+        MapTool.Isochrone -> app.parchment.lib.canvas.isochroneAnnotations(iso.origin, iso.bands, iso.mode.id) { strings.t("isochrone.minutes", count = it) }
+        MapTool.None -> emptyList()
+    }
+    if (marks.isEmpty()) return
+    var saving by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (signedIn) androidx.compose.material3.Button(
+            onClick = {
+                if (saving) return@Button
+                saving = true
+                scope.launch {
+                    val created = container.canvasesStore.createWith(app.parchment.services.library.CanvasDraft(name), app.parchment.lib.canvas.bodyWithMarks(marks))
+                    saving = false
+                    if (created != null) {
+                        ui.controller.close()
+                        navigator.navigate(app.parchment.router.Route.CanvasEditor(created.id))
+                    }
+                }
+            },
+            enabled = !saving,
+        ) {
+            if (saving) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            else app.parchment.components.ui.LucideIcon("Layers", 18.dp, tint = androidx.compose.material3.LocalContentColor.current)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.measure__saveToCanvas))
+        }
+        androidx.compose.foundation.layout.Box {
+            androidx.compose.material3.OutlinedButton(onClick = { exporting = true }) {
+                app.parchment.components.ui.LucideIcon("Download", 18.dp, tint = androidx.compose.material3.LocalContentColor.current)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.geoFile__export))
+            }
+            androidx.compose.material3.DropdownMenu(expanded = exporting, onDismissRequest = { exporting = false }) {
+                app.parchment.lib.geofile.GeoFormat.entries.forEach { format ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(strings.t("geoFile.formats.${format.id}")) },
+                        onClick = {
+                            exporting = false
+                            scope.launch {
+                                val body = app.parchment.lib.canvas.CanvasBody(app.parchment.lib.canvas.bodyWithMarks(marks))
+                                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                                    app.parchment.lib.geofile.writeGeoFile(app.parchment.lib.canvas.canvasCollection(body) { app.parchment.components.map.themeColorHex(it) }, format, name)
+                                }
+                                app.parchment.components.ui.shareFile(context, app.parchment.lib.geofile.geoFilename(name, format.extension), format.mime, text)
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 }

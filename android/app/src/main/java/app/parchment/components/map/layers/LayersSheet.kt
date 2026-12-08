@@ -21,6 +21,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -84,6 +85,8 @@ fun LayersSheet(
         DRAG_HANDLE_HEIGHT + tabRowHeight.toDp() + maxOf(contentHeight.toDp(), MIN_CONTENT_HEIGHT)
     }
     val currentDismiss by rememberUpdatedState(onDismiss)
+    val canvasList by app.parchment.LocalAppContainer.current.canvasesStore.canvases.collectAsStateWithLifecycle()
+    val canvasCount = canvasList.count { it.archivedAt == null }
     val close: () -> Unit = { scope.launch { state.animateTo(SheetDetent.Hidden) } }
 
     LaunchedEffect(Unit) {
@@ -110,7 +113,7 @@ fun LayersSheet(
                     Tab(
                         selected = tab == entry,
                         onClick = { tab = entry },
-                        text = { TabLabel(stringResource(entry.label), count = 0) },
+                        text = { TabLabel(stringResource(entry.label), count = if (entry == LayersTab.Canvases) canvasCount else 0) },
                         selectedContentColor = MaterialTheme.colorScheme.primary,
                         unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -129,11 +132,13 @@ fun LayersSheet(
                                 R.string.layers__selector__emptyCollections__description,
                             )
                         }
-                        LayersTab.Canvases -> EmptyTab(
-                            R.drawable.ic_brush,
-                            R.string.canvases__empty__title,
-                            R.string.canvases__empty__description,
-                        )
+                        LayersTab.Canvases -> LayersCanvasesTab {
+                            EmptyTab(
+                                R.drawable.ic_brush,
+                                R.string.canvases__empty__title,
+                                R.string.canvases__empty__description,
+                            )
+                        }
                     }
                     }
                 }

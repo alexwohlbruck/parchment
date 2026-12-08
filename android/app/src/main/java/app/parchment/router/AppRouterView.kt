@@ -107,6 +107,7 @@ fun AppRouterView(
         GuidanceSession(mapCanvasState, navigator)
         TransitNetworkSession(mapCanvasState, transitNetwork, deckView, navigator)
         StreetViewSession(LocalStreetView.current, mapCanvasState, navigator)
+        if (onLeavePublic == null) app.parchment.components.map.CanvasMapSession(mapCanvasState)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 

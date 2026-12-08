@@ -188,6 +188,9 @@ private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 class AppContainer(context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /** Work that has to outlive the screen that started it, such as a canvas's last save on the way out. */
+    val appScope: CoroutineScope get() = scope
+
     val storage = PreferenceStorage(context.preferences, scope)
     private val deviceStore = DeviceStore(SecureStore.sessions(context))
     val secrets = SecureStore.secrets(context)
@@ -330,7 +333,7 @@ class AppContainer(context: Context) {
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
     val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)
-    val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
+    val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings, mutationQueue, connectivity)
     val savedTripsStore = SavedTripsStore(SavedTripsService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
     val authStore: AuthStore = AuthStore(
@@ -505,6 +508,7 @@ class AppContainer(context: Context) {
     fun applyDebugLaunch(realtimeLog: Boolean, throwingHandler: Boolean, debugMutations: Boolean) {
         this.realtimeLog = realtimeLog
         if (throwingHandler) realtimeEvents.register(ThrowingRealtimeOwner.owner, ThrowingRealtimeOwner.handlers(), first = true)
+        mutationRegistry.register(CanvasesStore.SAVE_BODY, canvasesStore.saveBodyHandler)
         if (debugMutations) mutationRegistry.register(DebugEchoMutation.TYPE, DebugEchoMutation(api) { accountScope.current.value?.server })
     }
 

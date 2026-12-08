@@ -27,6 +27,8 @@ import app.parchment.components.ui.t
 import app.parchment.lib.layers.COLLECTION_LAYER_PREFIX
 import app.parchment.lib.layers.SAVED_PLACES_GROUP_ID
 import app.parchment.lib.layers.buildSavedPlacesProjection
+import app.parchment.lib.canvas.CANVASES_GROUP_ID
+import app.parchment.lib.canvas.buildCanvasesProjection
 
 /** `LayerSelector`'s Collections tab: the saved-places switch, then a row per collection, Frequents and Unfiled. */
 @Composable
@@ -67,6 +69,37 @@ fun LayersCollectionsTab(empty: @Composable () -> Unit) {
                 checked = layer.visible && !locked,
                 enabled = group.visible && !locked,
             ) { container.layersStore.setLayerVisible(layer.id, it) }
+        }
+    }
+}
+
+/** `LayerSelector`'s Canvases tab: the master switch, then a row per canvas sharing the Library's Show on the map. */
+@Composable
+fun LayersCanvasesTab(empty: @Composable () -> Unit) {
+    val container = LocalAppContainer.current
+    val store = container.canvasesStore
+    val canvases by store.canvases.collectAsStateWithLifecycle()
+    val activeIds by store.activeIds.collectAsStateWithLifecycle()
+    val editingId by store.editingId.collectAsStateWithLifecycle()
+    val groupOverrides by container.layersStore.groupVisibility.collectAsStateWithLifecycle()
+    val projection = buildCanvasesProjection(canvases, activeIds, editingId, groupOverrides) ?: return empty()
+    Column(Modifier.fillMaxWidth()) {
+        SelectorRow(
+            name = t("layers.selector.showCanvases"),
+            detail = t("layers.selector.canvasItemCount", count = projection.total),
+            icon = { DataItemIcon("Shapes", "lucide", "parchment", size = ItemIconSize.Xs, variant = ItemIconVariant.Ghost) },
+            checked = projection.groupVisible,
+            enabled = true,
+        ) { container.layersStore.setGroupVisible(CANVASES_GROUP_ID, it) }
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        projection.rows.forEach { row ->
+            SelectorRow(
+                name = store.displayName(row.canvas).takeUnless { row.canvas.undecryptable } ?: t("layers.savedPlaces.locked"),
+                detail = t("layers.selector.canvasItemCount", count = row.count),
+                icon = { DataItemIcon(row.canvas.icon ?: "Map", "lucide", row.canvas.iconColor ?: "iris", size = ItemIconSize.Xs) },
+                checked = row.active,
+                enabled = projection.groupVisible && !row.canvas.undecryptable,
+            ) { store.setActive(row.canvas.id, it) }
         }
     }
 }

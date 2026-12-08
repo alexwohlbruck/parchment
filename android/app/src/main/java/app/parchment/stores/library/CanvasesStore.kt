@@ -21,6 +21,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import app.parchment.lib.api.Reachability
+import app.parchment.lib.api.networkErrorKind
+import app.parchment.services.storage.SettingEntry
+import app.parchment.services.sync.MutationContext
+import app.parchment.services.sync.MutationHandler
+import app.parchment.services.sync.MutationQueue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 /**
  * The web's canvases.store.ts with the orchestration of canvases.service.ts: painted from the account database
@@ -30,6 +47,8 @@ class CanvasesStore(
     private val service: CanvasesService,
     private val history: HistoryStore,
     private val strings: AppStrings,
+    private val queue: MutationQueue? = null,
+    private val connectivity: Reachability? = null,
 ) : AccountScoped {
     private var session: AccountSession? = null
     private var repository: CanvasRepository? = null
@@ -45,22 +64,128 @@ class CanvasesStore(
     private val _failed = MutableStateFlow(false)
     val failed: StateFlow<Boolean> = _failed.asStateFlow()
 
+    private val _activeIds = MutableStateFlow<List<String>>(emptyList())
+
+    /** Which canvases are switched on, in activation order (`canvases-active`, per account). */
+    val activeIds: StateFlow<List<String>> = _activeIds.asStateFlow()
+
+    private val _editingId = MutableStateFlow<String?>(null)
+
+    /** The canvas open in the editor, which the main map leaves to the editor's working copy. */
+    val editingId: StateFlow<String?> = _editingId.asStateFlow()
+
     override suspend fun open(account: AccountSession) {
         session = account
         val repository = CanvasRepository(account).also { this.repository = it }
         _canvases.value = repository.load().map { service.hydrate(it, account.account.userId) }
+        _activeIds.value = account.settings.get(ACTIVE)?.let { runCatching { Json.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty()
     }
 
     override fun close() {
         session = null
         repository = null
         inFlight = null
+        _activeIds.value = emptyList()
+        _editingId.value = null
         _canvases.value = emptyList()
         _fetching.value = false
         _failed.value = false
     }
 
     fun get(id: String): SavedCanvas? = _canvases.value.firstOrNull { it.id == id }
+
+    fun setActive(id: String, active: Boolean) {
+        val without = _activeIds.value.filter { it != id }
+        writeActive(if (active) without + id else without)
+    }
+
+    private fun writeActive(ids: List<String>) {
+        _activeIds.value = ids
+        val session = session ?: return
+        session.persist(ACTIVE) { session.settings.put(SettingEntry(ACTIVE, Json.encodeToString(ids))) }
+    }
+
+    fun setEditing(id: String?) {
+        _editingId.value = id
+    }
+
+    /** The canvas with its body, refreshed from the server; null when it failed (and the cached row stays). */
+    suspend fun fetch(id: String): SavedCanvas? {
+        val session = session ?: return null
+        return try {
+            service.fetch(session.server, session.account.userId, id).also(::upsert)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: ApiException) {
+            if (e.status == 404) remove(id) else Log.w(TAG, "Couldn't fetch canvas $id", e)
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't fetch canvas $id", e)
+            null
+        }
+    }
+
+    /**
+     * Saves [body] (sealed off the main thread for a private canvas). Offline, or on a retriable failure, the body is
+     * kept on the cached row and one queued save per canvas carries the latest to the server on reconnect.
+     */
+    suspend fun saveBody(id: String, body: JsonObject): BodySave {
+        val session = session ?: return BodySave.Failed
+        val canvas = get(id) ?: return BodySave.Failed
+        val userId = session.account.userId
+        val payload = try {
+            withContext(Dispatchers.Default) { service.bodyPayload(userId, canvas, body) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't seal canvas $id", e)
+            return BodySave.Failed
+        }
+        if (connectivity?.isOffline == true) return saveLocally(canvas, body, payload)
+        return try {
+            upsert(service.putBody(session.server, userId, canvas, payload, body))
+            BodySave.Saved
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (networkErrorKind(e, connectivity?.pathAvailable ?: true).isRetriable && queue != null) return saveLocally(canvas, body, payload)
+            Log.w(TAG, "Couldn't save canvas $id", e)
+            BodySave.Failed
+        }
+    }
+
+    private suspend fun saveLocally(canvas: SavedCanvas, body: JsonObject, payload: JsonObject): BodySave {
+        val queue = queue ?: return BodySave.Failed
+        upsert(canvas.copy(body = body, bodyEncrypted = (payload["bodyEncrypted"] as? JsonPrimitive)?.content ?: canvas.bodyEncrypted, updatedAt = isoString(System.currentTimeMillis())))
+        val mutation = buildJsonObject {
+            put("id", canvas.id)
+            put("body", body)
+        }
+        queue.enqueueLatest(SAVE_BODY, "$SAVE_BODY:${canvas.id}", mutation, strings.t("offline.sync.labels.update", mapOf("name" to canvas.name.orEmpty())))
+        return BodySave.SavedLocally
+    }
+
+    /** The queued half of [saveBody] (`replaySaveBody`). */
+    val saveBodyHandler = object : MutationHandler {
+        override suspend fun execute(payload: JsonElement, ctx: MutationContext) {
+            val session = session ?: error("No account is open")
+            val record = payload.jsonObject
+            val id = ctx.resolveId(record["id"]!!.jsonPrimitive.content)
+            val body = record["body"]!!.jsonObject
+            val canvas = get(id) ?: SavedCanvas(id)
+            val sealed = withContext(Dispatchers.Default) { service.bodyPayload(session.account.userId, canvas, body) }
+            upsert(service.putBody(session.server, session.account.userId, canvas, sealed, body))
+        }
+    }
+
+    /** A new canvas holding [body] from the start: a measurement kept, say. */
+    suspend fun createWith(draft: CanvasDraft, body: JsonObject): SavedCanvas? {
+        val created = create(draft) ?: return null
+        return if (saveBody(created.id, body) == BodySave.Failed) {
+            history.error(strings.t("canvases.saveFailed"))
+            null
+        } else get(created.id)
+    }
 
     suspend fun refresh() {
         inFlight?.let { return it.await() }
@@ -232,11 +357,17 @@ class CanvasesStore(
 
     private fun remove(id: String) {
         _canvases.update { list -> list.filterNot { it.id == id } }
+        if (id in _activeIds.value) writeActive(_activeIds.value - id)
         val session = session ?: return
         session.persist("canvas") { repository?.remove(id) }
     }
 
-    private companion object {
-        const val TAG = "CanvasesStore"
+    companion object {
+        private const val TAG = "CanvasesStore"
+        private const val ACTIVE = "canvases-active"
+        const val SAVE_BODY = "canvas:saveBody"
     }
 }
+
+/** How a body save landed, for the editor's status badge. */
+enum class BodySave { Saved, SavedLocally, Failed }

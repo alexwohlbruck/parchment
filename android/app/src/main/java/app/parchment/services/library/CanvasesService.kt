@@ -35,6 +35,20 @@ class CanvasesService(
     suspend fun list(server: String, userId: String): List<SavedCanvas> =
         api.get<List<SavedCanvas>>("library/canvases", server).map { hydrate(it, userId) }
 
+    suspend fun fetch(server: String, userId: String, id: String): SavedCanvas =
+        hydrate(api.get<SavedCanvas>("library/canvases/$id", server), userId)
+
+    /** The body as it goes to the server: plain for a shareable canvas, sealed for a private one. Seal off the main thread. */
+    fun bodyPayload(userId: String, canvas: SavedCanvas, body: JsonObject): JsonObject =
+        JsonObject(contentPayload(canvas.id, userId, body, if (canvas.isPrivate) seedForWriting() else null))
+
+    /** `PUT` of [payload]; the answer has no body, so the caller keeps the one it sent. */
+    suspend fun putBody(server: String, userId: String, canvas: SavedCanvas, payload: JsonObject, body: JsonObject): SavedCanvas {
+        val saved = api.put<SavedCanvas>("library/canvases/${canvas.id}", payload.toString(), server)
+        val sealed = (payload["bodyEncrypted"] as? JsonPrimitive)?.content
+        return hydrate(saved.copy(scheme = canvas.scheme, body = null, bodyEncrypted = sealed), userId).copy(body = body, archivedAt = saved.archivedAt ?: canvas.archivedAt)
+    }
+
     /**
      * `replayCreate`: a private canvas checks the identity before anything is sent, so no unnamed row is left behind;
      * then the row is minted and filled with its metadata and [body] (empty for a new canvas).

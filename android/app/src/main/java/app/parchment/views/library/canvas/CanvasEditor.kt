@@ -1,11 +1,369 @@
 package app.parchment.views.library.canvas
 
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.parchment.R
-import app.parchment.components.placeholder.SheetPlaceholder
-import app.parchment.lib.text.capitalize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.components.library.canvas.CanvasDialog
+import app.parchment.components.library.canvas.editor.CanvasEditorHeader
+import app.parchment.components.library.canvas.editor.CanvasEditorModel
+import app.parchment.components.library.canvas.editor.CanvasLegendCard
+import app.parchment.components.library.canvas.editor.EditorMenuActions
+import app.parchment.components.library.canvas.editor.FeatureCallout
+import app.parchment.components.library.canvas.editor.StackActions
+import app.parchment.components.library.canvas.editor.StackDrag
+import app.parchment.components.library.canvas.editor.stackItems
+import app.parchment.components.library.collections.Loading
+import app.parchment.components.map.CanvasRenderKey
+import app.parchment.components.map.MapCanvasState
+import app.parchment.components.map.themeColorHex
+import app.parchment.components.ui.ConfirmDialog
+import app.parchment.components.ui.EmptyState
+import app.parchment.components.ui.LucideIcon
+import app.parchment.components.ui.shareFile
+import app.parchment.components.ui.t
+import app.parchment.lib.canvas.CANVAS_MAP_SETTING_KEYS
+import app.parchment.lib.canvas.CanvasAnnotation
+import app.parchment.lib.canvas.CanvasBody
+import app.parchment.lib.canvas.CanvasBounds
+import app.parchment.lib.canvas.CanvasLayer
+import app.parchment.lib.canvas.INSPECTABLE_KINDS
+import app.parchment.lib.canvas.InspectedFeature
+import app.parchment.lib.canvas.MetricKind
+import app.parchment.lib.canvas.StackGroup
+import app.parchment.lib.canvas.ancestorGroups
+import app.parchment.lib.canvas.annotationBounds
+import app.parchment.lib.canvas.annotationMeasurement
+import app.parchment.lib.canvas.canvasCollection
+import app.parchment.lib.canvas.canvasContentBounds
+import app.parchment.lib.canvas.canvasLayerForMapLayer
+import app.parchment.lib.canvas.canvasStack
+import app.parchment.lib.canvas.datastyle.dataLegend
+import app.parchment.lib.canvas.datastyle.needsLegend
+import app.parchment.lib.canvas.datastyle.visibleDataLayers
+import app.parchment.lib.canvas.dissolveGroup
+import app.parchment.lib.canvas.inspectFeature
+import app.parchment.lib.canvas.moveInStack
+import app.parchment.lib.canvas.openCanvasBody
+import app.parchment.lib.canvas.parentGroupId
+import app.parchment.lib.canvas.patchAnnotation
+import app.parchment.lib.canvas.patchGroup
+import app.parchment.lib.canvas.patchLayer
+import app.parchment.lib.canvas.removeAnnotation
+import app.parchment.lib.canvas.removeLayer
+import app.parchment.lib.canvas.render.RenderableCanvas
+import app.parchment.lib.canvas.render.scopedId
+import app.parchment.lib.canvas.savedCamera
+import app.parchment.lib.canvas.setCamera
+import app.parchment.lib.canvas.setMapSettings
+import app.parchment.lib.canvas.stackRows
+import app.parchment.lib.canvas.addGroup
+import app.parchment.lib.canvas.newGroup
+import app.parchment.lib.geofile.GeoFormat
+import app.parchment.lib.geofile.geoFilename
+import app.parchment.lib.geofile.writeGeoFile
+import app.parchment.lib.library.routeBody
+import app.parchment.lib.map.MapCamera
+import app.parchment.lib.measure.MeasureSystem
+import app.parchment.lib.measure.formatMeasureArea
+import app.parchment.lib.measure.formatMeasureDistance
+import app.parchment.router.LibraryKind
+import app.parchment.router.LocalAppNavigator
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
+import app.parchment.stores.UnitSystem
+import app.parchment.types.Coordinates
+import app.parchment.types.GeometryBounds
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+private const val POINT_ZOOM = 15.0
+private const val LEGEND_FOLDED = "parchment-canvas-legend-collapsed"
+
+/** A data feature's callout, at the point that was tapped. */
+private data class Inspection(val at: Coordinates, val feature: InspectedFeature, val title: String)
+
+/** `CanvasEditor.vue`: the stack in the sheet, the working copy on the map, saving itself as it goes. */
+@Composable
+fun CanvasEditor(route: Route.CanvasEditor) {
+    val container = LocalAppContainer.current
+    val store = container.canvasesStore
+    val canvases by store.canvases.collectAsStateWithLifecycle()
+    var loading by remember(route.id) { mutableStateOf(true) }
+    LaunchedEffect(route.id) {
+        container.accountScope.current.first { it != null }
+        launch { container.collectionsStore.refresh() }
+        launch { container.routesStore.refresh() }
+        store.fetch(route.id)
+        loading = false
+    }
+    val canvas = canvases.firstOrNull { it.id == route.id }
+    when {
+        !loading && canvas?.body != null && !canvas.undecryptable -> Editor(route.id)
+        loading -> Loading()
+        else -> EmptyState(t(if (canvas == null) "canvases.notFound" else "canvases.loadFailed"), null) {
+            LucideIcon("Layers", 32.dp, tint = LocalContentColor.current)
+        }
+    }
+}
 
 @Composable
-fun CanvasEditor(route: Route) = SheetPlaceholder(capitalize(stringResource(R.string.library__entities__canvases__title__singular)), route)
+private fun Editor(id: String) {
+    val container = LocalAppContainer.current
+    val store = container.canvasesStore
+    val navigator = LocalAppNavigator.current
+    val map = LocalMapCanvasState.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val strings = container.strings
+    val canvases by store.canvases.collectAsStateWithLifecycle()
+    val canvas = canvases.first { it.id == id }
+    val model = remember(id) {
+        CanvasEditorModel(id, openCanvasBody(canvas.body), store, scope) { container.historyStore.error(strings.t("canvases.saveFailed")) }
+    }
+    val body = model.body
+    val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val collections by container.collectionsStore.collections.collectAsStateWithLifecycle()
+    val routes by container.routesStore.routes.collectAsStateWithLifecycle()
+    val library by container.layersStore.library.collectAsStateWithLifecycle()
+    var inspection by remember { mutableStateOf<Inspection?>(null) }
+    var details by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    val prefs = remember { context.getSharedPreferences("canvas", Context.MODE_PRIVATE) }
+    var legendFolded by remember { mutableStateOf(prefs.getBoolean(LEGEND_FOLDED, true)) }
+
+    DisposableEffect(id) {
+        store.setEditing(id)
+        onDispose {
+            model.flush(container.appScope)
+            store.setEditing(null)
+            map.drawCanvases(CanvasRenderKey.EDITOR, emptyList())
+        }
+    }
+    LaunchedEffect(body, model.selectedId) {
+        map.drawCanvases(CanvasRenderKey.EDITOR, listOf(RenderableCanvas(id, body, model.selectedId)))
+    }
+
+    val mapSettings = body.mapSettings
+    LaunchedEffect(mapSettings) { container.mapStore.applyCanvasSettings(mapSettings, CANVAS_MAP_SETTING_KEYS) }
+    DisposableEffect(Unit) { onDispose { container.mapStore.applyCanvasSettings(null, CANVAS_MAP_SETTING_KEYS) } }
+
+    LaunchedEffect(id) {
+        androidx.compose.runtime.snapshotFlow { map.isStyleLoaded && !map.isMoving }.first { it }
+        frameBody(map, body)
+    }
+
+    fun frame(bounds: CanvasBounds) = frameBounds(map, bounds)
+    fun select(entryId: String) {
+        val next = if (model.selectedId == entryId) null else entryId
+        model.selectedId = next
+        if (next != null) ancestorGroups(body, next).filter { g -> model.body.groups.any { it.id == g && it.collapsed } }.takeIf { it.isNotEmpty() }?.let { folded ->
+            model.edit(folded.fold(model.body) { b, g -> patchGroup(b, g, mapOf("collapsed" to JsonPrimitive(false))) })
+        }
+        model.body.annotations.firstOrNull { it.id == next }?.let { annotationBounds(it)?.let(::frame) }
+    }
+    val tapState by rememberUpdatedState(body)
+    DisposableEffect(id) {
+        map.onCanvasTap = tap@{ _, screen ->
+            val current = tapState
+            val marks = map.featuresAt(screen, scopedId(CanvasRenderKey.EDITOR, id, "annotations:"))
+            val markId = marks.firstNotNullOfOrNull { f -> f.takeIf { it.hasProperty("id") }?.getStringProperty("id") }
+            if (markId != null) {
+                inspection = null
+                model.selectedId = markId
+                return@tap true
+            }
+            val prefix = scopedId(CanvasRenderKey.EDITOR, id, "")
+            val layers = current.layers.filter { it.kind in INSPECTABLE_KINDS }
+            val hit = map.layeredFeaturesAt(screen, prefix).firstNotNullOfOrNull { (layerId, feature) ->
+                canvasLayerForMapLayer(layerId, prefix, layers)?.let { it to feature }
+            }
+            if (hit != null) {
+                val (layer, feature) = hit
+                val properties = feature.properties()?.let { Json.parseToJsonElement(it.toString()) as? JsonObject }
+                val at = map.coordinatesAt(screen.x, screen.y) ?: return@tap true
+                val inspected = inspectFeature(properties, Locale.getDefault(), strings.t("canvases.inspect.yes"), strings.t("canvases.inspect.no"))
+                val title = if (layer.kind == "collection") strings.t("canvases.inspect.place") else layer.name ?: ""
+                inspection = Inspection(at, inspected, title)
+                return@tap true
+            }
+            inspection = null
+            model.selectedId = null
+            true
+        }
+        onDispose { map.onCanvasTap = null }
+    }
+
+    val legends = visibleDataLayers(body).filter(::needsLegend).map { (it.name ?: "") to dataLegend(it, "#2563eb", ::themeColorHex) }
+    DisposableEffect(id) {
+        onDispose { map.mapOverlay = null }
+    }
+    map.mapOverlay = { _ ->
+        Box(Modifier.fillMaxSize()) {
+            if (legends.isNotEmpty()) CanvasLegendCard(legends, legendFolded, { legendFolded = it; prefs.edit().putBoolean(LEGEND_FOLDED, it).apply() }, Modifier.align(Alignment.TopStart))
+            inspection?.let { FeatureCallout(map, it.at, it.feature, it.title) { inspection = null } }
+        }
+    }
+
+    val metric = unitSystem != UnitSystem.Imperial
+    val system = if (metric) MeasureSystem.Metric else MeasureSystem.Imperial
+    fun layerName(layer: CanvasLayer): String = layer.name ?: when (layer.kind) {
+        "library" -> library.layer(layer.layerId.orEmpty())?.name
+        "collection" -> collections.firstOrNull { it.id == layer.collectionId }?.let(container.collectionsStore::displayName)
+        "route" -> routes.firstOrNull { it.id == layer.routeId }?.let(container.routesStore::displayName)
+        else -> null
+    } ?: strings.t("canvases.layers.missing")
+    fun markDetail(mark: CanvasAnnotation): String? {
+        val measurement = annotationMeasurement(mark)?.let {
+            if (it.kind == MetricKind.Area) formatMeasureArea(it.value, system, Locale.getDefault()) else formatMeasureDistance(it.value, system, Locale.getDefault())
+        }
+        val mode = (mark.routed?.get("mode") as? JsonPrimitive)?.content?.let { strings.t("directions.modes.$it") }
+        return listOfNotNull(mode, measurement).joinToString(" · ").ifEmpty { null }
+    }
+    val destination = model.selectedId?.let { sel -> if (body.groups.any { it.id == sel }) sel else parentGroupId(body, sel) }
+    val actions = StackActions(
+        layerName = ::layerName,
+        layerDetail = { layer ->
+            if (layer.kind == "data") listOf(strings.t("canvases.layers.renders.${layer.render}"), strings.t("canvases.layers.featureCount", count = layer.features.size)).joinToString(" · ")
+            else strings.t("canvases.layers.kinds.${layer.kind}")
+        },
+        markDetail = ::markDetail,
+        select = ::select,
+        toggleVisible = { entry ->
+            body.layers.firstOrNull { it.id == entry }?.let { model.edit(patchLayer(body, entry, mapOf("visible" to JsonPrimitive(!it.visible)))) }
+            body.groups.firstOrNull { it.id == entry }?.let { model.edit(patchGroup(body, entry, mapOf("visible" to JsonPrimitive(!it.visible)))) }
+        },
+        toggleFolded = { group -> body.groups.firstOrNull { it.id == group }?.let { model.edit(patchGroup(body, group, mapOf("collapsed" to JsonPrimitive(!it.collapsed)))) } },
+        rename = { entry, name ->
+            val value = mapOf<String, kotlinx.serialization.json.JsonElement>(
+                (if (body.annotations.any { it.id == entry }) "label" else "name") to JsonPrimitive(name),
+            )
+            model.edit(
+                when {
+                    body.layers.any { it.id == entry } -> patchLayer(body, entry, value)
+                    body.groups.any { it.id == entry } -> patchGroup(body, entry, value)
+                    else -> patchAnnotation(body, entry, value)
+                },
+            )
+        },
+        removeLayer = { model.edit(removeLayer(body, it)) },
+        ungroup = { model.edit(dissolveGroup(body, it)) },
+        removeMark = {
+            if (model.selectedId == it) model.selectedId = null
+            model.edit(removeAnnotation(body, it))
+        },
+        zoomTo = { mark -> body.annotations.firstOrNull { it.id == mark }?.let { annotationBounds(it)?.let(::frame) } },
+        move = { entry, group, index -> model.edit(moveInStack(body, entry, group, index)) },
+    )
+
+    val listState = rememberLazyListState()
+    val drag = remember { StackDrag(listState) }
+    val entries = canvasStack(body)
+    val rows = drag.rows ?: stackRows(entries)
+    val name = store.displayName(canvas)
+    LazyColumn(Modifier.fillMaxWidth(), state = listState) {
+        item(key = "header") {
+            CanvasEditorHeader(canvas, name, model.status, EditorMenuActions(
+                mapSettings = mapSettings,
+                currentSettings = { container.mapStore.canvasSettings(CANVAS_MAP_SETTING_KEYS) },
+                setMapSettings = { model.edit(setMapSettings(model.body, it)) },
+                hasView = body.camera != null,
+                setView = {
+                    map.currentCamera()?.let { c -> model.edit(setCamera(model.body, savedCamera(c.lng, c.lat, c.zoom, c.bearing, c.pitch))) }
+                    container.historyStore.show(strings.t("canvases.view.saved"))
+                },
+                clearView = {
+                    model.edit(setCamera(model.body, null))
+                    container.historyStore.show(strings.t("canvases.view.cleared"))
+                },
+                details = { details = true },
+                export = { format ->
+                    scope.launch {
+                        val text = withContext(Dispatchers.Default) { writeGeoFile(canvasCollection(model.body, ::themeColorHex), format, name) }
+                        shareFile(context, geoFilename(name, format.extension), format.mime, text)
+                    }
+                },
+                archived = canvas.archivedAt != null,
+                archive = { scope.launch { store.setArchived(id, canvas.archivedAt == null) } },
+                delete = { deleting = true },
+            ))
+        }
+        item(key = "stack-title") {
+            Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
+                    LucideIcon("FolderPlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (rows.isEmpty()) item(key = "empty") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(t("canvases.stack.empty"), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+            }
+        }
+        stackItems(rows, drag, entries, model.selectedId, destination, model.freshId, actions)
+    }
+
+    if (details) CanvasDialog(canvas, onDismiss = { details = false })
+    if (deleting) ConfirmDialog(
+        title = t("canvases.delete.title"),
+        text = t("canvases.delete.description", mapOf("name" to name)),
+        confirmLabel = t("general.delete"),
+        onConfirm = {
+            scope.launch {
+                if (store.delete(id)) navigator.replace(Route.Library(LibraryKind.Canvases))
+            }
+        },
+        onDismiss = { deleting = false },
+        destructive = true,
+    )
+}
+
+/** `useCanvasCamera.frame`: the saved view, or a fit around the marks and inline data. */
+private fun frameBody(map: MapCanvasState, body: CanvasBody) {
+    body.camera?.let { c ->
+        map.flyTo(MapCamera(c.lat, c.lng, c.zoom, c.bearing, c.pitch))
+        return
+    }
+    canvasContentBounds(body)?.let { frameBounds(map, it) }
+}
+
+private fun frameBounds(map: MapCanvasState, bounds: CanvasBounds) {
+    if (bounds.isPoint) {
+        map.flyTo(Coordinates(bounds.minLat, bounds.minLng), maxOf(POINT_ZOOM, map.zoom ?: 0.0))
+        return
+    }
+    map.fitBounds(GeometryBounds(bounds.minLat, bounds.minLng, bounds.maxLat, bounds.maxLng), 18.0)
+}

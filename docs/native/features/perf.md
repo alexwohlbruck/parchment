@@ -80,6 +80,8 @@ The emulator's GL encoder showed about 1,000 `glGenVertexArrays` and 550 `glBuff
 6. 0.85–2 GB PSS from z14 up.
 7. The globe at z3–6 runs at 20–22 ms a frame.
 
+Since then (fork `terrain.33`–`39`): items 1 and 3 are fixed (`terrain.33`). Item 3's walk is now also skipped for GeoJSON data, paint and image changes (`terrain.39`). Faded-out symbol drawables are skipped (`terrain.37`). A following camera no longer rebuilds landmarks, object models or terrain drapes (`terrain.39`). The allocation counter in `mbgl-pan` (`--allocation-samples`) is the tool for item 4.
+
 **App:** nothing found that costs whole frames. The app-side fixes below remove per-frame JNI and recomposition, and the frame cap removes wasted frames.
 
 ## App-side changes

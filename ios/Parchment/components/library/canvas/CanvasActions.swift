@@ -49,6 +49,13 @@ final class CanvasActions {
     func save(_ canvas: SavedCanvas, _ metadata: CanvasMetadata) async -> Bool {
         do {
             try await store.rename(canvas, metadata)
+            let id = canvas.id, previous = canvas.metadata
+            let name = store.canvas(id).map(CanvasEnvelope.title) ?? CanvasEnvelope.title(canvas)
+            banners.undoable(t("history.updated", ["name": name]), undone: t("history.changedBack", ["name": name])) { [store] in
+                if let current = store.canvas(id) { try await store.rename(current, previous) }
+            } redo: { [store] in
+                if let current = store.canvas(id) { try await store.rename(current, metadata) }
+            }
             return true
         } catch {
             banners.error(String(localized: "canvases.saveFailed"))
@@ -60,10 +67,7 @@ final class CanvasActions {
         Task {
             do {
                 try await store.setArchived(canvas, archived)
-                banners.show(String(localized: archived ? "services.archive.archived" : "services.archive.unarchived"),
-                             actions: [BannerStore.Action(title: String(localized: "general.undo")) { [store] in
-                                 Task { try? await store.setArchived(canvas, !archived) }
-                             }])
+                banners.archived(archived) { [store] in try await store.setArchived(canvas, $0) }
             } catch {
                 banners.error(String(localized: "services.archive.error"))
             }

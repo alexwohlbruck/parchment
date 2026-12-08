@@ -121,6 +121,8 @@ import app.parchment.stores.library.CollectionKeysStore
 import app.parchment.stores.library.SharingStore
 import app.parchment.stores.friends.FriendsStore
 import app.parchment.stores.friends.FriendKeyPinsStore
+import app.parchment.stores.identity.RevocationsStore
+import app.parchment.services.identity.RevocationsService
 import app.parchment.services.friends.FriendsService
 import app.parchment.services.library.SharingService
 import app.parchment.services.library.PublicLinksService
@@ -311,6 +313,7 @@ class AppContainer(context: Context) {
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendsStore = FriendsStore(FriendsService(api))
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
+    private val revocationsStore = RevocationsStore(scope, identityStore, RevocationsService(api))
     private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
     private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
     val privatePointsStore = PrivatePointsStore(collectionsService).also { points -> collectionKeysStore.onVersionChange = points::clear }
@@ -491,7 +494,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore)
+        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
@@ -499,6 +502,7 @@ class AppContainer(context: Context) {
             EncryptedPointsRealtime(collectionsStore, privatePointsStore, scope),
             BookmarksRealtime(bookmarksStore),
             PreferencesRealtime(preferencesService.origin, appPreferences::adoptPushed, appPreferences::refetch),
+            revocationsStore,
         ))
         scope.launch {
             // The bootstrap ran with cached permissions; a fresh grant of library:read loads what it skipped.

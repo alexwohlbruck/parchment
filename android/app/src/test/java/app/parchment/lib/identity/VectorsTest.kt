@@ -22,8 +22,6 @@ class VectorsTest {
         checkNotNull(javaClass.classLoader?.getResource("identity/vectors.json")).readText(),
     ).jsonObject.getValue("vectors").jsonArray.map { it.jsonObject }
 
-    private val skipped = setOf("friend-share-v2", "relationship-id")
-
     /** Kinds whose envelopes hold JSON: opening must match, byte-identical output is only expected. */
     private val jsonEnvelopeKinds = setOf(
         "personal-blob", "collection-metadata", "collection-metadata-legacy-context", "collection-point", "sealed-record", "collection-share",
@@ -35,7 +33,6 @@ class VectorsTest {
         for (vector in vectors) {
             val kind = vector.str("kind")
             val name = vector.str("name")
-            if (kind in skipped) continue
             val input = vector.getValue("input").jsonObject
             val expected = vector.getValue("expected").jsonObject
             try {
@@ -54,8 +51,8 @@ class VectorsTest {
         val handled = setOf(
             "base64", "hkdf", "x25519", "ed25519", "aes-256-gcm", "recovery-words", "seed-keys", "collection-key", "aad-encoding",
             "envelope-v2", "legacy-v1-blob", "metadata-field", "static-dh", "prf-salt", "passkey-slot", "device-transfer",
-            "safety-number", "compare-bytes", "canonical-json", "signable-v1", "signable-v2",
-        ) + jsonEnvelopeKinds + skipped
+            "safety-number", "compare-bytes", "canonical-json", "signable-v1", "signable-v2", "relationship-id", "friend-share-v2",
+        ) + jsonEnvelopeKinds
         assertEquals(emptySet<String>(), vectors.map { it.str("kind") }.toSet() - handled)
     }
 
@@ -173,6 +170,15 @@ class VectorsTest {
             else CanonicalJson.buildClientSignableV2(i.getValue("envelope").jsonObject)
             val signature = Signing.sign(message, keys.privateKey)
             obj("message" to message, "signature" to signature, "verified" to Signing.verify(message, signature, keys.publicKey))
+        }
+        "relationship-id" -> obj("id" to FriendShare.relationshipId(i.str("a"), i.str("b")), "swapped" to FriendShare.relationshipId(i.str("b"), i.str("a")))
+        "friend-share-v2" -> {
+            val sender = KeyDerivation.allKeys(i.hex("senderSeed"))
+            val recipient = KeyDerivation.allKeys(i.hex("recipientSeed"))
+            val b = i.getValue("binding").jsonObject
+            val binding = FriendShareBinding(b.str("senderId"), b.str("recipientId"), b.str("relationshipId"), b.str("timestamp"))
+            val blob = FriendShare.encrypt(i.str("plaintext"), sender.signing.privateKey, recipient.encryption.publicKey, binding, random)
+            obj("blob" to blob, "opened" to FriendShare.decrypt(blob, recipient.encryption.privateKey, sender.signing.publicKey, binding))
         }
         else -> error("no runner for $kind")
     }

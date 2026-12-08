@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.parchment.components.ui.LucideIcon
-import app.parchment.components.ui.reduceMotion
+import app.parchment.components.ui.rememberReduceMotion
 import app.parchment.lib.directions.byRank
 import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.directions.getTripTypeIcon
@@ -87,7 +87,7 @@ private fun TypeBand(key: String, lead: TripOption, first: Boolean) {
 /** Rows fade and lift 10 dp in, each a little after the one above; with animations off, a plain fade. */
 @Composable
 private fun Modifier.tripEntrance(planned: Any, order: Int): Modifier {
-    val reduced = reduceMotion()
+    val reduced = rememberReduceMotion()
     val progress = remember(planned) { Animatable(0f) }
     LaunchedEffect(planned) {
         if (!reduced) delay(minOf(order, STAGGER_CAP) * STAGGER_MS)

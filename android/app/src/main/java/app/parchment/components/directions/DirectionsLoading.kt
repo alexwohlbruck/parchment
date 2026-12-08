@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.parchment.components.ui.reduceMotion
+import app.parchment.components.ui.rememberReduceMotion
 import app.parchment.lib.i18n.rememberTranslate
 
 private const val CYCLE_MS = 1600
@@ -37,7 +37,7 @@ private val EASE = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
 @Composable
 fun DirectionsLoading(modifier: Modifier = Modifier) {
     val t = rememberTranslate()
-    val still = reduceMotion()
+    val still = rememberReduceMotion()
     val cycle by rememberInfiniteTransition(label = "finding").animateFloat(
         0f, 1f, infiniteRepeatable(tween(CYCLE_MS, easing = LinearEasing), RepeatMode.Restart), label = "cycle",
     )

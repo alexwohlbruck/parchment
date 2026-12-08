@@ -144,7 +144,7 @@ final class CanvasMapLayers: CanvasMap {
             }
             if let existing = style.layer(withIdentifier: layer.id) { style.removeLayer(existing) }
             do {
-                let added = try style.addLayer(json: JSONText.string(.object(Self.withFont(layer.configuration))), below: anchor)
+                let added = try style.addLayer(json: JSONText.string(.object(Self.overBuildings(Self.withFont(layer.configuration), id: layer.id))), below: anchor)
                 added.isVisible = layer.visible
             } catch {
                 assertionFailure("canvas layer \(layer.id): \(error)")
@@ -166,6 +166,19 @@ final class CanvasMapLayers: CanvasMap {
         layout["text-font"] = ["Geist Medium"]
         var configuration = configuration
         configuration["layout"] = .object(layout)
+        return configuration
+    }
+
+    /// A mark's stroke drawn above the 3D buildings, as the map tools' lines are; its features carry `groundProfile`.
+    private static func overBuildings(_ configuration: [String: JSONValue], id: String) -> [String: JSONValue] {
+        guard configuration["type"]?.stringValue == "line", id.contains("-annotations:") else { return configuration }
+        var configuration = configuration
+        var layout = configuration["layout"]?.objectValue ?? [:]
+        var paint = configuration["paint"]?.objectValue ?? [:]
+        layout["line-elevation-profile"] = ["coalesce", ["get", "groundProfile"], ""]
+        paint["line-depth-occlusion-factor"] = 0
+        configuration["layout"] = .object(layout)
+        configuration["paint"] = .object(paint)
         return configuration
     }
 

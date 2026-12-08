@@ -159,7 +159,19 @@ nonisolated enum AnnotationFeatures {
             guard radius > 0 else { return nil }
             geometry = polygon([Measure.circle(center, radius: radius, steps: circleSteps).map { [$0.lng, $0.lat] }])
         }
+        if let rings = lines(geometry) { properties["groundProfile"] = .string(GroundProfile.of(rings)) }
         return .object(["type": .string("Feature"), "geometry": geometry, "properties": .object(properties)])
+    }
+
+    /// A line's or polygon's rings, for the profile that lifts its stroke above the buildings.
+    private static func lines(_ geometry: JSONValue) -> [[[Double]]]? {
+        let coordinates = geometry["coordinates"]?.arrayValue ?? []
+        func line(_ value: JSONValue) -> [[Double]] { (value.arrayValue ?? []).compactMap { $0.arrayValue?.compactMap(\.numberValue) } }
+        switch geometry["type"]?.stringValue {
+        case "LineString": return [line(.array(coordinates))]
+        case "Polygon": return coordinates.map(line)
+        default: return nil
+        }
     }
 
     /// Every visible mark as one collection, the selected one flagged on its feature.

@@ -146,4 +146,21 @@ nonisolated final class CanvasDrawingScreenshots: XCTestCase {
         sleep(12)
         try capture("light-canvas-isochrone")
     }
+
+    @MainActor func testDoodle() throws {
+        let app = launch()
+        tool(app, "Doodle").tap()
+        point(app, 100, 200).press(forDuration: 0.05, thenDragTo: point(app, 300, 320))
+        sleep(1)
+        try capture("light-canvas-doodle")
+    }
+
+    @MainActor func testLiftMovesAMark() throws {
+        let app = launch()
+        point(app, 205, 294).press(forDuration: 0.6, thenDragTo: point(app, 260, 200))
+        sleep(1)
+        try capture("light-canvas-lifted")
+        tool(app, "Undo").tap()
+        sleep(1)
+    }
 }

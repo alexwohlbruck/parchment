@@ -36,7 +36,8 @@ struct PublicLinksTests {
         #expect(RouteParser.route(from: "/r/tok") == .routePublic(token: "tok"))
         #expect(AppRoute.collectionPublic(token: "t").isPublicLink)
         #expect(AppRoute.routePublic(token: "t").isPublicLink)
-        #expect(!AppRoute.canvasPublic(token: "t").isPublicLink)
+        #expect(RouteParser.route(from: "/c/tok") == .canvasPublic(token: "tok"))
+        #expect(AppRoute.canvasPublic(token: "t").isPublicLink)
         #expect(!AppRoute.collection(id: "c").isPublicLink)
     }
 

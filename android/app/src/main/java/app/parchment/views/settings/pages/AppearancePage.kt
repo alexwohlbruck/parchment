@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -21,6 +22,9 @@ import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
+import app.parchment.components.settings.SettingsChevron
+import app.parchment.lib.imagery.availableImagery
+import app.parchment.lib.imagery.canPickPhotorealistic
 import app.parchment.components.settings.SettingsIcon
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.settings.SyncScopeToggle
@@ -43,7 +47,7 @@ private val POI_STYLES = listOf(
 private val SECTIONS = listOf("app-theme", "theme", "configuration", "controls", "style")
 
 @Composable
-fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
+fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val themeStore = container.themeStore
     val mapStore = container.mapStore
@@ -51,6 +55,12 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
     val settings by mapStore.settings.collectAsStateWithLifecycle()
 
     val accent by themeStore.accent.collectAsStateWithLifecycle()
+    val library by container.layersStore.library.collectAsStateWithLifecycle()
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
+    val topImagery = remember(settings.satelliteImagery, library, permissions) {
+        val available = availableImagery(library.layers, canPickPhotorealistic(permissions))
+        settings.satelliteImagery.firstNotNullOfOrNull { id -> available.firstOrNull { it.id == id } }?.name
+    }
 
     val target = route.section
     SettingsPage(stringResource(R.string.settings__appearance__title), onBack, scrollToItem = SECTIONS.indexOf(target).takeIf { it >= 0 }) {
@@ -159,6 +169,13 @@ fun AppearancePage(route: Route.Appearance, onBack: () -> Unit) {
                         selected = settings.poiStyle,
                         onSelect = mapStore::setPoiStyle,
                         syncPath = "app.map.poiStyle",
+                    ),
+                    SettingsRow(
+                        headline = stringResource(R.string.settings__mapSettings__style__imagery__title),
+                        supporting = topImagery ?: stringResource(R.string.settings__mapSettings__style__imagery__empty),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_satellite_alt)) },
+                        trailing = { SettingsChevron() },
+                        onClick = { onNavigate(Route.SatelliteImagery) },
                     ),
                 ),
             )

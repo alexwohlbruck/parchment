@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private fun imagery(id: String, sourceType: String = "raster", type: String = LayerType.IMAGERY) = Layer(
@@ -50,5 +51,18 @@ class ImageryStackTest {
         assertEquals(emptyList<ImagerySource>(), signedOut)
         assertEquals(Basemap.Standard, drawnBasemap(Basemap.Hybrid, signedOut))
         assertEquals(Basemap.Satellite, drawnBasemap(Basemap.Satellite, resolveImageryStack(listOf("naip"), layers)))
+    }
+
+    @Test
+    fun `offers Photorealistic 3D only with the permission and once the engine draws it`() {
+        val premium = setOf("premium:photorealistic_3d")
+        assertFalse(canPickPhotorealistic(premium))
+        assertFalse(canPickPhotorealistic(emptySet(), engineDrawsMesh = true))
+        assertTrue(canPickPhotorealistic(premium, engineDrawsMesh = true))
+    }
+
+    @Test
+    fun `reorders the shown sources, keeping hidden ones in their slots`() {
+        assertEquals(listOf("esri", "google", "naip"), reorderStack(listOf("naip", "google", "esri"), listOf("esri", "naip")))
     }
 }

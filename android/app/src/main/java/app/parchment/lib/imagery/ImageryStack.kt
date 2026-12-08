@@ -4,6 +4,7 @@ import app.parchment.lib.layers.Layer
 import app.parchment.lib.layers.LayerType
 import app.parchment.lib.layers.RuntimeLayer
 import app.parchment.lib.mapstyle.Basemap
+import app.parchment.types.PermissionId
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -26,6 +27,20 @@ fun isImageryLayer(layer: Layer) = layer.type == LayerType.IMAGERY && sourceType
 /** The imagery a user may pick; Photorealistic 3D is a premium source. */
 fun availableImagery(layers: List<Layer>, photorealistic: Boolean) =
     layers.filter { isImageryLayer(it) && (photorealistic || sourceType(it) != THREE_D_TILES) }
+
+/** Whether the editor offers Photorealistic 3D: the engine can't draw 3D tiles yet (16b), so not even to premium users. */
+fun canPickPhotorealistic(permissions: Set<String>, engineDrawsMesh: Boolean = false) =
+    engineDrawsMesh && PermissionId.PREMIUM_PHOTOREALISTIC_3D.id in permissions
+
+/**
+ * The stored stack with its shown sources put in [shownOrder]. Stored ids the user can't see (a source
+ * they lost access to) keep their slots, so they come back if access does.
+ */
+fun reorderStack(stored: List<String>, shownOrder: List<String>): List<String> {
+    val next = shownOrder.iterator()
+    val shown = shownOrder.toSet()
+    return stored.map { if (it in shown) next.next() else it }
+}
 
 /** The chosen rasters, top first, without any that left the library. 3D tiles aren't drawn by the apps. */
 fun resolveImageryStack(ids: List<String>, layers: List<Layer>): List<ImagerySource> {

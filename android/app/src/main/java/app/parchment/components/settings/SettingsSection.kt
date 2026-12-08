@@ -131,7 +131,7 @@ fun SettingsIcon(painter: Painter) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SettingsRowItem(row: SettingsRow, shape: Shape) {
+internal fun SettingsRowItem(row: SettingsRow, shape: Shape, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val container = ListItemDefaults.segmentedColors().containerColor
     val content = @Composable {
@@ -174,9 +174,9 @@ private fun SettingsRowItem(row: SettingsRow, shape: Shape) {
         }
     }
     if (row.onClick != null) {
-        Surface(onClick = row.onClick, shape = shape, color = container, content = content)
+        Surface(onClick = row.onClick, modifier = modifier, shape = shape, color = container, content = content)
     } else {
-        Surface(shape = shape, color = container, content = content)
+        Surface(modifier = modifier, shape = shape, color = container, content = content)
     }
 }
 

@@ -79,6 +79,7 @@ class AppNavigator(initial: Route? = null) {
     private fun settingsParents(route: Route): List<Route> = when (route) {
         Route.Settings -> emptyList()
         Route.Passkeys, Route.Sessions -> listOf(Route.Settings, Route.Account())
+        Route.SatelliteImagery -> listOf(Route.Settings, Route.Appearance())
         is Route.UserDetail -> listOf(Route.Settings, Route.Users)
         is Route.RoleDetail -> listOf(Route.Settings, Route.Users, Route.Roles)
         is Route.PermissionDetail -> listOf(Route.Settings, Route.Users, Route.Permissions)

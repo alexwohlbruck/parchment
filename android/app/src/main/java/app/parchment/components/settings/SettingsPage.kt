@@ -3,6 +3,7 @@ package app.parchment.components.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +50,7 @@ fun SettingsPage(
     refresh: Refresh? = null,
     snackbarHostState: SnackbarHostState? = null,
     scrollToItem: Int? = null,
+    actions: @Composable RowScope.() -> Unit = {},
     content: LazyListScope.() -> Unit,
 ) {
     val listState = rememberLazyListState()
@@ -77,6 +79,7 @@ fun SettingsPage(
                 LargeFlexibleTopAppBar(
                     title = { Text(title) },
                     navigationIcon = navigationIcon,
+                    actions = actions,
                     colors = colors,
                     scrollBehavior = scrollBehavior,
                 )
@@ -84,6 +87,7 @@ fun SettingsPage(
                 MediumFlexibleTopAppBar(
                     title = { Text(title) },
                     navigationIcon = navigationIcon,
+                    actions = actions,
                     colors = colors,
                     scrollBehavior = scrollBehavior,
                 )

@@ -143,6 +143,9 @@ sealed interface Route {
     data object Sessions : Route { override val name = AppRoute.ACCOUNT }
     data class Behavior(val section: String? = null) : Route { override val name = AppRoute.BEHAVIOR }
     data class Appearance(val section: String? = null) : Route { override val name = AppRoute.APPEARANCE }
+
+    /** The Appearance page's imagery stack (`/settings/appearance#satellite-imagery`), a page of its own here. */
+    data object SatelliteImagery : Route { override val name = AppRoute.APPEARANCE }
     data object Users : Route { override val name = AppRoute.USERS }
     data class UserDetail(val id: String) : Route { override val name = AppRoute.USER_DETAIL }
     data object Roles : Route { override val name = AppRoute.ROLES }
@@ -182,7 +185,7 @@ val Route.container: RouteContainer
         Route.Guidance, Route.RoutePreview -> RouteContainer.Immersive
         is Route.Street -> RouteContainer.HiddenUi
         is Route.OAuthConsent, is Route.NotFound -> RouteContainer.Page
-        Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.Users,
+        Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.SatelliteImagery, Route.Users,
         is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
         is Route.NavigationSettings, Route.AskSettings, Route.Connections, Route.Integrations,
         Route.SystemIntegrations, Route.Developer -> RouteContainer.SettingsDialog

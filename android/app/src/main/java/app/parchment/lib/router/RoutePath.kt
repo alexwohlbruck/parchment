@@ -80,6 +80,7 @@ object RoutePath {
         Route.Sessions -> "/settings/account#$SESSIONS_SECTION"
         is Route.Behavior -> "/settings/behavior" + hash(route.section)
         is Route.Appearance -> "/settings/appearance" + hash(route.section)
+        Route.SatelliteImagery -> "/settings/appearance#$IMAGERY_SECTION"
         Route.Users -> "/settings/users"
         is Route.UserDetail -> path("settings", "users", route.id)
         Route.Roles -> "/settings/roles"
@@ -205,7 +206,7 @@ object RoutePath {
                 else -> Route.Account(hash)
             }
             at("behavior") -> Route.Behavior(hash)
-            at("appearance") || at("map") -> Route.Appearance(hash)
+            at("appearance") || at("map") -> if (hash == IMAGERY_SECTION) Route.SatelliteImagery else Route.Appearance(hash)
             at("navigation") -> Route.NavigationSettings(hash)
             at("vehicles") -> Route.NavigationSettings(VEHICLES_SECTION)
             at("ask") -> Route.AskSettings
@@ -286,5 +287,6 @@ object RoutePath {
 
     private const val PASSKEYS_SECTION = "passkeys"
     private const val SESSIONS_SECTION = "sessions"
+    private const val IMAGERY_SECTION = "satellite-imagery"
     private const val VEHICLES_SECTION = "vehicles"
 }

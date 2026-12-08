@@ -35,6 +35,7 @@ import app.parchment.views.search.Search
 import app.parchment.views.settings.SettingsScreen
 import app.parchment.views.settings.pages.AccountPage
 import app.parchment.views.settings.pages.AppearancePage
+import app.parchment.views.settings.pages.ImageryStackPage
 import app.parchment.views.settings.pages.AskPage
 import app.parchment.views.settings.pages.BehaviorPage
 import app.parchment.views.settings.pages.ConnectionsPage
@@ -87,7 +88,8 @@ fun RouteContent(route: Route) {
         Route.Sessions -> SessionsPage(back)
         Route.Passkeys -> PasskeysPage(back)
         is Route.Behavior -> BehaviorPage(route, back)
-        is Route.Appearance -> AppearancePage(route, back)
+        is Route.Appearance -> AppearancePage(route, navigator::navigate, back)
+        Route.SatelliteImagery -> ImageryStackPage(back)
         Route.Users -> UsersPage(navigator::navigate, back)
         is Route.UserDetail -> UserDetail(route, back)
         Route.Roles -> RolesPage(route, back)

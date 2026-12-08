@@ -72,6 +72,7 @@ class RoutePathTest {
         "/settings" to Route.Settings,
         "/settings/account" to Route.Account(),
         "/settings/account#passkeys" to Route.Passkeys,
+        "/settings/appearance#satellite-imagery" to Route.SatelliteImagery,
         "/settings/account#sessions" to Route.Sessions,
         "/settings/account#user" to Route.Account("user"),
         "/settings/behavior" to Route.Behavior(),

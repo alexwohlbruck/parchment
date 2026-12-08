@@ -61,7 +61,7 @@ import app.parchment.components.guidance.GuidanceExtrasMenu
 import app.parchment.components.guidance.GuidanceMenu
 import app.parchment.components.guidance.ParkingOfferSlot
 import app.parchment.components.guidance.panels.AheadSearch
-import app.parchment.components.guidance.panels.GuidancePanelSwitch
+import app.parchment.components.ui.PanelSwitch
 import app.parchment.components.guidance.panels.ParkingPanel
 import app.parchment.components.guidance.panels.rideParkingDestination
 import app.parchment.components.guidance.rememberGuidanceExtras
@@ -243,7 +243,7 @@ fun Guidance(route: Route) {
                     }
                 }
                 if (panel == Panel.Menu) LiveTripTimeline(state)
-                if (panel != Panel.None || sheet.bottomSheetState.targetValue == SheetValue.Expanded) GuidancePanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
+                if (panel != Panel.None || sheet.bottomSheetState.targetValue == SheetValue.Expanded) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
                     Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                     Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                     Panel.Destination -> DestinationSearch(store, onBack = { panel = Panel.Menu }, onDone = ::closePanel)

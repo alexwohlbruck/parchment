@@ -181,7 +181,7 @@ watch(
 
         <div
           class="flex h-7 shrink-0 items-center gap-0.5 transition-opacity"
-          :class="week[day].intervals.length && 'hover-reveal'"
+          :class="{ 'hover-reveal': week[day].intervals.length > 0 }"
         >
           <Button
             variant="ghost"

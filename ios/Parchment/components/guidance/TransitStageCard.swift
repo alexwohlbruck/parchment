@@ -98,8 +98,13 @@ struct TransitStageCard: View {
             }
             Divider().overlay(.white.opacity(0.25))
             HStack(spacing: 12) {
-                if let text = afterText {
-                    Text(verbatim: text).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    if let text = afterText {
+                        Text(verbatim: text).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(2)
+                    }
+                    if case .walk(_, _, let exit?) = after {
+                        Text(verbatim: t("guidance.transit.after.exit", ["exit": exit])).font(.subheadline).opacity(0.75).lineLimit(1)
+                    }
                 }
                 Spacer(minLength: 0)
                 Button(action: onGotOff) {

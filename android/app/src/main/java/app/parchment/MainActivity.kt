@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import app.parchment.lib.guidance.SimulationScript
 import app.parchment.router.LaunchOptions
+import app.parchment.lib.router.publicLinkTarget
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         openGuidanceFrom(intent)
+        openLinkFrom(intent)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
@@ -43,6 +45,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openGuidanceFrom(intent)
+        openLinkFrom(intent)
+    }
+
+    /** An App Link to a shared collection or route. */
+    private fun openLinkFrom(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val container = (application as ParchmentApp).container
+        val url = intent.dataString ?: return
+        publicLinkTarget(url, container.serverStore.selected.value)?.let(container::openLink)
     }
 
     private fun openGuidanceFrom(intent: Intent?) {

@@ -115,6 +115,8 @@ import app.parchment.stores.friends.FriendsStore
 import app.parchment.stores.friends.FriendKeyPinsStore
 import app.parchment.services.friends.FriendsService
 import app.parchment.services.library.SharingService
+import app.parchment.services.library.PublicLinksService
+import app.parchment.lib.router.PublicLinkTarget
 import app.parchment.stores.library.EncryptedPointsRealtime
 import app.parchment.stores.library.PrivatePointsStore
 import app.parchment.stores.library.RoutesStore
@@ -297,6 +299,17 @@ class AppContainer(context: Context) {
     val privatePointsStore = PrivatePointsStore(collectionsService).also { points -> collectionKeysStore.onVersionChange = points::clear }
     val collectionsStore: CollectionsStore = CollectionsStore(scope, collectionsService, historyStore, strings, privatePointsStore)
     val sharingStore = SharingStore(accountScope, SharingService(api), identityStore, friendsStore, friendKeyPinsStore, collectionsStore, collectionsService, collectionKeysStore, privatePointsStore)
+    val publicLinksService = PublicLinksService(api)
+
+    /** An App Link that arrived, waiting to be opened, and the server its public endpoint lives on. */
+    val incomingLink = MutableStateFlow<PublicLinkTarget?>(null)
+    @Volatile var publicLinkServer: String? = null
+
+    fun openLink(target: PublicLinkTarget) {
+        publicLinkServer = target.server
+        incomingLink.value = target
+    }
+
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
     val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)

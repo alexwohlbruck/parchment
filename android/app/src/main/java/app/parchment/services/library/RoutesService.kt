@@ -4,6 +4,7 @@ import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.library.hydrateRoute
 import app.parchment.types.ArchiveState
+import app.parchment.types.PublicLink
 import app.parchment.types.SavedRoute
 
 /** The read, archive and delete paths of the web's routes.service.ts. Each call names its account's [server]. */
@@ -25,6 +26,12 @@ class RoutesService(private val api: ApiClient, private val seedForReading: () -
 
     suspend fun setArchived(server: String, id: String, archived: Boolean): ArchiveState =
         api.decode(api.send(if (archived) "PUT" else "DELETE", "library/routes/$id/archive", server = server))
+
+    suspend fun createLink(server: String, id: String): PublicLink = api.post("library/routes/$id/public-link", server = server)
+
+    suspend fun revokeLink(server: String, id: String) {
+        api.send("DELETE", "library/routes/$id/public-link", server = server)
+    }
 
     fun hydrate(route: SavedRoute, userId: String): SavedRoute = hydrateRoute(route, seedForReading(), userId)
 }

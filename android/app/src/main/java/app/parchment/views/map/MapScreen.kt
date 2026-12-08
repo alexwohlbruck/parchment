@@ -117,6 +117,7 @@ fun MapScreen(
     accountMenuOpen: Boolean = false,
     layersPreview: LayersPreview = LayersPreview(),
     initialSearch: String? = null,
+    publicOnly: Boolean = false,
 ) {
     val navigator = LocalAppNavigator.current
     val dashboardState = rememberBottomSheetState(initialSheet)
@@ -156,6 +157,24 @@ fun MapScreen(
                 .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
         }
         if (uiHidden) return@BoxWithConstraints
+        if (publicOnly) {
+            StatusBarScrim()
+            content.lastOrNull()?.let { route ->
+                ContentSheet(
+                    state = contentState,
+                    meta = route.sheet,
+                    hideable = true,
+                    canGoBack = false,
+                    closeOnBack = true,
+                    onBack = navigator::home,
+                    onClose = navigator::home,
+                    contentPeek = measuredPeeks[sheetEntryKey(route)],
+                ) {
+                    CompositionLocalProvider(LocalSheetPeek provides { r, peek -> measuredPeeks[sheetEntryKey(r)] = peek }) { routeContent(route) }
+                }
+            }
+            return@BoxWithConstraints
+        }
         val topBar = LocalTopBarInset.current
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)

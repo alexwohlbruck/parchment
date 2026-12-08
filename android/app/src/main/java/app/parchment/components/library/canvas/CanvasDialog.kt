@@ -146,7 +146,7 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
                         hasIdentity = identity.status == IdentityStatus.Ready,
                         onSwitch = { switchTo = it },
                         enabled = !saving,
-                    )
+                    ) { CanvasLink(current, enabled = !saving) }
                 }
             }
         }

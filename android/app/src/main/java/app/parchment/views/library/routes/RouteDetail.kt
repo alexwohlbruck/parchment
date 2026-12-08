@@ -34,6 +34,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.R
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import app.parchment.components.ui.copyText
+import app.parchment.components.ui.shareLink
 import app.parchment.components.directions.longDuration
 import app.parchment.components.library.collections.Loading
 import app.parchment.components.library.routes.RouteMenu
@@ -147,7 +153,7 @@ private fun RouteContent(saved: SavedRoute, body: RouteBody?) {
 
 /** `RouteProfileStats` / `StatRow`: the distance first and largest, then duration, climb and descent when not zero. */
 @Composable
-private fun StatsCard(saved: SavedRoute, body: RouteBody?) {
+internal fun StatsCard(saved: SavedRoute, body: RouteBody?) {
     val unitSystem by LocalAppContainer.current.appStore.unitSystem.collectAsStateWithLifecycle()
     val metric = unitSystem == UnitSystem.Metric
     val stats = routeStats(saved, body)
@@ -171,7 +177,7 @@ private fun Stat(icon: String, value: String) {
     }
 }
 
-/** GPX through the Storage Access Framework, Directions from the first to the last stop, and the More menu. */
+/** Directions from the first to the last stop, GPX through the Storage Access Framework, the link for a shareable route, and More. */
 @Composable
 private fun Actions(saved: SavedRoute, body: RouteBody?) {
     val container = LocalAppContainer.current
@@ -180,17 +186,12 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val name = store.displayName(saved)
-    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME)) { uri ->
-        if (uri == null || body == null) return@rememberLauncherForActivityResult
-        val gpx = routeGpx(name, saved.description, saved.mode, body)
-        scope.launch { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(gpx.encodeToByteArray()) } } }
-    }
     val waypoints = body?.waypoints.orEmpty()
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
     ) {
+        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
             onClick = {
                 val ends = listOf(waypoints.first(), waypoints.last()).map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }
@@ -204,18 +205,48 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
             Spacer(Modifier.width(8.dp))
             Text(t("directions.title"))
         }
-        OutlinedButton(
-            onClick = { export.launch(geoFilename(name, "gpx")) },
-            enabled = !body?.geometry.isNullOrEmpty(),
-            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-        ) {
-            LucideIcon("Download", 18.dp, tint = LocalContentColor.current)
-            Spacer(Modifier.width(8.dp))
-            Text(t("library.routeDetail.gpx"))
+        GpxButton(name, saved, body)
+        if (!saved.isPrivate) {
+            val copied = t("library.routeDetail.linkCopied")
+            OutlinedButton(
+                onClick = {
+                    val linked = saved.publicToken != null
+                    scope.launch {
+                        val url = store.shareLink(saved.id) ?: return@launch
+                        if (linked) copyText(context, url, copied) else shareLink(context, url, name)
+                    }
+                },
+                contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            ) {
+                Icon(painterResource(if (saved.publicToken != null) R.drawable.ic_content_copy else R.drawable.ic_share), contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(t(if (saved.publicToken != null) "library.routeDetail.copyLink" else "general.share"))
+            }
         }
-        Spacer(Modifier.weight(1f))
+        }
         RouteMenu(saved, onDeleted = navigator::back, deleteLabel = t("library.routeDetail.deleteRoute"))
     }
 }
 
-private const val FIT_MAX_ZOOM = 16.0
+/** GPX through the Storage Access Framework (13e's export). */
+@Composable
+internal fun GpxButton(name: String, saved: SavedRoute, body: RouteBody?) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(GPX_MIME)) { uri ->
+        if (uri == null || body == null) return@rememberLauncherForActivityResult
+        val gpx = routeGpx(name, saved.description, saved.mode, body)
+        scope.launch { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(gpx.encodeToByteArray()) } } }
+    }
+    OutlinedButton(
+        onClick = { export.launch(geoFilename(name, "gpx")) },
+        enabled = !body?.geometry.isNullOrEmpty(),
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+    ) {
+        LucideIcon("Download", 18.dp, tint = LocalContentColor.current)
+        Spacer(Modifier.width(8.dp))
+        Text(t("library.routeDetail.gpx"))
+    }
+}
+
+internal const val FIT_MAX_ZOOM = 16.0

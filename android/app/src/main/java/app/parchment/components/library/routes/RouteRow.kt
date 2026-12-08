@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import androidx.compose.ui.platform.LocalContext
+import app.parchment.components.ui.copyText
 import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.ConfirmDialog
 import app.parchment.components.ui.ItemIcon
@@ -64,18 +66,40 @@ fun RouteRow(route: SavedRoute, onOpen: () -> Unit, modifier: Modifier = Modifie
     )
 }
 
-/** Archive or Unarchive, and Delete after asking. Edit waits for Route builder; Copy share link for 13h. */
+/** Copy share link and Turn off link for a shareable route, Archive or Unarchive, and Delete after asking. Edit waits for Route builder. */
 @Composable
 fun RouteMenu(route: SavedRoute, onDeleted: () -> Unit, deleteLabel: String = t("general.delete"), icon: String? = null) {
     val store = LocalAppContainer.current.routesStore
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val copied = t("library.routeDetail.linkCopied")
     Box {
         IconButton(onClick = { open = true }) {
             if (icon != null) LucideIcon(icon, 20.dp, tint = LocalContentColor.current) else Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more"))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (!route.isPrivate) {
+                DropdownMenuItem(
+                    text = { Text(t("library.routeDetail.copyShareLink")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_link), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        scope.launch { store.shareLink(route.id)?.let { copyText(context, it, copied) } }
+                    },
+                )
+                if (route.publicToken != null) {
+                    DropdownMenuItem(
+                        text = { Text(t("library.routeDetail.turnOffLink")) },
+                        leadingIcon = { LucideIcon("Unlink", 20.dp, tint = LocalContentColor.current) },
+                        onClick = {
+                            open = false
+                            scope.launch { store.turnOffLink(route.id) }
+                        },
+                    )
+                }
+            }
             val archived = route.archivedAt != null
             DropdownMenuItem(
                 text = { Text(t(if (archived) "general.unarchive" else "general.archive")) },

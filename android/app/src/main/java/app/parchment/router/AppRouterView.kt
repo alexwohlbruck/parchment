@@ -51,6 +51,8 @@ import app.parchment.stores.identity.IdentityStatus
 import app.parchment.stores.place.PlaceStore
 import app.parchment.types.Coordinates
 import app.parchment.views.map.MapScreen
+import app.parchment.lib.router.isPublicLink
+import androidx.compose.runtime.LaunchedEffect
 import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
@@ -60,8 +62,28 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
  * route's sheets, an immersive or full-screen page in their place, and Settings over all of it.
  */
 @Composable
-fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transitNetwork: PortolanLayers? = null, deckView: Boolean = false) {
+fun AppRouterView(
+    mapCanvasState: MapCanvasState,
+    launch: LaunchOptions,
+    transitNetwork: PortolanLayers? = null,
+    deckView: Boolean = false,
+    onLeavePublic: ((Route?) -> Unit)? = null,
+) {
     val navigator = rememberSaveable(saver = AppNavigator.Saver) { AppNavigator(launch.route) }
+    val container = LocalAppContainer.current
+    val incoming by container.incomingLink.collectAsStateWithLifecycle()
+    if (onLeavePublic == null) LaunchedEffect(incoming) {
+        incoming?.let {
+            navigator.navigate(it.route)
+            container.incomingLink.value = null
+        }
+    }
+    if (onLeavePublic != null) {
+        val top = navigator.current
+        LaunchedEffect(top) {
+            if (top == Route.Map) onLeavePublic(null) else if (!top.isPublicLink) onLeavePublic(top)
+        }
+    }
     val placeStore = LocalAppContainer.current.placeStore
     val savedPlaces = LocalAppContainer.current.savedPlaces
     DisposableEffect(mapCanvasState, navigator) {
@@ -98,6 +120,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transit
             accountMenuOpen = launch.accountMenu,
             layersPreview = launch.layers,
             initialSearch = launch.search,
+            publicOnly = onLeavePublic != null,
         )
         }
         val page = base.takeIf { it.container == RouteContainer.Immersive || it.container == RouteContainer.Page }

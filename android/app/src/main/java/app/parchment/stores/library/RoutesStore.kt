@@ -1,6 +1,9 @@
 package app.parchment.stores.library
 
 import android.util.Log
+import app.parchment.lib.api.ApiException
+import app.parchment.lib.library.PublicLinkKind
+import app.parchment.lib.library.publicLinkUrl
 import app.parchment.lib.sync.optimisticWrite
 import app.parchment.lib.time.isoString
 import app.parchment.services.library.RouteRepository
@@ -132,6 +135,39 @@ class RoutesStore(
             restore = { setArchivedAt(id, it) },
             applyAnswer = { setArchivedAt(id, it.archivedAt) },
         )
+    }
+
+    /** The route's link, created when it has none (the same token comes back when it has). Null after a failure notice. */
+    suspend fun shareLink(id: String): String? {
+        val session = session ?: return null
+        val current = get(id) ?: return null
+        current.publicToken?.let { return publicLinkUrl(session.server, PublicLinkKind.Route, it) }
+        return try {
+            val token = service.createLink(session.server, id).publicToken
+            upsert(current.copy(publicToken = token, isPublic = true))
+            publicLinkUrl(session.server, PublicLinkKind.Route, token)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't create route $id's link", e)
+            history.error(strings.t(if ((e as? ApiException)?.status == 400) "library.routeDetail.linkPrivate" else "library.routeDetail.linkCreateFailed"))
+            null
+        }
+    }
+
+    suspend fun turnOffLink(id: String) {
+        val session = session ?: return
+        val current = get(id) ?: return
+        try {
+            service.revokeLink(session.server, id)
+            upsert(current.copy(publicToken = null, isPublic = false))
+            history.show(strings.t("library.routeDetail.linkOff"))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't turn off route $id's link", e)
+            history.error(strings.t("library.routeDetail.linkRevokeFailed"))
+        }
     }
 
     fun displayName(route: SavedRoute?): String = when {

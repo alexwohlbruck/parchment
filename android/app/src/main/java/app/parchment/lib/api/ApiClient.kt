@@ -75,6 +75,10 @@ class ApiClient(
     suspend inline fun <reified T> patch(path: String, body: String? = null, server: String = baseUrl): T =
         decode(send("PATCH", path, body, server))
 
+    /** A public endpoint: never sends a session, so a link to another server can't leak one and a 401 ends nothing. */
+    suspend inline fun <reified T> getPublic(path: String, server: String): T =
+        decode(sendBody("GET", path, null, server, anonymous = true).body)
+
     @PublishedApi
     internal inline fun <reified T> decode(body: String): T =
         json.decodeFromString(serializer<T>(), body.ifBlank { "null" })
@@ -155,9 +159,10 @@ class ApiClient(
         }
     }
 
-    private suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null): ApiResponse {
+    @PublishedApi
+    internal suspend fun sendBody(method: String, path: String, body: RequestBody?, server: String = baseUrl, timeoutMs: Long? = null, anonymous: Boolean = false): ApiResponse {
         val reachability = reachability
-        val token = sessionToken(server)
+        val token = if (anonymous) null else sessionToken(server)
         val request = Request.Builder()
             .url(resolve(server, path))
             .header("Accept", "application/json")

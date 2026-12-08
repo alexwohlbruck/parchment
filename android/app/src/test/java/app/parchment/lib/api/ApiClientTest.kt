@@ -57,6 +57,15 @@ class ApiClientTest {
     }
 
     @Test
+    fun `a public link sends no session, and its 401 ends nothing`() = runBlocking {
+        signedIn.enqueue(MockResponse(code = 401))
+        val error = failure { api.getPublic<String>("public/collections/abc", url(signedIn)) }
+        assertEquals(401, error.status)
+        assertNull(signedIn.takeRequest().headers["Authorization"])
+        assertTrue(unauthorized.isEmpty())
+    }
+
+    @Test
     fun `a 401 without a session, like a wrong code, signs nobody out`() = runBlocking {
         other.enqueue(MockResponse(code = 401))
         failure { api.send("POST", "auth/sessions", "{}", server = url(other)) }

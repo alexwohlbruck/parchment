@@ -46,6 +46,8 @@ import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
 import app.parchment.lib.mapglobe.globeSkySettings
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.router.AppRouterView
+import app.parchment.router.Route
+import app.parchment.lib.router.isPublicLink
 import app.parchment.router.LaunchOptions
 import app.parchment.router.LayersPreview
 import app.parchment.router.TerrainPreview
@@ -59,7 +61,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Every route needs a session, so signed out the sign-in screen stands in for the whole shell. */
+/** Signed out, the sign-in screen stands in for the shell, except for a public link, which opens over the map. */
 @Composable
 fun App(launch: LaunchOptions) {
     val container = LocalAppContainer.current
@@ -78,14 +80,39 @@ fun App(launch: LaunchOptions) {
             RouteBulletGallery()
             return@ParchmentTheme
         }
-        Crossfade(signedIn, label = "auth") { isSignedIn ->
-            if (isSignedIn) Shell(launch, dark) else SigninScreen(launch.signin)
+        val incoming by container.incomingLink.collectAsStateWithLifecycle()
+        var publicRoute by remember { mutableStateOf(launch.route?.takeIf { it.isPublicLink }) }
+        var afterSignIn by remember { mutableStateOf(launch.route?.takeUnless { it.isPublicLink }) }
+        LaunchedEffect(incoming, signedIn) {
+            if (signedIn) return@LaunchedEffect
+            incoming?.let {
+                publicRoute = it.route
+                container.incomingLink.value = null
+            }
+        }
+        val mode = when {
+            signedIn -> ShellMode.SignedIn
+            publicRoute != null -> ShellMode.Public
+            else -> ShellMode.SignIn
+        }
+        Crossfade(mode, label = "auth") { shown ->
+            when (shown) {
+                ShellMode.SignedIn -> Shell(launch.copy(route = afterSignIn), dark)
+                ShellMode.Public -> Shell(launch.copy(route = publicRoute), dark, onLeavePublic = { next ->
+                    afterSignIn = next
+                    publicRoute = null
+                })
+                ShellMode.SignIn -> SigninScreen(launch.signin)
+            }
         }
     }
 }
 
+private enum class ShellMode { SignedIn, Public, SignIn }
+
+/** [onLeavePublic] set: the signed-out shell around a public link, left for sign-in with the route to open after. */
 @Composable
-private fun Shell(launch: LaunchOptions, dark: Boolean) {
+private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?) -> Unit)? = null) {
     val container = LocalAppContainer.current
     val mapStore = container.mapStore
     val mapCanvasState = rememberMapCanvasState { launch.camera ?: mapStore.persistedCamera ?: MapCamera.Default }
@@ -141,7 +168,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         val deckView = source?.canvas?.let { deckPlan(it.controls, it.deckPieces, terrain3d, objects3d, it.hdRoads) != null } == true
-        AppRouterView(mapCanvasState, launch, source?.portolan, deckView)
+        AppRouterView(mapCanvasState, launch, source?.portolan, deckView, onLeavePublic)
     }
     }
 }

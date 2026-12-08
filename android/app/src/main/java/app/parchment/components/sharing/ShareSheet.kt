@@ -1,6 +1,5 @@
 package app.parchment.components.sharing
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -245,7 +244,7 @@ fun ShareSheet(collectionId: String, onDismiss: () -> Unit) {
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     )
                 }
-                if (owner) item { GeneralAccess(collection, busy, snackbar) { busy = it } }
+                if (owner) item { GeneralAccessSection(collection, busy, snackbar) { busy = it } }
             }
         }
     }
@@ -323,17 +322,4 @@ private fun ShareRow(share: OutgoingShare, friend: Friendship?, enabled: Boolean
             }
         },
     )
-}
-
-/** Until 13h, a private collection's line about public links. */
-@Composable
-private fun GeneralAccess(collection: Collection, busy: Boolean, snackbar: SnackbarHostState, setBusy: (Boolean) -> Unit) {
-    AnimatedVisibility(collection.isPrivate) {
-        Text(
-            t("sharing.generalAccess.privateHint"),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        )
-    }
 }

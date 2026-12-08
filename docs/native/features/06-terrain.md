@@ -27,7 +27,7 @@ The app logic clones `setMap3dTerrain` in `web/src/services/map/strategies/map-s
 
 `light-terrain-grandfather`, `light-bridge-brooklyn`, `light-elevated-uptown`
 
-Each is paired with a web reference rendered with terrain, using the harness `/tmp/parchment-ref/render-terrain.mjs`.
+Each is paired with a web reference rendered with terrain. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

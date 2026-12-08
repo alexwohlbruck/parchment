@@ -365,7 +365,7 @@ Phone portrait. Web references at 390 × 844 with the same account. The dashboar
 | `light-search-empty-results` | No places found | a category with nothing in view and none nearby |
 | `light-search-error` | Search error (point the app at a server that fails the request) | same |
 
-Save each one with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

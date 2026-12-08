@@ -20,7 +20,7 @@ The app side of the fork features that need the app to pass a value in. Fork tag
 
 1. **Terrain off and on:** `--terrain cycle` no longer moves the camera.
 2. **Brooklyn Bridge:** its road label is uppercase, as on the web.
-3. **Horizon fade and haze:** lines, labels and circles fade towards the horizon at pitch, and the ground hazes into the theme's fog colour. Compare a pitched view against the web reference at the same camera. Use Charlotte uptown at z14, pitch 70, light and dark, rendered with `/tmp/parchment-ref/render-terrain.mjs` (shading 2.5).
+3. **Horizon fade and haze:** lines, labels and circles fade towards the horizon at pitch, and the ground hazes into the theme's fog colour. Compare a pitched view against the web reference at the same camera. Use Charlotte uptown at z14, pitch 70, light and dark, with the web's shading at 2.5.
 4. **Label placement:** with isolated collision on, badges and labels at uptown z15 and z16 match the web references more closely. Report what still differs.
 5. **Android:** check logcat for shader link errors. The fades and hiding shaders have never run on OpenGL.
 

@@ -86,7 +86,7 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
 
 `light-basemap-uptown`, `dark-basemap-uptown`, `light-basemap-manhattan`, `light-basemap-world`
 
-Each is paired with a web screenshot at the same camera, under `/tmp/parchment-native/web/`.
+Each is paired with a web screenshot at the same camera. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

@@ -583,7 +583,7 @@ Phone portrait unless noted, at uptown Charlotte (`35.2271, -80.8431`, z15) with
 | `light-measure-export-menu` | Export menu open (after 17b) |
 | `light-measure-tablet` | tablet, Measure with a pointer |
 
-Save each with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

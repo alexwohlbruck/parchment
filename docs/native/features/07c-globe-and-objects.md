@@ -54,7 +54,7 @@ The engine's render tests use these views, with the web's renders as `expected.p
 
 ## Acceptance checks
 
-1. **World view** (z1.5): the globe with its sky and stars, matching the web reference `/tmp/parchment-native/engine/globe-world-web.png`. Turning Day & night on lights the dark side.
+1. **World view** (z1.5): the globe with its sky and stars, matching the web at the same camera. Turning Day & night on lights the dark side.
 2. **Tilted globe** (z4, pitch 50): matches `globe-tilted-web.png`. Zooming past 12 blends to Mercator with terrain and shading.
 3. **Mercator setting:** switching the projection to Mercator rebuilds the style flat. Plan view (05) still works.
 4. **Downtown street** (z18.4, pitch 60, shadows on): trees, benches, lamps and the fountain match `objects-street-web.png`, with shadows.

@@ -516,7 +516,7 @@ Phone portrait, the sheet at half unless noted. Web references at 390 × 844 wit
 | `light-place-gallery-viewer` | viewer open on photo 2 | `/place/node/<cafe>` |
 | `light-place-more-menu` | More menu open | `/place/node/<cafe>` |
 
-Save each one with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

@@ -513,7 +513,7 @@ Phone portrait. Web references at 390 × 844 with the same account. Fixed stops 
 | `light-directions-no-routes` | no routes (two points in the ocean) | `/directions?wp=30,-60&wp=30.1,-60.1` |
 | `light-place-directions-time` | the café with the travel time on Directions (premium) | `/place/node/<cafe>` (10's fixture) |
 
-Save each with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

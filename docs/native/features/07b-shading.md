@@ -54,8 +54,8 @@ With fork tag `…-terrain.15`, the engine draws the web's building shading: ter
 
 ## Acceptance checks
 
-1. **Lower Manhattan by day** (40.7075, -74.0110, z16, pitch 60, bearing 30, light theme, 2 pm in June through a debug `--time` launch argument): shadows fall the same way as the web reference `/tmp/parchment-native/web/shading-day.png`, and walls are shaded the same.
-2. **Same view at 11 pm:** lamplight and lit windows as in `/tmp/parchment-native/web/shading-night.png`.
+1. **Lower Manhattan by day** (40.7075, -74.0110, z16, pitch 60, bearing 30, light theme, 2 pm in June through a debug `--time` launch argument): shadows fall the same way as on the web at the same camera and time, and walls are shaded the same.
+2. **Same view at 11 pm:** lamplight and lit windows as on the web.
 3. **Shadow mode** off, when tilted and always behave as described. With "when tilted", pitch 0 has no shadows and they fade in by 8°.
 4. **3D buildings off** clears the shading. Turning them back on restores it.
 5. **Dark theme** uses the dark tuning.

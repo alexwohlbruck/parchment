@@ -380,7 +380,7 @@ Phone portrait. Web references at 390 × 844, signed in as the same admin (`bun 
 | `light-behavior-grid-menu` | the Snap to street grid menu open | `/settings/behavior` |
 | `light-appearance-compact` | Appearance with compact rows | `/settings/appearance` |
 
-Save each with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

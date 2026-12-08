@@ -505,7 +505,7 @@ Phone portrait, the sheet at its fitted height unless noted. For the web referen
 | `light-basemap-aerial` | Aerial, uptown | as above |
 | `light-appearance-map` / `dark-appearance-map` | Settings → Appearance, scrolled to Map configuration and Style | `/settings/appearance` |
 
-Save each one with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

@@ -199,7 +199,7 @@ All three exist in `en-US.json` and `es-ES.json`.
 | `light-appearance-device-only` | Appearance with Map style device-only (phone icon) | `/settings/appearance`, same state |
 | `dark-behavior-synced` | Behavior, every scope icon showing | `/settings/behavior` |
 
-Save each with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

@@ -29,7 +29,7 @@ With fork tag `…-terrain.13`, the engine draws the web's 3D bridge decks and t
 
 `light-decks-brooklyn`, `dark-decks-brooklyn`, `light-tunnel-portal`
 
-Each is paired with a web reference under `/tmp/parchment-native/web/`.
+Each is paired with a web reference at the same camera. The shots go in the PR or the agent's report.
 
 ## Platform differences
 

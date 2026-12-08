@@ -375,7 +375,7 @@ Both apps reuse the web's keys (Android: `.` → `_`), English and Spanish, from
 
 ## Screenshots
 
-Phone portrait. Web references at 390 × 844 with the same account. Drive states with `--url`. For a running state, stall the stream after the second step (a debug proxy or `--ask-stall`). Each is saved with its web reference under `/tmp/parchment-native/web/`.
+Phone portrait. Web references at 390 × 844 with the same account. Drive states with `--url`. For a running state, stall the stream after the second step (a debug proxy or `--ask-stall`). Each is paired with its web reference. The shots go in the PR or the agent's report.
 
 | Name | State | Web |
 |---|---|---|

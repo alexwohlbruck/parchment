@@ -242,7 +242,7 @@ Once Vehicles has shipped, send `availableVehicles` = the active vehicles with a
 - **iOS: an untouched destination's arrival points** show when the field is focused; iOS doesn't open the field by itself the first time a big destination's points arrive (the web opens its combobox once), since that would raise the keyboard unasked.
 - **iOS: Settings → Navigation** lists the routing fields as settings rows with their icon tiles and descriptions, the modes as switches with the description as the section footer.
 - **iOS: preferences stay on the device** in `NavigationPreferencesStore`, kept in the `{ excludedModes, sortPreference, routing }` shape for 11b.
-- **iOS screenshots** come from a throwaway fixture API (synthesised trips with turns, an airport with eight concourses, an engine declaring no `litPaths`) with basemap tiles passed through from production; before and after in `/tmp/ios14-shots/before/` and `/tmp/ios14-shots/after/`. The design pass clipped the stops card so the active leg's bar and tint stay inside its corners, kept the leg row's time clear of the Swap button, and fixed preference labels that rendered as their keys.
+- **iOS screenshots** come from a throwaway fixture API (synthesised trips with turns, an airport with eight concourses, an engine declaring no `litPaths`) with basemap tiles passed through from production. The design pass clipped the stops card so the active leg's bar and tint stay inside its corners, kept the leg row's time clear of the Swap button, and fixed preference labels that rendered as their keys.
 - **Android: Add stop is a row under the stops** (a primary plus in the marker column and "Add stop"), as Google Maps lists it, instead of a full-width outlined button.
 - **Android: reordering** is a long-press drag on a stop's marker, moving the stop by the rows it crosses. With two stops a swap button sits beside the fields; with more, the `⋮` menu's Clear reads Remove, and there are no swap buttons between pairs.
 - **Android: the time badge** sits at the trailing end of each filled field ("From 9:00 AM", a stay, or the derived arrival in a secondary tone), and the `⋮` menu offers Set time / Edit time.
@@ -252,7 +252,7 @@ Once Vehicles has shipped, send `availableVehicles` = the active vehicles with a
 - **Android: the onward-leg card** is a tonal surface above the timeline with Plan it as a tonal button; Plan it makes the leg active and goes back.
 - **Android: route preferences** are a `ModalBottomSheet` with a `PrimaryTabRow` of four icon tabs; sliders write when released, so a drag re-plans once. Settings → Navigation lists the same fields as settings rows, each slider under its row's heading.
 - **Android: preferences stay on the device** in `NavigationPreferencesStore`, which Directions and guidance share, in the `{ excludedModes, sortPreference, routing }` shape for 11b.
-- **Android screenshots** come from a throwaway proxy passing production's directions and tiles through, in `/tmp/parchment-android-agent/shots/14d/`.
+- **Android screenshots** come from a throwaway proxy passing production's directions and tiles through.
 
 ## Open questions
 

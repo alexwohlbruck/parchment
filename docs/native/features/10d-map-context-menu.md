@@ -365,7 +365,7 @@ Phone portrait unless noted, at uptown Charlotte (`35.2271, -80.8431`, z16) with
 | `light-context-menu-view-in` | View in submenu open |
 | `light-context-menu-pointer` | tablet, pointer menu at a right-click |
 
-Save each with its web reference under `/tmp/parchment-native/web/`.
+Pair each with its web reference. The shots go in the PR or the agent's report.
 
 ## Platform differences
 
@@ -402,7 +402,7 @@ Save each with its web reference under `/tmp/parchment-native/web/`.
   - Editors open in the in-app browser from the card, and in the system browser from the pointer menu, which has no SwiftUI host.
 - **Debug:** `-context-menu <lat>,<lng>` opens the card after launch.
 - **Fixed on the way:** `WaypointInput` read `texts[index]` before the caller had synced `texts` to a stop added from outside the list, so Add stop (and a map tap that appends a stop) crashed. It now reads and binds the text safely.
-- **Seen** in `/tmp/ios-main/shots/10d/`, with a real long press through XCUITest (`DroppedPinScreenshots`):
+- **Seen**, with a real long press through XCUITest (`DroppedPinScreenshots`):
   - `light-context-menu-card` and `dark-context-menu-card` (Stoke, uptown Charlotte).
   - `light-context-menu-copy` and `light-context-menu-view-in`.
   - `light-context-menu-card-loading` and `light-context-menu-card-coords` (proxy delaying and failing the geocode).

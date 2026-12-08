@@ -50,6 +50,7 @@ import app.parchment.router.Route
 import app.parchment.lib.router.isPublicLink
 import app.parchment.router.LaunchOptions
 import app.parchment.router.LayersPreview
+import app.parchment.router.OverlaysPreview
 import app.parchment.router.TerrainPreview
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
@@ -126,7 +127,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val imagery = remember(settings.satelliteImagery, library) {
         resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false))
     }
-    val basemap = drawnBasemap(settings.storedBasemap, imagery)
+    val basemap = drawnBasemap(launch.overlays.basemap ?: settings.storedBasemap, imagery)
     val source = rememberMapStyleSource(
         settings, dark, basemap, imagery, library,
         decks = decksWanted(terrain3d, objects3d, basemap == Basemap.Standard),
@@ -155,7 +156,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     CompositionLocalProvider(LocalStreetView provides streetView) {
     Box(Modifier.fillMaxSize()) {
         MapCanvas(
-            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d,
+            mapCanvasState, source?.canvas, terrain3d, objects3d, settings.buildings3d && !launch.overlays.buildingsOff,
             visibility, dayNight, globeSky, Modifier.fillMaxSize().streetFrame { streetView.mapToInset() },
             runtimeLayers = source?.runtimeLayers ?: RuntimeLayers(),
             seasons = settings.seasons,
@@ -167,6 +168,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
         TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
+        LaunchedEffect(Unit) { applyOverlaysPreview(container, launch.overlays) }
         val deckView = source?.canvas?.let { deckPlan(it.controls, it.deckPieces, terrain3d, objects3d, it.hdRoads) != null } == true
         AppRouterView(mapCanvasState, launch, source?.portolan, deckView, onLeavePublic)
     }
@@ -204,6 +206,16 @@ private fun terrain3d(preview: TerrainPreview?): Boolean {
         }
     }
     return settings.terrain3d && preview != TerrainPreview.Off && !cycledOff
+}
+
+/** A debug launch's `overlays`, for this session only, once the library and the style's appearances load. */
+private suspend fun applyOverlaysPreview(container: AppContainer, preview: OverlaysPreview) {
+    if (preview.groups.isEmpty()) return
+    withTimeoutOrNull(30_000) {
+        container.layerAppearanceStore.catalog.first { it.groups.isNotEmpty() }
+        container.layersStore.library.first { it.groups.isNotEmpty() }
+    } ?: return
+    for ((group, visible) in preview.groups) container.layerAppearanceStore.setLayerVisible(group, visible, persist = false)
 }
 
 /** Sets the layer state a debug launch asks for, as taps would, once the library and the style's appearances load. */

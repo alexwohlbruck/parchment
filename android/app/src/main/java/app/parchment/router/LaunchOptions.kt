@@ -6,6 +6,7 @@ import app.parchment.BuildConfig
 import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.map.layers.LayersTab
 import app.parchment.components.sheet.SheetDetent
+import app.parchment.lib.layers.DRAWABLE_TEMPLATES
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.mapstyle.Basemap
 import app.parchment.lib.router.RoutePath
@@ -44,6 +45,36 @@ data class LayersPreview(
     val mapTime: Pair<Int, Int>? = null,
     val basemap: Basemap? = null,
 )
+
+/**
+ * `--es overlays none,transit,-cycling,hybrid,-buildings`: overlays for this launch only, never saved. A bare name means
+ * `default:group:<name>`, `-` hides it, `none` hides every drawable group, and a basemap id (or `aerial`) draws that basemap.
+ */
+data class OverlaysPreview(
+    val groups: Map<String, Boolean> = emptyMap(),
+    val basemap: Basemap? = null,
+    val buildingsOff: Boolean = false,
+) {
+    companion object {
+        fun parse(value: String?): OverlaysPreview {
+            val groups = linkedMapOf<String, Boolean>()
+            var basemap: Basemap? = null
+            var buildingsOff = false
+            for (token in value?.split(',')?.map { it.trim() }.orEmpty().filter { it.isNotEmpty() }) {
+                val name = token.removePrefix("-")
+                val shown = name == token
+                when {
+                    name == "none" -> DRAWABLE_TEMPLATES.forEach { groups[it] = false }
+                    name == "buildings" -> buildingsOff = !shown
+                    name == "aerial" -> basemap = Basemap.Satellite
+                    Basemap.entries.any { it.id == name } -> basemap = Basemap.from(name)
+                    else -> groups[if (':' in name) name else "default:group:$name"] = shown
+                }
+            }
+            return OverlaysPreview(groups, basemap, buildingsOff)
+        }
+    }
+}
 
 /**
  * 13a's debug switches: `--ez realtime-log true` logs the socket, `--ez realtime-throwing-handler true` registers an
@@ -92,6 +123,7 @@ data class LaunchOptions(
     /** `--es objects off` opens with 3D objects off. */
     val objectsOff: Boolean = false,
     val layers: LayersPreview = LayersPreview(),
+    val overlays: OverlaysPreview = OverlaysPreview(),
     val accent: AccentChoice? = null,
     val dataLayer: DataLayerDebug = DataLayerDebug(),
     /** `identity-setup`, `identity-restore` and `identity-words` open that sheet over Settings → Account. */
@@ -162,6 +194,7 @@ data class LaunchOptions(
                 },
                 objectsOff = intent.getStringExtra("objects") == "off",
                 layers = layersPreview(intent),
+                overlays = OverlaysPreview.parse(intent.getStringExtra("overlays")),
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
                 dataLayer = DataLayerDebug(
                     realtimeLog = intent.getBooleanExtra("realtime-log", false),

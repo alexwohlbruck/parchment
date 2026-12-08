@@ -61,6 +61,8 @@ class LayersStore(
     private var groupRows: TypedRowRepository<UserLayerGroup>? = null
     private val layerOverrides = storage.json(LAYER_VISIBILITY, emptyMap<String, Boolean>())
     private val groupOverrides = storage.json(GROUP_VISIBILITY, emptyMap<String, Boolean>())
+    private val previewLayers = MutableStateFlow(emptyMap<String, Boolean>())
+    private val previewGroups = MutableStateFlow(emptyMap<String, Boolean>())
     private var account: AccountSession? = null
 
     private val _library = MutableStateFlow(LayerLibrary())
@@ -175,6 +177,16 @@ class LayersStore(
         recompute()
     }
 
+    /** [setGroupVisible] for this session only, over the saved overrides, for a debug launch's `overlays`. */
+    fun previewGroupVisible(groupId: String, visible: Boolean) {
+        val change = groupVisibilityChange(groupId, _library.value)
+        previewGroups.value += change.groupIds.associateWith { visible }
+        previewLayers.value += change.layerIds.associateWith { visible }
+        recompute()
+    }
+
+    fun isPreviewed(groupId: String) = groupId in previewGroups.value
+
     /** A single layer, or a filter keyed in the same map such as `portolan:class:rail`. */
     fun setLayerVisible(id: String, visible: Boolean) {
         layerOverrides.value += (id to visible)
@@ -192,8 +204,8 @@ class LayersStore(
             LayerSources(
                 templates = layers.templates,
                 state = defaultState.value,
-                layerOverrides = layerOverrides.value,
-                groupOverrides = groupOverrides.value,
+                layerOverrides = layerOverrides.value + previewLayers.value,
+                groupOverrides = groupOverrides.value + previewGroups.value,
                 configuredIntegrations = layers.integrations,
                 userLayers = _userLayers.value,
                 userGroups = _userGroups.value,

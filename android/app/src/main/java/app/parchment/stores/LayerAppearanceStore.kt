@@ -37,9 +37,9 @@ class LayerAppearanceStore(storage: PreferenceStorage, private val layers: Layer
         applyAll()
     }
 
-    /** The built-in group's one switch: the cascade, then its appearance's children. */
-    fun setLayerVisible(groupId: String, visible: Boolean) {
-        layers.setGroupVisible(groupId, visible)
+    /** The built-in group's one switch: the cascade, then its appearance's children. [persist] false keeps it to this session. */
+    fun setLayerVisible(groupId: String, visible: Boolean, persist: Boolean = true) {
+        if (persist) layers.setGroupVisible(groupId, visible) else layers.previewGroupVisible(groupId, visible)
         apply(groupId)
     }
 
@@ -49,7 +49,8 @@ class LayerAppearanceStore(storage: PreferenceStorage, private val layers: Layer
         val appearance = appearanceOf(groupId) ?: return
         for ((childId, visible) in _catalog.value.groupVisibility(groupId, layer.visible, appearance)) {
             val child = layers.library.value.group(childId) ?: continue
-            if (child.visible != visible) layers.setGroupVisible(childId, visible)
+            if (child.visible == visible) continue
+            if (layers.isPreviewed(groupId)) layers.previewGroupVisible(childId, visible) else layers.setGroupVisible(childId, visible)
         }
     }
 

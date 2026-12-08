@@ -630,6 +630,15 @@ describe('search service', () => {
         ])
       })
 
+      test('ATMs browse dedicated machines and places tagged atm=yes', async () => {
+        const cap = setupCapability()
+        await searchByCategory('group/atms', { bounds })
+        expect(browses(cap)).toEqual([
+          [['amenity/atm'], undefined],
+          [[], { atm: 'yes' }],
+        ])
+      })
+
       test('a raw tag set on a primary key browses it as a category', async () => {
         const cap = setupCapability()
         await searchByCategory('group/pizza', { bounds })

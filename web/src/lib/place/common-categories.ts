@@ -40,14 +40,14 @@ const key = (name: string) => `palette.commands.search.commonCategories.${name}`
 
 export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/restaurant', labelKey: key('restaurants'), icon: 'Utensils', category: 'food_and_drink' },
-  { id: 'amenity/cafe', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
+  { id: 'group/coffee_shop', labelKey: key('coffee'), icon: 'Coffee', category: 'food_and_drink' },
   { id: 'amenity/fuel', labelKey: key('gas'), icon: 'Fuel', category: 'commercial_services' },
   { id: 'shop/supermarket', labelKey: key('groceries'), icon: 'ShoppingCart', category: 'store' },
   { id: 'amenity/fast_food', labelKey: key('fastFood'), icon: 'Sandwich', category: 'food_and_drink' },
   { id: 'amenity/parking', labelKey: key('parking'), icon: 'SquareParking', category: 'commercial_services' },
-  { id: 'amenity/pharmacy', labelKey: key('pharmacy'), icon: 'Pill', category: 'medical' },
+  { id: 'group/pharmacies', labelKey: key('pharmacy'), icon: 'Pill', category: 'medical' },
   { id: 'tourism/hotel', labelKey: key('hotels'), icon: 'Hotel', category: 'commercial_services' },
-  { id: 'amenity/atm', labelKey: key('atms'), icon: 'Banknote', category: 'commercial_services' },
+  { id: 'group/atms', labelKey: key('atms'), icon: 'Banknote', category: 'commercial_services' },
   { id: 'amenity/bar', labelKey: key('bars'), icon: 'Beer', category: 'food_and_drink' },
 
   { id: 'group/restrooms', labelKey: key('restrooms'), icon: 'Toilet', category: 'commercial_services' },
@@ -66,13 +66,13 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   // (bus stops carry both tags, so none are lost).
   { id: 'public_transport/platform', labelKey: key('transitStops'), icon: 'Bus', category: 'commercial_services' },
   { id: 'railway/station', labelKey: key('trainStations'), icon: 'TrainFront', category: 'commercial_services' },
-  { id: 'leisure/fitness_centre', labelKey: key('gyms'), icon: 'Dumbbell', category: 'sport_and_leisure' },
+  { id: 'group/gyms', labelKey: key('gyms'), icon: 'Dumbbell', category: 'sport_and_leisure' },
   { id: 'amenity/place_of_worship', labelKey: key('placesOfWorship'), icon: 'Church', category: 'default' },
   { id: 'amenity/school', labelKey: key('schools'), icon: 'GraduationCap', category: 'education' },
-  { id: 'amenity/ice_cream', labelKey: key('iceCream'), icon: 'IceCreamCone', category: 'food_and_drink' },
+  { id: 'group/ice_cream', labelKey: key('iceCream'), icon: 'IceCreamCone', category: 'food_and_drink' },
 
   { id: 'shop/clothes', labelKey: key('clothing'), icon: 'Shirt', category: 'store' },
-  { id: 'amenity/post_office', labelKey: key('postOffices'), icon: 'Mail', category: 'commercial_services' },
+  { id: 'group/post_offices', labelKey: key('postOffices'), icon: 'Mail', category: 'commercial_services' },
   { id: 'amenity/doctors', labelKey: key('doctors'), icon: 'Stethoscope', category: 'medical' },
   { id: 'amenity/cinema', labelKey: key('cinemas'), icon: 'Clapperboard', category: 'arts_and_entertainment' },
   { id: 'shop/car_repair', labelKey: key('autoRepair'), icon: 'Wrench', category: 'commercial_services' },
@@ -85,7 +85,7 @@ export const COMMON_CATEGORIES: CommonCategory[] = [
   { id: 'amenity/clinic', labelKey: key('urgentCare'), icon: 'BriefcaseMedical', category: 'medical' },
   { id: 'shop/beauty', labelKey: key('beautySalons'), icon: 'Sparkles', category: 'commercial_services' },
   { id: 'shop/laundry', labelKey: key('laundry'), icon: 'WashingMachine', category: 'commercial_services' },
-  { id: 'amenity/car_wash', labelKey: key('carWash'), icon: 'SprayCan', category: 'commercial_services' },
+  { id: 'group/car_washes', labelKey: key('carWash'), icon: 'SprayCan', category: 'commercial_services' },
   { id: 'amenity/car_rental', labelKey: key('carRental'), icon: 'Car', category: 'commercial_services' },
   { id: 'aeroway/aerodrome', labelKey: key('airports'), icon: 'Plane', category: 'commercial_services' },
   { id: 'leisure/dog_park', labelKey: key('dogParks'), icon: 'Dog', category: 'sport_and_leisure' },

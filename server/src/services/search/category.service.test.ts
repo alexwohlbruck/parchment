@@ -148,9 +148,9 @@ describe('CategoryService', () => {
       expect(ids).toContain('amenity/bicycle_parking')
     })
 
-    test('"gym" → leisure/fitness_centre via custom alias', () => {
+    test('"gym" → the gyms group', () => {
       const ids = service.searchCategories('gym', 'en-US', 15).map(r => r.id)
-      expect(ids).toContain('leisure/fitness_centre')
+      expect(ids).toContain('group/gyms')
     })
 
     test('"gas station" → amenity/fuel via custom alias', () => {
@@ -168,9 +168,9 @@ describe('CategoryService', () => {
       expect(ids).toContain('amenity/cafe')
     })
 
-    test('"drugstore" → amenity/pharmacy via custom alias', () => {
+    test('"drugstore" → the pharmacies group', () => {
       const ids = service.searchCategories('drugstore', 'en-US', 5).map(r => r.id)
-      expect(ids).toContain('amenity/pharmacy')
+      expect(ids).toContain('group/pharmacies')
     })
 
     test('"bodega" → shop/convenience via custom alias', () => {
@@ -202,9 +202,9 @@ describe('CategoryService', () => {
       expect(ids).toContain('amenity/restaurant')
     })
 
-    test('"pharmacies" matches Pharmacy', () => {
+    test('"pharmacies" matches the pharmacies group', () => {
       const ids = service.searchCategories('pharmacies', 'en-US', 5).map(r => r.id)
-      expect(ids).toContain('amenity/pharmacy')
+      expect(ids).toContain('group/pharmacies')
     })
 
     test('"benches" matches Bench via word-overlap (normalizeWord strips trailing s)', () => {
@@ -348,6 +348,15 @@ describe('CategoryService', () => {
       ['restroom', 'group/restrooms'],
       ['bathroom', 'group/restrooms'],
       ['toilet', 'group/restrooms'],
+      ['atm', 'group/atms'],
+      ['cash machine', 'group/atms'],
+      ['water fountain', 'group/drinking_water'],
+      ['air pump', 'group/air_pumps'],
+      ['post office', 'group/post_offices'],
+      ['currency exchange', 'group/currency_exchange'],
+      ['ice cream', 'group/ice_cream'],
+      ['aed', 'group/defibrillators'],
+      ['dump station', 'group/dump_stations'],
     ])('"%s" finds %s first', (query, id) => {
       expect(service.searchCategories(query, 'en-US')[0]?.id).toBe(id)
     })

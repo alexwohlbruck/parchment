@@ -25,7 +25,7 @@
 # --avatar-crop opens Account's photo cropper on that image. --realtime-log prints the socket's state
 # and frames, --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations
 # registers the debug:echo queued write and --debug-enqueue queues that many of them when the account
-# opens. --language launches in that language (e.g. es). --wait is how long to let the map load before a screenshot (default 4).
+# opens. --timeline-fixture answers Timeline and place visits from fixture data. --language launches in that language (e.g. es). --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -72,6 +72,7 @@ while [[ $# -gt 0 ]]; do
     --language) LAUNCH_ARGS+=(-AppleLanguages "($2)"); shift 2 ;;
     --device) DEVICE_NAME="$2"; shift 2 ;;
     --simulate) LAUNCH_ARGS+=(-simulate "$2"); shift 2 ;;
+    --timeline-fixture) LAUNCH_ARGS+=(-timeline-fixture YES); shift ;;
     --wait) WAIT="$2"; shift 2 ;;
     -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;

@@ -141,7 +141,7 @@ struct RouteParserTests {
         .navigationSettings(section: "vehicles"), .askSettings, .connections, .integrations,
         .systemIntegrations, .developer, .note(id: "1"), .noteCreate, .quickEditNew,
         .quickEditElement(type: .relation, id: 9), .lookout, .friendDetail(handle: "magellan"),
-        .trackerDetail(id: "v1"), .transitRoute(feedId: "f", routeId: "r"), .dashboard, .timeline,
+        .trackerDetail(id: "v1"), .transitRoute(feedId: "f", routeId: "r"), .dashboard, .timeline(), .timeline(day: "2026-11-02"),
         .offlineMaps, .offlineMapsNew, .offlineMapsEdit(id: "o1"), .notFound(path: "/nope"),
     ])
     func pathsRoundTrip(route: AppRoute) {

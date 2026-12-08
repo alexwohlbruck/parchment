@@ -1896,6 +1896,18 @@
       "cycling": "Cycled {distance}",
       "walking": "Walked {distance}",
       "transit": "Rode transit {distance}"
+    },
+    "lessThanMinute": "<1m",
+    "visits": {
+      "count": "You've visited once | You've visited {n} times",
+      "lastVisit": "Last visit {time}",
+      "since": "Since {date}",
+      "total": "{duration} total",
+      "unit": "visit | visits",
+      "lastVisitLabel": "Last visit",
+      "sinceLabel": "Since",
+      "totalTime": "Total time",
+      "days": "{n} day | {n} days"
     }
   },
   "friends": {

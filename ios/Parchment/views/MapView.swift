@@ -23,7 +23,7 @@ struct MapView: View {
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
-                  tripPage: directions.tripPageDrawing, routeLine: routeLine,
+                  tripPage: directions.tripPageDrawing, routeLine: routeLine, timeline: TimelineStore.shared.drawing,
                   transitRoute: TransitRouteStore.shared.isDrawnByNetwork ? nil : TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
                   transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)

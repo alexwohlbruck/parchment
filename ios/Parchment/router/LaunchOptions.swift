@@ -22,6 +22,8 @@ enum LaunchOptions {
     static var terrain: String? { UserDefaults.standard.string(forKey: "terrain") }
     /// `off` launches with 3D objects off; `cycle` turns them off and on every 4 seconds.
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
+    /// Timeline and place visits answer from fixture data, with no tracker or request.
+    static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
     private static var used: Set<String> = []
 
     /// True after the first ask, so a launch action runs once.

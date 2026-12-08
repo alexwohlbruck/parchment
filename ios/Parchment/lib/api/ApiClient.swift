@@ -80,9 +80,9 @@ final class ApiClient {
         sessionTokens[server]
     }
 
-    func get<Response: Decodable>(_ path: String, query: [String: String] = [:], server: URL? = nil,
+    func get<Response: Decodable>(_ path: String, query: [String: String] = [:], headers: [String: String] = [:], server: URL? = nil,
                                   timeout: TimeInterval? = nil, allowOffline: Bool = false) async throws -> Response {
-        try decode(await send("GET", path, query: query, server: server, timeout: timeout, allowOffline: allowOffline).data)
+        try decode(await send("GET", path, query: query, headers: headers, server: server, timeout: timeout, allowOffline: allowOffline).data)
     }
 
     /// For the public endpoints: no session or cookies go out, and a 401 never ends a session.
@@ -172,6 +172,7 @@ final class ApiClient {
         _ method: String,
         _ path: String,
         query: [String: String] = [:],
+        headers: [String: String] = [:],
         body: Data? = nil,
         contentType: String = "application/json",
         server: URL? = nil,
@@ -201,6 +202,7 @@ final class ApiClient {
         for (field, value) in HTTPCookie.requestHeaderFields(with: anonymous ? [] : cookies[server] ?? []) {
             request.setValue(value, forHTTPHeaderField: field)
         }
+        for (field, value) in headers { request.setValue(value, forHTTPHeaderField: field) }
         if let timeout { request.timeoutInterval = timeout }
 
         let data: Data

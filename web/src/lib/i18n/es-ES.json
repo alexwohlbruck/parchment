@@ -1889,6 +1889,18 @@
       "cycling": "Pedaleaste {distance}",
       "walking": "Caminaste {distance}",
       "transit": "Viajaste en transporte {distance}"
+    },
+    "lessThanMinute": "<1min",
+    "visits": {
+      "count": "Has estado aquí una vez | Has estado aquí {n} veces",
+      "lastVisit": "Última visita {time}",
+      "since": "Desde {date}",
+      "total": "{duration} en total",
+      "unit": "visita | visitas",
+      "lastVisitLabel": "Última visita",
+      "sinceLabel": "Desde",
+      "totalTime": "Tiempo total",
+      "days": "{n} día | {n} días"
     }
   },
   "friends": {

@@ -34,12 +34,12 @@ nonisolated enum DurationFormat {
     }
 
     /// `<1m` / `4m` / `1h 5m`, for countdowns in tight spaces.
-    static func compact(_ seconds: Double) -> String {
-        if seconds > 0 && seconds < 60 { return "<1m" }
+    static func compact(_ seconds: Double, units: DurationUnits = .english, lessThanMinute: String = "<1m") -> String {
+        if seconds > 0 && seconds < 60 { return lessThanMinute }
         let hours = Int((seconds / 3600).rounded(.down))
         let minutes = Int((seconds.truncatingRemainder(dividingBy: 3600) / 60).rounded(.down))
-        if hours == 0 { return "\(minutes)m" }
-        return minutes > 0 ? "\(hours)h \(minutes)m" : "\(hours)h"
+        if hours == 0 { return "\(minutes)\(units.hourMinutes)" }
+        return minutes > 0 ? "\(hours)\(units.hours) \(minutes)\(units.hourMinutes)" : "\(hours)\(units.hours)"
     }
 
     /// `45 min` / `1 hr 5 min` / `2 hr`.

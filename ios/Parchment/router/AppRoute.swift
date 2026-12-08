@@ -65,7 +65,8 @@ enum AppRoute: Hashable {
     case trackerDetail(id: String)
     case transitRoute(feedId: String, routeId: String, query: TransitRouteQuery = TransitRouteQuery())
     case dashboard
-    case timeline
+    /// `day` is `?day=YYYY-MM-DD`, which Timeline opens on and then drops.
+    case timeline(day: String? = nil)
     case offlineMaps
     case offlineMapsNew
     case offlineMapsEdit(id: String)

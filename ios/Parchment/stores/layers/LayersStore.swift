@@ -66,6 +66,7 @@ final class LayersStore: AccountScoped {
             guard self.server == server, account.map(scope.isCurrent) ?? true else { return }
             sources = fresh
             integrationConfigs = Self.configs(configured)
+            IntegrationsStore.shared.update(configured)
         } catch {
             // The cached copy stays.
         }
@@ -129,6 +130,7 @@ final class LayersStore: AccountScoped {
         else { return }
         sources?.configuredIntegrations = configured.map(\.integrationId)
         integrationConfigs = Self.configs(configured)
+        IntegrationsStore.shared.update(configured)
     }
 
     /// `getIntegrationConfigValue`: a configured integration's public field, as text.

@@ -20,6 +20,7 @@ struct MapCanvas: UIViewRepresentable {
     var tripStops: [TripStopMarker] = []
     var tripPage: TripPageDrawing?
     var routeLine: RouteLineDrawing?
+    var timeline: TimelineDrawing?
     var transitRoute: TransitRouteOverlay?
     var transitVehicles: TransitVehicleDrawing?
     var transitNetwork = TransitNetworkState()
@@ -64,6 +65,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.recentPlaces.show(recentPlaces)
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
+        context.coordinator.timeline.show(timeline)
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.transitNetwork.show(transitNetwork)
@@ -84,6 +86,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.recentPlaces.show(recentPlaces)
         context.coordinator.trips.show(trip: trip, stops: tripStops, page: tripPage)
         context.coordinator.routeLine.show(routeLine)
+        context.coordinator.timeline.show(timeline)
         context.coordinator.transitRoute.show(transitRoute)
         context.coordinator.transitVehicles.show(transitVehicles)
         context.coordinator.transitNetwork.show(transitNetwork)
@@ -131,6 +134,7 @@ struct MapCanvas: UIViewRepresentable {
         let recentPlaces = RecentPlacesLayers()
         let trips = TripLayers()
         let routeLine = RouteLineLayers()
+        let timeline = TimelineLayers()
         let transitRoute = TransitRouteLayers()
         let transitVehicles = TransitVehicleLayers()
         let transitNetwork = TransitNetworkLayers()
@@ -855,6 +859,7 @@ struct MapCanvas: UIViewRepresentable {
             recentPlaces.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             trips.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             routeLine.attach(to: style, styleJSON: styleJSON)
+            timeline.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             guidanceRoute.attach(to: style, styleJSON: styleJSON)
             transitRoute.attach(to: style, styleJSON: styleJSON, dark: basemap?.variant.flavor == .dark)
             transitNetwork.attach(to: style, layers: basemap.flatMap { styles.portolanLayers(variant: $0.variant.key) }) { [weak mapView] in

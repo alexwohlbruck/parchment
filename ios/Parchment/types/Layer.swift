@@ -58,9 +58,22 @@ nonisolated struct DefaultStateRow: Codable, Hashable, Sendable {
 
 /// An integration configured on the server, from the public `GET /integrations/configured`.
 nonisolated struct ConfiguredIntegration: Codable, Hashable, Sendable {
+    struct Capability: Codable, Hashable, Sendable {
+        var id: String
+        var active: Bool?
+    }
+
     var integrationId: String
     /// The integration's public fields, such as Mapillary's client `accessToken`.
     var config: [String: JSONValue]?
+    var scheme: String?
+    var capabilities: [Capability]?
+    /// A `user-e2ee` record's config, sealed under the personal key as the blob `integration-config:<id>`.
+    var encryptedConfig: String?
+
+    func isActive(_ capability: String) -> Bool {
+        capabilities?.first { $0.id == capability }?.active ?? false
+    }
 }
 
 /// The layer type values from the server's `LayerType`.

@@ -88,7 +88,7 @@ enum RouteParser {
         case .transitRoute(let feedId, let routeId, let q):
             build("transit", "route", feedId, routeId, query: ["direction": q.direction, "vehicle": q.vehicle, "trip": q.vehicle == nil ? q.trip : nil])
         case .dashboard: build("dashboard")
-        case .timeline: build("timeline")
+        case .timeline(let day): build("timeline", query: ["day": day])
         case .offlineMaps: build("offline-maps")
         case .offlineMapsNew: build("offline-maps", "new")
         case .offlineMapsEdit(let id): build("offline-maps", id, "edit")
@@ -165,7 +165,7 @@ enum RouteParser {
         if p.match("lookout") != nil || p.match("friends") != nil || p.match("trackers") != nil { return .lookout }
         if let m = p.match("lookout", "friend", ":") ?? p.match("friends", ":") { return .friendDetail(handle: m[0]) }
         if let m = p.match("lookout", "tracker", ":") ?? p.match("trackers", ":") { return .trackerDetail(id: m[0]) }
-        if p.match("timeline") != nil { return .timeline }
+        if p.match("timeline") != nil { return .timeline(day: p.query["day"]) }
         if p.match("offline-maps") != nil { return .offlineMaps }
         if p.match("offline-maps", "new") != nil { return .offlineMapsNew }
         if let m = p.match("offline-maps", ":", "edit") { return .offlineMapsEdit(id: m[0]) }

@@ -87,7 +87,7 @@ fun RouteContent(route: Route) {
         is Route.Account -> AccountPage(route, navigator::navigate, back)
         Route.Sessions -> SessionsPage(back)
         Route.Passkeys -> PasskeysPage(back)
-        is Route.Behavior -> BehaviorPage(route, back)
+        is Route.Behavior -> BehaviorPage(route, back) { navigator.navigate(Route.Integrations) }
         is Route.Appearance -> AppearancePage(route, navigator::navigate, back)
         Route.SatelliteImagery -> ImageryStackPage(back)
         Route.Users -> UsersPage(navigator::navigate, back)

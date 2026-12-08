@@ -231,6 +231,7 @@ class LayersStore(
         val account = account.takeIf { signedIn }
         try {
             val integrationsText = service.configuredIntegrations(server)
+            if (signedIn && this.account === account) decode<List<ConfiguredIntegration>>(integrationsText)?.let(onConfigured)
             val (templatesText, stateText) = coroutineScope {
                 val templates = async { service.defaultTemplates(server) }
                 val state = async { if (account != null) service.defaultState(server) else null }
@@ -242,7 +243,6 @@ class LayersStore(
             val state = stateText?.let { decode<List<DefaultStateRow>>(it) }
             if (server != servers.selected.value || signedIn != this.signedIn.value || (signedIn && this.account !== account)) return
             serverLayers.value = ServerLayers(server, templates, integrations, configured.configs())
-            if (signedIn) onConfigured(configured)
             if (state != null) defaultState.value = state
             cache.put(server, TEMPLATES_DOCUMENT, templatesText)
             cache.put(server, INTEGRATIONS_DOCUMENT, integrationsText)

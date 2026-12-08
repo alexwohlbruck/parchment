@@ -19,8 +19,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import app.parchment.lib.guidance.SimulationScript
 import app.parchment.router.LaunchOptions
 import app.parchment.lib.router.publicLinkTarget
+import app.parchment.lib.router.RoutePath
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_PATH = "open-path"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,6 +50,7 @@ class MainActivity : ComponentActivity() {
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         openGuidanceFrom(intent)
         openLinkFrom(intent)
+        openPathFrom(intent)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
@@ -78,6 +84,13 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         openGuidanceFrom(intent)
         openLinkFrom(intent)
+        openPathFrom(intent)
+    }
+
+    /** A notification of ours that opens a page, such as recording's Settings section. */
+    private fun openPathFrom(intent: Intent?) {
+        val path = intent?.getStringExtra(EXTRA_OPEN_PATH) ?: return
+        RoutePath.parse(path, includeDeveloper = false)?.let { (application as ParchmentApp).container.incomingRoute.value = it }
     }
 
     /** An App Link to a shared collection or route. */

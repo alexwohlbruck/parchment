@@ -107,6 +107,9 @@ import app.parchment.stores.HistoryStore
 import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.stores.timeline.TimelineStore
 import app.parchment.stores.timeline.PlaceVisitsStore
+import app.parchment.stores.locationhistory.LocationRecordingStore
+import app.parchment.services.locationhistory.LocationRecorder
+import app.parchment.services.locationhistory.DawarichUploader
 import app.parchment.services.timeline.TimelineService
 import app.parchment.lib.integrations.DawarichConfig
 import app.parchment.stores.identity.IdentityStatus
@@ -329,6 +332,9 @@ class AppContainer(context: Context) {
         },
     )
 
+    /** A page one of our notifications asked to open. */
+    val incomingRoute = MutableStateFlow<app.parchment.router.Route?>(null)
+
     /** An App Link that arrived, waiting to be opened, and the server its public endpoint lives on. */
     val incomingLink = MutableStateFlow<PublicLinkTarget?>(null)
     @Volatile var publicLinkServer: String? = null
@@ -360,6 +366,12 @@ class AppContainer(context: Context) {
         onTrackerDown = { integrationsStore.markDegraded(DawarichConfig.INTEGRATION_ID) },
     )
     val placeVisitsStore = PlaceVisitsStore(timelineService, integrationsStore::dawarichCredentials)
+    val locationRecorder = LocationRecorder(context.applicationContext) { deviceIdStore.current }
+    val locationRecordingStore = LocationRecordingStore(
+        context.applicationContext, scope, accountScope, integrationsStore, mutationQueue, locationRecorder, DawarichUploader(),
+        label = { strings.t("locationRecording.sectionTitle") },
+        fixture = { timelineFixture },
+    )
     val streetImageryService = StreetImageryService(api)
     /** Mapillary's Graph API, with the client token the server publishes for it. */
     val mapillaryGraph = MapillaryGraph(imageHttpClient) { layersStore.integrationConfigValue(MAPILLARY, "accessToken") }
@@ -450,6 +462,7 @@ class AppContainer(context: Context) {
     val guidanceOpenRequests = MutableStateFlow(0)
     val routePreviewStore = RoutePreviewStore()
     val guidancePermissionStore = GuidancePermissionStore(storage)
+    val backgroundPermissionStore = app.parchment.stores.locationhistory.BackgroundPermissionStore(storage)
 
     /** A guidance session the process lost, younger than [GUIDANCE_RESUME_MS], that a relaunch offers to continue. */
     fun resumableGuidance(): GuidanceSnapshot? = guidanceDevice.readSnapshot()?.takeIf { System.currentTimeMillis() - it.startedAt < GUIDANCE_RESUME_MS }
@@ -478,7 +491,8 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore)
+        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore)
+        mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),
@@ -512,6 +526,7 @@ class AppContainer(context: Context) {
         authBootstrap.onBackground(guidanceStore::backgrounded)
         authBootstrap.onForeground(appPreferences::foregrounded)
         authBootstrap.onForeground(::refetchListsWithoutEvents)
+        authBootstrap.onForeground(locationRecordingStore::reapply)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }
 

@@ -15,6 +15,9 @@ class DeviceIdStore(private val storage: PreferenceStorage) {
         return stored.value ?: UUID.randomUUID().toString().also { stored.value = it }
     }
 
+    /** The id once made and loaded, without waiting. */
+    val current: String? get() = stored.value
+
     private companion object {
         val DEVICE_ID = stringPreferencesKey("parchment-device-id")
     }

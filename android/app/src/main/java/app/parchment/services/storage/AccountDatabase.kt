@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import java.io.File
 
-// Entities mirror AccountSchema.V1, which creates the tables; Room checks them against it on open.
+// Entities mirror AccountSchema, whose SQL creates the tables; Room checks them against it on open.
 
 @Entity(tableName = "meta")
 data class AccountMetaEntry(@PrimaryKey val key: String, val value: String)
@@ -96,6 +96,49 @@ data class OfflineIdEntry(
     @PrimaryKey @ColumnInfo(name = "temp_id") val tempId: String,
     @ColumnInfo(name = "server_id") val serverId: String,
 )
+
+@Entity(tableName = "recording_points")
+data class RecordingPointEntry(
+    @PrimaryKey(autoGenerate = true) val seq: Long? = null,
+    @ColumnInfo(name = "recorded_at") val recordedAt: Long,
+    val point: ByteArray,
+)
+
+@Entity(tableName = "friends", indices = [Index(value = ["handle"], name = "friends_handle")])
+data class FriendEntity(@PrimaryKey val id: String, val position: Long, val handle: String, val row: String)
+
+@Entity(tableName = "friend_invitations")
+data class FriendInvitationEntity(@PrimaryKey val id: String, val position: Long, val direction: String, val row: String)
+
+@Dao
+interface RecordingPointsDao {
+    @Query("INSERT INTO recording_points (recorded_at, point) VALUES (:recordedAt, x'')")
+    suspend fun reserve(recordedAt: Long): Long
+
+    @Query("UPDATE recording_points SET point = :point WHERE seq = :seq")
+    suspend fun seal(seq: Long, point: ByteArray)
+
+    @Query("DELETE FROM recording_points WHERE recorded_at < :cutoff")
+    suspend fun dropBefore(cutoff: Long): Int
+
+    @Query("DELETE FROM recording_points WHERE seq NOT IN (SELECT seq FROM recording_points ORDER BY seq DESC LIMIT :keep)")
+    suspend fun keepNewest(keep: Int): Int
+
+    @Query("SELECT COUNT(*) FROM recording_points")
+    suspend fun count(): Int
+
+    @Query("SELECT MIN(recorded_at) FROM recording_points")
+    suspend fun oldest(): Long?
+
+    @Query("SELECT * FROM recording_points ORDER BY seq LIMIT :limit")
+    suspend fun oldestRows(limit: Int): List<RecordingPointEntry>
+
+    @Query("DELETE FROM recording_points WHERE seq <= :seq")
+    suspend fun dropThrough(seq: Long)
+
+    @Query("DELETE FROM recording_points")
+    suspend fun clear()
+}
 
 @Dao
 interface AccountMetaDao {
@@ -193,7 +236,8 @@ interface OfflineIdsDao {
     entities = [
         AccountMetaEntry::class, SettingEntry::class, CollectionEntity::class, BookmarkEntity::class, RouteEntity::class,
         CanvasEntity::class, UserLayerEntity::class, UserLayerGroupEntity::class, DocumentEntry::class, SealedEntry::class,
-        ListStateEntry::class, MutationEntry::class, OfflineIdEntry::class,
+        ListStateEntry::class, MutationEntry::class, OfflineIdEntry::class, RecordingPointEntry::class, FriendEntity::class,
+        FriendInvitationEntity::class,
     ],
 )
 abstract class AccountDatabase : RoomDatabase() {
@@ -204,6 +248,7 @@ abstract class AccountDatabase : RoomDatabase() {
     abstract fun listState(): ListStateDao
     abstract fun mutations(): MutationsDao
     abstract fun offlineIds(): OfflineIdsDao
+    abstract fun recordingPoints(): RecordingPointsDao
 
     companion object {
         fun file(context: Context, accountId: String): File = context.getDatabasePath("account-$accountId.db")

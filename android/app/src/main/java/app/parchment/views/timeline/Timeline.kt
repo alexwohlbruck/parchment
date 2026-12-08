@@ -9,16 +9,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -65,6 +72,7 @@ fun Timeline(route: Route.Timeline) {
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val records by container.integrationsStore.records.collectAsStateWithLifecycle()
     val account by container.accountScope.current.collectAsStateWithLifecycle()
+    val recording by container.locationRecordingStore.settings.collectAsStateWithLifecycle()
     val fixture = container.timelineFixture
     val hasAccess = fixture || permissions.isEmpty() || PermissionId.LOCATION_SHARING.id in permissions
     val active = fixture || IntegrationsStore.isLocationHistoryActive(records)
@@ -90,6 +98,7 @@ fun Timeline(route: Route.Timeline) {
     val openIntegrations = { navigator.navigate(Route.Integrations) }
     Column(Modifier.fillMaxWidth()) {
         TimelineTitleRow(t("timeline.title")) {
+            if (active && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
         }
         when {
             !hasAccess -> UpgradeMessage()
@@ -163,3 +172,23 @@ private fun UpgradeMessage() {
     TimelineMessage(R.drawable.ic_lock, t("subscription.upgradeBanner.title", mapOf("tier" to tier)), t("subscription.upgradeBanner.description", mapOf("tier" to tier)))
 }
 
+/** When a tracker is active and this phone doesn't record yet: Record on this phone, which opens its Settings section. */
+@Composable
+private fun RecordMenu(onRecord: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(t("locationRecording.timelineEntry")) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_location_on), contentDescription = null) },
+                onClick = {
+                    open = false
+                    onRecord()
+                },
+            )
+        }
+    }
+}
+
+private const val LOCATION_HISTORY_SECTION = "location-history"

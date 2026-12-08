@@ -78,6 +78,13 @@ fun AppRouterView(
             container.incomingLink.value = null
         }
     }
+    val incomingRoute by container.incomingRoute.collectAsStateWithLifecycle()
+    if (onLeavePublic == null) LaunchedEffect(incomingRoute) {
+        incomingRoute?.let {
+            navigator.navigate(it)
+            container.incomingRoute.value = null
+        }
+    }
     if (onLeavePublic != null) {
         val top = navigator.current
         LaunchedEffect(top) {

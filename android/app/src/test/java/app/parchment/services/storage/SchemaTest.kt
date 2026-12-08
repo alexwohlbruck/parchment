@@ -32,6 +32,9 @@ class SchemaTest {
             "attempts INTEGER 1 0", "status TEXT 1 0", "error TEXT 0 0",
         ),
         "offline_ids" to listOf("temp_id TEXT 1 1", "server_id TEXT 1 0"),
+        "recording_points" to listOf("seq INTEGER 0 1", "recorded_at INTEGER 1 0", "point BLOB 1 0"),
+        "friends" to listOf("id TEXT 1 1", "position INTEGER 1 0", "handle TEXT 1 0", "row TEXT 1 0"),
+        "friend_invitations" to listOf("id TEXT 1 1", "position INTEGER 1 0", "direction TEXT 1 0", "row TEXT 1 0"),
     )
 
     private val deviceTables = mapOf(
@@ -66,7 +69,7 @@ class SchemaTest {
     }
 
     @Test
-    fun `a version 1 fixture opens with its rows`() = runBlocking {
+    fun `a version 1 fixture migrates to the latest with its rows`() = runBlocking {
         val file = context.getDatabasePath("account-fixture.db")
         DatabaseFiles.prepare(file, AccountSchema.V1, latest = 1)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
@@ -80,7 +83,9 @@ class SchemaTest {
         assertEquals(listOf("m1"), database.mutations().all().map { it.id })
         assertEquals(mapOf("offline-1" to "s1"), database.offlineIds().all().associate { it.tempId to it.serverId })
         assertEquals("""{"id":"c1"}""", RowTable(database, RowTables.collections).load().single().toString())
+        assertEquals(0, database.recordingPoints().count())
         database.close()
+        assertEquals(accountTables, tables(file))
     }
 
     @Test

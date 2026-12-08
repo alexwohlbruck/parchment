@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.settings.LocationRecordingSection
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsSection
 import app.parchment.components.settings.menuRow
@@ -27,13 +28,13 @@ import app.parchment.stores.StartupLocation
 import app.parchment.stores.UnitSystem
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "units", "home-screen")
+private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "units", "home-screen")
 
 /** The app's languages, by their own names. */
 private val LANGUAGES = listOf("en-US" to "English", "es-ES" to "Español")
 
 @Composable
-fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
+fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -> Unit) {
     val container = LocalAppContainer.current
     val mapStore = container.mapStore
     val appStore = container.appStore
@@ -115,6 +116,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit) {
                 ),
             )
         }
+        item { LocationRecordingSection(flash = target == "location-history", onConnect = onIntegrations) }
         item {
             SettingsSection(
                 title = stringResource(R.string.settings__behavior__units__title),

@@ -14,10 +14,11 @@ import app.parchment.lib.transit.classVisibilityFor
 import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.transit.portolan.ServiceHour
 import app.parchment.router.AppNavigator
+import app.parchment.router.Route
 
 /** The Transit layer's network (`portolan-transit.store.ts`): on with its row, filtered by its chips and appearance. */
 @Composable
-fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, navigator: AppNavigator) {
+fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, deck: Boolean, navigator: AppNavigator) {
     val container = LocalAppContainer.current
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val overrides by container.layersStore.layerVisibility.collectAsStateWithLifecycle()
@@ -28,7 +29,9 @@ fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, naviga
     val classesOff = classVisibilityFor(TransitClassGroup.entries.associateWith { overrides[it.rowId] ?: true })
         .filterValues { !it }.keys
     val hour = ServiceHour(time.dayOfWeek.value - 1, time.hour)
-    TransitNetworkEffect(state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour)) { path ->
-        navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG))
-    }
+    TransitNetworkEffect(
+        state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour), deck,
+        onStation = { path -> navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG)) },
+        onRoute = { feedId, routeId -> navigator.navigate(Route.TransitRoute(feedId, routeId)) },
+    )
 }

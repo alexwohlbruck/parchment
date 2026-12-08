@@ -189,6 +189,10 @@ data class TripStopTime(
 @Serializable
 data class TripStopsResponse(val stops: List<TripStopTime> = emptyList())
 
+/** `/transit/resolve-route`: the feed and route a Portolan route id names near a point. */
+@Serializable
+data class ResolvedTransitRoute(val feedId: String? = null, val routeId: String? = null)
+
 @Serializable
 data class RouteVehiclesResponse(val vehicles: List<TransitVehiclePosition> = emptyList())
 

@@ -34,6 +34,7 @@ import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.rotationSnapBearing
 import app.parchment.stores.MapSettings
 import app.parchment.stores.StartupLocation
+import app.parchment.lib.map.deckPlan
 import app.parchment.lib.map.decksWanted
 import app.parchment.lib.mapdaynight.DAYNIGHT_TEMPLATE_ID
 import app.parchment.lib.mapglobe.globeSkySettings
@@ -129,7 +130,8 @@ private fun Shell(launch: LaunchOptions, dark: Boolean) {
         TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
-        AppRouterView(mapCanvasState, launch, source?.portolan)
+        val deckView = source?.canvas?.let { deckPlan(it.controls, it.deckPieces, terrain3d, objects3d, it.hdRoads) != null } == true
+        AppRouterView(mapCanvasState, launch, source?.portolan, deckView)
     }
 }
 

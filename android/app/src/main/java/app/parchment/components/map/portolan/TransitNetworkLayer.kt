@@ -9,6 +9,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.LocalAppContainer
@@ -18,11 +19,15 @@ import app.parchment.lib.transit.PortolanIndexEntry
 import app.parchment.lib.transit.portolan.MERGED_TIERS
 import app.parchment.lib.transit.portolan.MergedTier
 import app.parchment.lib.transit.portolan.PortolanLayers
+import app.parchment.lib.transit.portolan.PortolanRouteRef
 import app.parchment.lib.transit.portolan.ServiceHour
 import app.parchment.lib.transit.portolan.SymbolDedup
 import app.parchment.lib.transit.portolan.SymbolProps
 import app.parchment.lib.transit.portolan.Viewport
 import app.parchment.lib.transit.portolan.actsFilter
+import app.parchment.lib.transit.portolan.catAnchors
+import app.parchment.lib.transit.portolan.isCat
+import app.parchment.lib.transit.portolan.routeRefFor
 import app.parchment.lib.transit.portolan.classFilter
 import app.parchment.lib.transit.portolan.composeFilter
 import app.parchment.lib.transit.portolan.estRows
@@ -33,14 +38,17 @@ import app.parchment.lib.transit.portolan.planMounts
 import app.parchment.lib.transit.portolan.pyramidTiles
 import app.parchment.lib.transit.portolan.shownSymbols
 import app.parchment.lib.transit.portolan.stopTargetPath
+import com.google.gson.JsonArray as GsonArray
 import com.google.gson.JsonElement as GsonElement
 import com.google.gson.JsonPrimitive as GsonPrimitive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.maplibre.android.maps.MapLibreMap
@@ -53,14 +61,16 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
-// The web's portolan-transit.service.ts for the whole network (15e): mounting, ribbons, ghosts, station symbols,
-// filters, theme and station taps. Isolation and trip legs are 15g; bullets on the ribbons are 15f.
+// The web's portolan-transit.service.ts for the whole network (15e, 15f): mounting, ribbons, ghosts, station symbols,
+// line bullets, filters, theme, station and line taps, and deck view's heights. Isolation and trip legs are 15g.
 
 /** What the network is filtered to: the classes switched off and the hour judged, or null for every service; bullets fade by [fadeAt]. */
 data class NetworkFilters(val classesOff: Set<String>, val at: ServiceHour?, val fadeAt: ServiceHour? = at)
 
 private const val TAP_BOX_DP = 44f
-private val SYMBOL_LAYERS = arrayOf("stations", "markers")
+/** What lies right under the finger is asked first, so a bullet beside a station's name still opens its line. */
+private const val EXACT_BOX_DP = 8f
+private val SYMBOL_LAYERS = arrayOf("stations", "markers", "cat")
 /** Re-reads after a move settles while tiles arrive, since the map has no public "tiles changed" signal: until the read is unchanged twice. */
 private const val SETTLE_MS = 150L
 private const val REREAD_MS = 1000L
@@ -81,12 +91,15 @@ private class MountedNetwork(val style: Style, val layers: PortolanLayers) {
     val rampLayers = mutableListOf<String>()
     val poiFilters = mutableMapOf<String, Expression?>()
     var fingerprint = 0
+    /** Whether deck view raises the network (`elevateLines`); ribbons mounted later follow it. */
+    var raised = false
 }
 
 /**
  * Draws Portolan's network while [enabled]: the feeds in view as ribbons (solid under the 3D buildings, a ghost
  * over them), one station source with markers, names and bullet strips, and the basemap's own transit stops
- * filtered out. A station tap calls [onStation] with its place path.
+ * filtered out, with line bullets riding the ribbons. While [deck] is on, the network follows its heights. A station
+ * tap calls [onStation] with its place path; a bullet tap calls [onRoute] with the line it resolves to.
  */
 @Composable
 fun TransitNetworkEffect(
@@ -94,7 +107,9 @@ fun TransitNetworkEffect(
     layers: PortolanLayers?,
     enabled: Boolean,
     filters: NetworkFilters,
+    deck: Boolean,
     onStation: (String) -> Unit,
+    onRoute: (feedId: String, routeId: String) -> Unit,
 ) {
     val container = LocalAppContainer.current
     val service = remember(container) { PortolanService(container.api) }
@@ -107,6 +122,9 @@ fun TransitNetworkEffect(
     }
     val currentFilters by rememberUpdatedState(filters)
     val currentOnStation by rememberUpdatedState(onStation)
+    val currentOnRoute by rememberUpdatedState(onRoute)
+    val routes = container.transitRoutesService
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current.density
     val loaded = state.loadedStyle
     val network = remember(loaded, layers, enabled) {
@@ -151,6 +169,10 @@ fun TransitNetworkEffect(
         }
     }
 
+    LaunchedEffect(network, deck) {
+        network?.raise(deck)
+    }
+
     LaunchedEffect(network, filters) {
         val net = network ?: return@LaunchedEffect
         net.applyFilters(filters)
@@ -162,10 +184,18 @@ fun TransitNetworkEffect(
         val net = network
         val map = state.map
         if (net == null || map == null) return@DisposableEffect onDispose {}
-        val tap: (PointF) -> Boolean = { at ->
-            val path = net.stationAt(map, at, TAP_BOX_DP * density)
-            path?.let(currentOnStation)
-            path != null
+        val tap: (PointF) -> Boolean = tap@{ at ->
+            for (box in floatArrayOf(EXACT_BOX_DP, TAP_BOX_DP).map { it * density }) {
+                net.stationAt(map, at, box)?.let { path ->
+                    currentOnStation(path)
+                    return@tap true
+                }
+                net.routeAt(map, at, box)?.let { ref ->
+                    scope.launch { routes.resolveRoute(ref)?.let { (feed, route) -> currentOnRoute(feed, route) } }
+                    return@tap true
+                }
+            }
+            false
         }
         state.onPriorityTap = tap
         onDispose { if (state.onPriorityTap === tap) state.onPriorityTap = null }
@@ -226,6 +256,7 @@ private fun MountedNetwork.addRibbon(spec: JsonObject, opacity: JsonElement, ram
     structural[id] = spec["filter"]
     val solidBelow = (if (!ramp) lowestRamp(false) else null) ?: theme.buildings?.takeIf { style.getLayer(it) != null } ?: theme.labelsBefore
     report(id, style.addLayerFromJson(spec.withPaint("line-opacity", opacity).toString(), solidBelow?.takeIf { style.getLayer(it) != null }).error)
+    if (raised) raiseLayer(id, true)
     if (ramp) rampLayers += id
     val buildings = theme.buildings?.takeIf { style.getLayer(it) != null } ?: return
     val ghost = "$id-ghost"
@@ -233,6 +264,33 @@ private fun MountedNetwork.addRibbon(spec: JsonObject, opacity: JsonElement, ram
     val ghostBelow = (if (!ramp) lowestRamp(true) else null) ?: theme.ghostBefore
     val ghostSpec = JsonObject(spec + ("id" to JsonPrimitive(ghost))).withPaint("line-opacity", occludedOpacity(opacity, layers.occludedOpacity))
     report(ghost, style.addLayerFromJson(ghostSpec.toString(), ghostBelow?.takeIf { style.getLayer(it) != null }).error)
+    if (raised) raiseLayer(ghost, true)
+}
+
+/** `elevateLines` for the network: ribbons on their profiles (ghosts unoccluded) and station symbols at their heights. */
+private fun MountedNetwork.raise(on: Boolean) {
+    if (raised == on) return
+    raised = on
+    structural.keys.filter { style.getLayer(it) != null }.forEach { raiseLayer(it, on) }
+    val elevation = layers.elevation ?: return
+    val height = if (on) elevation["stationHeight"] ?: JsonNull else JsonNull
+    val anchor = if (on) elevation["stationAnchor"] ?: JsonNull else JsonNull
+    for (spec in layers.symbols()) {
+        val id = (spec["id"] as JsonPrimitive).content
+        if (style.getLayer(id) == null) continue
+        val layout = JsonObject(mapOf("symbol-height-offset" to height, "symbol-height-anchor" to anchor))
+        report(id, style.setLayerPropertiesFromJson(id, JsonObject(mapOf("layout" to layout)).toString()))
+    }
+}
+
+private fun MountedNetwork.raiseLayer(id: String, on: Boolean) {
+    val profile = if (on) layers.elevation?.get("profile") ?: return else JsonNull
+    val paint = buildMap<String, JsonElement> {
+        put("line-pitch-alignment", if (on) JsonPrimitive("viewport") else JsonNull)
+        if (id.endsWith("-ghost")) put("line-depth-occlusion-factor", if (on) JsonPrimitive(0) else JsonNull)
+    }
+    val props = JsonObject(mapOf("layout" to JsonObject(mapOf("line-elevation-profile" to profile)), "paint" to JsonObject(paint)))
+    report(id, style.setLayerPropertiesFromJson(id, props.toString()))
 }
 
 private fun MountedNetwork.unmount(feed: String) {
@@ -268,8 +326,10 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
             for (feature in source.querySourceFeatures(arrayOf(layer), null)) {
                 val point = feature.geometry() as? Point ?: continue
                 val props = feature.properties()?.entrySet()?.associate { (k, v) -> k to v.toKotlin() }.orEmpty() + ("_feed" to feed)
-                val identity = "$layer|${props["name"] ?: ""}|${props["routes"] ?: ""}"
-                if (seen.add(identity, point.longitude(), point.latitude())) symbols += point to props
+                val identity = if (layer == "cat") "cat|${props["route"]}|${props["band"]}|${props["label"]}|${props["vec"]}"
+                else "$layer|${props["name"] ?: ""}|${props["routes"] ?: ""}"
+                if (!seen.add(identity, point.longitude(), point.latitude())) continue
+                symbols += point to (if (layer == "cat") catAnchors(props) ?: continue else props)
             }
         }
     }
@@ -280,7 +340,7 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
     if (fingerprint == this.fingerprint) return false
     this.fingerprint = fingerprint
     val features = shown.map { (point, p) ->
-        for (image in listOfNotNull(p["icon"], p["brow"])) {
+        for (image in listOfNotNull(p["icon"], p["brow"], catBulletId(p))) {
             val name = image.toString()
             if (style.getImage(name) == null) images.draw(name)?.let { style.addImage(name, it) }
         }
@@ -288,6 +348,21 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
     }
     style.getSourceAs<GeoJsonSource>(layers.stationSource)?.setGeoJson(FeatureCollection.fromFeatures(features))
     return true
+}
+
+/** The bullet image `portolan-cats` asks a word-free bullet for (`concat('blt-', hex, '-', shape, '-', label)`). */
+private fun catBulletId(p: SymbolProps): String? =
+    if (isCat(p) && p["text"] != true) "blt-${p["hex"] ?: ""}-${p["shape"] ?: ""}-${p["label"] ?: ""}" else null
+
+/** The line bullet under a tap, as the route it names; null when none is there. */
+private fun MountedNetwork.routeAt(map: MapLibreMap, at: PointF, box: Float): PortolanRouteRef? {
+    val ids = layers.routeClickLayers.filter { style.getLayer(it) != null }.toTypedArray()
+    if (ids.isEmpty()) return null
+    val half = box / 2
+    return map.queryRenderedFeatures(RectF(at.x - half, at.y - half, at.x + half, at.y + half), *ids).firstNotNullOfOrNull { f ->
+        val point = f.geometry() as? Point ?: return@firstNotNullOfOrNull null
+        routeRefFor(f.properties()?.entrySet()?.associate { (k, v) -> k to v.toKotlin() }.orEmpty(), point.longitude(), point.latitude())
+    }
 }
 
 /** The station under a tap, as the place path it opens; null when no station is there. */
@@ -317,6 +392,7 @@ private fun Feature.addProperty(key: String, value: Any?) {
         null -> Unit
         is Number -> addNumberProperty(key, value)
         is Boolean -> addBooleanProperty(key, value)
+        is List<*> -> addProperty(key, GsonArray().apply { value.forEach { add((it as Number)) } })
         else -> addStringProperty(key, value.toString())
     }
 }

@@ -57,7 +57,7 @@ private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.C
  * route's sheets, an immersive or full-screen page in their place, and Settings over all of it.
  */
 @Composable
-fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transitNetwork: PortolanLayers? = null) {
+fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transitNetwork: PortolanLayers? = null, deckView: Boolean = false) {
     val navigator = rememberSaveable(saver = AppNavigator.Saver) { AppNavigator(launch.route) }
     val placeStore = LocalAppContainer.current.placeStore
     val savedPlaces = LocalAppContainer.current.savedPlaces
@@ -80,7 +80,7 @@ fun AppRouterView(mapCanvasState: MapCanvasState, launch: LaunchOptions, transit
     ) {
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
-        TransitNetworkSession(mapCanvasState, transitNetwork, navigator)
+        TransitNetworkSession(mapCanvasState, transitNetwork, deckView, navigator)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
 

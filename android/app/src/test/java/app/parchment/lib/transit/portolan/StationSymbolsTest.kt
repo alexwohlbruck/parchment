@@ -81,4 +81,18 @@ class StationSymbolsTest {
         assertTrue(seen.add("markers|Times Sq-42 St|7", -73.98636996, 40.75633850))
         assertTrue(seen.add("markers|Times Sq-42 St|S", -73.98710489, 40.75527081))
     }
+
+    @Test
+    fun `reads a bullet's anchor offsets and drops one it can't place`() {
+        val cat = mapOf("ftype" to "cat", "route" to "f2:6", "mode" to "metro", "vec" to "[3.5,-2]", "veclo" to "[1,0]")
+        assertEquals(listOf(3.5, -2.0), catAnchors(cat)!!["vec"])
+        assertNull(catAnchors(cat + ("veclo" to "nope")))
+    }
+
+    @Test
+    fun `filters a bullet by its own line's class`() {
+        val cat = mapOf("ftype" to "cat", "route" to "M15", "mode" to "bus", "label" to "M15")
+        assertEquals(emptyList<Int>(), shownSymbols(listOf(1 to cat), null, setOf("bus"), rows).map { it.first })
+        assertEquals("M15", shownSymbols(listOf(1 to cat), null, emptySet(), rows).single().second["routes"])
+    }
 }

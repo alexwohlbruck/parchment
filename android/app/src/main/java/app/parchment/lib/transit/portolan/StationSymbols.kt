@@ -3,8 +3,8 @@ package app.parchment.lib.transit.portolan
 import kotlin.math.abs
 import kotlin.math.ceil
 
-// Station symbols of the web's lib/transit/portolan/station-symbols.ts and expressions.ts, network view only:
-// isolation, trip legs and departure-board service are 15g.
+// Station and line bullet symbols of the web's lib/transit/portolan/station-symbols.ts and expressions.ts, network
+// view only: isolation, trip legs and departure-board service are 15g.
 
 /** A tile symbol's properties, as read off the source. */
 typealias SymbolProps = Map<String, Any?>
@@ -77,12 +77,28 @@ fun bulletIdsOf(p: SymbolProps, notRunning: ((Int) -> Boolean)? = null): List<St
     return out.map { if (dim[it] == true) it + DIM_SUFFIX else it }
 }
 
+/** A line bullet riding a ribbon (`cat`), rather than a station or marker. */
+fun isCat(p: SymbolProps) = p["ftype"] == "cat"
+
+/** `parseCatAnchors`: a bullet's `vec` and `veclo` offsets, which tiles carry as JSON text; null when either is unreadable. */
+fun catAnchors(p: SymbolProps): SymbolProps? {
+    fun pair(key: String): List<Double>? = when (val v = p[key]) {
+        is List<*> -> v.map { (it as? Number)?.toDouble() ?: return null }
+        else -> v?.toString()?.trim()?.removeSurrounding("[", "]")?.split(',')?.map { it.trim().toDoubleOrNull() ?: return null }
+    }?.takeIf { it.size == 2 }
+    return p + mapOf("vec" to (pair("vec") ?: return null), "veclo" to (pair("veclo") ?: return null))
+}
+
+/** A bullet's single route as the aligned lists the class and hour filters read. */
+private fun withCatRoutes(p: SymbolProps): SymbolProps = if (isCat(p)) p + mapOf("routes" to p["route"], "modes" to p["mode"]) else p
+
 /**
  * `prepareSymbol`: a marker's icon, and for anything that letters a name its bullet strip and wrap count; with
  * the routes not running at [at] faded rather than dropped (`serviceDimmedBullets`, timetable masks only).
  */
 fun prepareSymbol(p: SymbolProps, at: ServiceHour?, classesOff: Set<String>, rows: (String) -> Int): SymbolProps {
-    val out = p.toMutableMap()
+    val out = withCatRoutes(p).toMutableMap()
+    if (isCat(p)) return out
     if (p["ftype"] == "marker") {
         out["icon"] = p.text("dots").takeIf { it.isNotEmpty() }?.let { "dots-$it" } ?: "pill-${p.number("span_px")?.let(::compact) ?: "0"}"
         if ((p.number("nmarkers") ?: 0.0) <= 1) return out
@@ -107,7 +123,8 @@ fun <T> shownSymbols(
     fadeAt: ServiceHour? = at,
 ): List<Pair<T, SymbolProps>> {
     val filtered = at != null || classesOff.isNotEmpty()
-    return symbols.filter { !filtered || stationVisible(it.second, at, classesOff) }.map { (key, p) -> key to prepareSymbol(p, fadeAt, classesOff, rows) }
+    return symbols.filter { !filtered || stationVisible(withCatRoutes(it.second), at, classesOff) }
+        .map { (key, p) -> key to prepareSymbol(p, fadeAt, classesOff, rows) }
 }
 
 /**

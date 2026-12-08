@@ -44,6 +44,9 @@ class PortolanLayers(private val root: JsonObject, val theme: PortolanTheme) {
 
     val stationSource: String = root.string("stationSource") ?: "portolan-stations"
     val stopClickLayers: List<String> = root["stopClickLayers"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+    val routeClickLayers: List<String> = root["routeClickLayers"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
+    /** Deck view's `elevateLines` expressions, or null in an export from before them. */
+    val elevation: JsonObject? = root["elevation"] as? JsonObject
     val transitPoiLayers: List<String> = root["transitPoi"]?.jsonObject?.get("layers")?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
     val hideTransitPoi: JsonElement? = root["transitPoi"]?.jsonObject?.get("hide")
     val occludedOpacity: Double = root["constants"]?.jsonObject?.get("occludedOpacity")?.jsonPrimitive?.double ?: 0.28

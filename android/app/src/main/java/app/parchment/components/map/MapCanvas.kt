@@ -11,6 +11,7 @@ import android.app.ActivityManager
 import android.os.Build
 import android.os.SystemClock
 import app.parchment.lib.map.FrameStatsWindow
+import app.parchment.lib.map.SourceUpdateWindow
 import app.parchment.lib.map.RenderQuality
 import app.parchment.lib.map.isLowEndDevice
 import app.parchment.lib.map.mapRenderQuality
@@ -592,8 +593,16 @@ fun MapCanvas(
         val listener = MapView.OnDidFinishRenderingFrameWithStatsListener { _, stats ->
             window.add(SystemClock.elapsedRealtime(), stats.gpuFrameMs, stats.gpuPassMs, stats.numVertexArraysCreated)?.let { Log.i("ParchmentFrames", it) }
         }
+        val sources = SourceUpdateWindow()
+        val sourceListener = MapView.OnSourceChangedListener { id ->
+            sources.add(SystemClock.elapsedRealtime(), id)?.let { Log.i("ParchmentFrames", it) }
+        }
         mapView.addOnDidFinishRenderingFrameListener(listener)
-        onDispose { mapView.removeOnDidFinishRenderingFrameListener(listener) }
+        mapView.addOnSourceChangedListener(sourceListener)
+        onDispose {
+            mapView.removeOnDidFinishRenderingFrameListener(listener)
+            mapView.removeOnSourceChangedListener(sourceListener)
+        }
     }
 
     DisposableEffect(lifecycle, mapView) {

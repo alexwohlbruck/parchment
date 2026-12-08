@@ -16,3 +16,14 @@ class FrameStatsTest {
         assertNull(window.add(1_016, 4.0, null, 0))
     }
 }
+
+class SourceUpdateWindowTest {
+    @Test fun countsEachSourceForASecondBusiestFirst() {
+        val window = SourceUpdateWindow()
+        assertNull(window.add(0, "pin"))
+        assertNull(window.add(300, "vehicles"))
+        assertNull(window.add(600, "vehicles"))
+        assertEquals("sources vehicles=3 pin=1", window.add(1_000, "vehicles"))
+        assertNull(window.add(1_020, "pin"))
+    }
+}

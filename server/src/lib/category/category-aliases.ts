@@ -6,6 +6,7 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   // Cycling
   'amenity/bicycle_parking':  ['bike rack', 'bike racks', 'bike stand', 'bike lock', 'cycle rack', 'bicycle stand', 'bicycle rack', 'cycle parking'],
   'amenity/bicycle_repair_station': ['bike repair', 'bike fix', 'bicycle fix', 'bike tool station', 'bike pump', 'bike repair stand', 'bicycle repair stand', 'repair stand', 'bike tools'],
+  'amenity/luggage_locker':   ['luggage storage', 'left luggage', 'bag storage', 'baggage storage'],
   'amenity/bicycle_rental':   ['bike hire', 'bike share', 'bikeshare', 'cycle hire'],
   'shop/bicycle':             ['bike shop', 'bike store', 'cycle shop', 'cycling store'],
 

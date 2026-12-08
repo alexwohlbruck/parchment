@@ -6,6 +6,18 @@
 
 ### Fixed
 
+## [0.28.8] - 2026-12-07
+
+### Added
+
+* Searching ATMs, drinking water, post offices, air pumps, ice cream and more also finds banks, shops and other places that offer them.
+* Searching a food like sushi, tacos or coffee finds every place serving it, not just restaurants named for it.
+* Search for gyms, thrift stores, breweries, bike rental, diesel, propane, organic and bulk shops, and glass, clothing, battery and electronics recycling.
+
+### Fixed
+
+* Time pickers let you choose any minute, not just every fifth one
+
 ## [0.28.7] - 2026-12-07
 
 ### Added

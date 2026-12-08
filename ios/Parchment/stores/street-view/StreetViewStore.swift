@@ -57,17 +57,32 @@ final class StreetViewStore {
 
     @ObservationIgnored weak var map: StreetViewMap?
     @ObservationIgnored private var target: Coordinates?
-    @ObservationIgnored private var autoEnabled = false
+    /// Kept on the device, so coverage street view turned on still goes off after the app is quit with it open.
+    @ObservationIgnored private var autoEnabled: Bool {
+        get { defaults.bool(forKey: Self.autoEnabledKey) }
+        set { defaults.set(newValue, forKey: Self.autoEnabledKey) }
+    }
+    @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var loadedId: String?
     @ObservationIgnored private var originalTask: Task<Void, Never>?
     @ObservationIgnored private let service: MapillaryService
     @ObservationIgnored private let router: Router
     @ObservationIgnored private let layers: LayersStore
 
-    init(service: MapillaryService = .shared, router: Router = .shared, layers: LayersStore = .shared) {
+    init(service: MapillaryService = .shared, router: Router = .shared, layers: LayersStore = .shared, defaults: UserDefaults = .standard) {
         self.service = service
         self.router = router
         self.layers = layers
+        self.defaults = defaults
+        if autoEnabled { Task { await turnOffLeftoverCoverage() } }
+    }
+
+    /// Street view was open when the app last quit: once the coverage layers load, put them back off.
+    private func turnOffLeftoverCoverage() async {
+        for _ in 0..<120 where !Self.hasCoverage(layers) { try? await Task.sleep(for: .milliseconds(500)) }
+        guard autoEnabled, !isOpen, Self.hasCoverage(layers) else { return }
+        autoEnabled = false
+        layers.setGroupVisible(Self.groupId, false)
     }
 
     var isOpen: Bool {
@@ -292,6 +307,7 @@ final class StreetViewStore {
     // MARK: Helpers
 
     static let groupId = "default:group:mapillary"
+    private static let autoEnabledKey = "street-view-auto-coverage"
     /// The original is downsampled to this width at decode, within every supported GPU's texture limit.
     private static let maxTextureWidth = 8192
     static let layerType = "street-view"

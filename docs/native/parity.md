@@ -53,7 +53,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |
 | 8 | 3D bridges and tunnels | [08-decks](features/08-decks.md) | done | done |
 | 7b | Building shading | [07b-shading](features/07b-shading.md) | done | done |
-| 7c | Globe and 3D objects | [07c-globe-and-objects](features/07c-globe-and-objects.md) | done, with landmarks | done; landmarks wait on an engine fix |
+| 7c | Globe and 3D objects | [07c-globe-and-objects](features/07c-globe-and-objects.md) | done, with landmarks | done, with landmarks (engine `…-terrain.22`–`24`) |
 | 9a | Item icons | [09a-item-icons](features/09a-item-icons.md) | done | done |
 | 9b | Accent colour | [09b-accent-colour](features/09b-accent-colour.md) | done | done |
 | 9 | Map style and layers | [09-layers](features/09-layers.md) | done | done |

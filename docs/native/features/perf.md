@@ -119,7 +119,7 @@ Idle on both platforms is already clean: a still map draws no frames (Pixel: 0â€
 
 ## Live vehicle animation
 
-- **Android** (`TransitVehiclesEffect`): a `withFrameMillis` loop runs on every vsync while the line page is open. It sends `setGeoJson` at most 30 times a second, and only when positions change.
+- **Android** (`TransitVehiclesEffect`): a loop sends `setGeoJson` at most 30 times a second while any vehicle glides, and stops once the tracks are still (`VehicleTrackSet.isMoving`).
 - **iOS** (`TransitVehicleLayers`): a `CADisplayLink` runs at 15â€“30 fps and stops once no vehicle moves.
 
-Each update re-tiles the GeoJSON source and lays out and re-places its symbols. That's cheap for tens of vehicles, but it adds a full map frame each time. An engine-side animated point API, like the puck's, would move them without re-layout. Android's loop should also stop when the tracks are still, as iOS's does.
+Each update re-tiles the GeoJSON source and lays out and re-places its symbols. That's cheap for tens of vehicles, but it adds a full map frame each time. An engine-side animated point API, like the puck's, would move them without re-layout.

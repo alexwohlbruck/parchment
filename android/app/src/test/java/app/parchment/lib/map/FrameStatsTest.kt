@@ -7,13 +7,20 @@ import org.junit.Test
 class FrameStatsTest {
     @Test fun summarisesASecondOfFramesThenStartsAgain() {
         val window = FrameStatsWindow()
-        assertNull(window.add(0, 2.0, doubleArrayOf(1.0, 0.5), 3))
-        assertNull(window.add(400, 8.0, doubleArrayOf(6.0, 1.5), 0))
+        assertNull(window.add(0, 2.0, doubleArrayOf(1.0, 0.5), 100))
+        assertNull(window.add(400, 8.0, doubleArrayOf(6.0, 1.5), 103))
         assertEquals(
             "frames=3 gpuFrameMs p50=4.00 max=8.00 gpuPassMs p50=[2.00,1.00] max=[6.00,1.50] vertexArraysCreated sum=4 max=3",
-            window.add(1_000, 4.0, doubleArrayOf(2.0, 1.0), 1),
+            window.add(1_000, 4.0, doubleArrayOf(2.0, 1.0), 104),
         )
-        assertNull(window.add(1_016, 4.0, null, 0))
+        assertNull(window.add(1_016, 4.0, null, 104))
+    }
+
+    @Test fun countsVertexArraysAsTheIncreaseInTheEnginesRunningTotal() {
+        val window = FrameStatsWindow(windowMs = 0)
+        assertEquals("vertexArraysCreated sum=0 max=0", window.add(0, 1.0, null, 5_000)?.substringAfterLast("] "))
+        assertEquals("vertexArraysCreated sum=2 max=2", window.add(16, 1.0, null, 5_002)?.substringAfterLast("] "))
+        assertEquals("vertexArraysCreated sum=7 max=7", window.add(32, 1.0, null, 7)?.substringAfterLast("] "))
     }
 }
 

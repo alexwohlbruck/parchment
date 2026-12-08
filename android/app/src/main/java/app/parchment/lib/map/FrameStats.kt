@@ -8,15 +8,25 @@ class FrameStatsWindow(private val windowMs: Long = 1_000) {
     private val passMs = ArrayList<DoubleArray>()
     private var vertexArrays = 0L
     private var mostVertexArrays = 0L
+    private var vertexArraysTotal = -1L
     private var startedAt = -1L
 
-    /** Adds a frame finished at [nowMs]; returns the summary once [windowMs] have passed since the window's first frame. */
-    fun add(nowMs: Long, gpuFrameMs: Double, gpuPassMs: DoubleArray?, vertexArraysCreated: Long): String? {
+    /**
+     * Adds a frame finished at [nowMs]; returns the summary once [windowMs] have passed since the window's first frame.
+     * [vertexArraysCreatedTotal] is the engine's running total since the map started, so each frame counts its increase.
+     */
+    fun add(nowMs: Long, gpuFrameMs: Double, gpuPassMs: DoubleArray?, vertexArraysCreatedTotal: Long): String? {
         if (startedAt < 0) startedAt = nowMs
         frameMs += gpuFrameMs
         passMs += gpuPassMs?.copyOf() ?: DoubleArray(0)
-        vertexArrays += vertexArraysCreated
-        mostVertexArrays = maxOf(mostVertexArrays, vertexArraysCreated)
+        val created = when {
+            vertexArraysTotal < 0 -> 0
+            vertexArraysCreatedTotal < vertexArraysTotal -> vertexArraysCreatedTotal
+            else -> vertexArraysCreatedTotal - vertexArraysTotal
+        }
+        vertexArraysTotal = vertexArraysCreatedTotal
+        vertexArrays += created
+        mostVertexArrays = maxOf(mostVertexArrays, created)
         if (nowMs - startedAt < windowMs) return null
         val passes = (0 until (passMs.maxOfOrNull { it.size } ?: 0)).map { i -> passMs.mapNotNull { it.getOrNull(i) } }
         val line = String.format(

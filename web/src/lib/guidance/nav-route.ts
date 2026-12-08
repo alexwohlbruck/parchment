@@ -66,6 +66,8 @@ export interface NavStep {
   instruction: RouteInstruction
   lanePlan?: LanePlan
   crossing?: StepCrossing
+  /** At a signalled corner on foot: turned `before` crossing the street ahead, or `after` it. */
+  lightSide?: 'before' | 'after'
   station?: StationVisit
   /** Switchbacks merged into this one step. */
   ramp?: { direction?: Vertical; bridge: boolean }

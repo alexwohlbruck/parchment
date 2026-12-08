@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { announcementText, spokenDistance } from './phrases'
+import { announcementText, spokenDistance, unrepeated } from './phrases'
 import { translator } from '@/test/fixtures/guidance/nav-routes'
 import en from '@/lib/i18n/en-US.json'
 import es from '@/lib/i18n/es-ES.json'
@@ -46,5 +46,31 @@ describe('boarding announcements', () => {
     const boarding = { section: 'back', target: { kind: 'exit', name: 'Canal St' }, waitSeconds: 270 }
     expect(board({ boarding })).toBe('Board the A. You have 4 min, walk to the back of the platform for the Canal St exit')
     expect(board({ boarding: { ...boarding, target: null } })).toBe('Board the A. You have 4 min, walk to the back of the platform')
+  })
+})
+
+describe('unrepeated', () => {
+  const left = { type: 'turn', modifier: 'left', text: '', coordinate: { lat: 0, lng: 0 }, distance: 0, duration: 0 } as any
+  const straight = { ...left, type: 'continue', modifier: 'straight' }
+  const say = (text: string, said?: string, own = text, instruction = left) => unrepeated(text, own, said, instruction, t)
+
+  test('a turn already announced is only cued', () => {
+    expect(say('Turn left onto Lincoln Place', 'In 110 feet, turn left onto Lincoln Place')).toBe('Turn left')
+    expect(say('At the light, turn left onto Lincoln Place', 'At the light, turn left onto Lincoln Place')).toBe('Turn left')
+  })
+
+  test('says nothing where even the cue was said', () => {
+    expect(say('Turn left', 'In 110 feet, turn left')).toBeNull()
+    expect(say('Cross at the light', 'Cross at the light', 'Cross at the light', straight)).toBeNull()
+  })
+
+  test('keeps the maneuver chained after it', () => {
+    const text = 'Turn left onto Lincoln Place, then turn right onto Rogers Avenue'
+    expect(say(text, 'In 110 feet, turn left onto Lincoln Place', 'Turn left onto Lincoln Place')).toBe('Turn left, then turn right onto Rogers Avenue')
+  })
+
+  test('anything new is said in full', () => {
+    expect(say('Turn left onto Lincoln Place')).toBe('Turn left onto Lincoln Place')
+    expect(say('Turn left onto Lincoln Place', 'In 110 feet, turn left onto Sterling Place')).toBe('Turn left onto Lincoln Place')
   })
 })

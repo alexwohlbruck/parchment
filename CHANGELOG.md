@@ -6,6 +6,17 @@
 
 ### Fixed
 
+## [0.28.10] - 2026-12-08
+
+### Changed
+
+* Walking directions at a traffic light say whether to turn before the light or after crossing at it.
+* Walking directions keep to the sidewalk where one is mapped, rather than the middle of the street beside it.
+
+### Fixed
+
+* Turn prompts no longer repeat the heads-up: after "In 110 feet, turn left onto Lincoln Place", the turn itself is just "Turn left".
+
 ## [0.28.9] - 2026-12-07
 
 ### Added

@@ -29,6 +29,10 @@ import { TravelMode, RoutingPreferences } from '../../../types/unified-routing.t
 import type { GraphHopperRouteRequest } from '../../../types/graphhopper.types'
 import { logWarn } from '../../logger'
 
+/** Streets with traffic, walked on their centreline when no sidewalk beside them is taken. */
+const STREETS = ['RESIDENTIAL', 'UNCLASSIFIED', 'TERTIARY', 'SECONDARY', 'PRIMARY', 'TRUNK']
+const STREET_WALKING_PRIORITY = 0.9
+
 export interface CustomModelRule {
   if: string
   multiply_by?: number
@@ -139,7 +143,7 @@ function computeGraphHopperCustomModel(
     }
   }
 
-  if (!prefs) return undefined
+  prefs ??= {}
 
   const priority: CustomModelRule[] = []
   const speed: CustomModelRule[] = []
@@ -372,6 +376,11 @@ function computeGraphHopperCustomModel(
   }
 
   if (mode === TravelMode.WALKING) {
+    // OSM gives a street and the sidewalk mapped beside it the same foot priority; prefer the sidewalk.
+    priority.push({
+      if: STREETS.map((c) => `road_class == ${c}`).join(' || '),
+      multiply_by: STREET_WALKING_PRIORITY,
+    })
     // Thresholds raised to accommodate SRTM elevation noise — only genuinely
     // steep grades should trigger avoidance on foot routes.
     if (prefs.hills !== undefined && prefs.hills < 0.3) {

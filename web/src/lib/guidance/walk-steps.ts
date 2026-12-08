@@ -35,6 +35,7 @@ const PATHS = new Set(['footway', 'path', 'pedestrian', 'cycleway'])
 const CROSSINGS = new Set(['marked', 'unmarked', 'traffic_signals', 'uncontrolled'])
 const FIXED = new Set<ManeuverKind>(['arrive', 'board', 'roundabout'])
 const FORKS = new Set<ManeuverKind>(['keep-left', 'keep-right'])
+const CORNER_TURNS = new Set<WalkTurn>(['left', 'right', 'sharp-left', 'sharp-right'])
 
 /** A path tagged as crossing something nameless and unsignalled is most likely passing a driveway. */
 const isCrossing = (e: NavEdge) => PATHS.has(e.roadClass ?? '') && CROSSINGS.has(e.crossing?.toLowerCase() ?? '')
@@ -197,6 +198,7 @@ export function walkingSteps(steps: NavStep[], line: WalkLine): NavStep[] {
           ...crossingWay(crossed),
         }
       : undefined
+    const lightSide = signals && CORNER_TURNS.has(kind) ? (crossedFirst ? 'after' : 'before') : undefined
     const special = marksPath(line, a) || marksPath(line, end)
     i = j + 1
     const ghKind = maneuverKind(last.instruction)
@@ -223,6 +225,7 @@ export function walkingSteps(steps: NavStep[], line: WalkLine): NavStep[] {
         text: unchanged ? last.instruction.text : '',
       },
       ...(crossing && { crossing }),
+      ...(lightSide && { lightSide }),
     })
   }
   return out.map((step, index) => ({ ...step, index }))

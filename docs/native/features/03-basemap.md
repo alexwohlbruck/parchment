@@ -47,8 +47,8 @@ Phase A covers style delivery, the 2D basemap, and the engine accepting every fo
 ### 3. Apps (both)
 
 - **Use the fork's engine.**
-  - iOS: a local binary target pointing at `~/Documents/code/maplibre-native/dist-parchment/ios/MapLibre.xcframework`, in place of the SPM distribution package.
-  - Android: the local maven repo `dist-parchment/android/maven` (`org.maplibre.gl:android-sdk-opengl:13.8.0-parchment.dev`).
+  - iOS: `ios/project.yml` links and embeds the prebuilt `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework` by relative path, so the fork is checked out beside this repo. There's no Swift package or binary target.
+  - Android: `android/settings.gradle.kts` lists the local Maven repo `~/Documents/code/maplibre-native/dist-parchment/android/maven` first (override with `-Pparchment.maplibreMaven=<dir>`); the version is in `gradle/libs.versions.toml`.
   - Keep preview builds fast. The engine is prebuilt, so app builds don't compile C++.
 - **`services/map/BasemapStyleService`:**
   - The variant key comes from the local map settings: theme (follows Appearance), map style (default `charlotte`), POI style (default badge), HD roads (default on).

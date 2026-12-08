@@ -197,6 +197,9 @@ function plazaText(instruction: RichInstruction, plaza: { name?: string }, t: Tr
   return leadsTo ? t(`${K}.toward`, { action: text, destination: leadsTo }) : text
 }
 
+/** A walker's corner light, said within the turn: "Turn right before the light onto Rogers Avenue". */
+const saysCorner = ({ anchor, action, plaza, park }: RichInstruction) => !!anchor?.corner && action.kind === 'turn' && !plaza && !park
+
 function maneuverText(instruction: RichInstruction, t: Translate): string {
   const { action, maneuver, target, toward, leadsTo } = instruction
   if (instruction.plaza && CROSSES_PLAZA.has(action.kind)) return plazaText(instruction, instruction.plaza, t)
@@ -224,7 +227,8 @@ function maneuverText(instruction: RichInstruction, t: Translate): string {
     return t(`${K}.followSigns`, { action: t(`guidance.voice.maneuvers.${maneuver}`), destination: toward })
   }
   if (maneuver === 'board' && target?.kind === 'named') return t('guidance.voice.maneuvers.boardAt', { stop: target.name })
-  const base = baseAction(action, maneuver, t)
+  const corner = saysCorner(instruction) && instruction.anchor!.relation
+  const base = corner ? t(`${K}.cornerLight.${corner}`, { action: baseAction(action, maneuver, t) }) : baseAction(action, maneuver, t)
   const onto = road && ONTO.has(action.kind) && !(action.kind === 'roundabout' && action.through)
   if (onto && leadsTo && target.kind === 'generic') return t(`${K}.ontoToward`, { action: base, road, destination: leadsTo })
   if (onto) return t('guidance.voice.onto', { action: base, road })
@@ -269,7 +273,7 @@ export function voiceText(instruction: RichInstruction, t: Translate, { lanes = 
   const verb = lanes && instruction.lanes ? infinitive(instruction, t) : null
   let text = verb ? t(`${K}.useLanes`, { lanes: lanesText(instruction.lanes!, t), action: verb }) : actionText(instruction, t, distance)
   const { anchor, then } = instruction
-  if (anchor) {
+  if (anchor && !saysCorner(instruction)) {
     if (anchor.relation === 'past') text = t(`${K}.past`, { action: inline(text) })
     else if (anchor.kind === 'overpass') text = t(`${K}.underOverpass`, { action: inline(text) })
     else text = t(`${K}.anchored`, { anchor: anchorText(anchor, t), action: inline(text) })
@@ -286,6 +290,7 @@ export function voiceText(instruction: RichInstruction, t: Translate, { lanes = 
 /** The banner's second line: the street crossed, the landmark, else the exit or where the signs point. */
 export function bannerCue(instruction: RichInstruction, t: Translate): string | null {
   const { action, toward } = instruction
+  if (instruction.anchor?.corner) return anchorText(instruction.anchor, t)
   if (instruction.crossing) return crossingText(instruction.crossing, t, true)
   if (action.kind === 'two-stage') return t(`${K}.cues.twoStage`)
   if (instruction.anchor) return anchorText(instruction.anchor, t)

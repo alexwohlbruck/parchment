@@ -59,8 +59,8 @@ Needs [13](13-library.md) (the seed and the personal key, to open the tracker's 
 |---|---|---|
 | Route | `AppRoute.timeline`, parsed by `RouteParser.swift` (no query) | `Route.Timeline`, parsed by `RoutePath.kt` (no query) |
 | Dashboard tile | `DashboardHome.swift`, amber, `clock.arrow.circlepath` | `DashboardHome.kt`, amber, `ic_history` |
-| View | `views/timeline/TimelineView.swift`, a placeholder | `views/timeline/Timeline.kt`, a placeholder |
-| Configured integrations | fetched by `LayersService` for layers; `encryptedConfig` isn't decoded or opened | fetched by `LayersService`; same |
+| View | `views/timeline/TimelineView.swift`, built (18) | `views/timeline/Timeline.kt`, a placeholder |
+| Configured integrations | `LayersStore` hands each fetch to `stores/integrations/IntegrationsStore`, which keeps the records (ciphertext only) in the account database and opens the Dawarich config in memory (`lib/integrations/DawarichConfig`) | fetched by `LayersService`; `encryptedConfig` isn't decoded or opened |
 | Personal-blob decryption | 13 (`personalBlobAad`, the personal key) | 13 |
 | Travel-mode colours and icons | `lib/directions/TravelMode.swift`, `TravelModeIcons.swift` | `lib/directions/TravelMode.kt` |
 | Trip line on the map | not yet (14) | `components/map/TripLayer.kt` |
@@ -284,6 +284,14 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 2. **Web i18n, dates:** the web formats day titles, range labels, chart tooltips and month marks with fixed English dayjs patterns (`'ddd, MMM D'`, `'MMM'`). The apps use platform formatters. Switching the web to `Intl` formatting would make them match in every language.
 3. **Integrations settings** to connect Dawarich from the app.
 
+## iOS build notes
+
+- **Files:** `types/LocationHistory.swift`; `lib/timeline/` (`TimelineRange`, `TimelineDays`, `TimelineDrawing`); `lib/integrations/DawarichConfig`; `services/timeline/TimelineService`; `stores/timeline/TimelineStore`, `stores/integrations/IntegrationsStore`; `components/timeline/` (`TimelineHeader`, `TimelineRows`, `DailyDistanceChart`); `components/map/TimelineLayers`; `views/timeline/TimelineView`.
+- **Map:** `MapCanvas` takes `timeline: TimelineDrawing?`, which `TimelineStore` builds once per answer. The camera uses `MapStore.fit(_, maxZoom: 15)` and `frame(.fly(_, zoom: 16))`. `line-emissive-strength` has no Native property yet, so only `lineOcclusionOpacity` 0.5 is set.
+- **Degraded flag:** kept by `IntegrationsStore` in the account database document `integrations:degraded` until Integrations settings exists.
+- **Debug:** `scripts/preview.sh --timeline-fixture` answers every range from `views/debug/TimelineFixture` (a Philadelphia day, as the web's showcase).
+- **Not run live:** signed-in flows can't be exercised against production without auth, so the request, 502/503 handling, cache and stale-request rules are covered by `TimelineTests` (store tests use a fake fetcher). The Dawarich envelope test opens an envelope sealed by the web's own `encryptEnvelopeString`. The screenshots use the fixture.
+
 ## Acceptance checks
 
 1. **Web to app.** With Dawarich connected on the web, the app's Timeline shows today's stops and trips, the same totals and the same chart as `/timeline` on the web, with no setup in the app.
@@ -313,6 +321,9 @@ Use a Dawarich instance seeded with a day of data, or the data in `web/src/embed
 | `light-timeline-error` | Dawarich unreachable | `/timeline` (bad URL) |
 
 ## Platform differences
+
+- **The day stays in the route (iOS):** `/timeline?day=` is read when Timeline opens and isn't removed from the route afterwards (*Open questions* 4). Rewriting the route in place would rebuild the view.
+- **A cached range cancels the request in flight (iOS):** the web lets an older request finish and overwrite a cached range painted after it; the app cancels it, so only the newest range ever shows.
 
 - **Presets as a segmented control (both):** the web's toggle chips become a segmented control (iOS) or segmented buttons (Android), the platforms' idiom for picking a period, as in Health and Google Fit. HIG: [Segmented controls](https://developer.apple.com/design/human-interface-guidelines/segmented-controls); M3: [Segmented buttons](https://m3.material.io/components/segmented-buttons/overview).
 - **Chart with platform tools (both):** Swift Charts on iOS and a Compose canvas on Android, with accessibility labels per bar in place of the web's hover tooltip.

@@ -80,6 +80,12 @@ No new keys. The shortcut names ("Undo", "Take back the last change", "Put back 
 - **Keys:** handled at the activity's root with `Modifier.onPreviewKeyEvent` (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y). Show them in the system keyboard shortcuts helper (Meta+/) with `onProvideKeyboardShortcuts`.
 - **Text fields** consume their own Ctrl+Z first, unless a scope asks for it.
 
+## iOS build notes
+
+- `stores/HistoryStore` ports the web store: `record`, `undo`, `redo`, `claim`, `undoKey` and `redoKey`, plus `clear` on account close. `BannerStore.undoable` records into it. Every library change now has a redo, except the canvas delete, which waits for the canvas editor's own work (17).
+- **Keys:** the scene's `.commands` replaces the Edit menu's Undo and Redo (`components/shell/UndoCommands`), with ⌘Z and ⇧⌘Z. A focused text field keeps its own undo: the command forwards to that field's `undoManager` unless the newest scope asked for the keys.
+- **Not run live:** undoing and redoing against the server is covered by `HistoryStoreTests` and the existing library tests. The hardware-keyboard path still needs a check on a device.
+
 ## Acceptance checks
 
 1. **Undo then redo.** Remove a place from a collection, tap Undo: it's back, and the confirmation offers Redo. Tap Redo: it's removed again, and the web shows the same after a refresh.
@@ -98,6 +104,9 @@ No new keys. The shortcut names ("Undo", "Take back the last change", "Put back 
 | `light-history-redo` | Confirmation with Redo after undoing it | same |
 
 ## Platform differences
+
+- **Menu commands instead of `UndoManager` registration (iOS):** the store's stack stays the source of truth, and the Edit menu's Undo and Redo send to it. Registering each change with the scene's `UndoManager` would put typing and library changes on one stack, and the banner's Undo couldn't tell them apart. Ctrl+Y isn't bound on iOS, where ⇧⌘Z is the system's redo.
+- **A change can lack Redo (iOS):** an entry without a `redo` side offers no Redo after it's undone, rather than a button that can't work.
 
 - **System undo manager (iOS):** changes go through `UndoManager`, so the system's own undo commands and menus reach them. HIG: [Undo and redo](https://developer.apple.com/design/human-interface-guidelines/undo-and-redo).
 - **No shake or three-finger gestures (iOS):** kept off, as in 13b; a stray undo of a library change is worse than a missing gesture.

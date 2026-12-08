@@ -135,6 +135,13 @@ Present it as Google Maps does on a place you've been to ("You've been here 12 t
 1. **Web i18n:** the keys above. The widget and tab are hard-coded English today ("You've visited {n} times", "Last visit", "Since", "Total time", "visit/visits", "Visit History", "Yesterday", "{n} min/hr/days"). Move them to `web/src/lib/i18n/*.json` (both locales) and use them on the web.
 2. **18** for the credentials, the service and `/timeline?day=`.
 
+## iOS build notes
+
+- **Files:** `lib/timeline/PlaceVisits` (labels and grouping), `stores/timeline/PlaceVisitsStore` (one request with `recentLimit=100`, newest answer wins, failures hide the row), `components/timeline/PlaceVisitsSummary` (the Overview row, after Details), `views/place/PlaceVisitsView` (the pushed list, route `AppRoute.placeVisits(of:)`, path `?tab=visits`).
+- `PlacePanel` runs the request in a `.task(id:)` keyed to the place's centre and bounds, since the row has no view until the answer comes.
+- `?tab=visits` opens the place and then pushes the list once it has visits.
+- **Not run live:** the request runs only signed in with a tracker. It's covered by `PlaceVisitsStoreTests` with a fake fetcher. The screenshots show a real place (Independence Hall, from production through an auth-stripping proxy) with fixture visits (`--timeline-fixture`).
+
 ## Acceptance checks
 
 1. **Shown.** A place the user has been to shows "You've visited N times" with the same N, last visit and total as the web.

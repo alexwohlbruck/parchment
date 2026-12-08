@@ -130,6 +130,12 @@ struct CanvasLayerRow: View {
             Button("canvases.layers.rename", systemImage: "pencil") {
                 renaming = CanvasRename(id: layer.id, title: "canvases.layers.rename", name: CanvasLayerNames.name(layer))
             }
+            if layer.kind == .data {
+                Button("canvases.layers.edit", systemImage: "slider.horizontal.3") { editor.settingsLayerId = layer.id }
+                if !layer.features.isEmpty {
+                    Button("canvases.table.open", systemImage: "tablecells") { editor.tableLayerId = layer.id }
+                }
+            }
             MoveToGroupMenu(id: layer.id, editor: editor)
             Button("canvases.layers.remove", systemImage: "trash", role: .destructive) { editor.remove(layer.id) }
         }

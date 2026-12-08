@@ -25,6 +25,11 @@ final class CanvasEditorStore {
     }
     /// The mark whose page is pushed in the sheet.
     var pageMarkId: String?
+    /// The data layer whose settings or attribute table is pushed in the sheet.
+    var settingsLayerId: String?
+    var tableLayerId: String?
+    /// A page of the editor's own is pushed, so the editor stays open beneath it.
+    var hasPage: Bool { pageMarkId != nil || settingsLayerId != nil || tableLayerId != nil }
     /// Whether the mark page opens with its name field focused.
     var focusesName = false
     /// A field in the sheet has the keyboard, so the single-key shortcuts stand down.
@@ -52,8 +57,8 @@ final class CanvasEditorStore {
     @ObservationIgnored private var saveAgain = false
     @ObservationIgnored private var debounce: Task<Void, Never>?
     @ObservationIgnored private let store: CanvasesStore
-    @ObservationIgnored private let map: CanvasMapStore
-    @ObservationIgnored private let banners: BannerStore
+    @ObservationIgnored let map: CanvasMapStore
+    @ObservationIgnored let banners: BannerStore
 
     static let saveDebounce: Duration = .milliseconds(900)
 
@@ -329,10 +334,12 @@ final class CanvasEditorStore {
 
     func closeCallout() { inspected = nil }
 
+    func showCallout(_ feature: CanvasInspection.Feature, at point: Coordinates) { inspected = (feature, point) }
+
     // MARK: Drawing
 
     /// A finished mark, filed where the user is working; it becomes the selected, fresh row.
-    private func commit(_ annotation: CanvasAnnotation) {
+    func commit(_ annotation: CanvasAnnotation) {
         edit(body.adding(annotation, in: destination))
         selectedId = annotation.id
         freshId = annotation.id
@@ -344,6 +351,17 @@ final class CanvasEditorStore {
         }
         Haptics.play(.selection)
         if !drawing.isArmed { pageMarkId = annotation.id }
+    }
+
+    /// Marks the row just added, which the stack scrolls to and highlights for a moment.
+    func markFresh(_ id: String) {
+        freshId = id
+        freshReset?.cancel()
+        freshReset = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            self?.freshId = nil
+        }
     }
 
     func erase(_ id: String) {

@@ -8,6 +8,7 @@ struct CanvasEditorView: View {
     @State private var editor: CanvasEditorStore?
     @State private var actions = CanvasActions()
     @State private var renaming: CanvasRename?
+    @State private var adding: CanvasAddStep?
     private let store = CanvasesStore.shared
     private let router = Router.shared
 
@@ -27,7 +28,7 @@ struct CanvasEditorView: View {
             self.editor = editor
             await editor.open()
         }
-        .onDisappear { if editor?.pageMarkId == nil { editor?.close() } }
+        .onDisappear { if editor?.hasPage != true { editor?.close() } }
         .onChange(of: editor?.phase == .ready && store.canvas(id) == nil) { _, deleted in
             if deleted { router.back() }
         }
@@ -69,11 +70,17 @@ struct CanvasEditorView: View {
             }
             Section {
                 if editor.entries.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("canvases.stack.empty")
-                        Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("canvases.stack.empty")
+                            Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Menu { CanvasAddMenu(step: $adding) } label: {
+                            Label("canvases.add.trigger", systemImage: "plus")
+                        }
+                        .buttonStyle(.bordered)
                     }
-                    .frame(minHeight: 44)
+                    .padding(.vertical, 6)
                 } else {
                     CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
                 }
@@ -84,6 +91,9 @@ struct CanvasEditorView: View {
                     Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text("canvases.groups.add"))
+                    Menu { CanvasAddMenu(step: $adding) } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(Text("canvases.add.trigger"))
+                        .padding(.leading, 12)
                 }
             }
         }
@@ -97,6 +107,18 @@ struct CanvasEditorView: View {
         .navigationDestination(item: Binding(get: { editor.pageMarkId.map(MarkPageId.init) },
                                              set: { if $0 == nil, editor.pageMarkId != nil { editor.closeMarkPage() } })) { page in
             CanvasMarkPage(editor: editor, id: page.id)
+        }
+        .navigationDestination(item: Binding(get: { editor.settingsLayerId.map(MarkPageId.init) }, set: { editor.settingsLayerId = $0?.id })) { page in
+            CanvasDataLayerSettings(editor: editor, id: page.id)
+        }
+        .navigationDestination(item: Binding(get: { editor.tableLayerId.map(MarkPageId.init) }, set: { editor.tableLayerId = $0?.id })) { page in
+            CanvasAttributeTable(editor: editor, id: page.id)
+        }
+        .sheet(item: $adding) { step in
+            Group {
+                if step == .sources { CanvasDataSources(editor: editor) } else { CanvasLayerPicker(step: step, editor: editor) }
+            }
+            .presentationDetents([.large])
         }
     }
 

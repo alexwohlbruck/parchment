@@ -5532,6 +5532,25 @@
       "friends": "Amigos",
       "trackers": "Rastreadores",
       "invitations": "Invitaciones"
+    },
+    "trackers": {
+      "empty": "Aún no hay rastreadores. Añade vehículos en los ajustes para ver dónde están en el mapa.",
+      "addVehicles": "Añadir vehículos",
+      "noLocation": "Sin ubicación",
+      "noLocationSet": "Sin ubicación guardada",
+      "showOnMap": "Ver en el mapa",
+      "setLocation": "Fijar ubicación",
+      "manage": "Gestionar vehículos",
+      "fuel": "Combustible",
+      "status": "Estado",
+      "inactive": "Inactivo",
+      "source": "Origen",
+      "sources": {
+        "manual": "Fijada por ti",
+        "inferred": "Estimada",
+        "tracker": "Rastreador"
+      },
+      "pickPrompt": "Toca el mapa para fijar la ubicación de {name}"
     }
   }
 }

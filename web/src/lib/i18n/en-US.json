@@ -5590,6 +5590,25 @@
       "friends": "Friends",
       "trackers": "Trackers",
       "invitations": "Invitations"
+    },
+    "trackers": {
+      "empty": "No trackers yet. Add vehicles in settings to track their locations on the map.",
+      "addVehicles": "Add vehicles",
+      "noLocation": "No location",
+      "noLocationSet": "No location set",
+      "showOnMap": "Show on map",
+      "setLocation": "Set location",
+      "manage": "Manage vehicles",
+      "fuel": "Fuel",
+      "status": "Status",
+      "inactive": "Inactive",
+      "source": "Source",
+      "sources": {
+        "manual": "Set by you",
+        "inferred": "Estimated",
+        "tracker": "Tracker"
+      },
+      "pickPrompt": "Tap the map to set {name}'s location"
     }
   }
 }

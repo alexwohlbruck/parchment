@@ -37063,7 +37063,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clic para cambiar unidad"
+            "value": "Cambiar unidad"
           }
         }
       }
@@ -37160,6 +37160,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Units"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unidades"
           }
         }
       }

@@ -19,6 +19,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -73,6 +75,7 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
     var picking by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var switchTo by remember { mutableStateOf<String?>(null) }
+    val snackbar = remember { SnackbarHostState() }
     val canvases by store.canvases.collectAsStateWithLifecycle()
     val canSave = name.text.isNotBlank() && !saving
 
@@ -92,6 +95,7 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
 
     Dialog(onDismissRequest = { if (picking) picking = false else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
             topBar = {
                 TopAppBar(
                     title = { Text(t(if (picking) "general.icon" else if (editing == null) "canvases.dialog.newTitle" else "canvases.dialog.editTitle")) },
@@ -154,9 +158,13 @@ fun CanvasDialog(editing: SavedCanvas?, onDismiss: () -> Unit, onCreated: (Saved
     if (editing != null) switchTo?.let { target ->
         PrivacyConfirm(PrivacySubject.Canvas, target, onDismiss = { switchTo = null }, onConfirm = {
             saving = true
+            val strings = container.strings
             scope.launch {
-                store.changeScheme(editing.id, target)
+                val progress = launch { snackbar.showSnackbar(strings.t("library.privacy.switching")) }
+                val switched = store.changeScheme(editing.id, target)
                 saving = false
+                progress.cancel()
+                snackbar.showSnackbar(strings.t(if (switched != null) "library.privacy.switched" else "library.privacy.switchFailed"))
             }
         })
     }

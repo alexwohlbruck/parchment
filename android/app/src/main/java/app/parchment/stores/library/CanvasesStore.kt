@@ -112,21 +112,16 @@ class CanvasesStore(
         }
     }
 
-    /** The caller confirms first. Notices progress, then the outcome. */
+    /** The caller confirms first and reports the outcome where the user is looking; null on failure. */
     suspend fun changeScheme(id: String, target: String): SavedCanvas? {
         val session = session ?: return null
         val current = get(id) ?: return null
-        history.show(strings.t("library.privacy.switching"))
         return try {
-            service.changeScheme(session.server, session.account.userId, current, target).also {
-                upsert(it)
-                history.show(strings.t("library.privacy.switched"))
-            }
+            service.changeScheme(session.server, session.account.userId, current, target).also(::upsert)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't switch canvas $id's privacy", e)
-            history.error(strings.t("library.privacy.switchFailed"))
             null
         }
     }

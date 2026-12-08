@@ -32,7 +32,12 @@ sealed interface ContextMenuItem {
     data class CopyLocation(val values: List<CopyValue>) : ContextMenuItem
     data class ViewIn(val services: List<ExternalMapService>) : ContextMenuItem
     data class EditMap(val editors: List<MapEditor>) : ContextMenuItem
+    /** The map tools; [measuring] makes its first row Add measurement. */
+    data class Measure(val measuring: Boolean) : ContextMenuItem
 }
+
+/** The Measure submenu's rows, in order. */
+enum class MeasureMenuRow { Distance, Circle, TravelTime }
 
 /** The editors a phone can open; JOSM's remote control would target the device itself. */
 private val MOBILE_EDITORS = listOf(MapEditor.Id, MapEditor.Rapid)
@@ -40,7 +45,7 @@ private val MOBILE_EDITORS = listOf(MapEditor.Id, MapEditor.Rapid)
 fun coordinatesLabel(point: Coordinates): String = String.format(Locale.ROOT, "%.5f, %.5f", point.lat, point.lng)
 
 /** The menu as its separated sections: the spot, what to do with it, and where else to use it. */
-fun contextMenuSections(spot: ContextSpot, multistop: Boolean): List<List<ContextMenuItem>> {
+fun contextMenuSections(spot: ContextSpot, multistop: Boolean, measuring: Boolean = false): List<List<ContextMenuItem>> {
     val point = spot.point
     val coords = coordinatesLabel(point)
     val label = spot.name?.ifEmpty { null } ?: spot.address?.ifEmpty { null }
@@ -49,7 +54,8 @@ fun contextMenuSections(spot: ContextSpot, multistop: Boolean): List<List<Contex
         spot.geocoding -> ContextMenuItem.Loading
         else -> null
     }
-    val act = if (multistop) listOf(ContextMenuItem.AddStop) else listOf(ContextMenuItem.DirectionsFrom, ContextMenuItem.DirectionsTo)
+    val directions = if (multistop) listOf(ContextMenuItem.AddStop) else listOf(ContextMenuItem.DirectionsFrom, ContextMenuItem.DirectionsTo)
+    val act = directions + ContextMenuItem.Measure(measuring)
     return listOf(
         listOfNotNull(head, ContextMenuItem.OpenCoords(coords, Route.PlaceCoords(point.lat, point.lng))),
         act,

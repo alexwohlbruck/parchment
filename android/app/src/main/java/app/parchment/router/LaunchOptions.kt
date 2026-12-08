@@ -119,6 +119,8 @@ data class LaunchOptions(
     val frameStats: Boolean = false,
     /** `--es context-menu <lat>,<lng>[,pointer]` opens the map's tap-and-hold menu there, as a long press or a right-click would. */
     val contextMenu: ContextMenuPreview? = null,
+    /** `--es map-tool measure|radius|isochrone [--es points "<lat>,<lng>;…"] [--es units imperial]` opens a map tool with the points applied as taps. */
+    val mapTool: MapToolPreview? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -178,7 +180,22 @@ data class LaunchOptions(
                 fillDock = intent.getStringExtra("dock-scenario") == "fill",
                 frameStats = intent.getStringExtra("frame-stats") == "on",
                 contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
+                mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
             )
+        }
+    }
+}
+
+/** A map tool a debug launch opens, the points it taps in order, and whether a mouse opened it. */
+data class MapToolPreview(val tool: String, val points: List<Coordinates>, val pointer: Boolean) {
+    companion object {
+        fun parse(tool: String?, points: String?, placement: String?): MapToolPreview? {
+            tool ?: return null
+            val parsed = points?.split(';')?.mapNotNull { pair ->
+                val (lat, lng) = pair.split(',').map { it.trim().toDoubleOrNull() ?: return@mapNotNull null }.takeIf { it.size == 2 } ?: return@mapNotNull null
+                Coordinates(lat, lng)
+            }.orEmpty()
+            return MapToolPreview(tool, parsed, placement == "tap")
         }
     }
 }

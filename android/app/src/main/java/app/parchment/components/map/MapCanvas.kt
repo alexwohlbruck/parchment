@@ -247,6 +247,16 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         return screen.x to screen.y
     }
 
+    /** Where [x], [y] on the map view falls, or null before the map is up. */
+    fun coordinatesAt(x: Float, y: Float): Coordinates? =
+        map?.projection?.fromScreenLocation(PointF(x, y))?.let { Coordinates(it.latitude, it.longitude) }
+
+    /** A map tool's claim on single taps, ahead of everything under them, with where the tap was on the view. */
+    var onToolTap: ((Coordinates, PointF) -> Unit)? = null
+
+    /** Each gesture's first touch, and whether a mouse made it. */
+    var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
+
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
 
@@ -688,6 +698,10 @@ fun MapCanvas(
             map.addOnMapClickListener { latLng ->
                 if (state.onDismissTap?.invoke() == true) return@addOnMapClickListener true
                 val screen = map.projection.toScreenLocation(latLng)
+                state.onToolTap?.let { onTap ->
+                    onTap(Coordinates(latLng.latitude, latLng.longitude), screen)
+                    return@addOnMapClickListener true
+                }
                 val density = mapView.resources.displayMetrics.density
                 if (state.photoDotsOnly) return@addOnMapClickListener state.onPhotoDotTap?.invoke(screen) ?: true
                 state.onMapTap?.let { onTap ->
@@ -728,6 +742,7 @@ fun MapCanvas(
                 onPress(Coordinates(latLng.latitude, latLng.longitude), screen, mapView.startedByMouse)
                 true
             }
+            mapView.onGestureStart = { byMouse -> state.onGestureStart?.invoke(byMouse) }
             mapView.onSecondaryClick = { x, y ->
                 val latLng = map.projection.fromScreenLocation(PointF(x, y))
                 state.onContextMenu?.invoke(Coordinates(latLng.latitude, latLng.longitude), PointF(x, y), true)

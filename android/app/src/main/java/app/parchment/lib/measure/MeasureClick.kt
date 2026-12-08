@@ -44,3 +44,29 @@ fun measureCrosshairAction(
     val next = nextMeasurePoints(points, at, project, closed, thresholds) ?: return CrosshairAction(CrosshairActionKind.None, null)
     return CrosshairAction(if (!closed && isClosedPath(next)) CrosshairActionKind.Close else CrosshairActionKind.Add, next)
 }
+
+/**
+ * A tap on the dot at [index] (`removePointAt`): the first dot closes an open path of 3 or more points, or reopens a
+ * closed one; any other dot removes its point.
+ */
+fun removeMeasurePoint(points: List<Coordinates>, index: Int): List<Coordinates> {
+    val closed = isClosedPath(points)
+    return when {
+        index == 0 && points.size >= 3 && !closed -> points + points[0]
+        index == 0 && closed -> points.dropLast(1)
+        else -> points.filterIndexed { i, _ -> i != index }
+    }
+}
+
+/** The dot at [index] moved to [to]; the first point of a closed path takes its repeat with it. */
+fun moveMeasurePoint(points: List<Coordinates>, index: Int, to: Coordinates): List<Coordinates> {
+    if (index !in points.indices) return points
+    val closed = isClosedPath(points)
+    return points.toMutableList().apply {
+        this[index] = to
+        if (closed && index == 0) this[lastIndex] = to
+    }
+}
+
+/** The dots a path shows: a closed path doesn't repeat its first. */
+fun measureDots(points: List<Coordinates>): List<Coordinates> = if (isClosedPath(points)) points.dropLast(1) else points

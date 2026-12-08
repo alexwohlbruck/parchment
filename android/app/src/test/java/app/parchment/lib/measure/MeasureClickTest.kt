@@ -90,4 +90,26 @@ class MeasureClickTest {
     fun `the crosshair does nothing inside a closed loop off its edges`() {
         assertEquals(CrosshairAction(CrosshairActionKind.None, null), measureCrosshairAction(CLOSED, click(0.8, 0.3), project))
     }
+
+    @Test
+    fun `the first dot closes and reopens, any other removes its point`() {
+        assertEquals(CLOSED, removeMeasurePoint(TRIANGLE, 0))
+        assertEquals(TRIANGLE, removeMeasurePoint(CLOSED, 0))
+        assertEquals(listOf(at(0.0, 0.0), at(1.0, 1.0)), removeMeasurePoint(TRIANGLE, 1))
+        assertEquals(listOf(at(1.0, 0.0)), removeMeasurePoint(listOf(at(0.0, 0.0), at(1.0, 0.0)), 0))
+    }
+
+    @Test
+    fun `moving the first point of a closed path moves its repeat`() {
+        val moved = moveMeasurePoint(CLOSED, 0, at(-1.0, -1.0))
+        assertEquals(at(-1.0, -1.0), moved.first())
+        assertEquals(at(-1.0, -1.0), moved.last())
+        assertEquals(at(5.0, 5.0), moveMeasurePoint(OPEN, 2, at(5.0, 5.0))[2])
+    }
+
+    @Test
+    fun `a closed path doesn't draw its repeated point`() {
+        assertEquals(TRIANGLE, measureDots(CLOSED))
+        assertEquals(OPEN, measureDots(OPEN))
+    }
 }

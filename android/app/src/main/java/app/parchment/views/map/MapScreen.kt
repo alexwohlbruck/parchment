@@ -1,5 +1,17 @@
 package app.parchment.views.map
 
+import app.parchment.LocalAppContainer
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import app.parchment.stores.map.ContextPresentation
+import app.parchment.lib.measure.ScreenPoint
+import app.parchment.lib.map.interaction.PlacementMode
+import app.parchment.components.map.tools.rememberMapToolsUi
+import app.parchment.components.map.tools.crosshairShown
+import app.parchment.components.map.tools.MapToolsHost
+import app.parchment.components.map.tools.MapToolPlaceButton
+import app.parchment.components.map.tools.MapToolOverlay
 import app.parchment.components.map.streetview.StreetImageryPeek
 import app.parchment.components.map.streetview.rememberOpenStreetView
 import app.parchment.components.map.streetview.StreetViewControl
@@ -82,6 +94,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val CONTROL_MARGIN = 16.dp
+/** The placing button's height and gap, which the map buttons rise above while it shows. */
+private val TOOL_FAB_LIFT = 72.dp
 /** The street imagery peek sits 8 dp in from the edge and above the sheet. */
 private val PEEK_MARGIN = 8.dp
 private val CHROME_FADE_DISTANCE = 48.dp
@@ -108,6 +122,10 @@ fun MapScreen(
     val dashboardState = rememberBottomSheetState(initialSheet)
     val contentState = rememberBottomSheetState(SheetDetent.Hidden)
     val pinSheetState = rememberBottomSheetState(SheetDetent.Hidden)
+    val toolsUi = rememberMapToolsUi(mapCanvasState)
+    val toolsStore = LocalAppContainer.current.mapToolsStore
+    val toolPlacing by remember(toolsStore) { toolsStore.state.map { it.crosshairShown() }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+    val toolFabLift = if (toolPlacing) TOOL_FAB_LIFT else 0.dp
     val fadeDistance = with(LocalDensity.current) { CHROME_FADE_DISTANCE.toPx() }
     var layersOpen by remember { mutableStateOf(layersPreview.tab != null) }
 
@@ -140,10 +158,15 @@ fun MapScreen(
         if (uiHidden) return@BoxWithConstraints
         val topBar = LocalTopBarInset.current
         OffscreenMarkerHint(mapCanvasState)
+        MapToolOverlay(mapCanvasState, toolsUi)
         SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp + topBar))
 
         val pinSheetTop = { if (pinSheetState.offsets.hidden > 0f) pinSheetState.top else containerHeight }
-        val sheetTop = { min(pinSheetTop(), if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top) }
+        val toolSheetTop = { if (toolsUi.sheet.offsets.hidden > 0f) toolsUi.sheet.top else containerHeight }
+        val sheetTop = { min(min(pinSheetTop(), toolSheetTop()), if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top) }
+        val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat() + with(LocalDensity.current) { topBar.toPx() }
+        toolsUi.visibleTop = { statusTop }
+        toolsUi.visibleBottom = sheetTop
         val alpha = { min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
         val chromeVisible by remember { derivedStateOf { alpha() > 0f } }
@@ -166,7 +189,7 @@ fun MapScreen(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StreetViewControl()
@@ -233,7 +256,12 @@ fun MapScreen(
             }
         }
 
-        MapContextMenuHost(mapCanvasState, pinSheetState)
+        MapToolsHost(mapCanvasState, toolsUi, containerHeight)
+        MapToolPlaceButton(toolsUi, mapCanvasState, containerHeight)
+        MapContextMenuHost(mapCanvasState, pinSheetState) { row, menu ->
+            val placement = if (menu.presentation == ContextPresentation.Pointer) PlacementMode.Tap else PlacementMode.Crosshair
+            toolsUi.controller.openFromMenu(row, menu.spot.point, ScreenPoint(menu.x.toDouble(), menu.y.toDouble()), placement)
+        }
 
         if (layersOpen) LayersSheet(
             initialTab = layersPreview.tab ?: LayersTab.Map,

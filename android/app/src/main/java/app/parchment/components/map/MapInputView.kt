@@ -19,6 +19,7 @@ internal class MapInputView(context: Context) : MapView(context) {
     var inDoubleTap = false
         private set
     var onSecondaryClick: ((x: Float, y: Float) -> Unit)? = null
+    var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
 
     private val doubleTapSlop = ViewConfiguration.get(context).scaledDoubleTapSlop.toFloat()
     private var secondaryClick = false
@@ -33,6 +34,7 @@ internal class MapInputView(context: Context) : MapView(context) {
                 inDoubleTap = event.eventTime - lastUpAt <= ViewConfiguration.getDoubleTapTimeout() &&
                     hypot(event.x - lastUpX, event.y - lastUpY) <= doubleTapSlop
                 secondaryClick = startedByMouse && event.isButtonPressed(MotionEvent.BUTTON_SECONDARY)
+                onGestureStart?.invoke(startedByMouse)
                 if (secondaryClick) onSecondaryClick?.invoke(event.x, event.y)
             }
             MotionEvent.ACTION_UP -> {

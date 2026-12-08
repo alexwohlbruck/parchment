@@ -33,6 +33,10 @@ import app.parchment.lib.map.ContextSpot
 import app.parchment.lib.map.CopyValue
 import app.parchment.lib.map.ExternalMapService
 import app.parchment.lib.map.MapEditor
+import app.parchment.lib.map.MeasureMenuRow
+import app.parchment.stores.map.MapContextMenu
+import app.parchment.stores.map.MapTool
+import androidx.compose.runtime.rememberUpdatedState
 import app.parchment.lib.map.contextMenuSections
 import app.parchment.lib.map.coordinatesLabel
 import app.parchment.lib.map.externalMapUrl
@@ -59,6 +63,7 @@ internal class ContextMenuActions(
     val copy: (CopyValue) -> Unit,
     val viewIn: (ExternalMapService) -> Unit,
     val edit: (MapEditor) -> Unit,
+    val measure: (MeasureMenuRow) -> Unit,
 ) {
     fun run(item: ContextMenuItem) = when (item) {
         is ContextMenuItem.OpenPlace -> open(item.route)
@@ -75,7 +80,7 @@ internal class ContextMenuActions(
  * sheet ([sheetState]), a mouse opens a menu at the pointer instead. Leaving the map (guidance, a full-screen page) closes it.
  */
 @Composable
-fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState) {
+fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState, onMeasure: (MeasureMenuRow, MapContextMenu) -> Unit) {
     val container = LocalAppContainer.current
     val store = container.mapContextMenuStore
     val directions = container.directionsStore
@@ -83,6 +88,8 @@ fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState) {
     val context = LocalContext.current
     val t = rememberTranslate()
     val menu by store.state.collectAsStateWithLifecycle()
+    val measuring by remember { container.mapToolsStore.state.map { it.active == MapTool.Measure }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
+    val currentOnMeasure by rememberUpdatedState(onMeasure)
     val multistop by remember { directions.state.map { isMultistop(it.waypoints) }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val dropPin = stringResource(R.string.map__contextMenu__dropPin)
 
@@ -144,10 +151,16 @@ fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState) {
                 act { openExternally(context, externalMapUrl(service, it, zoom)) }
             },
             edit = { editor -> act { openInAppBrowser(context, mapEditorUrl(editor, it)) } },
+            measure = { row ->
+                store.state.value?.let { opened ->
+                    store.close()
+                    currentOnMeasure(row, opened)
+                }
+            },
         )
     }
 
-    val sections = pinned?.let { contextMenuSections(it.spot, multistop) }
+    val sections = pinned?.let { contextMenuSections(it.spot, multistop, measuring) }
     DroppedPinSheet(
         state = sheetState,
         menu = pinned?.takeIf { it.presentation == ContextPresentation.Sheet },

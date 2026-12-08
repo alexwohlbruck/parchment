@@ -1,5 +1,7 @@
 package app.parchment.components.map.contextmenu
 
+import app.parchment.lib.map.MeasureMenuRow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,7 @@ internal fun submenuOf(item: ContextMenuItem): Pair<Int, Int>? = when (item) {
     is ContextMenuItem.CopyLocation -> R.string.map__contextMenu__copyLocation to R.drawable.ic_content_copy
     is ContextMenuItem.ViewIn -> R.string.map__contextMenu__viewIn to R.drawable.ic_open_in_new
     is ContextMenuItem.EditMap -> R.string.map__contextMenu__edit to R.drawable.ic_edit
+    is ContextMenuItem.Measure -> R.string.map__contextMenu__measure to R.drawable.ic_straighten
     else -> null
 }
 
@@ -32,8 +35,18 @@ internal fun SubmenuItems(item: ContextMenuItem, actions: ContextMenuActions) {
         is ContextMenuItem.EditMap -> item.editors.forEach { editor ->
             DropdownMenuItem(text = { Text(editor.brand) }, onClick = { actions.edit(editor) })
         }
+        is ContextMenuItem.Measure -> MeasureMenuRow.entries.forEach { row ->
+            val (label, icon) = measureRowOf(row, item.measuring)
+            DropdownMenuItem(text = { Text(stringResource(label)) }, leadingIcon = { SymbolIcon(icon) }, onClick = { actions.measure(row) })
+        }
         else -> Unit
     }
+}
+
+private fun measureRowOf(row: MeasureMenuRow, measuring: Boolean): Pair<Int, Int> = when (row) {
+    MeasureMenuRow.Distance -> (if (measuring) R.string.measure__addMeasurement else R.string.measure__distance) to R.drawable.ic_straighten
+    MeasureMenuRow.Circle -> R.string.measure__circle to R.drawable.ic_adjust
+    MeasureMenuRow.TravelTime -> R.string.isochrone__title to R.drawable.ic_radar
 }
 
 /** The brand glyph in its own colour, Apple's in the text colour, and a plain map for the rest, as the web shows them. */

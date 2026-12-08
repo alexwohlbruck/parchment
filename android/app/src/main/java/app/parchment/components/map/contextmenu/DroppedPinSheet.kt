@@ -145,7 +145,7 @@ internal fun DroppedPinSheet(
                     onClick = { actions.run(coords) },
                 )
             }
-            rest.forEach { SubmenuRow(it, actions) }
+            (act + rest).forEach { SubmenuRow(it, actions) }
         }
     }
 }

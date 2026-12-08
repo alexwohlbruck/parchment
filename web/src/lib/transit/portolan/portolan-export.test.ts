@@ -31,7 +31,7 @@ describe('portolanLayersFile', () => {
     }
   })
 
-  test('fills into the station layers for a basemap\'s lettering', () => {
+  test('fills into the station and line bullet layers for a basemap\'s lettering', () => {
     const labelPaint = { 'text-color': '#e9ebf2', 'text-halo-color': 'rgba(13,16,22,0.9)', 'text-halo-width': 1.6 }
     const filled = fillPlaceholders(file.symbols, {
       [PLACEHOLDERS.labelFont]: ['Geist Bold'],
@@ -40,7 +40,7 @@ describe('portolanLayersFile', () => {
       [PLACEHOLDERS.labelHaloWidth]: labelPaint['text-halo-width'],
     })
     expect(filled).toEqual(
-      symbolLayers({ source: 'portolan-stations', mapbox: false, anchorOffsets: false, labelFont: ['Geist Bold'], labelPaint }),
+      symbolLayers({ source: 'portolan-stations', mapbox: false, anchorOffsets: true, labelFont: ['Geist Bold'], labelPaint }),
     )
   })
 

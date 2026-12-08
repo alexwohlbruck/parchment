@@ -3,12 +3,13 @@
  * "How to draw the network"): the web's own builders run once with placeholders in the parts each app fills,
  * plus what each basemap variant decides about them, read off that style with the web's own rules.
  */
+import { ELEVATION_PROFILE, STATION_ANCHOR, STATION_HEIGHT } from '@/lib/map-elevation/elevated-lines'
 import { layerGroups } from '@/lib/map-style/layer-groups'
 import { isTransitPoi } from '@/lib/map-style/transit-poi.mjs'
 import { firstLabelLayerId } from './anchors'
 import { ACTS_MAX_ROUTES, BANDS, FERRY_LINE, HEX_BIT, actsFilterExpr, labelFontFor, labelPaintFor } from './expressions'
 import { OCCLUDED_OPACITY } from './isolation'
-import { BASEMAP_FERRY_LAYERS, STOP_CLICK_LAYERS, SRC_STATIONS } from './layer-ids'
+import { BASEMAP_FERRY_LAYERS, ROUTE_CLICK_LAYERS, STOP_CLICK_LAYERS, SRC_STATIONS } from './layer-ids'
 import { MAX_KEPT, MAX_MOUNTED } from './mounts'
 import { feedRibbonLayers, type FerryPaint } from './ribbon-layers'
 import { LABEL_FONT, symbolLayers } from './symbol-layers'
@@ -87,7 +88,7 @@ export function portolanLayersFile(variants: Record<string, any[]>) {
     symbols: symbolLayers({
       source: SRC_STATIONS,
       mapbox: false,
-      anchorOffsets: false,
+      anchorOffsets: true,
       labelFont: PLACEHOLDERS.labelFont as unknown as string[],
       labelPaint: {
         'text-color': PLACEHOLDERS.labelColor,
@@ -97,6 +98,9 @@ export function portolanLayersFile(variants: Record<string, any[]>) {
     }),
     stationSource: SRC_STATIONS,
     stopClickLayers: STOP_CLICK_LAYERS,
+    routeClickLayers: ROUTE_CLICK_LAYERS,
+    /** `elevateLines` in deck view: the ribbons' profile and the station symbols' height and anchor. */
+    elevation: { profile: ELEVATION_PROFILE, stationHeight: STATION_HEIGHT, stationAnchor: STATION_ANCHOR },
     /** While the network draws the stops, each POI layer's own filter also takes this clause. */
     transitPoi: { layers: layerGroups.poi, hide: ['!', isTransitPoi()] },
     constants: {

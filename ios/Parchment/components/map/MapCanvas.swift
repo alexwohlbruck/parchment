@@ -473,7 +473,7 @@ struct MapCanvas: UIViewRepresentable {
                 mapView.addAnnotation(marker)
             }
             (mapView.view(for: navigationMarker!) as? NavigationMarkerView)?
-                .show(pose, mapBearing: mapView.direction, pitch: Double(mapView.camera.pitch))
+                .show(pose, mapBearing: mapView.direction, pitch: Double(mapView.camera.pitch), metresPerPoint: mapView.metersPerPoint(atLatitude: coordinate.latitude))
         }
 
         func mapView(_ mapView: MLNMapView, viewFor annotation: MLNAnnotation) -> MLNAnnotationView? {

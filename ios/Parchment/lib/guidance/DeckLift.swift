@@ -62,6 +62,12 @@ nonisolated enum DeckLift {
         return Profile(step: step, lift: lift)
     }
 
+    /// `liftPixels`: how far up the screen a point `metres` above the ground draws at this scale and pitch.
+    static func pixels(_ metres: Double, metresPerPoint: Double, pitch: Double) -> Double {
+        guard metres > 0, metresPerPoint > 0 else { return 0 }
+        return metres / metresPerPoint * sin(pitch * .pi / 180)
+    }
+
     static func lift(_ profile: Profile?, at s: Double) -> Double {
         guard let profile, !profile.lift.isEmpty else { return 0 }
         let x = max(0, s / profile.step)

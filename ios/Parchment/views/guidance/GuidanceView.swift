@@ -277,7 +277,7 @@ struct GuidanceView: View {
                 map.engine?.setVehiclePuck(nil)
                 map.engine?.setNavigationMarker(NavigationMarkerPose(
                     position: puck.position, heading: store.facing(at: Date().timeIntervalSince1970)?.bearing,
-                    color: choice.color, estimated: puck.estimated
+                    color: choice.color, estimated: puck.estimated, lift: map.engine?.deckLift(at: puck.s) ?? 0
                 ))
             }
             try? await Task.sleep(for: .seconds(max(budget.minFrameSec, 1.0 / 60)))

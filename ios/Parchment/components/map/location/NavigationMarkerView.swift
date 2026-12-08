@@ -2,12 +2,13 @@
 import UIKit
 
 /// Where guidance's arrow is drawn this frame: the engine's puck, the facing bearing (nil while unknown), the vehicle
-/// colour, and whether the position is dead-reckoned.
+/// colour, whether the position is dead-reckoned, and the metres it rides above the ground on a bridge deck.
 struct NavigationMarkerPose: Equatable {
     var position: Coordinates
     var heading: Double?
     var color: String
     var estimated: Bool
+    var lift: Double = 0
 }
 
 nonisolated final class NavigationMarkerAnnotation: MLNPointAnnotation {}
@@ -77,9 +78,11 @@ final class NavigationMarkerView: MLNAnnotationView {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     /// Applies the pose against the camera, touching layers only when what shows changes.
-    func show(_ pose: NavigationMarkerPose, mapBearing: Double, pitch: Double) {
+    func show(_ pose: NavigationMarkerPose, mapBearing: Double, pitch: Double, metresPerPoint: Double) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let up = DeckLift.pixels(pose.lift, metresPerPoint: metresPerPoint, pitch: pitch)
+        if abs(centerOffset.dy + up) >= 0.25 { centerOffset = CGVector(dx: 0, dy: -up) }
         restyle(color: pose.color, estimated: pose.estimated)
         let angle = (pose.heading ?? 0) - mapBearing
         if placed.map({ ($0.heading == nil) != (pose.heading == nil) }) ?? true { fadeHeading(known: pose.heading != nil, estimated: pose.estimated) }

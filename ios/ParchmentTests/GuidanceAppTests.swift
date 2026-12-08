@@ -82,6 +82,12 @@ struct GuidanceSnapshotTests {
 
 /// The web's `deck-lift.test.ts`.
 struct DeckLiftTests {
+    @Test func aHeightShowsUpTheScreenByTheSineOfThePitch() {
+        #expect(DeckLift.pixels(10, metresPerPoint: 0.5, pitch: 0) == 0)
+        #expect(abs(DeckLift.pixels(10, metresPerPoint: 0.5, pitch: 90) - 20) < 1e-9)
+        #expect(DeckLift.pixels(0, metresPerPoint: 0.5, pitch: 60) == 0)
+    }
+
     private let route = NavRoute([NavSegmentInput(mode: "driving", geometry: GuidanceFixtures.polyline([(0, 200)]))])
     private var start: Double { route.points[0].lat }
     private func metresNorth(_ lat: Double) -> Double { (lat - start) * 110_540 }

@@ -170,7 +170,8 @@ private fun point(value: JsonElement?): Coordinates? {
     return Coordinates(o.num("lat") ?: return null, o.num("lng") ?: return null)
 }
 
-private fun instruction(o: JsonObject) = RouteInstruction(
+/** One planner instruction as the app reads it. */
+fun instruction(o: JsonObject) = RouteInstruction(
     type = o.str("type") ?: "continue",
     text = o.str("text").orEmpty(),
     coordinate = point(o["coordinate"]),

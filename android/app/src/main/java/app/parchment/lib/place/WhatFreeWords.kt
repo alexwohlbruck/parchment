@@ -104,6 +104,53 @@ class WhatFreeWords(private val words: List<String>, private val regions: List<R
         return names.joinToString(".")
     }
 
+    private val wordIndex: Map<String, Long> by lazy {
+        HashMap<String, Long>(words.size * 2).also { map -> words.forEachIndexed { i, word -> map.putIfAbsent(word, i.toLong()) } }
+    }
+
+    /** The centre of the square for `filled.count.soap`, rounded as `Math.round` does, or null for words not on the list. */
+    fun wordsToLatLng(address: String): Pair<Double, Double>? {
+        val parts = address.lowercase().split('.')
+        if (parts.size != 3) return null
+        val (i, j, k) = parts.map { wordIndex[it] ?: return null }
+        val n = shuffle(number(i, j, k), 3) ?: return null
+        val (cellX, cellY, start) = cellOf(n) ?: return null
+        val offset = n - start
+        val x = offset / CELL_HEIGHT
+        val y = offset - x * CELL_HEIGHT
+        val lat = (cellY + (y + 0.5) / CELL_HEIGHT) / 24 - 90
+        val lng = (cellX + (x + 0.5) / cellWidth(cellY)) / 24 - 180
+        fun round(v: Double) = floor(v * 1e6 + 0.5) / 1e6
+        return round(lat) to round(lng)
+    }
+
+    private fun cellOf(n: Long): Triple<Int, Int, Long>? {
+        var lo = 0
+        var hi = regions.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            val region = regions[mid]
+            val size = cellWidth(region.y) * CELL_HEIGHT
+            if (n >= region.start && n < region.start + region.length * size) {
+                val i = (n - region.start) / size
+                return Triple(region.x + i.toInt(), region.y, region.start + i * size)
+            }
+            if (n < region.start) hi = mid else lo = mid + 1
+        }
+        return null
+    }
+
+    private fun number(i: Long, j: Long, k: Long): Long {
+        val l = maxOf(i, j, k)
+        val l2 = l * l
+        val l3 = l2 * l
+        return when (l) {
+            i -> l3 + (l + 1) * j + k
+            j -> l3 + l2 + 2 * l + 1 + (l + 1) * i + k
+            else -> l3 + 2 * l2 + 3 * l + 1 + l * i + j
+        }
+    }
+
     private fun cellStart(x: Int, y: Int): Long? {
         val row = byRow.getOrNull(y) ?: return null
         var lo = 0

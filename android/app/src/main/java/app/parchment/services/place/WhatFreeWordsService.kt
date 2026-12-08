@@ -1,6 +1,7 @@
 package app.parchment.services.place
 
 import android.content.res.AssetManager
+import app.parchment.types.Coordinates
 import app.parchment.lib.place.WhatFreeWords
 import app.parchment.lib.place.decodeRegions
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +16,10 @@ class WhatFreeWordsService(private val assets: AssetManager) {
 
     /** The three words for a point, or null when the data can't be read or the point has no square. */
     suspend fun words(lat: Double, lng: Double): String? = runCatching { load().latLngToWords(lat, lng) }.getOrNull()
+
+    /** The point a three-word address names, or null for words not on the list. */
+    suspend fun coordinates(address: String): Coordinates? =
+        runCatching { load().wordsToLatLng(address) }.getOrNull()?.let { (lat, lng) -> Coordinates(lat, lng) }
 
     private suspend fun load(): WhatFreeWords = lock.withLock {
         loaded ?: withContext(Dispatchers.IO) {

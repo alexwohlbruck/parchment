@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Walking directions keep to the sidewalk where one is mapped, rather than the middle of the street beside it.
+
 ### Fixed
 
 ## [0.28.9] - 2026-12-07

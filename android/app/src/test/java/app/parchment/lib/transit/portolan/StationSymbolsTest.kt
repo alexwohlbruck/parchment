@@ -76,10 +76,19 @@ class StationSymbolsTest {
     @Test
     fun `folds a symbol's copies from cached zoom levels, not its neighbours`() {
         val seen = SymbolDedup()
-        assertTrue(seen.add("markers|Times Sq-42 St|S", -73.98637533, 40.75634358))
-        assertFalse(seen.add("markers|Times Sq-42 St|S", -73.98636996, 40.75633850))
-        assertTrue(seen.add("markers|Times Sq-42 St|7", -73.98636996, 40.75633850))
-        assertTrue(seen.add("markers|Times Sq-42 St|S", -73.98710489, 40.75527081))
+        assertNull(seen.earlier("markers|Times Sq-42 St|S", -73.98637533, 40.75634358, 0))
+        assertEquals(0, seen.earlier("markers|Times Sq-42 St|S", -73.98636996, 40.75633850, 1))
+        assertNull(seen.earlier("markers|Times Sq-42 St|7", -73.98636996, 40.75633850, 2))
+        assertNull(seen.earlier("markers|Times Sq-42 St|S", -73.98710489, 40.75527081, 3))
+    }
+
+    @Test
+    fun `keeps the copy that carries heights`() {
+        val flat = mapOf("ftype" to "cat", "label" to "7")
+        val raised = flat + ("elevation" to "32.2")
+        assertEquals(raised, preferRaised(flat, raised))
+        assertEquals(raised, preferRaised(raised, flat))
+        assertEquals(flat, preferRaised(flat, flat + ("band" to 13)))
     }
 
     @Test

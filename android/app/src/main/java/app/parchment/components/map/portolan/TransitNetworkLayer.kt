@@ -35,6 +35,7 @@ import app.parchment.lib.transit.portolan.modeStyle
 import app.parchment.lib.transit.portolan.occludedOpacity
 import app.parchment.lib.transit.portolan.perFeedRegions
 import app.parchment.lib.transit.portolan.planMounts
+import app.parchment.lib.transit.portolan.preferRaised
 import app.parchment.lib.transit.portolan.pyramidTiles
 import app.parchment.lib.transit.portolan.shownSymbols
 import app.parchment.lib.transit.portolan.stopTargetPath
@@ -170,11 +171,11 @@ fun TransitNetworkEffect(
     }
 
     LaunchedEffect(network, deck) {
-        network?.raise(deck)
+        network?.takeIf { it.style.isFullyLoaded }?.raise(deck)
     }
 
     LaunchedEffect(network, filters) {
-        val net = network ?: return@LaunchedEffect
+        val net = network?.takeIf { it.style.isFullyLoaded } ?: return@LaunchedEffect
         net.applyFilters(filters)
         net.fingerprint = 0
         net.hydrate(filters, images, rows)
@@ -185,6 +186,7 @@ fun TransitNetworkEffect(
         val map = state.map
         if (net == null || map == null) return@DisposableEffect onDispose {}
         val tap: (PointF) -> Boolean = tap@{ at ->
+            if (!net.style.isFullyLoaded) return@tap false
             for (box in floatArrayOf(EXACT_BOX_DP, TAP_BOX_DP).map { it * density }) {
                 net.stationAt(map, at, box)?.let { path ->
                     currentOnStation(path)
@@ -328,14 +330,16 @@ private fun MountedNetwork.hydrate(filters: NetworkFilters, images: PortolanImag
                 val props = feature.properties()?.entrySet()?.associate { (k, v) -> k to v.toKotlin() }.orEmpty() + ("_feed" to feed)
                 val identity = if (layer == "cat") "cat|${props["route"]}|${props["band"]}|${props["label"]}|${props["vec"]}"
                 else "$layer|${props["name"] ?: ""}|${props["routes"] ?: ""}"
-                if (!seen.add(identity, point.longitude(), point.latitude())) continue
-                symbols += point to (if (layer == "cat") catAnchors(props) ?: continue else props)
+                val prepared = if (layer == "cat") catAnchors(props) ?: continue else props
+                val earlier = seen.earlier(identity, point.longitude(), point.latitude(), symbols.size)
+                if (earlier == null) symbols += point to prepared
+                else symbols[earlier] = symbols[earlier].let { (at, kept) -> at to preferRaised(kept, prepared) }
             }
         }
     }
     val shown = shownSymbols(symbols, filters.at, filters.classesOff, rows, filters.fadeAt)
     val fingerprint = shown.fold(shown.size) { h, (point, p) ->
-        31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0)
+        31 * h + point.hashCode() + 7 * (p["icon"]?.hashCode() ?: 0) + 13 * (p["brow"]?.hashCode() ?: 0) + 17 * (p["elevation"]?.hashCode() ?: 0)
     }
     if (fingerprint == this.fingerprint) return false
     this.fingerprint = fingerprint

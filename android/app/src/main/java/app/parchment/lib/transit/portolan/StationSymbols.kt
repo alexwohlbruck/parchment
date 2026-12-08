@@ -132,16 +132,20 @@ fun <T> shownSymbols(
  * and each zoom quantises a symbol's point differently, so copies land up to a metre apart rather than on it.
  */
 class SymbolDedup(private val toleranceDeg: Double = 2e-5) {
-    private val seen = HashMap<String, MutableList<DoubleArray>>()
+    private val seen = HashMap<String, MutableList<Pair<DoubleArray, Int>>>()
 
-    /** False when the same symbol was already added within the tolerance. */
-    fun add(identity: String, lng: Double, lat: Double): Boolean {
+    /** The [index] an earlier copy of this symbol was kept under, or null after keeping this one as [index]. */
+    fun earlier(identity: String, lng: Double, lat: Double, index: Int): Int? {
         val points = seen.getOrPut(identity) { mutableListOf() }
-        if (points.any { abs(it[0] - lng) < toleranceDeg && abs(it[1] - lat) < toleranceDeg }) return false
-        points += doubleArrayOf(lng, lat)
-        return true
+        points.firstOrNull { (p, _) -> abs(p[0] - lng) < toleranceDeg && abs(p[1] - lat) < toleranceDeg }?.let { return it.second }
+        points += doubleArrayOf(lng, lat) to index
+        return null
     }
 }
+
+/** Tiles below z13 carry no heights, so a copy from a closer zoom replaces one without them. */
+fun preferRaised(kept: SymbolProps, copy: SymbolProps): SymbolProps =
+    if (kept["elevation"] == null && copy["elevation"] != null) copy else kept
 
 /** `stopTargetFor` as a path: the OSM station, else its first Transitland stop, always as the whole complex. */
 fun stopTargetPath(p: SymbolProps): String? {

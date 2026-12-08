@@ -40,7 +40,7 @@ const FERRY: FerryPaint = {
 export function fillPlaceholders(template: unknown, values: Record<string, unknown>): unknown {
   if (typeof template === 'string') {
     if (template in values) return values[template]
-    return template.includes(PLACEHOLDERS.feed) ? template.replaceAll(PLACEHOLDERS.feed, String(values[PLACEHOLDERS.feed])) : template
+    return template.includes(PLACEHOLDERS.feed) ? template.split(PLACEHOLDERS.feed).join(String(values[PLACEHOLDERS.feed])) : template
   }
   if (Array.isArray(template)) return template.map(item => fillPlaceholders(item, values))
   if (template && typeof template === 'object') {

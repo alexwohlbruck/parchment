@@ -184,7 +184,7 @@ export const useMapStore = defineStore('map', () => {
     controlSettings.value.compass !== getDefaultControlSettings().compass,
   )
 
-  function chooseCompass(visibility: ControlVisibility) {
+  function chooseCompass(visibility: MapControlSettings['compass']) {
     controlSettings.value.compass = visibility
     compassChosen.value = true
   }

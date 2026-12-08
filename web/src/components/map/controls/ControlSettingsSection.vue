@@ -59,7 +59,7 @@ function setControlShown(control: ToggleableControl, shown: boolean) {
       sync-key="app.map.compass"
       :icon="CompassIcon"
     >
-      <Select :model-value="controlSettings.compass" @update:model-value="mapStore.chooseCompass($event as ControlVisibility)">
+      <Select :model-value="controlSettings.compass" @update:model-value="mapStore.chooseCompass($event as typeof controlSettings.compass)">
         <SelectTrigger class="w-fit">
           <SelectValue />
         </SelectTrigger>

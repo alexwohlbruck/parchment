@@ -51,21 +51,31 @@ function cachedResponse(
 
 /** Remember an answer, then serve it. Every exit from the portolan route
  *  goes through here, so what is cached and what is sent cannot drift. */
-function store(rest: string, value: CachedResponse): Response {
-  portolanTileCache.set(rest, value)
+function store(rest: string, key: string, value: CachedResponse): Response {
+  portolanTileCache.set(key, value)
   return cachedResponse(rest, value, 'MISS')
 }
+
+const VERSION = /^[\w.-]{1,32}$/
+
+/** A merged pyramid's tiles carry `?v=<version>`, so a rebuild must miss the cache. */
+const cacheKey = (rest: string, version?: string) =>
+  version && VERSION.test(version) ? `${rest}?v=${version}` : rest
 
 /**
  * A file from portolan's MVT pyramids, which Barrelman serves at
  * /tiles/portolan/*. tiles.json templates are made relative, so a client
  * resolving them against the proxy's URL lands back on the proxy.
  */
-export async function proxyPortolanFile(rest: string): Promise<Response> {
+export async function proxyPortolanFile(
+  rest: string,
+  version?: string,
+): Promise<Response> {
+  const key = cacheKey(rest, version)
   // Served from memory when we have it. The cache holds the answer the
   // client would have got, misses included — see lib/tile-cache.ts for
   // why the empties matter more than the hits.
-  const cached = portolanTileCache.get(rest)
+  const cached = portolanTileCache.get(key)
   if (cached) return cachedResponse(rest, cached, 'HIT')
 
   try {
@@ -86,7 +96,7 @@ export async function proxyPortolanFile(rest: string): Promise<Response> {
     // an empty tile is a valid answer inside a pyramid: the cutter only
     // writes tiles a feature touches
     if (response.status === 204) {
-      return store(rest, { status: 204, body: null, contentType: null })
+      return store(rest, key, { status: 204, body: null, contentType: null })
     }
 
     if (!response.ok) {
@@ -102,7 +112,7 @@ export async function proxyPortolanFile(rest: string): Promise<Response> {
       // routes.json at all). Anything else is a fault upstream and must
       // not be remembered.
       if (response.status === 404) {
-        return store(rest, {
+        return store(rest, key, {
           status: 404,
           body: MISSING_BODY,
           contentType: 'text/plain',
@@ -120,7 +130,7 @@ export async function proxyPortolanFile(rest: string): Promise<Response> {
           t.replace(/^https?:\/\/[^/]+\/tiles\/portolan\/[^/]+\//, ''),
         )
       }
-      return store(rest, {
+      return store(rest, key, {
         status: 200,
         body: new TextEncoder().encode(JSON.stringify(body))
           .buffer as ArrayBuffer,
@@ -129,7 +139,7 @@ export async function proxyPortolanFile(rest: string): Promise<Response> {
     }
 
     const data = await response.arrayBuffer()
-    return store(rest, {
+    return store(rest, key, {
       status: 200,
       body: data,
       contentType: response.headers.get('content-type'),

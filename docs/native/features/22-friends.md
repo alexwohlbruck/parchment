@@ -218,7 +218,7 @@ CREATE TABLE friend_invitations (id TEXT PRIMARY KEY NOT NULL, position INTEGER 
 - **keeps going after the app is closed, swiped away or terminated, and after the phone restarts**, while any share is on:
   - iOS: background location updates, plus visit and significant-change monitoring that relaunch the app.
   - Android: 18d's `location` foreground service, sticky and restarted by a `RECEIVE_BOOT_COMPLETED` receiver, under `ACCESS_BACKGROUND_LOCATION`.
-- **asks once:** 18d's shared `BackgroundLocationPermission` flow, with one explainer naming both uses. Turning on sharing after recording, or the reverse, asks nothing new.
+- **asks once:** 18d's shared `BackgroundLocationPermission` flow. iOS shows its system prompt directly; Android shows only Play's required disclosure (title, one line, Continue). Turning on sharing after recording, or the reverse, asks nothing new.
 - **falls back** to while-the-app-runs (20e as first written) when the user keeps When In Use. The sharing row says so ("Stops when Parchment is closed").
 - **is visible and stoppable:**
   - Android: the ongoing notification, with Stop sharing.

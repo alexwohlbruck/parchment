@@ -478,8 +478,8 @@ The web keeps its watch running while the tab is hidden (`keepInBackground`), un
 
 - **When In Use** first, asked in context the first time the user turns sharing on (14e's prompt and reason string). Denied: the switch turns back off and the platform's location-denied alert offers Settings (*Dependencies*).
 - **Always**, through [18d](18d-location-recording.md)'s shared flow (`BackgroundLocationPermission.request(reason: .sharing)`), right after the first duration choice commits, when Always isn't held. The share is already saved by then, so the request never holds up sharing itself.
-  - The explainer (`backgroundLocation.explainer.titleSharing` / `.leadSharing` + the shared body) is shown once per install, shared with recording. A user who turned on recording first isn't asked again, and the reverse.
-  - Swiping the explainer away, or declining the system prompt, leaves the share on, running while the app runs. The sharing row and the detail's status line add `backgroundLocation.sharing.stopsWhenClosed`. Tapping it opens 18d's Settings sheet.
+  - iOS shows its system prompt directly, with no sheet first. Android shows only Play's required disclosure first (`backgroundLocation.explainer.titleSharing`, `.leadSharing` and Continue). A user who turned on recording first isn't asked again, and the reverse.
+  - Swiping the disclosure away (Android), or declining the system prompt, leaves the share on, running while the app runs. The sharing row and the detail's status line add `backgroundLocation.sharing.stopsWhenClosed`. Tapping it opens 18d's Settings sheet.
   - With Always held, the detail's status line adds `backgroundLocation.sharing.continuesWhenClosed`.
 - **Losing Always later** (iOS's background reminder answered "Change to While Using", or a downgrade in Settings) drops back to while-the-app-runs at once, and the lines above change. Nothing re-asks by itself.
 
@@ -562,7 +562,7 @@ The broadcaster needs its share configs without UI. Keep the last `GET /location
 6. Sharing with a friend on another server is disabled with "Not available with friends on other servers yet".
 7. Airplane mode: broadcasts back off and resume after reconnecting.
 8. Unit tests: `share-duration` (`shareExpiry` across 04:00, `shareTimeLeft` rounding, `formatShareStatus`), `broadcastBackoffMs`, the broadcast gate (interval, distance, stationary, heartbeat age) with the web's `useE2eeLocationBroadcast.test.ts` cases, `isShareActive`.
-9. **Always flow.** The first share on a device that already has When In Use shows 18d's sharing explainer, then iOS's "Change to Always Allow" prompt or Android's location page. On a device where recording already got Always, no explainer shows. Swiping the explainer away keeps the share on and shows "Stops when Parchment is closed".
+9. **Always flow.** The first share on a device that already has When In Use shows iOS's "Change to Always Allow" prompt directly, or on Android 18d's sharing disclosure and then the location page. On a device where recording already got Always, nothing is asked. Declining (or swiping the Android disclosure away) keeps the share on and shows "Stops when Parchment is closed".
 10. **Closed (iOS simulator).** With Always and a share on, `xcrun simctl terminate` the app and play a GPX route: the app relaunches in the background and the web's marker follows. With When In Use only, the marker goes stale after 10 min.
 11. **Swiped away (Android).** With background location and a share on, swipe the app out of Recents: the notification stays and the web's marker follows.
 12. **Restart (Android emulator).** `adb reboot` with a share on: after unlock, the service starts from the boot receiver and the web's marker updates without opening the app. With an expired share, nothing starts.
@@ -731,7 +731,7 @@ All keys exist in `en-US.json` and `es-ES.json` unless marked **new** (add them 
 | `settings.vehicles.*` | title, description, empty, add, active, actions.*, location.*, time.*, dialog.*, form.*, types.*, energyTypes.* |
 | `directions.title` | Directions |
 | **new** for 20f/20g (now hard-coded English) | "Tap to set location for {name}", "No trackers yet. Add vehicles in settings to track their locations on the map.", "Add vehicles", "No location", "No location set", "Show on map" (or reuse `friends.detail.showOnMap`), "Set location", "Manage vehicles", "Fuel", "Status", "Inactive", "Source", source labels (manual, inferred, tracker), "Set {name} location here", "Set vehicle location here" |
-| **new** for 20e | `friends.sharing.stopAll` ("Stop sharing"), `friends.sharing.activeCount` ("Sharing with {n} friend \| Sharing with {n} friends"), and the location-denied message. The notification, explainer and "Stops when Parchment is closed" strings are 18d's `backgroundLocation.*`. |
+| **new** for 20e | `friends.sharing.stopAll` ("Stop sharing"), `friends.sharing.activeCount` ("Sharing with {n} friend \| Sharing with {n} friends"), and the location-denied message. The notification, Android disclosure and "Stops when Parchment is closed" strings are 18d's `backgroundLocation.*`. |
 
 **Icons:**
 
@@ -843,7 +843,7 @@ Phone portrait. Web references at 390 × 844 with the same account (Basic or adm
 | `light-settings-vehicle-edit` | Edit dialog for a car with fuel type | same, Edit |
 | `light-map-tracker-markers` | a fresh and a stale tracker | `/`, Trackers layer on |
 
-Save each with its web reference under `/tmp/parchment-native/web/`. Pulses are frozen at their first frame for shots (`--freeze-motion`).
+Pair each with its web reference. The shots go in the PR or the agent's report. Pulses are frozen at their first frame for shots (`--freeze-motion`).
 
 ## Platform differences
 

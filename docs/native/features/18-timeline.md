@@ -272,7 +272,7 @@ The apps record history themselves, which the web can't. That's [18d](18d-locati
 |---|---|
 | Where do the points go? | Straight from the phone to the user's own Dawarich (`POST /api/v1/overland/batches`), so Parchment's server never holds history. An end-to-end encrypted Parchment store is specified as a later option. |
 | Opt-in surface | Settings → Behavior → Location history, plus a "Record on this phone" entry in Timeline's menu when a tracker is active |
-| Shared permission | One flow for recording and friends' sharing (20e), asking for Always once, with one explainer |
+| Shared permission | One flow for recording and friends' sharing (20e), asking for Always once: iOS shows its system prompt directly; Android shows only Play's required disclosure (title, one line, Continue) |
 | Battery and accuracy | Two levels, Places and routes (default) and Places only, with automatic fallback under Low Power Mode, Battery saver and low battery |
 | Web parity | Native only, with an explicit exception in `parity.md` |
 

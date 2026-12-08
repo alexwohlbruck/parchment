@@ -116,7 +116,7 @@ Run only the steps that are still undecided:
      - When In Use already granted (the usual case, after Directions): iOS shows the upgrade prompt straight away, "Change to Always Allow" or "Keep Only While Using".
      - Never asked: iOS shows the When In Use prompt instead. "Allow While Using App" grants **provisional Always**: the status reads `.authorizedAlways`, Settings still shows While Using, and iOS asks the user to confirm Always later, the first time the app gets a location event in the background. The apps start recording or sharing at once, so that confirmation comes soon,.
      - The call works **once per install**. After that, Always can only be changed in Settings, so a second request opens the *Settings sheet* instead.
-   - **Android (API 31+):** `ACCESS_BACKGROUND_LOCATION` alone, after fine location is held. The system doesn't prompt. It opens the app's location page in Settings, where the user picks "Allow all the time" (the label is `PackageManager.getBackgroundPermissionOptionLabel()`, which the explainer quotes). When `shouldShowRequestPermissionRationale` is false after a denial, the system won't open it again. Open `ACTION_APPLICATION_DETAILS_SETTINGS` from the *Settings sheet* instead.
+   - **Android (API 31+):** `ACCESS_BACKGROUND_LOCATION` alone, after fine location is held. The system doesn't prompt. It opens the app's location page in Settings, where the user picks "Allow all the time" (the label is `PackageManager.getBackgroundPermissionOptionLabel()`, which the *Settings sheet* quotes). When `shouldShowRequestPermissionRationale` is false after a denial, the system won't open it again. Open `ACTION_APPLICATION_DETAILS_SETTINGS` from the *Settings sheet* instead.
 4. **Precise.**
    - iOS: if precise location is off, a sheet `backgroundLocation.precise.*` with Open Settings. `requestTemporaryFullAccuracyAuthorization` lasts one session, which isn't enough for all-day recording.
    - Android: if only coarse is held, ask for `ACCESS_FINE_LOCATION` again, which shows the upgrade.
@@ -361,7 +361,7 @@ A section on 11's Behavior page, titled `locationRecording.sectionTitle`, anchor
 | Current stay centre, route in progress | account `settings` (`location-recording:state`), sealed by the vault | sign-out, turning off |
 | Buffered points | account `recording_points`, sealed by the vault | upload, Delete, retention, sign-out |
 | Upload batches | account `mutations` (13a), sealed | flush, Delete, sign-out |
-| Explainer shown | device prefs `background-location-explainer` | never |
+| Disclosure shown (Android) | device prefs `background-location-explainer` | never |
 | Dawarich `url`, `apiToken` | memory, per flush | — |
 
 Not synced through 11b: recording is a per-device choice.
@@ -377,9 +377,6 @@ All new, in `en-US.json` and `es-ES.json` (00b). The web uses none of them.
 | `backgroundLocation.explainer.titleSharing` | Keep sharing when Parchment is closed |
 | `backgroundLocation.explainer.leadRecording` | Parchment will save the places you visit and the routes between them to your Dawarich, even when the app is closed. |
 | `backgroundLocation.explainer.leadSharing` | Friends you share with will keep seeing where you are, even when the app is closed or your phone restarts. |
-| `backgroundLocation.explainer.body` | This needs location access all the time. It's only used for location history and sharing with friends, and only while you have them turned on. You can pause or turn either off at any time. |
-| `backgroundLocation.explainer.android` | On the next screen, choose "{option}". |
-| `backgroundLocation.explainer.iosLater` | iOS may ask you to confirm later. Choose "Change to Always Allow" to keep it working. |
 | `backgroundLocation.explainer.continue` | Continue |
 | `backgroundLocation.settings.title` / `.body` / `.open` | Allow location all the time / To keep this working when Parchment is closed, set Location to "{option}" in Settings. / Open Settings |
 | `backgroundLocation.precise.title` / `.body` | Turn on Precise Location / Location history needs your exact location. Turn on Precise Location in Settings. |
@@ -425,8 +422,8 @@ Reused: `timeline.noIntegration.configure`, `general.cancel`, 20e's `friends.sha
 Present it the way iOS's own Settings → Privacy → Location Services → System Services → Significant Locations and Find My's "Share My Location" do: a plain Form with a switch, a few rows, and an explanatory footer.
 
 - **Section:** a `Form` section on the Behavior page with the header `locationRecording.sectionTitle`, the main `Toggle` whose label has the status line as a `.footnote` secondary second line, then `Picker` (`.navigationLink` style) for Detail, a `Menu` row for Pause (or a plain `Button` for Resume), the queue row with trailing count and a `.swipeActions` Delete, the Background location row as a `LabeledContent` with a chevron, and **Open my tracker** as a `Link`. The privacy copy is the section footer. HIG: [Settings](https://developer.apple.com/design/human-interface-guidelines/settings), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles).
-- **Explainer:** a `.sheet` with `.presentationDetents([.medium])`, `location.fill.viewfinder` (recording) or `person.2.wave.2` (sharing) at the top as a large symbol, the title in `.title2.bold()`, the lead and body in `.body`, the iOS line in `.footnote` secondary, and one `.borderedProminent` full-width Continue. Swipe to dismiss. HIG: [Requesting permission](https://developer.apple.com/design/human-interface-guidelines/privacy#Requesting-permission).
-- **Settings and precise sheets:** the same shape, with Open Settings as the one button.
+- **No explainer:** the system prompt is the first thing shown. HIG: [Requesting permission](https://developer.apple.com/design/human-interface-guidelines/privacy#Requesting-permission).
+- **Settings and precise sheets:** a `.sheet` with `.presentationDetents([.medium])`, the title in `.title2.bold()`, the body in `.body`, and one `.borderedProminent` full-width Open Settings.
 - **Delete confirmation:** `.confirmationDialog` with a destructive button.
 - **Motion (00c):** the status line changes with `.contentTransition(.opacity)`; the count with `.numericText()`; rows appear and disappear with the Form's own insert animation when recording turns on.
 
@@ -435,7 +432,7 @@ Present it the way iOS's own Settings → Privacy → Location Services → Syst
 Present it the way Google Maps' Timeline settings and Android's location settings do.
 
 - **Section:** 11's `SettingsSection` with a `ListItem` + `Switch` (headline `locationRecording.title`, supporting text the status line), a `ListItem` opening a single-choice `AlertDialog` (radio rows) for Detail, a `ListItem` with a `DropdownMenu` for Pause, the queue `ListItem` with a trailing `TextButton` Upload now and an overflow with Delete, the Background location `ListItem` with `open_in_new`, Open my tracker likewise. The privacy copy as `bodySmall` `onSurfaceVariant` supporting text under the section. 48 dp minimum rows (parity density rule). M3: [Lists](https://m3.material.io/components/lists/overview), [Switch](https://m3.material.io/components/switch/overview).
-- **Explainer (Play's prominent disclosure):** a `ModalBottomSheet` with a large `location_on` (or `group`) icon, `headlineSmall` title, `bodyLarge` lead and body, the "choose {option}" line in `bodyMedium`, and one full-width `Button` Continue. Dismissing by swipe or back cancels. It never appears on top of the system page. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview).
+- **Play's prominent disclosure:** a `ModalBottomSheet` with the `headlineSmall` title, the `bodyLarge` lead, and one full-width `Button` Continue. Dismissing by swipe or back cancels. It never appears on top of the system page. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview).
 - **Delete confirmation:** `AlertDialog` with an error-coloured confirm `TextButton`.
 - **Colour (00c):** every colour from the theme. **Motion:** rows `animateContentSize`; the Detail dialog is the standard M3 dialog motion.
 
@@ -455,7 +452,7 @@ Present it the way Google Maps' Timeline settings and Android's location setting
 - **Background location declaration** (Play Console → App content → Sensitive permissions), [policy](https://support.google.com/googleplay/android-developer/answer/9799150):
   - **Core feature:** location history saved to the user's own server, and sharing with friends after the app is closed. Both are user-enabled.
   - **Video** (≤ 30 s): turning on Record location history → the prominent disclosure → the system's "Allow all the time" page → recording with the app closed (the notification while moving) → the points in Timeline. Then the same for a friend share.
-- **Prominent disclosure:** the explainer sheet. Policy requires it to:
+- **Prominent disclosure:** Android's disclosure sheet. Policy requires it to:
   - appear in the app's normal flow, not only in the privacy policy
   - say "location" and that it's used "when the app is closed or not in use"
   - give the purpose
@@ -482,7 +479,7 @@ Present it the way Google Maps' Timeline settings and Android's location setting
 
 Drive location from outside the app with *Dependencies* 3's GPX files: on iOS, an Xcode scheme location or `xcrun simctl location booted start --speed=<m/s> <waypoints>`; on Android, Extended controls → Location → Routes. On the emulator, fake activity transitions with `adb shell am broadcast` to the transition receiver (a debug-only intent; gate it per CLAUDE.md's dev-only rule).
 
-1. **Permission, already When In Use.** Turning recording on shows the explainer, then iOS's "Change to Always Allow" prompt or Android's location page. Choosing Always (or "Allow all the time") turns it on. A second turn-on, or turning on sharing (20e), shows no explainer.
+1. **Permission, already When In Use.** Turning recording on shows iOS's "Change to Always Allow" prompt directly, or on Android the disclosure and then the location page. Choosing Always (or "Allow all the time") turns it on. A second turn-on, or turning on sharing (20e), asks nothing.
 2. **Permission, never asked (iOS).** One When In Use prompt; recording starts with provisional Always. The confirmation prompt appears at the first background visit or significant change. "Keep Only While Using" turns recording off with `needsAlways`.
 3. **Declined.** Declining the upgrade turns the switch back off and shows the Settings sheet. Granting Always in Settings and returning turns it on.
 4. **Places and routes.** Playing the commute GPX with the app in the background (and, on iOS, after the app was terminated by `xcrun simctl terminate`) records the drive and the stop. After upload, the Dawarich instance has the points with `tracker_id` `parchment-…`, and the app's Timeline shows the stop and the drive for that day.
@@ -522,8 +519,8 @@ There's no web route to compare against, so compare iOS with Android only.
 | `dark-settings-location-history-on` | as above, dark |
 | `light-settings-location-history-queue` | 1,240 points waiting, tracker refused |
 | `light-settings-location-history-no-tracker` | no Dawarich: disabled switch and Connect a tracker |
-| `light-background-location-explainer-recording` | the explainer, recording |
-| `light-background-location-explainer-sharing` | the explainer, sharing |
+| `light-background-location-explainer-recording` | Android's disclosure, recording |
+| `light-background-location-explainer-sharing` | Android's disclosure, sharing |
 | `light-background-location-notification` | Android shade: recording and sharing |
 
 ## Platform differences
@@ -531,7 +528,7 @@ There's no web route to compare against, so compare iOS with Android only.
 - **Native only.** The web has no recording and no equivalent screen (*Parity exception*). Timeline on the web shows the recorded history like any other Dawarich data.
 - **Stays:** iOS uses the system's `CLVisit`. Android detects stays from activity transitions and a fix. Both record a stay as the same two points.
 - **What the user sees while recording:** iOS shows the status-bar location arrow, with no blue pill for an Always app. Android shows a notification only while a route is being recorded, because a foreground service must have one, and nothing between routes.
-- **Asking:** iOS's prompt is a system alert (and possibly a later confirmation). Android opens a Settings page where the user picks "Allow all the time". The explainer's last line differs to match.
+- **Asking:** iOS's prompt is a system alert (and possibly a later confirmation). Android shows Play's disclosure, then opens a Settings page where the user picks "Allow all the time".
 - **Relaunch:** iOS relaunches through visits, significant change and `CLMonitor`. Android re-registers on boot and update and restarts its sticky service.
 
 ## Parity exception

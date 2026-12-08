@@ -2,6 +2,7 @@ package app.parchment.components.map.portolan
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.BuildConfig
@@ -15,6 +16,13 @@ import app.parchment.lib.transit.portolan.PortolanLayers
 import app.parchment.lib.transit.portolan.ServiceHour
 import app.parchment.router.AppNavigator
 import app.parchment.router.Route
+import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
+
+/** The map time only ticks while a temporal layer shows, so a live network checks the clock itself; it redraws only on a new hour. */
+private const val HOUR_CHECK_MS = 60_000L
+
+private fun serviceHourOf(time: ZonedDateTime) = ServiceHour(time.dayOfWeek.value - 1, time.hour)
 
 /** The Transit layer's network (`portolan-transit.store.ts`): on with its row, filtered by its chips and appearance. */
 @Composable
@@ -24,11 +32,19 @@ fun TransitNetworkSession(state: MapCanvasState, layers: PortolanLayers?, deck: 
     val overrides by container.layersStore.layerVisibility.collectAsStateWithLifecycle()
     val chosen by container.layerAppearanceStore.chosen.collectAsStateWithLifecycle()
     val time by container.mapTimeStore.time.collectAsStateWithLifecycle()
+    val live by container.mapTimeStore.isLive.collectAsStateWithLifecycle()
     val enabled = library.group(TRANSIT_GROUP_ID)?.visible == true
     val fullService = remember(chosen) { container.layerAppearanceStore.appearanceOf(TRANSIT_GROUP_ID)?.id == "full-service" }
     val classesOff = classVisibilityFor(TransitClassGroup.entries.associateWith { overrides[it.rowId] ?: true })
         .filterValues { !it }.keys
-    val hour = ServiceHour(time.dayOfWeek.value - 1, time.hour)
+    val clockHour by produceState(serviceHourOf(ZonedDateTime.now()), live, enabled) {
+        value = serviceHourOf(ZonedDateTime.now())
+        while (live && enabled) {
+            delay(HOUR_CHECK_MS)
+            value = serviceHourOf(ZonedDateTime.now())
+        }
+    }
+    val hour = if (live) clockHour else serviceHourOf(time)
     TransitNetworkEffect(
         state, layers, enabled, NetworkFilters(classesOff, hour.takeUnless { fullService }, hour), deck,
         onStation = { path -> navigator.navigate(RoutePath.parse(path, includeDeveloper = BuildConfig.DEBUG)) },

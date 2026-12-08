@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Walking directions at a traffic light say whether to turn before the light or after crossing at it.
+
 ### Fixed
 
 ## [0.28.9] - 2026-12-07

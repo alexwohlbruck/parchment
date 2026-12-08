@@ -2,7 +2,7 @@
 // onto what, by which landmark and lane. Words come later, in instruction-text.
 
 import { maneuverKind, type ManeuverKind } from '@/lib/directions/maneuver'
-import { bearingAt, edgeAt, type NavEdge, type NavRoute, type NavStep } from '../nav-route'
+import { bearingAt, edgeAt, type NavEdge, type NavRoute, type NavStep, type StepCrossing } from '../nav-route'
 import { stepRoad, travelModeAt, type RoadLabel } from '../guidance-display'
 import { laneHint, type LanePlan } from '../lanes'
 import { angleDelta } from '../spring'
@@ -117,6 +117,8 @@ function walkedRoad(route: NavRoute, step: NavStep): RoadLabel | undefined {
   const target = targetRoad(route, step)
   return target?.kind === 'generic' && target.key === 'crosswalk' && !step.crossing ? { kind: 'generic', key: 'path' } : target
 }
+
+const plainCrossing = (c: StepCrossing) => !c.unmarked && !c.island && !c.button && !c.diagonal && !c.then && !c.at
 
 const stepName = (step: NavStep) => step.instruction.streetName || step.instruction.streetRef || ''
 
@@ -251,6 +253,11 @@ export function richInstruction(route: NavRoute, step: NavStep, context: Instruc
   const anchor = landmarkAnchor(route, step, context.from, context.speed, travelModeAt(route, step.startDistance))
   const saysLight = instruction.action.kind === 'crosswalk' && instruction.action.signals
   if (anchor && !(saysLight && anchor.kind === 'traffic_signals')) instruction.anchor = anchor
+  if (anchor?.corner && instruction.crossing?.first) {
+    // A plain crosswalk is the light's "after"; one with an island or a button keeps its own words.
+    if (plainCrossing(instruction.crossing)) delete instruction.crossing
+    else delete instruction.anchor
+  }
   const lanes = context.lanes && laneAdvice(context.lanes)
   if (lanes) instruction.lanes = lanes
   return instruction

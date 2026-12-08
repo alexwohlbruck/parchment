@@ -14,11 +14,13 @@ export type AnchorKind = 'traffic_signals' | 'stop' | 'give_way' | 'rail_crossin
 /**
  * A landmark the traveller sees just before the maneuver. `at`: the maneuver is
  * at it; `after`: it's passed just before; `past`: an intersection to go
- * through first, so the turn isn't taken early.
+ * through first, so the turn isn't taken early; `before`: the turn comes first.
  */
 export interface Anchor {
   kind: AnchorKind
-  relation: 'at' | 'after' | 'past'
+  relation: 'at' | 'after' | 'past' | 'before'
+  /** A light at the corner a walker turns at, said within the turn: "Turn right before the light". */
+  corner?: boolean
   /** Counted from the traveller, for a light the maneuver is at. */
   ordinal?: number
   /** Route distance of the landmark. */

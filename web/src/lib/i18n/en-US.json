@@ -2447,6 +2447,10 @@
         "middleMany": "the middle {n} lanes"
       },
       "anchored": "{anchor}, {action}",
+      "cornerLight": {
+        "before": "{action} before the light",
+        "after": "{action} after the light"
+      },
       "past": "Go past this intersection, then {action}",
       "underOverpass": "Go under the overpass, then {action}",
       "anchors": {
@@ -2465,6 +2469,9 @@
           "bridge": "After the bridge",
           "tunnel": "After the tunnel",
           "overpass": "After the overpass"
+        },
+        "before": {
+          "traffic_signals": "Before the light"
         },
         "past": {
           "intersection": "Past this intersection"

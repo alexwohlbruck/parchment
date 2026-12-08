@@ -43,6 +43,8 @@ final class MapToolsStore {
     @ObservationIgnored private(set) var crosshair: Measure.Click?
     /// The tool sheet's top edge in screen points while it shows.
     var sheetTop: CGFloat?
+    /// The map's projection, for placing from the sheet's button and the menu.
+    @ObservationIgnored var project: Measure.Project = { _ in nil }
 
     let isochrone: IsochroneStore
     @ObservationIgnored private let appStore: AppStore
@@ -100,7 +102,7 @@ final class MapToolsStore {
         case .radius:
             guard let center = effectiveRadiusCenter else { return [] }
             var out: [(Dot, Coordinates)] = [(.radiusCenter, center)]
-            if radiusConfirmed, let edge = radiusEdge { out.append((.radiusEdge, edge)) }
+            if radiusConfirmed, let edge = effectiveRadiusEdge { out.append((.radiusEdge, edge)) }
             return out
         case .isochrone:
             return isochrone.origin.map { [(.origin, $0)] } ?? []
@@ -229,7 +231,7 @@ final class MapToolsStore {
     }
 
     /// The placing button: a tap at the crosshair, or reopening a closed loop when the crosshair sits on its start.
-    func placeAtCrosshair(project: Measure.Project) {
+    func placeAtCrosshair() {
         guard let crosshair else { return }
         if activeTool == .measure {
             let action = MeasureClick.crosshairAction(measurePoints, at: crosshair, project: project, thresholds: thresholds)
@@ -239,6 +241,12 @@ final class MapToolsStore {
             return announce()
         }
         tap(crosshair, project: project)
+    }
+
+    /// A tap at a coordinate, as the debug launch places points.
+    func tap(at coordinate: Coordinates) {
+        guard let point = project(coordinate) else { return }
+        tap(Measure.Click(coordinate: coordinate, point: point), project: project)
     }
 
     /// The camera moved the crosshair: Circle's radius follows it until confirmed, and a closed loop says whether

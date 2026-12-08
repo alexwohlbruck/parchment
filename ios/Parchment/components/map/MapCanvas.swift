@@ -50,6 +50,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
+        context.coordinator.mapTools.install(on: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -135,6 +136,7 @@ struct MapCanvas: UIViewRepresentable {
         var contextGestures: ContextMenuGestures?
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
+        let mapTools = MapToolLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -682,6 +684,7 @@ struct MapCanvas: UIViewRepresentable {
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
             if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
+            if mapTools.tap(at: recognizer.location(in: mapView)) { return }
             let point = recognizer.location(in: mapView)
             if let onMapTap = store.onMapTap {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
@@ -850,6 +853,7 @@ struct MapCanvas: UIViewRepresentable {
                 mapView.map { let b = $0.visibleCoordinateBounds; return .init(w: b.sw.longitude, s: b.sw.latitude, e: b.ne.longitude, n: b.ne.latitude) }
             }
             transitVehicles.attach(to: style)
+            mapTools.attach(to: style, styleJSON: styleJSON)
             if let layers { apply(layers, force: true) }
         }
 
@@ -953,9 +957,11 @@ struct MapCanvas: UIViewRepresentable {
             publishOrientation(mapView)
             updateCameraProjection()
             updateSelectedPlacePoint()
+            mapTools.cameraDidChange()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
+            mapTools.cameraDidChange()
             isCameraMoving = false
             isGesturing = false
             applyFrameCap()

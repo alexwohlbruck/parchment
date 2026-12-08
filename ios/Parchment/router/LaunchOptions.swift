@@ -58,6 +58,22 @@ enum LaunchOptions {
         else { return nil }
         return Coordinates(lat: parts[0], lng: parts[1])
     }
+    /// Opens a map tool, since the map menu can't be scripted reliably: `measure`, `radius` or `isochrone`.
+    static var mapTool: MapToolsStore.Tool? {
+        switch UserDefaults.standard.string(forKey: "map-tool") {
+        case "measure": .measure
+        case "radius": .radius
+        case "isochrone": .isochrone
+        default: nil
+        }
+    }
+    /// Points the open tool taps, `lat,lng;lat,lng;…`.
+    static var mapToolPoints: [Coordinates] {
+        (UserDefaults.standard.string(forKey: "points") ?? "").split(separator: ";").compactMap { pair in
+            let parts = pair.split(separator: ",").compactMap { Double($0) }
+            return parts.count == 2 ? Coordinates(lat: parts[0], lng: parts[1]) : nil
+        }
+    }
     /// Stands in for the compass, which the simulator lacks: `degrees,accuracy`.
     static var heading: (degrees: Double, accuracy: Double)? {
         guard let parts = UserDefaults.standard.string(forKey: "heading")?.split(separator: ",").compactMap({ Double($0) }),

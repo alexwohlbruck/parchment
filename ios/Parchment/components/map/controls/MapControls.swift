@@ -29,9 +29,10 @@ struct MapControls: View {
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
     }
 
-    /// Clears the dashboard's peek, or rides just above the content sheet.
+    /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.
     private var bottomInset: CGFloat {
-        let aboveSheet = map.contentSheetCover - (map.screenHeight - safeBottom) + 8
+        let cover = max(map.contentSheetCover, MapToolsStore.shared.sheetTop.map { map.screenHeight - $0 } ?? 0)
+        let aboveSheet = cover - (map.screenHeight - safeBottom) + 8
         return max(MobileNavigation.peekHeight, aboveSheet)
     }
 }

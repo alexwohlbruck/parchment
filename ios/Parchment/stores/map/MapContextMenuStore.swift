@@ -24,12 +24,15 @@ final class MapContextMenuStore {
     private let directions: DirectionsStore
     private let places: PlaceService
     private let map: MapStore
+    private let tools: MapToolsStore
 
-    init(router: Router = .shared, directions: DirectionsStore = .shared, places: PlaceService = .shared, map: MapStore = .shared) {
+    init(router: Router = .shared, directions: DirectionsStore = .shared, places: PlaceService = .shared, map: MapStore = .shared,
+         tools: MapToolsStore = .shared) {
         self.router = router
         self.directions = directions
         self.places = places
         self.map = map
+        self.tools = tools
     }
 
     var isCardShown: Bool { spot != nil && presentation == .card }
@@ -37,7 +40,8 @@ final class MapContextMenuStore {
     var sections: [[ContextMenuItem]] {
         guard let spot else { return [] }
         let filled = directions.filledStops.count
-        return ContextMenuItems.sections(spot, multistop: ContextMenuItems.isMultistop(stops: directions.waypoints.count, filled: filled))
+        return ContextMenuItems.sections(spot, multistop: ContextMenuItems.isMultistop(stops: directions.waypoints.count, filled: filled),
+                                         measuring: tools.activeTool == .measure)
     }
 
     /// Drops the spot and starts finding what's there; nothing happens on guidance or route preview.
@@ -103,6 +107,30 @@ final class MapContextMenuStore {
         close()
         change(directions, p)
         if case .directions = router.route {} else { router.push(.directions()) }
+    }
+
+    /// A long press or Drop a pin aims with the crosshair; a secondary click places where it clicks.
+    private var input: PlacementMode.Input { presentation == .pointer ? .pointer : .touch }
+
+    func measureDistance() {
+        guard let p = spot?.point else { return }
+        let click = Measure.Click(coordinate: p, point: screenPoint), input = input
+        close()
+        tools.measureFromMenu(click, input: input, project: tools.project)
+    }
+
+    func measureCircle() {
+        guard let p = spot?.point else { return }
+        let input = input
+        close()
+        tools.circleFromMenu(p, input: input)
+    }
+
+    func travelTime() {
+        guard let p = spot?.point else { return }
+        let input = input
+        close()
+        tools.travelTimeFromMenu(p, input: input)
     }
 
     func copy(_ item: ContextMenuCopy) {

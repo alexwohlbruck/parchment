@@ -83,7 +83,7 @@ struct DroppedPinCard: View {
 
     private func actions(_ items: [ContextMenuItem]) -> some View {
         HStack(spacing: 10) {
-            ForEach(Array(items.sorted { $0 == .directionsHere && $1 != .directionsHere }.enumerated()), id: \.offset) { _, item in
+            ForEach(Array(items.filter(Self.isAction).sorted { $0 == .directionsHere && $1 != .directionsHere }.enumerated()), id: \.offset) { _, item in
                 switch item {
                 case .directionsHere: action("directions.directionsHere", "arrow.turn.up.right", prominent: true) { store.directionsHere() }
                 case .planRouteFrom: action("directions.planRouteFromHere", "arrow.turn.up.left", prominent: false) { store.planRouteFrom() }
@@ -93,6 +93,10 @@ struct DroppedPinCard: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private static func isAction(_ item: ContextMenuItem) -> Bool {
+        if case .measure = item { false } else { true }
     }
 
     @ViewBuilder
@@ -115,6 +119,7 @@ struct DroppedPinCard: View {
     private func list(_ sections: [[ContextMenuItem]]) -> some View {
         let showsCoordinates = sections.first?.contains { if case .place = $0 { true } else { false } } == true
         let rows = (showsCoordinates ? sections.first?.filter { if case .coordinates = $0 { true } else { false } } ?? [] : [])
+            + (sections.count > 2 ? sections[1].filter { !Self.isAction($0) } : [])
             + (sections.last ?? [])
         VStack(spacing: 0) {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, item in
@@ -135,6 +140,14 @@ struct DroppedPinCard: View {
                 rowLabel(Text(verbatim: label).monospacedDigit(), symbol: "location")
             }
             .accessibilityLabel(Text(verbatim: label))
+        case .measure(let adding):
+            Menu {
+                Button { store.measureDistance() } label: { Label(adding ? "measure.addMeasurement" : "measure.distance", systemImage: "ruler") }
+                Button { store.measureCircle() } label: { Label("measure.circle", systemImage: "smallcircle.filled.circle") }
+                Button { store.travelTime() } label: { Label("isochrone.title", systemImage: "dot.radiowaves.left.and.right") }
+            } label: {
+                rowLabel(Text("map.contextMenu.measure"), symbol: "ruler", menu: true)
+            }
         case .copy(let copies):
             Menu {
                 ForEach(Array(copies.enumerated()), id: \.offset) { _, copy in

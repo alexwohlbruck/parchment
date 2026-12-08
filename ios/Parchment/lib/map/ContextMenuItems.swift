@@ -28,8 +28,8 @@ nonisolated struct ContextMenuCopy: Equatable, Sendable {
     }
 }
 
-/// The menu's rows in web order. Rows for features the apps haven't built (Ask, notes, vehicles, measure, quick edit)
-/// are added by those features.
+/// The menu's rows in web order. Rows for features the apps haven't built (Ask, notes, vehicles, quick edit) are added
+/// by those features.
 nonisolated enum ContextMenuItem: Equatable, Sendable {
     case place(String)
     case loading
@@ -37,6 +37,8 @@ nonisolated enum ContextMenuItem: Equatable, Sendable {
     case planRouteFrom
     case directionsHere
     case addStop
+    /// The map tools' submenu; its first row adds to an open measurement.
+    case measure(adding: Bool)
     case copy([ContextMenuCopy])
     case viewIn([ExternalMapService])
     case edit([MapEditor])
@@ -44,7 +46,7 @@ nonisolated enum ContextMenuItem: Equatable, Sendable {
 
 nonisolated enum ContextMenuItems {
     /// Sections, split where the web puts a separator.
-    static func sections(_ spot: ContextMenuSpot, multistop: Bool) -> [[ContextMenuItem]] {
+    static func sections(_ spot: ContextMenuSpot, multistop: Bool, measuring: Bool = false) -> [[ContextMenuItem]] {
         var first: [ContextMenuItem] = []
         if let label = placeLabel(spot) {
             first.append(.place(label))
@@ -52,7 +54,7 @@ nonisolated enum ContextMenuItems {
             first.append(.loading)
         }
         first.append(.coordinates(coordinatesLabel(spot.point)))
-        let act: [ContextMenuItem] = multistop ? [.addStop] : [.planRouteFrom, .directionsHere]
+        let act: [ContextMenuItem] = (multistop ? [.addStop] : [.planRouteFrom, .directionsHere]) + [.measure(adding: measuring)]
         let elsewhere: [ContextMenuItem] = [.copy(copies(spot)), .viewIn(ExternalMapService.allCases), .edit(MapEditor.allCases)]
         return [first, act, elsewhere]
     }

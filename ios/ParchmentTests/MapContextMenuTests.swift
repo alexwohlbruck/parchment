@@ -55,8 +55,9 @@ struct ContextMenuItemsTests {
     }
 
     @Test func swapsTheDirectionsRowsForAddStopOnAMultistopTrip() {
-        #expect(ContextMenuItems.sections(spot(), multistop: false)[1] == [.planRouteFrom, .directionsHere])
-        #expect(ContextMenuItems.sections(spot(), multistop: true)[1] == [.addStop])
+        #expect(ContextMenuItems.sections(spot(), multistop: false)[1] == [.planRouteFrom, .directionsHere, .measure(adding: false)])
+        #expect(ContextMenuItems.sections(spot(), multistop: true)[1] == [.addStop, .measure(adding: false)])
+        #expect(ContextMenuItems.sections(spot(), multistop: false, measuring: true)[1].last == .measure(adding: true))
         #expect(ContextMenuItems.isMultistop(stops: 3, filled: 0))
         #expect(ContextMenuItems.isMultistop(stops: 2, filled: 2))
         #expect(!ContextMenuItems.isMultistop(stops: 2, filled: 1))

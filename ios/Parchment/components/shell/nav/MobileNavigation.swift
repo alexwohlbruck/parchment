@@ -40,7 +40,8 @@ struct MobileNavigation: View {
         .presentationBackgroundInteraction(.enabled(upThrough: .half))
         .interactiveDismissDisabled()
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
-        .droppedPinCard(when: !router.isContentOpen && !router.isSettingsOpen)
+        .droppedPinCard(when: !router.isContentOpen && !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
+        .mapToolSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
             ContentSheet()
                 .sheetZoomTransition(in: zoom) { if router.isContentOpen { detent = .peek } }

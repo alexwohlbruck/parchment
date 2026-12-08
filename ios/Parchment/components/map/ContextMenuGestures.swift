@@ -102,6 +102,12 @@ final class ContextMenuGestures: NSObject, UIEditMenuInteractionDelegate {
             return UIAction(title: String(localized: "directions.directionsHere"), image: UIImage(systemName: "arrow.turn.up.right")) { _ in store.directionsHere() }
         case .addStop:
             return UIAction(title: String(localized: "directions.addStop"), image: UIImage(systemName: "plus")) { _ in store.addStop() }
+        case .measure(let adding):
+            return UIMenu(title: String(localized: "map.contextMenu.measure"), image: UIImage(systemName: "ruler"), children: [
+                UIAction(title: String(localized: adding ? "measure.addMeasurement" : "measure.distance"), image: UIImage(systemName: "ruler")) { _ in store.measureDistance() },
+                UIAction(title: String(localized: "measure.circle"), image: UIImage(systemName: "smallcircle.filled.circle")) { _ in store.measureCircle() },
+                UIAction(title: String(localized: "isochrone.title"), image: UIImage(systemName: "dot.radiowaves.left.and.right")) { _ in store.travelTime() },
+            ])
         case .copy(let copies):
             return UIMenu(title: String(localized: "map.contextMenu.copyLocation"), image: UIImage(systemName: "doc.on.doc"),
                           children: copies.map { copy in UIAction(title: copy.label) { _ in store.copy(copy) } })

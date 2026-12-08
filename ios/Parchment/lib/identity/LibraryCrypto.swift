@@ -100,6 +100,14 @@ nonisolated enum LibraryCrypto {
         try JSONValue(text: CryptoEnvelope.openString(envelope, key: recordKey(record, seed: seed, id: id), aad: recordAAD(record, userId: userId, id: id)))
     }
 
+    /// The same plaintext under another seed's key, for a key rotation.
+    static func resealRecord(_ record: Record, envelope: String, oldSeed: Data, newSeed: Data, userId: String, id: String,
+                             random: RandomSource = SystemRandom()) throws -> String {
+        let aad = recordAAD(record, userId: userId, id: id)
+        let plaintext = try CryptoEnvelope.openString(envelope, key: recordKey(record, seed: oldSeed, id: id), aad: aad)
+        return try CryptoEnvelope.sealString(plaintext, key: recordKey(record, seed: newSeed, id: id), aad: aad, random: random)
+    }
+
     private static func recordKey(_ record: Record, seed: Data, id: String) -> Data {
         KeyDerivation.collectionKey(seed: seed, collectionId: "\(record.keyPrefix):\(id)")
     }

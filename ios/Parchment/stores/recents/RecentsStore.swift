@@ -88,6 +88,14 @@ final class RecentsStore: AccountScoped {
         places.entries = []
     }
 
+    /// After an identity reset erased the server's lists: nothing here survives either.
+    func forgetAll() {
+        pending = []
+        searches.entries = []
+        places.entries = []
+        for blob in Blob.allCases { saveMirror(blob) }
+    }
+
     // MARK: loading
 
     /// Once per account per launch: the server's entries, then any recorded here first. Offline, locked or unreadable,

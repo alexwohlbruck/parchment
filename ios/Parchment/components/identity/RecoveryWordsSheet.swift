@@ -25,8 +25,10 @@ struct RecoveryWordsSheet: View {
     @State private var path: [Step] = []
     @State private var banner: BannerMessage?
     @State private var finished = false
+    @State private var pairing = false
+    @State private var wasReset = false
 
-    private enum Step: Hashable { case passkeyOffer, words }
+    private enum Step: Hashable { case passkeyOffer, words, resetVerify }
 
     private let identity = IdentityStore.shared
 
@@ -36,7 +38,13 @@ struct RecoveryWordsSheet: View {
                 .navigationDestination(for: Step.self) { step in
                     switch step {
                     case .passkeyOffer: PasskeyOffer { finish() }
-                    case .words: RestoreWordsStep(canUsePasskey: identity.hasRecoverySlots) { finish() } usePasskey: { path.removeLast() }
+                    case .words: RestoreWordsStep(canUsePasskey: identity.hasRecoverySlots) { finish() } usePasskey: { path.removeLast() } reset: {
+                        path.append(.resetVerify)
+                    }
+                    case .resetVerify: ResetVerifyStep {
+                        wasReset = true
+                        path = []
+                    }
                     }
                 }
                 .toolbar {
@@ -47,17 +55,21 @@ struct RecoveryWordsSheet: View {
         }
         .sheetDetents([.large])
         .transientBanner($banner)
+        .sheet(isPresented: $pairing) { TransferIdentitySheet(start: .receive) }
+        .onChange(of: identity.status) { _, status in
+            if mode == .restore, !wasReset, status == .ready { finish() }
+        }
         .onDisappear {
-            if mode == .setup && !finished { identity.cancelSetup() }
+            if (mode == .setup || wasReset) && !finished { identity.cancelSetup() }
             if mode == .view && !identity.hasSavedRecoveryWords { identity.snoozeReminder() }
         }
     }
 
     @ViewBuilder
     private var root: some View {
-        switch mode {
+        switch wasReset ? .setup : mode {
         case .setup: SetupWordsStep(banner: $banner) { path.append(.passkeyOffer) }
-        case .restore: RestoreChooseStep { path.append(.words) } unlocked: { finish() }
+        case .restore: RestoreChooseStep { path.append(.words) } unlocked: { finish() } pair: { pairing = true } reset: { path.append(.resetVerify) }
         case .view: ViewWordsStep(banner: $banner)
         }
     }
@@ -69,7 +81,7 @@ struct RecoveryWordsSheet: View {
 }
 
 /// A step's scrolling content with its actions pinned to the bottom.
-private struct StepLayout<Content: View, Actions: View>: View {
+struct StepLayout<Content: View, Actions: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var actions: Actions
 
@@ -91,7 +103,7 @@ private struct StepLayout<Content: View, Actions: View>: View {
     }
 }
 
-private struct StepTitle: View {
+struct StepTitle: View {
     let title: LocalizedStringKey
     let description: LocalizedStringKey
 
@@ -103,7 +115,7 @@ private struct StepTitle: View {
     }
 }
 
-private struct PrimaryButton: View {
+struct PrimaryButton: View {
     let title: LocalizedStringKey
     var busy = false
     let action: () -> Void
@@ -187,6 +199,8 @@ private struct SetupWordsStep: View {
 private struct RestoreChooseStep: View {
     let useWords: () -> Void
     let unlocked: () -> Void
+    let pair: () -> Void
+    let reset: () -> Void
 
     @State private var unlocking = false
     @State private var error: String?
@@ -196,7 +210,7 @@ private struct RestoreChooseStep: View {
     var body: some View {
         Group {
             if identity.slotsLoaded && !identity.hasRecoverySlots {
-                RestoreWordsStep(canUsePasskey: false, restored: unlocked, usePasskey: {})
+                RestoreWordsStep(canUsePasskey: false, restored: unlocked, usePasskey: {}, reset: reset)
             } else {
                 StepLayout {
                     StepTitle(title: "settings.identity.recoveryKey.import.chooseTitle",
@@ -208,6 +222,8 @@ private struct RestoreChooseStep: View {
                     PrimaryButton(title: "settings.identity.recoveryKey.import.unlockWithPasskey", busy: unlocking, action: unlock)
                         .disabled(unlocking || !identity.slotsLoaded)
                     Button("settings.identity.recoveryKey.import.useRecoveryKeyInstead", action: useWords)
+                        .buttonStyle(.borderless)
+                    Button("settings.identity.recoveryKey.import.pairWithOtherDevice", action: pair)
                         .buttonStyle(.borderless)
                 }
             }
@@ -235,8 +251,11 @@ private struct RestoreWordsStep: View {
     let canUsePasskey: Bool
     let restored: () -> Void
     let usePasskey: () -> Void
+    let reset: () -> Void
 
     @State private var text = ""
+    @State private var confirmingReset = false
+    @State private var confirmation = ""
     @State private var restoring = false
     @State private var error: String?
 
@@ -269,8 +288,24 @@ private struct RestoreWordsStep: View {
                 Button("settings.identity.recoveryKey.import.usePasskeyInstead", action: usePasskey)
                     .buttonStyle(.borderless)
             }
+            Button("settings.identity.recoveryKey.import.lostKeyLink") {
+                confirmation = ""
+                confirmingReset = true
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
         }
         .onChange(of: text) { error = nil }
+        .alert("settings.identity.recoveryKey.reset.confirmTitle", isPresented: $confirmingReset) {
+            TextField("settings.identity.recoveryKey.reset.typePromptLabel", text: $confirmation)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Button("general.cancel", role: .cancel) {}
+            Button("settings.identity.recoveryKey.reset.typePromptTitle", role: .destructive, action: reset)
+                .disabled(confirmation != "RESET")
+        } message: {
+            Text("settings.identity.recoveryKey.reset.confirmDescription")
+        }
     }
 
     private func restore() {
@@ -350,6 +385,105 @@ private struct ViewWordsStep: View {
             banner = BannerMessage(text: String(localized: "settings.identity.recoveryKey.check.savedToast"))
             checking = false
             self.passed = false
+        }
+    }
+}
+
+// MARK: reset
+
+/// `ResetVerifyStep.vue`: a passkey when the server can check one, else an 8-digit emailed code, then the erase.
+private struct ResetVerifyStep: View {
+    let erased: () -> Void
+
+    @State private var stepUp: IdentityResetService.StepUp?
+    @State private var code = ""
+    @State private var busy = false
+    @State private var error: String?
+
+    private let reset = IdentityResetStore.shared
+    private let identity = IdentityStore.shared
+
+    var body: some View {
+        StepLayout {
+            switch stepUp {
+            case .passkey:
+                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "settings.identity.recoveryKey.reset.verifyPasskeyDescription")
+            case .email:
+                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "settings.identity.recoveryKey.reset.verifyEmailDescription")
+                TextField(String(repeating: "0", count: 8), text: $code)
+                    .font(.title2.monospacedDigit())
+                    .keyboardType(.numberPad)
+                    .textContentType(.oneTimeCode)
+                    .padding(12)
+                    .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                    .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(8)) }
+            case nil:
+                StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "")
+                ProgressView()
+            }
+            if let error {
+                Text(error).font(.footnote).foregroundStyle(.red)
+            }
+        } actions: {
+            switch stepUp {
+            case .passkey(let options):
+                PrimaryButton(title: "settings.identity.recoveryKey.reset.usePasskey", busy: busy) { usePasskey(options) }
+                    .tint(.red)
+                    .disabled(busy)
+                Button("settings.identity.recoveryKey.reset.emailInstead") { Task { await start(email: true) } }
+                    .buttonStyle(.borderless)
+                    .disabled(busy)
+            case .email:
+                PrimaryButton(title: "settings.identity.recoveryKey.reset.eraseAction", busy: busy) { erase(code: code) }
+                    .tint(.red)
+                    .disabled(busy || code.count != 8)
+            case nil:
+                EmptyView()
+            }
+        }
+        .task { await start() }
+    }
+
+    private func start(email: Bool = false) async {
+        busy = true
+        defer { busy = false }
+        do {
+            stepUp = try await reset.stepUp(email: email)
+            code = ""
+        } catch {
+            self.error = String(localized: "settings.identity.recoveryKey.reset.failedFallback")
+        }
+    }
+
+    private func usePasskey(_ options: WebAuthn.RequestOptions) {
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                let assertion = try await identity.assertPasskey(options)
+                try await reset.erase(passkey: assertion)
+                erased()
+            } catch PasskeyError.cancelled {
+                await start()
+            } catch {
+                self.error = (error as? IdentityResetStore.Failure)?.errorDescription ?? String(localized: "settings.identity.recoveryKey.reset.verifyFailed")
+                await start()
+            }
+        }
+    }
+
+    private func erase(code: String) {
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                try await reset.erase(code: code)
+                erased()
+            } catch {
+                self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "settings.identity.recoveryKey.reset.failedFallback")
+            }
         }
     }
 }

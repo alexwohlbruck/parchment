@@ -61,6 +61,10 @@ final class PrivatePointsStore: AccountScoped {
         points[collectionId] = nil
     }
 
+    func clearAll() {
+        points = [:]
+    }
+
     func apply(add point: DecryptedPoint) {
         guard points[point.collectionId] != nil else { return }
         points[point.collectionId]?.removeAll { $0.id == point.id }

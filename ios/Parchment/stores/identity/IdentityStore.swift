@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// Port of `identity.store.ts` (all but rotation and reset, which are 13i): the seed on this device, the
-/// server's identity, and the flows that set up, restore and unlock it.
+/// Port of `identity.store.ts`: the seed on this device, the server's identity, and the flows that set up, restore and
+/// unlock it. Rotation, device transfer and reset (13i) orchestrate elsewhere and land here through `adoptSeed` and
+/// `forgetSeed`.
 @Observable
 final class IdentityStore: AccountScoped {
     static let shared = IdentityStore()
@@ -311,6 +312,48 @@ final class IdentityStore: AccountScoped {
         } catch {
             restoreNotice = .failed
         }
+    }
+
+    // MARK: changing the seed (13i)
+
+    /// Keeps a seed the server already holds the keys for: a rotation's new one, or one handed over by another device.
+    func adoptSeed(_ seed: Data) async throws {
+        guard let account else { throw Failure.noAccount }
+        let keys = try KeyDerivation.keys(seed: seed)
+        try await seeds.store(seed, account: account)
+        guard isCurrent(account) else { return }
+        self.seed = seed
+        self.keys = keys
+        isStale = false
+        await refresh(account)
+        await refreshSlots()
+    }
+
+    /// After a rotation committed but this device couldn't keep the new seed: the server is right, so read out of sync.
+    func checkAgainstServer() async {
+        guard let account, await refresh(account), let identity, let keys else { return }
+        isStale = identity.signingKey != keys.signingPublicKeyBase64
+    }
+
+    /// After a reset: the seed is gone here and on the server, so the identity needs setting up again.
+    func forgetSeed() async {
+        guard let account else { return }
+        seeds.clear(accountId: account.accountId)
+        seed = nil
+        keys = nil
+        isStale = false
+        slotCredentialIds = []
+        await refresh(account)
+    }
+
+    /// One PRF assertion of that passkey, for re-sealing its slot.
+    func assertPrf(credentialId: String) async throws -> Data? {
+        try await auth.assertForPrf(credentialId: credentialId, using: authorization).prfOutput
+    }
+
+    /// A passkey assertion with options the server issued, for proving it's you before a reset.
+    func assertPasskey(_ options: WebAuthn.RequestOptions) async throws -> WebAuthn.AuthenticationCredential {
+        try await auth.assertion(options, using: authorization)
     }
 
     // MARK: passkey slots

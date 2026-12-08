@@ -6,8 +6,10 @@ struct IdentitySettings: View {
     @State private var sheet: RecoveryWordsSheet.Mode?
     @State private var syncing = false
     @State private var syncError: String?
+    @State private var transfer: TransferIdentitySheet.Start?
 
     private let identity = IdentityStore.shared
+    @Bindable private var rotation = KeyRotationStore.shared
 
     var body: some View {
         Group {
@@ -18,9 +20,13 @@ struct IdentitySettings: View {
         .sheet(item: $sheet) { mode in
             RecoveryWordsSheet(mode: mode)
         }
+        .sheet(isPresented: $rotation.isPresented) { RotateKeysSheet() }
+        .sheet(item: $transfer) { TransferIdentitySheet(start: $0) }
         .task {
             #if DEBUG
             if sheet == nil, let mode = RecoveryWordsSheet.Mode(debugRoute: LaunchOptions.route) { sheet = mode }
+            if LaunchOptions.route == "identity-rotate" { rotation.request() }
+            if LaunchOptions.route == "identity-transfer" { transfer = .choose }
             #endif
         }
     }
@@ -84,6 +90,18 @@ struct IdentitySettings: View {
             } label: {
                 Text("friends.security.recoveryKey")
                 Text(identity.hasSavedRecoveryWords ? "friends.security.recoveryKeyDescription" : "friends.security.recoveryKeyUnsavedDescription")
+            }
+            LabeledContent {
+                Button("friends.security.rotate") { rotation.request() }
+            } label: {
+                Text("friends.security.rotateKeys")
+                Text("friends.security.rotateKeysDescription")
+            }
+            LabeledContent {
+                Button("friends.security.setupAction") { transfer = .choose }
+            } label: {
+                Text("friends.security.setupAnotherDevice")
+                Text("friends.security.setupAnotherDeviceDescription")
             }
         } header: {
             Text("friends.security.title")

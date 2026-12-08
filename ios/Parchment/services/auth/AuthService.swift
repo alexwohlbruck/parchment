@@ -65,6 +65,11 @@ struct AuthService {
         return try await assert(options, using: authorization).1
     }
 
+    /// An assertion for options another endpoint issued, such as a reset's step-up; the caller sends it on.
+    func assertion(_ options: WebAuthn.RequestOptions, using authorization: PasskeyAuthorization) async throws -> WebAuthn.AuthenticationCredential {
+        try await assert(options, using: authorization).0
+    }
+
     private func assert(_ options: WebAuthn.RequestOptions, using authorization: PasskeyAuthorization,
                         autoFill: Bool = false) async throws -> (WebAuthn.AuthenticationCredential, PrfAssertion) {
         let provider = try provider()

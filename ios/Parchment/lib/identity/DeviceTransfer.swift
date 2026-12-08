@@ -68,3 +68,24 @@ nonisolated enum SafetyNumber {
         }.joined(separator: " ")
     }
 }
+
+/// The QR the receiver shows (`TransferIdentityDialog.vue`): `{"v":1,"sessionId":"…","receiverPub":"<base64>"}`.
+nonisolated struct TransferQR: Equatable, Sendable {
+    enum Problem: Error, Equatable { case invalid, missingData }
+
+    var sessionId: String
+    var receiverPub: String
+
+    var text: String {
+        JSONText.object([("v", .number(1)), ("sessionId", .string(sessionId)), ("receiverPub", .string(receiverPub))])
+    }
+
+    /// Not JSON, or not version 1, is invalid; a missing session or key is missing data.
+    static func parse(_ text: String) throws(Problem) -> TransferQR {
+        guard let json = try? JSONValue(text: text), json.objectValue != nil, json["v"]?.numberValue == 1 else { throw .invalid }
+        guard let sessionId = json["sessionId"]?.stringValue?.nilIfEmpty, let receiverPub = json["receiverPub"]?.stringValue?.nilIfEmpty,
+              Data(base64Encoded: receiverPub) != nil
+        else { throw .missingData }
+        return TransferQR(sessionId: sessionId, receiverPub: receiverPub)
+    }
+}

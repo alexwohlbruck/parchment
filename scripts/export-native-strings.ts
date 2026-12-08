@@ -17,6 +17,7 @@ export const INFO_PLIST_KEYS: Record<string, string> = {
   'systemPermissions.location': 'NSLocationWhenInUseUsageDescription',
   'systemPermissions.preciseLocation.guidance': 'Guidance',
   'systemPermissions.motion': 'NSMotionUsageDescription',
+  'systemPermissions.camera': 'NSCameraUsageDescription',
 }
 
 /** The messages under their Info.plist names, for `InfoPlist.xcstrings`. */

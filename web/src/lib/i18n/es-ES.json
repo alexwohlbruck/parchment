@@ -5394,6 +5394,7 @@
     "preciseLocation": {
       "guidance": "Las indicaciones paso a paso necesitan tu ubicación exacta para seguir la calle."
     },
+    "camera": "Parchment usa la cámara para escanear el código que muestra tu otro dispositivo.",
     "motion": "Parchment usa el movimiento para mantener tu posición estable en túneles y cuando se pierde la señal."
   },
   "streetView": {

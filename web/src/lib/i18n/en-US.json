@@ -5454,6 +5454,7 @@
     "preciseLocation": {
       "guidance": "Turn-by-turn directions need your precise location to follow the road."
     },
+    "camera": "Parchment uses the camera to scan the code your other device shows.",
     "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops."
   },
   "streetView": {

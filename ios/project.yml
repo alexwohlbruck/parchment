@@ -73,6 +73,7 @@ targets:
         NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.
         NSLocationTemporaryUsageDescriptionDictionary:
           Guidance: Turn-by-turn directions need your precise location to follow the road.
+        NSCameraUsageDescription: Parchment uses the camera to scan the code your other device shows.
         NSMotionUsageDescription: Parchment uses motion to keep your position steady in tunnels and when the signal drops.
         UIBackgroundModes: [location, audio]
         NSSupportsLiveActivities: true

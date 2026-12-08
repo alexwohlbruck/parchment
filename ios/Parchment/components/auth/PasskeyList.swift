@@ -183,10 +183,21 @@ struct PasskeyList: View {
         }
     }
 
+    /// A passkey that could unlock the keys may be on a lost device, so offer to rotate them (`requestRotateKeys`).
     private func delete(_ passkey: Passkey) async {
+        let hadSlot = identity.slotCredentialIds.contains(passkey.id)
         do {
             try await service.deletePasskey(id: passkey.id)
             passkeys.removeAll { $0.id == passkey.id }
+            if hadSlot {
+                await identity.refreshSlots()
+                BannerStore.shared.show(String(localized: "settings.auth.passkeys.refreshKeysTitle"), systemImage: "key.fill", actions: [
+                    .init(title: String(localized: "settings.auth.passkeys.refreshKeysAction")) {
+                        Router.shared.push(.account())
+                        KeyRotationStore.shared.request()
+                    },
+                ])
+            }
         } catch {
             await load()
         }

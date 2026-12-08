@@ -14,6 +14,7 @@ struct TripDetailView: View {
     @State private var openLegs: Set<Int> = []
     @State private var highlighted: InstructionKey?
     @State private var link: (key: String, url: URL)?
+    @State private var linkFailed: String?
     @State private var saving = false
     @State private var heroHeight: CGFloat = 0
     @State private var navigationInset: CGFloat = 0
@@ -249,7 +250,12 @@ struct TripDetailView: View {
     /// The link is ready before the tap, so the share sheet opens at once.
     private func prepareLink(_ trip: TripOption) async {
         let key = savedKey(trip)
-        guard link?.key != key, let pt = await store.snapshot(trip, query: query.url) else { return }
+        guard link?.key != key else { return }
+        guard let pt = await store.snapshot(trip, query: query.url) else {
+            linkFailed = key
+            return
+        }
+        linkFailed = nil
         var shared = query
         shared.sig = trip.signature
         shared.pt = pt
@@ -265,6 +271,15 @@ struct TripDetailView: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if let link, link.key == savedKey(trip) {
                 ShareLink(item: link.url, subject: Text(verbatim: title), message: Text(verbatim: title)) {
+                    Label("general.share", systemImage: "square.and.arrow.up")
+                }
+            } else if linkFailed == savedKey(trip) {
+                Button {
+                    Task {
+                        await prepareLink(trip)
+                        if linkFailed == savedKey(trip) { BannerStore.shared.error(t("directions.tripPage.shareFailed")) }
+                    }
+                } label: {
                     Label("general.share", systemImage: "square.and.arrow.up")
                 }
             } else {

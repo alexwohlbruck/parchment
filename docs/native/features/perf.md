@@ -9,6 +9,7 @@ The target is 60–120 fps with 3D on: a frame within 16.7 ms, or 8.3 ms on a 12
 - **Trace:** each case opens at a fixed `--es camera`, waits 16 s for tiles, then records a 10–20 s Perfetto trace (sched, gfx atrace) while `input swipe` pans back and forth.
 - **Frame time** is the gap between the engine's `eglSwapBuffers` calls while it is drawing. Gaps over 250 ms count as idle. **Jank** is the share of gaps over 16.7 ms.
 - **CPU ms per frame** is the render thread's scheduled time divided by its frames, so it is the uncapped cost. **GPU** is the mean `GPU completion` wait per frame. **PSS** is the total from `dumpsys meminfo` after the run.
+- **Overlays:** `--es overlays none,transit,-buildings,hybrid` shows layer groups for that launch only, without saving them. A bare name means `default:group:<name>`, `-` hides it, `none` hides every group the app draws, and `hybrid` or `aerial` picks the basemap. 3D objects and terrain keep `--es objects off` and `--es terrain off`.
 - **Not instrumented:** tiles in flight, and pinch, rotate and tilt gestures, because `adb input` has no multi-touch. Tilted cases open at a pitch through the launch camera instead.
 
 ## Debug versus profile build (terrain.31, Charlotte z15, flat, panning)
@@ -98,6 +99,51 @@ Since then (fork `terrain.33`–`39`): items 1 and 3 are fixed (`terrain.33`). I
 
 Idle on both platforms is already clean: a still map draws no frames (Pixel: 0–1 frames in 20 s at 1–2% CPU; iOS simulator: 0.1–1% CPU).
 
+## Pixel, terrain.38, zoom sweep
+
+Reported from the Pixel: panning is smooth except around z15, flat, dark theme, at Prospect Heights (40.676,-73.968), with the transit network on and 3D trees showing.
+
+**Pixel: not measured yet.** The phone was off USB for the whole window and then unavailable, so the z12–z18 sweep, the Pixel simpleperf profile and the objects, terrain and transit isolation are still to do. The `--es overlays` extra above can now switch groups off for those runs.
+
+**Emulator overlay pass (CPU only).** Parchment_Data AVD with SwiftShader, profile build at a7c8b8ba9 plus the overlays extra and the VAO fix, dark theme, served by a throwaway proxy to production tiles. Each case pans for 10 s under simpleperf (cpu-clock, 1 kHz). The comparison base has 3D buildings, objects and terrain off, because with them on the emulator draws only 7–8 frames in 10 s. Columns:
+- **Engine ms/frame:** render-thread samples in `libmaplibre.so` and libc.
+- **Engine ms/s:** the same per second of panning.
+- **UI ms/frame:** the main thread.
+
+The emulator's GPU and driver time means nothing. About 80–90% of the render thread is SwiftShader's GL pipe (`glUnmapBuffer`, `glGenBuffers`, `glClientWaitSync`), and that's what sets its frame rate.
+
+| Brooklyn z15 (lean base) | Frames in 10 s | Engine ms/frame | Engine ms/s | UI ms/frame |
+|---|---|---|---|---|
+| No overlays | 11 | 45.8 | 50 | 54.4 |
+| Transit | 11 | 55.5 | 61 | 54.6 |
+| Loom transit | 36 | 18.1 | 65 | 8.1 |
+| Cycling | 9 | 65.2 | 59 | 79.8 |
+| Street imagery coverage | 13 | 35.6 | 46 | 37.6 |
+| Terrain (hillshade) | 16 | 35.7 | 57 | 27.7 |
+| Day & night | 39 | 16.1 | 63 | 6.6 |
+| Time zones | 33 | 17.6 | 58 | 7.5 |
+| Air quality | 28 | 23.1 | 65 | 12.1 |
+| Hybrid basemap | 93 | 8.1 | 75 | 3.1 |
+| Aerial basemap | 333 | 0.5 | 17 | 1.5 |
+| All overlays | 16 | 57.8 | 92 | 39.3 |
+| 3D on, no overlays | 8 | 80.8 | 65 | 43.8 |
+| 3D on, all overlays | 7 | 98.3 | 69 | 53.6 |
+
+| Lean base | No overlays | Transit | Cycling | All overlays |
+|---|---|---|---|---|
+| Brooklyn z12, engine ms/s | 61 | 96 | 49 | 58 |
+| Brooklyn z17, engine ms/s | 73 | 77 | 76 | 60 |
+| Midtown z12, engine ms/s | 50 | 63 | — | 56 |
+| Midtown z15, engine ms/s | 75 | 85 | — | 87 |
+| Midtown z17, engine ms/s | 85 | 105 | — | 82 |
+
+- **No single overlay adds measurable engine CPU.** Engine time per second stays at 45–75 ms/s for every overlay. Per-frame figures move inversely with the frame rate, because each slow frame takes in more of the pan's new tiles.
+- **All overlays at once roughly doubles engine CPU at Brooklyn z15**, from 50 to 92 ms/s. Transit at Brooklyn z12 goes from 61 to 96 ms/s. Both deserve a symbolised Pixel profile.
+- **GeoJSON source updates while panning are about 0 a second** in every case, so the app isn't re-pushing sources.
+- **The UI thread costs 1.5–3 ms a frame** when the emulator draws quickly (Aerial, Hybrid, z12). That's room to spare against an 8.3 ms budget.
+- **VAOs created a frame (corrected):** 9 on Aerial, 260–370 at z12 and z17, 650–750 at Brooklyn z15 and about 1,400 at Midtown z15. At 1–4 fps every frame covers a large slice of the pan, so these are tile-arrival counts, not steady-state ones. Re-check on the Pixel.
+- **The z15 cliff still needs the Pixel.** These emulator figures can't show GPU-bound cost. Next: the Pixel sweep with `--es overlays none` against the user's own layer state, isolating objects, terrain and transit. Then a simpleperf run symbolised against a .so whose build ID matches (the terrain.38 profile APK's is `0ad23725…`; the engine agent can build it).
+
 ## Frame-rate cap
 
 `mapFrameCap` (Android `lib/map/FrameCap.kt`) and `FrameCap.fps` (iOS `lib/map/FrameCap.swift`) choose the most frames a second the map may draw. Android applies the result with `MapView.setMaximumFps`, whose fork pacer holds early frames rather than sleeping the render thread. iOS applies it with `MLNMapView.preferredFramesPerSecond`, where 0 means the display's rate.
@@ -114,7 +160,7 @@ Idle on both platforms is already clean: a still map draws no frames (Pixel: 0�
 
 **Render quality (Android, terrain.36):** `mapRenderQuality` in `lib/map/FrameCap.kt`, applied by `FrameCap` in `MapCanvas`, calls `MapLibreMap.setRenderQuality`. It is `BATTERY` while battery saver is on (followed live), `BALANCED` when `ActivityManager.isLowRamDevice`, the device has under about 6 GB of memory, or it declares a media performance class below Android 12's, and `HIGH` otherwise.
 
-**Frame stats (Android):** `--es frame-stats on` (debug and profile builds) logs the engine's `gpuFrameMs`, `gpuPassMs` and `numVertexArraysCreated` under `ParchmentFrames` about once a second, as the p50 and max of the frames drawn (`FrameStatsWindow`). Off, no listener is registered. The emulator reports −1 for the GPU timings.
+**Frame stats (Android):** `--es frame-stats on` (debug and profile builds) logs the engine's `gpuFrameMs`, `gpuPassMs` and VAOs created under `ParchmentFrames` about once a second, as the p50 and max of the frames drawn (`FrameStatsWindow`). The engine's `numVertexArraysCreated` is a running total since the map started, so each frame counts its increase. Builds before `aba6decd6` summed the totals, so their VAO figures grow with session length and can't be used. Off, no listener is registered. The emulator reports −1 for the GPU timings.
 
 - **Inputs on Android:** camera-move-started and idle listeners (`REASON_API_GESTURE`), `MapCanvasState.guidance`, and `PowerManager.ACTION_POWER_SAVE_MODE_CHANGED`.
 - **Inputs on iOS:** `regionWillChange` and `regionDidChange` gesture reasons, `showGuidanceRoute`, and `NSProcessInfoPowerStateDidChange`.

@@ -87,6 +87,7 @@ import app.parchment.lib.mapobjects.LandmarkSettings
 import app.parchment.lib.mapobjects.landmarkSettings
 import app.parchment.lib.mapobjects.objectSettings
 import app.parchment.lib.mapobjects.objectsShown
+import app.parchment.lib.mapstyle.Buildings3dControls
 import app.parchment.lib.mapstyle.MapControls
 import app.parchment.lib.mapstyle.TerrainSource
 import app.parchment.lib.mapstyle.TerrainSpec
@@ -674,6 +675,44 @@ fun MapCanvas(
 ) {
     val context = LocalContext.current
     val currentVisibility by rememberUpdatedState(layerVisibility)
+    val currentBuildings3d by rememberUpdatedState(buildings3d)
+    val saved2dBuilding = remember {
+        object {
+            var style: Style? = null
+            var maxZoom: Float = 15f
+            var fillOpacity: Expression? = null
+            var appliedShown: Boolean? = null
+        }
+    }
+    val applyBuildings3d: (Style, Buildings3dControls?, Boolean) -> Unit = { styleObj, controls, shown ->
+        state.buildings3d = shown
+        if (controls != null && (saved2dBuilding.style !== styleObj || saved2dBuilding.appliedShown != shown)) {
+            val layer3d = styleObj.getLayer(controls.layer)
+            val roofEdge = styleObj.getLayer(BUILDING_ROOF_EDGE_LAYER)
+            val layer2d = styleObj.getLayer(BUILDING_2D_LAYER) as? FillLayer
+            if (layer2d != null && saved2dBuilding.style !== styleObj) {
+                saved2dBuilding.maxZoom = layer2d.maxZoom
+                saved2dBuilding.fillOpacity = layer2d.fillOpacity.expression
+            }
+            saved2dBuilding.style = styleObj
+            saved2dBuilding.appliedShown = shown
+            if (shown) {
+                layer3d?.setProperties(PropertyFactory.visibility(Property.VISIBLE), *paintValues(controls.on))
+                roofEdge?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
+                if (layer2d != null) {
+                    layer2d.maxZoom = saved2dBuilding.maxZoom
+                    saved2dBuilding.fillOpacity?.let { layer2d.setProperties(PropertyFactory.fillOpacity(it)) }
+                }
+            } else {
+                layer3d?.setProperties(PropertyFactory.visibility(Property.NONE))
+                roofEdge?.setProperties(PropertyFactory.visibility(Property.NONE))
+                if (layer2d != null) {
+                    layer2d.maxZoom = 24f
+                    styleObj.setLayerPropertiesFromJson(BUILDING_2D_LAYER, BUILDING_2D_FLAT_JSON)
+                }
+            }
+        }
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { MapInputView(context).apply { onCreate(null) } }
     val settler = remember { Handler(Looper.getMainLooper()) }
@@ -862,6 +901,7 @@ fun MapCanvas(
         map.setStyle(Style.Builder().fromJson(style.json)) { loaded ->
             map.terrainHazeColor = style.fogColor ?: Color.TRANSPARENT
             loaded.applyLayerVisibility(currentVisibility)
+            applyBuildings3d(loaded, style.controls.buildings3d, currentBuildings3d)
             state.planView?.styleLoaded(style.globe)
             state.loadedStyle = LoadedStyle(loaded, style)
         }
@@ -919,41 +959,10 @@ fun MapCanvas(
         state.loadedStyle?.style?.applyLayerVisibility(layerVisibility)
     }
 
-    val saved2dBuilding = remember {
-        object {
-            var style: Style? = null
-            var maxZoom: Float = 15f
-            var fillOpacity: Expression? = null
-        }
-    }
     LaunchedEffect(state.loadedStyle, buildings3d) {
         state.buildings3d = buildings3d
         val loaded = state.loadedStyle ?: return@LaunchedEffect
-        val controls = loaded.source.controls.buildings3d ?: return@LaunchedEffect
-        val style = loaded.style
-        val layer3d = style.getLayer(controls.layer)
-        val roofEdge = style.getLayer(BUILDING_ROOF_EDGE_LAYER)
-        val layer2d = style.getLayer(BUILDING_2D_LAYER) as? FillLayer
-        if (layer2d != null && saved2dBuilding.style !== style) {
-            saved2dBuilding.style = style
-            saved2dBuilding.maxZoom = layer2d.maxZoom
-            saved2dBuilding.fillOpacity = layer2d.fillOpacity.expression
-        }
-        if (buildings3d) {
-            layer3d?.setProperties(PropertyFactory.visibility(Property.VISIBLE), *paintValues(controls.on))
-            roofEdge?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
-            if (layer2d != null && saved2dBuilding.style === style) {
-                layer2d.maxZoom = saved2dBuilding.maxZoom
-                saved2dBuilding.fillOpacity?.let { layer2d.setProperties(PropertyFactory.fillOpacity(it)) }
-            }
-        } else {
-            layer3d?.setProperties(PropertyFactory.visibility(Property.NONE))
-            roofEdge?.setProperties(PropertyFactory.visibility(Property.NONE))
-            if (layer2d != null) {
-                layer2d.maxZoom = 24f
-                style.setLayerPropertiesFromJson(BUILDING_2D_LAYER, BUILDING_2D_FLAT_JSON)
-            }
-        }
+        applyBuildings3d(loaded.style, loaded.source.controls.buildings3d, buildings3d)
     }
 
     DayNightEffect(state, dayNight)

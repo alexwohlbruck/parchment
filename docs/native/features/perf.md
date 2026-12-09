@@ -210,3 +210,20 @@ On ANGLE all overlays at z12 add 0.75 ms of GPU (translucent) and 0.6 vertex arr
 - **iOS** (`TransitVehicleLayers`): a `CADisplayLink` runs at 15–30 fps and stops once no vehicle moves.
 
 Each update re-tiles the GeoJSON source and lays out and re-places its symbols. That's cheap for tens of vehicles, but it adds a full map frame each time. An engine-side animated point API, like the puck's, would move them without re-layout.
+
+## NYC z14–z15 building & basemap optimization
+
+Three root causes drove the z14–z15 NYC memory and frame-time cliff:
+
+1. **Sub-pixel rounded building corners (`maplibre-native`):** `fill-extrusion-rounded-corner-distance: 1.5` and `line-rounded-corner-distance: 1.5` emitted 3-segment (4-vertex) corner arcs even at z14–z15 where the 90° sagitta is `< 0.47` CSS px, multiplying NYC building vertex and paint-binder memory by 3–4× (`1,870 → 604 MB` RSS in `mbgl-pan` at z14). `effectiveRoundedCornerDistance(tileUnits, overscaling)` in `geometry_tile_data` now skips rounding below 18 screen-space tile units (~1.1 CSS px), keeping full smooth arcs at z16+ and on overzoomed tiles.
+2. **Zero-width z14 basemap layers & `Building roof edge` (`web/scripts/convert-basemap-style.mjs`):** `Building roof edge` started at `minzoom: 14` even though its `line-width` ramp begins at 15 (+226 MB RSS at z14), and 20 line layers (5 rail-hatching layers, `Footway tunnel outline`, road/tunnel outlines) bucketed tiles below the zoom where their `line-width` first leaves 0. Raising `Building roof edge` to `minzoom: 15` and clamping line `minzoom` to each layer's first non-zero width stop removes that wasted work.
+3. **Hidden 3D building lifecycle (`maplibre-native` + Android `MapCanvas`):** `RenderFillExtrusionLayer` now calls `removeAllDrawables()` when `visibility` becomes `None` so GPU VBOs and shading casts free immediately, and Android applies `buildings3d` visibility synchronously in `setStyle`'s loaded callback rather than one Compose frame later.
+
+Measured on Pixel 8 Pro (Android 17, 120 Hz, `app.parchment.profile`, dark Cupertino + HD roads, 36.7 °C skin temp):
+
+| Scenario | Before FPS (pf) | After FPS (pf) | p90 Frame Time | PSS Total (Gfx) |
+|---|---:|---:|---:|---:|
+| z14.5 Pan — 3D + Transit | 69.3 (62.2) | **93.8 (88.8)** (+35%) | 26.0 → **18.2 ms** (−30%) | 1,265 → **933 MB** (gfx 688 → 474) |
+| z15.0 Pan — 3D Bldgs ON | 61.3 (56.8) | **78.4 (67.8)** (+28%) | 29.4 → **21.9 ms** (−26%) | 1,616 → **1,046 MB** (gfx 915 → 503) |
+| z14.0 Pan — 3D Bldgs ON | 102.6 (91.8) | **98.0 (94.0)** | 17.1 → **17.1 ms** | 1,433 → **905 MB** (gfx 823 → 480) |
+| z14.0 Pan — 2D + Transit | 102.1 (94.7) | **99.8 (93.5)** | 17.2 → **17.5 ms** | 684 → **696 MB** (gfx 324 → 329) |

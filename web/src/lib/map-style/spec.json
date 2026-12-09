@@ -619,9 +619,11 @@
       "zoom"
      ],
      6,
-     0.25,
+     0.5,
+     7,
+     0.8,
      8,
-     0.5
+     1
     ],
     "line-width": {
      "stops": [
@@ -631,7 +633,7 @@
       ],
       [
        14,
-       0.8
+       1.1
       ]
      ]
     }
@@ -647,7 +649,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -891,7 +893,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 5,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -1244,14 +1246,15 @@
      "class",
      "rail"
     ]
-   ]
+   ],
+   "minzoom": 14.5
   },
   {
    "id": "Footway tunnel outline",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 12,
+   "minzoom": 16,
    "layout": {
     "line-cap": "round",
     "line-join": "miter",
@@ -1987,7 +1990,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -2160,7 +2163,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -2355,7 +2358,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -2493,7 +2496,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -2653,7 +2656,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -2805,7 +2808,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -4434,7 +4437,8 @@
      ],
      "bridge"
     ]
-   ]
+   ],
+   "minzoom": 14.5
   },
   {
    "id": "Minor rail",
@@ -4544,14 +4548,15 @@
      ],
      "bridge"
     ]
-   ]
+   ],
+   "minzoom": 14.5
   },
   {
    "id": "Minor road outline bridge",
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -4724,7 +4729,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -4919,7 +4924,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -5057,7 +5062,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -5217,7 +5222,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -5369,7 +5374,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "transportation",
-   "minzoom": 4,
+   "minzoom": 6,
    "layout": {
     "line-cap": "butt",
     "line-join": "round",
@@ -6799,7 +6804,8 @@
      ],
      "bridge"
     ]
-   ]
+   ],
+   "minzoom": 14.5
   },
   {
    "id": "Minor rail bridge",
@@ -6911,7 +6917,8 @@
      ],
      "bridge"
     ]
-   ]
+   ],
+   "minzoom": 14.5
   },
   {
    "id": "Oneway",
@@ -7442,7 +7449,7 @@
    "type": "line",
    "source": "openmaptiles",
    "source-layer": "building",
-   "minzoom": 14,
+   "minzoom": 15,
    "layout": {
     "line-join": "round"
    },

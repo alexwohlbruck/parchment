@@ -8,7 +8,7 @@
  * on every load and has no seams; each tile piece plants only inside its own
  * tile, so an area split across tiles is never planted twice.
  */
-import { sourceFeatures, sourceFeatureSteps } from '@/lib/map/rendering/source-features'
+import { sourceFeatures, sourceFeatureSteps, sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE as BASEMAP_SOURCE } from '@/lib/map-style/build'
 import { DETAIL_SOURCE, OBJECT_AREA_TILES, PARKING_TILES, PITCH_TILES } from '@/lib/map-style/detail-layers'
 import type { ObjectInstance, ObjectSourceSpec } from '@/lib/map-objects/object.types'
@@ -189,28 +189,51 @@ export function blockedAlong(ex: ForestExclusions, y: number, x0: number, x1: nu
 }
 
 /** Index the ways and open areas a forest must leave clear. */
-export function buildExclusions(ways: any[], areas: any[]): ForestExclusions {
-  return finish(exclusionSteps(ways, areas))
+export function buildExclusions(ways: any[], areas: any[], scope?: Bounds): ForestExclusions {
+  return finish(exclusionSteps(ways, areas, scope))
 }
 
 /** Ways and areas read between yields while indexing exclusions. */
 const EXCLUSION_STEP = 64
 
-/** `buildExclusions` a few features at a time. */
-export function* exclusionSteps(ways: any[], areas: any[]): Generator<void, ForestExclusions> {
+function ringOverlapsLngLat(ring: number[][], minLng: number, maxLng: number, minLat: number, maxLat: number): boolean {
+  let w = Infinity, e = -Infinity, s = Infinity, n = -Infinity
+  for (let i = 0; i < ring.length; i++) {
+    const [lng, lat] = ring[i]
+    if (lng < w) w = lng
+    if (lng > e) e = lng
+    if (lat < s) s = lat
+    if (lat > n) n = lat
+  }
+  return w <= maxLng && e >= minLng && s <= maxLat && n >= minLat
+}
+
+/** `buildExclusions` a few features at a time, optionally restricted to `scope`. */
+export function* exclusionSteps(ways: any[], areas: any[], scope?: Bounds): Generator<void, ForestExclusions> {
   const metre = MERCATOR_METRE
   const cell = 32 * metre
+  const minI = scope ? Math.floor(scope.minX / cell) - 1 : -Infinity
+  const maxI = scope ? Math.floor(scope.maxX / cell) + 1 : Infinity
+  const minJ = scope ? Math.floor(scope.minY / cell) - 1 : -Infinity
+  const maxJ = scope ? Math.floor(scope.maxY / cell) + 1 : Infinity
+  // Mercator Y grows southward, so maxY gives minLat and minY gives maxLat.
+  const scopeMinLng = scope ? lngOf(scope.minX - 2 * cell) : -Infinity
+  const scopeMaxLng = scope ? lngOf(scope.maxX + 2 * cell) : Infinity
+  const scopeMinLat = scope ? latOf(scope.maxY + 2 * cell) : -Infinity
+  const scopeMaxLat = scope ? latOf(scope.minY - 2 * cell) : Infinity
   const segments = new Map<number, number[][]>()
   let read = 0
   for (const way of ways) {
     if (++read % EXCLUSION_STEP === 0) yield
     if (way.properties?.brunnel === 'tunnel' || way.properties?.brunnel === 'bridge') continue
     const clearance = (CLEARANCE[way.properties?.class] ?? DEFAULT_CLEARANCE) * metre
+    const geometry = way.geometry
     const lines =
-      way.geometry?.type === 'LineString' ? [way.geometry.coordinates]
-      : way.geometry?.type === 'MultiLineString' ? way.geometry.coordinates
+      geometry?.type === 'LineString' ? [geometry.coordinates]
+      : geometry?.type === 'MultiLineString' ? geometry.coordinates
       : []
-    for (const line of lines)
+    for (const line of lines) {
+      if (scope && !ringOverlapsLngLat(line, scopeMinLng, scopeMaxLng, scopeMinLat, scopeMaxLat)) continue
       for (let k = 1; k < line.length; k++) {
         const s = [mercX(line[k - 1][0]), mercY(line[k - 1][1]), mercX(line[k][0]), mercY(line[k][1]), clearance]
         const i0 = Math.floor((Math.min(s[0], s[2]) - clearance) / cell)
@@ -218,14 +241,25 @@ export function* exclusionSteps(ways: any[], areas: any[]): Generator<void, Fore
         const j0 = Math.floor((Math.min(s[1], s[3]) - clearance) / cell)
         const j1 = Math.floor((Math.max(s[1], s[3]) + clearance) / cell)
         if ((i1 - i0) * (j1 - j0) > 400) continue
-        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) bucket(segments, i, j, s)
+        if (i1 < minI || i0 > maxI || j1 < minJ || j0 > maxJ) continue
+        const ci0 = Math.max(i0, minI), ci1 = Math.min(i1, maxI)
+        const cj0 = Math.max(j0, minJ), cj1 = Math.min(j1, maxJ)
+        for (let i = ci0; i <= ci1; i++) for (let j = cj0; j <= cj1; j++) bucket(segments, i, j, s)
       }
+    }
   }
   const indexed = new Map<number, Ring[][]>()
   for (const area of areas) {
     if (++read % EXCLUSION_STEP === 0) yield
-    for (const rings of projectPolygons(area.geometry)) {
+    const geometry = area.geometry
+    const polys =
+      geometry?.type === 'Polygon' ? [geometry.coordinates]
+      : geometry?.type === 'MultiPolygon' ? geometry.coordinates
+      : []
+    for (const rawRings of polys as number[][][][]) {
       if (++read % EXCLUSION_STEP === 0) yield
+      if (scope && rawRings[0] && !ringOverlapsLngLat(rawRings[0], scopeMinLng, scopeMaxLng, scopeMinLat, scopeMaxLat)) continue
+      const rings = rawRings.map(ring => ring.map(([lng, lat]) => [mercX(lng), mercY(lat)] as Point))
       let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
       for (const [x, y] of rings[0] ?? []) {
         minX = Math.min(minX, x); maxX = Math.max(maxX, x)
@@ -233,7 +267,10 @@ export function* exclusionSteps(ways: any[], areas: any[]): Generator<void, Fore
       }
       const [i0, i1, j0, j1] = [minX, maxX, minY, maxY].map(v => Math.floor(v / cell))
       if ((i1 - i0) * (j1 - j0) > 2500) continue
-      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) bucket(indexed, i, j, rings)
+      if (i1 < minI || i0 > maxI || j1 < minJ || j0 > maxJ) continue
+      const ci0 = Math.max(i0, minI), ci1 = Math.min(i1, maxI)
+      const cj0 = Math.max(j0, minJ), cj1 = Math.min(j1, maxJ)
+      for (let i = ci0; i <= ci1; i++) for (let j = cj0; j <= cj1; j++) bucket(indexed, i, j, rings)
     }
   }
   return { areas: indexed, segments, cell }
@@ -415,15 +452,38 @@ export function builtExclusionsFor(map: any, basemap: string = BASEMAP_SOURCE): 
   ])
 }
 
-function* exclusionsFor(map: any, basemap: string, detail: (sourceLayer: string) => [string, string?]): Generator<void, ForestExclusions> {
-  const ways = yield* sourceFeatureSteps(map, basemap, 'transportation')
+function* scopedSourceFeatures(map: any, source: string, sourceLayer: string | undefined, scope?: Bounds): Generator<void, any[]> {
+  const tiles = yield* sourceTileFeatureSteps(map, source, sourceLayer)
+  if (!scope || !map.style?.tileManagers?.[source]?.getRenderableIds) return tiles.flat()
+  const out: any[] = []
+  const padMin = 64 * MERCATOR_METRE
+  for (const pieces of tiles) {
+    if (!pieces.length) continue
+    const tb = tileBounds(pieces[0])
+    if (tb) {
+      const margin = Math.max((tb.maxX - tb.minX) * 0.125, padMin)
+      if (tb.maxX + margin < scope.minX || tb.minX - margin > scope.maxX || tb.maxY + margin < scope.minY || tb.minY - margin > scope.maxY) continue
+    }
+    for (let i = 0; i < pieces.length; i++) out.push(pieces[i])
+  }
+  return out
+}
+
+function* exclusionsFor(map: any, basemap: string, detail: (sourceLayer: string) => [string, string?], scope?: Bounds): Generator<void, ForestExclusions> {
+  const ways = yield* scopedSourceFeatures(map, basemap, 'transportation', scope)
   yield
-  const areas = [...(yield* sourceFeatureSteps(map, basemap, 'building')), ...(yield* sourceFeatureSteps(map, basemap, 'water'))]
+  const areas = [
+    ...(yield* scopedSourceFeatures(map, basemap, 'building', scope)),
+    ...(yield* scopedSourceFeatures(map, basemap, 'water', scope)),
+  ]
   yield
-  areas.push(...(yield* sourceFeatureSteps(map, basemap, 'landuse')).filter((f: any) => OPEN_LANDUSE.has(f.properties?.class)))
-  for (const [layer, keep] of OPEN_DETAIL) areas.push(...(yield* sourceFeatureSteps(map, ...detail(layer))).filter(keep))
+  areas.push(...(yield* scopedSourceFeatures(map, basemap, 'landuse', scope)).filter((f: any) => OPEN_LANDUSE.has(f.properties?.class)))
+  for (const [layer, keep] of OPEN_DETAIL) {
+    const [src, srcLayer] = detail(layer)
+    areas.push(...(yield* scopedSourceFeatures(map, src, srcLayer, scope)).filter(keep))
+  }
   yield
-  return yield* exclusionSteps(ways, areas)
+  return yield* exclusionSteps(ways, areas, scope)
 }
 
 /** Run a generator to its end, for when there is nothing to yield to. */
@@ -595,8 +655,8 @@ export function plantedSpec(options: {
     return projected
   }
 
-  function* plantSteps(feature: any, grid: Grid, b: Block, clear: boolean): Generator<void> {
-    if (clear && !exclusions) exclusions = map ? yield* exclusionsFor(map, basemap, detail) : buildExclusions([], [])
+  function* plantSteps(feature: any, grid: Grid, b: Block, clear: boolean, scope?: Bounds): Generator<void> {
+    if (clear && !exclusions) exclusions = map ? yield* exclusionsFor(map, basemap, detail, scope) : buildExclusions([], [], scope)
     const planting = b.bounds.minX < b.bounds.maxX && b.bounds.minY < b.bounds.maxY
       ? ringsOf(feature).flatMap(polygon => plant(polygon, b.bounds, clear ? exclusions : null, grid, b.stride))
       : []
@@ -668,16 +728,36 @@ export function plantedSpec(options: {
     },
     *prepareSteps() {
       if (!map) return
+      const todo: Array<{ feature: any; grid: Grid; block: Block; clear: boolean }> = []
+      let clearBounds: Bounds | null = null
       for (const feature of yield* sourceFeatureSteps(map, options.source, options.sourceLayer)) {
         if (feature.geometry?.type === 'Point') continue
         const grid = options.grid(feature)
         const tile = grid && tileBounds(feature)
         if (!grid || !tile) continue
-        for (const b of blocksOf(feature, grid, tile))
-          if (!cached(b)) {
-            yield* plantSteps(feature, grid, b, options.clear(feature))
-            yield
+        const clear = options.clear(feature)
+        const reach = (INTERIOR_REACH + 1) * Math.max(grid.dx, grid.dy) * MERCATOR_METRE
+        for (const block of blocksOf(feature, grid, tile)) {
+          if (cached(block)) continue
+          todo.push({ feature, grid, block, clear })
+          if (clear && block.bounds.minX < block.bounds.maxX && block.bounds.minY < block.bounds.maxY) {
+            const minX = block.bounds.minX - reach
+            const minY = block.bounds.minY - reach
+            const maxX = block.bounds.maxX + reach
+            const maxY = block.bounds.maxY + reach
+            if (!clearBounds) clearBounds = { minX, minY, maxX, maxY }
+            else {
+              if (minX < clearBounds.minX) clearBounds.minX = minX
+              if (minY < clearBounds.minY) clearBounds.minY = minY
+              if (maxX > clearBounds.maxX) clearBounds.maxX = maxX
+              if (maxY > clearBounds.maxY) clearBounds.maxY = maxY
+            }
           }
+        }
+      }
+      for (const { feature, grid, block, clear } of todo) {
+        yield* plantSteps(feature, grid, block, clear, clearBounds ?? undefined)
+        yield
       }
     },
     positions: feature => shownOf(feature).points.map(([lng, lat]) => [lng, lat] as [number, number]),

@@ -4,6 +4,8 @@
 
 ### Changed
 
+* Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
+
 ### Fixed
 
 ## [0.28.10] - 2026-12-08

@@ -179,10 +179,30 @@ export const FS = `#version 300 es
     return mix(a, b, f.z);
   }
   void main() {
-    float cover = u_sheer > 0.0 ? hash3(vec3(floor(gl_FragCoord.xy), 0.0)) : clumps(v_grain);
-    if (v_leaf < 0.999 && cover > v_leaf) discard;
+    if (v_leaf < 0.999) {
+      float cover = u_sheer > 0.0 ? hash3(vec3(floor(gl_FragCoord.xy), 0.0)) : clumps(v_grain);
+      if (cover > v_leaf) discard;
+    }
     // A face turned from the sun is in its own shadow; one turned to it is in whatever stands between. Near
     // edge-on the map cannot tell which, so the two ease into each other.
+    float facing = clamp(v_facing, 0.0, 1.0);
+    float shadowed = sunShade(v_sun, sqrt(1.0 - facing * facing) / max(facing, 0.2));
+    float shade = u_sunOn > 0.0 ? mix(u_sunOn, shadowed, smoothstep(-0.3, 0.3, v_facing)) : 0.0;
+    fragColor = vec4(mix(v_color, u_shadowColor, u_shadowAlpha * shade), 1.0);
+  }`
+
+export const OPAQUE_FS = `#version 300 es
+  precision highp float;
+  uniform float u_shadowAlpha;
+  uniform vec3 u_shadowColor;
+  in vec3 v_color;
+  in float v_leaf;
+  in vec3 v_grain;
+  in vec4 v_sun;
+  in float v_facing;
+  out vec4 fragColor;
+  ${SUN_SHADOW_GLSL}
+  void main() {
     float facing = clamp(v_facing, 0.0, 1.0);
     float shadowed = sunShade(v_sun, sqrt(1.0 - facing * facing) / max(facing, 0.2));
     float shade = u_sunOn > 0.0 ? mix(u_sunOn, shadowed, smoothstep(-0.3, 0.3, v_facing)) : 0.0;

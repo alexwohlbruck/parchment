@@ -110,7 +110,10 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.NearFarZ
 import org.maplibre.android.maps.Style
+import org.maplibre.android.maps.TerrainLoadMode
 import org.maplibre.android.maps.TunnelOptions
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -126,6 +129,9 @@ private const val LOCATE_ZOOM = 15.0
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
 private const val SNAP_EASE_MS = 300
+private const val BUILDING_2D_LAYER = "Building"
+private const val BUILDING_2D_FLAT_JSON =
+    """{"paint":{"fill-opacity":["interpolate",["linear"],["zoom"],13,0,13.5,["case",["any",["boolean",["feature-state","replaced"],false],["boolean",["feature-state","inside"],false]],0,0.3]]}}"""
 
 /**
  * A style for the canvas, the terrain and collision settings it ships with, and the colour its terrain hazes
@@ -180,6 +186,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** True from a camera move's start until the map comes to rest. */
     var isMoving by mutableStateOf(false)
+        internal set
+
+    var buildings3d by mutableStateOf(true)
         internal set
 
     /** Pixels of map hidden under UI at the bottom edge; keeps the attribution in view. */
@@ -910,10 +919,41 @@ fun MapCanvas(
         state.loadedStyle?.style?.applyLayerVisibility(layerVisibility)
     }
 
+    val saved2dBuilding = remember {
+        object {
+            var style: Style? = null
+            var maxZoom: Float = 15f
+            var fillOpacity: Expression? = null
+        }
+    }
     LaunchedEffect(state.loadedStyle, buildings3d) {
+        state.buildings3d = buildings3d
         val loaded = state.loadedStyle ?: return@LaunchedEffect
         val controls = loaded.source.controls.buildings3d ?: return@LaunchedEffect
-        loaded.style.getLayer(controls.layer)?.setProperties(*paintValues(if (buildings3d) controls.on else controls.off))
+        val style = loaded.style
+        val layer3d = style.getLayer(controls.layer)
+        val roofEdge = style.getLayer(BUILDING_ROOF_EDGE_LAYER)
+        val layer2d = style.getLayer(BUILDING_2D_LAYER) as? FillLayer
+        if (layer2d != null && saved2dBuilding.style !== style) {
+            saved2dBuilding.style = style
+            saved2dBuilding.maxZoom = layer2d.maxZoom
+            saved2dBuilding.fillOpacity = layer2d.fillOpacity.expression
+        }
+        if (buildings3d) {
+            layer3d?.setProperties(PropertyFactory.visibility(Property.VISIBLE), *paintValues(controls.on))
+            roofEdge?.setProperties(PropertyFactory.visibility(Property.VISIBLE))
+            if (layer2d != null && saved2dBuilding.style === style) {
+                layer2d.maxZoom = saved2dBuilding.maxZoom
+                saved2dBuilding.fillOpacity?.let { layer2d.setProperties(PropertyFactory.fillOpacity(it)) }
+            }
+        } else {
+            layer3d?.setProperties(PropertyFactory.visibility(Property.NONE))
+            roofEdge?.setProperties(PropertyFactory.visibility(Property.NONE))
+            if (layer2d != null) {
+                layer2d.maxZoom = 24f
+                style.setLayerPropertiesFromJson(BUILDING_2D_LAYER, BUILDING_2D_FLAT_JSON)
+            }
+        }
     }
 
     DayNightEffect(state, dayNight)
@@ -1050,6 +1090,10 @@ private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
                 RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
             },
         )
+        map.setTerrainLoadMode(
+            if (quality == RenderQuality.Battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED,
+        )
+        map.setPlacementInterval(if (quality == RenderQuality.Battery) 250L else 150L)
     }
 }
 

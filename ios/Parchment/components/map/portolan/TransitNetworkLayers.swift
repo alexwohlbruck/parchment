@@ -14,6 +14,7 @@ nonisolated struct TransitNetworkState: Equatable, Sendable {
     var tripLegs: [NetworkTripLeg] = []
     var stopService: StationSymbols.StopService?
     var dark = false
+    var buildings3d = true
 }
 
 /// The open line page's route: its feed's route id, stops along it to find the tiles' token by, and the line as
@@ -54,6 +55,8 @@ final class TransitNetworkLayers {
     private var layers: PortolanLayers?
     private var state = TransitNetworkState()
     private var mounted: [String] = []
+    private var addedImages: Set<String> = []
+    private var rowCache: [String: Int] = [:]
     /// Each ribbon layer's own filter, kept so the live clauses recombine with it.
     private var structural: [String: JSONValue?] = [:]
     private var rampLayers: [String] = []
@@ -68,7 +71,10 @@ final class TransitNetworkLayers {
     private var settleTask: Task<Void, Never>?
     private var drawnLines: JSONValue?
     private var narrowedApplied: Bool?
+    private var appliedFilterKey: (ServiceHour?, Set<String>)?
+    private var appliedFocusKey: (IsolationView, NetworkTripMode, Bool, Bool)?
     private var poiPredicates: [String: NSPredicate?] = [:]
+    private var rawFingerprint = 0
     private var fingerprint = 0
     private var regions: [PortolanIndexEntry]?
     private var merged: [(tier: MergedTier, style: JSONValue?)]?
@@ -87,13 +93,17 @@ final class TransitNetworkLayers {
         self.layers = layers
         self.bounds = bounds
         mounted = []
+        addedImages = []
         structural = [:]
         rampLayers = []
         ribbonPaint = [:]
         poiPredicates = [:]
+        rawFingerprint = 0
         fingerprint = 0
         drawnLines = nil
         narrowedApplied = nil
+        appliedFilterKey = (state.at, state.classesOff)
+        appliedFocusKey = nil
         reconcile()
         syncDrawnByNetwork()
         if isOn {
@@ -117,9 +127,17 @@ final class TransitNetworkLayers {
             return cameraDidRest()
         }
         guard isOn else { return }
+        let filtersChanged = state.at != old.at || state.classesOff != old.classesOff
+        let symbolsChanged = filtersChanged || state.fadeAt != old.fadeAt || state.isolate != old.isolate
+            || state.trip != old.trip || state.tripLegs != old.tripLegs || state.stopService != old.stopService
+        let onlyBuildings = !symbolsChanged && state.dark == old.dark && state.buildings3d != old.buildings3d
+        if onlyBuildings {
+            applyGhostVisibility()
+            return
+        }
         resolveTokens()
-        applyFilters()
-        refresh()
+        if filtersChanged { applyFilters() }
+        refresh(rehydrate: symbolsChanged)
     }
 
     func cameraWillMove() {
@@ -173,7 +191,7 @@ final class TransitNetworkLayers {
     private func mountStations() {
         guard let style, let layers else { return }
         if style.source(withIdentifier: layers.stationSource) == nil {
-            style.addSource(MLNShapeSource(identifier: layers.stationSource, shape: MLNShapeCollectionFeature(shapes: [])))
+            style.addSource(MLNShapeSource(identifier: layers.stationSource, shape: MLNShapeCollectionFeature(shapes: []), options: [.maximumZoomLevel: 16]))
         }
         for spec in layers.symbols() {
             guard let id = spec["id"]?.stringValue, style.layer(withIdentifier: id) == nil else { continue }
@@ -205,8 +223,12 @@ final class TransitNetworkLayers {
         }
         if let source = style.source(withIdentifier: layers.stationSource) { style.removeSource(source) }
         removeDrawnLines()
+        addedImages = []
+        rawFingerprint = 0
         fingerprint = 0
         narrowedApplied = nil
+        appliedFilterKey = nil
+        appliedFocusKey = nil
         reconcile()
     }
 
@@ -241,8 +263,6 @@ final class TransitNetworkLayers {
             }
         }
         if changed {
-            applyFilters()
-            applyFocus()
             if let style { RouteBandSlot.lift(in: style) }
         }
     }
@@ -273,16 +293,14 @@ final class TransitNetworkLayers {
         let paint = ribbon.spec["paint"]?.objectValue ?? [:]
         ribbonPaint[id] = (paint["line-width"], paint["line-offset"], ribbon.opacity, false)
         let solidBelow = (ribbon.ramp ? nil : lowestRamp(false)) ?? existing(theme.buildings) ?? existing(theme.labelsBefore)
-        report(id) { try style.addLayer(json: PortolanLayers.json(isolated(ribbon.spec, id: id)), below: solidBelow) }
+        report(id) { try style.addLayer(json: PortolanLayers.json(readySpec(ribbon.spec, id: id, filter: ribbon.filter, ghost: false)), below: solidBelow) }
         if ribbon.ramp { rampLayers.append(id) }
         guard existing(theme.buildings) != nil else { return }
         let ghost = "\(id)-ghost"
         structural[ghost] = .some(ribbon.filter)
         ribbonPaint[ghost] = (paint["line-width"], paint["line-offset"], ribbon.opacity, true)
-        var spec = isolated(ribbon.spec, id: ghost)
-        spec["id"] = .string(ghost)
         let ghostBelow = (ribbon.ramp ? nil : lowestRamp(true)) ?? existing(theme.ghostBefore)
-        report(ghost) { try style.addLayer(json: PortolanLayers.json(spec), below: ghostBelow) }
+        report(ghost) { try style.addLayer(json: PortolanLayers.json(readySpec(ribbon.spec, id: ghost, filter: ribbon.filter, ghost: true)), below: ghostBelow) }
     }
 
     private func unmount(_ feed: String) {
@@ -299,11 +317,16 @@ final class TransitNetworkLayers {
 
     // MARK: Filters and stations
 
+    private var activeFilterClauses: [JSONValue] {
+        [state.at.map { PortolanFilters.acts(day: $0.day, hour: $0.hour) }, PortolanFilters.classes(off: state.classesOff)].compactMap { $0 }
+    }
+
     /// `applyTileFilters`: each ribbon's own filter with the class and hour clauses.
     private func applyFilters() {
         guard let style else { return }
-        let clauses = [state.at.map { PortolanFilters.acts(day: $0.day, hour: $0.hour) }, PortolanFilters.classes(off: state.classesOff)]
-            .compactMap { $0 }
+        if let prev = appliedFilterKey, prev.0 == state.at, prev.1 == state.classesOff { return }
+        appliedFilterKey = (state.at, state.classesOff)
+        let clauses = activeFilterClauses
         for (id, own) in structural where style.layer(withIdentifier: id) != nil {
             let filter = PortolanFilters.compose(own, clauses) ?? .bool(true)
             report(id) { try style.setLayerProperties(json: PortolanLayers.json(["filter": filter]), forLayerWithIdentifier: id) }
@@ -318,21 +341,29 @@ final class TransitNetworkLayers {
         resolveTokens()
         let dedup = SymbolDedup()
         var symbols: [(CLLocationCoordinate2D, StationSymbols.Props)] = []
+        var rawHasher = Hasher()
         for feed in mounted {
             guard let source = style.source(withIdentifier: "portolan-tiles-\(feed)") as? MLNVectorTileSource else { continue }
-            for layer in Self.symbolSourceLayers {
-                for case let feature as MLNPointFeature in source.features(sourceLayerIdentifiers: [layer], predicate: nil) {
-                    var props = feature.attributes
-                    props["_feed"] = feed
-                    let identity = layer == "cat"
-                        ? "cat|\(props["route"] ?? "")|\(props["band"] ?? "")|\(props["label"] ?? "")|\(props["vec"] ?? "")"
-                        : "\(layer)|\(props["name"] ?? "")|\(props["routes"] ?? "")"
-                    guard dedup.add(identity, lng: feature.coordinate.longitude, lat: feature.coordinate.latitude),
-                          let shown = layer == "cat" ? StationSymbols.catAnchors(props) : props else { continue }
-                    symbols.append((feature.coordinate, shown))
-                }
+            for case let feature as MLNPointFeature in source.features(sourceLayerIdentifiers: Self.symbolSourceLayers, predicate: nil) {
+                var props = feature.attributes
+                guard let ftype = props["ftype"] as? String else { continue }
+                props["_feed"] = feed
+                let identity = ftype == "cat"
+                    ? "cat|\(props["route"] ?? "")|\(props["band"] ?? "")|\(props["label"] ?? "")|\(props["vec"] ?? "")"
+                    : "\(ftype)|\(props["name"] ?? "")|\(props["routes"] ?? "")"
+                guard dedup.add(identity, lng: feature.coordinate.longitude, lat: feature.coordinate.latitude),
+                      let shown = ftype == "cat" ? StationSymbols.catAnchors(props) : props else { continue }
+                symbols.append((feature.coordinate, shown))
+                rawHasher.combine(feature.coordinate.latitude)
+                rawHasher.combine(feature.coordinate.longitude)
+                rawHasher.combine(shown["routes"] as? String)
+                rawHasher.combine(shown["elevation"] as? String)
             }
         }
+        rawHasher.combine(symbols.count)
+        let rawPrint = rawHasher.finalize()
+        if rawPrint == rawFingerprint, fingerprint != 0 { return false }
+        rawFingerprint = rawPrint
         let drawn = DrawnRoutes.stationSymbols(drawnRoutes, rows: rows)
             .map { (CLLocationCoordinate2D(latitude: $0.0.lat, longitude: $0.0.lng), $0.1) }
         let shown = StationSymbols.shown(symbols, view: symbolView(drawn: !drawn.isEmpty), rows: rows) {
@@ -352,8 +383,11 @@ final class TransitNetworkLayers {
         fingerprint = print
         let features = shown.map { at, p -> MLNPointFeature in
             for name in [p["icon"] as? String, p["brow"] as? String, StationSymbols.catImageId(p)].compactMap({ $0 })
-            where style.image(forName: name) == nil {
-                if let image = images.draw(name) { style.setImage(image, forName: name) }
+            where !addedImages.contains(name) {
+                if let image = images.draw(name) {
+                    style.setImage(image, forName: name)
+                    addedImages.insert(name)
+                }
             }
             let feature = MLNPointFeature()
             feature.coordinate = at
@@ -365,7 +399,10 @@ final class TransitNetworkLayers {
     }
 
     private func rows(_ name: String) -> Int {
-        StationSymbols.estRows(name) { ($0 as NSString).size(withAttributes: [.font: font]).width }
+        if let cached = rowCache[name] { return cached }
+        let count = StationSymbols.estRows(name) { ($0 as NSString).size(withAttributes: [.font: font]).width }
+        rowCache[name] = count
+        return count
     }
 
     // MARK: Focus
@@ -414,23 +451,41 @@ final class TransitNetworkLayers {
         return out
     }
 
-    private func isolated(_ spec: [String: JSONValue], id: String) -> [String: JSONValue] {
+    private func readySpec(_ spec: [String: JSONValue], id: String, filter: JSONValue?, ghost: Bool) -> [String: JSONValue] {
         var spec = spec
+        spec["id"] = .string(id)
         spec["paint"] = .object((spec["paint"]?.objectValue ?? [:]).merging(isolatedPaint(id)) { $1 })
-        if state.trip == .hidden { spec["layout"] = .object((spec["layout"]?.objectValue ?? [:]).merging(["visibility": .string("none")]) { $1 }) }
+        if let composed = PortolanFilters.compose(filter, activeFilterClauses) { spec["filter"] = composed }
+        if state.trip == .hidden || (ghost && !state.buildings3d) {
+            spec["layout"] = .object((spec["layout"]?.objectValue ?? [:]).merging(["visibility": .string("none")]) { $1 })
+        }
         return spec
+    }
+
+    private func applyGhostVisibility() {
+        guard let style else { return }
+        let ghostVisible = state.trip != .hidden && state.buildings3d
+        for (id, paint) in ribbonPaint where paint.ghost {
+            if let layer = style.layer(withIdentifier: id), layer.isVisible != ghostVisible { layer.isVisible = ghostVisible }
+        }
+        if let layer = style.layer(withIdentifier: DrawnRoutes.ghost), layer.isVisible != ghostVisible { layer.isVisible = ghostVisible }
+        appliedFocusKey = (isolationView, state.trip, narrowed, state.buildings3d)
     }
 
     /// `applyRibbonDim`, `applyStationDim`, `applyStationZoomRelax`, `applyStationScale` and `applyNetworkVisibility`
     /// from the current focus.
     private func applyFocus() {
         guard let style, let layers else { return }
+        let view = isolationView
+        let narrowed = narrowed
+        if let prev = appliedFocusKey, prev.0 == view, prev.1 == state.trip, prev.2 == narrowed, prev.3 == state.buildings3d { return }
+        appliedFocusKey = (view, state.trip, narrowed, state.buildings3d)
         for id in ribbonPaint.keys where style.layer(withIdentifier: id) != nil {
             report(id) { try style.setLayerProperties(json: PortolanLayers.json(["paint": .object(isolatedPaint(id))]), forLayerWithIdentifier: id) }
         }
-        let narrowed = narrowed
-        let symbolOpacity = isolationView.networkDimmed && !narrowed ? isolationView.dim : 1
+        let symbolOpacity = view.networkDimmed && !narrowed ? view.dim : 1
         let visible = state.trip != .hidden
+        let ghostVisible = visible && state.buildings3d
         let relax = narrowedApplied != narrowed
         narrowedApplied = narrowed
         for spec in layers.symbols() {
@@ -442,18 +497,24 @@ final class TransitNetworkLayers {
                 report(id) { try style.setLayerProperties(json: PortolanLayers.json(props), forLayerWithIdentifier: id) }
             }
         }
-        for id in ribbonPaint.keys + [DrawnRoutes.line, DrawnRoutes.ghost] {
-            if let layer = style.layer(withIdentifier: id), layer.isVisible != visible { layer.isVisible = visible }
+        for (id, paint) in ribbonPaint {
+            let want = paint.ghost ? ghostVisible : visible
+            if let layer = style.layer(withIdentifier: id), layer.isVisible != want { layer.isVisible = want }
         }
+        if let layer = style.layer(withIdentifier: DrawnRoutes.line), layer.isVisible != visible { layer.isVisible = visible }
+        if let layer = style.layer(withIdentifier: DrawnRoutes.ghost), layer.isVisible != ghostVisible { layer.isVisible = ghostVisible }
     }
 
     /// Everything the focus decides, after the line, the legs or what claimed them changed.
-    private func refresh() {
+    private func refresh(rehydrate: Bool = true) {
         guard isOn else { return }
         syncDrawnLines()
         applyFocus()
-        fingerprint = 0
-        hydrate()
+        if rehydrate {
+            rawFingerprint = 0
+            fingerprint = 0
+            hydrate()
+        }
     }
 
     /// While the network is on, it draws an open line page itself, so the plain overlay stands down.
@@ -494,8 +555,12 @@ final class TransitNetworkLayers {
                                below: buildings ?? existing(layers.theme.labelsBefore))
         }
         if buildings != nil {
+            var ghostSpec = DrawnRoutes.layer(DrawnRoutes.ghost, ghost: true, occluded: layers.occludedOpacity)
+            if !state.buildings3d {
+                ghostSpec["layout"] = .object((ghostSpec["layout"]?.objectValue ?? [:]).merging(["visibility": .string("none")]) { $1 })
+            }
             report(DrawnRoutes.ghost) {
-                try style.addLayer(json: PortolanLayers.json(DrawnRoutes.layer(DrawnRoutes.ghost, ghost: true, occluded: layers.occludedOpacity)),
+                try style.addLayer(json: PortolanLayers.json(ghostSpec),
                                    below: existing(layers.theme.ghostBefore))
             }
         }

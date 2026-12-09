@@ -117,6 +117,7 @@ struct MapCanvas: UIViewRepresentable {
         /// The grouped layers' visibility as last set, so a change touches only what moved.
         private var groupVisibility: [String: Bool] = [:]
         private var buildingsRaised: Bool?
+        private var saved2dBuilding: (maxZoom: Float, opacity: NSExpression?)?
         private var shadingTimer: Timer?
         private let dayNight = DayNightOverlay()
         private var isCameraMoving = false
@@ -317,6 +318,10 @@ struct MapCanvas: UIViewRepresentable {
             case .battery: .battery
             }
             if mapView.renderQuality != quality { mapView.renderQuality = quality }
+            let loadMode: MLNTerrainLoadMode = quality == .battery ? .performance : .balanced
+            if mapView.terrainLoadMode != loadMode { mapView.terrainLoadMode = loadMode }
+            let placementInterval: TimeInterval = quality == .battery ? 0.25 : 0.15
+            if mapView.placementInterval != placementInterval { mapView.placementInterval = placementInterval }
         }
 
         private static let deviceModel = RenderTier.model
@@ -866,6 +871,7 @@ struct MapCanvas: UIViewRepresentable {
             isStyleLoaded = true
             groupVisibility = [:]
             buildingsRaised = nil
+            saved2dBuilding = nil
             mapView.terrainHazeColor = styleJSON.flatMap(SkyFog.color(style:)).map(UIColor.init(css:))
             applyTerrain()
             applyDecks()
@@ -976,13 +982,37 @@ struct MapCanvas: UIViewRepresentable {
             return .now
         }
 
+        private static let building2dLayer = "Building"
+        private static let building2dFlatJSON =
+            #"{"paint":{"fill-opacity":["interpolate",["linear"],["zoom"],13,0,13.5,["case",["any",["boolean",["feature-state","replaced"],false],["boolean",["feature-state","inside"],false]],0,0.3]]}}"#
+
         private func applyBuildings(_ raised: Bool, style: MLNStyle) {
             guard raised != buildingsRaised, let controls = styles.buildingControls(),
                   let layer = style.layer(withIdentifier: controls.layer)
             else { return }
             buildingsRaised = raised
-            for (property, value) in controls.paint(raised) {
-                layer.setValue(NSExpression(mglJSONObject: value.foundationValue), forKey: BuildingControls.engineKey(property))
+            let roofEdge = style.layer(withIdentifier: BuildingPaint.roofEdgeLayer)
+            let layer2d = style.layer(withIdentifier: Self.building2dLayer) as? MLNFillStyleLayer
+            if let layer2d, saved2dBuilding == nil {
+                saved2dBuilding = (layer2d.maximumZoomLevel, layer2d.fillOpacity)
+            }
+            if raised {
+                layer.isVisible = true
+                for (property, value) in controls.paint(true) {
+                    layer.setValue(NSExpression(mglJSONObject: value.foundationValue), forKey: BuildingControls.engineKey(property))
+                }
+                roofEdge?.isVisible = true
+                if let layer2d, let saved = saved2dBuilding {
+                    layer2d.maximumZoomLevel = saved.maxZoom
+                    layer2d.fillOpacity = saved.opacity
+                }
+            } else {
+                layer.isVisible = false
+                roofEdge?.isVisible = false
+                if let layer2d {
+                    layer2d.maximumZoomLevel = 24
+                    try? style.setLayerProperties(json: Self.building2dFlatJSON, forLayerWithIdentifier: Self.building2dLayer)
+                }
             }
         }
 

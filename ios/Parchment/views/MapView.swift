@@ -171,7 +171,7 @@ struct MapView: View {
                                    classesOff: Set(TransitClassGroup.classVisibility(groups).filter { !$0.value }.keys),
                                    at: fullService ? nil : now, fadeAt: now, isolate: isolation, trip: tripNetworkMode,
                                    tripLegs: tripNetworkMode == .dimmed ? tripLegs : [], stopService: StopServiceStore.shared.merged,
-                                   dark: colorScheme == .dark)
+                                   dark: colorScheme == .dark, buildings3d: settings.buildings3d)
     }
 
     /// `probesAlong`: up to 8 points spread along a line's stops, to find its tile token by.

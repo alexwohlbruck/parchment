@@ -3,6 +3,7 @@
     android:configure="app.parchment.components.widgets.WidgetConfigActivity"
     android:description="@string/platform__widget__tripTime__description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_trip_time"
     android:minWidth="110dp"
     android:minHeight="50dp"
     android:maxResizeHeight="110dp"

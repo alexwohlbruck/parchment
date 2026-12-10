@@ -68,7 +68,7 @@ class TripTimeWidget : GlanceAppWidget() {
         val directions = actionStartActivity(PlatformIntents.directionsTo(context, place))
         val square = LocalSize.current.height >= SQUARE.height
         Column(
-            GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(CORNER).padding(16.dp).clickable(directions),
+            GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER).padding(16.dp).clickable(directions),
             verticalAlignment = if (square) Alignment.Top else Alignment.CenterVertically,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -112,7 +112,6 @@ class TripTimeWidget : GlanceAppWidget() {
     companion object {
         private val SHORT = DpSize(110.dp, 50.dp)
         private val SQUARE = DpSize(110.dp, 110.dp)
-        private val CORNER = 24.dp
 
         fun defaultPlace(places: List<SnapshotPlace>): SnapshotPlace? = places.firstOrNull { it.frequentType != null }
     }

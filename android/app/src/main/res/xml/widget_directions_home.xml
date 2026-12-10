@@ -2,6 +2,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/platform__widget__directionsHome__description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_directions_home"
     android:minWidth="50dp"
     android:minHeight="50dp"
     android:resizeMode="none"

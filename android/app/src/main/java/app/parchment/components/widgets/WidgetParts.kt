@@ -9,6 +9,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.background
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -23,6 +25,8 @@ import app.parchment.lib.platform.PlatformSnapshot
 import app.parchment.services.system.AppStrings
 import app.parchment.services.widgets.WidgetRefreshWorker
 import kotlinx.coroutines.launch
+
+internal val WIDGET_CORNER = 24.dp
 
 internal val Context.container get() = (applicationContext as ParchmentApp).container
 internal val Context.strings: AppStrings get() = container.strings
@@ -48,7 +52,10 @@ internal fun emptyMessage(snapshot: PlatformSnapshot, hasPlace: Boolean, strings
 /** A widget-wide message that opens the app. */
 @Composable
 internal fun WidgetMessage(text: String, open: Action) {
-    Box(GlanceModifier.fillMaxSize().padding(12.dp).clickable(open), contentAlignment = Alignment.Center) {
+    Box(
+        GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER).padding(12.dp).clickable(open),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(
             text,
             style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 14.sp, textAlign = TextAlign.Center),

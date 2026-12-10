@@ -3,6 +3,7 @@
     android:configure="app.parchment.components.widgets.WidgetConfigActivity"
     android:description="@string/platform__widget__departures__description"
     android:initialLayout="@layout/glance_default_loading_layout"
+    android:previewLayout="@layout/widget_preview_departures"
     android:minWidth="110dp"
     android:minHeight="110dp"
     android:minResizeWidth="110dp"

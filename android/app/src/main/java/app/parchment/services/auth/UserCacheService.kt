@@ -15,6 +15,8 @@ class UserCacheService(
     private val auth: AuthService,
     private val sessions: DeviceStore,
     private val sessionCache: SessionCache,
+    /** Ends what the account signed in to elsewhere, before its secrets go. */
+    private val beforeWipe: suspend (Account) -> Unit = {},
 ) {
     /**
      * Ends [server]'s session and wipes [userId]'s account there. [notifyServer] is false after a 401,
@@ -33,7 +35,11 @@ class UserCacheService(
         }
         sessions.clearToken(server)
         accounts.close()
-        if (userId != null) accounts.wipe(Account(server, userId))
+        if (userId != null) {
+            val account = Account(server, userId)
+            beforeWipe(account)
+            accounts.wipe(account)
+        }
         sessionCache.clear(server)
     }
 }

@@ -38,6 +38,9 @@ import app.parchment.services.storage.DeviceAccountDatabases
 import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
 import app.parchment.services.place.BookingService
+import app.parchment.services.place.MangroveReviewService
+import app.parchment.services.place.MangroveSignInFlow
+import app.parchment.stores.place.MangroveStore
 import app.parchment.services.storage.ServerDocumentCache
 import app.parchment.services.offline.OfflineDownloadWorker
 import app.parchment.services.sync.registerLibraryMutations
@@ -324,7 +327,7 @@ class AppContainer(context: Context) {
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)
-    private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache)
+    private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache) { mangroveStore.revoke(it) }
     val placeService = PlaceService(api, scope)
     val arrivalPointsService = ArrivalPointsService(api)
 
@@ -438,6 +441,9 @@ class AppContainer(context: Context) {
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
     val bookingService = BookingService(api)
+    val mangroveReviewService = MangroveReviewService(http)
+    val mangroveStore = MangroveStore(secrets, mangroveReviewService)
+    val mangroveSignIn = MangroveSignInFlow(scope)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
@@ -584,7 +590,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
+        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(

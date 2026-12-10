@@ -94,6 +94,14 @@ class PlaceStore(
         }
     }
 
+    /** Refetches the open place past the cache, after a change elsewhere (a review, a listing) that it reflects. */
+    suspend fun refresh() {
+        val route = _state.value.route ?: return
+        val lookup = placeLookup(route) ?: return
+        val fresh = runCatching { service.fetch(lookup.params) }.getOrNull() ?: return
+        if (isOpen(route)) _state.update { it.copy(place = fresh) }
+    }
+
     /** With no connection: the saved area's row over the seed, or the seed alone; nothing at all is the offline state. */
     private suspend fun showOffline(route: Route, id: String?, seed: Place?) {
         val saved = offlinePlace(id, seed)

@@ -33,6 +33,8 @@ import app.parchment.components.place.details.NearbyCategories
 import app.parchment.components.place.details.placeBrand
 import app.parchment.components.place.booking.PlaceBooking
 import app.parchment.components.place.reviews.ReviewsSection
+import app.parchment.components.place.reviews.canReview
+import app.parchment.components.place.reviews.mangroveClientId
 import app.parchment.components.place.widgets.OsmTagsWidget
 import app.parchment.components.place.widgets.PlaceBikeshare
 import app.parchment.components.place.widgets.RelatedPager
@@ -199,6 +201,8 @@ fun PlacePanel(
         data?.takeIf { it.hasResults() }?.let { RelatedWidget(descriptor, it, relatedTabId(it.strategy), relatedHeading(it.strategy, place?.name?.value, t)) }
     }
     val reviewCount = place?.reviews?.size ?: 0
+    val integrations by LocalAppContainer.current.integrationsStore.records.collectAsStateWithLifecycle()
+    val placeStore = LocalAppContainer.current.placeStore
     val board = rememberTransitBoard(descriptors.firstOrNull { it.type == WidgetType.TRANSIT }, complex)
     val transitInfo = board.info?.takeIf { it.hasBoard }
     val now = rememberTransitClock()
@@ -211,7 +215,9 @@ fun PlacePanel(
     val visits = visitsState.visits(visitRequest)
     val tabs = buildList {
         add(PlaceTab(OVERVIEW, t("place.tabs.overview", emptyMap())))
-        if (reviewCount > 0) add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount))
+        if (reviewCount > 0 || (place != null && canReview(place, mangroveClientId(integrations)))) {
+            add(PlaceTab(REVIEWS, t("place.tabs.reviews", emptyMap()), reviewCount.takeIf { it > 0 }))
+        }
         if (transitInfo != null) add(PlaceTab(TRANSIT, t("place.transit.departures", emptyMap())))
         related.sortedBy { relatedTabOrder(it.data.strategy) }.forEach { add(PlaceTab(it.tabId, it.heading)) }
         if (visits != null) add(PlaceTab(VISITS, t("place.tabs.visits", emptyMap())))
@@ -279,7 +285,7 @@ fun PlacePanel(
                             getStationRoute(station.name, station.lat, station.lng, station.osm)?.let(actions.onOpenRoute)
                         }
                         when {
-                            active == REVIEWS -> section("reviews", tabbed = true) { ReviewsSection(place, actions.details.openUrl) }
+                            active == REVIEWS -> section("reviews", tabbed = true) { ReviewsSection(place, actions.details.openUrl, placeStore::refresh) }
                             active == TRANSIT && transitInfo != null -> section("transit", tabbed = true) {
                                 if (board.offline) DeparturesNotice()
                                 StopDeparturesTab(

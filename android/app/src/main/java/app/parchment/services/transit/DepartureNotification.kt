@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class DepartureNotification(private val context: Context, private val t: Translate) {
     private val manager = context.getSystemService(NotificationManager::class.java)
-    private val iconPx = (context.resources.displayMetrics.density * 48).toInt()
     private val _current = MutableStateFlow<DepartureCountdown?>(null)
     val current: StateFlow<DepartureCountdown?> = _current
 
@@ -66,7 +65,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
         )
         val builder = Notification.Builder(context, GuidanceNotification.CHANNEL)
             .setSmallIcon(R.drawable.ic_schedule)
-            .setLargeIcon(lineBulletBitmap(context, countdown.line, countdown.lineColor, countdown.lineTextColor, iconPx))
+            .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor))
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setSubText(text.status)

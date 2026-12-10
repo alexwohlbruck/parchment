@@ -1,6 +1,7 @@
 import Foundation
-import Observation
 import OSLog
+import Observation
+import ParchmentKit
 import UIKit
 
 /// One open socket, as the transport delivers it.

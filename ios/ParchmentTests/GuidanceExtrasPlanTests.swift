@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's alternatives, parking, dock-watch, free-roam and vehicle-indicator tests.
 private typealias F = GuidanceFixtures

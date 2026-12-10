@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `portolan-client.service.ts`: Portolan's pyramid index and per-feed indexes through the server's tile proxy.
 enum PortolanService {

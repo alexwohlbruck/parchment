@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// While guidance runs behind another screen (`GuidanceReturnBar.vue`): a glass capsule with the next turn, its

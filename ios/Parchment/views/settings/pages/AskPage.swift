@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Settings → Ask, as `AskPage.vue`: whether Ask is on and suggested, what it may use, history, the key, and this

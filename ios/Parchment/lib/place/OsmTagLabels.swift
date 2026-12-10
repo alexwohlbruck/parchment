@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/place/osm-tag-labels.ts`.
 nonisolated enum OsmTagLabels {
     /// English labels for OSM keys, the fallback when a locale has none.

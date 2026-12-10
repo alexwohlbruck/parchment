@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The layer selector's Canvases tab (`buildCanvasesProjection`): a master switch that hides every canvas without

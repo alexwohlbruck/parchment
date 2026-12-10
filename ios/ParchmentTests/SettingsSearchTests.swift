@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct SettingsSearchTests {
     private static let index = """

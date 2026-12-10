@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `LocationData`: the plaintext inside every friend share. Unknown values are left out, never written as null.
 nonisolated struct LocationData: Equatable, Sendable {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `services/place/booking.service.ts`: a place's known booking pages and its hotel prices.
 final class BookingService {

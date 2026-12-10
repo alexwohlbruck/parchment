@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A place found along the route ahead.
 nonisolated struct AheadResult: Decodable, Sendable, Identifiable {

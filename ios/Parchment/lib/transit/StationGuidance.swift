@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The station guidance Barrelman attaches to transit legs (`station-guidance.types.ts`), and the web's
 /// `lib/transit/station/*` reading of it: transfers, entrances and exits, where to board, and walks inside stations.

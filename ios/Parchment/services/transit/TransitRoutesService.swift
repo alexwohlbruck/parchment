@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `transit-routes.service.ts`: a line, which of its stops are served now, and one run's calls.
 enum TransitRoutesService {

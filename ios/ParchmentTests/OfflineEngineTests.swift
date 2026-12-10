@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 // Ports of the web's place-index, local-search, coordinate-query, street-router, raptor and offline-trips tests, on
 // the fixtures in `web/src/test/fixtures/offline/offline-fixtures.ts`.

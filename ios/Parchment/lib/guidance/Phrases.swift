@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/guidance/phrases.ts`: the words for an announcement, from the `guidance.voice.*`,
 /// `guidance.transit.voice.*` and `guidance.handoff.*` strings.

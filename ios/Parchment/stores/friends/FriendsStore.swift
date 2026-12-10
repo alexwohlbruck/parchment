@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `friends.store.ts`: the friend list and both invitation lists, cached in the account's tables so an offline start
 /// shows them, and the actions on them. Friends are cached without their keys (`cacheableFriend`).

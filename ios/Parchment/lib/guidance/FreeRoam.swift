@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/free-roam.ts`: free roam has no route, so it follows the path ahead instead, a short plan
 // straight on from the traveller, replanned when they leave it or near its end.

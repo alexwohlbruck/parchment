@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/transit/transit-reachability.ts`: how catchable a run is right now. A hint, never a gate.
 nonisolated enum TransitReachability {

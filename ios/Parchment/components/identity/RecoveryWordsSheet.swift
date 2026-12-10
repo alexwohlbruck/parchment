@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `RecoveryWordsDialog`: setting up an identity, restoring it, or viewing its words. Each flow is a

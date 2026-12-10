@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The trip page's live transit (`TripDetail.vue`): each ride's departure board, its alerts, moving the trip onto another
 /// run, and the automatic move off a missed one. Hands back a changed copy of the trip rather than editing it.

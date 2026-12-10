@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PreviewStepCard.vue`'s street photo: the nearest image to a Route preview step, opening street view on it.

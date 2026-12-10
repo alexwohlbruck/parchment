@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's ride-estimator, run-choices, missed-recovery, better-itinerary and station-progress tests.
 private typealias F = GuidanceFixtures

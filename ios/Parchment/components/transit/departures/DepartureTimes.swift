@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A direction's next runs, as Maps shows them: the next one large, the following ones small and secondary. A live
@@ -62,8 +63,21 @@ struct DepartureRow: View {
     var feedId: String?
     var showsBullet = true
     var count = 3
+    /// The stop a lock-screen countdown names and opens; nil leaves the menu out.
+    var countdownStop: DepartureLiveActivity.Stop?
 
     var body: some View {
+        row
+            .contextMenu {
+                if let countdownStop, let next = direction.departures.first, DepartureLiveActivity.isAvailable {
+                    Button("platform.departure.track", systemImage: "timer") {
+                        DepartureLiveActivity.start(next.departure, route: route, headsign: direction.headsign, at: countdownStop)
+                    }
+                }
+            }
+    }
+
+    private var row: some View {
         HStack(spacing: 12) {
             if showsBullet {
                 TransitLineLink(feedId: feedId, routeId: route.id) {

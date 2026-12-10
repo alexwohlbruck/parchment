@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/transit-progress.ts`: where a rider is on a transit leg, walking to the stop, waiting,
 // riding, or past the point where the plan still works. Times are epoch ms.

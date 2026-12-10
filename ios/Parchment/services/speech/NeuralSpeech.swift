@@ -1,6 +1,6 @@
-import NeuralVoices
 import Foundation
 import Network
+import NeuralVoices
 import os
 
 /// The app's own natural voices: Kokoro-82M (Apache-2.0) through FluidAudio's Core ML port, with lexicon and model

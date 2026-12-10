@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The open map tool on the map (`tool-layers.ts`, `MeasureDot.vue`, `MapCrosshair.vue`): lines and fills as style

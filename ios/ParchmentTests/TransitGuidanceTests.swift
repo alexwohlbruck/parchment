@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's transit-progress, transit-stage-text, transit-announcement, aboard, alight-watch, after-ride, line-sequence,
 /// station-guide, vehicle-approach and vehicle-switch tests.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 enum ErrorMessage {
     /// What to tell the user about a failed request: the server's own message when it sent one.

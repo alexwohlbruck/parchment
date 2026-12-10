@@ -1,7 +1,8 @@
 import Foundation
+@testable import Parchment
+@testable import ParchmentKit
 import SwiftUI
 import Testing
-@testable import Parchment
 
 @MainActor
 struct AccountScopeTests {

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `VehicleList.vue`: the Trackers tab, located vehicles first, then those with no location under their own header.

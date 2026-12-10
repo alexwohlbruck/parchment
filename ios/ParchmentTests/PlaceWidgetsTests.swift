@@ -1,7 +1,8 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's tests for the place widgets phase (10b), run against the ports.
 struct OsmTagDisplayTests {

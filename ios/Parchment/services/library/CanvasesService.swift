@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The list, create, rename, archive and delete paths of the web's `canvases.service.ts`.
 struct CanvasesService {

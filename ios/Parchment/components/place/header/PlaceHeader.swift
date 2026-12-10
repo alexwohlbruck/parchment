@@ -1,4 +1,5 @@
 import CoreLocation
+import ParchmentKit
 import SwiftUI
 
 /// Under the name in the sheet's title: category · distance, the open status and the description, as

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `collections.service.ts` and `collection-envelope.ts` (owner paths): the collection endpoints, and the crypto
 /// that names a private collection. Every call names the account's server.

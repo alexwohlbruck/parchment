@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Maps' compass: a glass disc that leans back with the map's pitch while its face turns with the bearing. Tap to face north and flatten; drag to

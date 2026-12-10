@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The state behind `portolan-bullets.service.ts` and `portolan-stops.service.ts`: the pyramid index, fetched once
 /// per account, and each feed's route and stop indexes, fetched once per feed. Views read `version`, so a bullet

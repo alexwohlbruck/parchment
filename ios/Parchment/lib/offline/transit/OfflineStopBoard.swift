@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/offline/transit/stop-board.ts`: scheduled departures in the online board's shape.
 nonisolated enum OfflineStopBoard {

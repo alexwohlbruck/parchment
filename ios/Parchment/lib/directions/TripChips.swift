@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/trip-chips.ts: the leg strip under a trip in the list, "walk 5 › B45 › walk 2".
 

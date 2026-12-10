@@ -5683,7 +5683,23 @@
       "search": "Search",
       "directions": "Directions",
       "addToHome": "Add to Home screen",
-      "openPlace": "Open {place}"
+      "openPlace": "Open {place}",
+      "phrase": {
+        "directions": {
+          "1": "Directions to {place} in {applicationName}",
+          "2": "Get directions to {place} with {applicationName}",
+          "3": "Navigate to {place} with {applicationName}"
+        },
+        "departures": {
+          "1": "Departures at {stop} in {applicationName}",
+          "2": "Next departures at {stop} in {applicationName}"
+        },
+        "home": {
+          "1": "Directions home with {applicationName}",
+          "2": "Take me home with {applicationName}",
+          "3": "Get home with {applicationName}"
+        }
+      }
     },
     "share": {
       "title": "Save to Parchment",

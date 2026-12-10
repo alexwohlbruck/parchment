@@ -1,6 +1,7 @@
 import Foundation
 import ImageIO
 import Observation
+import ParchmentKit
 
 /// What street view asks of the map: move to an image, and draw the view cone.
 protocol StreetViewMap: AnyObject {

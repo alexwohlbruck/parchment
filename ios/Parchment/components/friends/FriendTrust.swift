@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `FriendKeysUnreadableAlert.vue` as a section: the saved keys won't open, so nothing is shared until the user

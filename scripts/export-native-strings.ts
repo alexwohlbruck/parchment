@@ -12,6 +12,8 @@ const i18nDir = join(root, 'web/src/lib/i18n')
 const IOS_CATALOG = 'ios/Parchment/Localizable.xcstrings'
 const IOS_PROJECT = 'ios/project.yml'
 const IOS_INFO_PLIST_CATALOG = 'ios/Parchment/InfoPlist.xcstrings'
+const IOS_SHORTCUTS_CATALOG = 'ios/Parchment/AppShortcuts.xcstrings'
+const SHORTCUT_PHRASES = 'platform.shortcuts.phrase.'
 
 /** Web keys behind iOS's Info.plist usage strings; a key inside a plist dictionary is localised by its own name. */
 export const INFO_PLIST_KEYS: Record<string, string> = {
@@ -27,6 +29,15 @@ export function infoPlistMessages(messages: Record<string, Messages>): Record<st
   return Object.fromEntries(Object.entries(messages).map(([tag, values]) => [
     tag,
     Object.fromEntries(Object.entries(INFO_PLIST_KEYS).filter(([key]) => key in values).map(([key, plist]) => [plist, values[key]])),
+  ]))
+}
+/** App Shortcut phrases, keyed by the English phrase as Swift writes it: `{place}` becomes `${place}`. */
+export function shortcutPhraseMessages(messages: Record<string, Messages>, baseTag: string): Record<string, Messages> {
+  const phrase = (value: string) => value.replace(/\{(\w+)\}/g, '${$1}')
+  const keys = Object.keys(messages[baseTag]).filter(key => key.startsWith(SHORTCUT_PHRASES))
+  return Object.fromEntries(Object.entries(messages).map(([tag, values]) => [
+    tag,
+    Object.fromEntries(keys.filter(key => key in values).map(key => [phrase(messages[baseTag][key]), phrase(values[key])])),
   ]))
 }
 const ANDROID_RES = 'android/app/src/main/res'
@@ -244,6 +255,7 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   if (platforms.includes('ios')) {
     files[IOS_CATALOG] = renderXcstrings(base, all, messages)
     files[IOS_INFO_PLIST_CATALOG] = renderXcstrings(base, all, infoPlistMessages(messages))
+    files[IOS_SHORTCUTS_CATALOG] = renderXcstrings(base, all, shortcutPhraseMessages(messages, baseTag))
     files[IOS_PROJECT] = withBundleLocalizations(readFileSync(join(root, IOS_PROJECT), 'utf8'), all)
   }
   if (platforms.includes('android')) {

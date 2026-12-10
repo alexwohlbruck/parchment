@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/place/place-camera.ts` and `framePlace` in `views/place/Place.vue`.
 nonisolated enum PlaceCamera {
     /// The zoom a point place opens at.

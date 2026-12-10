@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PrivacySection.vue`: a record's current privacy and the way to switch it. Going private needs the identity on this

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `LayerStoreDialog.vue`: the store's bundles as cards, each pushing its detail, with Add or Added.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A canvas (`server/src/schema/canvases.schema.ts`), kept as the raw row. A shareable canvas carries its display fields
 /// and body in plain text; a private one only envelopes, which `CanvasEnvelope.hydrate` opens into `opened`.

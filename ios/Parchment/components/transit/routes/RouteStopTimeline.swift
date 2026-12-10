@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The line page's stops in order (`TransitRouteDetailPanel.vue`'s timeline), as Maps draws a line: the spine and dots

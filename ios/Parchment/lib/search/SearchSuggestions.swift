@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// The pure part of `buildSearchSuggestions` (`web/src/services/search/search-suggestions.service.ts`).
 nonisolated enum SearchSuggestions {
     /// In the palette's `SEARCH_GROUP_ORDER`; groups always come back in this order.

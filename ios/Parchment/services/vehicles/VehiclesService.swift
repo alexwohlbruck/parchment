@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `vehicles.service.ts`: the six `/vehicles` routes.
 struct VehiclesService {

@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// Launch arguments that open the app in a given state, for screenshots. Debug builds only.
 enum LaunchOptions {
@@ -30,6 +31,10 @@ enum LaunchOptions {
     static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
     /// Holds live markers' pulses at their first frame, for screenshots.
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
+    /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).
+    static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
+    /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
+    static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     private static var used: Set<String> = []
 
     /// True after the first ask, so a launch action runs once.

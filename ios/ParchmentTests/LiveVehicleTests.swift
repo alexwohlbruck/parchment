@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private func at(_ pairs: (Double, Double)...) -> [VehicleMotion.PathFix] {
     pairs.map { VehicleMotion.PathFix(dist: $0.0, timestampMs: $0.1 * 1000) }

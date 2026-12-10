@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The search endpoints, as `services/search/search.service.ts` calls them. Cancelling the calling task cancels the
 /// request.

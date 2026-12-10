@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 enum TripView: String {
     case timeline, list
@@ -511,6 +512,7 @@ final class DirectionsStore {
         let timed = departureTime != nil || arriveBy != nil
         let selection = selection
         let mode = selectedMode
+        if !quiet, let destination = stops.last?.point { PlatformDonations.directions(to: destination, mode: mode) }
         planTask = Task {
             defer {
                 if seq == planSeq {

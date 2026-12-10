@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// Port of `route-tiles.test.ts`, plus when the next burst is due (21f).
 struct RouteTilesTests {

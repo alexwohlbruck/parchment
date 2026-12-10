@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// An `ItemIcon`'s look: the icon, its pack and a theme colour name (or a hex on older rows).
 nonisolated struct IconLook: Equatable, Hashable, Sendable {

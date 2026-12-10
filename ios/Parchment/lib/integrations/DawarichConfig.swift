@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The Dawarich address and token, opened from the user's sealed integration config. Held in memory only.
 nonisolated struct DawarichCredentials: Equatable, Sendable {

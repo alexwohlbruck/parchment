@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// A stop's board for the open place, shared by its Overview card, its Departures tab and its header bullets: the
 /// widget's data, the stop's alerts and, once asked for, the day's later runs.
@@ -23,6 +24,12 @@ final class StopBoardModel {
     }
 
     var departures: [TransitDeparture] { laterDepartures ?? info.departures }
+
+    /// The stop a countdown started here names and opens.
+    var countdownStop: DepartureLiveActivity.Stop? {
+        guard let name = info.name?.nilIfEmpty, let point = info.point else { return nil }
+        return .init(name: name, path: RouteParser.path(for: PlaceRoute.transitStopRoute(name: name, lat: point.lat, lng: point.lng)))
+    }
     var canLoadMore: Bool { info.hasMore && laterDepartures == nil }
     var alertQuery: AlertQuery? { StopBoard.alertQuery(info, departures: departures) }
 

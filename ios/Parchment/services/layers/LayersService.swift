@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Everything the layer list is built from, for one server.
 nonisolated struct LayerSources: Codable, Equatable, Sendable {

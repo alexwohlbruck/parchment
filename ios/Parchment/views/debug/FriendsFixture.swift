@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// Three friends in Philadelphia, two invitations and one share, for Lookout's screenshots. Debug only; no request is
 /// made and nothing here is real.

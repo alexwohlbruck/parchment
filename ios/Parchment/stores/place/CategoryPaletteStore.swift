@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The colour of each place category, as `category-palette.store.ts`: the stored palette, else the
 /// built-in one, refreshed in the background once it is a day old.

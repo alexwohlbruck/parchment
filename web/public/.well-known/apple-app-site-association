@@ -2,16 +2,143 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["QPNGAD5BD2.app.parchment"],
+        "appIDs": [
+          "QPNGAD5BD2.app.parchment"
+        ],
         "components": [
-          { "/": "/shared/*" },
-          { "/": "/r/*" },
-          { "/": "/c/*" }
+          {
+            "/": "/"
+          },
+          {
+            "/": "/place"
+          },
+          {
+            "/": "/place/*"
+          },
+          {
+            "/": "/directions"
+          },
+          {
+            "/": "/directions/*"
+          },
+          {
+            "/": "/navigate"
+          },
+          {
+            "/": "/navigate/*"
+          },
+          {
+            "/": "/search"
+          },
+          {
+            "/": "/search/*"
+          },
+          {
+            "/": "/transit"
+          },
+          {
+            "/": "/transit/*"
+          },
+          {
+            "/": "/library"
+          },
+          {
+            "/": "/library/*"
+          },
+          {
+            "/": "/routes"
+          },
+          {
+            "/": "/routes/*"
+          },
+          {
+            "/": "/canvases"
+          },
+          {
+            "/": "/canvases/*"
+          },
+          {
+            "/": "/timeline"
+          },
+          {
+            "/": "/timeline/*"
+          },
+          {
+            "/": "/trackers"
+          },
+          {
+            "/": "/trackers/*"
+          },
+          {
+            "/": "/friends"
+          },
+          {
+            "/": "/friends/*"
+          },
+          {
+            "/": "/lookout"
+          },
+          {
+            "/": "/lookout/*"
+          },
+          {
+            "/": "/layers"
+          },
+          {
+            "/": "/layers/*"
+          },
+          {
+            "/": "/ask"
+          },
+          {
+            "/": "/ask/*"
+          },
+          {
+            "/": "/street"
+          },
+          {
+            "/": "/street/*"
+          },
+          {
+            "/": "/offline-maps"
+          },
+          {
+            "/": "/offline-maps/*"
+          },
+          {
+            "/": "/dashboard"
+          },
+          {
+            "/": "/dashboard/*"
+          },
+          {
+            "/": "/location"
+          },
+          {
+            "/": "/location/*"
+          },
+          {
+            "/": "/note"
+          },
+          {
+            "/": "/note/*"
+          },
+          {
+            "/": "/shared/*"
+          },
+          {
+            "/": "/r/*"
+          },
+          {
+            "/": "/c/*"
+          }
         ]
       }
     ]
   },
   "webcredentials": {
-    "apps": ["QPNGAD5BD2.app.parchment"]
+    "apps": [
+      "QPNGAD5BD2.app.parchment"
+    ]
   }
 }

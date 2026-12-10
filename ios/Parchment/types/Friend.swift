@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `Friendship` from `friends.service.ts`: one accepted friend and the keys their server last published.
 nonisolated struct Friendship: Codable, Identifiable, Equatable, Sendable {

@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// A day in Philadelphia for every day of a range, as `embed/showcase/timeline.ts` shows Timeline, plus a visited
 /// place's history. Debug screenshots only.

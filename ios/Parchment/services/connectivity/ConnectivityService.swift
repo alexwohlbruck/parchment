@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import ParchmentKit
 
 /// Port of `lib/connectivity.ts`: the one place that reads the platform's network state. The path says
 /// whether the device has a network; requests to the selected server say whether it is answering. While

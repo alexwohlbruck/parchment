@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/place/place-details.ts`.
 nonisolated enum PlaceDetails {
     /// Every website, else the single one.

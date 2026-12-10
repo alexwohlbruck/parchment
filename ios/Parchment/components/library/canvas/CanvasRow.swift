@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasCard.vue` as a compact row: its icon, the name with a lock when private, the layer count with the

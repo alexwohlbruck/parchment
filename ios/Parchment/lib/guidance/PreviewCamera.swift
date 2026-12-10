@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated struct PreviewCameraTarget: Equatable, Sendable {
     var center: Coordinates

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `passkey-slot.service.ts`: recovery slots on the server, and the unlock that opens one.
 final class PasskeySlotService {

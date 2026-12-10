@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `StayPrices.vue`: every seller's nightly price for the plan, featured sellers first.

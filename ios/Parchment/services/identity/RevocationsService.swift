@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `revocations.service.ts`: revocations an identity reset queued on the server, which only the user can sign.
 struct RevocationsService {

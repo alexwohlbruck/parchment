@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A stop the traveller asked for, as the timeline shows it (`useTripWaypoints`).

@@ -1,5 +1,6 @@
 @preconcurrency import MapLibre
 import Observation
+import ParchmentKit
 import UIKit
 
 /// `tracker-locations-layer.ts` as annotation views: a disc plate with the vehicle's glyph for each active vehicle with a

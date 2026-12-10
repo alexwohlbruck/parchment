@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `location-share.service.ts`: share configs and encrypted locations, both ways. Every call needs `location:sharing`.
 struct LocationShareService {

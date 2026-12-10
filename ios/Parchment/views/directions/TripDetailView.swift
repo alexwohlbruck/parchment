@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `TripDetail.vue` as planned (14b), presented as Maps' route details: the hero pinned under the sheet's bar with Share

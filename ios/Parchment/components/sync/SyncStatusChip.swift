@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Offline, reconnecting or writes waiting, beside the account button (`SyncStatus.vue`). Hidden otherwise.

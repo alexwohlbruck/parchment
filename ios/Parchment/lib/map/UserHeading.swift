@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `user-location-layer.ts` heading rules for the location dot's compass beam.
 nonisolated enum UserHeading {

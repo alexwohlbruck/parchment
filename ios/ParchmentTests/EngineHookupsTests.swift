@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let exportDirectory = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../web/public/styles/v1")
 

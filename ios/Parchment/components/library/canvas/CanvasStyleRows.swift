@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasAnnotationStyle.vue`: a tool's style rows, for the next mark's popover and a mark's own page. Values are

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Which basemap to draw, and from which server.
 struct BasemapSelection: Equatable {

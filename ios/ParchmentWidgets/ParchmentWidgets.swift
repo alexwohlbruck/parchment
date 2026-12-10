@@ -5,5 +5,11 @@ import WidgetKit
 struct ParchmentWidgets: WidgetBundle {
     var body: some Widget {
         GuidanceLiveActivityWidget()
+        DepartureLiveActivityWidget()
+        DeparturesWidget()
+        TripTimeWidget()
+        DirectionsHomeWidget()
+        DirectionsHomeControl()
+        SearchControl()
     }
 }

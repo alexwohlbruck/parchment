@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasStackList.vue`: the canvas's layers, marks and groups in draw order, groups folding in place. Rows reorder

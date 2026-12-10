@@ -5626,7 +5626,23 @@
       "search": "Buscar",
       "directions": "Cómo llegar",
       "addToHome": "Añadir a la pantalla de inicio",
-      "openPlace": "Abrir {place}"
+      "openPlace": "Abrir {place}",
+      "phrase": {
+        "directions": {
+          "1": "Cómo llegar a {place} en {applicationName}",
+          "2": "Indicaciones a {place} con {applicationName}",
+          "3": "Navegar a {place} con {applicationName}"
+        },
+        "departures": {
+          "1": "Salidas en {stop} en {applicationName}",
+          "2": "Próximas salidas en {stop} en {applicationName}"
+        },
+        "home": {
+          "1": "Ir a casa con {applicationName}",
+          "2": "Llévame a casa con {applicationName}",
+          "3": "Volver a casa con {applicationName}"
+        }
+      }
     },
     "share": {
       "title": "Guardar en Parchment",

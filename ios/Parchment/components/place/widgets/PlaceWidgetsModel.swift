@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The open place's widgets and their data, as `useWidgets.ts`: static ones decoded at once, async ones fetched
 /// in parallel. A widget that fails doesn't show.

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The map buttons during guidance (`GuidanceMapButtons.vue`), a glass column at the bottom right: Sound cycles All,

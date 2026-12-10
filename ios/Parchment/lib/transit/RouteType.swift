@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// `route-type.ts` and `portolan-class.ts`: what a GTFS `route_type` (or the planner's name for one) is called.
 nonisolated enum RouteType {
     /// A route's type as a GTFS number or as the trip planner names it.

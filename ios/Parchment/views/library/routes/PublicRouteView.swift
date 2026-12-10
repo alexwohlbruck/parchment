@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PublicRoute.vue`: a route someone shared by link, read-only and open without an account: its stats, GPX, and the

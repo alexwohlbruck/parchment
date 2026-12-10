@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import ParchmentKit
 
 /// Fetches an area's packages on a background `URLSession`, which keeps going while the app is suspended or
 /// terminated by the system. A package can take the server minutes to build.

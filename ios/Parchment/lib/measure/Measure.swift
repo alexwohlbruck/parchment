@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/measure/measure.ts`: lengths, areas, their formatting, and where a tap lands on a measurement.
 nonisolated enum Measure {

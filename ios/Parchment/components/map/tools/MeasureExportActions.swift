@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `MeasureExportActions.vue`: the open tool's result saved as a new canvas, or written to a file for the share sheet.

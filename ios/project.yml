@@ -33,7 +33,11 @@ targets:
         excludes:
           - Info.plist
     dependencies:
+      - target: ParchmentKit
+        embed: true
       - target: ParchmentWidgets
+        embed: true
+      - target: ParchmentShare
         embed: true
       - package: GRDB
       - package: NeuralVoices
@@ -54,12 +58,18 @@ targets:
         com.apple.developer.associated-domains:
           - webcredentials:map.parchment.app
           - applinks:map.parchment.app
+        com.apple.security.application-groups: [group.app.parchment]
+        # The app's own group first, so items written without a group (identity keys) stay app-only.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment
+          - $(AppIdentifierPrefix)app.parchment.shared
     info:
       path: Parchment/Info.plist
       properties:
         CFBundleDisplayName: Parchment
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
         # Written by scripts/export-native-strings.ts from the web's locales.
         CFBundleLocalizations: [en, es]
         UILaunchScreen: {}
@@ -85,6 +95,18 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment
             CFBundleURLSchemes: [parchment]
+        MKDirectionsApplicationSupportedModes:
+          - MKDirectionsModeCar
+          - MKDirectionsModePedestrian
+          - MKDirectionsModeBike
+          - MKDirectionsModeBus
+          - MKDirectionsModeSubway
+          - MKDirectionsModeTrain
+          - MKDirectionsModeStreetCar
+          - MKDirectionsModeFerry
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: MKDirectionsRequest
+            LSItemContentTypes: [com.apple.maps.directionsrequest]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -98,6 +120,24 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         ENABLE_USER_SCRIPT_SANDBOXING: NO
 
+  ParchmentKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: ParchmentKit
+      # Intent titles resolve in the framework's own bundle.
+      - path: Parchment/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.kit
+        PRODUCT_NAME: ParchmentKit
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEFINES_MODULE: YES
+
   ParchmentWidgets:
     type: app-extension
     platform: iOS
@@ -105,24 +145,72 @@ targets:
       - path: ParchmentWidgets
         excludes:
           - Info.plist
-      - path: Parchment/lib/guidance/GuidanceActivityAttributes.swift
-      - path: Parchment/lib/guidance/GuidanceActivityIntents.swift
-      - path: Parchment/lib/directions/Maneuver.swift
-      - path: Parchment/lib/svg/SVGPath.swift
-      - path: Parchment/components/directions/ManeuverIconView.swift
       - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentWidgets/ParchmentWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
     info:
       path: ParchmentWidgets/Info.plist
       properties:
         CFBundleDisplayName: Parchment
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSWidgetWantsLocation: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
         PRODUCT_NAME: ParchmentWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  ParchmentShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentShare
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentShare/ParchmentShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentShare/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.vcard"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count >= 1).@count >= 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
+        PRODUCT_NAME: ParchmentShare
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

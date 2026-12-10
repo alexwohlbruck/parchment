@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Mirrors `PlaceAction` in `server/src/types/place.types.ts`, `BookingVenues` in `place-listing.types.ts` and
 // `StayOffer` in `integration/stay.types.ts`.

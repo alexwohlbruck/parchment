@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/vehicle-indicator.ts`: which puck each travel mode draws during navigation, and how big.
 

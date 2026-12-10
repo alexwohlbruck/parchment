@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/guidance/reroute.ts` for walking, cycling and driving: where a replan starts, and the leg once the
 /// fresh segment is spliced in.

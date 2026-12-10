@@ -1,4 +1,5 @@
 import CoreLocation
+import ParchmentKit
 import SwiftUI
 
 /// Maps' at-a-glance strip: Hours, Rating and Distance as captioned columns divided by hairlines.

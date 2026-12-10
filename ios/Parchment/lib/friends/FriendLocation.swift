@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `friend-location.ts`: staleness, sample order and the broadcaster's timing rules.
 nonisolated enum FriendLocation {

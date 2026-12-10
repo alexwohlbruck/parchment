@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The user's layers and their visibility, as the web's layers store merges them: the default templates with the
 /// user's sidecar state, and the layers and groups the user owns.

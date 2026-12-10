@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The next maneuver at the top of guidance, as `ManeuverBanner.vue` presented like Maps' guidance card: the arrow, the

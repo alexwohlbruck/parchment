@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Where the route enters another country, by its ISO 3166-1 alpha-3 code, or another state or province, by name.
 nonisolated struct BorderCrossing: Equatable, Sendable {

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasToolbar.vue`: the floating tool bar over the map while a canvas is open, with its options row and hint

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/vehicle-switch.ts`: which vehicle a rider actually boarded, an earlier or later run than
 // planned, or an interchangeable line serving the same stops.

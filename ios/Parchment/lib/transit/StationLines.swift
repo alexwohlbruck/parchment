@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// `station-lines.ts`: a station's lines as its header and transfers list draw them.
 nonisolated enum StationLines {
     typealias Route = TransitStopInfo.StationRoute

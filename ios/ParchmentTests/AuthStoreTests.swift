@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct AuthStoreTests {
     let production = URL(string: "https://api.parchment.app")!

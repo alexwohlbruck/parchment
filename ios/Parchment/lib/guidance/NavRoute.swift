@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/nav-route.ts`: one polyline per leg, indexed by distance along it (`s`). Every per-frame
 // lookup is a binary search over cumulative distances.

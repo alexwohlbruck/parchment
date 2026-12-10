@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `openrouter-connect.service.ts`: trades OpenRouter's code for the user's own key and saves it as their integration.
 /// The browser round trip is the view's, through the system's web authentication session.

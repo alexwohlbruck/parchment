@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/guidance-display.ts` and the banner headline from `instructions/instruction-text.ts`: what
 // the guidance UI shows, derived from the route and the puck.

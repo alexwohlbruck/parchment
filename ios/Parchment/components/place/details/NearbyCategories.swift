@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// "Find nearby" for the categories around a place, as `NearbyCategories.vue`: a scrolling row of glass capsules,

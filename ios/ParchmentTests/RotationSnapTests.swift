@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct RotationSnapTests {
     private let manhattan = GriddedCity(name: "New York (Manhattan), NY", center: Coordinates(lat: 40.7831, lng: -73.9712), bearing: 29, radiusKm: 10)

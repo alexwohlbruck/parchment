@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `sharing.service.ts` and the collection endpoints that re-key or re-scheme a collection. Every call names the
 /// account's server.

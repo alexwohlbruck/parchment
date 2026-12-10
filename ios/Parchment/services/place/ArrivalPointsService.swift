@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated struct ArrivalPointsResponse: Decodable, Equatable, Sendable {
     var parent: Place?

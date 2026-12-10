@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `share-duration.ts` and the server's `isShareActive`: how long a share lasts and how its time left reads.
 nonisolated enum ShareDuration: String, CaseIterable, Sendable {

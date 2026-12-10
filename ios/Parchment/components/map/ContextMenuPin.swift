@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// What the map context menu drops: the pin and whether it falls into place.

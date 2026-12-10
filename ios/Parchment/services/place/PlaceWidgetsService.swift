@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `place-widgets.service.ts`: one widget's data for a place.
 enum PlaceWidgetsService {

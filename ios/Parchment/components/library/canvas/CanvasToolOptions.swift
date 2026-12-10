@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasToolOptions.vue`: the armed tool's settings for the next mark in a small glass capsule (colour, the

@@ -3111,6 +3111,14 @@
     <string name="platform__shortcuts__directionsHome">Directions home</string>
     <string name="platform__shortcuts__directionsTo">Directions to {place}</string>
     <string name="platform__shortcuts__openPlace">Open {place}</string>
+    <string name="platform__shortcuts__phrase__departures__1">Departures at {stop} in {applicationName}</string>
+    <string name="platform__shortcuts__phrase__departures__2">Next departures at {stop} in {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__1">Directions to {place} in {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__2">Get directions to {place} with {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__3">Navigate to {place} with {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__1">Directions home with {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__2">Take me home with {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__3">Get home with {applicationName}</string>
     <string name="platform__shortcuts__search">Search</string>
     <string name="platform__widget__choosePlace">Place</string>
     <string name="platform__widget__chooseStop">Stop</string>

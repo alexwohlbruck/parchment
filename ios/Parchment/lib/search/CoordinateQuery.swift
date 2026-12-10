@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `server/src/lib/search/coordinate-query.ts`: a query that is a coordinate pair, map link or plus code.
 nonisolated enum CoordinateQuery {

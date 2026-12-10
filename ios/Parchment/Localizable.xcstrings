@@ -52774,6 +52774,142 @@
         }
       }
     },
+    "platform.shortcuts.phrase.departures.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Departures at {stop} in {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salidas en {stop} en {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.departures.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next departures at {stop} in {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximas salidas en {stop} en {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.directions.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directions to {place} in {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar a {place} en {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.directions.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get directions to {place} with {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicaciones a {place} con {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.directions.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate to {place} with {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navegar a {place} con {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.home.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directions home with {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a casa con {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.home.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take me home with {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llévame a casa con {applicationName}"
+          }
+        }
+      }
+    },
+    "platform.shortcuts.phrase.home.3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get home with {applicationName}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a casa con {applicationName}"
+          }
+        }
+      }
+    },
     "platform.shortcuts.search": {
       "extractionState": "manual",
       "localizations": {

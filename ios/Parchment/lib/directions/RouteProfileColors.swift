@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/route-profile-colors.ts and server/src/lib/directions/bike-suitability.ts: what colour a
 // route edge takes when the trip is coloured by surface, incline, comfort or bike infrastructure.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A collection as the server sends it (`CollectionForUser`, plus `role` when shared), kept as the raw row so
 /// fields the app doesn't read survive a round trip. `locked` is the client's: a private collection whose

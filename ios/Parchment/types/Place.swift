@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Mirrors `server/src/types/place.types.ts`. Every field decodes leniently: one malformed field drops
 // that field, not the place.
@@ -15,11 +16,6 @@ nonisolated struct AttributedValue<Value: Codable & Sendable & Equatable>: Codab
         self.timestamp = timestamp
         self.updatedBy = updatedBy
     }
-}
-
-nonisolated struct Coordinates: Codable, Sendable, Equatable {
-    var lat: Double
-    var lng: Double
 }
 
 nonisolated struct PlaceGeometry: Codable, Sendable, Equatable {
@@ -294,21 +290,3 @@ nonisolated struct Place: Codable, Sendable, Equatable {
     }
 }
 
-/// Decodes to nil instead of failing, so one bad element doesn't sink its collection.
-nonisolated struct LenientElement<Wrapped: Decodable>: Decodable {
-    let value: Wrapped?
-
-    init(from decoder: Decoder) throws {
-        value = try? Wrapped(from: decoder)
-    }
-}
-
-extension KeyedDecodingContainer {
-    nonisolated func lenient<T: Decodable>(_ type: T.Type, _ key: Key) -> T? {
-        (try? decodeIfPresent(type, forKey: key)) ?? nil
-    }
-
-    nonisolated func lenientArray<T: Decodable>(_ type: T.Type, _ key: Key) -> [T] {
-        lenient([LenientElement<T>].self, key)?.compactMap(\.value) ?? []
-    }
-}

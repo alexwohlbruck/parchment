@@ -3092,6 +3092,14 @@
     <string name="platform__shortcuts__directionsHome">Cómo llegar a casa</string>
     <string name="platform__shortcuts__directionsTo">Cómo llegar a {place}</string>
     <string name="platform__shortcuts__openPlace">Abrir {place}</string>
+    <string name="platform__shortcuts__phrase__departures__1">Salidas en {stop} en {applicationName}</string>
+    <string name="platform__shortcuts__phrase__departures__2">Próximas salidas en {stop} en {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__1">Cómo llegar a {place} en {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__2">Indicaciones a {place} con {applicationName}</string>
+    <string name="platform__shortcuts__phrase__directions__3">Navegar a {place} con {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__1">Ir a casa con {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__2">Llévame a casa con {applicationName}</string>
+    <string name="platform__shortcuts__phrase__home__3">Volver a casa con {applicationName}</string>
     <string name="platform__shortcuts__search">Buscar</string>
     <string name="platform__widget__choosePlace">Lugar</string>
     <string name="platform__widget__chooseStop">Parada</string>

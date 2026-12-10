@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// One pyramid in `/proxy/portolan/index.json`.
 nonisolated struct PortolanIndexEntry: Decodable, Equatable, Sendable {

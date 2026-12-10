@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/offline/offline-trips.ts`: trips planned on the device from saved areas, in the server
 /// planner's JSON shape so Directions maps them unchanged.

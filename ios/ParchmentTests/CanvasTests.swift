@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private func layer(_ id: String, visible: Bool = true) -> JSONValue {
     ["id": .string(id), "kind": "data", "name": .string(id), "visible": .bool(visible), "render": "points", "data": ["type": "FeatureCollection", "features": []]]

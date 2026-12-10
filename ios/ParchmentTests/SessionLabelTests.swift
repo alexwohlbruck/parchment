@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// Expected labels come from the web's `ua-parser-js` over the same user agents.
 struct SessionLabelTests {

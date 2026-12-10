@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 enum HealthService {
     /// The server's unauthenticated liveness check, `GET /`.

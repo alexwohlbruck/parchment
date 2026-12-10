@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Observation
+import ParchmentKit
 
 /// What the canvas editor asks of the map, so it never reaches into the engine.
 @MainActor

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/guidance-engine.ts`: fuses fixes and motion into the traveller's position on the route.
 // Times are seconds on one clock (the web uses epoch seconds).

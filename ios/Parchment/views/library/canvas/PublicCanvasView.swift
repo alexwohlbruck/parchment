@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PublicCanvas.vue`: a canvas someone shared by link, read-only and open without an account. Its marks and layers

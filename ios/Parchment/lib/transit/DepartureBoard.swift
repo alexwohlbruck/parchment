@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/transit/departure-board.ts` and `run-tracking.ts`: a transit leg's runs from its boarding stop, and
 /// what each one means for the rider. Times are epoch milliseconds.

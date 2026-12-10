@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Mirrors `server/src/types/search.types.ts` and the response shapes in `web/src/services/search/search.service.ts`.
 /// Decoding is lenient: an unknown result type is skipped, as the web ignores it.

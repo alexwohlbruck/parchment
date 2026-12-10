@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Port of `timeline.store.ts`: the range on show, its history, and the last 8 ranges loaded.
 @Observable

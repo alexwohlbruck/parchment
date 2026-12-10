@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's trip-timeline, trip-stops, leg-heads-up, maneuver, maneuver-icon, leg-stretches, route-profile-colors,
 /// route-profile-stats, route-gradient, trip-strip and saved-trip tests.

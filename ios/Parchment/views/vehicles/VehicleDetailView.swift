@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `VehicleDetail.vue`, as Find My's item card: where the vehicle was left, how long ago, and the way there.

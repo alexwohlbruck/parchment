@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Settings → Account's Identity and Encryption keys sections (`IdentitySettings.vue`), with the

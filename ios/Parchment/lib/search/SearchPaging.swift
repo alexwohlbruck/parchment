@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// The results view's pure rules, from `web/src/stores/search.store.ts` and `web/src/views/search/Search.vue`.
 nonisolated enum SearchPaging {
     /// Share of the view that has to be new before a moved map searches again.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/offline/search/package-place.ts`: a saved area's row as a search result and as a place page.
 nonisolated enum PackagePlaceMapping {

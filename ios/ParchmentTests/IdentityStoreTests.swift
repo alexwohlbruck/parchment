@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// A stand-in for the identity endpoints, with state the flows change.
 nonisolated final class FakeIdentityServer: @unchecked Sendable {

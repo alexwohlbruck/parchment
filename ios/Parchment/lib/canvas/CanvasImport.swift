@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The import half of `canvas-geo.ts`, `canvas-layer-factory.ts` and `data-source-catalogue.ts`: what a file, a
 /// curated source or a library item becomes on a canvas.

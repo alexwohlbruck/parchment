@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `saved-places-layers.ts` and `saved-places-features.ts`: collections as virtual rows in the layer selector, and
 /// the places those rows switch on. Visibility rides the layer store's override maps, under the web's ids.

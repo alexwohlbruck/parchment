@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/ask/ask-threads.ts`: conversations as history keeps them, in the web's JSON so both read the
 /// same `ask-threads` blob.

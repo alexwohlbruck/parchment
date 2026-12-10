@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/place/poi-place.ts`: what a tap on a basemap POI already says about the place.
 nonisolated struct TappedPoi: Equatable, Sendable {

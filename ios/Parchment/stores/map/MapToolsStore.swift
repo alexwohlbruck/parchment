@@ -1,4 +1,5 @@
 import Observation
+import ParchmentKit
 import UIKit
 
 /// The map tools (`map-tools.store.ts`): which one is open, Measure's points and history, the Circle, and how points

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Searching the route still ahead (`AheadSearch.vue`): a query or a category, then the places found with how far

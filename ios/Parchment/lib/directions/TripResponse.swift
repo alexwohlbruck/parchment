@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/trip-response.ts and trips-response.ts: the planner's scored candidates as the trips the UI shows.
 // Decoding is lenient: a field that's missing or the wrong type reads as absent, and every segment keeps its raw object.

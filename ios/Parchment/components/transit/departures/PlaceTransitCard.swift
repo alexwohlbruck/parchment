@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PlaceTransitCard.vue`, as Maps lists a station's departures: "Departures" opening the tab, one row per line and
@@ -22,7 +23,8 @@ struct PlaceTransitCard: View {
                         }
                         ForEach(stop.groups, id: \.routeKey) { group in
                             ForEach(group.directions, id: \.headsign) { direction in
-                                DepartureRow(route: group.route, direction: direction, now: now, at: board.info.point, feedId: board.info.feedId)
+                                DepartureRow(route: group.route, direction: direction, now: now, at: board.info.point, feedId: board.info.feedId,
+                                             countdownStop: board.countdownStop)
                             }
                         }
                     }

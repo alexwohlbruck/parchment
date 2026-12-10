@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// Adopt and save, with the cases from the web's `app-preferences.store.test.ts` that apply to the synced sections.
 @MainActor

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Settings → Navigation's Turn-by-turn and Voice sections (`GuidanceSettingsSection.vue`, `SpeechSettings.vue`).

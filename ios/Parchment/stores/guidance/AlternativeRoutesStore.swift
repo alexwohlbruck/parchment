@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Faster routes mid-trip (`useAlternativeRoutes.ts`): every couple of minutes on a long stretch, asks for other ways to
 /// the segment's end and offers the best for 10 s. A dismissal or a timeout holds offers off for 10 min.

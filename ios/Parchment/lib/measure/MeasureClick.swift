@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/measure/measure-click.ts`: where a tap on a measurement lands.
 nonisolated enum MeasureClick {

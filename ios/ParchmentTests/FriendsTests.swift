@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 20b–20e's pure rules, with the web's cases: handles, the friend cache, locations, the broadcast gate, share
 /// durations and the marker motion model.

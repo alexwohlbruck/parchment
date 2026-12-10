@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let oldSeed = Data((0..<32).map { UInt8($0) })
 private let newSeed = Data((0..<32).map { UInt8(0x40 + $0) })

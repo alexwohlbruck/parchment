@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `timeline.service.ts`: location history read through our server, which forwards the Dawarich credentials
 /// in memory and keeps nothing.

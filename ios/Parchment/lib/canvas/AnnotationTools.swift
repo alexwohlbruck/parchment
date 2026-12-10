@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What the tool bar can arm: the drawing tools and the eraser (`CanvasTool`).
 nonisolated enum CanvasTool: String, Sendable, CaseIterable, Hashable {

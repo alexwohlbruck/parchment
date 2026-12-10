@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The whole trip at a glance (`TripStrip.vue`): the ground climbed on foot or by bike, 14's bar with the ends' stops,

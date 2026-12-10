@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `identity.service.ts`'s server calls. Each names the account's server.
 final class IdentityService {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import SwiftUI
 
 /// The account lifecycle around the session (`bootstrapAuthenticatedUser` and `App.vue`'s `me` watcher):
@@ -125,6 +126,8 @@ final class AuthBootstrap {
             realtime.enterForeground()
             guard wasInBackground else { return }
             wasInBackground = false
+            PlatformSnapshotService.shared.didBecomeActive()
+            DepartureLiveActivity.endOverdue()
             for listener in foregroundListeners.values { listener() }
         default:
             break

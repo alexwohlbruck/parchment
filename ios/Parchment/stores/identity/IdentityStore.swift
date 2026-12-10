@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Port of `identity.store.ts`: the seed on this device, the server's identity, and the flows that set up, restore and
 /// unlock it. Rotation, device transfer and reset (13i) orchestrate elsewhere and land here through `adoptSeed` and

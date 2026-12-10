@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// What the search field suggests, as the palette's Search command lists it: category chips for an empty query, then

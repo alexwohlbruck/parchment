@@ -1,4 +1,5 @@
 import BackgroundTasks
+import ParchmentKit
 import UIKit
 
 /// Keeps an area's tiles downloading after the user leaves the app: a continued-processing task the system shows

@@ -1,4 +1,5 @@
 import AuthenticationServices
+import ParchmentKit
 import SwiftUI
 
 /// The Reviews tab, as `ReviewsSection.vue` with `expanded`: the reviews, and writing one on Mangrove.

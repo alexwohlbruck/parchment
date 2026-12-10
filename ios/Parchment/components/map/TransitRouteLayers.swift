@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The line page's plain overlay (`route-isolation.service.ts`'s overlay branch and `stop-overlay.ts`).

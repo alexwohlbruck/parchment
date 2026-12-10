@@ -1,5 +1,6 @@
-import SwiftUI
 import Observation
+import ParchmentKit
+import SwiftUI
 
 /// What the canvas menu and dialog do (`CanvasCard`, `CanvasDialog`): create and rename in a sheet, archive with
 /// Undo, and delete after a confirmation with Undo, which makes it again with its stack.

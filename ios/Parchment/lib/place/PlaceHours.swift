@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Port of `web/src/lib/place/place-hours.ts`. The clock and the device's zone are parameters so tests can fix them.
 

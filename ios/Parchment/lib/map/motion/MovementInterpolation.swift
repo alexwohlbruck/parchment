@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `movement-interpolation.ts`: a glide from where a marker is drawn to its newest sample, then dead reckoning along
 /// the sample's speed and heading for a short while.

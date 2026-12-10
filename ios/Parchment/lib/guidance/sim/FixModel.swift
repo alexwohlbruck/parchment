@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 // The web's `dev/gpx-simulator/fix-model.ts` and the track shape from `gpx-parser.ts`: ground truth turned into what a
 // phone reports, with correlated position error, wandering accuracy, dropouts, bad fixes, noisy speed and course.

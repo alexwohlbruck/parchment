@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// `transit-bullets.test.ts`: each fixture is a station's labels and colours read out of a real Portolan build.
 struct TransitBulletOrderTests {

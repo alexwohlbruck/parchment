@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The person's session with Mangrove's signer, which holds their key and signs for them.
 nonisolated struct MangroveSession: Codable, Sendable, Equatable {

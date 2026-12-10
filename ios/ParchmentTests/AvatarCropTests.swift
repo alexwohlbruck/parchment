@@ -1,6 +1,7 @@
+@testable import Parchment
+@testable import ParchmentKit
 import Testing
 import UIKit
-@testable import Parchment
 
 struct AvatarCropTests {
     private let landscape = CGSize(width: 800, height: 400)

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // A trip's segments as each pure helper reads them, and the trip as the snapshot endpoint stores it.
 

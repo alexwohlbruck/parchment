@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The style's `sky.fog-color`, the colour the web's terrain hazes into at the horizon.
 nonisolated enum SkyFog {

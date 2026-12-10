@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct StreetViewRulesTests {
     private let origin = Coordinates(lat: 35.2271, lng: -80.8431)

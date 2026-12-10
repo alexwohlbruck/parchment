@@ -1,7 +1,8 @@
 import Foundation
-import UIKit
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
+import UIKit
 
 struct AccentColorTests {
     @Test func parsesEveryStoredAccent() {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// An integration with an active `routing` capability, and what its engine takes.
 nonisolated struct RoutingEngine: Equatable, Sendable, Identifiable {

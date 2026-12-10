@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/guidance-preferences.ts` and the speech half of `lib/preferences/navigation-preferences.ts`.
 // Stored values overlay the defaults key by key, so keys added since the account last saved take their default.

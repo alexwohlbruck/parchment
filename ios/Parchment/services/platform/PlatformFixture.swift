@@ -1,0 +1,102 @@
+#if DEBUG
+import ActivityKit
+import AppIntents
+import Foundation
+import ParchmentKit
+import WidgetKit
+
+/// Sample data for the platform screenshots: a snapshot around Grand Central on production's public endpoints, and
+/// Live Activities in each presentation's state.
+enum PlatformFixture {
+    static let snapshot = PlatformSnapshot(
+        server: ServerPreset.production.url, userId: "fixture", units: .imperial, mode: "transit",
+        frequents: [
+            .init(id: "home", type: "home", name: t("library.types.home"), coordinates: Coordinates(lat: 40.6782, lng: -73.9442),
+                  path: "/place/coords/40.6782/-73.9442"),
+            .init(id: "work", type: "work", name: t("library.types.work"), coordinates: Coordinates(lat: 40.7484, lng: -73.9857),
+                  path: "/place/coords/40.7484/-73.9857"),
+        ],
+        places: [
+            .init(id: "gct", name: "Grand Central Terminal", address: "89 E 42nd St, New York", coordinates: Coordinates(lat: 40.7527, lng: -73.9772),
+                  path: "/place/node/2017412013", collections: ["Commute"]),
+            .init(id: "cafe", name: "Joe Coffee", address: "131 W 21st St, New York", coordinates: Coordinates(lat: 40.7420, lng: -73.9950),
+                  path: "/place/coords/40.742/-73.995", collections: ["Coffee"]),
+        ],
+        stops: [
+            .init(id: "gct", name: "Grand Central", coordinates: Coordinates(lat: 40.7527, lng: -73.9772), path: "/place/node/2017412013"),
+            .init(id: "union", name: "14 St – Union Sq", coordinates: Coordinates(lat: 40.7347, lng: -73.9897),
+                  path: "/place/location/14%20St%20%E2%80%93%20Union%20Sq/40.7347/-73.9897"),
+        ],
+        collections: [
+            .init(id: "c1", name: "Coffee", icon: "Coffee", iconPack: "lucide", color: "amber", isPrivate: false),
+            .init(id: "c2", name: "Commute", icon: "TrainFront", iconPack: "lucide", color: "cobalt", isPrivate: false),
+            .init(id: "c3", name: "Date night", icon: "Heart", iconPack: "lucide", color: "rose", isPrivate: true),
+        ]
+    )
+
+    static func install() {
+        if LaunchOptions.platformFixture {
+            try? PlatformSnapshotFile.write(snapshot)
+            WidgetCenter.shared.reloadAllTimelines()
+            ParchmentAppShortcuts.updateAppShortcutParameters()
+            Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }
+        }
+        if let kinds = LaunchOptions.activityPreview, !LaunchOptions.consumed("activity-preview") {
+            endActivities()
+            for kind in kinds.split(separator: ",") { startActivity(String(kind)) }
+            Task { await expandAfterDelay() }
+        }
+    }
+
+    /// An alert presents the expanded island, which the Simulator won't open on a long press.
+    private static func expandAfterDelay() async {
+        try? await Task.sleep(for: .seconds(8))
+        let alert = AlertConfiguration(title: "Grand Central", body: "", sound: .default)
+        if let activity = Activity<DepartureActivityAttributes>.activities.first {
+            await activity.update(activity.content, alertConfiguration: alert)
+        } else if let activity = Activity<GuidanceActivityAttributes>.activities.first {
+            await activity.update(activity.content, alertConfiguration: alert)
+        }
+    }
+
+    private static func endActivities() {
+        for activity in Activity<GuidanceActivityAttributes>.activities { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
+        for activity in Activity<DepartureActivityAttributes>.activities { Task { await activity.end(nil, dismissalPolicy: .immediate) } }
+    }
+
+    private static let lineA = ActivityLine(name: "A", color: "0062CF", textColor: "FFFFFF", mode: "1")
+    private static let line7 = ActivityLine(name: "7", color: "B933AD", textColor: "FFFFFF", mode: "1")
+
+    private static func startActivity(_ kind: String) {
+        let arrival = Date.now.addingTimeInterval(18 * 60)
+        switch kind {
+        case "departure":
+            let attributes = DepartureActivityAttributes(stop: "Times Sq – 42 St", line: line7, headsign: "Flushing – Main St",
+                                                         path: "/place/coords/40.7553/-73.9869")
+            let state = DepartureActivityAttributes.ContentState(departure: .now.addingTimeInterval(6 * 60 + 20), realtime: true, delayMinutes: 2)
+            _ = try? Activity.request(attributes: attributes, content: ActivityContent(state: state, staleDate: nil))
+        case "transit-waiting":
+            var state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "straight", distance: "", road: "A → Far Rockaway",
+                                                                headline: nil, arrival: arrival, remaining: "18 min", muted: false, progress: 0.2)
+            state.transit = .init(stage: .waiting, line: lineA, departure: .now.addingTimeInterval(4 * 60 + 30), stopsTotal: 6,
+                                  alightStop: "Jay St – MetroTech", boardStop: "14 St")
+            request(state, mode: "transit")
+        case "transit-riding":
+            var state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "straight", distance: "",
+                                                                road: "Next: Canal St · 3 stops", headline: "Get off at Jay St – MetroTech",
+                                                                arrival: arrival, remaining: "12 min", muted: false, progress: 0.55)
+            state.transit = .init(stage: .riding, line: lineA, stopsLeft: 3, stopsTotal: 6, alightStop: "Jay St – MetroTech", boardStop: "14 St")
+            request(state, mode: "transit")
+        default:
+            let state = GuidanceActivityAttributes.ContentState(status: .navigating, maneuver: "right", distance: "500 ft", road: "W 42nd St",
+                                                                arrival: arrival, remaining: "18 min", muted: false, progress: 0.35, stepProgress: 0.6)
+            request(state, mode: "driving")
+        }
+    }
+
+    private static func request(_ state: GuidanceActivityAttributes.ContentState, mode: String) {
+        _ = try? Activity.request(attributes: GuidanceActivityAttributes(destination: "Grand Central", mode: mode),
+                                  content: ActivityContent(state: state, staleDate: .now.addingTimeInterval(3600)))
+    }
+}
+#endif

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Guidance's bottom sheet (`GuidanceSheet.vue`, `GuidanceMenu.vue`): the summary or arrival panel in its peek, and

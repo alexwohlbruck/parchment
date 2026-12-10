@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// How fast Locate takes the camera to the user, the web's `LocateFlySpeed`.
 nonisolated enum LocateFlySpeed: String, CaseIterable, Sendable {

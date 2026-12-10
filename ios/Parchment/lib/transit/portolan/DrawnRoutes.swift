@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// A line no pyramid draws, in Portolan's own style: its colour (`#rrggbb` or bare hex), its own line or nil when the
 /// trip's line already draws it, and its stops with the bullets their names carry.
 nonisolated struct DrawnRoute: Equatable, Sendable {

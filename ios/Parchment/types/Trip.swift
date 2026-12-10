@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The client's trip shapes: web/src/types/directions.types.ts `TripsResponse` over server/src/types/unified-routing.types.ts
 // `TripOption` and `TimelineSegment`. The planner's answer is read as `JSONValue` and mapped once (`TripResponse`); each

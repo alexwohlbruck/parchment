@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `BookingRow.vue`: a site's logo, its name and a detail line, opening its page in the in-app browser.

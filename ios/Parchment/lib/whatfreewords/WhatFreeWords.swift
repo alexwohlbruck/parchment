@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Three-word addresses computed on the device: a port of `server/src/lib/whatfreewords/index.ts`, itself a port of
 /// WhatFreeWords, a compatible reimplementation of the what3words grid. English only.

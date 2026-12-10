@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Default templates projected into layers and groups with the user's state applied, from `default-layer-state.ts`.
 nonisolated enum DefaultLayerState {
     static func project(_ template: LayerTemplate, state: DefaultStateRow?, visibilityOverride: Bool?) -> Layer {

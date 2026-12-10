@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `users/me/preferences`, as the web's `preferences.service.ts`.
 struct PreferencesService {

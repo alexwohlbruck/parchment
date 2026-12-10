@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The open map tool's sheet (`MeasureToolPanel.vue`): its title, the panel's own unit switch, Undo for Measure and

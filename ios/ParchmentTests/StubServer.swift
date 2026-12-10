@@ -1,5 +1,6 @@
 import Foundation
 @testable import Parchment
+@testable import ParchmentKit
 
 /// Answers `ApiClient` requests in tests without a network. Each client gets its own stub.
 nonisolated final class StubServer: URLProtocol, @unchecked Sendable {

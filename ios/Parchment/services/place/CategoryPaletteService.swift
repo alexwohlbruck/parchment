@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated struct PlaceCategoryDefinition: Codable, Equatable, Sendable {
     struct Colors: Codable, Equatable, Sendable {

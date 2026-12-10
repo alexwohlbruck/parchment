@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `library-sort.ts`: how every Library list sorts.
 nonisolated enum LibrarySort {

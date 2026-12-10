@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreImage.CIFilterBuiltins
 import LocalAuthentication
+import ParchmentKit
 import SwiftUI
 import VisionKit
 

@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's `lib/search`, `chip-rows`, `map-bounds` and search store tests, run against the ports.
 struct SearchResultsRouteTests {

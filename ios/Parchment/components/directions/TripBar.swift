@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// One trip on the shared time axis, as `TripBar.vue`: rides as capsules in their colour with a bullet or icon at

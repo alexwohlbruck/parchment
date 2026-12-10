@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 13h: the link shapes, which links the app claims, and that a public read never carries or ends a session.
 struct PublicLinksTests {
@@ -19,7 +20,7 @@ struct PublicLinksTests {
     @Test func claimsCollectionAndRouteLinksOnKnownOriginsOnly() {
         #expect(PublicLinks.claimedPath(URL(string: "https://map.parchment.app/shared/tok_-1")!) == "/shared/tok_-1")
         #expect(PublicLinks.claimedPath(URL(string: "https://map.parchment.app/r/tok")!) == "/r/tok")
-        #expect(PublicLinks.claimedPath(URL(string: "https://map.parchment.app/c/tok")!) == nil)
+        #expect(PublicLinks.claimedPath(URL(string: "https://map.parchment.app/c/tok")!) == "/c/tok")
         #expect(PublicLinks.claimedPath(URL(string: "https://map.parchment.app/place/node/1")!) == nil)
         #expect(PublicLinks.claimedPath(URL(string: "https://maps.example.org/shared/tok")!) == nil)
         #expect(PublicLinks.claimedPath(URL(string: "http://map.parchment.app/shared/tok")!) == nil)
@@ -72,5 +73,25 @@ struct PublicLinksTests {
         }
         #expect(shared.collection.name == "Coffee")
         #expect(shared.bookmarks.map(\.id) == ["b1"])
+    }
+}
+
+struct UniversalLinksTests {
+    @Test func opensTheWebAppsPagesWithTheirQuery() {
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/place/node/1")!) == "/place/node/1")
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/directions?to=35.2%2C-80.8")!) == "/directions?to=35.2%2C-80.8")
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/")!) == "/")
+    }
+
+    @Test func leavesSignInOAuthAndOtherDomainsToTheBrowser() {
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/signin")!) == nil)
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/oauth/authorize")!) == nil)
+        #expect(UniversalLinks.path(URL(string: "https://maps.example.org/place/node/1")!) == nil)
+    }
+
+    @Test func everySectionIsInTheSiteAssociation() throws {
+        let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../web/public/.well-known/apple-app-site-association")
+        let text = try String(contentsOf: file, encoding: .utf8)
+        for section in UniversalLinks.sections { #expect(text.contains("\"/\(section)/*\"") || text.contains("\"/\(section)\"")) }
     }
 }

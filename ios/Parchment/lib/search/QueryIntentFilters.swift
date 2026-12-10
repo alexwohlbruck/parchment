@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `intentFilters` in `web/src/lib/search/query-intent.ts` and the title of `browseItem` in
 /// `web/src/services/search/search-suggestions.service.ts`.

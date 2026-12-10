@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `VehicleSettingsSection.vue` in Settings → Navigation: each vehicle with its type, where it was left and whether it's

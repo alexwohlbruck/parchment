@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// Where guidance's arrow is drawn this frame: the engine's puck, the facing bearing (nil while unknown), the vehicle

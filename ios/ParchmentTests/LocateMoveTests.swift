@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct LocateMoveTests {
     private let at = Coordinates(lat: 40.75, lng: -73.99)

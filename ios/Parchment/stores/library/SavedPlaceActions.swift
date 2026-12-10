@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Where a place is saved, and the writes that change it (`usePlaceCollections`, `bookmarks.service.ts`,
 /// `CollectionPicker.vue`'s toggle): each change is optimistic and confirmed with Undo.

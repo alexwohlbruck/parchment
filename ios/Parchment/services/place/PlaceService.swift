@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Opens places: seeds the first paint, fetches the details through a cache, and keeps the map's pin,
 /// outline and camera in step, as `place.service.ts` and `views/place/Place.vue` do.

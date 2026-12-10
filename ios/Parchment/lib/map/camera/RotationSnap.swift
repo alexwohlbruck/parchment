@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// The web's `rotation-snap.ts`: where a settled rotation should ease to, or nil to leave it.
 nonisolated enum RotationSnap {
     static let duration = 0.3

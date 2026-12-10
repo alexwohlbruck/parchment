@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `colorForHandle`: the same person gets the same palette colour on every canvas and device, from a 31-hash of the
 /// handle's UTF-16 code units.

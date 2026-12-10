@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PlaceVisitHistoryWidget.vue`: "You've visited 12 times" in a place's Overview, opening every visit by day.

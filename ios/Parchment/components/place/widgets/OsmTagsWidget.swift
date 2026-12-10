@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The place's remaining OpenStreetMap tags, grouped, as `OsmTagsWidget.vue`, drawn as Details rows: each a caption

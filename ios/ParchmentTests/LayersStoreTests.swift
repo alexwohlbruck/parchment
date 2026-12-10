@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The layers, appearance and map settings stores together, from a cached template set.
 @MainActor

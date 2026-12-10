@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// One preview tile per appearance, as a radio group, with the selected one's legend underneath

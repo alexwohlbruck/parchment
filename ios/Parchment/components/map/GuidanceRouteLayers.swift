@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The route guidance draws, as `guidance-route-layer.ts`: one line with line metrics, a case and a main layer in the

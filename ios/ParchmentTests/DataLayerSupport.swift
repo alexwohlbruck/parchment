@@ -1,5 +1,6 @@
 import Foundation
 @testable import Parchment
+@testable import ParchmentKit
 
 final class MemorySecureStore: SecureStore, @unchecked Sendable {
     private var items: [String: Data] = [:]

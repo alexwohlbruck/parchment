@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/transit/transit-focus.ts`: the lines each leg of a transit trip rides and the vehicles the rider is
 /// actually catching. Ids arrive as `feedId_localId` from the planner and bare from the realtime feed, and only agree

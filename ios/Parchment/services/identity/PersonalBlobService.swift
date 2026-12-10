@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `personal-blob.service.ts`: one encrypted document per user and type, under the personal key.
 final class PersonalBlobService {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `street-imagery.service.ts`: the nearest Mapillary image to a point, from our server. Answers are kept for the
 /// session per server, since the endpoint allows only 20 a minute signed out.

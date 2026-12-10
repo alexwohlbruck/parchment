@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// A shaded area in the accent colour (`useAreaLayer`, `AREA_FILL_LAYER_SPEC`, `AREA_LINE_LAYER_SPEC`): a fill whose

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PublicCollection.vue`: a collection someone shared by link, read-only and open without an account. The map draws

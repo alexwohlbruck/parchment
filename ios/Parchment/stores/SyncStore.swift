@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The queue's state for the UI (Offline maps adds the pending-changes sheet and badge), and its door:
 /// features enqueue through here.

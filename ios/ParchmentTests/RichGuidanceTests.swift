@@ -2,6 +2,7 @@ import Foundation
 import Testing
 #if canImport(Parchment)
 @testable import Parchment
+@testable import ParchmentKit
 #else
 @testable import GuidanceCore
 #endif

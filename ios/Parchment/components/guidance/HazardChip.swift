@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The next hazard on the route and how far it is, under the banner (`HazardChip.vue`); amber when it's serious.

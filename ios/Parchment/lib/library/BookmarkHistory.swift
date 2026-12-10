@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A bookmark as undo puts it back: its row and where it is filed (`bookmark-history.ts`).
 nonisolated struct SavedState: Equatable, Sendable {

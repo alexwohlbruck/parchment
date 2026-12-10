@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `StreetImageryPeek.vue`, as Look Around's thumbnail over Maps: the nearest street photo to the open place, floating

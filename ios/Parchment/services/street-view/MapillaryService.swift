@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import os
 
 /// Mapillary's Graph API, called directly with the server's public client token as Mapillary JS does. The token goes

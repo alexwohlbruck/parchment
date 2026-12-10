@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The plain parts of the web's `lib/guidance/instructions/instruction-text.ts`: a step in words, and what the banner
 // names. Rich instructions (premium guidance) add their own title through `bannerRoad`'s `richTitle`.

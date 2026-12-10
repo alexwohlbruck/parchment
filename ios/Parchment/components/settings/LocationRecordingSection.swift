@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Settings → Behavior → Location history (18d), laid out as iOS's Significant Locations: a switch with its status,

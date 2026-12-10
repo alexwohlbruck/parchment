@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// Reads the web's own export, so a change to its builders shows here.
 struct PortolanLayersTests {

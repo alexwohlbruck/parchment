@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `transit-route-recent.ts`: a transit line as a recent place. Its id is the search hit's
 /// `transit-route/<feedId>:<routeId>`, so it dedupes with that hit and routes back to the line.

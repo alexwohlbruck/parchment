@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `StopDeparturesTab.vue`: the full board. Each line is a section of its directions, the next two runs then the later
@@ -79,7 +80,8 @@ struct StopDeparturesTab: View {
             PlaceSection {
                 ForEach(group.directions, id: \.headsign) { direction in
                     VStack(alignment: .leading, spacing: 2) {
-                        DepartureRow(route: route, direction: direction, now: now, feedId: board.info.feedId, showsBullet: false, count: 2)
+                        DepartureRow(route: route, direction: direction, now: now, feedId: board.info.feedId, showsBullet: false, count: 2,
+                                     countdownStop: board.countdownStop)
                         if direction.departures.count > 2 { later(direction.departures, now: now) }
                     }
                 }

@@ -1,4 +1,5 @@
 import Charts
+import ParchmentKit
 import SwiftUI
 
 /// `DailyDistanceChart.vue`: a bar per day of the window, the selected range in the tint, tapped to pick a day.

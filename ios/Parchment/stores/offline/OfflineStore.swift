@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// What Save an area hands the store: the frame, the chosen options and packages, and how long to keep it.
 struct OfflineAreaInput {

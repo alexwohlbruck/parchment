@@ -1,7 +1,8 @@
 import Foundation
 import GRDB
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private func search(_ query: String, kind: String? = nil, at: Double = 1, _ extra: [String: JSONValue] = [:]) -> RecentSearchEntry {
     var row: [String: JSONValue] = ["query": .string(query), "at": .number(at)]

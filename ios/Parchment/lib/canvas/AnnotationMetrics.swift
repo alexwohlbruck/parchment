@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `annotationMeasurement`: the one number a mark's row shows: length for lines, radius for circles, area for shapes.
 nonisolated enum AnnotationMetrics {

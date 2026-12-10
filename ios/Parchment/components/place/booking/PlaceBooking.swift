@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PlaceBooking.vue`: how to book the place for the chosen plan, hotel prices for a stay, and where to order delivery,

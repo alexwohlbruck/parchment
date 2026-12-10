@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The places a guidance panel puts on the map (`useResultMarkers.ts`): drawn as search results, a tap picks one.
 @Observable

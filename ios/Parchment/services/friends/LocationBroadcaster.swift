@@ -1,5 +1,6 @@
 import CoreLocation
 import CoreMotion
+import ParchmentKit
 import UIKit
 
 /// `useE2eeLocationBroadcast`'s device half: the sharing `CLLocationManager`, its background tiers, and the broadcast

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 import UIKit
 
 /// `rotateMasterKey` with `identity.store.ts`'s `rotateKeys` and `requestRotateKeys`: a new seed, every record re-sealed

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `useFriendLocations`: friends' decrypted positions, keyed by lowercased handle, in memory only. Every row passes
 /// the pin check before it's opened, and nothing is logged about any of it.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `layer-options.ts`: every choice Save an area offers, built from the map's style and layers.
 nonisolated enum LayerOptions {

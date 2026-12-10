@@ -1,14 +1,14 @@
-import ParchmentKit
+import Foundation
 
 /// `route-type.ts` and `portolan-class.ts`: what a GTFS `route_type` (or the planner's name for one) is called.
-nonisolated enum RouteType {
+public nonisolated enum RouteType {
     /// A route's type as a GTFS number or as the trip planner names it.
-    enum Value: Equatable, Sendable {
+    public enum Value: Equatable, Sendable {
         case gtfs(Int)
         case planner(String)
 
-        init?(gtfs: Int?) { guard let gtfs else { return nil }; self = .gtfs(gtfs) }
-        init?(planner: String?) { guard let planner else { return nil }; self = .planner(planner) }
+        public init?(gtfs: Int?) { guard let gtfs else { return nil }; self = .gtfs(gtfs) }
+        public init?(planner: String?) { guard let planner else { return nil }; self = .planner(planner) }
     }
 
     private static let keyByPlannerType = [
@@ -17,7 +17,7 @@ nonisolated enum RouteType {
     ]
 
     /// GTFS route_type number, basic or extended, as the trip planner names it.
-    static func plannerType(_ type: Int) -> String {
+    public static func plannerType(_ type: Int) -> String {
         switch type {
         case 0, 900..<1000: "tram"
         case 1, 400..<500: "subway"
@@ -33,7 +33,7 @@ nonisolated enum RouteType {
     }
 
     /// The `place.transit.vehicleType.*` key naming the mode.
-    static func key(_ type: Value?) -> String {
+    public static func key(_ type: Value?) -> String {
         switch type {
         case nil: return "vehicle"
         case .planner(let name): return keyByPlannerType[name] ?? "vehicle"
@@ -53,7 +53,7 @@ nonisolated enum RouteType {
     private static let maxBulletLabel = 6
 
     /// The short name; else a bullet-sized long name; else the mode's singular word, capitalised.
-    static func bulletLabel(shortName: String?, longName: String?, type: Value?,
+    public static func bulletLabel(shortName: String?, longName: String?, type: Value?,
                             translate: (String) -> String = { t($0, count: 1) }) -> String {
         if let short = shortName?.trimmingCharacters(in: .whitespaces), !short.isEmpty { return short }
         if let long = longName?.trimmingCharacters(in: .whitespaces), !long.isEmpty, long.count <= maxBulletLabel { return long }
@@ -67,7 +67,7 @@ nonisolated enum RouteType {
     ]
 
     /// The class Portolan files a type under (`mode.Of`); nil for one it calls unknown.
-    static func portolanClass(_ type: Value?) -> String? {
+    public static func portolanClass(_ type: Value?) -> String? {
         switch type {
         case nil: return nil
         case .planner(let name): return plannerClasses[name]

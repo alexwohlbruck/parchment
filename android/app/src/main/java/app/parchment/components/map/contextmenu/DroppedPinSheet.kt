@@ -1,7 +1,9 @@
 package app.parchment.components.map.contextmenu
 
-import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.predictiveBackSheet
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -32,16 +34,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -65,11 +63,8 @@ import app.parchment.components.ui.TextPlaceholder
 import app.parchment.lib.map.ContextMenuItem
 import app.parchment.lib.map.coordinatesLabel
 import app.parchment.stores.map.MapContextMenu
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 private const val MAX_HEIGHT_RATIO = 0.7f
-private val BACK_SLIDE = 48.dp
 
 /**
  * Google Maps' dropped-pin sheet: a non-modal sheet over the content sheet with the spot as its title, the directions
@@ -99,18 +94,7 @@ internal fun DroppedPinSheet(
             previous = detent
         }
     }
-    val scope = rememberCoroutineScope()
-    val backProgress = remember { Animatable(0f) }
-    PredictiveBackHandler(enabled = open) { events ->
-        try {
-            events.collect { backProgress.snapTo(it.progress) }
-            onDismiss()
-            backProgress.snapTo(0f)
-        } catch (e: CancellationException) {
-            scope.launch { backProgress.animateTo(0f) }
-            throw e
-        }
-    }
+    val back = rememberPredictiveBack(enabled = open, onBack = onDismiss)
     val visible by remember { derivedStateOf { isOpen || state.top < state.offsets.hidden - 1f } }
     val shown = last.menu ?: return
     if (!visible) return
@@ -128,7 +112,7 @@ internal fun DroppedPinSheet(
         protectNavigationBar = true,
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { translationY = backProgress.value * BACK_SLIDE.toPx() },
+            .predictiveBackSheet(back),
     ) {
         Column(Modifier.onSizeChanged { peek = with(density) { it.height.toDp() } }) {
             BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))

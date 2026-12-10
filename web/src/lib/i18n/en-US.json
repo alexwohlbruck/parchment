@@ -5643,5 +5643,59 @@
       },
       "pickPrompt": "Tap the map to set {name}'s location"
     }
+  },
+  "platform": {
+    "departure": {
+      "track": "Count down on Lock Screen",
+      "stop": "Stop",
+      "live": "Live",
+      "scheduled": "Scheduled",
+      "departed": "Departed",
+      "in": "In {duration}"
+    },
+    "chip": {
+      "stops": "{n} stop | {n} stops"
+    },
+    "widget": {
+      "departures": {
+        "title": "Departures",
+        "description": "Next departures at a saved stop"
+      },
+      "tripTime": {
+        "title": "Trip time",
+        "description": "How long to get to a saved place"
+      },
+      "directionsHome": {
+        "title": "Directions home",
+        "description": "Start directions home in one tap"
+      },
+      "refresh": "Refresh",
+      "signIn": "Sign in to Parchment",
+      "noPlaces": "Save a stop or place to see it here",
+      "noDepartures": "No departures soon",
+      "chooseStop": "Stop",
+      "choosePlace": "Place"
+    },
+    "shortcuts": {
+      "directionsTo": "Directions to {place}",
+      "directionsHome": "Directions home",
+      "departuresAt": "Departures at {stop}",
+      "search": "Search",
+      "directions": "Directions",
+      "addToHome": "Add to Home screen",
+      "openPlace": "Open {place}"
+    },
+    "share": {
+      "title": "Save to Parchment",
+      "saveTo": "Save to",
+      "save": "Save",
+      "saved": "Saved",
+      "open": "Open in Parchment",
+      "notAPlace": "Couldn't find a place in this",
+      "signIn": "Sign in to Parchment to save places"
+    },
+    "links": {
+      "unsupported": "Parchment can't open this link"
+    }
   }
 }

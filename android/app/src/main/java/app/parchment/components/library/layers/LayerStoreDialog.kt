@@ -1,7 +1,12 @@
 package app.parchment.components.library.layers
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.runtime.NavEntry
+import app.parchment.components.ui.BackCommit
+import app.parchment.components.ui.predictiveBackPage
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,11 +40,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -70,9 +73,12 @@ fun LayerStoreDialog(onDismiss: () -> Unit) {
     var openId by remember { mutableStateOf<String?>(null) }
     val open = items.firstOrNull { it.templateId == openId }
     val axis = rememberSharedAxisX()
+    val pages = listOfNotNull(STORE_GRID, open?.templateId)
+    val dismissBack = rememberPredictiveBack(enabled = open == null, commit = BackCommit.Exit, onBack = onDismiss)
 
     Dialog(onDismissRequest = { if (openId != null) openId = null else onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
+            modifier = Modifier.predictiveBackPage(dismissBack),
             topBar = {
                 TopAppBar(
                     title = { Text(open?.name ?: t("layers.store.title"), maxLines = 1, overflow = TextOverflow.Ellipsis) },
@@ -87,13 +93,25 @@ fun LayerStoreDialog(onDismiss: () -> Unit) {
                 )
             },
         ) { padding ->
-            BackHandler(enabled = open != null) { openId = null }
-            AnimatedContent(open, transitionSpec = { axis.between(ahead = targetState != null) }, contentKey = { it?.templateId }, label = "layer-store", modifier = Modifier.padding(padding)) { shown ->
-                if (shown == null) StoreGrid(items) { openId = it.templateId } else StoreDetail(shown)
-            }
+            NavDisplay(
+                backStack = pages,
+                onBack = { openId = null },
+                modifier = Modifier.padding(padding),
+                transitionSpec = { axis.forward() },
+                popTransitionSpec = { axis.backward() },
+                predictivePopTransitionSpec = { axis.backward() },
+                entryProvider = { key ->
+                    NavEntry(key) {
+                        val item = items.firstOrNull { it.templateId == key }
+                        if (item == null) StoreGrid(items) { openId = it.templateId } else StoreDetail(item)
+                    }
+                },
+            )
         }
     }
 }
+
+private const val STORE_GRID = "store"
 
 @Composable
 private fun StoreGrid(items: List<LayerStoreItem>, onOpen: (LayerStoreItem) -> Unit) {

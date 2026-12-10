@@ -268,3 +268,13 @@ export interface PlaceAction {
   kind: PlaceActionKind
   url: string
 }
+
+/** What a Google or Apple Maps link points at (`GET /places/resolve-link`): a place to open, or one to get directions to. */
+export interface MapLink {
+  intent: 'place' | 'directions'
+  lat?: number
+  lng?: number
+  name?: string
+  /** Text to search for, when the link carries no coordinate. */
+  query?: string
+}

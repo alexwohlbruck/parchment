@@ -102,6 +102,8 @@ dependencies {
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.services.location)
     implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

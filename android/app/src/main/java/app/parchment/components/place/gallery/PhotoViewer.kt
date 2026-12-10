@@ -1,6 +1,8 @@
 package app.parchment.components.place.gallery
 
-import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -11,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.parchment.components.ui.rememberReduceMotion
-import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,12 +35,10 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -126,25 +125,16 @@ private fun ViewerContent(viewing: PhotoViewing, open: Boolean, state: PhotoView
     val pager = rememberPagerState(initialPage = viewing.start) { photos.size }
     val scope = rememberCoroutineScope()
     val dismiss = remember { Animatable(0f) }
-    val back = remember { Animatable(0f) }
     val close = { state.close(pager.currentPage) }
     LaunchedEffect(pager.currentPage, open) { if (open) state.current = photoKey(pager.currentPage, photos[pager.currentPage]) }
-    PredictiveBackHandler(enabled = open) { events ->
-        try {
-            events.collect { back.snapTo(it.progress) }
-            close()
-        } catch (e: CancellationException) {
-            back.animateTo(0f)
-            throw e
-        }
-    }
-    val fade = 1f - (abs(dismiss.value) / 1200f).coerceIn(0f, 0.7f) - back.value * 0.5f
+    val back = rememberPredictiveBack(enabled = open, onBack = close)
+    val fade = 1f - (abs(dismiss.value) / 1200f).coerceIn(0f, 0.7f) - back.progress * 0.5f
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = fade))) {
         HorizontalPager(
             pager,
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 translationY = dismiss.value
-                val shrink = 1f - back.value * 0.15f
+                val shrink = 1f - back.progress * 0.15f
                 scaleX = shrink
                 scaleY = shrink
             },

@@ -39,6 +39,7 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   'amenity/bureau_de_change': ['currency exchange', 'money exchange', 'forex'],
 
   // Transport
+  'amenity/luggage_locker':   ['luggage storage', 'left luggage', 'bag storage', 'baggage storage'],
   'amenity/parking':          ['car park', 'parking lot', 'parking garage', 'parking deck', 'garage'],
   'amenity/fuel':             ['gas station', 'petrol station', 'filling station', 'service station', 'gas'],
   'amenity/bus_stop':         ['bus shelter', 'transit stop', 'coach stop'],
@@ -56,6 +57,7 @@ export const CUSTOM_ALIASES: Record<string, string[]> = {
   'amenity/post_office':      ['mail office', 'postal office', 'USPS', 'Royal Mail'],
 
   // Shopping
+  'amenity/marketplace':      ['farmers market', "farmer's market", 'market', 'open-air market', 'street market'],
   'shop/mall':                ['shopping mall', 'shopping center', 'shopping centre', 'plaza', 'outlet mall'],
   'shop/clothes':             ['clothing store', 'apparel store', 'fashion store', 'boutique'],
   'shop/shoes':               ['shoe store', 'footwear', 'sneaker store', 'boot store'],

@@ -77,6 +77,19 @@ function raisedPoi(entry: PoiEntry, _elev: number) {
  * it has loaded, so each tile's geometry is read only on the first pass that
  * sees it.
  */
+function extractBuildingFootprints(features: any[]): BuildingFootprint[] {
+  const out: BuildingFootprint[] = []
+  for (let i = 0; i < features.length; i++) {
+    const f = features[i]
+    const height = Number(f.properties?.render_height ?? f.properties?.height ?? 0)
+    if (!(height > 0) || f.properties?.hide_3d) continue
+    const g = f.geometry
+    const polygons: Ring[][] = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+    for (const rings of polygons) out.push({ rings, height })
+  }
+  return out
+}
+
 function footprintReader() {
   let byTile = new Map<string, BuildingFootprint[]>()
   let buildings: BuildingFootprint[] = []
@@ -85,22 +98,38 @@ function footprintReader() {
     if (!layer) return []
     const previous = byTile
     byTile = new Map()
-    let read = 0
-    for (const f of yield* sourceFeatureSteps(map, layer.source, layer.sourceLayer)) {
-      if (++read % 64 === 0) yield
-      const tile = `${layer.source}/${layer.sourceLayer}/${f._z}/${f._x}/${f._y}`
-      const known = previous.get(tile)
-      if (known) {
-        byTile.set(tile, known)
-        continue
+    const rawTiles = yield* sourceTileFeatureSteps(map, layer.source, layer.sourceLayer)
+    if (map.style?.tileManagers?.[layer.source]?.getRenderableIds) {
+      for (const pieces of rawTiles) {
+        if (!pieces.length) continue
+        const f = pieces[0]
+        const tile = `${layer.source}/${layer.sourceLayer}/${f._z}/${f._x}/${f._y}`
+        const known = previous.get(tile)
+        if (known) {
+          byTile.set(tile, known)
+          continue
+        }
+        yield
+        byTile.set(tile, extractBuildingFootprints(pieces))
       }
-      const out = byTile.get(tile) ?? []
-      byTile.set(tile, out)
-      const height = Number(f.properties?.render_height ?? f.properties?.height ?? 0)
-      if (!(height > 0) || f.properties?.hide_3d) continue
-      const g = f.geometry
-      const polygons: Ring[][] = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
-      for (const rings of polygons) out.push({ rings, height })
+    } else {
+      let read = 0
+      for (const f of rawTiles.flat()) {
+        if (++read % 64 === 0) yield
+        const tile = `${layer.source}/${layer.sourceLayer}/${f._z}/${f._x}/${f._y}`
+        const known = previous.get(tile)
+        if (known) {
+          byTile.set(tile, known)
+          continue
+        }
+        const out = byTile.get(tile) ?? []
+        byTile.set(tile, out)
+        const height = Number(f.properties?.render_height ?? f.properties?.height ?? 0)
+        if (!(height > 0) || f.properties?.hide_3d) continue
+        const g = f.geometry
+        const polygons: Ring[][] = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : []
+        for (const rings of polygons) out.push({ rings, height })
+      }
     }
     if (byTile.size !== previous.size || [...byTile].some(([tile, value]) => previous.get(tile) !== value))
       buildings = [...byTile.values()].flat()

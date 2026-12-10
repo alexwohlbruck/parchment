@@ -11,7 +11,13 @@ import {
   type LatLng,
 } from '../../lib/search/coordinate-query'
 import { forwardGeocode } from './geocoding.service'
-import { loadWhatFreeWords, parseWhat3words } from '../../lib/whatfreewords'
+import * as turf from '@turf/turf'
+import {
+  loadWhatFreeWords,
+  parseSpacedWhat3words,
+  parseWhat3words,
+  SPACED_WORDS_RADIUS_METERS,
+} from '../../lib/whatfreewords'
 import { logWarn } from '../../lib/logger'
 
 export interface CoordinateMatch extends LatLng {
@@ -19,6 +25,8 @@ export interface CoordinateMatch extends LatLng {
   kind: 'Coordinates' | 'Plus code' | 'what3words'
   /** Shown under the title. */
   description: string
+  /** Plain words far from the map, likelier an ordinary search than an address. */
+  tentative?: true
 }
 
 export async function resolveCoordinateQuery(
@@ -52,7 +60,25 @@ export async function resolveCoordinateQuery(
     return { ...point, title: `///${words}`, kind: 'what3words', description: 'what3words' }
   }
 
+  const spaced = parseSpacedWhat3words(query)
+  if (spaced) {
+    const point = await what3wordsToLatLng(spaced)
+    if (!point) return null
+    const match: CoordinateMatch = {
+      ...point,
+      title: `///${spaced}`,
+      kind: 'what3words',
+      description: 'what3words',
+    }
+    return reference && isNearby(point, reference) ? match : { ...match, tentative: true }
+  }
+
   return null
+}
+
+function isNearby(a: LatLng, b: LatLng): boolean {
+  const meters = turf.distance([a.lng, a.lat], [b.lng, b.lat], { units: 'meters' })
+  return meters <= SPACED_WORDS_RADIUS_METERS
 }
 
 // A short code is only recovered right within half a degree of its town, so

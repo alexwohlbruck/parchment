@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mercator } from './deck-geometry'
 import { deckFootprints } from './footprints'
-import { deckReach, deckStretches, encodeProfile, raisedLabelFeatures, raisedLabelLayer, raisedTileLabels, ridesBridges, stretchFootprints } from './bridge-labels'
+import { deckReach, deckStretches, encodeProfile, raisedLabelFeatures, raisedLabelLayer, raisedTileLabels, reachOverlapsBox, ridesBridges, stretchFootprints } from './bridge-labels'
 
 /** A deck between lng 0.001 and 0.002 whose surface climbs 10 m per 0.001°. */
 const surfaceAt = (lng: number) => (lng >= 0.001 && lng <= 0.002 ? 20 + (lng - 0.001) * 10_000 : null)
@@ -111,6 +111,10 @@ test('raisedTileLabels raises a name only along a bridge of its tile', () => {
   expect(raised.transportation).toHaveLength(1)
   expect(raised.transportation_name.map(f => f.properties!.name)).toEqual(['Brooklyn Bridge'])
   expect(raisedTileLabels([road()], [along], decks, surfaceAt)).toEqual({ transportation: [], transportation_name: [] })
+  const farBridge = { type: 'Feature' as const, properties: { brunnel: 'bridge' }, geometry: { type: 'LineString' as const, coordinates: [[1, 1], [1.01, 1]] } }
+  expect(raisedTileLabels([farBridge], [along], decks, () => { throw new Error('sampled') })).toEqual({ transportation: [], transportation_name: [] })
+  expect(reachOverlapsBox(decks, [0, -0.001, 0.003, 0.001])).toBe(true)
+  expect(reachOverlapsBox(decks, [1, 1, 1.1, 1.1])).toBe(false)
 })
 
 test('raisedLabelLayer reads the raised source with the profile', () => {

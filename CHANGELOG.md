@@ -2,6 +2,55 @@
 
 ### Added
 
+### Changed
+
+* Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
+
+### Fixed
+
+## [0.28.10] - 2026-12-08
+
+### Changed
+
+* Walking directions at a traffic light say whether to turn before the light or after crossing at it.
+* Walking directions keep to the sidewalk where one is mapped, rather than the middle of the street beside it.
+
+### Fixed
+
+* Turn prompts no longer repeat the heads-up: after "In 110 feet, turn left onto Lincoln Place", the turn itself is just "Turn left".
+
+## [0.28.9] - 2026-12-07
+
+### Added
+
+* Searching groceries finds supermarkets, greengrocers, convenience stores, farmers markets and farm stands together.
+
+## [0.28.8] - 2026-12-07
+
+### Added
+
+* Searching ATMs, drinking water, post offices, air pumps, ice cream and more also finds banks, shops and other places that offer them.
+* Searching a food like sushi, tacos or coffee finds every place serving it, not just restaurants named for it.
+* Search for gyms, thrift stores, breweries, bike rental, diesel, propane, organic and bulk shops, and glass, clothing, battery and electronics recycling.
+
+### Fixed
+
+* Time pickers let you choose any minute, not just every fifth one
+
+## [0.28.7] - 2026-12-07
+
+### Added
+
+* Find a what3words address by typing its three words with spaces, like "normal ground faster".
+
+### Fixed
+
+* Editing a place's opening hours works again: times can be picked, and turning off 24/7 brings back the earlier hours.
+
+## [0.28.6] - 2026-12-06
+
+### Added
+
 * Color a canvas data layer by category or by value, with color ramps and natural breaks. Imported data picks a fitting style on its own.
 * Size dots by a number, label lines and shapes, and filter a data layer to the features you want to show.
 * Canvases show a legend for their data layers, on your map and on shared links.

@@ -77,9 +77,31 @@ export function parseOpeningHours(value: string): WeekSchedule | null {
     const intervals = timeSpec.split(',').map((t) => t.trim())
     if (!intervals.every((t) => TIME_INTERVAL.test(t))) return null
 
-    for (const day of days) week[day].intervals = [...intervals]
+    for (const day of days) week[day].intervals = intervals.map(padInterval)
   }
   return week
+}
+
+const padInterval = (interval: string) =>
+  interval.replace(/(^|-)(\d):/g, '$10$2:')
+
+const toMinutes = (time: string) => {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+const fromMinutes = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+
+export const DEFAULT_INTERVAL = '09:00-17:00'
+
+/** A fresh interval for a day: the default, or a later stretch after its last one. */
+export function nextInterval(intervals: string[]): string {
+  const last = intervals.at(-1)
+  if (!last) return DEFAULT_INTERVAL
+  const start = toMinutes(last.split('-')[1]) + 60
+  if (start >= 24 * 60) return DEFAULT_INTERVAL
+  return `${fromMinutes(start)}-${fromMinutes(Math.min(start + 180, 24 * 60))}`
 }
 
 function collapseDays(days: Weekday[]): string {

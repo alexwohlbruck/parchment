@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<{
   min?: string | null
   /** Latest selectable `"HH:mm"` on the day being edited. */
   max?: string | null
-}>(), { step: 5 })
+}>(), { step: 1 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 

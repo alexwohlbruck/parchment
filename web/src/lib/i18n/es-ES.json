@@ -2638,6 +2638,10 @@
         "middleMany": "los {n} carriles centrales"
       },
       "anchored": "{anchor}, {action}",
+      "cornerLight": {
+        "before": "{action} antes del semáforo",
+        "after": "{action} después del semáforo"
+      },
       "past": "Pasa este cruce y luego {action}",
       "underOverpass": "Pasa por debajo del paso elevado y luego {action}",
       "anchors": {
@@ -2656,6 +2660,9 @@
           "bridge": "Después del puente",
           "tunnel": "Después del túnel",
           "overpass": "Después del paso elevado"
+        },
+        "before": {
+          "traffic_signals": "Antes del semáforo"
         },
         "past": {
           "intersection": "Pasado este cruce"

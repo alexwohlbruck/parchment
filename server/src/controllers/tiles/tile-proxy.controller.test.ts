@@ -678,6 +678,19 @@ describe('GET /proxy/portolan/* — server-side caching', () => {
     expect(fetchCalls.length).toBe(2)
   })
 
+  test('a new merged-pyramid version misses the cache', async () => {
+    fetchResponses = [new Response(null, { status: 204 }), tileResponse()]
+    await req(app).get('/proxy/portolan/_local/12/1211/1539.mvt?v=old')
+    const hit = await req(app).get('/proxy/portolan/_local/12/1211/1539.mvt?v=old')
+    expect(hit.headers.get('x-cache')).toBe('HIT')
+
+    const rebuilt = await req(app).get('/proxy/portolan/_local/12/1211/1539.mvt?v=new')
+    expect(rebuilt.status).toBe(200)
+    expect(rebuilt.headers.get('x-cache')).toBe('MISS')
+    expect(fetchCalls.length).toBe(2)
+    expect(fetchCalls[1]).not.toContain('v=')
+  })
+
   test('a cached tile keeps its content type and browser TTL', async () => {
     fetchResponses = [tileResponse()]
     await req(app).get('/proxy/portolan/nyc/14/5/5.mvt')

@@ -37,7 +37,7 @@
  * reduced motion.
  */
 import { styleLight } from '@/lib/map/lighting/style-light'
-import { sourceFeatureSteps } from '@/lib/map/rendering/source-features'
+import { sourceFeatureSteps, sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { parseGlb, poseGlb, type GlbAnimation, type GlbModel } from '@/lib/map-objects/glb.mjs'
 import {
   elevationGround,
@@ -71,7 +71,7 @@ import { HALO_FLOATS, NEON_HALO, neonHalos, packHalos } from './neon-halos'
 import { frameTask } from '@/lib/map/rendering/frame-task'
 import { followPaced } from '@/lib/map/camera/view-settled'
 import { planCoverage, type Coverage } from './landmark-coverage'
-import { project } from '@/lib/map-objects/object-projection'
+import { groundSampler, project } from '@/lib/map-objects/object-projection'
 import { tileBounds } from '@/lib/map-objects/tile-lines'
 import { mercator } from '@/lib/map-decks/deck-geometry'
 import { terrainSampler, type HeightsLoader, type TerrainSampler } from '@/lib/map-decks/ground'
@@ -235,6 +235,19 @@ export type Replaced = { refs: string[]; featureIds: number[] }
 const castKey = (p: Placement) =>
   `${p.id}|${p.detailed}|${p.placed.x},${p.placed.y},${p.placed.z}|${p.bearing},${p.scale}|${p.elevated.groundAt},${p.elevated.floor}|${p.ground.join()}`
 
+function sameEntrances(a: Array<[number, number, number]>, b: Array<[number, number, number]>): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++)
+    if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1] || a[i][2] !== b[i][2]) return false
+  return true
+}
+
+function sameStrings(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false
+  return true
+}
+
 export class LandmarkLayer {
   id: string
   type = 'custom' as const
@@ -277,8 +290,12 @@ export class LandmarkLayer {
    * and so re-lays out every building — on every zoom step.
    */
   private hiddenFor = new Map<string | number, string>()
-  /** Per loaded building tile: the placements it has been judged against, and which pieces lie on which. */
-  private tileJudgements = new Map<string, { judged: Set<string>; inside: Map<number, string[]> }>()
+  /** Per loaded building tile: the placements it has been judged against, which pieces lie on which, and each key's piece indices. */
+  private tileJudgements = new Map<string, { judged: Set<string>; inside: Map<number, string[]>; piecesByKey: Map<string | number, number[]> }>()
+  private gatherZoomLow = Infinity
+  private gatherZoomHigh = -Infinity
+  private terrainVersion = 0
+  private placementStamp = new WeakMap<Placement, { terrainVersion: number; hasFootprint: boolean; fill: GroundFill | undefined }>()
   /**
    * The ground each placed model was built on, by placement, once every
    * contact has been read off loaded terrain — it does not change after, and
@@ -406,13 +423,18 @@ export class LandmarkLayer {
       else if (e.sourceId === map.getTerrain?.()?.source) {
         // A tile arriving fills its neighbours' borders from its own unfilled ground.
         if (e.tile) this.options.carver?.recarveAround(e.tile)
+        this.terrainVersion++
         tilesChanged()
       }
     })
-    // A landmark's minzoom is crossed by zooming, which no tile event reports.
-    listen('zoomend', () => this.invalidate())
+    // A landmark's minzoom or detail zoom is crossed by zooming, which no tile event reports.
+    listen('zoomend', () => {
+      const z = map.getZoom()
+      if (z < this.gatherZoomLow || z >= this.gatherZoomHigh) this.invalidate()
+    })
     // Terrain changes the ground every landmark stands on.
     listen('terrain', () => {
+      this.terrainVersion++
       this.fills.clear()
       this.invalidate()
     })
@@ -428,6 +450,10 @@ export class LandmarkLayer {
     this.lingering++
     this.leaving = []
     this.hiddenFor.clear()
+    this.tileJudgements.clear()
+    this.gatherZoomLow = Infinity
+    this.gatherZoomHigh = -Infinity
+    this.terrainVersion = 0
     this.grounds.clear()
     this.fills.clear()
     this.options.carver?.clear(CARVER_OWNER)
@@ -498,21 +524,28 @@ export class LandmarkLayer {
       !!l.detail && zoom >= l.detail.zoom - (previous.get(l.id)?.detailed ? MINZOOM_HYSTERESIS : 0)
     const seen = new Set<string>()
     const wanted: Landmark[] = []
+    let zoomLow = -Infinity
+    let zoomHigh = Infinity
+    let carried = false
     for (const feature of features) {
       const landmark = parseLandmark(feature)
-      if (!landmark || seen.has(landmark.id) || zoom < minzoom(landmark) || this.showsIndoors(landmark)) continue
+      if (!landmark || seen.has(landmark.id) || this.showsIndoors(landmark)) continue
+      const need = minzoom(landmark)
+      if (zoom < need) {
+        if (need < zoomHigh) zoomHigh = need
+        continue
+      }
       seen.add(landmark.id)
       wanted.push(landmark)
     }
     // A landmark whose tile is between loads is still there: mid-zoom the
     // old tiles go before the new ones arrive, and the query sees neither.
-    // Placed again rather than kept: the terrain under it may have loaded,
-    // or changed level of detail, since.
     const view = this.view()
     for (const p of previous.values()) {
       if (seen.has(p.id) || zoom < minzoom(p) || !view(p) || this.showsIndoors(p)) continue
       seen.add(p.id)
       wanted.push(p)
+      carried = true
     }
     // Filled before any is placed, over as many frames as it takes: a big model's fill is a few hundred milliseconds' work.
     for (const landmark of wanted) {
@@ -522,10 +555,46 @@ export class LandmarkLayer {
     }
     const placements: Placement[] = []
     for (const landmark of wanted) {
-      placements.push(this.place(landmark, terrain, detailed(landmark)))
+      const isDetailed = detailed(landmark)
+      const leaveZoom = landmark.minzoom - MINZOOM_HYSTERESIS
+      if (leaveZoom > zoomLow) zoomLow = leaveZoom
+      if (landmark.detail) {
+        if (isDetailed) {
+          const downZoom = landmark.detail.zoom - MINZOOM_HYSTERESIS
+          if (downZoom > zoomLow) zoomLow = downZoom
+        } else if (landmark.detail.zoom < zoomHigh) {
+          zoomHigh = landmark.detail.zoom
+        }
+      }
+      const prev = previous.get(landmark.id)
+      const key = placementKey(landmark)
+      const stamp = prev ? this.placementStamp.get(prev) : undefined
+      const hasFootprint = Boolean(this.models.get(landmark.model)?.footprint)
+      const fill = this.fills.get(key)
+      if (
+        prev &&
+        stamp &&
+        stamp.terrainVersion === this.terrainVersion &&
+        stamp.hasFootprint === hasFootprint &&
+        stamp.fill === fill &&
+        prev.detailed === isDetailed &&
+        prev.elevation === landmark.elevation &&
+        prev.attribution === landmark.attribution &&
+        placementKey(prev) === key &&
+        sameEntrances(prev.entrances, landmark.entrances) &&
+        sameStrings(prev.replaces, landmark.replaces)
+      ) {
+        placements.push(prev)
+        continue
+      }
+      const placed = this.place(landmark, terrain, isDetailed)
+      this.placementStamp.set(placed, { terrainVersion: this.terrainVersion, hasFootprint, fill })
+      placements.push(placed)
       yield
       if (!this.map) return
     }
+    this.gatherZoomLow = carried ? Infinity : zoomLow
+    this.gatherZoomHigh = carried ? -Infinity : zoomHigh
     this.placements = placements
     const cast = placements.map(castKey).join(';')
     if (cast !== this.cast) this.version++
@@ -596,18 +665,8 @@ export class LandmarkLayer {
    * so it steps down the levels until one has.
    */
   private groundSampler(): ((point: [number, number]) => number) | null {
-    if (!this.map.getTerrain?.()) return null
-    const terrain = this.map.terrain
-    if (!terrain?.getElevationForLngLatZoom) return point => this.map.queryTerrainElevation(point) ?? 0
-    const top = Math.min(Math.floor(this.map.getZoom()), terrain.tileManager?.maxzoom ?? 15)
-    return ([lng, lat]) => {
-      const at = { lng, lat, wrap: () => at }
-      for (let z = top; z >= Math.max(0, top - 6); z--) {
-        const h = terrain.getElevationForLngLatZoom(at, z)
-        if (h) return h
-      }
-      return 0
-    }
+    const sample = groundSampler(this.map)
+    return sample && (([lng, lat]) => sample(lng, lat))
   }
 
   /**
@@ -668,7 +727,15 @@ export class LandmarkLayer {
 
   private bareGround(): TerrainSampler | null {
     const heights = this.options.heights
-    this.bare = terrainSampler(this.map, this.bare, () => this.invalidate(), template => (heights && template === TERRAIN_TILES ? heights : undefined))
+    this.bare = terrainSampler(
+      this.map,
+      this.bare,
+      () => {
+        this.terrainVersion++
+        this.invalidate()
+      },
+      template => (heights && template === TERRAIN_TILES ? heights : undefined),
+    )
     return this.bare
   }
 
@@ -811,13 +878,36 @@ export class LandmarkLayer {
     const rank = new Map(reaches.map((r, i) => [r.id, i]))
     const previous = this.tileJudgements
     this.tileJudgements = new Map()
-    const verdict = new Map<string | number, string | false>()
+    const candidates = new Set<string | number>(this.hiddenFor.keys())
+    const activeTiles: Array<{ inside: Map<number, string[]>; piecesByKey: Map<string | number, number[]> }> = []
     for (const { source, sourceLayer } of this.options.buildings ?? []) {
-      const features = yield* sourceFeatureSteps(this.map, source, sourceLayer)
+      const rawTiles = yield* sourceTileFeatureSteps(this.map, source, sourceLayer)
       yield
-      const tiles = yield* groupByTile(`${source}/${sourceLayer}`, features)
+      let tiles: Map<string, any[]>
+      if (this.map.style?.tileManagers?.[source]?.getRenderableIds) {
+        tiles = new Map()
+        for (const pieces of rawTiles) {
+          if (!pieces.length) continue
+          const f = pieces[0]
+          tiles.set(`${source}/${sourceLayer}/${f._z}/${f._x}/${f._y}`, pieces)
+        }
+      } else {
+        tiles = yield* groupByTile(`${source}/${sourceLayer}`, rawTiles.flat())
+      }
       for (const [tile, pieces] of tiles) {
-        const judgement = previous.get(tile) ?? { judged: new Set<string>(), inside: new Map<number, string[]>() }
+        let judgement = previous.get(tile)
+        if (!judgement) {
+          const piecesByKey = new Map<string | number, number[]>()
+          for (let i = 0; i < pieces.length; i++) {
+            const feature = pieces[i]
+            const key = sourceLayer === 'building' ? feature.id : feature.properties?.id
+            if (key === undefined || key === null) continue
+            const list = piecesByKey.get(key)
+            if (list) list.push(i)
+            else piecesByKey.set(key, [i])
+          }
+          judgement = { judged: new Set<string>(), inside: new Map<number, string[]>(), piecesByKey }
+        }
         this.tileJudgements.set(tile, judgement)
         const fresh = reaches.filter(r => !judgement.judged.has(r.id))
         const bounds = tileBounds(pieces[0])
@@ -831,16 +921,31 @@ export class LandmarkLayer {
           }
         }
         for (const r of fresh) judgement.judged.add(r.id)
-        for (let i = 0; i < pieces.length; i++) {
-          if (i % 64 === 0) yield
+        for (const i of judgement.inside.keys()) {
           const feature = pieces[i]
           const key = sourceLayer === 'building' ? feature.id : feature.properties?.id
-          if (key === undefined || key === null || verdict.get(key) === false) continue
-          // The first placement holding it, in the order they were placed.
+          if (key !== undefined && key !== null) candidates.add(key)
+        }
+        activeTiles.push(judgement)
+      }
+    }
+    const verdict = new Map<string | number, string | false>()
+    let checked = 0
+    for (const key of candidates) {
+      if (++checked % 64 === 0) yield
+      for (const judgement of activeTiles) {
+        const indices = judgement.piecesByKey.get(key)
+        if (!indices) continue
+        for (const i of indices) {
           let first = Infinity
           for (const id of judgement.inside.get(i) ?? []) first = Math.min(first, rank.get(id) ?? Infinity)
-          verdict.set(key, first < Infinity ? reaches[first].p.id : false)
+          if (first === Infinity) {
+            verdict.set(key, false)
+            break
+          }
+          verdict.set(key, reaches[first].p.id)
         }
+        if (verdict.get(key) === false) break
       }
     }
     // A key goes back on show only on evidence: a loaded piece of it outside

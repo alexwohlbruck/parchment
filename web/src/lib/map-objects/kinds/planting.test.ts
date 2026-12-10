@@ -258,3 +258,23 @@ test('yields before projecting every exclusion area', () => {
   expect(reads).toBe(200)
   expect(result.value.areas.size).toBeGreaterThan(0)
 })
+
+test('scoped exclusions skip far buildings and ways while keeping nearby ones', () => {
+  const nearArea = { geometry: square(-80.85, 35.2, -80.8499, 35.2001) }
+  const farArea = { geometry: square(-73.99, 40.75, -73.9899, 40.7501) }
+  const nearWay = { properties: { class: 'primary' }, geometry: { type: 'LineString', coordinates: [[-80.85, 35.20005], [-80.8499, 35.20005]] } }
+  const farWay = { properties: { class: 'primary' }, geometry: { type: 'LineString', coordinates: [[-73.99, 40.75005], [-73.9899, 40.75005]] } }
+  const [ring] = polygonsOf(nearArea.geometry)
+  const scope = {
+    minX: Math.min(...ring[0].map(p => p[0])),
+    minY: Math.min(...ring[0].map(p => p[1])),
+    maxX: Math.max(...ring[0].map(p => p[0])),
+    maxY: Math.max(...ring[0].map(p => p[1])),
+  }
+  const scoped = buildExclusions([nearWay, farWay], [nearArea, farArea], scope)
+  const onlyNear = buildExclusions([nearWay], [nearArea], scope)
+  expect(scoped.areas.size).toBe(onlyNear.areas.size)
+  expect(scoped.segments.size).toBe(onlyNear.segments.size)
+  expect(scoped.areas.size).toBeGreaterThan(0)
+  expect(scoped.segments.size).toBeGreaterThan(0)
+})

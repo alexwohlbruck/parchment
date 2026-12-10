@@ -66,6 +66,25 @@ describe('resolveCoordinateQuery', () => {
     })
   })
 
+  test('reads plain words as an address near the map', async () => {
+    expect(await resolveCoordinateQuery('Normal ground faster', { lat: 40.7, lng: -73.95 })).toEqual({
+      lat: 40.673445,
+      lng: -73.952734,
+      title: '///normal.ground.faster',
+      kind: 'what3words',
+      description: 'what3words',
+    })
+  })
+
+  test('marks plain words far from the map as tentative', async () => {
+    expect(await resolveCoordinateQuery('coffee shop downtown', { lat: 40.7, lng: -73.95 })).toMatchObject({
+      title: '///coffee.shop.downtown',
+      tentative: true,
+    })
+    expect(await resolveCoordinateQuery('normal ground faster')).toMatchObject({ tentative: true })
+    expect(await resolveCoordinateQuery('new york pizza', { lat: 40.7, lng: -73.95 })).toBeNull()
+  })
+
   test('returns nothing for three words that are not an address', async () => {
     expect(await resolveCoordinateQuery('maps.google.com')).toBeNull()
   })

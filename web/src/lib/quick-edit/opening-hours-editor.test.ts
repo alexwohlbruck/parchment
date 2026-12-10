@@ -3,6 +3,8 @@ import {
   parseOpeningHours,
   serializeOpeningHours,
   emptyWeek,
+  nextInterval,
+  DEFAULT_INTERVAL,
   WEEKDAYS,
 } from './opening-hours-editor'
 
@@ -28,6 +30,11 @@ describe('parseOpeningHours', () => {
     expect(week.Su.intervals).toEqual(['10:00-16:00'])
     expect(week.Mo.intervals).toEqual(['10:00-16:00'])
     expect(week.Tu.intervals).toEqual([])
+  })
+
+  it('pads single-digit hours', () => {
+    const week = parseOpeningHours('Mo 9:00-17:00')!
+    expect(week.Mo.intervals).toEqual(['09:00-17:00'])
   })
 
   it('parses 24/7', () => {
@@ -65,5 +72,20 @@ describe('serializeOpeningHours', () => {
     week.Mo.intervals = ['09:00-17:00']
     week.We.intervals = ['09:00-17:00']
     expect(serializeOpeningHours(week)).toBe('Mo,We 09:00-17:00')
+  })
+})
+
+describe('nextInterval', () => {
+  it('starts a closed day on the default hours', () => {
+    expect(nextInterval([])).toBe(DEFAULT_INTERVAL)
+  })
+
+  it('follows the last interval instead of duplicating it', () => {
+    expect(nextInterval(['08:00-12:00'])).toBe('13:00-16:00')
+  })
+
+  it('stops at midnight', () => {
+    expect(nextInterval(['09:00-22:00'])).toBe('23:00-24:00')
+    expect(nextInterval(['18:00-23:30'])).toBe(DEFAULT_INTERVAL)
   })
 })

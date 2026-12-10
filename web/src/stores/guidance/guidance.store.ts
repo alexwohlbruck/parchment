@@ -45,7 +45,7 @@ import { earliestItinerary } from '@/lib/guidance/better-itinerary'
 import { getRouteTypeKey } from '@/lib/transit/route-type'
 import { nextRunAfter, type LineRun } from '@/services/transit/transit-departures.service'
 import { guidanceClock } from '@/services/guidance/guidance-clock'
-import { announcementText } from '@/lib/guidance/phrases'
+import { announcementText, unrepeated } from '@/lib/guidance/phrases'
 import { isPressingTransitEvent, transitAnnouncement } from '@/lib/guidance/transit-announcement'
 import { aboardSegment, rideStart } from '@/lib/guidance/aboard'
 import { travelModeAt } from '@/lib/guidance/guidance-display'
@@ -223,9 +223,25 @@ export const useGuidanceStore = defineStore('guidance', () => {
     return spokenRoadNumbers(text, storedLocale.value)
   }
 
+  /** The warning last spoken for each upcoming maneuver, so the prompt at it doesn't say it again. */
+  const warned = new Map<number, string>()
+
+  function maneuverSpeech(announcement: Announcement): string | null {
+    const text = speechText(announcement)
+    if (announcement.kind !== 'maneuver') return text
+    const { phase, step } = announcement
+    if (phase !== 'now') {
+      warned.set(step.index, text)
+      return text
+    }
+    const own = announcement.then ? speechText({ ...announcement, then: null }) : text
+    return unrepeated(text, own, warned.get(step.index), step.instruction, translate)
+  }
+
   function announce(announcement: Announcement, s: number) {
     if (!isSpoken(soundModeAt(s), announcement)) return
-    const text = speechText(announcement)
+    const text = maneuverSpeech(announcement)
+    if (!text) return
     const urgent = isUrgent(announcement)
     const speech = navigationPreferences.speech
     const available = speechWindow(announcement, route.value?.steps ?? [], s, progress.value?.puck.speed ?? 0, preferences.value.adaptiveSpeech)
@@ -643,6 +659,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     route.value = navRoute
     guidanceEngine.setRoute(navRoute)
     announcer?.setRoute(navRoute)
+    warned.clear()
     resetCadence()
     settledHandoffs = new Set()
     handoff.value = null
@@ -849,6 +866,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const home = useBookmarksStore().bookmarks.find(b => b.frequentType === 'home')
     headingHome = endsAtHome(end, home)
     arrivalSide = destinationSide(navRoute, end ? { lat: end.lat, lng: end.lng } : null)
+    warned.clear()
     announcer = new Announcer(navRoute, end ? { lat: end.lat, lng: end.lng } : null, (announcement, available) => {
       const text = speechText(announcement)
       const rate = navigationSpeechRate(text, navigationPreferences.speech.rate, preferences.value.adaptiveSpeech && (progress.value?.puck.speed ?? 0) > 0.5 ? available : undefined)

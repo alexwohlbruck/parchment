@@ -59,6 +59,10 @@ mock.module('../location/location-e2ee.service', () => ({
   purgeLocationStateForPeer: mock(async () => undefined),
 }))
 
+let onRequestIds = new Set<string>()
+const onRequestSharers = mock(async (_viewer: string, _ids: string[]) => onRequestIds)
+mock.module('../location/location-settings.service', () => ({ onRequestSharers }))
+
 mock.module('../../lib/logger', () => ({
   logger: { info: () => {}, warn: () => {}, debug: () => {}, error: () => {} },
   logError: () => {},
@@ -93,6 +97,8 @@ beforeEach(() => {
     inbox: 'https://peer.test/federation/inbox',
   }
   getUserHandle.mockClear()
+  onRequestIds = new Set()
+  onRequestSharers.mockClear()
   resolveHandle.mockClear()
   resolveHandle.mockImplementation(async () => resolved)
   sendFederationMessage.mockClear()
@@ -388,6 +394,22 @@ describe('getFriends', () => {
     expect(friend.friendName).toBe('Bob')
     // No second lookup for a remote handle.
     expect(dbMock.selectCount).toBe(1)
+  })
+
+  test('marks local friends who share with the caller only on request', async () => {
+    dbMock.queueSelect([
+      { userId: 'user-1', friendHandle: 'carol@parchment.test' },
+      { userId: 'user-1', friendHandle: 'dave@parchment.test' },
+      { userId: 'user-1', friendHandle: 'bob@peer.test' },
+    ])
+    dbMock.queueSelect([{ id: 'carol-id', firstName: 'Carol', lastName: null, picture: null }])
+    dbMock.queueSelect([{ id: 'dave-id', firstName: 'Dave', lastName: null, picture: null }])
+    onRequestIds = new Set(['carol-id'])
+
+    const friends = await getFriends('user-1')
+
+    expect(onRequestSharers).toHaveBeenCalledWith('alice@parchment.test', ['carol-id', 'dave-id'])
+    expect(friends.map((f) => f.locationOnRequest)).toEqual([true, false, false])
   })
 
   test('keeps the row when the local user row has vanished', async () => {

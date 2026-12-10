@@ -14,6 +14,7 @@ import { parseHandle } from '../../lib/federation/handle'
 import { generateId } from '../../lib/id'
 import { emit } from '../realtime/emit'
 import { pendingRevocations } from '../../schema/pending-revocations.schema'
+import { onRequestSharers } from '../location/location-settings.service'
 import {
   ClientEnvelope,
   buildFriendMessage,
@@ -24,7 +25,12 @@ import {
  * For local friends, we join with the users table to get fresh name/picture.
  * For remote friends, we use the cached values (refreshed via /sync-keys).
  */
-export async function getFriends(userId: string): Promise<Friendship[]> {
+export type FriendListEntry = Friendship & {
+  /** They share with the caller but only when asked, so they're never on the caller's map. */
+  locationOnRequest: boolean
+}
+
+export async function getFriends(userId: string): Promise<FriendListEntry[]> {
   const serverDomain = getServerDomain()
 
   const allFriendships = await db
@@ -36,6 +42,7 @@ export async function getFriends(userId: string): Promise<Friendship[]> {
 
   // For local friends, fetch fresh user data
   const result: Friendship[] = []
+  const localIds = new Map<string, string>()
 
   for (const friendship of allFriendships) {
     const parsed = parseHandle(friendship.friendHandle)
@@ -45,6 +52,7 @@ export async function getFriends(userId: string): Promise<Friendship[]> {
     if (parsed && parsed.domain === serverDomain) {
       const [localUser] = await db
         .select({
+          id: users.id,
           firstName: users.firstName,
           lastName: users.lastName,
           picture: users.picture,
@@ -59,6 +67,7 @@ export async function getFriends(userId: string): Promise<Friendship[]> {
             ? `${localUser.firstName} ${localUser.lastName}`
             : localUser.firstName || parsed.alias
 
+        localIds.set(friendship.friendHandle, localUser.id)
         result.push({
           ...friendship,
           friendName: displayName,
@@ -71,7 +80,14 @@ export async function getFriends(userId: string): Promise<Friendship[]> {
     result.push(friendship)
   }
 
-  return result
+  const viewerHandle = await getUserHandle(userId)
+  const onRequest = viewerHandle
+    ? await onRequestSharers(viewerHandle, [...localIds.values()])
+    : new Set<string>()
+  return result.map((friend) => {
+    const id = localIds.get(friend.friendHandle)
+    return { ...friend, locationOnRequest: !!id && onRequest.has(id) }
+  })
 }
 
 /**

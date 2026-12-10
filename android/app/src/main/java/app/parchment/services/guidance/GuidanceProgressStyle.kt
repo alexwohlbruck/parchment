@@ -98,12 +98,13 @@ class GuidanceProgressStyle(private val context: Context) {
     fun bar(model: LiveProgress, percent: Int, @DrawableRes glyph: Int): Bitmap {
         val key = Triple(model, percent, dark)
         bitmap?.takeIf { drawn == key }?.let { return it }
-        val width = context.resources.displayMetrics.widthPixels - (BAR_INSET_DP * density).toInt()
+        val full = context.resources.displayMetrics.widthPixels - (BAR_INSET_DP * density).toInt()
         val height = (BAR_PUCK_DP * density).toInt()
+        val width = full - height - (BAR_GAP_DP * density).toInt()
         val track = BAR_TRACK_DP * density
         val gap = BAR_GAP_DP * density
         val dot = BAR_POINT_DP * density / 2
-        val image = createBitmap(width, height)
+        val image = createBitmap(full, height)
         val canvas = Canvas(image)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val total = model.total.toFloat().takeIf { it > 0f } ?: return image
@@ -126,10 +127,16 @@ class GuidanceProgressStyle(private val context: Context) {
         val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
         model.points.forEach { point ->
             val cx = width * point.position / total
-            canvas.drawCircle(cx, height / 2f, dot + gap, clear)
+            canvas.drawRect(cx - dot - gap, top, cx + dot + gap, top + track, clear)
             paint.color = line(point.lineColor) ?: accent
             paint.alpha = if (cx <= done) 255 else FAINT_ALPHA
-            canvas.drawCircle(cx, height / 2f, dot, paint)
+            val corner = dot * POINT_CORNER
+            canvas.drawRoundRect(RectF(cx - dot, height / 2f - dot, cx + dot, height / 2f + dot), corner, corner, paint)
+        }
+        context.getDrawable(R.drawable.ic_place_filled)?.mutate()?.apply {
+            setTint(ends)
+            setBounds(full - height, 0, full, height)
+            draw(canvas)
         }
         val puck = puck(model.segmentAt(at(model, percent)), glyph, BAR_PUCK_DP)
         val left = (done - height / 2f).coerceIn(0f, width - height.toFloat())
@@ -144,10 +151,11 @@ class GuidanceProgressStyle(private val context: Context) {
         private const val PUCK_DP = 24
         private const val GLYPH_SCALE = 0.6f
         /** The shade's side margins and the notification's padding around the custom view. */
-        private const val BAR_INSET_DP = 64
+        private const val BAR_INSET_DP = 100
         private const val BAR_PUCK_DP = 20
         private const val BAR_TRACK_DP = 6
-        private const val BAR_POINT_DP = 8
+        private const val BAR_POINT_DP = 9
+        private const val POINT_CORNER = 0.5f
         private const val BAR_GAP_DP = 2
         private const val FAINT_ALPHA = 80
 

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -375,11 +376,10 @@ private fun StepChip(name: String) {
     Text(
         name,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSecondaryContainer,
+        color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
@@ -394,6 +394,7 @@ private fun PaletteList(
     onRun: (PaletteItem) -> Unit,
 ) {
     val list = rememberLazyListState()
+    LaunchedEffect(lines) { list.scrollToItem(0) }
     LaunchedEffect(highlight) {
         val at = lines.indexOfFirst { it is PaletteLine.Item && it.index == highlight }
         if (at < 0) return@LaunchedEffect

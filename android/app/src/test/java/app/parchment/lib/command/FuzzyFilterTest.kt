@@ -20,9 +20,9 @@ class FuzzyFilterTest {
         assertEquals(listOf("Terrain", "Toggle 3D terrain", "Interrupt"), filter(items, "terr"))
     }
 
-    @Test fun matchesLettersInOrderWithinAShortSpan() {
-        assertTrue(fuzzyScore("gtp", "go to page")!! > 0)
-        assertNull(fuzzyScore("gtp", "going somewhere far away to page"))
+    @Test fun matchesLettersInOrderWithinOneWord() {
+        assertTrue(fuzzyScore("trn", "toggle 3d terrain")!! > fuzzyScore("ran", "toggle 3d terrain")!!)
+        assertNull(fuzzyScore("theme", "switch between metric and imperial units"))
         assertNull(fuzzyScore("xyz", "go to page"))
     }
 

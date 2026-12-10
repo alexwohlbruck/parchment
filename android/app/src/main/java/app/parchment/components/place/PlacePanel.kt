@@ -31,6 +31,7 @@ import app.parchment.router.LocalMapCanvasState
 import app.parchment.components.place.details.BrandSeeAllChip
 import app.parchment.components.place.details.NearbyCategories
 import app.parchment.components.place.details.placeBrand
+import app.parchment.components.place.booking.PlaceBooking
 import app.parchment.components.place.reviews.ReviewsSection
 import app.parchment.components.place.widgets.OsmTagsWidget
 import app.parchment.components.place.widgets.PlaceBikeshare
@@ -339,6 +340,9 @@ private fun LazyListScope.overview(
     transit: TransitSection,
     visits: VisitsSection,
 ) {
+    item(key = "booking") {
+        PlaceBooking(place, actions.details.openUrl, Modifier.padding(start = SIDE, end = SIDE, top = if (underTabs) 12.dp else BLOCK_GAP).tabShift())
+    }
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {
         if (underTabs) Box(Modifier.padding(top = 8.dp).tabShift()) { DetailsList(place, actions.details, actions.onChip) }

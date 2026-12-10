@@ -37,6 +37,7 @@ import app.parchment.services.storage.AccountScope
 import app.parchment.services.storage.DeviceAccountDatabases
 import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
+import app.parchment.services.place.BookingService
 import app.parchment.services.storage.ServerDocumentCache
 import app.parchment.services.offline.OfflineDownloadWorker
 import app.parchment.services.sync.registerLibraryMutations
@@ -436,6 +437,7 @@ class AppContainer(context: Context) {
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
+    val bookingService = BookingService(api)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)

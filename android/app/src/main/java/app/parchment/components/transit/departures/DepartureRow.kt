@@ -1,5 +1,12 @@
 package app.parchment.components.transit.departures
 
+import app.parchment.components.ui.t
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -70,44 +77,68 @@ fun DepartureRow(
     laterCount: Int = 2,
     showRoute: Boolean = true,
     onClick: (() -> Unit)? = null,
+    /** Long press offers to count the next run down on the lock screen. */
+    onCountdown: (() -> Unit)? = null,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val first = departures.firstOrNull()
     val lineName = route.longName?.ifEmpty { null } ?: route.shortName
-    Row(
-        modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (showRoute) Box(Modifier.widthIn(min = BULLET_SLOT), contentAlignment = Alignment.CenterStart) { StationRouteBullet(route, at, size = BulletSize.Md) }
-        Column(Modifier.weight(1f)) {
-            Text(headsign, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            lineName?.takeIf { showRoute && it != headsign }?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    var menu by remember { mutableStateOf(false) }
+    val countdown = onCountdown?.takeIf { first != null }
+    Box {
+        Row(
+            modifier
+                .fillMaxWidth()
+                .then(
+                    when {
+                        countdown != null -> Modifier.combinedClickable(role = Role.Button, onClick = { onClick?.invoke() }, onLongClick = { menu = true })
+                        onClick != null -> Modifier.clickable(role = Role.Button, onClick = onClick)
+                        else -> Modifier
+                    },
+                )
+                .heightIn(min = 48.dp)
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (showRoute) Box(Modifier.widthIn(min = BULLET_SLOT), contentAlignment = Alignment.CenterStart) { StationRouteBullet(route, at, size = BulletSize.Md) }
+            Column(Modifier.weight(1f)) {
+                Text(headsign, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                lineName?.takeIf { showRoute && it != headsign }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (first != null) {
+                Column(horizontalAlignment = Alignment.End) {
+                    val live = first.departure.realTime == true
+                    val green = live || isSoon(first, now)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        if (live) RealtimeMark()
+                        TickingText(format.countdown(first, now), MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), if (green) LiveGreen else Color.Unspecified)
+                    }
+                    first.departure.takeIf { live }?.delay?.let { delay -> DelayText(delay) }
+                    val later = departures.drop(1).take(laterCount)
+                    if (later.isNotEmpty()) {
+                        Text(
+                            later.joinToString(", ") { format.countdown(it, now) },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = muted,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
-        if (first != null) {
-            Column(horizontalAlignment = Alignment.End) {
-                val live = first.departure.realTime == true
-                val green = live || isSoon(first, now)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (live) RealtimeMark()
-                    TickingText(format.countdown(first, now), MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium), if (green) LiveGreen else Color.Unspecified)
-                }
-                first.departure.takeIf { live }?.delay?.let { delay -> DelayText(delay) }
-                val later = departures.drop(1).take(laterCount)
-                if (later.isNotEmpty()) {
-                    Text(
-                        later.joinToString(", ") { format.countdown(it, now) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = muted,
-                        maxLines = 1,
-                    )
-                }
+        if (countdown != null) {
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(
+                    text = { Text(t("platform.departure.track")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_schedule), contentDescription = null) },
+                    onClick = {
+                        menu = false
+                        countdown()
+                    },
+                )
             }
         }
     }

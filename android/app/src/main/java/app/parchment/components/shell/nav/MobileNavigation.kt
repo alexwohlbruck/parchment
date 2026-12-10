@@ -1,5 +1,7 @@
 package app.parchment.components.shell.nav
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -51,6 +53,13 @@ fun MobileNavigation(
             search.end()
             scrollState.scrollTo(0)
         }
+    }
+    val container = LocalAppContainer.current
+    val searchRequested by container.searchRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(searchRequested) {
+        if (!searchRequested) return@LaunchedEffect
+        container.searchRequested.value = false
+        search.focus.requestFocus()
     }
     if (initialSearch != null) LaunchedEffect(Unit) {
         search.focus.requestFocus()

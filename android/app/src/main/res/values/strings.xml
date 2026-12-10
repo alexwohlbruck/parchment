@@ -3090,7 +3090,7 @@
     <string name="place__unmapped__replacesDescription">Found on {site}. The map still shows {former} at this address. Update it so others can find this place.</string>
     <string name="place__unmapped__title">Not on the map yet</string>
     <string name="place__unmapped__update">Update map</string>
-    <string name="platform__chip__stops">{n} stops</string>
+    <string name="platform__chip__stops">{n} stop | {n} stops</string>
     <string name="platform__departure__departed">Departed</string>
     <string name="platform__departure__in">In {duration}</string>
     <string name="platform__departure__live">Live</string>
@@ -3124,7 +3124,7 @@
     <string name="platform__widget__chooseStop">Stop</string>
     <string name="platform__widget__departures__description">Next departures at a saved stop</string>
     <string name="platform__widget__departures__title">Departures</string>
-    <string name="platform__widget__directionsHome__description">Directions home in one tap</string>
+    <string name="platform__widget__directionsHome__description">Start directions home in one tap</string>
     <string name="platform__widget__directionsHome__title">Directions home</string>
     <string name="platform__widget__noDepartures">No departures soon</string>
     <string name="platform__widget__noPlaces">Save a stop or place to see it here</string>

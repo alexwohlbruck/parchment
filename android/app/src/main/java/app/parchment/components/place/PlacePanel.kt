@@ -1,5 +1,6 @@
 package app.parchment.components.place
 
+import app.parchment.components.place.header.rememberPinPlace
 import app.parchment.components.dashboard.rememberAskOffered
 import app.parchment.components.place.details.UnmappedPlaceCard
 import app.parchment.lib.place.unmappedPlace
@@ -11,12 +12,10 @@ import app.parchment.components.library.bookmarks.PlaceSaveButton
 
 import app.parchment.components.library.bookmarks.PlaceCollections
 
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Badge
 import androidx.compose.material3.HorizontalDivider
@@ -97,9 +96,7 @@ import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -111,7 +108,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.R
@@ -122,7 +118,6 @@ import app.parchment.components.place.header.PlaceActions
 import app.parchment.components.place.header.PlaceTravelTime
 import app.parchment.components.place.header.PlaceHeader
 import app.parchment.components.place.sources.PlaceSources
-import app.parchment.components.sheet.LocalSheetControls
 import app.parchment.components.ui.shimmer
 import app.parchment.lib.place.galleryPhotos
 import app.parchment.lib.place.placeWebsites
@@ -277,6 +272,7 @@ fun PlacePanel(
                                 onAsk = if (askOffered && place.id.isNotEmpty()) {
                                     { actions.onOpenRoute(Route.Ask(placeId = place.id, placeName = place.name?.value)) }
                                 } else null,
+                                onAddToHome = rememberPinPlace(place.name?.value ?: place.placeType?.value),
                             )
                         }
                     }

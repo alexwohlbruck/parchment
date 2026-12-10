@@ -5654,7 +5654,7 @@
       "in": "In {duration}"
     },
     "chip": {
-      "stops": "{n} stops"
+      "stops": "{n} stop | {n} stops"
     },
     "widget": {
       "departures": {
@@ -5667,7 +5667,7 @@
       },
       "directionsHome": {
         "title": "Directions home",
-        "description": "Directions home in one tap"
+        "description": "Start directions home in one tap"
       },
       "refresh": "Refresh",
       "signIn": "Sign in to Parchment",

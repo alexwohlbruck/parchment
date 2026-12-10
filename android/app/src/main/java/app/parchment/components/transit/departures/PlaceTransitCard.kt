@@ -58,11 +58,15 @@ fun PlaceTransitCard(
         if (groups.isEmpty()) {
             Text(t("place.transit.noUpcomingDepartures"), style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.padding(vertical = 12.dp))
         }
+        val countdowns = rememberDepartureCountdowns(info.name)
         groups.forEach { group ->
             group.directions.forEach { direction ->
+                val first = direction.departures.firstOrNull()
+                RefreshCountdown(countdowns, group.route, direction.headsign, first)
                 DepartureRow(
                     group.route, direction.headsign, direction.departures, info.at, now, format,
-                    onClick = direction.departures.firstOrNull()?.let { { openLine.departure(info.feedId, it.departure) } },
+                    onClick = first?.let { { openLine.departure(info.feedId, it.departure) } },
+                    onCountdown = first?.let { run -> countdowns?.let { { it.track(group.route, direction.headsign, run) } } },
                 )
             }
         }

@@ -52423,13 +52423,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} stops"
+            "value": "{n} stop | {n} stops"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "{n} paradas"
+            "value": "{n} parada | {n} paradas"
           }
         }
       }
@@ -52446,7 +52446,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salió"
+            "value": "Ha salido"
           }
         }
       }
@@ -52480,7 +52480,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En vivo"
+            "value": "En directo"
           }
         }
       }
@@ -52531,7 +52531,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuenta atrás en la pantalla bloqueada"
+            "value": "Cuenta atrás en la pantalla de bloqueo"
           }
         }
       }
@@ -52565,7 +52565,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No encontramos un lugar aquí"
+            "value": "No se encontró ningún lugar aquí"
           }
         }
       }
@@ -52735,7 +52735,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir a casa"
+            "value": "Cómo llegar a casa"
           }
         }
       }
@@ -53001,13 +53001,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Directions home in one tap"
+            "value": "Start directions home in one tap"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Indicaciones a casa con un toque"
+            "value": "Empieza la ruta a casa con un toque"
           }
         }
       }
@@ -53024,7 +53024,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir a casa"
+            "value": "Cómo llegar a casa"
           }
         }
       }
@@ -53109,7 +53109,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuánto tardas en llegar a un lugar guardado"
+            "value": "Cuánto se tarda en llegar a un lugar guardado"
           }
         }
       }

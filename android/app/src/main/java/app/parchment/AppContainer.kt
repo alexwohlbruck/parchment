@@ -1,5 +1,18 @@
 package app.parchment
 
+import app.parchment.lib.platform.shareCollections
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import app.parchment.services.platform.SharedPlaceService
+import app.parchment.services.platform.MapLinkService
+import app.parchment.services.platform.PlatformShortcuts
+import app.parchment.services.platform.DirectionsHomeTile
+import app.parchment.services.platform.PlatformSnapshotStore
+import app.parchment.services.widgets.WidgetStore
+import app.parchment.services.widgets.WidgetSurfaces
+import app.parchment.services.widgets.WidgetRefreshWorker
+import app.parchment.components.widgets.GlanceWidgetSurfaces
+import app.parchment.services.transit.DepartureNotification
 import app.parchment.stores.map.MapContextMenuStore
 import app.parchment.stores.map.IsochroneStore
 import app.parchment.stores.map.MapToolsStore
@@ -226,12 +239,14 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 /** How long after a lost session a relaunch still offers to continue it. */
 private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
+private const val SHARE_TARGETS_DEBOUNCE_MS = 5_000L
 
 /** OkHttp allows 5 calls per host, which queues a screenful of tiles; MapLibre's own client allows 20. */
 private const val MAP_REQUESTS_PER_HOST = 20
 
 private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -373,6 +388,7 @@ class AppContainer(context: Context) {
         words = { recoveryWords },
     )
     val strings = AppStrings(context)
+    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) }
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
     /** `canReadSocial`: the Friends and Invitations content, and every friends request. */
@@ -597,6 +613,14 @@ class AppContainer(context: Context) {
         },
         awaitSettings = storage::awaitLoaded,
     )
+    /** A search shortcut asked for the search field. */
+    val searchRequested = MutableStateFlow(false)
+    val platformSnapshot = PlatformSnapshotStore(context.applicationContext, scope) { strings.t(it) }
+    val widgetStore = WidgetStore(context.applicationContext)
+    val mapLinks = MapLinkService(api)
+    val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
+    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
+
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()
     val askPreferencesStore: AskPreferencesStore = AskPreferencesStore(preferencesService) { askService.loadAccess(fresh = true) }
@@ -653,6 +677,25 @@ class AppContainer(context: Context) {
             // Access is the account's: signing out or switching drops it, and the next dashboard or place loads it again.
             authStore.me.map { it?.id }.distinctUntilChanged().drop(1).collect { askService.signedOut() }
         }
+        platformSnapshot.onChange = { snapshot ->
+            if (!snapshot.signedIn) {
+                widgetStore.clear()
+                PlatformShortcuts.clear(context)
+            }
+            PlatformShortcuts.publish(context, snapshot, strings)
+            DirectionsHomeTile.refresh(context)
+            scope.launch {
+                widgetSurfaces.redraw()
+                WidgetRefreshWorker.schedule(context)
+            }
+        }
+        platformSnapshot.start(authStore.signedIn, bookmarksStore.loaded, bookmarksStore.bookmarks)
+        PlatformShortcuts.publish(context, platformSnapshot.snapshot.value, strings)
+        scope.launch {
+            combine(platformSnapshot.snapshot, collectionsStore.collections, bookmarksStore.bookmarks) { snapshot, collections, bookmarks ->
+                if (snapshot.signedIn) shareCollections(collections, bookmarks).map { it.id to collectionsStore.displayName(it) } else emptyList()
+            }.debounce(SHARE_TARGETS_DEBOUNCE_MS).distinctUntilChanged().collect { PlatformShortcuts.publishShareTargets(context, it) }
+        }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)
         authBootstrap.onBackground(guidanceStore::backgrounded)
@@ -661,6 +704,7 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground(locationRecordingStore::reapply)
         authBootstrap.onForeground(locationSharingStore::foregrounded)
         authBootstrap.onForeground(offlineStore::foreground)
+        authBootstrap.onForeground { scope.launch { if (widgetSurfaces.any()) WidgetRefreshWorker.refreshNow(context) } }
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }

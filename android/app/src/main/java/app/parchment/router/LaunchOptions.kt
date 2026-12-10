@@ -169,6 +169,10 @@ data class LaunchOptions(
     val offlineFixtureAreas: Boolean = false,
     /** `--ez offline-clear-ambient true`: clears the engine's ambient cache, so only saved areas draw offline. */
     val offlineClearAmbient: Boolean = false,
+    /** `--es notification-fixture drive|riding|waiting|countdown` posts that live notification from a fixture. */
+    val notificationFixture: String? = null,
+    /** `--ez widget-fixture true`: widgets, shortcuts and the tile show fixture places, departures and a trip time. */
+    val widgetFixture: Boolean = false,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -235,6 +239,8 @@ data class LaunchOptions(
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
                 askFixture = intent.getStringExtra("ask-fixture"),
+                notificationFixture = intent.getStringExtra("notification-fixture"),
+                widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 offlineFixtureAreas = intent.getBooleanExtra("offline-fixture-areas", false),
                 offlineClearAmbient = intent.getBooleanExtra("offline-clear-ambient", false),

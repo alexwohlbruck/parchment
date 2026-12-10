@@ -1,5 +1,8 @@
 package app.parchment.components.map.tools
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.predictiveBackSheet
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,10 +28,8 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.launch
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -78,7 +79,7 @@ internal fun MapToolSheet(ui: MapToolsUi, state: MapToolsState, iso: IsochroneSt
     val container = LocalAppContainer.current
     val appUnits by container.appStore.unitSystem.collectAsStateWithLifecycle()
     val active = state.active != MapTool.None
-    ToolSheetDismissal(ui, active)
+    val back = ToolSheetDismissal(ui, active)
     val last = remember { object { var tool = MapTool.None } }
     if (active) last.tool = state.active
     val tool = last.tool
@@ -96,7 +97,7 @@ internal fun MapToolSheet(ui: MapToolsUi, state: MapToolsState, iso: IsochroneSt
         fullRatio = MAX_HEIGHT_RATIO,
         hideable = true,
         protectNavigationBar = true,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().predictiveBackSheet(back),
     ) {
         Column(Modifier.onSizeChanged { peek = with(density) { it.height.toDp() } }) {
             BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))

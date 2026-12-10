@@ -5589,15 +5589,15 @@
   },
   "platform": {
     "departure": {
-      "track": "Cuenta atrás en la pantalla bloqueada",
+      "track": "Cuenta atrás en la pantalla de bloqueo",
       "stop": "Detener",
-      "live": "En vivo",
+      "live": "En directo",
       "scheduled": "Programado",
-      "departed": "Salió",
+      "departed": "Ha salido",
       "in": "En {duration}"
     },
     "chip": {
-      "stops": "{n} paradas"
+      "stops": "{n} parada | {n} paradas"
     },
     "widget": {
       "departures": {
@@ -5606,11 +5606,11 @@
       },
       "tripTime": {
         "title": "Tiempo de viaje",
-        "description": "Cuánto tardas en llegar a un lugar guardado"
+        "description": "Cuánto se tarda en llegar a un lugar guardado"
       },
       "directionsHome": {
-        "title": "Ir a casa",
-        "description": "Indicaciones a casa con un toque"
+        "title": "Cómo llegar a casa",
+        "description": "Empieza la ruta a casa con un toque"
       },
       "refresh": "Actualizar",
       "signIn": "Inicia sesión en Parchment",
@@ -5621,7 +5621,7 @@
     },
     "shortcuts": {
       "directionsTo": "Cómo llegar a {place}",
-      "directionsHome": "Ir a casa",
+      "directionsHome": "Cómo llegar a casa",
       "departuresAt": "Salidas en {stop}",
       "search": "Buscar",
       "directions": "Cómo llegar",
@@ -5650,7 +5650,7 @@
       "save": "Guardar",
       "saved": "Guardado",
       "open": "Abrir en Parchment",
-      "notAPlace": "No encontramos un lugar aquí",
+      "notAPlace": "No se encontró ningún lugar aquí",
       "signIn": "Inicia sesión en Parchment para guardar lugares"
     },
     "links": {

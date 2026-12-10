@@ -1,7 +1,9 @@
 package app.parchment.components.sheet
 
-import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.predictiveBackSheet
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,25 +13,17 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.parchment.types.SheetMeta
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
 
 
 /** How much of the handle's 22 dp lower padding a view with [SheetMeta.headerControls] overlaps with its header row. */
@@ -62,21 +56,7 @@ fun ContentSheet(
 ) {
     var handleHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    val backProgress = remember { Animatable(0f) }
-
-    PredictiveBackHandler(enabled = closeOnBack) { events ->
-        try {
-            events.collect { backProgress.snapTo(it.progress) }
-            onBack()
-        } catch (e: CancellationException) {
-            scope.launch { backProgress.animateTo(0f) }
-            throw e
-        }
-    }
-    LaunchedEffect(state.detent) {
-        if (state.detent == SheetDetent.Hidden) backProgress.snapTo(0f)
-    }
+    val back = rememberPredictiveBack(enabled = closeOnBack, onBack = onBack)
 
     BottomSheet(
         state = state,
@@ -87,12 +67,7 @@ fun ContentSheet(
         protectNavigationBar = contentPeek != null,
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer {
-                val progress = backProgress.value
-                scaleX = 1f - progress * PREDICTIVE_BACK_SHRINK_X.toPx() / size.width
-                scaleY = 1f - progress * PREDICTIVE_BACK_SHRINK_Y.toPx() / size.height
-                transformOrigin = TransformOrigin(0.5f, 1f)
-            },
+            .predictiveBackSheet(back),
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {

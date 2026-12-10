@@ -14,6 +14,8 @@ Each phase is built and reviewed on its own, on both platforms together where it
 | 23d | Home and lock screen widgets | ✓ | ✓ | 23w, 13c, 15 |
 | 23e | Shortcuts, intents, Spotlight, Control Center, Quick Settings tile | ✓ | ✓ | 23w, 13c; *Share my location* waits on 20/22 |
 | 23f | Opening locations from other apps, share targets | ✓ | ✓ | 23w (iOS extension), 13b |
+| 23i | Widgets, second round: Leave by, Nearby departures, Around you, Friends, Line status, Want to go, Your week (replaces Trip time and Directions home) | ✓ | ✓ | 23d, 20, 18, 15 |
+| 23h | More system hooks: icon quick actions, PiP guidance, system search, text selection, map files, Handoff, contacts, Visual Intelligence, themed icons | ✓ | ✓ | 23e, 23f, 17 |
 | 23g | Later: not built here | | | |
 
 23b and 23c are one feature on two platforms (the lock-screen card); they share the content model and copy, and get one parity review.
@@ -278,10 +280,66 @@ Manifest intent filters and the share activity; `project.yml` and the entitlemen
 5. Android share sheet from Chrome on a Google Maps place: the sheet appears over Chrome, Save adds it to the chosen collection, back dismisses with the cross-activity animation.
 6. Shots: `23f-share-ios`, `23f-share-android`, `23f-geo-link`.
 
+## 23i · Widgets, second round
+
+23d's widgets copy what the app already shows when opened. This round answers the questions people actually glance for: *when do I need to leave*, *what's coming near me*, *where are my people*, *is anything wrong with my lines*, *what's open that I wanted to try*. Each widget is useful with no configuration, picks what's relevant from what the app already knows, and stays quiet when it has nothing to say. **Trip time** and **Directions home** are replaced by **Leave by**; **Departures** becomes **Nearby departures**.
+
+All data comes from the 23w snapshot (iOS) or the stores (Android), decrypted by the app. No widget starts location updates: each reads the last fix the system shares.
+
+| Widget | At a glance | Picks what to show from | Sizes |
+|---|---|---|---|
+| **Leave by** | Big: *Leave in 6 min* (or *Leave now*, *You're late by 3 min*); under it the plan in one line of bullets and times: `[Blue] 8:51 from 7th St · arrive 9:14`. Medium adds the next two options as *or 8:57 → 9:21*. Turns to the accent colour inside 5 min | The destination the user most likely heads to next: an upcoming saved trip (13e) or calendar-free guess from place visits by weekday and hour (18b), then frequents by time of day (Work in the morning, Home in the evening). Mode is the one last used for that destination | iOS small, medium, accessory rectangular and circular (minutes left in a gauge), inline (*Leave in 6 min · Blue 8:51*); Android 2×2, 4×2, resizable |
+| **Nearby departures** | The nearest one or two stations from the last fix, grouped by line and direction: `[Blue] UNC Charlotte  4 · 12 · 19 min`. A line with an active alert gets the alert glyph on its bullet. No setup | Last fix, then the user's saved stops as a fallback when the last fix is old (> 30 min) or far from any stop | iOS small (one line, next two times), medium, large (adds a mini map of the stops); Android 2×2, 4×2, 4×4 |
+| **Around you** | A map snapshot of the surroundings in the user's style (light/dark, accent), with friends sharing with them (20), saved places, and live vehicles at the time it was drawn. Small: the map with one line, e.g. *Sam is 6 min away*. Tap opens the map there | Last fix; friends and vehicles from the last foreground or refresh | iOS small, medium, large; Android 2×2, 4×2, 4×4 |
+| **Friends** | Up to 4 friends: avatar, place name or neighbourhood, distance and how fresh (*Downtown · 2 mi · 5 min ago*). Small: the closest one | Friends sharing with the user (20, 22) | iOS small, medium, accessory rectangular; Android 2×2, 4×2 |
+| **Line status** | Only speaks up when something is wrong: *Blue Line · 10 min delays*. Otherwise one calm line: *Your lines are running normally* with their bullets | The lines on the user's saved stops, saved trips and the last 2 weeks of transit trips | iOS small, accessory rectangular and inline; Android 2×1, 4×1 |
+| **Want to go** | One place from a chosen collection (default: the one named or iconned as a to-do list, else the largest) that is **open now and close**: photo, name, *Open until 10 PM · 12 min walk*. Medium: up to 3. Rotates through candidates each refresh | Saved places with hours (10) and a photo, ranked by distance and closing time; skips places closing within 30 min | iOS small, medium, large; Android 2×2, 4×2, 4×4 |
+| **Your week** *(needs 18d recording)* | Distance moved and new places this week as a ring and a number; medium adds a 7-day strip of mode colours (walk, bike, transit, drive) | Timeline (18) | iOS small, medium; Android 2×2, 4×2 |
+
+### Interaction
+- **Leave by:** a button cycles through the next likely destinations (iOS `Button(intent:)`, Android `actionRunCallback`); tapping the plan opens directions with that plan, the big text starts guidance.
+- **Nearby departures:** tap a line opens its stop; tap the header refreshes.
+- **Around you / Friends:** tap a friend opens their Lookout page; tap the map opens the map at that view.
+- **Want to go:** tap opens the place; a *Next* button rotates.
+
+### How the pictures are made
+- **Map snapshot (Around you, Nearby departures large):** widgets can't host the GL engine (iOS widget memory cap, Glance has no surfaces). The app draws it with the fork's snapshotter (`MLNMapSnapshotter` / `MapSnapshotter`) in the bundled style at widget pixel sizes, on foreground and on the existing background refresh, writes PNGs to the App Group / app files, and the widget shows the image with live overlays (friend avatars, the position dot) laid out by the widget from projected coordinates stored with the image. Night mode follows the system appearance at draw time; both variants are drawn.
+- **Countdowns** tick on their own (`Text(timerInterval:)` on iOS, `Chronometer`/time-based text in Glance) so the widget isn't reloaded every minute.
+
+### Cadence and battery
+Leave by: reload when the chosen plan's departure passes or every 15 min, whichever comes first; overnight (00–05) every 2 h. Nearby departures: as 23d's Departures. Around you and Friends: at most every 15 min and on foreground; never while in battery saver. Line status: every 30 min. Want to go and Your week: every hour. Android shares 23d's single refresh worker; iOS stays inside the WidgetKit budget by using timelines with precomputed entries.
+
+### Copy (`platform.widget.*`)
+`leaveBy.title` "Leave by", `leaveBy.description` "When to leave for where you're headed next", `leaveBy.leaveIn` "Leave in {duration}", `leaveBy.leaveNow` "Leave now", `leaveBy.late` "You're late by {duration}", `leaveBy.or` "or {depart} → {arrive}", `nearby.title` "Nearby departures", `nearby.description` "What's leaving from stops near you", `around.title` "Around you", `around.description` "Friends, saved places and vehicles near you", `around.friendAway` "{name} is {duration} away", `friends.title` "Friends", `friends.description` "Where your friends are", `friends.fresh` "{place} · {distance} · {ago}", `lines.title` "Line status", `lines.description` "Delays on the lines you ride", `lines.normal` "Your lines are running normally", `wantToGo.title` "Want to go", `wantToGo.description` "Places you saved that are open nearby", `wantToGo.openUntil` "Open until {time}", `week.title` "Your week", `week.description` "How you got around this week", `next` "Next". Reuse existing keys for durations, distances, modes and alerts.
+
+### Acceptance
+1. With no configuration, a freshly added Leave by shows a real plan in the morning to Work and in the evening to Home (debug clock), and Nearby departures shows the closest station.
+2. Line status is silent with no alerts and shows the alert text within one refresh of `transit/alerts` returning one for a saved line.
+3. Around you's snapshot matches the app's map style in light and dark, and friend avatars sit on their positions.
+4. No widget appears in `dumpsys location` or iOS location usage as requesting updates.
+5. Shots for every widget and size, light and dark, Android with two wallpapers: `23i-<widget>-<size>-<light|dark>`.
+
+## 23h · More system hooks
+
+Built after 23a–23f land, on both platforms together where there are two halves. Strings under `platform.*` as before.
+
+| Hook | iOS | Android | Notes |
+|---|---|---|---|
+| **App icon quick actions** | `UIApplicationShortcutItem`s: *Search* (static), then the frequents as *Directions to {name}* (dynamic, rebuilt with 23e's Spotlight index) | Already 23e's static and dynamic shortcuts | Same four, same order, same copy (`platform.shortcuts.*`) |
+| **Picture-in-picture guidance** | Not built: the Live Activity and Dynamic Island are the platform's answer, as in Apple Maps | `setAutoEnterEnabled` while guiding; a compact Compose PiP layout with the maneuver glyph, distance and next road, plus *End* and *Mute* `RemoteAction`s; leaves PiP on arrival | Moved here from 23g |
+| **System search beyond Spotlight** | 23e indexes places and collections; add saved routes, canvases and recent searches to the same `CSSearchableIndex` | `AppSearch` `PlatformStorage` with `setSchemaTypeVisibilityForSystemUi` (Pixel launcher search): the same entities, rebuilt on Library change, wiped on sign-out | On-device only; names and address lines, no notes |
+| **Search selected text** | — (no system hook outside the share sheet) | `ACTION_PROCESS_TEXT` activity: *Search in Parchment* in every app's text selection menu, opening search with the text | |
+| **Open map files** | `CFBundleDocumentTypes` / exported UTTypes for GPX, KML, KMZ and GeoJSON; *Open in Parchment* imports into a new canvas | `VIEW` intent filters for the same MIME types and extensions; same import | Reuses 17's file import (`GeoRead`) |
+| **Handoff** | `NSUserActivity` with `webpageURL` on place, directions and canvas pages, so a Mac or iPad picks up at `map.parchment.app` | — | Free once 23f's universal links exist |
+| **Directions to a contact** | `CNContactPickerViewController` (no Contacts permission) from the directions field | `ACTION_PICK` on `StructuredPostal` (no permission) | Geocodes the chosen address |
+| **Visual Intelligence** | iOS 26 `IntentValueQuery` over `SemanticContentDescriptor`: a camera or screenshot search shows matching Parchment places | — | Uses 23e's `PlaceEntity` |
+| **Themed and tinted icons** | Icon Composer icon with dark, tinted and clear variants | Check the adaptive icon's `monochrome` layer for themed icons | Design asset work |
+
+**Acceptance:** each row's hook works from a cold start, signed out where it can (search text, map files open search or the signed-out canvas preview), and sign-out empties every index and shortcut.
+
 ## 23g · Later (not built here)
 
-- **CarPlay and Android Auto** (14h): navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
-- **Picture-in-picture guidance on Android:** a PiP window with the maneuver and distance when the user leaves guidance with Home (`setAutoEnterEnabled`), as an alternative to the notification.
+- **CarPlay and Android Auto:** specced in [14h](14h-carplay-android-auto.md), navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
 - **Wear OS** watch card via the Ongoing Activity API (needs a Wear app), and **Apple Watch** beyond the Smart Stack.
 - **Assistant App Actions** on Android.
 - iPad, tablet and foldable layouts, keyboard and pointer, and accessibility belong to their own spec, owned separately.
@@ -294,6 +352,29 @@ Manifest intent filters and the share activity; `project.yml` and the entitlemen
 - **Saving from another app:** Android saves at once; the iOS extension queues the save for the app to commit, because only the app holds the identity key.
 - **Links:** Android can be offered for Google and Apple Maps links and `geo:` URIs; iOS can't claim them and gets them through the share extension and the routing-app registration.
 - **Back:** predictive back is Android-only; iOS keeps the system edge swipe (00c).
+
+## Android as built
+
+- **23a.** `components/ui/PredictiveBack.kt` is the one handler: `rememberPredictiveBack(enabled, commit, onBack)` (commit and cancel on the motion scheme's fast springs) with `predictiveBackSheet`, `predictiveBackPage`, `predictiveBackCollapse` (search results) and `predictiveBackPanel`. Progress is read only in `graphicsLayer`. With animations off every motion is alpha only. Converted: `ContentSheet`, `BottomSheet`, `PanelSwitch`, `PhotoViewer`, the dropped pin and map tool sheets, dashboard search, the guidance sheet (drawn as its own `Surface` so it can shrink), the layer store (its detail now a `NavDisplay`) and the settings and layer store roots.
+  - **Router pages** keep their `AnimatedContent`, not the spec's `SeekableTransitionState`. A page uses the full-screen motion and exits on commit. While the gesture runs, `AppNavigator.previewingBack` drops the top route from what the map draws, so the trip sheet beneath rises under the page.
+  - **Guidance** registers no router handler, so back from guidance goes home with guidance running. Back on its expanded sheet collapses it.
+  - **Not converted:** the canvas editor's deselect and tool-exit handlers. They clear a selection rather than navigate.
+- **23c.** `lib/guidance/LiveProgress.kt` (segments merged by look, board and get-off points, positions in whole percents, `transitChip`) feeds `services/guidance/GuidanceProgressStyle.kt`. On API 36 that builds the `ProgressStyle` with at most four points (get-offs first), the travel mode or vehicle as the tracker, and `ic_flag` at the end. The model is built once per route.
+  - **Below 36** a `DecoratedCustomViewStyle` (`notification_guidance*.xml`) shows the glyph or bullet, distance and road, plus a segmented bitmap bar that's redrawn only when the percent changes. `NotificationCompat.ProgressStyle` isn't in core 1.19.1.
+  - **While walking to a stop or waiting**, the notification counts down with a chronometer and holds still otherwise: *Board the {line}* and the arrival time only, so it isn't re-posted every minute.
+  - **The countdown** (`services/transit/DepartureNotification.kt`, `lib/transit/DepartureCountdown.kt`) starts from a long press on a stop's departure rows, which shows *Count down on Lock Screen*. Notifications are asked for at that moment. It's promoted, has Stop, removes itself 2 minutes after departure, and refreshes while the stop's board is open. It's local only: no FCM, as decided.
+- **23d.** These are Glance 1.2 widgets in `components/widgets/`: Departures (2 or 4 rows by height), Trip time (short and square, with Directions) and Directions home.
+  - **Data:** they read `PlatformSnapshotStore`, the decrypted frequents and saved places in `files/platform-snapshot.json`, written 2 s after bookmarks change and wiped on sign-out. What was fetched is in `WidgetStore`.
+  - **One `WidgetRefreshWorker`** runs every 15 minutes, only on a network, never in battery saver. Each distinct place is fetched once. It reloads after the second run leaves (never within 10 minutes), and when the app comes to the front. Trip time uses `POST /directions/estimates` in the last selected mode from `LocationManager`'s last fix, every 30 minutes (2 h overnight).
+  - **Differences from the spec:** departures show clock times, not countdowns, so a row never goes stale between fetches. Any saved place can be a stop, since boards come from `GET /transit/departures` near it. *Leave by* isn't shown. `WidgetConfigActivity` is optional and preselects the first non-frequent place, or Home.
+- **23e.** `PlatformShortcuts` publishes Search, Directions and up to two frequents (*Directions to {place}*) at runtime, because static XML shortcuts can't follow the `.debug` package. *Add to Home screen* is in a place page's More menu. `DirectionsHomeTile` is inactive with *Save a stop or place to see it here* until a frequent exists. Every entry point goes through `PlatformIntents`.
+- **23f.** The App Link filter now claims every routed path prefix. `lib/links/LinkTarget.kt` reads `geo:` URIs, resolved map links and Parchment links (`appLinkRoute` over `RoutePath`). Google and Apple Maps hosts have their own unverified filters and resolve through the new server endpoint `GET /places/resolve-link` (`server/src/lib/links/map-link.ts`, `services/place/map-link.service.ts`, with tests). That endpoint follows short links only through map hosts.
+  - **The share sheet:** `ShareTargetActivity` is a translucent `ModalBottomSheet` for `text/plain` and vCards, with a collection list and Save. Save files the place at once through `SavedPlaces`, private collections included. A share that names only text offers *Open in Parchment* as a search.
+  - **Direct Share** lists the three fullest collections, which are kept off the launcher.
+- **Design pass** (`/tmp/parchment-native/23-android/`, API 36.1 and 35, light and dark):
+  - **Shot:** the four notifications and their chips (`notification-fixture`), the API 35 fallback, widgets filled (`widget-fixture`) and signed out, the widget picker, launcher shortcuts, the tile, the signed-out share sheet, and back mid-swipe on the share sheet and at the root.
+  - **Fixed after shooting:** widget messages had no surface, the picker had no previews, the share sheet's text button was indented, and the fallback showed its glyph twice.
+- **Not run live:** there was no local server and no session, so these weren't run. Signed-in in-app surfaces and their back gestures (search, place, route preview, guidance, settings, layer store). A real departure board, a real trip time, `geo:` and maps links opening a place, saving from the share sheet. Launchers truncate the long label *Directions to Home*. No Wear OS check.
 
 ## Decisions for the user
 

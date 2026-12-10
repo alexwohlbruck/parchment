@@ -7,11 +7,13 @@ public nonisolated struct WidgetFixture: Codable, Sendable {
     public var writtenAt: Date
     public var here: Coordinates
     public var plans: [String: [LeavePlan]] = [:]
+    public var stations: [NearbyStation] = []
 
-    public init(writtenAt: Date, here: Coordinates, plans: [String: [LeavePlan]] = [:]) {
+    public init(writtenAt: Date, here: Coordinates, plans: [String: [LeavePlan]] = [:], stations: [NearbyStation] = []) {
         self.writtenAt = writtenAt
         self.here = here
         self.plans = plans
+        self.stations = stations
     }
 
     /// How far to move the written times to read as now.
@@ -41,6 +43,17 @@ public nonisolated extension LeavePlan {
             return ride
         }
         return plan
+    }
+}
+public nonisolated extension NearbyStation {
+    func shifted(by interval: TimeInterval) -> NearbyStation {
+        var station = self
+        station.lines = lines.map { line in
+            var line = line
+            line.departures = line.departures.map { $0 + interval }
+            return line
+        }
+        return station
     }
 }
 #endif

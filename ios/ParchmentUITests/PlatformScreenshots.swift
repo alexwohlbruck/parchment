@@ -99,6 +99,8 @@ nonisolated final class PlatformScreenshots: XCTestCase {
 
     @MainActor private func edit(_ springboard: XCUIApplication) {
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75)).press(forDuration: 1.6)
+        let fromWidget = springboard.buttons["Edit Home Screen"]
+        if fromWidget.waitForExistence(timeout: 2) { fromWidget.tap() }
         XCTAssertTrue(springboard.buttons["Edit"].waitForExistence(timeout: 5))
     }
 

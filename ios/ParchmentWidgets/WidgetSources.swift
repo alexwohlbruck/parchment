@@ -3,11 +3,13 @@ import ParchmentKit
 
 /// The last fix the system shares with widgets; never a fresh one.
 enum WidgetLocation {
-    static var last: Coordinates? {
+    static var last: Coordinates? { fix?.coordinates }
+
+    static var fix: (coordinates: Coordinates, at: Date)? {
         #if DEBUG
-        if let fixture = WidgetFixtureFile.read() { return fixture.here }
+        if let fixture = WidgetFixtureFile.read() { return (fixture.here, .now) }
         #endif
-        return CLLocationManager().location.map { Coordinates(lat: $0.coordinate.latitude, lng: $0.coordinate.longitude) }
+        return CLLocationManager().location.map { (Coordinates(lat: $0.coordinate.latitude, lng: $0.coordinate.longitude), $0.timestamp) }
     }
 }
 
@@ -20,5 +22,12 @@ enum WidgetSources {
         }
         #endif
         return (try? await LeavePlanService.plans(from: here, to: destination, mode: mode, api: api)) ?? []
+    }
+
+    static func stations(near point: Coordinates, api: ApiClient, now: Date, maxStations: Int = 2) async -> [NearbyStation] {
+        #if DEBUG
+        if let fixture = WidgetFixtureFile.read() { return fixture.stations.map { $0.shifted(by: fixture.shift(now)) } }
+        #endif
+        return (try? await NearbyDeparturesService.stations(near: point, api: api, now: now, maxStations: maxStations)) ?? []
     }
 }

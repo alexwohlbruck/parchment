@@ -1,5 +1,6 @@
 package app.parchment.views.place
 
+import app.parchment.lib.search.getSearchResultName
 import app.parchment.components.ui.copyText
 import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.runtime.CompositionLocalProvider
@@ -198,7 +199,7 @@ private const val ESTIMATE_DEBOUNCE_MS = 400L
 private fun selectionFor(route: Route, place: Place): MapSelection? {
     val geometry = place.geometry?.value ?: return null
     val outline = if (hasOutline(place)) createGeometryGeoJSON(place).toString() else null
-    return MapSelection(route, geometry.center, outline)
+    return MapSelection(route, geometry.center, outline, getSearchResultName(place))
 }
 
 /** Fits an area or line with bounds; flies to anything else. */

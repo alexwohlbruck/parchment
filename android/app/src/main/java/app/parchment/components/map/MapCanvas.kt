@@ -51,6 +51,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import app.parchment.components.map.accessibility.rememberMapSemantics
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
@@ -1079,8 +1080,7 @@ fun MapCanvas(
         state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
     }
 
-    val actions = state.accessibilityActions
-    AndroidView(factory = { mapView }, modifier = modifier.semantics { if (actions.isNotEmpty()) customActions = actions })
+    AndroidView(factory = { mapView }, modifier = modifier.then(rememberMapSemantics(state)))
 }
 
 /** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on a flat map, the default otherwise. */

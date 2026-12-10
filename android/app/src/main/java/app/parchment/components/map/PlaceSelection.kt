@@ -24,7 +24,7 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
 
 /** The open place on the map, put there by [owner]: its pin at [center] and, for an area or a line, its [outline] as GeoJSON. */
-data class MapSelection(val owner: Any, val center: Coordinates?, val outline: String?)
+data class MapSelection(val owner: Any, val center: Coordinates?, val outline: String?, val label: String? = null)
 
 private const val PIN_SOURCE = "selected-poi"
 private const val PIN_LAYER = "selected-poi"

@@ -1,4 +1,4 @@
-package app.parchment.components.map
+package app.parchment.components.map.accessibility
 
 import app.parchment.lib.directions.webTranslate
 import app.parchment.types.Coordinates
@@ -7,7 +7,7 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class TransitVehicleTargetsTest {
+class VehicleLabelTest {
     private val now = Instant.parse("2026-12-07T12:00:00Z")
     private fun vehicle(name: String?, type: Int?) =
         TransitVehiclePosition("v1", feedId = "f", position = Coordinates(35.2, -80.8), timestamp = "2026-12-07T11:57:00Z", routeShortName = name, routeType = type)

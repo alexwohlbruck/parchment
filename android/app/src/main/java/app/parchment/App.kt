@@ -28,7 +28,6 @@ import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.RuntimeLayers
-import app.parchment.components.map.TransitVehicleTargets
 import app.parchment.components.map.controls.StartupLocate
 import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
@@ -172,7 +171,6 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
             frameStats = launch.frameStats,
         )
         StreetViewImagery(streetView)
-        TransitVehicleTargets(mapCanvasState)
         if (launch.pitchCycle) LaunchedEffect(Unit) { mapCanvasState.cyclePitch() }
         LaunchedEffect(Unit) { applyLayersPreview(container, launch.layers) }
         LaunchedEffect(Unit) { applyOverlaysPreview(container, launch.overlays) }

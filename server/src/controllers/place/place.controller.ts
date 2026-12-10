@@ -16,6 +16,7 @@ import { isValidStay, MAX_STAY_ADULTS } from '../../lib/place/booking/stay-dates
 import { isVenueId, isVenueProvider } from '../../lib/place/booking/booking-venues'
 import { getBookingVenues } from '../../services/place/booking-venues.service'
 import { getArrivalPoints } from '../../services/place/arrival-points.service'
+import { resolveMapLink } from '../../services/place/map-link.service'
 import {
   isGooglePhotoRef,
   resolveGooglePhoto,
@@ -35,6 +36,7 @@ import {
   jsonResponse,
   listingCandidatesResponseSchema,
   listingsResponseSchema,
+  mapLinkSchema,
   placeSchema,
   stayOffersResponseSchema,
   streetImageryResponseSchema,
@@ -301,6 +303,31 @@ app.get(
       description:
         "Named, public places a trip can end at instead of a large place's centre: an airport's terminals in any mode, and with `mode` set to `driving` or `multi`, parking at airports, campuses, hospitals, stadiums, malls, theme parks and zoos. Garages come before surface lots. Pass the place's `id`, or `lat`/`lng` for a point. When the place is not itself one of these (a terminal, a pin on a runway), the smallest such area containing it is used. Returns that area as `parent`, or `parent: null` and no places when there is none.",
       responses: { 200: jsonResponse(arrivalPointsSchema, 'The containing area and the places to arrive at in it') },
+    },
+  },
+)
+
+app.get(
+  '/resolve-link',
+  async ({ query, status }) => {
+    try {
+      const link = await resolveMapLink(query.url)
+      return link ?? status(422, { message: 'The link names no place' })
+    } catch (err) {
+      logError('Error resolving a map link', err)
+      return status(502, { message: 'The link could not be followed' })
+    }
+  },
+  {
+    query: t.Object({
+      url: t.String({ minLength: 1, maxLength: 2048, examples: ['https://maps.app.goo.gl/abc123', 'https://maps.apple.com/?ll=35.22,-80.84&q=Coffee'] }),
+    }),
+    detail: {
+      tags: ['Places'],
+      summary: 'Read a Google or Apple Maps link',
+      description:
+        "Reads a Google Maps (`maps.google.com`, `www.google.com/maps`, `maps.app.goo.gl`, `goo.gl/maps`) or Apple Maps (`maps.apple.com`) link into a point, a name and an intent: `place` to open it, or `directions` for a destination (`daddr`, `destination`, `/maps/dir/`). Short links are followed here, only through map hosts, so clients never fetch a third-party page. A link that names an address or a search rather than a point returns it as `query`. Answers 422 when the link names no place.",
+      responses: { 200: jsonResponse(mapLinkSchema, 'What the link points at') },
     },
   },
 )

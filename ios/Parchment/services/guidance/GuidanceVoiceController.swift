@@ -97,18 +97,29 @@ final class GuidanceVoiceController: GuidanceVoice {
     }
 
     private func say(_ announcement: Announcement, puck: PuckState?) {
-        if let utterance = utterance(announcement, puck: puck) { speech.speak(utterance) }
+        if let utterance = utterance(announcement, puck: puck) {
+            speech.speak(utterance)
+        } else if let route, let text = text(announcement, puck: puck),
+                  SpeechDelivery.isAnnounced(settings.guidance.soundMode(for: GuidanceDisplay.travelMode(route, puck?.s ?? 0)), announcement,
+                                             screenReader: AccessibilityAnnouncer.isScreenReaderRunning) {
+            AccessibilityAnnouncer.announce(text, priority: announcement.maneuver == nil ? .default : .high)
+        }
     }
 
-    private func utterance(_ announcement: Announcement, puck: PuckState?) -> Utterance? {
+    private func text(_ announcement: Announcement, puck: PuckState?) -> String? {
         guard let route else { return nil }
         let s = puck?.s ?? 0
         let text = RichAnnouncement.speech(announcement, RichSource(route: route, from: s, speed: puck?.speed ?? 0, lanes: lanes, home: home,
                                                                          destinationSide: Announcer.destinationSide(route, route.points.last)),
                                            premium: premium, metric: metric)
-        guard !text.isEmpty else { return nil }
+        return text.isEmpty ? nil : RoadNumbers.spoken(text, language: AppLanguage.current.rawValue)
+    }
+
+    private func utterance(_ announcement: Announcement, puck: PuckState?) -> Utterance? {
+        guard let route, let text = text(announcement, puck: puck) else { return nil }
+        let s = puck?.s ?? 0
         return SpeechDelivery.utterance(
-            announcement, text: RoadNumbers.spoken(text, language: AppLanguage.current.rawValue), travelMode: GuidanceDisplay.travelMode(route, s), steps: route.steps, s: s,
+            announcement, text: text, travelMode: GuidanceDisplay.travelMode(route, s), steps: route.steps, s: s,
             speed: puck?.speed ?? 0, preferences: settings.guidance, speech: settings.speech
         )
     }

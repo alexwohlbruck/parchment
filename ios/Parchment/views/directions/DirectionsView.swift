@@ -128,6 +128,10 @@ struct DirectionsView: View {
             store.setStop(index, here)
         }
         .onChange(of: store.framingRequest) { _, _ in frameTrip() }
+        .onChange(of: store.loading) { _, loading in
+            guard !loading, let trips = store.trips?.trips else { return }
+            AccessibilityAnnouncer.announce(trips.isEmpty ? String(localized: "directions.noResults") : t("directions.tripCount", ["n": trips.count], count: trips.count))
+        }
         .onChange(of: store.preferences.routing) { _, _ in store.plan() }
         .onChange(of: store.preferences.excludedModes) { _, _ in store.plan() }
         .task(id: estimateKey) {

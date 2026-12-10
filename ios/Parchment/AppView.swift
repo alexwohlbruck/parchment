@@ -45,6 +45,9 @@ struct AppView: View {
             BetterItineraryStore.shared.setForeground(phase == .active)
         }
         .onChange(of: servers.selected) { _, server in bootstrap.serverChanged(to: server) }
+        .onChange(of: ConnectivityStore.shared.status) { _, status in
+            AccessibilityAnnouncer.announce(SyncStore.shared.chipLabel(status: status))
+        }
         .onChange(of: auth.isSignedIn) { _, signedIn in
             if !signedIn { router.home() }
         }

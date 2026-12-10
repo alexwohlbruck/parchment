@@ -25,6 +25,11 @@ nonisolated enum SpeechDelivery {
         return sound != .alerts || announcement.isAlert
     }
 
+    /// A prompt the voice keeps quiet is read by the screen reader instead, so it's heard once either way.
+    static func isAnnounced(_ sound: SoundMode, _ announcement: Announcement, screenReader: Bool) -> Bool {
+        screenReader && !isSpoken(sound, announcement)
+    }
+
     static func isUrgent(_ announcement: Announcement) -> Bool {
         announcement.maneuver?.phase == .now
     }

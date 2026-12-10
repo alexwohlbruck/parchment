@@ -27,6 +27,7 @@ final class BannerStore {
     func show(_ text: String, systemImage: String = "checkmark.circle.fill", actions: [Action] = []) {
         banner = Banner(text: text, systemImage: systemImage, actions: actions,
                         duration: actions.isEmpty ? Self.duration : Self.actionDuration)
+        AccessibilityAnnouncer.announce(text)
     }
 
     func error(_ text: String) {

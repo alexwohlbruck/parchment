@@ -19,8 +19,19 @@ extension AccentColor {
     var primaryUIColor: UIColor {
         let light = UIColor(hex: light.primary & 0xFFFFFF)
         let dark = UIColor(hex: dark.primary & 0xFFFFFF)
+        let lightHigh = UIColor(hex: highContrastPrimary(dark: false))
+        let darkHigh = UIColor(hex: highContrastPrimary(dark: true))
         // SwiftUI resolves dynamic colours off the main thread too.
-        return UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? dark : light }
+        return UIColor { @Sendable traits in
+            let high = traits.accessibilityContrast == .high
+            return traits.userInterfaceStyle == .dark ? (high ? darkHigh : dark) : (high ? lightHigh : light)
+        }
+    }
+
+    /// Under Increase Contrast the tint is used as text on the system background, so it's raised to 4.5:1 there.
+    func highContrastPrimary(dark: Bool) -> UInt32 {
+        let tokens = dark ? self.dark : light
+        return Contrast.raised(tokens.primary & 0xFFFFFF, against: dark ? 0x000000 : 0xFFFFFF, minimum: 4.5)
     }
 
     var primaryForegroundUIColor: UIColor {

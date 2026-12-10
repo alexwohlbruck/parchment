@@ -1,5 +1,9 @@
 package app.parchment.components.directions
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -181,6 +185,8 @@ private fun StopRow(
         snapshotFlow { state.text.toString() }.collect { if (currentEditing) report(it) }
     }
     var drag by remember { mutableFloatStateOf(0f) }
+    val moveUp = stringResource(R.string.general__moveUp)
+    val moveDown = stringResource(R.string.general__moveDown)
     val chip = waypoint.isCurrentLocation
     val shape = if (joined) RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp) else MaterialTheme.shapes.extraSmall
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.graphicsLayer { translationY = drag }) {
@@ -196,8 +202,14 @@ private fun StopRow(
             state = state,
             modifier = Modifier
                 .weight(1f)
-                .height(ROW_HEIGHT)
+                .heightIn(min = ROW_HEIGHT)
                 .focusRequester(focus)
+                .semantics {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(moveUp) { onReorder(index - 1); true }.takeIf { index > 0 },
+                        CustomAccessibilityAction(moveDown) { onReorder(index + 1); true }.takeIf { index < count - 1 },
+                    )
+                }
                 .onFocusChanged { if (it.isFocused) actions.onEdit(index) else if (currentEditing) actions.onEdit(null) },
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyLarge,

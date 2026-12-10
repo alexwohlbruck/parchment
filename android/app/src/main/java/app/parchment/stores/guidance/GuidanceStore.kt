@@ -195,6 +195,11 @@ class GuidanceStore(
     private val _state = MutableStateFlow(GuidanceState())
     val state: StateFlow<GuidanceState> = _state.asStateFlow()
 
+    private val _silentPrompts = MutableSharedFlow<String>(extraBufferCapacity = 4)
+
+    /** Prompts the voice would have spoken while it's muted, for a screen reader to announce instead. */
+    val silentPrompts: SharedFlow<String> = _silentPrompts.asSharedFlow()
+
     private val _ended = MutableSharedFlow<GuidanceEnded>(extraBufferCapacity = 1)
     val ended: SharedFlow<GuidanceEnded> = _ended.asSharedFlow()
 
@@ -700,7 +705,12 @@ class GuidanceStore(
     private fun announce(announcement: Announcement, s: Double) {
         val route = _state.value.route ?: return
         val prefs = preferences.guidance.value
-        if (!isSpoken(prefs.soundMode(travelModeAt(route, s)), announcement)) return
+        val sound = prefs.soundMode(travelModeAt(route, s))
+        if (sound == SoundMode.Silent) {
+            _silentPrompts.tryEmit(speechText(announcement))
+            return
+        }
+        if (!isSpoken(sound, announcement)) return
         val text = speechText(announcement)
         val urgent = isUrgent(announcement)
         val speech = preferences.speech.value

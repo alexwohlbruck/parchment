@@ -57,6 +57,7 @@ import app.parchment.components.guidance.FreeRoamMenuRows
 import app.parchment.components.guidance.FreeRoamSummary
 import app.parchment.lib.guidance.roadText
 import app.parchment.components.guidance.GuidanceBanner
+import app.parchment.components.guidance.GuidanceAnnouncer
 import app.parchment.components.guidance.GuidanceCameraDriver
 import app.parchment.components.guidance.GuidanceMapButtons
 import app.parchment.components.guidance.GuidanceExtrasMenu
@@ -296,6 +297,7 @@ fun Guidance(route: Route) {
     ) {
         Box(Modifier.fillMaxSize()) {
             StatusBarScrim()
+            GuidanceAnnouncer()
             Column(
                 Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
                 verticalArrangement = Arrangement.spacedBy(8.dp),

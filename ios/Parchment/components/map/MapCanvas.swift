@@ -591,7 +591,21 @@ struct MapCanvas: UIViewRepresentable {
             let camera = mapView.camera.copy() as! MLNMapCamera
             camera.heading = 0
             camera.pitch = 0
-            mapView.setCamera(camera, withDuration: 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+            mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
+        func zoom(by levels: Double) {
+            guard let mapView else { return }
+            let zoom = min(max(mapView.zoomLevel.rounded() + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
+            mapView.setZoomLevel(zoom, animated: !MapMotion.reduced)
+        }
+
+        func pan(by offset: CGVector) {
+            guard let mapView, mapView.bounds.height > 0 else { return }
+            let frame = mapView.bounds.inset(by: mapView.contentInset)
+            let target = CGPoint(x: frame.midX + offset.dx, y: frame.midY + offset.dy)
+            store.isFollowingUser = false
+            mapView.setCenter(mapView.convert(target, toCoordinateFrom: mapView), animated: !MapMotion.reduced)
         }
 
         func orient(bearing: Double, pitch: Double) {
@@ -731,7 +745,9 @@ struct MapCanvas: UIViewRepresentable {
                 duration = 0
             }
             let camera = camera(at: target.center, zoom: target.zoom)
-            if duration > 0 {
+            if MapMotion.reduced {
+                mapView.setCamera(camera, animated: false)
+            } else if duration > 0 {
                 // easeOutQuad, `t × (2 − t)`.
                 let easing = CAMediaTimingFunction(controlPoints: 0.25, 0.46, 0.45, 0.94)
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: easing)
@@ -848,7 +864,8 @@ struct MapCanvas: UIViewRepresentable {
 
         private func move(to coordinate: CLLocationCoordinate2D) {
             guard let mapView else { return }
-            let move = LocateMove(speed: settings.locateFlySpeed, to: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude))
+            let move = LocateMove(speed: settings.locateFlySpeed, to: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude),
+                                  reducesMotion: MapMotion.reduced)
             store.isFollowingUser = true
             switch move.kind {
             case .jump:
@@ -1111,6 +1128,7 @@ struct MapCanvas: UIViewRepresentable {
             applyShading()
             transitNetwork.cameraDidRest()
             store.onCameraIdle?(!reason.contains(.programmatic))
+            store.noteRest()
             if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
         }
 
@@ -1320,6 +1338,11 @@ final class CanvasMapView: MLNMapView {
         lastSize = bounds.size
         onResize?()
     }
+
+    // The engine reads basemap labels as elements; `MapAccessibilityLayer` reads the app's own features instead.
+    override func accessibilityElementCount() -> Int { 1 }
+    override func accessibilityElement(at index: Int) -> Any? { index == 0 ? attributionButton : nil }
+    override func index(ofAccessibilityElement element: Any) -> Int { (element as AnyObject) === attributionButton ? 0 : NSNotFound }
 }
 
 private extension VehicleModel {

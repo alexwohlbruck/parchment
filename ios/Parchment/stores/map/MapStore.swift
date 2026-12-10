@@ -10,6 +10,10 @@ protocol MapEngine: AnyObject {
     /// Snaps the bearing to north or the city grid, as the end of a rotate gesture does.
     func snapRotation()
     func locate()
+    /// Zooms about the centre by whole levels, as the zoom buttons and VoiceOver's adjustable map do.
+    func zoom(by levels: Double)
+    /// Moves the centre by a screen offset.
+    func pan(by offset: CGVector)
     func setBottomPadding(_ padding: CGFloat)
     func showSelectedPlace(_ place: SelectedPlace?)
     /// Frames a place with the content sheet at `sheetCover` points tall.
@@ -72,6 +76,8 @@ final class MapStore {
     /// The map's top safe-area inset, under the status bar and the top controls.
     var topInset: CGFloat = 0
     var screenWidth: CGFloat = 0
+    /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
+    private(set) var restCount = 0
 
     var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
     var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
@@ -177,4 +183,7 @@ final class MapStore {
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }
     func snapRotation() { engine?.snapRotation() }
     func locate() { engine?.locate() }
+    func zoom(by levels: Double) { engine?.zoom(by: levels) }
+    func pan(by offset: CGVector) { engine?.pan(by: offset) }
+    func noteRest() { restCount &+= 1 }
 }

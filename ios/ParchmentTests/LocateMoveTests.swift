@@ -19,4 +19,9 @@ struct LocateMoveTests {
     @Test func slowLeavesThePaceToTheEngine() {
         #expect(LocateMove(speed: .slow, to: at).kind == .fly(duration: nil))
     }
+
+    @Test(arguments: [LocateFlySpeed.fast, .normal, .slow])
+    func reduceMotionJumpsAtAnySpeed(_ speed: LocateFlySpeed) {
+        #expect(LocateMove(speed: speed, to: at, reducesMotion: true).kind == .jump)
+    }
 }

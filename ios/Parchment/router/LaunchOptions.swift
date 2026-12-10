@@ -15,6 +15,10 @@ enum LaunchOptions {
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
     /// An image file to open in the avatar cropper, as if just picked.
     static var avatarCrop: String? { UserDefaults.standard.string(forKey: "avatar-crop") }
+    /// Opens the command palette: `open`, or a command's id to start on its arguments (24f screenshots).
+    static var palette: String? { UserDefaults.standard.string(forKey: "palette") }
+    /// Text typed into the palette.
+    static var paletteQuery: String? { UserDefaults.standard.string(forKey: "palette-query") }
     /// Text typed into the Settings search.
     static var settingsSearch: String? { UserDefaults.standard.string(forKey: "settings-search") }
     /// `lat,lng,zoom[,bearing,pitch]`.

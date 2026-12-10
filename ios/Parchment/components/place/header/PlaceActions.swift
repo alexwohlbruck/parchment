@@ -9,6 +9,7 @@ struct PlaceActions: View {
 
     @Environment(\.openURL) private var openURL
     @Environment(\.openInApp) private var openInApp
+    @State private var isSharing = false
 
     private let router = Router.shared
 
@@ -25,6 +26,30 @@ struct PlaceActions: View {
             row(call: phoneURL, website: nil)
             row(call: nil, website: nil)
         }
+        .contextualCommands(place.name?.value, paletteCommands, id: [place.id, destination.map { "\($0.lat),\($0.lng)" }])
+        .sheet(isPresented: $isSharing) {
+            ActivityView(url: shareURL, title: place.name?.value).presentationDetents([.medium, .large])
+        }
+    }
+
+    /// The place's actions in the palette, as `PlacePanel.vue` offers them.
+    private func paletteCommands() -> [PaletteCommand] {
+        func command(_ key: String, _ systemImage: String, description: String? = nil, shortcut: Hotkey? = nil,
+                     action: @escaping () -> Void) -> PaletteCommand {
+            PaletteCommand(id: "place.\(key)", name: t("palette.commands.place.\(key).name"),
+                           description: description ?? Localized.string("palette.commands.place.\(key).description"),
+                           keywords: Localized.string("palette.commands.place.\(key).keywords"),
+                           systemImage: systemImage, shortcut: shortcut, run: { _ in action() })
+        }
+        let phone = place.contactInfo?.phone?.value.nilIfEmpty
+        return (destination == nil ? [] : [
+            command("directions", "arrow.turn.up.right", shortcut: .directions, action: directionsTo),
+            command("directionsFrom", "point.topleft.down.to.point.bottomright.curvepath", action: directionsFrom),
+        ])
+            + (phoneURL.map { url in [command("call", "phone", description: phone) { openURL(url) }] } ?? [])
+            + (website.map { url in [command("website", "safari", description: url.host()) { openInApp(url) }] } ?? [])
+            + [command("share", "square.and.arrow.up") { isSharing = true }]
+            + (editRoute.map { route in [command("edit", "pencil") { router.push(route) }] } ?? [])
     }
 
     private func row(call: URL?, website: URL?) -> some View {

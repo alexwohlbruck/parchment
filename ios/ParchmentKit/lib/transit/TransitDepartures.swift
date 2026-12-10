@@ -168,13 +168,16 @@ public nonisolated enum TransitDepartures {
     public static func countdown(_ dep: BoardDeparture, now: Date, locale: Locale = .current) -> String {
         guard let minutes = minutesUntil(dep.departure, now: now) else { return "" }
         if let day = dep.dayLabel { return "\(day) \(clockTime(dep.departure, now: now, locale: locale))" }
+        return countdown(minutes: minutes) ?? clockTime(dep.departure, now: now, locale: locale)
+    }
+
+    /// "Now", minutes, then hours and minutes; nil once the clock time reads better.
+    public static func countdown(minutes: Int) -> String? {
         if minutes <= 0 { return t("place.transit.now") }
         if minutes < 60 { return t("directions.departure.minutes", ["n": minutes]) }
-        if minutes < countdownMaxMinutes {
-            let h = minutes / 60, m = minutes % 60
-            return m > 0 ? t("directions.departure.hoursMinutes", ["h": h, "m": m]) : t("directions.departure.hours", ["h": h])
-        }
-        return clockTime(dep.departure, now: now, locale: locale)
+        guard minutes < countdownMaxMinutes else { return nil }
+        let h = minutes / 60, m = minutes % 60
+        return m > 0 ? t("directions.departure.hoursMinutes", ["h": h, "m": m]) : t("directions.departure.hours", ["h": h])
     }
 
     /// Within a minute: drawn as leaving now.

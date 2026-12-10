@@ -7,7 +7,8 @@ struct LocateControl: View {
     var body: some View {
         MapControlButton(
             label: t("map.controls.locate"),
-            systemImage: map.isFollowingUser ? "location.fill" : "location"
+            systemImage: map.isFollowingUser ? "location.fill" : "location",
+            inputLabels: [String(localized: "settings.mapSettings.controls.locate")]
         ) {
             map.locate()
         }

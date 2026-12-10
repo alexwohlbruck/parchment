@@ -56,7 +56,7 @@ struct MapToolSheet: View {
             .fixedSize()
             if store.activeTool == .measure {
                 Button { store.undo() } label: {
-                    Image(systemName: "arrow.uturn.backward").font(.system(size: 15, weight: .medium))
+                    Image(systemName: "arrow.uturn.backward").scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -70,7 +70,7 @@ struct MapToolSheet: View {
                 }
             }
             Button(role: .close) { store.close() } label: {
-                Image(systemName: "xmark").font(.system(size: 15, weight: .medium))
+                Image(systemName: "xmark").scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)

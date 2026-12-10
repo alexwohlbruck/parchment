@@ -42,7 +42,7 @@ struct CollectionRow: View {
                         .lineLimit(1)
                     if collection.isPrivate && !collection.locked {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 12))
+                            .scaledFont(12, relativeTo: .caption)
                             .foregroundStyle(.secondary)
                             .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
                     }

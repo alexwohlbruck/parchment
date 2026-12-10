@@ -57,6 +57,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
+        context.coordinator.setLeadingPadding(context.coordinator.store.leadingCover)
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects, seasons: seasons)
         context.coordinator.loadGlobeSkyImages()
@@ -473,6 +474,7 @@ struct MapCanvas: UIViewRepresentable {
             if !shown {
                 mapView.setContentInset(.zero, animated: false, completionHandler: nil)
                 setBottomPadding(store.bottomPadding)
+                setLeadingPadding(store.leadingCover)
             }
         }
 
@@ -592,7 +594,21 @@ struct MapCanvas: UIViewRepresentable {
             let camera = mapView.camera.copy() as! MLNMapCamera
             camera.heading = 0
             camera.pitch = 0
-            mapView.setCamera(camera, withDuration: 0.4, animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+            mapView.setCamera(camera, withDuration: MapMotion.duration(0.4), animationTimingFunction: CAMediaTimingFunction(name: .easeInEaseOut))
+        }
+
+        func zoom(by levels: Double) {
+            guard let mapView else { return }
+            let zoom = min(max(mapView.zoomLevel.rounded() + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
+            mapView.setZoomLevel(zoom, animated: !MapMotion.reduced)
+        }
+
+        func pan(by offset: CGVector) {
+            guard let mapView, mapView.bounds.height > 0 else { return }
+            let frame = mapView.bounds.inset(by: mapView.contentInset)
+            let target = CGPoint(x: frame.midX + offset.dx, y: frame.midY + offset.dy)
+            store.isFollowingUser = false
+            mapView.setCenter(mapView.convert(target, toCoordinateFrom: mapView), animated: !MapMotion.reduced)
         }
 
         func orient(bearing: Double, pitch: Double) {
@@ -650,6 +666,14 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setContentInset(inset, animated: false, completionHandler: nil)
         }
 
+        func setLeadingPadding(_ padding: CGFloat) {
+            guard let mapView, mapView.contentInset.left != padding else { return }
+            var inset = mapView.contentInset
+            inset.left = padding
+            mapView.setContentInset(inset, animated: !MapMotion.reduced, completionHandler: nil)
+            mapView.attributionButtonMargins = CGPoint(x: 16, y: padding > 0 ? 16 : MobileNavigation.peekHeight)
+        }
+
         func showSelectedPlace(_ place: SelectedPlace?) {
             selectedPlace.show(place)
             updateSelectedPlacePoint()
@@ -664,6 +688,7 @@ struct MapCanvas: UIViewRepresentable {
                 .flatMap { mapView.isCoordinateOccluded($0) ? nil : mapView.convert($0, toPointTo: mapView) }
             if point != store.selectedPlacePoint { store.selectedPlacePoint = point }
             if store.topInset != mapView.safeAreaInsets.top { store.topInset = mapView.safeAreaInsets.top }
+            if store.bottomInset != mapView.safeAreaInsets.bottom { store.bottomInset = mapView.safeAreaInsets.bottom }
             if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 
@@ -717,7 +742,8 @@ struct MapCanvas: UIViewRepresentable {
             let size = mapView.bounds.size
             let inset = mapView.contentInset
             let engineInset = MapPadding.Insets(top: inset.top, right: inset.right, bottom: inset.bottom, left: inset.left)
-            let visible = CGRect(x: 0, y: mapView.safeAreaInsets.top, width: size.width,
+            let leading = store.leadingCover
+            let visible = CGRect(x: leading, y: mapView.safeAreaInsets.top, width: size.width - leading,
                                  height: size.height - mapView.safeAreaInsets.top - sheetCover)
             let target: FitCamera.Target
             let duration: TimeInterval
@@ -732,7 +758,9 @@ struct MapCanvas: UIViewRepresentable {
                 duration = 0
             }
             let camera = camera(at: target.center, zoom: target.zoom)
-            if duration > 0 {
+            if MapMotion.reduced {
+                mapView.setCamera(camera, animated: false)
+            } else if duration > 0 {
                 // easeOutQuad, `t × (2 − t)`.
                 let easing = CAMediaTimingFunction(controlPoints: 0.25, 0.46, 0.45, 0.94)
                 mapView.setCamera(camera, withDuration: duration, animationTimingFunction: easing)
@@ -849,7 +877,8 @@ struct MapCanvas: UIViewRepresentable {
 
         private func move(to coordinate: CLLocationCoordinate2D) {
             guard let mapView else { return }
-            let move = LocateMove(speed: settings.locateFlySpeed, to: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude))
+            let move = LocateMove(speed: settings.locateFlySpeed, to: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude),
+                                  reducesMotion: MapMotion.reduced)
             store.isFollowingUser = true
             switch move.kind {
             case .jump:
@@ -1112,6 +1141,7 @@ struct MapCanvas: UIViewRepresentable {
             applyShading()
             transitNetwork.cameraDidRest()
             store.onCameraIdle?(!reason.contains(.programmatic))
+            store.noteRest()
             if hasPlacedCamera { store.cameraDidRest(currentCamera(mapView)) }
         }
 
@@ -1321,6 +1351,11 @@ final class CanvasMapView: MLNMapView {
         lastSize = bounds.size
         onResize?()
     }
+
+    // The engine reads basemap labels as elements; `MapAccessibilityLayer` reads the app's own features instead.
+    override func accessibilityElementCount() -> Int { 1 }
+    override func accessibilityElement(at index: Int) -> Any? { index == 0 ? attributionButton : nil }
+    override func index(ofAccessibilityElement element: Any) -> Int { (element as AnyObject) === attributionButton ? 0 : NSNotFound }
 }
 
 private extension VehicleModel {

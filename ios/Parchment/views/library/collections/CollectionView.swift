@@ -147,7 +147,7 @@ struct CollectionView: View {
                         .font(.headline)
                         .lineLimit(1)
                     if collection.isPrivate && !collection.locked {
-                        Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary)
+                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
                     }
                 }
                 if let description = collection.description?.nilIfEmpty, !collection.locked {

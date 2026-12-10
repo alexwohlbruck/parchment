@@ -77,13 +77,13 @@ struct TransitStageCard: View {
         switch stage {
         case .wait(let boarding), .toStop(let boarding):
             Text(verbatim: TransitStageText.departure(boarding.departureMs, nowMs: nowMs))
-                .font(.system(size: 34, weight: .bold)).monospacedDigit()
+                .scaledFont(34, weight: .bold, relativeTo: .largeTitle, cap: .accessibility2).monospacedDigit()
             fromRow(boarding)
             if case .wait = stage, let text = vehicleNow(nowMs: nowMs) {
                 Label(text, systemImage: RouteVehicleDot.symbol(RouteType.key(segment?.routeType.map { .planner($0) }))).font(.subheadline.weight(.medium)).opacity(0.9).lineLimit(1)
             }
         case .riding(let ride):
-            Text(verbatim: TransitStageText.alight(ride)).font(.system(size: 30, weight: .bold)).lineLimit(2)
+            Text(verbatim: TransitStageText.alight(ride)).scaledFont(30, weight: .bold, relativeTo: .largeTitle, cap: .accessibility2).lineLimit(2)
             if !ride.alighting {
                 HStack(spacing: 6) {
                     Text(verbatim: ride.stopsLeft > 1 ? t("guidance.transit.nextStop", ["stop": ride.nextStop]) : ride.alight).lineLimit(1)
@@ -116,7 +116,7 @@ struct TransitStageCard: View {
                 .tint(.white)
             }
         case .missedVehicle:
-            Text(verbatim: t("guidance.transit.missedVehicle", ["line": line])).font(.system(size: 24, weight: .bold)).lineLimit(2)
+            Text(verbatim: t("guidance.transit.missedVehicle", ["line": line])).scaledFont(24, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
             if noLaterRun { Text("guidance.transit.noLaterRun").font(.body).opacity(0.85) }
             if let onNextRun {
                 HStack(spacing: 8) {
@@ -133,7 +133,7 @@ struct TransitStageCard: View {
                 }
             }
         case .missedStop(_, let alight):
-            Text(verbatim: t("guidance.transit.missedStop", ["stop": alight])).font(.system(size: 24, weight: .bold)).lineLimit(2)
+            Text(verbatim: t("guidance.transit.missedStop", ["stop": alight])).scaledFont(24, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
             Text("guidance.transit.missedStopHint").font(.body).opacity(0.85)
             anotherWay
         }

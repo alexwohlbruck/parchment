@@ -14,14 +14,14 @@ struct FreeRoamSummary: View {
             if let roam = store.roam {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t("guidance.free.title.\(roam.mode.rawValue)"))
-                        .font(.system(size: 28, weight: .bold))
+                        .scaledFont(28, weight: .bold, relativeTo: .title, cap: .accessibility2)
                     if store.puck != nil {
                         SwiftUI.TimelineView(.periodic(from: .now, by: 1)) { context in
                             Text(verbatim: detail(roam, now: context.date))
                         }
-                        .font(.system(size: 15)).foregroundStyle(.secondary).monospacedDigit()
+                        .scaledFont(15, relativeTo: .subheadline).foregroundStyle(.secondary).monospacedDigit()
                     } else {
-                        Text("guidance.waitingForLocation").font(.system(size: 15)).foregroundStyle(.secondary)
+                        Text("guidance.waitingForLocation").scaledFont(15, relativeTo: .subheadline).foregroundStyle(.secondary)
                     }
                 }
             }

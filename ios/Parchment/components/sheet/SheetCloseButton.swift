@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// The content sheet's one Close, which always returns to the map. It sits over the sheet rather than in each page's
 /// bar, so a push or pop (including the zoom back into a row) never fades and re-lays it. Back comes from the stack.
@@ -7,7 +8,7 @@ struct SheetCloseButton: View {
 
     var body: some View {
         Button(role: .close) { Router.shared.home() } label: {
-            Image(systemName: "xmark").font(.system(size: 17, weight: .medium))
+            Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)

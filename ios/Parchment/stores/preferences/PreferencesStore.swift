@@ -112,6 +112,7 @@ final class PreferencesStore {
             "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)),
         ]
         if map.compassChosen { fields["compass"] = .string(map.compass.rawValue) }
+        if let zoom = map.zoomControl { fields["zoom"] = .string(zoom.rawValue) }
         return fields
     }
 
@@ -138,6 +139,7 @@ final class PreferencesStore {
         if let value = string("startupLocation").flatMap(StartupLocation.init) { map.startupLocation = value }
         if let value = fields["satelliteImagery"]?.stringArrayValue { map.satelliteImagery = value }
         if let value = string("compass").flatMap(CompassVisibility.init) { map.chooseCompass(value) }
+        if let value = string("zoom").flatMap(ControlVisibility.init) { map.zoomControl = value }
     }
 
     private func adoptGeneral(_ fields: [String: JSONValue]) {
@@ -194,6 +196,7 @@ final class PreferencesStore {
                 "startupLocation": SettingValidators.oneOf(StartupLocation.allCases.map(\.rawValue)),
                 "satelliteImagery": SettingValidators.isStringArray,
                 "compass": SettingValidators.oneOf(CompassVisibility.allCases.map(\.rawValue)),
+                "zoom": SettingValidators.oneOf([ControlVisibility.always.rawValue, ControlVisibility.never.rawValue]),
             ]
         }
     }

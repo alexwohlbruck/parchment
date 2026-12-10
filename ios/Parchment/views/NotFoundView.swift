@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 struct NotFoundView: View {
     @State private var afloat = false
@@ -8,7 +9,7 @@ struct NotFoundView: View {
     var body: some View {
         HStack(spacing: 16) {
             Text(verbatim: "⛵")
-                .font(.system(size: 64))
+                .scaledFont(64, relativeTo: .largeTitle)
                 .rotationEffect(.degrees(afloat ? 5 : -5))
                 .offset(y: afloat ? -10 : 0)
                 .animation(.easeInOut(duration: 2.3).repeatForever(), value: afloat)

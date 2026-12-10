@@ -79,6 +79,12 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # Stage Manager and Split View want every window shape on iPad (24b).
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # Localised from the web's systemPermissions.* keys in InfoPlist.xcstrings.
         NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.
         NSLocationAlwaysAndWhenInUseUsageDescription: "Parchment uses your location in the background only for what you turn on: saving your location history to your own tracker, and sharing your location with friends you choose."

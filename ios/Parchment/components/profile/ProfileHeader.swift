@@ -7,13 +7,16 @@ struct ProfileHeader: View {
     var body: some View {
         VStack(spacing: 6) {
             AvatarPicker()
-            name
-                .font(.title2.weight(.semibold))
-                .padding(.top, 4)
-            auth.me.map { Text(verbatim: $0.email) } ?? Text.skeleton(words: 2)
-                .foregroundStyle(.secondary)
+            // The photo button keeps its name while the profile loads; only the text is a placeholder.
+            Group {
+                name
+                    .font(.title2.weight(.semibold))
+                    .padding(.top, 4)
+                auth.me.map { Text(verbatim: $0.email) } ?? Text.skeleton(words: 2)
+                    .foregroundStyle(.secondary)
+            }
+            .redacted(reason: auth.me == nil ? .placeholder : [])
         }
-        .redacted(reason: auth.me == nil ? .placeholder : [])
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .listRowBackground(Color.clear)

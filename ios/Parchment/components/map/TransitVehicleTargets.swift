@@ -4,6 +4,11 @@ import SwiftUI
 /// reads "Blue · train, Updated 3m ago" and picks the vehicle as a tap on its badge does.
 struct TransitVehicleTargets: View {
     private static let size: CGFloat = 32
+    var rotors: Namespace.ID
+
+    static var vehicles: [TransitVehiclePosition] {
+        (TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing)?.vehicles ?? []
+    }
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     private let map = MapStore.shared
@@ -33,5 +38,6 @@ struct TransitVehicleTargets: View {
             .accessibilityLabel(Text(verbatim: VehicleLabel.spoken(vehicle, now: now)))
             .accessibilityAddTraits(route.onVehicleTap == nil ? [] : selected ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction { route.onVehicleTap?(vehicle.vehicleId) }
+            .accessibilityRotorEntry(id: vehicle.vehicleId, in: rotors)
     }
 }

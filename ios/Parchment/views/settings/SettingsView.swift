@@ -6,35 +6,66 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = SettingsView.initialQuery
     @State private var searchEntries: [SettingsSearchEntry] = []
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let auth = AuthStore.shared
 
     var body: some View {
-        NavigationStack(path: $router.settingsPath) {
-            Form {
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    pages
-                } else {
-                    results
-                }
-            }
-            .navigationTitle("settings.title")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
-                        prompt: Text("settings.search.placeholder"))
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
-                }
-            }
-            .navigationDestination(for: AppRoute.self) { route in
-                SettingsRouteView(route: route)
-            }
-            .task(id: auth.permissions) {
-                searchEntries = SettingsSearch.entries(
-                    BasemapStyleService.shared.settingsIndex(), granted: auth.permissions, translate: { Localized.string($0) }
-                )
-            }
+        Group {
+            if sizeClass == .regular { split } else { stack }
         }
+        .task(id: auth.permissions) {
+            searchEntries = SettingsSearch.entries(
+                BasemapStyleService.shared.settingsIndex(), granted: auth.permissions, translate: { Localized.string($0) }
+            )
+        }
+    }
+
+    private var stack: some View {
+        NavigationStack(path: $router.settingsPath) {
+            Form { rootContent }
+                .modifier(RootChrome(query: $query, dismiss: dismiss))
+                .navigationDestination(for: AppRoute.self) { route in
+                    SettingsRouteView(route: route)
+                }
+        }
+    }
+
+    /// The root list beside the selected page, as iPadOS Settings; Account is selected on open (24b).
+    private var split: some View {
+        NavigationSplitView {
+            List(selection: selection) { rootContent }
+                .listStyle(.insetGrouped)
+                .modifier(RootChrome(query: $query, dismiss: dismiss))
+        } detail: {
+            NavigationStack(path: detailPath) {
+                SettingsRouteView(route: selection.wrappedValue ?? .account())
+                    .navigationDestination(for: AppRoute.self) { route in
+                        SettingsRouteView(route: route)
+                    }
+            }
+            .id(selection.wrappedValue)
+        }
+        .navigationSplitViewStyle(.balanced)
+    }
+
+    @ViewBuilder
+    private var rootContent: some View {
+        if query.trimmingCharacters(in: .whitespaces).isEmpty {
+            pages
+        } else {
+            results
+        }
+    }
+
+    private var selection: Binding<AppRoute?> {
+        Binding(get: { router.settingsPath.first ?? .account() }, set: { router.settingsPath = $0.map { [$0] } ?? [] })
+    }
+
+    /// The pages below the selected one.
+    private var detailPath: Binding<[AppRoute]> {
+        Binding(get: { Array(router.settingsPath.dropFirst()) },
+                set: { router.settingsPath = [router.settingsPath.first ?? .account()] + $0 })
     }
 
     @ViewBuilder
@@ -115,5 +146,25 @@ struct SettingsView: View {
             .redacted(reason: me == nil ? .placeholder : [])
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(me.map { Text(verbatim: "\($0.name), \($0.email)") } ?? Text("settings.account.title"))
+    }
+}
+
+/// The root list's title, search and Close, the same in the stack and the split view.
+private struct RootChrome: ViewModifier {
+    @Binding var query: String
+    var dismiss: DismissAction
+
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle("settings.title")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: Text("settings.search.placeholder"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
     }
 }

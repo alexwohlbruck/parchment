@@ -45,6 +45,8 @@ struct SettingsPageRow: View {
     var subtitle: String?
     let systemImage: String
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Label {
             title
@@ -52,7 +54,7 @@ struct SettingsPageRow: View {
                 Text(verbatim: subtitle)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             }
         } icon: {
             SettingsIcon(systemImage: systemImage)

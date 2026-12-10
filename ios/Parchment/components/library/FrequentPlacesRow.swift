@@ -21,7 +21,7 @@ struct FrequentPlacesRow: View {
                     ForEach(bookmarks.frequents) { tile($0) }
                     addTile
                 } else {
-                    addTile.hidden()
+                    addTile.hidden().accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, inset - (Self.itemWidth - ItemIcon.Size.lg.tile) / 2)

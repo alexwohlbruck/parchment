@@ -92,7 +92,7 @@ struct CanvasToolbar: View {
     private func toolButton(symbol: String, label: LocalizedStringKey, enabled: Bool, prominent: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: prominent ? .semibold : .regular))
+                .scaledFont(17, weight: prominent ? .semibold : .regular, relativeTo: .body, cap: .xxxLarge)
                 .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
                 .frame(width: 32, height: 32)
                 .background { if prominent { Circle().fill(Theme.primary) } }
@@ -150,7 +150,7 @@ private struct CanvasToolSlot: View {
 
     private var glyph: some View {
         Image(systemName: slot == .select ? "cursorarrow" : CanvasToolSymbols.symbol(tool ?? .pin))
-            .font(.system(size: 17))
+            .scaledFont(17, relativeTo: .body, cap: .xxxLarge)
             .foregroundStyle(armed && slot != .select ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
             .frame(width: 32, height: 32)
             .background { if armed { Circle().fill(slot == .select ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Theme.primary)) } }

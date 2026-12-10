@@ -76,6 +76,7 @@ struct WaypointInput: View {
                 .frame(width: Self.markerColumn, height: Self.rowHeight)
                 .contentShape(.rect)
                 .draggable(String(index)) { marker(waypoint, index: index) }
+                .accessibilityHidden(true)
             ZStack(alignment: .leading) {
                 TextField(showsChip ? "" : (index == 0 ? "directions.from" : "directions.to"), text: textBinding(index))
                     .focused($focus, equals: index)
@@ -97,6 +98,11 @@ struct WaypointInput: View {
             Color.clear.frame(width: Self.swapColumn - 4)
         }
         .frame(minHeight: Self.rowHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityActions {
+            if index > 0 { Button("general.moveUp") { onMove(index, index - 1) } }
+            if index < waypoints.count - 1 { Button("general.moveDown") { onMove(index, index + 1) } }
+        }
         .background(alignment: .top) {
             if dropTarget == index { Rectangle().fill(Theme.primary).frame(height: 2) }
         }

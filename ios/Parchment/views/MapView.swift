@@ -20,7 +20,7 @@ struct MapView: View {
 
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState, accent: accent,
-                  searchResults: GuidanceStore.shared.isActive ? GuidanceResultsStore.shared.places : search.showsOnMap ? search.filteredResults : [], savedPlaces: saved.places,
+                  searchResults: mapResults, savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
                   recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
@@ -29,6 +29,8 @@ struct MapView: View {
                   transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
                   guidanceDeckRoute: GuidanceStore.shared.session?.route)
             .ignoresSafeArea()
+            .accessibilityIgnoresInvertColors()
+            .overlay { MapAccessibilityLayer(results: mapResults, stops: guidanceRoute == nil ? tripStops : []).ignoresSafeArea() }
             .overlay {
                 MapControls()
                     .opacity(showsControls ? 1 : 0)
@@ -39,7 +41,6 @@ struct MapView: View {
             .overlay { ZStack { RegionFrame(); MapToolPlacingButton(); CanvasToolbarOverlay() }.ignoresSafeArea() }
             .overlay { StreetImageryPeek() }
             .overlay(alignment: .topLeading) { CanvasLegend().padding(.leading, 12).padding(.top, MapStore.shared.topInset + 8).ignoresSafeArea() }
-            .overlay { TransitVehicleTargets().ignoresSafeArea() }
             .overlay { SearchThisAreaButton().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
@@ -76,6 +77,10 @@ struct MapView: View {
                     try? await Task.sleep(for: MapTimeStore.tick)
                 }
             }
+    }
+
+    private var mapResults: [Place] {
+        GuidanceStore.shared.isActive ? GuidanceResultsStore.shared.places : search.showsOnMap ? search.filteredResults : []
     }
 
     private var contextPin: ContextMenuPinDrawing? {

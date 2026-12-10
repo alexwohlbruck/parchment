@@ -122,7 +122,7 @@ struct CanvasLayerRow: View {
     var body: some View {
         CanvasRowShell(id: layer.id, title: CanvasLayerNames.name(layer), subtitle: CanvasLayerNames.subtitle(layer), editor: editor) {
             Image(systemName: CanvasLayerNames.symbol(layer.kind))
-                .font(.system(size: 15))
+                .scaledFont(15, relativeTo: .subheadline)
                 .foregroundStyle(.secondary)
                 .frame(width: 24)
         } trailing: {
@@ -154,7 +154,7 @@ struct CanvasGroupRow: View {
     var body: some View {
         CanvasRowShell(id: group.id, title: group.name, subtitle: editor.destination == group.id ? String(localized: "canvases.groups.drawingHere") : nil,
                        editor: editor) {
-            Image(systemName: "folder").font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 24)
+            Image(systemName: "folder").scaledFont(15, relativeTo: .subheadline).foregroundStyle(.secondary).frame(width: 24)
         } trailing: {
             VisibilityButton(visible: group.visible) { editor.setVisible(group.id, !group.visible) }
         } menu: {

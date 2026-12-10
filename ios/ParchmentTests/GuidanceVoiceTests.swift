@@ -293,6 +293,14 @@ struct SpeechDeliveryTests {
         #expect(!SpeechDelivery.isSpoken(.alerts, .stationStep(text: "Take the stairs")))
     }
 
+    @Test func screenReaderReadsOnlyWhatTheVoiceKeepsQuiet() {
+        #expect(SpeechDelivery.isAnnounced(.silent, Self.maneuver(.now, 0), screenReader: true))
+        #expect(SpeechDelivery.isAnnounced(.alerts, Self.maneuver(.now, 0), screenReader: true))
+        #expect(!SpeechDelivery.isAnnounced(.alerts, .reroute, screenReader: true))
+        #expect(!SpeechDelivery.isAnnounced(.all, Self.maneuver(.now, 0), screenReader: true))
+        #expect(!SpeechDelivery.isAnnounced(.silent, Self.maneuver(.now, 0), screenReader: false))
+    }
+
     @Test func isUrgentOnlyForATurnHappeningNow() {
         #expect(SpeechDelivery.isUrgent(Self.maneuver(.now, 0)))
         #expect(!SpeechDelivery.isUrgent(Self.maneuver(.approach, 0)))

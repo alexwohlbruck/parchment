@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// `AskComposer.vue` as Messages' field: a glass capsule with the text and a send button that turns into Stop.
 struct AskComposer: View {
@@ -27,7 +28,7 @@ struct AskComposer: View {
                 .padding(.leading, 16)
             Button(action: isRunning ? stop : submit) {
                 Image(systemName: isRunning ? "stop.circle.fill" : "arrow.up.circle.fill")
-                    .font(.system(size: 30))
+                    .scaledFont(30, relativeTo: .largeTitle)
                     .foregroundStyle(isRunning || !trimmed.isEmpty ? Theme.primary : Color.secondary)
             }
             .buttonStyle(.plain)

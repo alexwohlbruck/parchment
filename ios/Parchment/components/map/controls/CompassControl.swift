@@ -68,7 +68,12 @@ struct CompassControl: View {
         .gesture(drag)
         .accessibilityElement()
         .accessibilityLabel(Text("map.controls.resetNorth"))
+        .accessibilityInputLabels([Text("map.controls.resetNorth"), Text("settings.mapSettings.controls.compass")])
         .accessibilityAddTraits(.isButton)
+        .accessibilityShowsLargeContentViewer {
+            Image(systemName: "location.north.line")
+            Text("map.controls.resetNorth")
+        }
         .accessibilityAction { map.resetNorth() }
     }
 

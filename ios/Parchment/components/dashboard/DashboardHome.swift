@@ -15,6 +15,7 @@ struct DashboardHome: View {
     @State private var endsSearchOnOpen = false
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let sectionsTop: CGFloat = 12
     private static let sectionSpacing: CGFloat = 24
@@ -52,7 +53,9 @@ struct DashboardHome: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Capped as the system search bar is; the field's text still grows to AX2.
             header
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .padding(MobileNavigation.inset)
             if isSearching {
                 SearchSuggestionList(model: suggestions, onOpen: endSearchAfterOpening)
@@ -158,9 +161,13 @@ struct DashboardHome: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 12)
-            .frame(height: MobileNavigation.searchHeight)
-            .frame(minWidth: 180)
+            .padding(.vertical, 2)
+            .frame(minHeight: MobileNavigation.searchHeight)
+            .frame(minWidth: 160)
             .background(.fill.tertiary, in: .capsule)
+            .contentShape(.capsule)
+            .onTapGesture { searchFocused = true }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { DashboardPeekDetent.searchHeight = $0 }
 
             if isSearching {
                 Button(action: endSearch) {
@@ -181,17 +188,20 @@ struct DashboardHome: View {
     private func section(_ title: LocalizedStringKey, tiles: [DashboardTile]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: title)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
                 ForEach(tiles) { tile in
                     Button { router.push(tile.route) } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 10) {
                             ItemIcon(systemImage: tile.systemImage, color: tile.color)
+                            // One word never breaks mid-word in the iPad card's narrower columns.
                             Text(tile.title)
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                .minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
-                        .padding(12)
+                        .padding(11)
                         .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }

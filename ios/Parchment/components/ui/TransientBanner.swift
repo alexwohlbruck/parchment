@@ -30,6 +30,7 @@ private struct TransientBanner: ViewModifier {
             }
             .animation(.smooth, value: message)
             .task(id: message?.id) {
+                if let message { AccessibilityAnnouncer.announce(message.text) }
                 guard let duration = message?.duration else { return }
                 try? await Task.sleep(for: duration)
                 if !Task.isCancelled { message = nil }

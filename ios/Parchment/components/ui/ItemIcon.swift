@@ -54,6 +54,12 @@ struct ItemIcon: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Icons grow with the text beside them up to AX1; the row's label carries the meaning past that.
+    private func scaled(_ base: CGFloat) -> CGFloat {
+        TypeScale.scaled(base, relativeTo: .body, at: dynamicTypeSize, cap: .accessibility1)
+    }
 
     init(
         _ icon: String = LucideIcon.fallback,
@@ -90,12 +96,13 @@ struct ItemIcon: View {
 
     var body: some View {
         content
-            .frame(width: size.tile, height: size.tile)
+            .frame(width: scaled(size.tile), height: scaled(size.tile))
             .background(plain ? .clear : tileColors.background, in: tileShape)
             .clipShape(tileShape)
             .overlay {
                 if imageURL != nil { tileShape.strokeBorder(.separator, lineWidth: 1 / displayScale) }
             }
+            .accessibilityIgnoresInvertColors()
             .accessibilityHidden(true)
     }
 
@@ -120,25 +127,25 @@ struct ItemIcon: View {
         switch glyph {
         case .lucide(let name):
             Text(verbatim: LucideIcon.glyph(name))
-                .font(.custom(LucideIcon.fontName, fixedSize: size.glyph))
-                .frame(width: size.glyph, height: size.glyph)
+                .font(.custom(LucideIcon.fontName, fixedSize: scaled(size.glyph)))
+                .frame(width: scaled(size.glyph), height: scaled(size.glyph))
         case .maki(let name):
             Image(MakiIcon.assetName(name))
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .frame(width: size.glyph, height: size.glyph)
+                .frame(width: scaled(size.glyph), height: scaled(size.glyph))
         case .system(let name):
             Image(systemName: name)
-                .font(.system(size: size.glyph, weight: .semibold))
-                .frame(width: size.glyph, height: size.glyph)
+                .font(.system(size: scaled(size.glyph), weight: .semibold))
+                .frame(width: scaled(size.glyph), height: scaled(size.glyph))
         }
     }
 
     private var tileShape: RoundedRectangle {
         switch shape {
         case .square: RoundedRectangle(cornerRadius: 6, style: .continuous)
-        case .circle: RoundedRectangle(cornerRadius: size.tile / 2, style: .circular)
+        case .circle: RoundedRectangle(cornerRadius: scaled(size.tile) / 2, style: .circular)
         }
     }
 

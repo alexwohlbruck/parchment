@@ -20,9 +20,14 @@ nonisolated struct LocateMove: Equatable, Sendable {
     let zoom: Double
     let kind: Kind
 
-    init(speed: LocateFlySpeed, to center: Coordinates) {
+    /// Reduce Motion jumps whatever the speed.
+    init(speed: LocateFlySpeed, to center: Coordinates, reducesMotion: Bool = false) {
         self.center = center
         zoom = Self.zoom
+        guard !reducesMotion else {
+            kind = .jump
+            return
+        }
         kind = switch speed {
         case .instant: .jump
         case .fast: .fly(duration: 0.5)

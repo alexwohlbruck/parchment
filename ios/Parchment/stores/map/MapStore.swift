@@ -11,7 +11,13 @@ protocol MapEngine: AnyObject {
     /// Snaps the bearing to north or the city grid, as the end of a rotate gesture does.
     func snapRotation()
     func locate()
+    /// Zooms about the centre by whole levels, as the zoom buttons and VoiceOver's adjustable map do.
+    func zoom(by levels: Double)
+    /// Moves the centre by a screen offset.
+    func pan(by offset: CGVector)
     func setBottomPadding(_ padding: CGFloat)
+    /// The wide layout's panel covers the map's leading side; fits and the centre keep clear of it.
+    func setLeadingPadding(_ padding: CGFloat)
     func showSelectedPlace(_ place: SelectedPlace?)
     /// Frames a place with the content sheet at `sheetCover` points tall.
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
@@ -65,6 +71,18 @@ final class MapStore {
         didSet { engine?.setBottomPadding(bottomPadding) }
     }
     var screenHeight: CGFloat = 0
+    /// The dashboard sheet's top edge in screen points, which the phone's map controls clear.
+    var dashboardSheetTop: CGFloat?
+    /// How far the wide layout's card reaches over the map from its leading edge, when it's taller than peek.
+    var leadingCover: CGFloat = 0 {
+        didSet { if leadingCover != oldValue { engine?.setLeadingPadding(leadingCover) } }
+    }
+    /// How far the wide layout's card reaches up from the bottom, at peek.
+    var floatingBottomCover: CGFloat = 0 {
+        didSet { if floatingBottomCover != oldValue { engine?.setBottomPadding(bottomPadding) } }
+    }
+    /// The wide layout's card floats beside or below the map rather than over half of it.
+    var isWide = false
     var selectedPlace: SelectedPlace? {
         didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
     }
@@ -72,7 +90,10 @@ final class MapStore {
     var selectedPlacePoint: CGPoint?
     /// The map's top safe-area inset, under the status bar and the top controls.
     var topInset: CGFloat = 0
+    var bottomInset: CGFloat = 0
     var screenWidth: CGFloat = 0
+    /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
+    private(set) var restCount = 0
 
     var isRotated: Bool { MapCamera.isRotated(bearing: bearing) }
     var isRotatedOrPitched: Bool { MapCamera.isRotatedOrPitched(bearing: bearing, pitch: pitch) }
@@ -85,12 +106,12 @@ final class MapStore {
 
     /// The part of the map left visible by the status bar and the content sheet.
     var visibleArea: CGRect {
-        let bottom = contentSheetTop ?? screenHeight
-        return CGRect(x: 0, y: topInset, width: screenWidth, height: max(bottom - topInset, 0))
+        let bottom = isWide ? screenHeight - floatingBottomCover : contentSheetTop ?? screenHeight
+        return CGRect(x: leadingCover, y: topInset, width: max(screenWidth - leadingCover, 0), height: max(bottom - topInset, 0))
     }
 
     /// The map's bottom padding follows the content sheet up to half the screen.
-    var bottomPadding: CGFloat { min(contentSheetCover, screenHeight / 2) }
+    var bottomPadding: CGFloat { isWide ? floatingBottomCover : min(contentSheetCover, screenHeight / 2) }
 
     /// Past half the screen the map is being read, not navigated, so its controls step aside.
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
@@ -155,13 +176,13 @@ final class MapStore {
 
     /// Frames against the sheet at its opening height, half the screen, rather than wherever it is mid-animation.
     func frame(_ framing: PlaceCamera.Framing) {
-        engine?.frame(framing, sheetCover: screenHeight / 2)
+        engine?.frame(framing, sheetCover: framingCover)
     }
 
     /// Fits search results, nearest first, at zoom 15 or wider over the default second (`frameNearestResults`).
     func fitResults(_ bounds: MapBounds) {
         let box = PlaceGeometry.Bounds(minLat: bounds.south, minLng: bounds.west, maxLat: bounds.north, maxLng: bounds.east)
-        engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: screenHeight / 2)
+        engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: framingCover)
     }
 
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
@@ -171,11 +192,17 @@ final class MapStore {
             PlaceGeometry.Bounds(minLat: min($0.minLat, $1.lat), minLng: min($0.minLng, $1.lng),
                                  maxLat: max($0.maxLat, $1.lat), maxLng: max($0.maxLng, $1.lng))
         }
-        engine?.frame(.fit(box, maxZoom: maxZoom, duration: duration), sheetCover: screenHeight / 2)
+        engine?.frame(.fit(box, maxZoom: maxZoom, duration: duration), sheetCover: framingCover)
     }
+
+    /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.
+    private var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }
     func snapRotation() { engine?.snapRotation() }
     func locate() { engine?.locate() }
+    func zoom(by levels: Double) { engine?.zoom(by: levels) }
+    func pan(by offset: CGVector) { engine?.pan(by: offset) }
+    func noteRest() { restCount &+= 1 }
 }

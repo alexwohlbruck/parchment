@@ -111,6 +111,23 @@ struct PreferencesSyncTests {
         #expect(map.compass == .always)
     }
 
+    @Test func syncsAChosenZoomControlOnly() async {
+        store.adopt(json(#"{"app":{"map":{}}}"#))
+        await store.sync.flush()
+        #expect(map.zoomControl == nil)
+        saved.bodies = []
+
+        map.zoomControl = .never
+        await settle()
+        await store.sync.flush()
+        #expect(lastApp?["map"]?["zoom"]?.stringValue == "never")
+
+        store.adopt(json(#"{"app":{"map":{"zoom":"always"}}}"#))
+        #expect(map.zoomControl == .always)
+        store.adopt(json(#"{"app":{"map":{"zoom":"while-active"}}}"#))
+        #expect(map.zoomControl == .always)
+    }
+
     @Test func keepsTheCompassDefaultOutOfTheAccountUntilItsChosen() async {
         store.adopt(json(#"{"app":{"map":{}}}"#))
         await store.sync.flush()

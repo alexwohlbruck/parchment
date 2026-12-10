@@ -28,6 +28,7 @@ struct ParchmentApp: App {
     var body: some Scene {
         WindowGroup {
             AppView()
+                .modifier(LaunchDynamicType())
                 .onOpenURL(perform: PlatformLinks.open)
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { PlatformLinks.open(url) }
@@ -48,5 +49,22 @@ final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
         guard identifier == OfflinePackageDownloader.identifier else { return completionHandler() }
         OfflinePackageDownloader.shared.backgroundCompletion = completionHandler
         OfflinePackageDownloader.shared.start()
+    }
+}
+
+/// `-dynamic-type ax5` in Debug builds; the system setting otherwise.
+private struct LaunchDynamicType: ViewModifier {
+    func body(content: Content) -> some View {
+        #if DEBUG
+        // A trait override on the window reaches the sheets too, which an environment value doesn't.
+        content.onAppear {
+            guard LaunchOptions.dynamicType == "ax5" else { return }
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge }
+            }
+        }
+        #else
+        content
+        #endif
     }
 }

@@ -43,12 +43,16 @@ struct SavedPlacesStore {
         return PlaceTypeFilter.filter(places, selected: collections.openTypeFilter).filter { $0.coordinates != nil }
     }
 
-    /// Opens a tapped saved place, seeded with what's saved.
-    func open(id: String) {
-        let bookmark = bookmarks.bookmark(id) ?? points.points.values.joined().first { $0.id == id }.flatMap { point in
+    /// A saved place's record, public or decrypted.
+    func bookmark(id: String) -> Bookmark? {
+        bookmarks.bookmark(id) ?? points.points.values.joined().first { $0.id == id }.flatMap { point in
             collections.collection(point.collectionId).map { point.asBookmark(ownerUserId: $0.userId ?? "") }
         }
-        guard let bookmark, let (place, route) = BookmarkSeed.place(bookmark) else { return }
+    }
+
+    /// Opens a tapped saved place, seeded with what's saved.
+    func open(id: String) {
+        guard let bookmark = bookmark(id: id), let (place, route) = BookmarkSeed.place(bookmark) else { return }
         PlaceService.shared.open(place, route: route)
     }
 }

@@ -5,6 +5,8 @@
 * iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
 * iPhone: count down to a departure on the Lock Screen from any departure row.
 * iPhone: home and lock screen widgets for departures at a saved stop, travel time to a saved place, and directions home.
+* iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.
+* iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
 
 ### Changed
 

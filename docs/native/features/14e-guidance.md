@@ -38,7 +38,7 @@ It clones:
 | Transit legs, station steps, missed vehicle | 14g |
 | Rich (premium) banner, cue, steps and voice text, and border announcements | 14f |
 | Tile prefetch along the route | Offline maps (the apps' tile cache is the engine's) |
-| CarPlay and Android Auto | 14h, a later phase built on this phase's background session. Not specified yet. |
+| CarPlay and Android Auto | [14h](14h-carplay-android-auto.md), built on this phase's background session |
 
 ## Beyond the web: platform capabilities
 
@@ -51,7 +51,7 @@ The web runs guidance in a browser tab (and its Tauri shell). The apps go furthe
 | Lock-screen turn card | None | Live Activity and Dynamic Island (iOS); navigation notification, promoted to a Live Update on Android 16 |
 | Audio focus and ducking | Web Audio, doesn't duck | Voice-prompt audio session / transient-may-duck focus |
 | Who reads the prompts | The server voice; the browser's voice as the fallback | iOS: the app's own neural voice once downloaded, else a premium system voice, else the server voice. Android: the best natural voice installed on the device, else the server voice (*On-device voice*) |
-| CarPlay / Android Auto | None | 14h |
+| CarPlay / Android Auto | None | [14h](14h-carplay-android-auto.md) |
 
 The screen still stays on while the guidance view is visible (`isIdleTimerDisabled` / `FLAG_KEEP_SCREEN_ON`); locking the phone or switching apps no longer stops anything.
 
@@ -406,7 +406,7 @@ On `scenePhase == .active` / `Lifecycle.Event.ON_START`:
 
 ### Later: CarPlay and Android Auto (14h)
 
-14h builds the car screens on this session: the same app-scoped engine, the same background location and audio session, and on iOS 26 the same Live Activity, which the system also shows in CarPlay. Not specified here.
+Specced in [14h](14h-carplay-android-auto.md). The car screens read this session: the same app-scoped engine, the same background location and audio session, and on iOS 26 the same Live Activity, which the system also shows in CarPlay.
 
 ## Data
 
@@ -600,7 +600,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 8. **`dash` never passed** to `GuidanceEta` / `FreeRoamSummary`, so the web's dash layout never gets their larger sizes.
 9. **Duplicate 8 s auto-end** in `Guidance.vue` and `useBackgroundGuidance.ts`.
 10. **`line-rounded-corner-distance` on a LineString.** Both forks document it as rounding polygon rings; on the guidance route (a line) it likely does nothing. Confirm, and drop it or extend the fork.
-11. **CarPlay / Android Auto** aren't on the web. Planned as 14h on top of the background session; it needs its own spec.
+11. **CarPlay / Android Auto** aren't on the web. Specced as [14h](14h-carplay-android-auto.md) on top of the background session.
 12. **Directions asks for location before guidance can.** Decided: Directions keeps asking on open; guidance has no explainer of its own, so Start only runs what's still undecided.
 13. **Off route is slow on a clean wrong turn.** Fixed on the web, iOS and (to port) Android. The wrong turn itself was flagged within about 30 m; the slow part was the reroute that followed. A new route starting behind the traveller kept its match at the start, where the departure grace forgave every fix until the offset passed `departureReach`. The grace now holds only while the traveller isn't heading away from the start (the offset stays within `max(accuracyMargin, accuracy)` of its closest), so the second flag comes within about 55 m.
 14. **iOS neural voice delivery.** The model comes from Hugging Face through FluidAudio's downloader. The intended delivery is an Apple-hosted asset pack (Background Assets, iOS 26) holding the compiled `.mlmodelc` layout, set to download on Wi-Fi after install; it needs App Store Connect setup and a copy into the writable `neural-voices/` folder, since FluidAudio writes caches beside the models.

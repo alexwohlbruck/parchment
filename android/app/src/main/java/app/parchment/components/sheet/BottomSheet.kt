@@ -42,6 +42,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -95,6 +98,13 @@ class BottomSheetState(initial: SheetDetent) {
     suspend fun animateTo(detent: SheetDetent) {
         snapshotFlow { draggable.anchors.hasPositionFor(detent) }.first { it }
         draggable.animateTo(detent)
+    }
+
+    /** Ctrl+Alt+S: up from the peek to half (full when there's no half), else back down to the peek. */
+    suspend fun toggleRaised() {
+        val anchors = draggable.anchors
+        val raised = if (anchors.hasPositionFor(SheetDetent.Half)) SheetDetent.Half else SheetDetent.Full
+        draggable.animateTo(if (detent == SheetDetent.Peek || detent == SheetDetent.Hidden) raised else SheetDetent.Peek)
     }
 
     /** Moves to [detent] without animating, as a search view closes when it opens what was picked. */
@@ -174,8 +184,9 @@ fun BottomSheet(
         }
 
         val flingBehavior = AnchoredDraggableDefaults.flingBehavior(state.draggable)
+        val wheel = remember { WheelScroll() }
         val nestedScroll = remember(state, flingBehavior) {
-            SheetNestedScrollConnection(state.draggable, flingBehavior)
+            SheetNestedScrollConnection(state.draggable, flingBehavior, wheel::active)
         }
         val placement = if (floating) {
             // The card's foot stays above the margin, so it grows upward from its peek rather than sliding off the screen.
@@ -210,6 +221,7 @@ fun BottomSheet(
                     }
                 }
                 .predictiveBackSheet(back)
+                .then(wheel.modifier)
                 .nestedScroll(nestedScroll)
                 .anchoredDraggable(state.draggable, Orientation.Vertical, flingBehavior = flingBehavior),
             shape = if (floating) MaterialTheme.shapes.extraLarge else BottomSheetDefaults.ExpandedShape,
@@ -239,24 +251,29 @@ fun BottomSheet(
 private class SheetNestedScrollConnection(
     private val state: AnchoredDraggableState<SheetDetent>,
     private val flingBehavior: FlingBehavior,
+    private val wheelScrolling: () -> Boolean,
 ) : NestedScrollConnection {
     private val expanded get() = state.requireOffset() <= state.anchors.minPosition()
 
+    /** A finger's scroll; a mouse wheel's scrolls the list and never resizes the sheet. */
+    private fun drags(source: NestedScrollSource) = source == NestedScrollSource.UserInput && !wheelScrolling()
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         val delta = available.y
-        return if (delta < 0 && source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(delta)) else Offset.Zero
+        return if (delta < 0 && drags(source)) Offset(0f, state.dispatchRawDelta(delta)) else Offset.Zero
     }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (source == NestedScrollSource.UserInput) Offset(0f, state.dispatchRawDelta(available.y)) else Offset.Zero
+        if (drags(source)) Offset(0f, state.dispatchRawDelta(available.y)) else Offset.Zero
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (available.y >= 0 || expanded) return Velocity.Zero
+        if (available.y >= 0 || expanded || wheelScrolling()) return Velocity.Zero
         state.animateTo(SheetDetent.Full)
         return available
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        if (wheelScrolling()) return Velocity.Zero
         if (state.anchors.closestAnchor(state.requireOffset())?.let { state.anchors.positionOf(it) } == state.requireOffset()) return Velocity.Zero
         if (available.y < 0) state.animateTo(SheetDetent.Full) else fling(available.y)
         return available
@@ -271,5 +288,23 @@ private class SheetNestedScrollConnection(
             }
         }
         with(flingBehavior) { scope.performFling(velocity) }
+    }
+}
+
+/** Whether the scroll in flight came from a mouse wheel: the sheet's nested scroll can't tell from its source. */
+private class WheelScroll {
+    var active = false
+        private set
+
+    val modifier = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                when (event.type) {
+                    PointerEventType.Scroll -> active = true
+                    PointerEventType.Press, PointerEventType.Move -> if (event.changes.any { it.pressed }) active = false
+                }
+            }
+        }
     }
 }

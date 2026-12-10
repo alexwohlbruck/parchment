@@ -1,6 +1,10 @@
 package app.parchment.views.map
 
 import app.parchment.LocalAppContainer
+import androidx.compose.runtime.DisposableEffect
+import app.parchment.components.ui.HoverTooltip
+import app.parchment.lib.shortcuts.ShortcutAction
+import app.parchment.services.system.shortcutAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -148,6 +152,7 @@ fun MapScreen(
     val measuredPeeks = remember { mutableStateMapOf<Any, Dp>() }
 
     ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
+    MapScreenShortcuts(enabled = !uiHidden && !publicOnly, onLayers = { layersOpen = true }, onToggleCard = { (if (contentOpen) contentState else dashboardState).toggleRaised() })
 
     val photoViewer = remember { PhotoViewerState() }
     SharedTransitionLayout(Modifier.fillMaxSize()) {
@@ -319,12 +324,35 @@ fun MapScreen(
     }
 }
 
+/** Ctrl+Shift+L opens Layers and Ctrl+Alt+S raises or lowers the top sheet, while the map's chrome shows. */
+@Composable
+private fun MapScreenShortcuts(enabled: Boolean, onLayers: () -> Unit, onToggleCard: suspend () -> Unit) {
+    val shortcuts = LocalAppContainer.current.keyShortcuts
+    val scope = rememberCoroutineScope()
+    val layers by rememberUpdatedState(onLayers)
+    val toggle by rememberUpdatedState(onToggleCard)
+    if (enabled) DisposableEffect(shortcuts) {
+        val unregister = shortcuts.registerWhileTyping { event, typing ->
+            when (event.shortcutAction(typing, immersive = false)) {
+                ShortcutAction.Layers -> layers()
+                ShortcutAction.ToggleCard -> scope.launch { toggle() }
+                else -> return@registerWhileTyping false
+            }
+            true
+        }
+        onDispose(unregister)
+    }
+}
+
 /** Street view, layers and locate: above the sheet on phones, under the compass on wide layouts. */
 @Composable
 private fun MapControls(mapCanvasState: MapCanvasState, onLayers: () -> Unit) {
     StreetViewControl()
-    MapControlButton(onClick = onLayers) {
-        Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.layers__title))
+    val label = stringResource(R.string.layers__title)
+    HoverTooltip(label) {
+        MapControlButton(onClick = onLayers) {
+            Icon(painterResource(R.drawable.ic_layers), contentDescription = label)
+        }
     }
     LocateControl(mapCanvasState)
 }

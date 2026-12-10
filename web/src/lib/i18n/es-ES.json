@@ -2123,7 +2123,8 @@
       "stopAll": "Dejar de compartir",
       "activeCount": "Compartiendo con {n} amigo | Compartiendo con {n} amigos",
       "failed": "No se pudo cambiar el uso compartido",
-      "locationDenied": "La ubicación está desactivada para Parchment. Actívala en Ajustes para compartir."
+      "locationDenied": "La ubicación está desactivada para Parchment. Actívala en Ajustes para compartir.",
+      "fromApp": "Se comparte desde la app de Parchment en tu teléfono"
     },
     "pins": {
       "unreadableTitle": "No pudimos comprobar las claves de tus amigos",

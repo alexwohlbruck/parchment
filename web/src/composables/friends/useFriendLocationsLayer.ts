@@ -15,7 +15,6 @@ import { useLayersStore } from '@/stores/layers/layers.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useFriendsStore } from '@/stores/friends/friends.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
-import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { useMapService } from '@/services/map/map.service'
 import { mapEventBus } from '@/lib/event-bus'
 import { AppRoute } from '@/router/app-route'
@@ -25,7 +24,6 @@ function friendLocationsLayerComposable() {
   const identityStore = useIdentityStore()
   const friendsStore = useFriendsStore()
   const friendLocations = useFriendLocations()
-  const locationBroadcast = useE2eeLocationBroadcast()
   const mapService = useMapService()
   const router = useRouter()
 
@@ -46,10 +44,7 @@ function friendLocationsLayerComposable() {
   let initialized = false
   let stopWatchers: (() => void) | null = null
 
-  /**
-   * Start the friend-locations feature for the signed-in user. Broadcasting
-   * follows the sharing settings; the layer only controls what is drawn.
-   */
+  /** Start showing friends' locations for the signed-in user. */
   async function initialize() {
     if (initialized) return
     initialized = true
@@ -59,9 +54,7 @@ function friendLocationsLayerComposable() {
       if (visible && isSetupComplete.value) void hydrate()
     })
     const stopSetup = watch(isSetupComplete, (complete) => {
-      if (!complete) return
-      void locationBroadcast.activate()
-      if (isLayerVisible.value) void hydrate()
+      if (complete && isLayerVisible.value) void hydrate()
     })
     stopWatchers = () => {
       stopVisible()
@@ -75,7 +68,6 @@ function friendLocationsLayerComposable() {
       console.warn('[friend-locations] initial load failed', err)
     }
     if (!initialized || !isSetupComplete.value) return
-    void locationBroadcast.activate()
     if (isLayerVisible.value) void hydrate()
   }
 
@@ -95,7 +87,6 @@ function friendLocationsLayerComposable() {
   function cleanup() {
     stopWatchers?.()
     stopWatchers = null
-    locationBroadcast.deactivate()
     friendLocations.cleanup()
     mapEventBus.off('click:friend-marker', handleFriendMarkerClick)
     initialized = false

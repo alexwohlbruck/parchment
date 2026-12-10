@@ -2130,7 +2130,8 @@
       "stopAll": "Stop sharing",
       "activeCount": "Sharing with {n} friend | Sharing with {n} friends",
       "failed": "Couldn't change sharing",
-      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share."
+      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share.",
+      "fromApp": "Shared from the Parchment app on your phone"
     },
     "pins": {
       "unreadableTitle": "We couldn't check your friends' keys",

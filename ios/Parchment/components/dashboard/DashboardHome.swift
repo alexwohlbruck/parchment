@@ -29,6 +29,7 @@ struct DashboardHome: View {
     private let recentsStore = RecentsStore.shared
 
     private let router = Router.shared
+    private let commands = CommandStore.shared
 
     private let libraryTiles: [DashboardTile] = [
         DashboardTile(title: "palette.commands.goto.pages.collections", systemImage: "folder", color: .cobalt, route: .library(tab: .collections)),
@@ -70,6 +71,11 @@ struct DashboardHome: View {
             onSearchFocus()
         }
         .onChange(of: query) { _, query in suggestions.update(query) }
+        .onChange(of: isSearching, initial: true) { _, searching in commands.isSearchActive = searching }
+        .onChange(of: commands.searchFocusRequest) { searchFocused = true }
+        .onChange(of: commands.searchEscapeRequest) {
+            if query.isEmpty { endSearch() } else { query = "" }
+        }
         .onChange(of: isCollapsed) { _, collapsed in
             if collapsed && !endsSearchOnOpen { endSearch() }
         }
@@ -157,6 +163,9 @@ struct DashboardHome: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("general.clearSearch"))
+                    .help(Text("general.clearSearch"))
+                } else if !isSearching, HotkeyService.isEnabled(.palette) {
+                    PaletteButton()
                 }
             }
             .padding(.leading, 16)
@@ -206,6 +215,8 @@ struct DashboardHome: View {
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
+                    .contentShape(.hoverEffect, .rect(cornerRadius: 16, style: .continuous))
                 }
             }
         }

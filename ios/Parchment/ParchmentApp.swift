@@ -37,7 +37,10 @@ struct ParchmentApp: App {
                     if let path = SpotlightIndex.path(activity) { Router.shared.open(path) }
                 }
         }
-        .commands { UndoCommands() }
+        .commands {
+            UndoCommands()
+            AppCommands()
+        }
     }
 }
 

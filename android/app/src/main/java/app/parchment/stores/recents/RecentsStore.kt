@@ -4,6 +4,7 @@ import android.util.Log
 import app.parchment.lib.api.NetworkException
 import app.parchment.lib.api.OfflineRequestException
 import app.parchment.lib.recents.RecentSearchEntry
+import app.parchment.lib.recents.RecentSearchKind
 import app.parchment.lib.recents.RecentPlaceEntry
 import app.parchment.lib.recents.decodeRecentPlace
 import app.parchment.lib.recents.keepingLook
@@ -118,6 +119,23 @@ class RecentsList<T>(
         return true
     }
 
+    /** Keeps only the entries [keep] accepts; true when any went. */
+    fun retain(keep: (T) -> Boolean): Boolean {
+        val kept = _entries.value.filter(keep)
+        if (kept.size == _entries.value.size) return false
+        _entries.value = kept
+        changed()
+        return true
+    }
+
+    /** Empties the list here and in the local copy, for a blob deleted on the server. */
+    fun clear() {
+        saveJob?.cancel()
+        pending = false
+        _entries.value = emptyList()
+        writeLocal()
+    }
+
     /** Saves now what a debounce or a failed save left. */
     suspend fun flush() {
         saveJob?.cancel()
@@ -178,7 +196,7 @@ class RecentsStore(
     val searches = RecentsList("search-history", scope, ::decodeRecentSearch, { it.toJson() }, ::recentSearchIdentity)
 
     override suspend fun open(account: AccountSession) {
-        val backend = SessionBackend(account)
+        val backend = AccountBlobBackend(account, blobs, seed)
         places.open(backend)
         searches.open(backend)
     }
@@ -212,6 +230,16 @@ class RecentsStore(
         recordSearch(entry.keepingLook(searches.entries.value.lastOrNull { recentSearchIdentity(it) == identity }))
     }
 
+    /** A saved conversation's first question (`recordAskSearch`). */
+    fun recordAskSearch(question: String, threadId: String) = recordSearch(
+        RecentSearchEntry(query = question, at = System.currentTimeMillis(), kind = RecentSearchKind.ASK, threadId = threadId, iconName = "MessageCircleQuestion"),
+    )
+
+    /** `forgetAskSearches`: the one for [threadId], or every Ask question. */
+    fun forgetAskSearches(threadId: String? = null) {
+        searches.retain { it.kind != RecentSearchKind.ASK || (threadId != null && it.threadId != threadId) }
+    }
+
     /** `forget(identity)`: from whichever kind holds it. */
     fun forget(identity: String) {
         if (!places.forget(identity)) searches.forget(identity)
@@ -222,19 +250,25 @@ class RecentsStore(
         searches.flush()
     }
 
-    private inner class SessionBackend(private val session: AccountSession) : RecentsBackend {
-        override val hasKeys: Boolean get() = seed() != null
+}
 
-        override suspend fun load(blobType: String): JsonElement? =
-            seed()?.let { blobs.load(session.server, session.account.userId, it, blobType) }
+/** A personal blob on the account's server, sealed with this device's keys, with the account's sealed local copy. */
+class AccountBlobBackend(
+    private val session: AccountSession,
+    private val blobs: PersonalBlobService,
+    private val seed: () -> ByteArray?,
+) : RecentsBackend {
+    override val hasKeys: Boolean get() = seed() != null
 
-        override suspend fun save(blobType: String, value: JsonElement) {
-            val seed = seed() ?: error("No identity on this device")
-            blobs.save(session.server, session.account.userId, seed, blobType, value)
-        }
+    override suspend fun load(blobType: String): JsonElement? =
+        seed()?.let { blobs.load(session.server, session.account.userId, it, blobType) }
 
-        override suspend fun readLocal(key: String): ByteArray? = session.sealed.get(key)
-
-        override fun writeLocal(key: String, bytes: ByteArray) = session.persist(key) { session.sealed.put(key, bytes) }
+    override suspend fun save(blobType: String, value: JsonElement) {
+        val seed = seed() ?: error("No identity on this device")
+        blobs.save(session.server, session.account.userId, seed, blobType, value)
     }
+
+    override suspend fun readLocal(key: String): ByteArray? = session.sealed.get(key)
+
+    override fun writeLocal(key: String, bytes: ByteArray) = session.persist(key) { session.sealed.put(key, bytes) }
 }

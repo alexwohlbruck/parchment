@@ -26,6 +26,7 @@ import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import {
   isNewerSample,
   isValidLocationData,
+  visibleOnMap,
 } from '@/lib/friends/friend-location'
 import {
   buildRelationshipId,
@@ -119,6 +120,20 @@ function friendLocationsComposable() {
   const error = ref<string | null>(null)
 
   const locations = computed(() => Array.from(friendLocations.value.values()))
+
+  /** The friend whose page is open; an on-request friend is drawn only then. */
+  const revealedHandle = ref<string | null>(null)
+  const onRequestHandles = computed(
+    () =>
+      new Set(
+        friends.value
+          .filter((f) => f.locationOnRequest)
+          .map((f) => f.friendHandle.toLowerCase()),
+      ),
+  )
+  const mapLocations = computed(() =>
+    visibleOnMap(locations.value, onRequestHandles.value, revealedHandle.value),
+  )
   const hasLocations = computed(() => friendLocations.value.size > 0)
 
   /**
@@ -298,6 +313,8 @@ function friendLocationsComposable() {
   return {
     friendLocations,
     locations,
+    mapLocations,
+    revealedHandle,
     hasLocations,
     isLoading,
     error,

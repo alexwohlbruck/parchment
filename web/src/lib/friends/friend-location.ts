@@ -1,15 +1,16 @@
 import type { LocationData } from '@/lib/friends/location-data'
 
-export const MIN_BROADCAST_INTERVAL_MS = 2_000
-export const MIN_BROADCAST_DISTANCE_M = 3
-export const STATIONARY_REFRESH_MS = 5 * 60_000
-export const BROADCAST_HEARTBEAT_MS = 60_000
-// A fix older than this isn't re-sent by the heartbeat: GPS has gone quiet.
-export const MAX_RESEND_FIX_AGE_MS = 30 * 60_000
-export const MAX_BROADCAST_BACKOFF_MS = 5 * 60_000
+// A still sharer with a push route refreshes every 15 min; this allows one missed refresh.
+export const LOCATION_STALE_AFTER_MS = 30 * 60_000
 
-// Longer than a stationary sender's refresh plus one heartbeat of slack.
-export const LOCATION_STALE_AFTER_MS = 2 * STATIONARY_REFRESH_MS
+/** A shown fix younger than this is current enough that opening a friend asks for nothing. */
+export const REQUEST_FRESH_MS = 60_000
+/** How long a request waits for a fix before the page stops saying "Updating…". */
+export const REQUEST_TIMEOUT_MS = 20_000
+/** Live mode repeats a request this often while the friend's page is open. */
+export const LIVE_INTERVAL_MS = 45_000
+/** Live mode stops this long after the last interaction. */
+export const LIVE_MAX_MS = 5 * 60_000
 
 export function isLocationStale(updatedAt: Date, now: number): boolean {
   return now - updatedAt.getTime() > LOCATION_STALE_AFTER_MS
@@ -40,7 +41,19 @@ export function isNewerSample(existing: Date | undefined, incoming: Date): boole
   return !existing || incoming.getTime() >= existing.getTime()
 }
 
-export function broadcastBackoffMs(failures: number): number {
-  if (failures <= 0) return 0
-  return Math.min(MAX_BROADCAST_BACKOFF_MS, MIN_BROADCAST_INTERVAL_MS * 2 ** failures)
+
+/**
+ * Friends who share only on request never appear on the map, except the one
+ * whose page is open, whose fix the viewer just asked for.
+ */
+export function visibleOnMap<T extends { friendHandle: string }>(
+  locations: T[],
+  onRequestHandles: ReadonlySet<string>,
+  revealedHandle: string | null,
+): T[] {
+  const revealed = revealedHandle?.toLowerCase()
+  return locations.filter((l) => {
+    const handle = l.friendHandle.toLowerCase()
+    return !onRequestHandles.has(handle) || handle === revealed
+  })
 }

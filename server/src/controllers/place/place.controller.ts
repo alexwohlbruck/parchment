@@ -1,5 +1,6 @@
 import { Elysia, t, status } from 'elysia'
-import { makeClientRateLimit, RateLimiter, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { makeClientRateLimit, tieredRateLimitHandler } from '../../middleware/rate-limit.middleware'
+import { RateLimiter } from '../../lib/http/rate-limiter'
 import { getSession, permissions } from '../../middleware/auth.middleware.js'
 import { lookupEnrichedPlaceByCoordinates } from '../../services/place/place-at-coordinates.service'
 import { lookupEnrichedPlaceById } from '../../services/place/place-enrichment.service'

@@ -73,6 +73,11 @@ mock.module('../../services/auth/session.service', () => ({
   destroyAllSessions,
   destroyOtherSessions,
 }))
+const forgetSessionDevices = mock(async (_sessionIds: string[]) => undefined)
+mock.module('../../services/devices/devices.service', () => ({
+  forgetSessionDevices,
+  forgetUserDevices: mock(async () => undefined),
+}))
 mock.module('../../services/auth/webauthn-options.service', () => ({
   generateWebauthnOptions: mock(async () => ({ challenge: 'chal' })),
   generatePrfAssertionOptions,
@@ -439,6 +444,7 @@ describe('session teardown', () => {
 
     expect(res.status).toBe(204)
     expect(dbMock.deleteCount).toBe(1)
+    expect(forgetSessionDevices).toHaveBeenCalledWith(['session-2'])
   })
 
   test('DELETE /auth/sessions/:id ignores an id outside the caller’s sessions', async () => {

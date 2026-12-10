@@ -73,6 +73,21 @@ describe('dispatch', () => {
     expect(b.sent).toHaveLength(1)
   })
 
+  test('reaches only the named sessions when the event is session-scoped', () => {
+    const phone = { ...connection('conn-phone'), sessionId: 's-phone' }
+    const web = { ...connection('conn-web'), sessionId: 's-web' }
+    socketsForUser.mockReturnValue([phone, web])
+
+    localSocketSubscriber.deliver(event as any, {
+      localUserIds: ['u-1'],
+      remoteHandles: [],
+      sessionIds: ['s-phone'],
+    })
+
+    expect(phone.sent).toHaveLength(1)
+    expect(web.sent).toHaveLength(0)
+  })
+
   test('serializes the frame once and reuses it', () => {
     // Identical bytes for every recipient.
     const a = connection('conn-a')

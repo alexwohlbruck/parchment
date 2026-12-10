@@ -1,24 +1,17 @@
 import { describe, expect, test } from 'vitest'
 import {
-  BROADCAST_HEARTBEAT_MS,
   LOCATION_STALE_AFTER_MS,
-  MAX_BROADCAST_BACKOFF_MS,
-  STATIONARY_REFRESH_MS,
-  broadcastBackoffMs,
   isLocationStale,
   isNewerSample,
   isValidLocationData,
+  visibleOnMap,
 } from './friend-location'
 
 describe('isLocationStale', () => {
   const now = Date.parse('2026-11-24T12:00:00Z')
 
-  test('a stationary sender refreshing on schedule never looks stale', () => {
-    expect(LOCATION_STALE_AFTER_MS).toBeGreaterThan(
-      STATIONARY_REFRESH_MS + BROADCAST_HEARTBEAT_MS,
-    )
-    const lastRefresh = new Date(now - STATIONARY_REFRESH_MS - BROADCAST_HEARTBEAT_MS)
-    expect(isLocationStale(lastRefresh, now)).toBe(false)
+  test('a sample within the stale window is fresh', () => {
+    expect(isLocationStale(new Date(now - LOCATION_STALE_AFTER_MS + 1), now)).toBe(false)
   })
 
   test('an old sample is stale', () => {
@@ -62,10 +55,15 @@ describe('isNewerSample', () => {
   })
 })
 
-describe('broadcastBackoffMs', () => {
-  test('grows with failures and caps', () => {
-    expect(broadcastBackoffMs(0)).toBe(0)
-    expect(broadcastBackoffMs(2)).toBeGreaterThan(broadcastBackoffMs(1))
-    expect(broadcastBackoffMs(50)).toBe(MAX_BROADCAST_BACKOFF_MS)
+describe('visibleOnMap', () => {
+  const locations = [{ friendHandle: 'Ann@x' }, { friendHandle: 'bob@x' }]
+  const onRequest = new Set(['ann@x'])
+
+  test('hides friends who share only on request', () => {
+    expect(visibleOnMap(locations, onRequest, null).map((l) => l.friendHandle)).toEqual(['bob@x'])
+  })
+
+  test('shows the one whose page is open', () => {
+    expect(visibleOnMap(locations, onRequest, 'ann@X')).toHaveLength(2)
   })
 })

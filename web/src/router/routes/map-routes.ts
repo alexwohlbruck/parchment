@@ -275,6 +275,15 @@ export const mapRoute: RouteRecordRaw = {
       },
     },
     {
+      path: '/lookout/device/:id',
+      name: AppRoute.DEVICE_DETAIL,
+      component: () => import('@/views/devices/DeviceDetail.vue'),
+      props: true,
+      meta: {
+        auth: true,
+      },
+    },
+    {
       path: '/lookout/tracker/:id',
       name: AppRoute.TRACKER_DETAIL,
       component: () => import('@/views/vehicles/VehicleDetail.vue'),

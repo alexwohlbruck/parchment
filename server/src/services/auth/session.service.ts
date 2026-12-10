@@ -5,6 +5,7 @@ import { db } from '../../db'
 import { User } from '../../schema/users.schema'
 import { sessions } from '../../schema/sessions.schema'
 import { rotateAllForUser } from '../identity/device-wrap-secrets.service'
+import { forgetSessionDevices, forgetUserDevices } from '../devices/devices.service'
 import {
   closeSessions,
   closeUserConnections,
@@ -59,6 +60,7 @@ export async function destroySession(
   cookie: Context['cookie'],
 ) {
   if (sessionId) {
+    await forgetSessionDevices([sessionId])
     await db.delete(sessions).where(eq(sessions.id, sessionId))
     closeSessions([sessionId])
   }
@@ -77,6 +79,7 @@ export async function destroySession(
  * refetch the new wrap secret with their old auth, then rotate.
  */
 export async function destroyAllSessions(userId: User['id']) {
+  await forgetUserDevices(userId)
   await db.delete(sessions).where(eq(sessions.userId, userId))
   closeUserConnections(userId)
   await rotateAllForUser(userId)
@@ -97,6 +100,7 @@ export async function destroyOtherSessions(
   currentSessionId: string,
   currentDeviceId: string,
 ) {
+  await forgetUserDevices(userId, currentSessionId)
   await db
     .delete(sessions)
     .where(and(eq(sessions.userId, userId), ne(sessions.id, currentSessionId)))

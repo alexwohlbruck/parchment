@@ -2104,7 +2104,8 @@
       "trustFailed": "No se pudieron aceptar las claves nuevas",
       "loadFailed": "No se pudo cargar este amigo",
       "removeTitle": "¿Eliminar a {name}?",
-      "directions": "Cómo llegar"
+      "directions": "Cómo llegar",
+      "updating": "Actualizando…"
     },
     "sharing": {
       "title": "Compartir mi ubicación",
@@ -2131,6 +2132,47 @@
       "reset": "Empezar de nuevo",
       "resetTitle": "¿Empezar de nuevo con las claves de tus amigos?",
       "resetDescription": "Parchment olvidará las claves guardadas y confiará en las que tus amigos tienen ahora. Después compara los números de seguridad para estar seguro."
+    },
+    "devices": {
+      "title": "Tus dispositivos",
+      "thisDevice": "Este dispositivo",
+      "primary": "Comparte tu ubicación",
+      "useThis": "Usar este {kind} como mi ubicación",
+      "kind": {
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "phone": "teléfono",
+        "tablet": "tablet",
+        "phoneTitle": "Teléfono",
+        "tabletTitle": "Tablet"
+      },
+      "usingOther": "Se comparte desde {name}",
+      "noPrimary": "Tu ubicación no se comparte desde ningún dispositivo",
+      "primaryQuiet": "{name} no se ha actualizado en un día",
+      "noLocation": "Aún sin ubicación",
+      "battery": "{n} %",
+      "lastReport": "Última actualización",
+      "update": "Actualizar ubicación",
+      "updating": "Actualizando…",
+      "remove": "Quitar dispositivo",
+      "removeTitle": "¿Quitar {name}?",
+      "removeConfirmation": "Se cerrará su sesión y dejará de compartir su ubicación.",
+      "empty": "Inicia sesión en la app de Parchment en tu teléfono para verlo aquí",
+      "system": "Sistema",
+      "appVersion": "Versión de la app"
+    },
+    "looks": {
+      "setting": "Avisarme cuando mis amigos consulten mi ubicación",
+      "settingDescription": "Tus amigos no te verán en su mapa. Pueden abrir tu página para ver dónde estás, y recibirás una notificación.",
+      "needsPush": "Tus amigos aún no pueden consultar tu ubicación desde este dispositivo",
+      "notificationsOff": "Las notificaciones están desactivadas, así que no sabrás cuándo consultan tus amigos",
+      "tapToSee": "Toca para ver la ubicación",
+      "theyllKnow": "{name} recibe una notificación cuando consultas",
+      "unavailable": "La ubicación de {name} no está disponible ahora",
+      "notification": "{name} ha consultado tu ubicación",
+      "notificationGeneric": "Un amigo ha consultado tu ubicación",
+      "summary": "{n} amigos han consultado tu ubicación",
+      "channel": "Consultas de ubicación"
     }
   },
   "dashboard": {
@@ -3987,6 +4029,9 @@
         "autoDescription": "Solo cuando el teléfono no se está cargando",
         "normalAt": "Ahorro de batería al",
         "extremeAt": "Extremo al"
+      },
+      "locationSharing": {
+        "title": "Compartir ubicación"
       }
     },
     "appearance": {
@@ -5530,7 +5575,8 @@
     "notification": {
       "recording": "Registrando este trayecto",
       "sharing": "Compartiendo tu ubicación con {n} amigo | Compartiendo tu ubicación con {n} amigos",
-      "both": "Registrando este trayecto · Compartiendo con {n} amigos"
+      "both": "Registrando este trayecto · Compartiendo con {n} amigos",
+      "locating": "Actualizando tu ubicación"
     }
   },
   "locationRecording": {
@@ -5580,7 +5626,8 @@
     "tabs": {
       "friends": "Amigos",
       "trackers": "Rastreadores",
-      "invitations": "Invitaciones"
+      "invitations": "Invitaciones",
+      "devices": "Dispositivos"
     },
     "trackers": {
       "empty": "Aún no hay rastreadores. Añade vehículos en los ajustes para ver dónde están en el mapa.",
@@ -5670,6 +5717,11 @@
     },
     "links": {
       "unsupported": "Parchment no puede abrir este enlace"
+    }
+  },
+  "errors": {
+    "location": {
+      "notPrimary": "Tu ubicación se comparte desde otro dispositivo"
     }
   }
 }

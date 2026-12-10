@@ -23,6 +23,7 @@ import { emit } from '../realtime/emit'
 import { users } from '../../schema/users.schema'
 import { logger } from '../../lib/logger'
 import { isShareActive } from '../../lib/location/location-share'
+import { isNonceNewer } from '../../lib/location/location-nonce'
 
 const unexpired = (now: Date) =>
   or(
@@ -249,19 +250,6 @@ export async function storeEncryptedLocation(
   })
 
   return { stored: true, row }
-}
-
-/**
- * Compare two RFC 3339 timestamps. Returns true iff `incoming` is
- * strictly newer than `existing`. Falls back to string compare if either
- * fails to parse — RFC 3339 sorts lexicographically, so this is sound for
- * well-formed timestamps and conservative (refuses) for malformed ones.
- */
-function isNonceNewer(incoming: string, existing: string): boolean {
-  const a = Date.parse(incoming)
-  const b = Date.parse(existing)
-  if (Number.isFinite(a) && Number.isFinite(b)) return a > b
-  return incoming > existing
 }
 
 async function publishLocationUpdate(row: EncryptedLocation): Promise<void> {

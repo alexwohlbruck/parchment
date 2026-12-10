@@ -14,6 +14,8 @@ import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { appEventBus } from '@/lib/event-bus'
+import { usePrimaryNotice } from '@/composables/devices/usePrimaryNotice'
+import { useDevicesStore } from '@/stores/devices/devices.store'
 import FriendCard from './FriendCard.vue'
 import FriendKeysUnreadableAlert from './FriendKeysUnreadableAlert.vue'
 import { Button } from '@/components/ui/button'
@@ -109,6 +111,9 @@ const hasAnyLocationSharing = computed(() =>
   Object.values(locationConfigs).some(c => isShareActive(c, now.value)),
 )
 
+const devicesStore = useDevicesStore()
+const { sharedFrom } = usePrimaryNotice()
+
 function handleLocationConfigChanged({
   friendHandle,
   ...state
@@ -120,6 +125,7 @@ onMounted(() => {
   appEventBus.on('location-config:changed', handleLocationConfigChanged)
   if (isSetupComplete.value) {
     friendLocations.fetchLocations()
+    if (!devicesStore.loaded) devicesStore.load().catch(() => undefined)
   }
 })
 
@@ -211,6 +217,7 @@ onUnmounted(() => {
             <p class="text-xs">
               {{ t('friends.e2ee.description') }}
             </p>
+            <p v-if="sharedFrom" class="text-xs mt-1">{{ sharedFrom }}</p>
           </div>
         </Alert>
       </TransitionFade>

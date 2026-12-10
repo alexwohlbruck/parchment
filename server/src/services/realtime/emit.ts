@@ -100,4 +100,18 @@ export const emit = {
     const recipients = await resolveHandleRecipient(forFriendHandle)
     return publish(event, payload, recipients)
   },
+
+  /** Emit to every session of one local user. */
+  user(event: string, payload: unknown, userId: string): RealtimeEvent {
+    return publish(event, payload, { localUserIds: [userId], remoteHandles: [] })
+  },
+
+  /** Emit to one session of one local user. */
+  session(event: string, payload: unknown, userId: string, sessionId: string): RealtimeEvent {
+    return publish(event, payload, {
+      localUserIds: [userId],
+      remoteHandles: [],
+      sessionIds: [sessionId],
+    })
+  },
 }

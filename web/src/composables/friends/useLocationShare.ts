@@ -1,6 +1,5 @@
 import { ref } from 'vue'
 import { useLocationService } from '@/services/friends/location-share.service'
-import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { appEventBus } from '@/lib/event-bus'
 import {
   shareExpiry,
@@ -8,10 +7,9 @@ import {
   type ShareDuration,
 } from '@/lib/friends/share-duration'
 
-/** Start, change or stop sharing this device's location with one friend. */
+/** Start, change or stop sharing the user's location with one friend. */
 export function useLocationShare() {
   const locationService = useLocationService()
-  const locationBroadcast = useE2eeLocationBroadcast()
   const savingHandle = ref<string | null>(null)
 
   async function apply(
@@ -21,7 +19,6 @@ export function useLocationShare() {
     savingHandle.value = friendHandle
     try {
       const state = await save()
-      await locationBroadcast.refreshAndBroadcast()
       appEventBus.emit('location-config:changed', { friendHandle, ...state })
       return state
     } finally {

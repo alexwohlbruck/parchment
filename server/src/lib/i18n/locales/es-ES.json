@@ -32,7 +32,8 @@
       "integration": "Integración no encontrada",
       "integrationDefinition": "Definición de integración no encontrada",
       "share": "Compartir no encontrado",
-      "category": "Categoría no encontrada"
+      "category": "Categoría no encontrada",
+      "device": "Dispositivo no encontrado"
     },
     "place": {
       "invalidParams": "Proporcione source+id, name+lat+lng o lat+lng",
@@ -215,6 +216,9 @@
     },
     "libraryImport": {
       "badGuideLink": "Ese no es un enlace compartido de una guía de Apple Maps."
+    },
+    "location": {
+      "replayed": "Ya hay una ubicación más reciente guardada"
     }
   },
   "chips": {
@@ -549,5 +553,8 @@
   },
   "libraryImport": {
     "note": "Falta {{name}} en el mapa. Un usuario de Parchment lo tiene guardado en este lugar."
+  },
+  "push": {
+    "lookGeneric": "Un amigo ha consultado tu ubicación"
   }
 }

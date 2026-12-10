@@ -202,6 +202,17 @@ export const settingsIndex: SettingsPageDef[] = [
         ],
       },
       {
+        id: 'location-sharing',
+        titleKey: 'settings.behavior.locationSharing.title',
+        keywords: ['privacy', 'notify', 'check', 'friends', 'look'],
+        items: [
+          {
+            titleKey: 'friends.looks.setting',
+            descriptionKey: 'friends.looks.settingDescription',
+          },
+        ],
+      },
+      {
         id: 'home-screen',
         titleKey: 'settings.behavior.homeScreen.title',
         keywords: ['sheet', 'drawer', 'library', 'peek'],

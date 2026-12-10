@@ -20,6 +20,8 @@ import { routesAccountScope } from '@/stores/library/routes.store'
 import { canvasesAccountScope } from '@/stores/library/canvases.store'
 import { savedTripsAccountScope } from '@/stores/library/saved-trips.store'
 import { friendsAccountScope } from '@/stores/friends/friends.store'
+import { devicesAccountScope } from '@/stores/devices/devices.store'
+import { locationSettingsAccountScope } from '@/stores/friends/location-settings.store'
 import { friendKeyPinsAccountScope } from '@/stores/friends/friend-key-pins.store'
 
 /** Everything the web keeps for an account. Device-level state (device id, theme, server, settings) stays out. */
@@ -42,6 +44,8 @@ export const ACCOUNT_SCOPES: readonly AccountScope[] = [
   canvasesAccountScope,
   savedTripsAccountScope,
   friendsAccountScope,
+  devicesAccountScope,
+  locationSettingsAccountScope,
   friendKeyPinsAccountScope,
   { storageKeys: ['onboarding-step'] },
 ]

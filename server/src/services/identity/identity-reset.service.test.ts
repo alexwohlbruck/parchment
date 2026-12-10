@@ -28,7 +28,7 @@ type Op =
       userId: string | null
       scheme: string | null
     }
-  | { kind: 'update-users'; values: Record<string, unknown>; userId: string | null }
+  | { kind: 'update-users'; table: unknown; values: Record<string, unknown>; userId: string | null }
   | { kind: 'insert'; table: unknown; rows: unknown[] }
   | { kind: 'select'; table: unknown }
 
@@ -119,6 +119,7 @@ function makeFake() {
       if (op.kind === 'update') {
         ops.push({
           kind: 'update-users',
+          table: op.table,
           values: op.set ?? {},
           userId: filterUserId,
         })
@@ -221,11 +222,9 @@ import { integrations } from '../../schema/integrations.schema'
 import {
   encryptedLocations,
   locationSharingConfig,
-  locationSharingRelationships,
-  trackedDevices,
   userEncryptionKeys,
-  userDevices,
 } from '../../schema/location.schema'
+import { devices } from '../../schema/devices.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { friendInvitations } from '../../schema/friend-invitations.schema'
@@ -260,9 +259,6 @@ describe('resetUserIdentity', () => {
       integrations,
       encryptedLocations,
       locationSharingConfig,
-      locationSharingRelationships,
-      trackedDevices,
-      userDevices,
       userEncryptionKeys,
       shares,
       incomingShares,
@@ -294,9 +290,21 @@ describe('resetUserIdentity', () => {
     }
   })
 
+  test('keeps devices signed in but nulls their sealed name and report', async () => {
+    await resetUserIdentity('u1')
+    const update = ops.find(
+      (o) => o.kind === 'update-users' && o.table === devices,
+    ) as { values: Record<string, unknown>; userId: string } | undefined
+    expect(update?.userId).toBe('u1')
+    expect(update!.values.encryptedInfo).toBeNull()
+    expect(update!.values.encryptedLocation).toBeNull()
+    const deletedTables = ops.filter((o) => o.kind === 'delete').map((o) => (o as { table: unknown }).table)
+    expect(deletedTables).not.toContain(devices)
+  })
+
   test('keeps alias, nulls keys, resets kmVersion on the users row', async () => {
     await resetUserIdentity('u1')
-    const update = ops.find((o) => o.kind === 'update-users') as
+    const update = ops.find((o) => o.kind === 'update-users' && o.table === users) as
       | { values: Record<string, unknown> }
       | undefined
     expect(update).toBeDefined()

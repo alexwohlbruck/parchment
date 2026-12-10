@@ -2,6 +2,8 @@ export type BroadcastItem = {
   forFriendHandle: string
   encryptedLocation: string
   nonce: string
+  /** The request this item answers; required while the sender shares on request only. */
+  requestId?: string
 }
 
 export type BroadcastResult =
@@ -9,5 +11,12 @@ export type BroadcastResult =
   | {
       friendHandle: string
       stored: false
-      reason: 'not-a-friend' | 'not-enabled' | 'expired' | 'replayed' | 'error'
+      reason:
+        | 'not-a-friend'
+        | 'not-enabled'
+        | 'expired'
+        | 'replayed'
+        | 'not-primary'
+        | 'on-request'
+        | 'error'
     }

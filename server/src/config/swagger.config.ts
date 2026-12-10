@@ -21,6 +21,7 @@ export default {
       { name: 'Geocoding', description: 'Geocoding and reverse geocoding' },
       { name: 'Trip Planning', description: 'Directions and trip planning' },
       { name: 'Location', description: 'User location and history' },
+      { name: 'Devices', description: "The user's signed-in app installs, the primary, and push tokens" },
       { name: 'Friends', description: 'Friends and social features' },
       { name: 'Sharing', description: 'Sharing and invitations' },
       { name: 'Federation', description: 'Federation and external identity' },

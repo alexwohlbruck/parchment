@@ -5,7 +5,12 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -24,8 +29,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
-/** A response with an error status. [message] is the server's own, already localised. */
-class ApiException(val status: Int, val serverMessage: String? = null) : IOException("HTTP $status")
+/** A response with an error status. [message] is the server's own, already localised; [body] is kept where the caller reads more of it. */
+class ApiException(val status: Int, val serverMessage: String? = null, val body: String? = null) : IOException("HTTP $status")
 
 /** A successful response; [body] is empty for no content. */
 data class ApiResponse(val status: Int, val body: String)
@@ -230,6 +235,51 @@ class ApiClient(
                     }
                 }
             })
+        }
+    }
+
+    /**
+     * Posts JSON and hands the response's body to [read] as it arrives, on the IO dispatcher: no call timeout, only
+     * [idleTimeoutMs] between reads. A refusal throws [ApiException] with the whole body; cancelling closes the connection.
+     */
+    suspend fun <T> stream(path: String, body: String, accept: String, idleTimeoutMs: Long, read: suspend (java.io.InputStream) -> T): T {
+        val server = baseUrl
+        val token = sessionToken(server)
+        val request = authorized(Request.Builder().url(resolve(server, path)).header("Accept", accept).post(body.toRequestBody(JSON)), server).build()
+        val client = http.newBuilder().callTimeout(0, TimeUnit.MILLISECONDS).readTimeout(idleTimeoutMs, TimeUnit.MILLISECONDS).build()
+        val call = client.newCall(request)
+        val response = try {
+            suspendCancellableCoroutine<Response> { continuation ->
+                continuation.invokeOnCancellation { call.cancel() }
+                call.enqueue(object : Callback {
+                    override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+                    override fun onResponse(call: Call, response: Response) = continuation.resume(response) { _, value: Response, _ -> value.close() }
+                })
+            }
+        } catch (e: IOException) {
+            throw NetworkException(networkErrorKind(e, reachability?.pathAvailable ?: true), e)
+        }
+        return response.use {
+            if (!it.isSuccessful) {
+                val text = withContext(Dispatchers.IO) { it.body.string() }
+                if (it.code == 401 && token != null) onUnauthorized?.invoke(server)
+                throw ApiException(it.code, messageOf(text), text)
+            }
+            // A blocking read ignores cancellation, so cancelling closes the connection under it.
+            coroutineScope {
+                val closer = launch {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        call.cancel()
+                    }
+                }
+                try {
+                    withContext(Dispatchers.IO) { read(it.body.byteStream()) }
+                } finally {
+                    closer.cancel()
+                }
+            }
         }
     }
 

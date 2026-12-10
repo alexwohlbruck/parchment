@@ -161,6 +161,8 @@ data class LaunchOptions(
     val timelineFixture: Boolean = false,
     /** `--ez friends-fixture true`: Lookout, friend and tracker markers and vehicles answer from fixtures. */
     val friendsFixture: Boolean = false,
+    /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
+    val askFixture: String? = null,
     /** `--es lookout-tab friends|trackers|invitations` opens Lookout on that tab. */
     val lookoutTab: String? = null,
     /** `--ez offline-fixture-areas true`: Offline maps lists the screenshot areas, with no packs or writes. */
@@ -232,6 +234,7 @@ data class LaunchOptions(
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
+                askFixture = intent.getStringExtra("ask-fixture"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 offlineFixtureAreas = intent.getBooleanExtra("offline-fixture-areas", false),
                 offlineClearAmbient = intent.getBooleanExtra("offline-clear-ambient", false),

@@ -23,6 +23,9 @@ import app.parchment.lib.search.buildSearchSuggestions
 import app.parchment.lib.search.browseSuggestion
 import app.parchment.lib.place.formatClockTime
 import app.parchment.lib.search.emptySuggestions
+import app.parchment.lib.search.withAskRow
+import app.parchment.types.QueryIntent
+import app.parchment.components.dashboard.rememberAskOffered
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.types.Coordinates
 import java.io.IOException
@@ -66,7 +69,14 @@ data class SuggestionsState(
 )
 
 /** The last typed query that came back, with its results and the Browse row its intent offers. */
-private class TypedQuery(val query: String, val results: List<AutocompleteResult>, val browse: SuggestionSection?, val local: Boolean = false)
+private class TypedQuery(
+    val query: String,
+    val results: List<AutocompleteResult>,
+    val browse: SuggestionSection?,
+    val local: Boolean = false,
+    /** The server read the query as a question. */
+    val asks: Boolean = false,
+)
 
 /**
  * The suggestions for [session]'s query, like the palette's search mode. An empty query shows the frequents, the common
@@ -106,7 +116,10 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
                         local()
                     } else {
                         val response = service.autocomplete(session.query.text.toString(), center)
-                        TypedQuery(query, response.results, browseSuggestion(response.intent, t) { formatClockTime(it, omitZeroMinutes = true) })
+                        TypedQuery(
+                            query, response.results, browseSuggestion(response.intent, t) { formatClockTime(it, omitZeroMinutes = true) },
+                            asks = response.intent?.intent == QueryIntent.ASK,
+                        )
                     }
                 } catch (e: IOException) {
                     if (networkErrorKind(e).isRetriable) local() else TypedQuery(query, emptyList(), null)
@@ -118,14 +131,17 @@ fun rememberSearchSuggestions(session: SearchSession): SuggestionsState {
             }
         }
     }
-    val sections = remember(typed, bookmarks, places, searches, badges) {
+    val askOffered = rememberAskOffered()
+    val askPreferences by container.askPreferencesStore.preferences.collectAsStateWithLifecycle()
+    val sections = remember(typed, bookmarks, places, searches, badges, askOffered, askPreferences.suggest) {
         val open = typed
         if (open == null) {
             emptySuggestions(bookmarks, mergeRecentItems(places, searches), badges)
         } else {
             val bookmarksById = bookmarks.associateBy { it.id }
-            listOfNotNull(open.browse) +
+            val rows = listOfNotNull(open.browse) +
                 buildSearchSuggestions(open.results, matchingRecentItems(open.query, places, searches), bookmarksById::get, badges)
+            if (askOffered && !(open.local && container.connectivity.isOffline)) withAskRow(rows, open.query, asksFirst = open.asks && askPreferences.suggest) else rows
         }
     }
     val offline by container.connectivityStore.status.collectAsStateWithLifecycle()

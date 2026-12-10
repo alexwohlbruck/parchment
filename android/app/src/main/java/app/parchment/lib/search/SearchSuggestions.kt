@@ -20,7 +20,7 @@ import app.parchment.lib.recents.RecentItem
 import app.parchment.types.Bookmark
 
 // buildSearchSuggestions from the web's services/search/search-suggestions.service.ts, as a pure function of the response,
-// the saved places and the recents. Ask comes with Ask.
+// the saved places and the recents.
 
 /** The suggestion groups, in the order they show. */
 enum class SuggestionGroup(val headingKey: String) {
@@ -31,6 +31,8 @@ enum class SuggestionGroup(val headingKey: String) {
     Brands("palette.commands.search.groups.brands"),
     Categories("palette.commands.search.groups.categories"),
     Places("palette.commands.search.groups.places"),
+    Ask("palette.commands.search.groups.ask"),
+    AskLast("palette.commands.search.groups.askLast"),
 }
 
 /** What a suggestion opens. */
@@ -45,6 +47,7 @@ sealed interface SuggestionTarget {
     data class TransitStop(val name: String, val lat: Double, val lng: Double, val feedOnestopId: String? = null, val stopId: String? = null) : SuggestionTarget
     data class Category(val id: String, val title: String?, val iconCategory: String?) : SuggestionTarget
     data class Browse(val route: Route.SearchResults) : SuggestionTarget
+    data class Ask(val question: String) : SuggestionTarget
 }
 
 /**
@@ -162,6 +165,17 @@ fun browseSuggestion(intent: QueryIntent?, t: Translate, clock: (String) -> Stri
         SuggestionGroup.Browse,
         listOf(Suggestion("browse:${category.id}", title, SuggestionTarget.Browse(route), icon = "ListFilter")),
     )
+}
+
+/**
+ * [sections] with the Ask row for [query] (`SEARCH_GROUP_ORDER`): after Browse when the query [asksFirst] (its intent is
+ * `ask` and Press Enter to ask is on), else after everything.
+ */
+fun withAskRow(sections: List<SuggestionSection>, query: String, asksFirst: Boolean): List<SuggestionSection> {
+    val row = Suggestion("ask:$query", query, SuggestionTarget.Ask(query), icon = "MessageCircleQuestion")
+    if (!asksFirst) return sections + SuggestionSection(SuggestionGroup.AskLast, listOf(row))
+    val browse = sections.takeWhile { it.group == SuggestionGroup.Browse }
+    return browse + SuggestionSection(SuggestionGroup.Ask, listOf(row)) + sections.drop(browse.size)
 }
 
 /**

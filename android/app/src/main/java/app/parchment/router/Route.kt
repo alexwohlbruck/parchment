@@ -116,7 +116,7 @@ sealed interface Route {
         val lng: String? = null,
         val thread: String? = null,
     ) : Route { override val name = AppRoute.ASK }
-    data object ConnectOpenRouter : Route { override val name = AppRoute.CONNECT_OPENROUTER }
+    data class ConnectOpenRouter(val code: String? = null, val state: String? = null) : Route { override val name = AppRoute.CONNECT_OPENROUTER }
 
     /** `/library` itself redirects to its first tab, so every library route is a tab. */
     data class Library(val tab: LibraryKind) : Route { override val name = tab.tab }

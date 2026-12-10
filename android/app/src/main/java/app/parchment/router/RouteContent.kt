@@ -72,7 +72,7 @@ fun RouteContent(route: Route) {
         Route.RoutePreview -> RoutePreview(route)
         is Route.SearchResults -> Search(route)
         is Route.Ask -> Ask(route)
-        Route.ConnectOpenRouter -> ConnectOpenRouter(route)
+        is Route.ConnectOpenRouter -> ConnectOpenRouter(route)
         is Route.Library -> Library(route)
         is Route.LibraryArchive -> Archive(route)
         Route.LayerEditorNew, is Route.LayerEditor -> LayerEditor(route)

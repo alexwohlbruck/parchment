@@ -1,5 +1,8 @@
 package app.parchment.components.place
 
+import app.parchment.components.dashboard.rememberAskOffered
+import app.parchment.components.place.details.UnmappedPlaceCard
+import app.parchment.lib.place.unmappedPlace
 import app.parchment.components.offline.OfflineDataNotice
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -204,6 +207,7 @@ fun PlacePanel(
     val reviewCount = place?.reviews?.size ?: 0
     val integrations by LocalAppContainer.current.integrationsStore.records.collectAsStateWithLifecycle()
     val placeStore = LocalAppContainer.current.placeStore
+    val askOffered = rememberAskOffered()
     val board = rememberTransitBoard(descriptors.firstOrNull { it.type == WidgetType.TRANSIT }, complex)
     val transitInfo = board.info?.takeIf { it.hasBoard }
     val now = rememberTransitClock()
@@ -270,6 +274,9 @@ fun PlacePanel(
                                 save = if (canSave && place.externalIds.isNotEmpty()) { { PlaceSaveButton(place) } } else null,
                                 sideInset = SIDE,
                                 travelTime = travelTime,
+                                onAsk = if (askOffered && place.id.isNotEmpty()) {
+                                    { actions.onOpenRoute(Route.Ask(placeId = place.id, placeName = place.name?.value)) }
+                                } else null,
                             )
                         }
                     }
@@ -350,6 +357,9 @@ private fun LazyListScope.overview(
 ) {
     item(key = "booking") {
         PlaceBooking(place, actions.details.openUrl, Modifier.padding(start = SIDE, end = SIDE, top = if (underTabs) 12.dp else BLOCK_GAP).tabShift())
+    }
+    unmappedPlace(place)?.let { unmapped ->
+        item(key = "unmapped") { UnmappedPlaceCard(unmapped, Modifier.padding(start = SIDE, end = SIDE, top = if (underTabs) 12.dp else BLOCK_GAP).tabShift()) }
     }
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {

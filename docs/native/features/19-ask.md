@@ -44,8 +44,8 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 | | iOS | Android |
 |---|---|---|
 | Ask route | `AppRoute.ask(AskQuery)` with `question`, `skill`, `placeId`, `placeName`, `lat`, `lng`, `thread`, parsed in `lib/router/RouteParser.swift` from `q`, `skill`, `place`, `name`, `lat`, `lng`, `thread` | `Route.Ask` with the same, in `lib/router/RoutePath.kt` |
-| Views | 19 built: `views/ask/AskView.swift` (see *iOS build notes*); `ConnectOpenRouterView.swift` a placeholder | `views/ask/Ask.kt` and `ConnectOpenRouter.kt`, placeholders |
-| Dashboard tile | `components/dashboard/DashboardHome.swift` leaves Ask out ("Ask joins these once its feature can check the user's access") | `DashboardHome.kt` has `askTile` behind `askOffered`, always `false` |
+| Views | 19 built: `views/ask/AskView.swift` (see *iOS build notes*); `ConnectOpenRouterView.swift` a placeholder | 19–19e built: `views/ask/Ask.kt`, `ConnectOpenRouter.kt` (see *Android build notes*) |
+| Dashboard tile | `components/dashboard/DashboardHome.swift` leaves Ask out ("Ask joins these once its feature can check the user's access") | `DashboardHome.kt` shows `askTile` from `rememberAskOffered()` |
 | Settings | `AppRoute.askSettings`, an empty page | the same |
 | HTTP | `lib/api/ApiClient.swift`: `URLSession`, bearer token per server, 15 s request timeout, no streaming | `lib/api/ApiClient.kt`: OkHttp 5, bearer token, a call timeout, `webSocketClient()` for realtime; no SSE |
 | From 10, 10b, 12 | place seeding, `getPlaceRoute`, fit-bounds, the `PlaceCard` row, the search results layer and its badge tap, the search field and suggestions | the same |
@@ -86,6 +86,19 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 - `lib/ask/OpenRouterPkce.swift` (verifier, state, S256 challenge, the authorize URL, the callback's code checked against the state), `services/ask/OpenRouterConnectService.swift` (the key exchange with OpenRouter, then `POST /integrations`, then access loaded fresh) and `views/ask/ConnectOpenRouterView.swift`, which runs SwiftUI's `webAuthenticationSession` with `callback: .https(host:path:)` and the shared browser session. The pending verifier lives only in the view's task: the session returns the callback in-process, so nothing has to survive a relaunch.
 - Connect shows only on the hosted server (`ServerPreset.production`); success and cancel go back to the question, failure shows `ask.connect.failed` with Paste a key.
 - **Not run live:** completing it needs a real OpenRouter sign-in and the hosted API (down during this run); the PKCE vector, the URL, the state check and the hosted-only rule are unit-tested.
+
+### Android build notes (19–19e)
+
+- **Files:** `types/AskTypes.kt`; `lib/ask/` (`SseParser.kt` with `decodeAskEvent`, `AskText.kt`, `AskReducer.kt`, `AskThreads.kt`, `AskTrips.kt`, `AskContext.kt`, `AskFrame.kt`, `OpenRouterPkce.kt`), each with a JVM test under `test/.../lib/ask/`; `stores/ask/AskStore.kt`, `AskHistoryStore.kt`; `stores/preferences/AskPreferencesStore.kt`; `services/ask/AskStream.kt`, `AskService.kt`, `OpenRouterConnectService.kt`; `components/ask/` (`AskExchange`, `AskTrace`, `AskAnswerText`, `AskPlaceCards`, `AskComposer`, `AskTripCard`, `AskThreadList`); `components/map/AskReachLayer.kt`; `components/place/FindOnWebRow.kt`, `components/place/details/UnmappedPlaceCard.kt` with `lib/place/UnmappedPlace.kt`; `views/settings/pages/AskPage.kt`.
+- **Streaming without `okhttp-sse`:** `ApiClient.stream` posts with no call timeout and a 120 s read timeout, and `AskStream` cuts the body with the ported `SseParser`, so the parser the tests cover is the one that ships. Cancelling closes the connection under the blocking read.
+- **Questions run in the app scope** (`AskService`), so rotation, the sheet and views pushed over Ask never cancel one; leaving Ask (no `/ask` left in the back stack) cancels it, clears the places, the reach and, unless Directions or a trip page is next, the trip.
+- **Cited places** draw through `MapCanvasState.searchResults`, as Search's do; the reach is a view-owned effect like the offline areas, in the `route` slot.
+- **Sheet:** `LocalSheetRaise` (beside 14's `LocalSheetLower`) raises the sheet when a composer takes focus; sending lowers it to half. The composer rides `LocalSheetHiddenBottom` like 21b's footer, over a strip of the sheet's colour.
+- **The reveal** rebuilds the answer's `AnnotatedString` per frame with each word's alpha; the pin is inline content, so nothing reflows. Off with animations off.
+- **19c:** `DirectionsStore.preview` sets the stops, time and mode and shows the answer's `plan` through `tripsResponse` without a request, else plans; `AskService` picks the trip (`tripIndex` or `proposedTrip`) and selects it. Routes and canvases follow `archived` through `followArchived`.
+- **19d:** the `ask-threads` blob reuses 13d's `RecentsList` over the account's blob backend (`AccountBlobBackend`, shared with recents). Ask recents open `/ask?q&thread`. `AppPreferences` hands the account's `ask` section to `AskPreferencesStore`, which saves optimistically with `PUT { ask }` and shows `settings.ask.saveFailed` in a snackbar when refused.
+- **19e:** Connect opens OpenRouter in a Custom Tab with the verifier, state and return route in `SharedPreferences`; `https://map.parchment.app/connect/openrouter` joins 13h's verified App Link filter and arrives as `Route.ConnectOpenRouter(code, state)`. Shown only on the hosted server.
+- **Checked** on a stand-in: `--es ask-fixture answer|reach|web|stall|error|quota|locked|off|unconfigured|own` (`views/debug/AskFixture.kt`, places from `src/debug/assets/ask-fixture.json`, three Charlotte cafés from production search) behind a throwaway local proxy faking the session. Not run live: a real model, 19c's trip card (the fixture sends no trip), review quotes (the cited places have no reviews), and the OpenRouter round trip (no hosted session; the PKCE vector, URL and state check are unit-tested).
 
 ---
 
@@ -721,6 +734,8 @@ The web lets a user connect their own OpenRouter account in one step with OAuth 
 - **Try again keeps the place** a first about-a-place question was asked with (*Open questions* 7).
 - **Connect OpenRouter is offered only on the hosted server,** where the app can claim the callback origin; elsewhere only Paste a key shows, as on the web's desktop app.
 - **No hover highlighting, no Tab to Ask, no palette command.** Touch only.
+- **Android streams without `okhttp-sse`.** The spec's *Android* section names it; the app reads the body through the ported `SseParser` instead, so the shipped parser is the tested one. Behaviour (timeouts, cancel, error bodies) is as specced.
+- **Android's places card is `surfaceContainer`,** one step above the sheet's `surfaceContainerLow`; the specced `surfaceContainerLow` disappears into the sheet.
 
 ## Open questions
 

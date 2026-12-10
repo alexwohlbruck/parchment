@@ -141,6 +141,8 @@ class SearchStore(
     private val t: Translate,
     private val userLocation: () -> Coordinates?,
     private val record: (Route.SearchResults, BrandHeader?) -> Unit = { _, _ -> },
+    /** A question opens Ask in place of its results (Ask offered, Press Enter to ask on). */
+    private val offerAsk: () -> Boolean = { false },
 ) {
     private val _state = MutableStateFlow(SearchState())
     val state: StateFlow<SearchState> = _state.asStateFlow()
@@ -286,7 +288,7 @@ class SearchStore(
                     SearchKind.Text -> {
                         val response = service.fullSearch(route.query.orEmpty(), center, TEXT_MAX_RESULTS)
                         val places = response.results.filter(::isPlaceSearchResult).map { it.metadata.place!! }
-                        val match = if (fresh && navigate != null) searchMatchRoute(response) else null
+                        val match = if (fresh && navigate != null) searchMatchRoute(response, route.query.orEmpty(), offerAsk()) else null
                         val seed = response.results.firstOrNull { it.id == response.match }?.takeIf(::isPlaceSearchResult)?.metadata?.place
                         Outcome(places, match = match, matchSeed = seed)
                     }

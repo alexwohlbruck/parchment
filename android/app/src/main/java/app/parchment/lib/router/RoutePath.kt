@@ -61,7 +61,7 @@ object RoutePath {
             "lng" to route.lng,
             "thread" to route.thread,
         )
-        Route.ConnectOpenRouter -> "/connect/openrouter"
+        is Route.ConnectOpenRouter -> "/connect/openrouter" + queryString("code" to route.code, "state" to route.state)
         is Route.Library -> path("library", route.tab.segment)
         is Route.LibraryArchive -> path("library", "archive", route.kind.segment)
         Route.LayerEditorNew -> "/layers/new"
@@ -142,7 +142,7 @@ object RoutePath {
                 query["sort"],
                 query.filterKeys { it.startsWith("f.") },
             )
-            at("connect", "openrouter") -> Route.ConnectOpenRouter
+            at("connect", "openrouter") -> Route.ConnectOpenRouter(query["code"], query["state"])
             at("ask") -> Route.Ask(
                 question = query["q"],
                 skill = query["skill"],

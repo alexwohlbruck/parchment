@@ -20,6 +20,9 @@ import app.parchment.lib.guidance.SimulationScript
 import app.parchment.router.LaunchOptions
 import app.parchment.lib.router.publicLinkTarget
 import app.parchment.lib.router.RoutePath
+import app.parchment.lib.ask.OpenRouterPkce
+import android.net.Uri
+import app.parchment.router.Route
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -45,6 +48,7 @@ class MainActivity : ComponentActivity() {
             container.placeVisitsStore.fixture = { app.parchment.views.debug.TimelineFixture.visits() }
         }
         if (launch.friendsFixture) app.parchment.views.debug.FriendsFixture.install(container)
+        launch.askFixture?.let { container.useAskFixture(app.parchment.views.debug.AskFixture(this, it)) }
         if (launch.fillDock) container.fillWatchedDock()
         container.offlineStore.fixture = launch.offlineFixtureAreas
         if (launch.offlineClearAmbient) container.offlinePacks.clearAmbientCache()
@@ -107,11 +111,16 @@ class MainActivity : ComponentActivity() {
         RoutePath.parse(path, includeDeveloper = false)?.let { (application as ParchmentApp).container.incomingRoute.value = it }
     }
 
-    /** An App Link to a shared collection or route. */
+    /** An App Link to a shared collection or route, or OpenRouter's sign-in coming back. */
     private fun openLinkFrom(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val container = (application as ParchmentApp).container
         val url = intent.dataString ?: return
+        if (Uri.parse(url).path == OpenRouterPkce.CALLBACK_PATH) {
+            val uri = Uri.parse(url)
+            container.incomingRoute.value = Route.ConnectOpenRouter(uri.getQueryParameter("code"), uri.getQueryParameter("state"))
+            return
+        }
         publicLinkTarget(url, container.serverStore.selected.value)?.let(container::openLink)
     }
 

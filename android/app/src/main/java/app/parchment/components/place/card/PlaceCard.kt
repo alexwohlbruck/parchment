@@ -81,11 +81,12 @@ fun PlaceCard(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/** The same place as a list row, for a vertical list of places. */
+/** The same place as a list row, for a vertical list of places; without [onClick] it doesn't open. */
 @Composable
-fun PlaceListItem(place: Place, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PlaceListItem(place: Place, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val route = rememberPlaceRoute(place)
-    PlaceRowContent(place, route, modifier.fillMaxWidth().placeContainer(route).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp))
+    val tap = if (onClick != null) Modifier.placeContainer(route).clickable(onClick = onClick) else Modifier
+    PlaceRowContent(place, route, modifier.fillMaxWidth().then(tap).padding(horizontal = 16.dp, vertical = 12.dp))
 }
 
 /** The place view a row opens, which its container transform meets. */

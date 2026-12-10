@@ -20,9 +20,9 @@ class RecentSearchRouteTest {
     }
 
     @Test
-    fun `text and ask re-run the query`() {
+    fun `text re-runs the query and an Ask question reopens its conversation`() {
         assertEquals(Route.SearchResults(query = "cafe wifi"), recentSearchRoute(RecentSearchEntry("cafe wifi", 1, kind = RecentSearchKind.TEXT)))
-        assertEquals(Route.SearchResults(query = "where to eat"), recentSearchRoute(RecentSearchEntry("where to eat", 1, kind = RecentSearchKind.ASK)))
+        assertEquals(Route.Ask(question = "where to eat", thread = "t1"), recentSearchRoute(RecentSearchEntry("where to eat", 1, kind = RecentSearchKind.ASK, threadId = "t1")))
     }
 
     @Test

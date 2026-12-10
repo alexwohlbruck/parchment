@@ -6,9 +6,9 @@ import app.parchment.lib.search.createSearchResultsRoute
 import app.parchment.router.Route
 import app.parchment.types.CategoryResult
 
-// `recentSearchRoute` from the web's services/place/place-display.ts. Ask questions re-run as text until Ask exists.
+// `recentSearchRoute` from the web's services/place/place-display.ts.
 
-/** A category re-runs that category, a brand that brand, anything else the query. */
+/** A category re-runs that category, a brand that brand, an Ask question reopens its conversation, anything else the query. */
 fun recentSearchRoute(entry: RecentSearchEntry): Route {
     val categoryId = entry.categoryId
     val brandKey = entry.brandKey
@@ -16,6 +16,7 @@ fun recentSearchRoute(entry: RecentSearchEntry): Route {
         entry.kind == RecentSearchKind.CATEGORY && categoryId != null ->
             createSearchResultsRoute(categoryId = categoryId, categoryName = entry.query, categoryIconCategory = entry.iconCategory)
         entry.kind == RecentSearchKind.BRAND && brandKey != null -> createBrandResultsRoute(brandKey, entry.brandName)
+        entry.kind == RecentSearchKind.ASK -> Route.Ask(question = entry.query, thread = entry.threadId)
         else -> createSearchResultsRoute(query = entry.query)
     }
 }

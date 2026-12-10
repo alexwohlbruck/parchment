@@ -401,6 +401,9 @@ class CanvasesStore(
 
     fun displayName(canvas: SavedCanvas?): String = canvas?.name?.takeIf { it.isNotEmpty() } ?: strings.t("canvases.untitled")
 
+    /** An archive Ask made on the server (`archived` event), shown at once rather than waiting for realtime. */
+    fun followArchived(id: String, archived: Boolean) = setArchivedAt(id, if (archived) java.time.Instant.now().toString() else null)
+
     private fun setArchivedAt(id: String, archivedAt: String?) {
         get(id)?.let { upsert(it.copy(archivedAt = archivedAt)) }
     }

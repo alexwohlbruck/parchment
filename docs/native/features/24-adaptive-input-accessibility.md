@@ -386,7 +386,7 @@ Apple Maps on iPad (iPadOS 26) keeps its sheet as a floating card at the bottom-
   - **At peek** the card is a strip in the corner: the map's bottom padding is the card's height plus the margin and the safe area; no leading padding.
   - **At half and full** it's a column down the leading side: the leading padding is the card's trailing edge plus 12 pt (the web's `mapLeftObstruction`); no bottom padding.
   - Fitting a place or route, and the map's accessible elements (24a), use that padding, so nothing lands under the card.
-- **Map controls,** one glass column at the top trailing corner, as Apple Maps on iPad: layers, locate, street view (when shown), zoom in and out, then the compass. The attribution stays at the bottom leading corner, above the card at peek and beside it when taller. Controls never fade as they do above the phone sheet: the card doesn't cover them.
+- **Map controls,** in the web's desktop corners (`views/Map.vue`): zoom and the compass at the top trailing corner; street view, layers and locate at the bottom trailing corner. The attribution and street imagery's peek sit at the bottom leading corner just past the card. Controls never fade as they do above the phone sheet: the card doesn't cover them.
 - **Zoom control (new on both apps):**
   - Two stacked glass buttons, `plus` / `minus`, in one capsule split by a hairline, labelled `map.controls.zoomIn` / `zoomOut`.
   - Shown on wide layouts by default, as the web's `getDefaultControlSettings` does above 768 px. Hidden on phones.
@@ -409,7 +409,7 @@ Apple Maps on iPad (iPadOS 26) keeps its sheet as a floating card at the bottom-
 
 ## Android: the floating card and rail
 
-Android matches the iPad: the phone sheets become the same floating card at the bottom-start corner, with the same three heights, padding rule and top-end control column. Google Maps on tablets adds a navigation rail at the start edge on expanded widths, so Android keeps that, with the card beside it.
+Android matches the iPad: the phone sheets become the same floating card at the bottom-start corner, with the same three heights, padding rule and control corners. Google Maps on tablets adds a navigation rail at the start edge on expanded widths, so Android keeps that, with the card beside it.
 
 - **Medium width (600–839 dp)**, for example a portrait tablet, an unfolded Fold in portrait, or a narrow desktop window:
   - **Container:** the iPad's card, in Material: a `Surface` in `surfaceContainerLow` with `shapes.extraLarge` corners and `tonalElevation` 1, 12 dp from the start and bottom of `WindowInsets.safeDrawing`, anchored at the bottom-start corner and growing upward.
@@ -433,7 +433,7 @@ Android matches the iPad: the phone sheets become the same floating card at the 
   - The dashboard's Navigation section is hidden, as on the web's desktop, because the rail carries it.
   - **The card** sits beside the rail, 12 dp from it.
 - **Map padding:** as on iPad: bottom padding of the card's height plus margins at peek; start padding of the card's end edge plus 12 dp at half and full (plus the rail's width on expanded).
-- **Map controls,** one column at the top end, all in `surfaceContainer` with `onSurface` glyphs (00c): layers, locate, street view, zoom, then the compass. Attribution stays at the bottom start, above or beside the card. The phone layout's fade-with-sheet doesn't apply.
+- **Map controls,** in the web's desktop corners, in `surfaceContainer` with `onSurface` glyphs (00c): zoom and the compass at the top end; street view, layers and locate at the bottom end. Attribution and street imagery's peek sit at the bottom start just past the card. The phone layout's fade-with-sheet doesn't apply.
 - **Layers:** today's `LayersSheet` stays a modal bottom sheet; M3 caps its width at 640 dp on large screens. A side sheet was considered and rejected: Google Maps uses a bottom sheet for layers on tablets too.
 - **Settings:** on medium and expanded, the full-screen dialog becomes a large dialog (`Dialog(properties = DialogProperties(usePlatformDefaultWidth = false))`, 90% of the window up to 1040 × 800 dp, `shapes.extraLarge`).
   - Inside it is a `ListDetailPaneScaffold` (material3-adaptive): the Settings root list and the selected page side by side on expanded, one at a time on medium. Back and predictive back go through `rememberListDetailPaneScaffoldNavigator`.
@@ -515,7 +515,7 @@ For the Android build to match. Branch `feature/native-ios-adaptive`.
 
 - **Layout mode:** `LayoutMode` from the horizontal size class, read once in `AppView` and passed as `\.layoutMode`.
 - **The card** (`components/shell/nav/FloatingSheet.swift`, metrics in `lib/layout/LayoutMode.swift`, tested): as *iPad: the floating card* above. The map padding goes through `MapStore.floatingBottomCover` (peek) and `leadingCover` (half and full); `isWide` frames places against the card rather than half the screen.
-- **Controls:** one top-trailing column; the zoom capsule (`ZoomControl.swift`); Appearance → Controls → Zoom, synced as `app.map.zoom` only once chosen.
+- **Controls:** the web's desktop corners (zoom and compass top trailing, street view, layers and locate bottom trailing); the zoom capsule (`ZoomControl.swift`); Appearance → Controls → Zoom, synced as `app.map.zoom` only once chosen.
 - **Settings:** `NavigationSplitView` on regular width (Account selected), presented `.page`-sized from the card. It can't be presented from the root, where the phone sheet's `.sheet` would block it.
 - **Orientations:** `UISupportedInterfaceOrientations~ipad` adds upside-down portrait; checked on the simulator.
 - **Not checked:** Split View, Slide Over and Stage Manager window sizes, and switching size class mid-resize (the simulator can't be driven into them from the command line; the layout reads only the size class, so they follow it); a VoiceOver walk on a device.
@@ -888,7 +888,7 @@ None. Every string comes from 14e and 14g.
   - **The card:** on medium and expanded windows every map sheet (dashboard, content, dropped pin, map tools) is the phone's `BottomSheet` drawn as a floating card. It's 360 dp wide (less in a window too narrow for it: `floatingSheetWidth`), anchored bottom-start with 12 dp margins, `shapes.extraLarge` and `surfaceContainerLow`. It keeps the phone's detents, gestures, nested scroll, predictive back and `NavDisplay` stack.
   - **Heights:** at its peek it's the search row with the sync and account controls. It grows upward to half and full, its foot fixed above the margin, re-measured each frame with a `layout` modifier.
   - **Camera padding:** at its peek the card covers the foot (bottom padding, as on phones). Raised past it, the card covers the start column, so `MapCanvasState.startPadding` becomes its end edge plus the margin and the camera centres beside it. Fitting, the visible centre, the visible bounds and the accessibility layer all read it.
-  - **Controls:** zoom, compass, layers, locate and street view sit together at the top end and don't fade. Street imagery's peek moves bottom end.
+  - **Controls:** zoom and compass at the top end; street view, layers and locate at the bottom end, as the web's desktop. Attribution and street imagery's peek sit just past the card at the bottom start.
   - **Rail dropped:** a rail beside a bottom-start card would sit on the same edge, eat 80 dp of map on every tablet, and repeat the dashboard's Navigation tiles. iOS has none, so the dashboard card stays the navigation surface on both.
 - **24b · Zoom.** `ZoomControl` is one 48 dp-wide capsule split by a hairline. Appearance → Map controls → Zoom (Always / Never) is synced as `app.map.zoom`; unset, it follows the layout (`ZoomVisibility`, tested). It shows on phones only when chosen.
 - **24b · Settings.** On wide layouts it's a large dialog (90 % of the window, up to 1040 × 800 dp, `settingsDialogSize`, tested).

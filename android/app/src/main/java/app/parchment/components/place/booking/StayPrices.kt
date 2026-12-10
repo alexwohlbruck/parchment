@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -25,7 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.place.header.forest600
+import androidx.compose.ui.graphics.luminance
+import app.parchment.lib.color.PaletteHue
+import app.parchment.lib.color.shade
 import app.parchment.lib.AppInfo
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.place.booking.PlaceStay
@@ -88,7 +91,7 @@ private fun OfferRow(offer: StayOffer, nights: Int, openUrl: (String) -> Unit) {
     val markers = listOfNotNull(
         t("place.booking.offers.inApp").takeIf { offer.bookHere }?.let { it to MaterialTheme.colorScheme.primary },
         t("place.booking.offers.official").takeIf { offer.official }?.let { it to null },
-        t("place.booking.offers.freeCancellation").takeIf { offer.freeCancellation }?.let { it to forest600 },
+        t("place.booking.offers.freeCancellation").takeIf { offer.freeCancellation }?.let { it to freeCancellationColor },
     )
     BookingRow(
         title = if (offer.bookHere) AppInfo.NAME_SHORT else offer.seller,
@@ -123,6 +126,10 @@ private fun OfferRow(offer: StayOffer, nights: Int, openUrl: (String) -> Unit) {
         },
     )
 }
+
+/** Forest green, as the open-now status, lifted on dark surfaces. */
+private val freeCancellationColor: Color
+    @Composable get() = Color(PaletteHue.Forest.shade(if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 400 else 600))
 
 internal fun money(money: StayMoney, locale: Locale = Locale.getDefault()): String = NumberFormat.getCurrencyInstance(locale).apply {
     runCatching { currency = Currency.getInstance(money.currency) }

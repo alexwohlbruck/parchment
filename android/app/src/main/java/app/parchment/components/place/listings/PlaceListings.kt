@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -60,10 +59,7 @@ fun PlaceListings(place: Place, metric: Boolean, onSaved: suspend () -> Unit, mo
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
             )
-            listings.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider(Modifier.padding(start = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                ListingRow(place, entry) { editing = entry }
-            }
+            listings.forEach { entry -> ListingRow(place, entry) { editing = entry } }
         }
     }
     editing?.let { entry ->

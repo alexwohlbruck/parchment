@@ -95,20 +95,18 @@ struct FloatingSheet: View {
         if reduceTransparency {
             Color(uiColor: .systemBackground)
         } else {
-            Color.clear.glassEffect(.regular, in: .rect(cornerRadius: Self.corner, style: .continuous))
+            Color.clear.glassEffect(.regular.tint(Color(uiColor: .systemBackground).opacity(0.7)),
+                                    in: .rect(cornerRadius: Self.corner, style: .continuous))
         }
     }
 
-    /// The system sheet's grabber: tap to step up (and back down from full), adjustable for VoiceOver. Its 44 pt
-    /// target straddles the card's top edge, so it doesn't cover the search row or the page's bar buttons.
+    /// An invisible handle over the card's top edge: tap to step up (and back down from full), adjustable for
+    /// VoiceOver. The card has no drawn grabber, as Apple Maps' iPad card at its compact heights.
     private var grabber: some View {
-        Capsule()
-            .fill(.tertiary)
-            .frame(width: 36, height: 5)
-            .padding(.bottom, 6)
-            .frame(width: 88, height: 44, alignment: .bottom)
+        Color.clear
+            .frame(width: 88, height: 22)
             .contentShape(.rect)
-            .offset(y: -33)
+            .offset(y: -11)
             .onTapGesture { set(detent == .full ? .half : detent.raised) }
             .accessibilityElement()
             .accessibilityLabel(Text(detent == .full ? "general.collapse" : "general.expand"))

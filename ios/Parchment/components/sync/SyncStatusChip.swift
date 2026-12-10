@@ -51,7 +51,7 @@ struct SyncStatusChip: View {
             Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
         } else {
             Image(systemName: "wifi.slash")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
                 .symbolEffect(.pulse, isActive: connectivity.status == .reconnecting)
         }
     }

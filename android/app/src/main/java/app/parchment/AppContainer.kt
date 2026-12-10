@@ -7,6 +7,12 @@ import app.parchment.services.isochrone.IsochroneService
 import app.parchment.services.guidance.FacingService
 import app.parchment.services.device.CompassService
 import android.content.Context
+import app.parchment.services.ask.AskService
+import app.parchment.services.ask.AskStream
+import app.parchment.services.ask.OpenRouterConnectService
+import app.parchment.stores.ask.AskHistoryStore
+import app.parchment.stores.ask.AskStore
+import app.parchment.stores.preferences.AskPreferencesStore
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -240,6 +246,14 @@ class AppContainer(context: Context) {
     /** `--ez allow-screenshots true` (debug): the recovery words skip `FLAG_SECURE`, so the spec's screenshots can be taken. */
     @Volatile var allowSecureScreenshots = false
 
+    /** `--es ask-fixture <scenario>` (debug): Ask answers from the stand-in, signed in or not. */
+    @Volatile var askFixture = false
+
+    fun useAskFixture(backend: app.parchment.services.ask.AskBackend) {
+        askFixture = true
+        askService.backend = backend
+    }
+
     /** `--ez timeline-fixture true` (debug): Timeline and place visits answer from `TimelineFixture`, with no tracker. */
     @Volatile var timelineFixture = false
 
@@ -455,6 +469,7 @@ class AppContainer(context: Context) {
                 }
             }
         },
+        offerAsk = { askStore.state.value.isOffered && askPreferencesStore.preferences.value.suggest },
     ).also { search ->
         placeStore.seedLookup = { id -> search.state.value.results.firstOrNull { it.id == id } ?: savedPlaceSeedFor(id) }
         placeStore.offlinePlace = offlineEngine::placeFor
@@ -549,16 +564,23 @@ class AppContainer(context: Context) {
         awaitSettings = storage::awaitLoaded,
     )
     private val preferencesService = PreferencesService(api)
+    val askStore = AskStore()
+    val askPreferencesStore: AskPreferencesStore = AskPreferencesStore(preferencesService) { askService.loadAccess(fresh = true) }
+    val askHistoryStore = AskHistoryStore(scope, personalBlobService, identityStore::seedForReading, recentsStore, { askPreferencesStore.preferences.value })
+    val askService: AskService = AskService(scope, askStore, askHistoryStore, directionsStore, routesStore, canvasesStore, strings, AskStream(api))
+    val openRouterConnect = OpenRouterConnectService(
+        api, http, context.getSharedPreferences("openrouter-connect", Context.MODE_PRIVATE), askStore, askService,
+    )
     val appPreferences = AppPreferences(
         scope, preferencesService, authStore, themeStore, mapStore, appStore, layerAppearanceStore, identityStore,
         DeviceOnlyStore(storage), basemapStyleService.styleNames.keys,
-    )
+    ) { askPreferencesStore.adopt(it["ask"]) }
 
     init {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
+        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore, askHistoryStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
@@ -592,6 +614,10 @@ class AppContainer(context: Context) {
                     collectionsStore.refresh()
                 }
             }
+        }
+        scope.launch {
+            // Access is the account's: signing out or switching drops it, and the next dashboard or place loads it again.
+            authStore.me.map { it?.id }.distinctUntilChanged().drop(1).collect { askService.signedOut() }
         }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)

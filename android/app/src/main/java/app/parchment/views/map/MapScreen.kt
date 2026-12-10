@@ -266,6 +266,7 @@ fun MapScreen(
                 CompositionLocalProvider(
                     LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek },
                     LocalSheetLower provides { if (contentState.detent == SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Half) } },
+                    LocalSheetRaise provides { if (contentState.detent != SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Full) } },
                 ) {
                 val axis = rememberSharedAxisX()
                 SharedTransitionLayout {
@@ -353,6 +354,9 @@ val LocalSheetPeek = staticCompositionLocalOf<(Route, Dp) -> Unit> { { _, _ -> }
 
 /** Lowers the content sheet from full height to half, so what it points at on the map comes into view. */
 val LocalSheetLower = staticCompositionLocalOf<() -> Unit> { {} }
+
+/** Raises the content sheet to full height, as a focused composer does. */
+val LocalSheetRaise = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half

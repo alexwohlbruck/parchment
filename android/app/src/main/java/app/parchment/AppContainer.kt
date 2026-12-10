@@ -1,5 +1,9 @@
 package app.parchment
 
+import app.parchment.lib.platform.shareCollections
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import app.parchment.services.platform.SharedPlaceService
 import app.parchment.services.platform.MapLinkService
 import app.parchment.services.platform.PlatformShortcuts
 import app.parchment.services.platform.DirectionsHomeTile
@@ -235,12 +239,14 @@ private val Context.preferences by preferencesDataStore(name = "preferences")
 /** How long after a lost session a relaunch still offers to continue it. */
 private const val GUIDANCE_RESUME_MS = 30 * 60_000L
 private const val SCENARIO_ITINERARY_DELAY_MS = 6_000L
+private const val SHARE_TARGETS_DEBOUNCE_MS = 5_000L
 
 /** OkHttp allows 5 calls per host, which queues a screenful of tiles; MapLibre's own client allows 20. */
 private const val MAP_REQUESTS_PER_HOST = 20
 
 private val FREE_ROAM_MODE = stringPreferencesKey("free-roam-mode")
 
+@OptIn(kotlinx.coroutines.FlowPreview::class)
 class AppContainer(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -612,6 +618,7 @@ class AppContainer(context: Context) {
     val platformSnapshot = PlatformSnapshotStore(context.applicationContext, scope) { strings.t(it) }
     val widgetStore = WidgetStore(context.applicationContext)
     val mapLinks = MapLinkService(api)
+    val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
 
     private val preferencesService = PreferencesService(api)
@@ -684,6 +691,11 @@ class AppContainer(context: Context) {
         }
         platformSnapshot.start(authStore.signedIn, bookmarksStore.loaded, bookmarksStore.bookmarks)
         PlatformShortcuts.publish(context, platformSnapshot.snapshot.value, strings)
+        scope.launch {
+            combine(platformSnapshot.snapshot, collectionsStore.collections, bookmarksStore.bookmarks) { snapshot, collections, bookmarks ->
+                if (snapshot.signedIn) shareCollections(collections, bookmarks).map { it.id to collectionsStore.displayName(it) } else emptyList()
+            }.debounce(SHARE_TARGETS_DEBOUNCE_MS).distinctUntilChanged().collect { PlatformShortcuts.publishShareTargets(context, it) }
+        }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)
         authBootstrap.onBackground(guidanceStore::backgrounded)

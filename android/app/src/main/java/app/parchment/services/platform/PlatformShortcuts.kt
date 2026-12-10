@@ -1,6 +1,8 @@
 package app.parchment.services.platform
 
 import android.content.Context
+import android.content.Intent
+import app.parchment.MainActivity
 import android.content.pm.ShortcutManager
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -20,6 +22,8 @@ object PlatformShortcuts {
     private const val SEARCH = "search"
     private const val DIRECTIONS = "directions"
     private const val FREQUENT_PREFIX = "directions-to-"
+    private const val SHARE_PREFIX = "share-collection-"
+    private const val SHARE_CATEGORY = "app.parchment.category.SAVE_TO_COLLECTION"
 
     fun publish(context: Context, snapshot: PlatformSnapshot, t: Translate) {
         val fixed = listOf(
@@ -46,9 +50,30 @@ object PlatformShortcuts {
                 .build()
         }
         val launcher = fixed + frequents
-        val others = ShortcutManagerCompat.getDynamicShortcuts(context).filter { info -> launcher.none { it.id == info.id } && !info.id.startsWith(FREQUENT_PREFIX) }
+        val others = ShortcutManagerCompat.getDynamicShortcuts(context).filter { info -> info.id.startsWith(SHARE_PREFIX) }
         ShortcutManagerCompat.setDynamicShortcuts(context, others + launcher)
     }
+
+    /** Direct Share targets for [collections], kept off the launcher's long-press menu. */
+    fun publishShareTargets(context: Context, collections: List<Pair<String, String>>) {
+        val current = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(SHARE_PREFIX) }
+        val next = collections.mapIndexed { i, (id, name) ->
+            ShortcutInfoCompat.Builder(context, SHARE_PREFIX + id)
+                .setShortLabel(name)
+                .setLongLived(true)
+                .setCategories(setOf(SHARE_CATEGORY))
+                .setIcon(IconCompat.createWithResource(context, R.drawable.shortcut_collection))
+                .setIntent(Intent(context, MainActivity::class.java).setAction(Intent.ACTION_VIEW))
+                .setExcludedFromSurfaces(ShortcutInfoCompat.SURFACE_LAUNCHER)
+                .setRank(i)
+                .build()
+        }
+        ShortcutManagerCompat.removeDynamicShortcuts(context, current - next.map { it.id }.toSet())
+        next.forEach { ShortcutManagerCompat.pushDynamicShortcut(context, it) }
+    }
+
+    /** The collection a Direct Share target files into, from the shortcut id the share sheet passes. */
+    fun collectionOfShareShortcut(id: String): String? = id.takeIf { it.startsWith(SHARE_PREFIX) }?.removePrefix(SHARE_PREFIX)
 
     /** Tells the launcher a frequent's shortcut was used, so it ranks it. */
     fun reportUsed(context: Context, placeId: String) = ShortcutManagerCompat.reportShortcutUsed(context, FREQUENT_PREFIX + placeId)
@@ -68,7 +93,7 @@ object PlatformShortcuts {
 
     /** Sign-out: no frequent of the account stays on the launcher, and pinned places stop opening. */
     fun clear(context: Context) {
-        val frequents = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(FREQUENT_PREFIX) }
+        val frequents = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(FREQUENT_PREFIX) || it.startsWith(SHARE_PREFIX) }
         ShortcutManagerCompat.removeDynamicShortcuts(context, frequents)
         context.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts?.map { it.id }?.filter { it.startsWith("place:") }?.takeIf { it.isNotEmpty() }
             ?.let { ShortcutManagerCompat.disableShortcuts(context, it, null) }

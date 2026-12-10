@@ -13,11 +13,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -84,46 +86,58 @@ private fun <T : Any> SettingsStack(pages: List<T>, onBack: () -> Unit, content:
     )
 }
 
-/** The list and the open page in Material's list-detail scaffold: side by side on expanded, one at a time on medium. */
+/**
+ * A large dialog: the list and the open page in Material's list-detail scaffold where two panes fit, else the pages
+ * stacked one at a time, as on phones.
+ */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 private fun <T : Any> WideSettings(pages: List<T>, firstPage: T, onBack: () -> Unit, content: @Composable (T) -> Unit) {
-    val scaffold = rememberListDetailPaneScaffoldNavigator<Nothing>()
-    val detailOpen = pages.size > 1
-    LaunchedEffect(detailOpen) {
-        if (detailOpen) scaffold.navigateTo(ListDetailPaneScaffoldRole.Detail) else scaffold.navigateBack()
-    }
-    val singlePane = scaffold.scaffoldDirective.maxHorizontalPartitions == 1
-    // One pane at a time: back from the first page returns to the list.
-    val pageBack = rememberPredictiveBack(enabled = singlePane && pages.size == 2, onBack = onBack)
-    val detail = pages.drop(1).ifEmpty { listOf(firstPage) }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+    val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val (width, height) = settingsDialogSize(maxWidth.value, maxHeight.value)
         Surface(Modifier.size(width.dp, height.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
-            ListDetailPaneScaffold(
-                directive = scaffold.scaffoldDirective,
-                value = scaffold.scaffoldValue,
-                listPane = { AnimatedPane { content(pages.first()) } },
-                detailPane = {
-                    AnimatedPane(Modifier.predictiveBackPanel(pageBack)) {
-                        val axis = rememberSharedAxisX()
-                        NavDisplay(
-                            backStack = detail,
-                            onBack = onBack,
-                            transitionSpec = { axis.forward() },
-                            popTransitionSpec = { axis.backward() },
-                            predictivePopTransitionSpec = { axis.backward() },
-                            entryProvider = { page ->
-                                NavEntry(page) {
-                                    CompositionLocalProvider(LocalSettingsPaneRoot provides (!singlePane && page == detail.first())) { content(page) }
-                                }
-                            },
-                        )
-                    }
-                },
-            )
+            if (directive.maxHorizontalPartitions == 1) SettingsStack(pages, onBack, content)
+            else SettingsListDetail(pages, firstPage, directive, onBack, content)
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun <T : Any> SettingsListDetail(
+    pages: List<T>,
+    firstPage: T,
+    directive: PaneScaffoldDirective,
+    onBack: () -> Unit,
+    content: @Composable (T) -> Unit,
+) {
+    val scaffold = rememberListDetailPaneScaffoldNavigator<Nothing>(scaffoldDirective = directive)
+    // Back from the first open page returns the page pane to [firstPage].
+    val pageBack = rememberPredictiveBack(enabled = pages.size == 2, onBack = onBack)
+    val detail = pages.drop(1).ifEmpty { listOf(firstPage) }
+    ListDetailPaneScaffold(
+        directive = scaffold.scaffoldDirective,
+        value = scaffold.scaffoldValue,
+        listPane = { AnimatedPane { content(pages.first()) } },
+        detailPane = {
+            AnimatedPane(Modifier.predictiveBackPanel(pageBack)) {
+                val axis = rememberSharedAxisX()
+                NavDisplay(
+                    backStack = detail,
+                    onBack = onBack,
+                    transitionSpec = { axis.forward() },
+                    popTransitionSpec = { axis.backward() },
+                    predictivePopTransitionSpec = { axis.backward() },
+                    entryProvider = { page ->
+                        NavEntry(page) {
+                            CompositionLocalProvider(LocalSettingsPaneRoot provides (page == detail.first())) { content(page) }
+                        }
+                    },
+                )
+            }
+        },
+    )
 }
 
 /** A dialog window keeps the platform's light bars, so match them to the theme. */

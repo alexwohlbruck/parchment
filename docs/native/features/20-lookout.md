@@ -903,3 +903,7 @@ Web bugs and decisions found while reading the code:
 12. **Trackers are manual.** No code writes `inferred` or `tracker` sources; "Trackers" are vehicles placed by hand. Is a GPS tracker integration planned (the layer description says "Positions reported by your GPS trackers"), and should a tracker use 14f's 3D model at high zoom once B9 lands?
 13. **Lookout title hard-coded.** "Lookout" and the three tab names are English literals on the web (*Dependencies* 1).
 14. **`premium:location_sharing`** is granted but unused. Remove it or define what it unlocks?
+
+## Next
+
+[20h · Devices, primary device and on-demand location](20h-devices-on-demand-location.md): every native device reports to its owner, one primary device shares with friends, friends can ask for a fresh fix, and sharers can choose to be told when friends check.

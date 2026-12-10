@@ -1,5 +1,10 @@
 package app.parchment
 
+import app.parchment.services.platform.PlatformSnapshotStore
+import app.parchment.services.widgets.WidgetStore
+import app.parchment.services.widgets.WidgetSurfaces
+import app.parchment.services.widgets.WidgetRefreshWorker
+import app.parchment.components.widgets.GlanceWidgetSurfaces
 import app.parchment.services.transit.DepartureNotification
 import app.parchment.stores.map.MapContextMenuStore
 import app.parchment.stores.map.IsochroneStore
@@ -599,6 +604,12 @@ class AppContainer(context: Context) {
         },
         awaitSettings = storage::awaitLoaded,
     )
+    /** A search shortcut asked for the search field. */
+    val searchRequested = MutableStateFlow(false)
+    val platformSnapshot = PlatformSnapshotStore(context.applicationContext, scope) { strings.t(it) }
+    val widgetStore = WidgetStore(context.applicationContext)
+    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
+
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()
     val askPreferencesStore: AskPreferencesStore = AskPreferencesStore(preferencesService) { askService.loadAccess(fresh = true) }
@@ -655,6 +666,14 @@ class AppContainer(context: Context) {
             // Access is the account's: signing out or switching drops it, and the next dashboard or place loads it again.
             authStore.me.map { it?.id }.distinctUntilChanged().drop(1).collect { askService.signedOut() }
         }
+        platformSnapshot.onChange = { snapshot ->
+            if (!snapshot.signedIn) widgetStore.clear()
+            scope.launch {
+                widgetSurfaces.redraw()
+                WidgetRefreshWorker.schedule(context)
+            }
+        }
+        platformSnapshot.start(authStore.signedIn, bookmarksStore.loaded, bookmarksStore.bookmarks)
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)
         authBootstrap.onBackground(guidanceStore::backgrounded)
@@ -663,6 +682,7 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground(locationRecordingStore::reapply)
         authBootstrap.onForeground(locationSharingStore::foregrounded)
         authBootstrap.onForeground(offlineStore::foreground)
+        authBootstrap.onForeground { scope.launch { if (widgetSurfaces.any()) WidgetRefreshWorker.refreshNow(context) } }
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
     }

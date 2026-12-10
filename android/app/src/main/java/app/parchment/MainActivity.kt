@@ -23,6 +23,7 @@ import app.parchment.lib.router.RoutePath
 import app.parchment.lib.ask.OpenRouterPkce
 import android.net.Uri
 import app.parchment.router.Route
+import app.parchment.services.platform.PlatformIntents
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -56,9 +57,7 @@ class MainActivity : ComponentActivity() {
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
-        openGuidanceFrom(intent)
-        openLinkFrom(intent)
-        openPathFrom(intent)
+        openFrom(intent)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
@@ -100,6 +99,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openFrom(intent)
+    }
+
+    private fun openFrom(intent: Intent?) {
+        intent ?: return
+        if (PlatformIntents.handle(intent, (application as ParchmentApp).container)) return
         openGuidanceFrom(intent)
         openLinkFrom(intent)
         openPathFrom(intent)

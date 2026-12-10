@@ -217,7 +217,7 @@ fun MapScreen(
         mapCanvasState.mapOverlay?.invoke(sheetTop)
         val alpha = { if (wide) 1f else min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
-        val chromeVisible by remember { derivedStateOf { alpha() > 0f } }
+        val chromeVisible by remember(wide) { derivedStateOf { alpha() > 0f } }
 
         // Weather and the battery saver will sit here, as on the web.
         Row(

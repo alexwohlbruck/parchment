@@ -2,6 +2,7 @@ package app.parchment.components.sync
 
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.ui.LARGE_TEXT_SCALE
+import app.parchment.components.shell.LocalLayoutMode
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChip
@@ -37,15 +38,16 @@ fun SyncStatusChip(modifier: Modifier = Modifier) {
     val failed = counts.failed.isNotEmpty()
     val label = t(syncChipLabelKey(status, flushing, failed))
     val pending = counts.pendingCount
-    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    val iconOnly = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE || LocalLayoutMode.current.wide
     val description = if (pending > 0) "$label, ${t("offline.sync.pendingCount", mapOf("count" to pending), count = pending)}" else label
     AssistChip(
         onClick = {
             if (offline) container.connectivity.checkNow()
             if (counts.hasWork) sync.reviewOpen.value = true
         },
-        // At large text sizes the icon alone shows, leaving the search field its room; the name stays for TalkBack.
-        label = { if (!largeText) Text(if (pending > 0) "$label $pending" else label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        // In the narrow floating sheet and at large text sizes the icon alone shows, leaving the search field its room;
+        // the name stays for TalkBack.
+        label = { if (!iconOnly) Text(if (pending > 0) "$label $pending" else label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             when {
                 flushing -> CircularProgressIndicator(Modifier.size(AssistChipDefaults.IconSize), strokeWidth = 2.dp)

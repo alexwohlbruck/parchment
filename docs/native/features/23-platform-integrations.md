@@ -299,7 +299,7 @@ Built after 23a–23f land, on both platforms together where there are two halve
 
 ## 23g · Later (not built here)
 
-- **CarPlay and Android Auto** (14h): navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
+- **CarPlay and Android Auto:** specced in [14h](14h-carplay-android-auto.md), navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
 - **Wear OS** watch card via the Ongoing Activity API (needs a Wear app), and **Apple Watch** beyond the Smart Stack.
 - **Assistant App Actions** on Android.
 - iPad, tablet and foldable layouts, keyboard and pointer, and accessibility belong to their own spec, owned separately.

@@ -126,6 +126,7 @@ final class AuthBootstrap {
             realtime.enterForeground()
             guard wasInBackground else { return }
             wasInBackground = false
+            PlatformSnapshotService.shared.didBecomeActive()
             for listener in foregroundListeners.values { listener() }
         default:
             break

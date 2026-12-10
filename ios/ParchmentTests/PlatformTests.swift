@@ -1,0 +1,122 @@
+import Foundation
+@testable import Parchment
+@testable import ParchmentKit
+import Testing
+
+private func bookmark(_ id: String, _ fields: [String: JSONValue] = [:]) -> Bookmark {
+    var row: [String: JSONValue] = ["id": .string(id), "externalIds": .object(["osm": .string("node/\(id)")]), "name": .string("Place \(id)"),
+                                    "lat": .number(35.2), "lng": .number(-80.8), "icon": .string("cafe"), "iconPack": .string("maki"),
+                                    "iconColor": .string("amber"), "createdAt": .string(""), "updatedAt": .string("")]
+    row.merge(fields) { _, new in new }
+    return Bookmark(json: .object(row))!
+}
+
+private func collection(_ id: String, _ fields: [String: JSONValue] = [:]) -> Parchment.Collection {
+    var row: [String: JSONValue] = ["id": .string(id), "name": .string("List \(id)"), "icon": .string("Star"), "iconColor": .string("cobalt")]
+    row.merge(fields) { _, new in new }
+    return Parchment.Collection(json: .object(row))!
+}
+
+struct AppLinksTests {
+    @Test func directionsLinkRoundTripsItsDestination() {
+        let destination = AppLinks.Destination(coordinates: Coordinates(lat: 35.2271, lng: -80.8431), name: "Home, sweet home", mode: "transit")
+        let url = AppLinks.directions(to: destination)
+        #expect(url.absoluteString.hasPrefix("parchment:///directions?to=35.227100,-80.843100,Home"))
+        #expect(AppLinks.destination(url) == destination)
+    }
+
+    @Test func directionsLinkWithoutANameOrMode() {
+        let url = AppLinks.directions(to: .init(coordinates: Coordinates(lat: 1, lng: 2)))
+        #expect(AppLinks.destination(url) == .init(coordinates: Coordinates(lat: 1, lng: 2)))
+    }
+
+    @Test func otherLinksAreNotDirectionsTo() {
+        #expect(AppLinks.destination(URL(string: "parchment:///directions?wp=1,2")!) == nil)
+        #expect(AppLinks.destination(URL(string: "parchment:///directions?to=91,2")!) == nil)
+        #expect(AppLinks.destination(URL(string: "https://map.parchment.app/directions?to=1,2")!) == nil)
+    }
+
+    @Test func webPathKeepsTheQueryAndEncoding() {
+        #expect(AppLinks.webPath(AppLinks.path("/place/location/Caf%C3%A9/1/2?tab=visits")) == "/place/location/Caf%C3%A9/1/2?tab=visits")
+        #expect(AppLinks.webPath(URL(string: "parchment://")!) == "/")
+        #expect(AppLinks.webPath(AppLinks.navigate) == "/navigate")
+    }
+}
+
+@MainActor
+struct PlatformSnapshotBuilderTests {
+    private let labels = PlatformSnapshotBuilder.Labels(frequent: { "\($0.rawValue)-label" }, collection: { $0.name ?? "" })
+
+    private func make(_ bookmarks: [Bookmark], _ collections: [Parchment.Collection] = []) -> PlatformSnapshot {
+        PlatformSnapshotBuilder.make(server: URL(string: "https://api.parchment.app")!, userId: "u", units: .metric, mode: "walking",
+                                     bookmarks: bookmarks, collections: collections, labels: labels)
+    }
+
+    @Test func frequentsComeFirstInCanonicalOrderWithTheirLabels() {
+        let snapshot = make([
+            bookmark("1", ["frequentType": .string("custom"), "name": .string("Gym")]),
+            bookmark("2", ["frequentType": .string("work")]),
+            bookmark("3", ["frequentType": .string("home")]),
+        ])
+        #expect(snapshot.frequents.map(\.name) == ["home-label", "work-label", "Gym"])
+        #expect(snapshot.home?.id == "3")
+        #expect(snapshot.frequents[0].path == "/place/node/3")
+        #expect(snapshot.places.isEmpty)
+    }
+
+    @Test func savedStationsAreStopsAndPlaces() {
+        let snapshot = make([bookmark("1", ["icon": .string("rail-metro")]), bookmark("2")])
+        #expect(snapshot.stops.map(\.id) == ["1"])
+        #expect(snapshot.places.map(\.id) == ["1", "2"])
+    }
+
+    @Test func placesNameTheirCollectionsButNotLockedOnes() {
+        var locked = collection("b")
+        locked.locked = true
+        let snapshot = make([bookmark("1", ["collectionIds": .array([.string("a"), .string("b")])])], [collection("a"), locked])
+        #expect(snapshot.places[0].collections == ["List a"])
+    }
+
+    @Test func onlyCollectionsTheUserCanSaveToAreOffered() {
+        let snapshot = make([], [
+            collection("mine"),
+            collection("viewer", ["role": .string("viewer")]),
+            collection("archived", ["archivedAt": .string("2026-01-01")]),
+            collection("editor", ["role": .string("editor")]),
+        ])
+        #expect(snapshot.collections.map(\.id) == ["mine", "editor"])
+    }
+
+    @Test func aPlaceWithoutAnOsmIdOpensAtItsPoint() {
+        let snapshot = make([bookmark("1", ["externalIds": .object([:]), "lat": .number(1.5), "lng": .number(2.5)])])
+        #expect(snapshot.places[0].path == "/place/coords/1.5/2.5")
+    }
+
+    @Test func snapshotSurvivesTheAppGroupFileFormat() throws {
+        let snapshot = make([bookmark("1", ["frequentType": .string("home")]), bookmark("2", ["icon": .string("bus")])], [collection("a")])
+        let decoded = try JSONDecoder().decode(PlatformSnapshot.self, from: JSONEncoder().encode(snapshot))
+        #expect(decoded == snapshot)
+    }
+}
+
+struct SessionStorageMigrationTests {
+    private let server = URL(string: "https://migration.test.parchment.app")!
+
+    @Test func movesALegacyTokenIntoTheSharedGroupOnce() {
+        let storage = SecureSessionStorage()
+        defer { storage.setToken(nil, for: server) }
+        storage.legacy.setToken("old", for: server)
+        #expect(storage.shared.token(for: server) == nil)
+        #expect(storage.token(for: server) == "old")
+        #expect(storage.shared.token(for: server) == "old")
+        #expect(storage.legacy.token(for: server) == nil)
+    }
+
+    @Test func signingOutClearsTheSharedToken() {
+        let storage = SecureSessionStorage()
+        storage.setToken("t", for: server)
+        #expect(storage.shared.token(for: server) == "t")
+        storage.setToken(nil, for: server)
+        #expect(storage.token(for: server) == nil)
+    }
+}

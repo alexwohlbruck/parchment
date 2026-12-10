@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         RoutePath.parse(path, includeDeveloper = false)?.let { (application as ParchmentApp).container.incomingRoute.value = it }
     }
 
-    /** An App Link to a shared collection or route, or OpenRouter's sign-in coming back. */
+    /** An App Link, OpenRouter's sign-in coming back, a `geo:` URI or another maps app's link. */
     private fun openLinkFrom(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val container = (application as ParchmentApp).container
@@ -126,7 +126,11 @@ class MainActivity : ComponentActivity() {
             container.incomingRoute.value = Route.ConnectOpenRouter(uri.getQueryParameter("code"), uri.getQueryParameter("state"))
             return
         }
-        publicLinkTarget(url, container.serverStore.selected.value)?.let(container::openLink)
+        publicLinkTarget(url, container.serverStore.selected.value)?.let {
+            container.openLink(it)
+            return
+        }
+        PlatformIntents.openLink(url, container)
     }
 
     private fun openGuidanceFrom(intent: Intent?) {

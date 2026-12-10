@@ -55,10 +55,58 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="map.parchment.app" />
+                <data android:path="/" />
                 <data android:pathPrefix="/shared/" />
                 <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/c/" />
+                <data android:pathPrefix="/place/" />
+                <data android:pathPrefix="/directions" />
+                <data android:pathPrefix="/search" />
+                <data android:pathPrefix="/ask" />
+                <data android:pathPrefix="/navigate" />
+                <data android:pathPrefix="/location" />
+                <data android:pathPrefix="/transit/" />
+                <data android:pathPrefix="/library" />
+                <data android:pathPrefix="/layers/" />
+                <data android:pathPrefix="/canvases/" />
+                <data android:pathPrefix="/routes/" />
+                <data android:pathPrefix="/settings" />
+                <data android:pathPrefix="/note/" />
+                <data android:pathPrefix="/edit/" />
+                <data android:pathPrefix="/lookout" />
+                <data android:pathPrefix="/friends" />
+                <data android:pathPrefix="/trackers" />
+                <data android:pathPrefix="/dashboard" />
+                <data android:pathPrefix="/timeline" />
+                <data android:pathPrefix="/offline-maps" />
+                <data android:pathPrefix="/street/" />
                 <data android:path="/connect/openrouter" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="geo" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="maps.google.com" />
+                <data android:host="maps.app.goo.gl" />
+                <data android:host="maps.apple.com" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.google.com" />
+                <data android:host="google.com" />
+                <data android:host="goo.gl" />
+                <data android:pathPrefix="/maps" />
             </intent-filter>
         </activity>
         <activity

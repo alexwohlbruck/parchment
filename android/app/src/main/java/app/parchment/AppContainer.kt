@@ -1,5 +1,6 @@
 package app.parchment
 
+import app.parchment.services.platform.MapLinkService
 import app.parchment.services.platform.PlatformShortcuts
 import app.parchment.services.platform.DirectionsHomeTile
 import app.parchment.services.platform.PlatformSnapshotStore
@@ -610,6 +611,7 @@ class AppContainer(context: Context) {
     val searchRequested = MutableStateFlow(false)
     val platformSnapshot = PlatformSnapshotStore(context.applicationContext, scope) { strings.t(it) }
     val widgetStore = WidgetStore(context.applicationContext)
+    val mapLinks = MapLinkService(api)
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
 
     private val preferencesService = PreferencesService(api)

@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.Intent
 import app.parchment.AppContainer
 import app.parchment.MainActivity
+import app.parchment.lib.links.LinkTarget
+import app.parchment.lib.links.appLinkRoute
+import app.parchment.lib.links.geoTarget
+import app.parchment.lib.links.isMapLink
+import app.parchment.lib.links.mapLinkTarget
 import app.parchment.lib.platform.SnapshotPlace
+import kotlinx.coroutines.launch
 import app.parchment.router.Route
 import app.parchment.types.AttributedValue
 import app.parchment.types.Coordinates
@@ -63,6 +69,27 @@ object PlatformIntents {
             else -> return false
         }
         return true
+    }
+
+    /**
+     * A link from another app (23f): a `geo:` URI, a Google or Apple Maps link (read by the server), or one of
+     * Parchment's own pages. False when it's none of these; one that names nothing says so.
+     */
+    fun openLink(url: String, container: AppContainer): Boolean {
+        val unsupported = { container.historyStore.error(container.strings.t("platform.links.unsupported")) }
+        when {
+            url.startsWith("geo:", ignoreCase = true) -> geoTarget(url)?.let { open(container, it) } ?: unsupported()
+            isMapLink(url) -> container.scope.launch {
+                container.mapLinks.resolve(url)?.let(::mapLinkTarget)?.let { open(container, it) } ?: unsupported()
+            }
+            else -> appLinkRoute(url, container.serverStore.selected.value)?.let { container.incomingRoute.value = it } ?: return false
+        }
+        return true
+    }
+
+    fun open(container: AppContainer, target: LinkTarget) = when (target) {
+        is LinkTarget.Open -> container.incomingRoute.value = target.route
+        is LinkTarget.DirectionsTo -> openDirections(container, "coords/${target.lat}/${target.lng}", target.name.orEmpty(), target.lat, target.lng)
     }
 
     private fun openDirections(container: AppContainer, id: String, label: String, lat: Double, lng: Double) {

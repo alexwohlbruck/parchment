@@ -1,9 +1,9 @@
 package app.parchment.views.settings.pages
 
-import android.app.LocaleManager
+import app.parchment.lib.i18n.APP_LANGUAGES
+import app.parchment.lib.i18n.setAppLanguage
 import app.parchment.lib.i18n.appLocaleTag
 import android.os.Build
-import android.os.LocaleList
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalConfiguration
@@ -30,8 +30,6 @@ import app.parchment.stores.UnitSystem
 /** Sections in page order, for landing on one from search. */
 private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "units", "home-screen")
 
-/** The app's languages, by their own names. */
-private val LANGUAGES = listOf("en-US" to "English", "es-ES" to "Español")
 
 @Composable
 fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -> Unit) {
@@ -54,7 +52,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
                     menuRow(
                         R.string.palette__commands__updateLanguage__name, R.drawable.ic_translate,
                         supporting = stringResource(R.string.palette__commands__updateLanguage__description),
-                        options = LANGUAGES,
+                        options = APP_LANGUAGES,
                         selected = appLocaleTag(LocalConfiguration.current.locales[0]),
                         onSelect = { setAppLanguage(context, it) },
                     ),
@@ -150,11 +148,6 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
     }
 }
 
-/** The per-app language, which the system's own page shows too. The activity takes the change in place. */
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun setAppLanguage(context: android.content.Context, tag: String) {
-    context.getSystemService(LocaleManager::class.java).applicationLocales = LocaleList.forLanguageTags(tag)
-}
 
 @Composable
 private fun MapProjection.label() = stringResource(

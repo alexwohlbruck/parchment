@@ -907,6 +907,36 @@ None. Every string comes from 14e and 14g.
 - **Not checked:** a live TalkBack, Voice Access or Switch Access walk (checks 3, 4, 9 and 11 by hand). Predictive back gestures on the card by hand. Guidance announcements on a device. A real fold. Google Maps on tablet, which isn't installed on the emulator, so the comparison was from memory of its layout.
 
 
+## Android as built (24c, 24f)
+
+Branch `feature/native-android-keyboard`. Design pass in `/tmp/parchment-native/24cf-android/`, on a Pixel Tablet-size emulator (2560 × 1600, 320 dpi) with its built-in keyboard, light and dark, on a placeholder session with no server.
+
+- **24c · The table.** `lib/shortcuts/AppShortcuts.kt` holds 24c's table as data (`APP_SHORTCUTS`, `matchShortcut`, `listedShortcuts`, `keycaps`, tested). Meta+/ lists it in two groups, Map and Navigation, beside 18c's undo group; Ctrl+K is left out where the palette isn't offered. Ctrl+= also answers to Ctrl++ and the keypad's +.
+  - **Handling:** through the activity's `dispatchKeyEvent` and `KeyShortcuts` (18c's dispatcher), not a root `onPreviewKeyEvent`: it sees keys before any focused view, and the dispatcher now tells handlers whether a field takes input, so Ctrl and Alt chords fire while typing and `/` doesn't. `components/shell/AppShortcutHandler.kt` runs the shell's actions; the map screen runs Layers and Ctrl+Alt+S (peek ↔ half, or full where a view has no half). Ctrl+D runs the open place's *Directions here* command, else opens Directions. Immersive routes take none.
+  - **Esc** isn't matched: Android's key map turns an unhandled Esc into back, so every sheet, page, dialog and the palette already close on it through predictive back's handlers. Alt+← calls back the same way.
+- **24c · Focus.** `Modifier.focusOutline()` (`components/ui/PointerAndFocus.kt`) draws the 3 dp `secondary` ring 2 dp out, only in keyboard input mode, on the map controls, zoom buttons, compass, dashboard tiles and the palette keycap. The map element is focusable with the ring drawn inside the screen edge; arrows pan a tenth of the view, Shift+←/→ turn 15°, Shift+↑/↓ tilt 10° (`lib/map/MapKeys.kt`, tested).
+  - Tab follows Compose's default order: through the card, then the map controls (Shift+Tab reaches them first). With no rail (24b), regions aren't separate focus groups.
+  - In the search field, Esc clears the query and then leaves search; ↓ moves into the suggestions.
+  - **Keyboard launch:** with a hardware keyboard and no routed launch, the cursor rests in the search field without opening search (`SearchSession.focusQuietly`); the first key typed opens it.
+- **24c · Pointer.** `HoverTooltip` (M3 `TooltipBox` + `PlainTooltip`) names layers, locate, zoom, compass and the keycap on hover, long-press and keyboard focus. Rows keep `clickable`'s hover layer.
+  - **Row menus:** `RowMenuState` (`components/ui/RowMenu.kt`) opens a row's existing ⋯ `DropdownMenu` from the button, a long-press on the row, or a secondary click at the pointer, offset from the button. On collection, route, saved trip, canvas, bookmark, layer and layer group rows. Recents have no menu, so get none.
+  - **Map:** MapLibre Android already zooms one level per wheel notch about the pointer (`MapGestureDetector.onGenericMotionEvent`, read in the fork's source); nothing added. Ctrl+drag turns and Shift+drag tilts with a mouse (`MapInputView.onModifierDrag`, 0.36° per px). Right-click on the map was already 10d's menu.
+  - **Sheets:** a wheel scroll over a sheet scrolls its list and never resizes it: the sheet notes the pointer's `Scroll` events and its nested scroll skips them.
+- **24f · Palette.** `lib/command/` ports the web's model, `fuzzyFilter`, `command-usage` and `groupByCategory`/`groupByContext`, with the web's tests; `paletteSections` builds contextual, Frequent and category groups as `CommandPalette.vue` does. `stores/command/CommandStore.kt` holds contextual commands, uses (`parchment-command-uses`, device-only, as on the web) and whether the palette is open.
+  - **Matching:** prefix, word start, substring, then letters in order within one word, as Settings search does; fuzzysort lets letters span words, which matched "theme" in "switch between metric…".
+  - **Commands:** Search, Ask (when offered), Go to page, Toggle theme, Update theme color (swatches), Map projection, Map style, Keyboard shortcuts (opens Meta+/'s helper), Change language (Android 13+), 3D buildings, terrain and objects, Shadows, HD roads, Map labels, Map controls (zoom, compass, street view), Place icon style, North-up snap, Grid snap, Units, Sign out (asks first). Not offered, as the apps lack them: map engine, UI style, corner radius, camera control, indoor maps, battery saver.
+  - **Place commands:** Directions here (Ctrl+D), Directions from here, Call, Open website, Share, Suggest an edit, under the place's name. Make a reservation isn't registered yet.
+  - **Surface:** a `Dialog` with a centred `surfaceContainerHigh` panel (`shapes.extraLarge`, up to 640 dp, 10 % down the window), the field, then the list. Rows are 48 dp minimum with the shortcut's keycaps right-aligned in `outline` caps. ↑/↓ move a highlight (hover moves it too), Enter runs, Tab completes into an argument, Backspace on an empty argument goes back, Esc and predictive back go back a level and then close, Ctrl+K closes. Settings results (up to 8) follow the commands once something's typed and open the page at its section.
+  - **Search step:** the dashboard's own suggestion list (frequents, categories, recents, places, Ask, the offline notice) over the palette's query; Enter runs a full search, Tab asks when Ask is offered.
+  - **When it shows:** a hardware keyboard, a medium or wider window, or `FEATURE_PC`; Ctrl+K and the card's Ctrl K keycap are absent otherwise.
+- **Tests:** `AppShortcutsTest` (9), `FuzzyFilterTest` (6), `CommandUsageTest` (6, the web's cases), `PaletteSectionsTest` (5, including the web's grouping cases), `MapKeysTest` (2).
+- **Not checked or not built:**
+  - Hover states and right-click menus weren't shot: adb can't send hover or secondary-button events. Trackpad pinch, rotate and two-finger pan weren't tried (no trackpad on the emulator); a ChromeOS or desktop-windowing device wasn't run.
+  - Ctrl+Enter's secondary action and the palette's offline-only command filter aren't built. There's no shared-axis exit animation (the dialog window closes at once).
+  - A key typed in the instant after Ctrl+K, before the dialog window takes focus, can land in the dashboard's field. On the loaded emulator, `Dialog.show` once waited over 5 s on the window manager and raised an ANR; an in-window overlay would avoid both, at the cost of modality for TalkBack.
+  - Focus returning to the row that opened a view (check 4) isn't built.
+
+
 # Phase 24f · Command palette
 
 The web's palette (`components/command/CommandPalette.vue`, `services/command/command.service.ts` and `commands/*`, `composables/command/useContextualCommands.ts`, `stores/command/command.store.ts`, `lib/command/chip-rows.ts`, `lib/fuzzy-filter.ts`) cloned as a native search-and-command surface. Port the command registry and its tests as data and pure logic (`lib/command/` on both platforms) so the palette, the menus and the shortcut table (24c) share one list.

@@ -176,6 +176,8 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             setTextViewText(R.id.title, content.title)
             content.text?.let { setTextViewText(R.id.text, it) } ?: setViewVisibility(R.id.text, View.GONE)
         }
+        // The custom view draws the glyph itself; a large icon too would show it twice and narrow the bar.
+        builder.setLargeIcon(null as Bitmap?)
         builder.setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(views(R.layout.notification_guidance))
             .setCustomBigContentView(views(R.layout.notification_guidance_expanded).apply { setImageViewBitmap(R.id.bar, progressStyle.bar(bar, content.progress ?: 0)) })

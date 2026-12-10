@@ -33,6 +33,7 @@ fun rememberSearchRoutes(): SearchRoutes {
                 when (val target = suggestion.target) {
                     is SuggestionTarget.Brand -> createBrandResultsRoute(target.brandKey, target.name)
                     is SuggestionTarget.Browse -> target.route
+                    is SuggestionTarget.Ask -> Route.Ask(question = target.question)
                     is SuggestionTarget.TransitStop -> {
                         val at = Coordinates(target.lat, target.lng)
                         container.portolanStore.ensureStopIndexAt(at)

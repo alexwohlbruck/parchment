@@ -7,6 +7,8 @@ struct DashboardHome: View {
     var onSearchFocus: () -> Void
     /// Where the library section ends, measured from the top of the sheet.
     var onLibraryBottom: (CGFloat) -> Void
+    /// The wide layout's panel can be hidden from its header (24b).
+    var onHidePanel: (() -> Void)?
 
     @State private var query = ""
     @State private var isSearching = false
@@ -141,6 +143,16 @@ struct DashboardHome: View {
 
     private var header: some View {
         HStack(spacing: 10) {
+            if let onHidePanel, !isSearching {
+                Button(action: onHidePanel) {
+                    Image(systemName: "sidebar.leading")
+                        .font(.body.weight(.medium))
+                        .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("navigation.hidePanel"))
+            }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)

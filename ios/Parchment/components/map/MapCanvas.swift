@@ -56,6 +56,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
+        context.coordinator.setLeadingPadding(context.coordinator.store.leadingCover)
         context.coordinator.setTerrain(terrain)
         context.coordinator.setObjects(objects, seasons: seasons)
         context.coordinator.loadGlobeSkyImages()
@@ -472,6 +473,7 @@ struct MapCanvas: UIViewRepresentable {
             if !shown {
                 mapView.setContentInset(.zero, animated: false, completionHandler: nil)
                 setBottomPadding(store.bottomPadding)
+                setLeadingPadding(store.leadingCover)
             }
         }
 
@@ -663,6 +665,14 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setContentInset(inset, animated: false, completionHandler: nil)
         }
 
+        func setLeadingPadding(_ padding: CGFloat) {
+            guard let mapView, mapView.contentInset.left != padding else { return }
+            var inset = mapView.contentInset
+            inset.left = padding
+            mapView.setContentInset(inset, animated: !MapMotion.reduced, completionHandler: nil)
+            mapView.attributionButtonMargins = CGPoint(x: 16, y: padding > 0 ? 16 : MobileNavigation.peekHeight)
+        }
+
         func showSelectedPlace(_ place: SelectedPlace?) {
             selectedPlace.show(place)
             updateSelectedPlacePoint()
@@ -730,7 +740,8 @@ struct MapCanvas: UIViewRepresentable {
             let size = mapView.bounds.size
             let inset = mapView.contentInset
             let engineInset = MapPadding.Insets(top: inset.top, right: inset.right, bottom: inset.bottom, left: inset.left)
-            let visible = CGRect(x: 0, y: mapView.safeAreaInsets.top, width: size.width,
+            let leading = store.leadingCover
+            let visible = CGRect(x: leading, y: mapView.safeAreaInsets.top, width: size.width - leading,
                                  height: size.height - mapView.safeAreaInsets.top - sheetCover)
             let target: FitCamera.Target
             let duration: TimeInterval

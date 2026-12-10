@@ -2,7 +2,12 @@ import SwiftUI
 
 struct AppView: View {
     @State private var sheetDetent = AppView.initialDetent
+    @State private var panelHeight = SidebarPanelMetrics.Height.expanded
+    @State private var panelHidden = false
+    @State private var window = CGSize.zero
+    @State private var safeLeading: CGFloat = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
@@ -15,13 +20,26 @@ struct AppView: View {
                 galleryRoute
             } else if auth.isSignedIn {
                 StreetViewLayout { MapView(controlsVisible: controlsVisible) }
+                    .overlay(alignment: .topLeading) { panel }
                     .overlay { fullScreenRoute }
                     .overlay(alignment: .top) { RestoreNoticeBanner() }
                     .overlay(alignment: .top) {
                         if ![.immersive, .hiddenUI].contains(router.route.container) { GuidanceReturnBar() }
                     }
-                    .sheet(isPresented: .constant(showsSheets)) {
+                    .sheet(isPresented: .constant(showsSheets && layout == .phone)) {
                         MobileNavigation(detent: $sheetDetent)
+                    }
+                    .sheet(isPresented: wideSettingsPresented) {
+                        SettingsView()
+                            .presentationSizing(.page)
+                            .accessibilityAction(.escape) { router.home() }
+                            .syncQueueSheet()
+                    }
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { safeLeading = $0 }
+                    .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
+                    .onChange(of: mapLeadingCover, initial: true) { _, cover in
+                        withAnimation(.smooth) { MapStore.shared.leadingCover = cover }
                     }
             } else if router.route.isPublicLink {
                 PublicLinkShell()
@@ -30,6 +48,7 @@ struct AppView: View {
             }
         }
         .tint(Theme.primary)
+        .environment(\.layoutMode, layout)
         .onAppear {
             ThemeStore.shared.apply()
             CanvasMapAppearance.restore()
@@ -68,9 +87,51 @@ struct AppView: View {
         }
     }
 
+    private var layout: LayoutMode { LayoutMode(regularWidth: sizeClass == .regular) }
+
+    /// The wide layout's panel, or the button that brings it back; hidden with the sheets on immersive routes.
+    @ViewBuilder
+    private var panel: some View {
+        if layout == .wide, showsSheets {
+            Group {
+                if panelHidden {
+                    ShowPanelButton(hidden: $panelHidden).transition(.opacity)
+                } else {
+                    SidebarPanel(height: $panelHeight, hidden: $panelHidden, width: SidebarPanelMetrics.width(window: window.width))
+                        .transition(.move(edge: .leading))
+                }
+            }
+            .padding(SidebarPanelMetrics.inset)
+            .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
+            .mapToolSheet(when: !router.isSettingsOpen)
+            .syncQueueSheet(when: !router.isSettingsOpen)
+        }
+    }
+
+    private var mapLeadingCover: CGFloat {
+        guard layout == .wide, showsSheets, !panelHidden else { return 0 }
+        return SidebarPanelMetrics.mapLeadingPadding(window: window.width, safeLeading: safeLeading, hidden: false)
+    }
+
+    private var wideSettingsPresented: Binding<Bool> {
+        Binding(get: { layout == .wide && router.isSettingsOpen }, set: { if !$0 { router.home() } })
+    }
+
+    /// The route, the content stack and the search query live in the router and stores, so only the heights map:
+    /// peek to collapsed and back, half or full to expanded.
+    private func switchLayout(from old: LayoutMode, to new: LayoutMode) {
+        MapStore.shared.isWide = new == .wide
+        guard old != new else { return }
+        if new == .wide {
+            panelHeight = SidebarPanelMetrics.Height(phonePeek: sheetDetent == .peek)
+        } else if panelHeight == .collapsed {
+            sheetDetent = .peek
+        }
+    }
+
     private var controlsVisible: Bool {
         switch container {
-        case .dashboard, .contentSheet: sheetDetent == .peek
+        case .dashboard, .contentSheet: layout == .wide || sheetDetent == .peek
         case .settingsDialog, .immersive, .hiddenUI, .page: false
         }
     }

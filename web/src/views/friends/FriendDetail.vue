@@ -12,9 +12,6 @@ import { isLocationStale } from '@/lib/friends/friend-location'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { handleDomain, isRemoteHandle } from '@/lib/identity/handle'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
-import {
-  useE2eeLocationBroadcast,
-} from '@/composables/friends/useE2eeLocationBroadcast'
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
@@ -79,7 +76,6 @@ const identityStore = useIdentityStore()
 const appService = useAppService()
 const { removeFriend } = useRemoveFriend()
 const locationService = useLocationService()
-const locationBroadcast = useE2eeLocationBroadcast()
 const locationShare = useLocationShare()
 const mapService = useMapService()
 const directionsService = useDirectionsService()
@@ -170,7 +166,6 @@ async function trustNewKeys() {
   try {
     await pinsStore.acceptKeys(friend.value)
     appService.toast.success(t('friends.detail.keysTrusted'))
-    await locationBroadcast.refreshAndBroadcast()
     await friendLocations.fetchLocations()
   } catch (error) {
     appService.toast.error(t('friends.detail.syncFailed'), { cause: error })
@@ -448,6 +443,7 @@ watch([isLoading, friend], ([loading, f]) => {
             </button>
           </ShareDurationMenu>
           <p v-else class="text-xs text-muted-foreground">{{ sharingStatus }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('friends.sharing.fromApp') }}</p>
         </div>
       </div>
       <LocationShareToggle

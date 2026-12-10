@@ -1,7 +1,12 @@
 package app.parchment.accessibility
 
 import android.content.Intent
+import android.content.res.Resources
 import android.view.View
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
+import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
+import org.hamcrest.Description
+import org.hamcrest.TypeSafeMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeAccessibilityValidator
 import androidx.compose.ui.test.SemanticsMatcher
@@ -24,7 +29,10 @@ import org.junit.Test
  */
 class AccessibilityChecksTest {
     private fun rule(extras: Intent.() -> Unit): AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity> {
-        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java).apply(extras)
+        // A placeholder session gets past sign-in; with no server answering, the shell stays signed in on its cache.
+        val intent = Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+            .putExtra("session-token", "accessibility-checks")
+            .apply(extras)
         val scenario = ActivityScenarioRule<MainActivity>(intent)
         return AndroidComposeTestRule(scenario) { r -> var activity: MainActivity? = null; r.scenario.onActivity { activity = it }; activity!! }
     }
@@ -46,11 +54,12 @@ class AccessibilityChecksTest {
         ).evaluate()
     }
 
-    /** Every clickable node has a name: its own description or text, or a merged child's. */
+    /** Every clickable node has a name: its own description, text or field value, or a merged child's. */
     private fun assertEveryClickableNamed(compose: AndroidComposeTestRule<*, *>) {
         val unnamed = SemanticsMatcher("has no name") { node ->
             node.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }.isNullOrEmpty() &&
-                node.config.getOrElseNullable(SemanticsProperties.Text) { null }.isNullOrEmpty()
+                node.config.getOrElseNullable(SemanticsProperties.Text) { null }.isNullOrEmpty() &&
+                node.config.getOrElseNullable(SemanticsProperties.EditableText) { null }.isNullOrEmpty()
         }
         val nodes = compose.onAllNodes(hasClickAction().and(unnamed)).fetchSemanticsNodes()
         assertTrue("Clickables without a name at ${nodes.map { it.boundsInRoot }}", nodes.isEmpty())
@@ -71,9 +80,29 @@ class AccessibilityChecksTest {
     @Test fun layersSheet() = check { putExtra("layers", "map") }
 }
 
+/**
+ * Known false positive: a list row scrolled almost out of view, a pixel or two of it showing at the screen's top or
+ * bottom edge, measures as a tiny touch target. Scrolling brings it in at full size.
+ */
+private val clippedAtScreenEdge = object : TypeSafeMatcher<AccessibilityViewCheckResult>() {
+    override fun describeTo(description: Description) {
+        description.appendText("a touch target clipped by the screen edge")
+    }
+
+    override fun matchesSafely(result: AccessibilityViewCheckResult): Boolean {
+        if (result.sourceCheckClass != TouchTargetSizeCheck::class.java) return false
+        val bounds = result.element?.boundsInScreen ?: return false
+        val screen = Resources.getSystem().displayMetrics.heightPixels
+        return bounds.top <= 0 || bounds.bottom >= screen
+    }
+}
+
 /** Runs the Accessibility Test Framework's latest checks on every accessibility check, failing on errors. */
 fun AndroidComposeTestRule<*, *>.enableAtfChecks() {
-    val validator = AccessibilityValidator().setRunChecksFromRootView(true).setThrowExceptionFor(AccessibilityCheckResultType.ERROR)
+    val validator = AccessibilityValidator()
+        .setRunChecksFromRootView(true)
+        .setThrowExceptionFor(AccessibilityCheckResultType.ERROR)
+        .setSuppressingResultMatcher(clippedAtScreenEdge)
     setComposeAccessibilityValidator(
         object : ComposeAccessibilityValidator {
             override fun check(view: View) = validator.check(view)

@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -73,9 +74,11 @@ fun ContentSheet(
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
+                // The sheet itself carries expand and collapse for TalkBack, so the handle is decoration.
                 BottomSheetDefaults.DragHandle(
                     Modifier
                         .align(Alignment.CenterHorizontally)
+                        .clearAndSetSemantics {}
                         .onSizeChanged { handleHeight = with(density) { it.height.toDp() } }
                         .then(if (meta.headerControls) Modifier.trimBottom(HANDLE_OVERLAP) else Modifier),
                 )

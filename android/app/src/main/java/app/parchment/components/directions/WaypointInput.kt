@@ -185,6 +185,7 @@ private fun StopRow(
         snapshotFlow { state.text.toString() }.collect { if (currentEditing) report(it) }
     }
     var drag by remember { mutableFloatStateOf(0f) }
+    val fieldName = t(if (index == 0) "directions.from" else "directions.to")
     val moveUp = stringResource(R.string.general__moveUp)
     val moveDown = stringResource(R.string.general__moveDown)
     val chip = waypoint.isCurrentLocation
@@ -205,6 +206,7 @@ private fun StopRow(
                 .heightIn(min = ROW_HEIGHT)
                 .focusRequester(focus)
                 .semantics {
+                    if (state.text.isEmpty()) contentDescription = fieldName
                     customActions = listOfNotNull(
                         CustomAccessibilityAction(moveUp) { onReorder(index - 1); true }.takeIf { index > 0 },
                         CustomAccessibilityAction(moveDown) { onReorder(index + 1); true }.takeIf { index < count - 1 },

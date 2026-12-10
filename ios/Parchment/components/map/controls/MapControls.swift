@@ -1,7 +1,10 @@
 import SwiftUI
 
-/// The floating controls over the map, laid out like the web's mobile corners.
+/// The floating controls over the map, in the web's mobile corners, or its desktop ones on the wide layout.
 struct MapControls: View {
+    @Environment(\.layoutMode) private var layout
+    private let settings = MapSettingsStore.shared
+
     /// The safe area's bottom edge in screen points.
     @State private var safeBottom: CGFloat = 0
     @State private var height: CGFloat = 0
@@ -10,12 +13,34 @@ struct MapControls: View {
     private let map = MapStore.shared
 
     var body: some View {
+        if layout == .wide { wide } else { phone }
+    }
+
+    /// Zoom and the compass top trailing, layers and locate bottom trailing; the panel never covers them.
+    private var wide: some View {
+        GlassEffectContainer {
+            VStack(alignment: .trailing, spacing: 8) {
+                if settings.showsZoomControl(layout) { ZoomControl() }
+                CompassControl()
+                Spacer()
+                StreetViewControl()
+                LayerControl()
+                LocateControl()
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+    }
+
+    private var phone: some View {
         GlassEffectContainer {
             HStack(alignment: .top) {
                 // Top left: weather and the battery saver will sit here.
                 HStack {}
                 Spacer()
                 VStack(alignment: .trailing) {
+                    if settings.showsZoomControl(layout) { ZoomControl() }
                     CompassControl()
                     Spacer()
                     VStack(spacing: 8) {

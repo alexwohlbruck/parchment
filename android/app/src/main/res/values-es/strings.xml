@@ -2357,6 +2357,7 @@
     <string name="offline__emptyState__title">Estás sin conexión</string>
     <string name="offline__reconnecting">Reconectando…</string>
     <string name="offline__retry">Reintentar</string>
+    <string name="offline__sync__discard">Descartar cambio</string>
     <string name="offline__sync__failed">No se pudo sincronizar</string>
     <string name="offline__sync__failedManyToast">No se pudieron sincronizar {count} cambios</string>
     <string name="offline__sync__failedToast">No se pudo sincronizar «{label}»</string>

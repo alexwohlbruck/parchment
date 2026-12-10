@@ -1,6 +1,7 @@
 package app.parchment.services.sync
 
 import android.util.Log
+import app.parchment.lib.api.ApiException
 import app.parchment.lib.api.networkErrorKind
 import app.parchment.services.connectivity.ConnectivityService
 import app.parchment.services.storage.AccountScoped
@@ -37,6 +38,11 @@ class MutationQueue(
     private var storage: QueueStorage? = null
     private var idMap = emptyMap<String, String>()
     private var flushing = false
+
+    private val _isFlushing = MutableStateFlow(false)
+
+    /** True while entries replay, for the status chip's Syncing… */
+    val isFlushing: StateFlow<Boolean> = _isFlushing.asStateFlow()
 
     private val ctx = object : MutationContext {
         override fun resolveId(id: String) = idMap[id] ?: id
@@ -93,6 +99,7 @@ class MutationQueue(
         if (flushing) return
         val storage = storage ?: return
         flushing = true
+        _isFlushing.value = true
         try {
             val skipped = mutableSetOf<String>()
             while (!connectivity.isOffline && this.storage === storage) {
@@ -115,12 +122,13 @@ class MutationQueue(
                         update(storage, syncing.copy(status = MutationStatus.Pending))
                         break
                     }
-                    update(storage, syncing.copy(status = MutationStatus.Failed, error = e.message ?: e.toString()))
+                    update(storage, syncing.copy(status = MutationStatus.Failed, error = (e as? ApiException)?.serverMessage))
                     rollback(handler, item.payload)
                 }
             }
         } finally {
             flushing = false
+            _isFlushing.value = false
         }
     }
 

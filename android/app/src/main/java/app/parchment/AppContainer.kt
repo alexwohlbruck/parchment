@@ -39,6 +39,8 @@ import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
 import app.parchment.services.storage.ServerDocumentCache
 import app.parchment.services.offline.OfflineDownloadWorker
+import app.parchment.services.sync.registerLibraryMutations
+import app.parchment.stores.NoticeAction
 import app.parchment.services.offline.OfflineEngine
 import app.parchment.services.offline.OfflineFiles
 import app.parchment.services.offline.OfflineGlyphs
@@ -259,7 +261,11 @@ class AppContainer(context: Context) {
 
     val mutationRegistry = MutationRegistry()
     val mutationQueue = MutationQueue(mutationRegistry, connectivity, scope)
-    val syncStore = SyncStore(mutationQueue, scope)
+    val syncStore: SyncStore by lazy {
+        SyncStore(mutationQueue, scope, isOffline = { connectivity.isOffline }) { key, args, review ->
+            historyStore.show(strings.t(key, args), NoticeAction(strings.t("offline.sync.reviewAction"), review))
+        }
+    }
 
     private val http = OkHttpClient()
     val basemapStyleService = BasemapStyleService(
@@ -389,10 +395,10 @@ class AppContainer(context: Context) {
         incomingLink.value = target
     }
 
-    val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings) { id -> collectionsStore.displayName(collectionsStore.get(id)) }
+    val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings, collectionName = { id -> collectionsStore.displayName(collectionsStore.get(id)) }, sync = syncStore)
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
-    val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings)
-    val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings, mutationQueue, connectivity)
+    val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings, syncStore)
+    val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings, mutationQueue, connectivity, syncStore)
     val savedTripsStore = SavedTripsStore(SavedTripsService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
     val authStore: AuthStore = AuthStore(
@@ -554,6 +560,7 @@ class AppContainer(context: Context) {
         connectivity.register(context)
         accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
+        registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
             IntegrationsRealtime(layersStore, scope),
             CollectionsRealtime(collectionsStore, bookmarksStore, scope),

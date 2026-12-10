@@ -1,5 +1,7 @@
 package app.parchment
 
+import app.parchment.components.sync.SyncQueueSheet
+
 import androidx.compose.runtime.CompositionLocalProvider
 import app.parchment.components.map.streetview.LocalStreetView
 import app.parchment.components.map.streetview.StreetViewImagery
@@ -106,6 +108,7 @@ fun App(launch: LaunchOptions) {
                 ShellMode.SignIn -> SigninScreen(launch.signin)
             }
         }
+        if (signedIn) SyncQueueSheet()
     }
 }
 

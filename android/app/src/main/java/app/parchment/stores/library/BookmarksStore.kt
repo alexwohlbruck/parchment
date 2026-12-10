@@ -25,6 +25,17 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import app.parchment.lib.sync.newOfflineId
+import app.parchment.lib.sync.replaceOfflineRow
+import app.parchment.services.sync.MutationContext
+import app.parchment.stores.SyncStore
+import java.time.Instant
 
 /**
  * The web's bookmarks.store.ts with bookmarks.service.ts's orchestration: every shareable saved place with its
@@ -35,6 +46,7 @@ class BookmarksStore(
     private val history: HistoryStore,
     private val strings: AppStrings,
     private val collectionName: (String) -> String,
+    private val sync: SyncStore? = null,
 ) : AccountScoped {
     private var session: AccountSession? = null
     private var repository: BookmarkRepository? = null
@@ -93,7 +105,17 @@ class BookmarksStore(
         val before = stateOf(bookmark.id)
         val after = before?.let { it.copy(collectionIds = it.collectionIds - collectionIds.toSet()) }
         return try {
-            service.removeFromCollections(session.server, bookmark.id, collectionIds)
+            queueing(
+                online = { service.removeFromCollections(session.server, bookmark.id, collectionIds) },
+                offline = { sync ->
+                    val payload = buildJsonObject {
+                        put("bookmarkId", bookmark.id)
+                        put("collectionIds", JsonArray(collectionIds.map(::JsonPrimitive)))
+                        put("bookmark", json.encodeToJsonElement(Bookmark.serializer(), bookmark))
+                    }
+                    sync.enqueue(REMOVE, payload, label("remove", bookmark))
+                },
+            )
             if (isKept(after)) upsert(after!!.bookmark.copy(collectionIds = after.collectionIds)) else remove(bookmark.id)
             recordChange(bookmark.id, before, after)
             true
@@ -109,23 +131,133 @@ class BookmarksStore(
     /** Files a new bookmark (`POST`), without recording it. */
     suspend fun create(params: CreateBookmarkParams, collectionIds: List<String>): Bookmark {
         val session = session ?: error("No account open")
-        val created = service.create(session.server, params, collectionIds)
-        if (session === this.session) upsert(created)
-        return created
+        return queueing(
+            online = {
+                val created = service.create(session.server, params, collectionIds)
+                if (session === this.session) upsert(created)
+                created
+            },
+            offline = { sync -> createOffline(sync, params, collectionIds) },
+        )
     }
 
     /** `PUT`: null when the server deleted it (204), which removes it here too. */
     suspend fun update(id: String, changes: Map<String, JsonElement>): Bookmark? {
         val session = session ?: error("No account open")
-        val updated = try {
-            service.update(session.server, id, changes)
-        } catch (e: ApiException) {
-            if (e.status == 404) remove(id)
-            throw e
+        return queueing(
+            online = {
+                val updated = try {
+                    service.update(session.server, id, changes)
+                } catch (e: ApiException) {
+                    if (e.status == 404) remove(id)
+                    throw e
+                }
+                if (session === this.session) {
+                    if (updated == null) remove(id) else upsert(updated)
+                }
+                updated
+            },
+            offline = { sync -> updateOffline(sync, id, changes) },
+        )
+    }
+
+    private suspend fun <T> queueing(online: suspend () -> T, offline: suspend (SyncStore) -> T): T {
+        val sync = sync ?: return online()
+        return sync.queueing(online) { offline(sync) }
+    }
+
+    // Queued writes (21e)
+
+    private fun label(action: String, bookmark: Bookmark?): String {
+        val name = bookmark?.name?.takeIf { it.isNotEmpty() } ?: return strings.t("library.entities.bookmarks.title.singular")
+        return strings.t("offline.sync.labels.$action", mapOf("name" to name))
+    }
+
+    /** Saved at once under an offline id; the create replays on reconnect. */
+    private suspend fun createOffline(sync: SyncStore, params: CreateBookmarkParams, collectionIds: List<String>): Bookmark {
+        val tempId = newOfflineId()
+        val now = Instant.now().toString()
+        val local = Bookmark(
+            id = tempId, externalIds = params.externalIds, name = params.name, address = params.address, lat = params.lat, lng = params.lng,
+            icon = params.icon ?: "map-pin", iconPack = params.iconPack ?: "lucide", iconColor = params.iconColor ?: "#F43F5E",
+            frequentType = params.frequentType, createdAt = now, updatedAt = now, collectionIds = collectionIds,
+        )
+        val payload = buildJsonObject {
+            put("tempId", tempId)
+            put("params", JsonObject(json.encodeToJsonElement(CreateBookmarkParams.serializer(), params).jsonObject + ("collectionIds" to JsonArray(collectionIds.map(::JsonPrimitive)))))
         }
-        if (session !== this.session) return updated
+        sync.enqueue(CREATE, payload, label("save", local))
+        upsert(local)
+        return local
+    }
+
+    /** The merged bookmark at once, gone when it leaves its last collection and isn't a frequent. */
+    private suspend fun updateOffline(sync: SyncStore, id: String, changes: Map<String, JsonElement>): Bookmark? {
+        val previous = get(id)
+        val merged = previous?.let {
+            val row = JsonObject(json.encodeToJsonElement(Bookmark.serializer(), it).jsonObject + changes)
+            json.decodeFromJsonElement(Bookmark.serializer(), row)
+        }
+        val payload = buildJsonObject {
+            put("id", id)
+            put("updates", JsonObject(changes))
+            put("previous", previous?.let { json.encodeToJsonElement(Bookmark.serializer(), it) } ?: JsonNull)
+        }
+        sync.enqueue(UPDATE, payload, label("update", merged ?: previous))
+        merged ?: return null
+        if (merged.collectionIds.isNullOrEmpty() && merged.frequentType == null) {
+            remove(id)
+            return null
+        }
+        upsert(merged)
+        return merged
+    }
+
+    private fun resolved(fields: Map<String, JsonElement>, ctx: MutationContext): Map<String, JsonElement> {
+        val ids = (fields["collectionIds"] as? JsonArray) ?: return fields
+        return fields + ("collectionIds" to JsonArray(ids.map { JsonPrimitive(ctx.resolveId(it.jsonPrimitive.content)) }))
+    }
+
+    suspend fun replayCreate(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val tempId = payload.jsonObject["tempId"]?.jsonPrimitive?.content ?: return
+        val raw = resolved(payload.jsonObject["params"]?.jsonObject ?: return, ctx)
+        val params = json.decodeFromJsonElement(CreateBookmarkParams.serializer(), JsonObject(raw - "collectionIds"))
+        val collectionIds = (raw["collectionIds"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+        val created = service.create(session.server, params, collectionIds).let { it.copy(collectionIds = it.collectionIds ?: collectionIds) }
+        ctx.mapId(tempId, created.id)
+        if (session !== this.session) return
+        _bookmarks.value = replaceOfflineRow(_bookmarks.value, tempId, created) { it.id }
+        session.persist("bookmark") {
+            repository?.remove(tempId)
+            repository?.upsert(created)
+        }
+    }
+
+    suspend fun replayUpdate(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val id = ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return)
+        val updates = resolved(payload.jsonObject["updates"]?.jsonObject ?: return, ctx)
+        val updated = service.update(session.server, id, updates)
+        if (session !== this.session) return
         if (updated == null) remove(id) else upsert(updated)
-        return updated
+    }
+
+    suspend fun replayRemove(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val id = payload.jsonObject["bookmarkId"]?.jsonPrimitive?.content ?: return
+        val collectionIds = (payload.jsonObject["collectionIds"] as? JsonArray).orEmpty().map { ctx.resolveId(it.jsonPrimitive.content) }
+        service.removeFromCollections(session.server, ctx.resolveId(id), collectionIds)
+    }
+
+    fun rollbackCreate(payload: JsonElement) {
+        payload.jsonObject["tempId"]?.jsonPrimitive?.content?.let(::remove)
+    }
+
+    /** Puts back the bookmark as it was before an update or a removal. */
+    fun rollbackRestore(snapshot: JsonElement?) {
+        val previous = (snapshot as? JsonObject)?.let { runCatching { json.decodeFromJsonElement(Bookmark.serializer(), it) }.getOrNull() } ?: return
+        upsert(previous)
     }
 
     fun stateOf(id: String): SavedState? = get(id)?.let { SavedState(it, it.collectionIds.orEmpty()) }
@@ -200,7 +332,11 @@ class BookmarksStore(
     private fun describe(from: SavedState?, to: SavedState?, undoing: Boolean) =
         describeSavedChange(from, to, undoing, strings) { ids -> ids.joinToString(", ") { collectionName(it) } }
 
-    private companion object {
-        const val TAG = "BookmarksStore"
+    companion object {
+        private const val TAG = "BookmarksStore"
+        const val CREATE = "bookmark:create"
+        const val UPDATE = "bookmark:update"
+        const val REMOVE = "bookmark:remove"
+        private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
     }
 }

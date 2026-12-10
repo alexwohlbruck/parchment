@@ -1,5 +1,16 @@
 package app.parchment.stores.library
 
+import app.parchment.services.sync.MutationContext
+import app.parchment.stores.SyncStore
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
 import android.util.Log
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.library.PublicLinkKind
@@ -28,6 +39,7 @@ class RoutesStore(
     private val service: RoutesService,
     private val history: HistoryStore,
     private val strings: AppStrings,
+    private val sync: SyncStore? = null,
 ) : AccountScoped {
     private var session: AccountSession? = null
     private var repository: RouteRepository? = null
@@ -96,7 +108,15 @@ class RoutesStore(
     suspend fun delete(id: String): Boolean {
         val session = session ?: return false
         return try {
-            service.delete(session.server, id)
+            val online: suspend () -> Unit = { service.delete(session.server, id) }
+            val existing = get(id)
+            sync?.queueing(online) {
+                val payload = buildJsonObject {
+                    put("id", id)
+                    put("previous", existing?.let { routeJson.encodeToJsonElement(SavedRoute.serializer(), it) } ?: JsonNull)
+                }
+                sync.enqueue(DELETE, payload, strings.t("offline.sync.labels.delete", mapOf("name" to displayName(existing))))
+            } ?: online()
             remove(id)
             history.show(strings.t("library.routeDetail.deleted"))
             true
@@ -195,7 +215,21 @@ class RoutesStore(
         session.persist("route") { repository?.remove(id) }
     }
 
-    private companion object {
+    suspend fun replayDelete(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        service.delete(session.server, ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return))
+    }
+
+    /** Puts back the route as it was before a queued delete the server refused. */
+    fun rollbackRestore(snapshot: JsonElement?) {
+        val previous = (snapshot as? JsonObject)?.let { runCatching { routeJson.decodeFromJsonElement(SavedRoute.serializer(), it) }.getOrNull() } ?: return
+        upsert(previous)
+    }
+
+    companion object {
+        const val DELETE = "route:delete"
+        private val routeJson = Json { ignoreUnknownKeys = true }
+
         const val TAG = "RoutesStore"
     }
 }

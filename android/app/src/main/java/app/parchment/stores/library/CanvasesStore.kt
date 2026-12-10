@@ -31,6 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import app.parchment.lib.sync.isOfflineId
+import app.parchment.stores.SyncStore
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -49,6 +51,7 @@ class CanvasesStore(
     private val strings: AppStrings,
     private val queue: MutationQueue? = null,
     private val connectivity: Reachability? = null,
+    private val sync: SyncStore? = null,
 ) : AccountScoped {
     private var session: AccountSession? = null
     private var repository: CanvasRepository? = null
@@ -227,7 +230,18 @@ class CanvasesStore(
         val session = session ?: return null
         val current = get(id) ?: return null
         return try {
-            service.rename(session.server, session.account.userId, current, draft).also(::upsert)
+            val online: suspend () -> SavedCanvas = { service.rename(session.server, session.account.userId, current, draft).also(::upsert) }
+            sync?.queueing(online) {
+                val local = current.copy(name = draft.name, description = draft.description, icon = draft.icon, iconColor = draft.iconColor)
+                val payload = buildJsonObject {
+                    put("id", id)
+                    put("metadata", draftJson(draft))
+                    put("previous", canvasJson.encodeToJsonElement(SavedCanvas.serializer(), current))
+                }
+                sync.enqueue(UPDATE, payload, strings.t("offline.sync.labels.update", mapOf("name" to displayName(local))))
+                upsert(local)
+                local
+            } ?: online()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -293,9 +307,23 @@ class CanvasesStore(
     suspend fun delete(id: String): Boolean {
         val session = session ?: return false
         val existing = get(id) ?: return false
-        return try {
-            service.delete(session.server, id)
+        if (sync != null && isOfflineId(id) && sync.cancelPendingCreate(CREATE, id)) {
             remove(id)
+            return true
+        }
+        return try {
+            var queued = false
+            val online: suspend () -> Unit = { service.delete(session.server, id) }
+            sync?.queueing(online) {
+                val payload = buildJsonObject {
+                    put("id", id)
+                    put("previous", canvasJson.encodeToJsonElement(SavedCanvas.serializer(), existing))
+                }
+                sync.enqueue(DELETE, payload, strings.t("offline.sync.labels.delete", mapOf("name" to displayName(existing))))
+                queued = true
+            } ?: online()
+            remove(id)
+            if (queued) return true
             val name = displayName(existing)
             val draft = CanvasDraft(existing.name.orEmpty(), existing.description, existing.icon ?: "Map", existing.iconColor ?: "iris", existing.scheme)
             var current = id
@@ -372,10 +400,45 @@ class CanvasesStore(
         session.persist("canvas") { repository?.remove(id) }
     }
 
+    // Queued writes (21e)
+
+    suspend fun replayUpdate(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val id = ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return)
+        val fields = payload.jsonObject["metadata"]?.jsonObject ?: return
+        val current = get(id) ?: return
+        fun text(key: String) = (fields[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val draft = CanvasDraft(text("name").orEmpty(), text("description"), text("icon") ?: "Map", text("iconColor") ?: "iris", current.scheme)
+        val renamed = service.rename(session.server, session.account.userId, current, draft)
+        if (session === this.session) upsert(renamed)
+    }
+
+    suspend fun replayDelete(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        service.delete(session.server, ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return))
+    }
+
+    /** Puts back the canvas as it was before a queued write the server refused. */
+    fun rollbackRestore(snapshot: JsonElement?) {
+        val previous = (snapshot as? JsonObject)?.let { runCatching { canvasJson.decodeFromJsonElement(SavedCanvas.serializer(), it) }.getOrNull() } ?: return
+        upsert(previous)
+    }
+
+    private fun draftJson(draft: CanvasDraft) = buildJsonObject {
+        put("name", draft.name)
+        put("description", draft.description)
+        put("icon", draft.icon)
+        put("iconColor", draft.iconColor)
+    }
+
     companion object {
         private const val TAG = "CanvasesStore"
         private const val ACTIVE = "canvases-active"
         const val SAVE_BODY = "canvas:saveBody"
+        const val CREATE = "canvas:create"
+        const val UPDATE = "canvas:update"
+        const val DELETE = "canvas:delete"
+        private val canvasJson = Json { ignoreUnknownKeys = true }
     }
 }
 

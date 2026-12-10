@@ -1,5 +1,7 @@
 package app.parchment.components.dashboard
 
+import app.parchment.components.sync.SyncStatusChip
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
@@ -162,7 +164,10 @@ private fun SearchRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
-        if (!search.active) account(SEARCH_HEIGHT)
+        if (!search.active) {
+            SyncStatusChip()
+            account(SEARCH_HEIGHT)
+        }
     }
 }
 

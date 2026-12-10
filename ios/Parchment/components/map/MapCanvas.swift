@@ -73,6 +73,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.contextPin.show(contextPin)
         context.coordinator.setGuidanceDeckRoute(guidanceDeckRoute)
         context.coordinator.showGuidanceRoute(guidanceRoute)
+        context.coordinator.applyFrameCap()
         return view
     }
 
@@ -125,6 +126,8 @@ struct MapCanvas: UIViewRepresentable {
         private var guidedMove = GuidedMove()
         private var guidedRest: Task<Void, Never>?
         private var isGuiding = false
+        private var warmSince: Date?
+        private var warmEscalationTask: Task<Void, Never>?
         private var pendingBottomPadding: CGFloat?
         private var hasLoadedStyle = false
         /// Locate was asked for before the first fix.
@@ -163,6 +166,13 @@ struct MapCanvas: UIViewRepresentable {
                                                    name: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil)
             NotificationCenter.default.addObserver(self, selector: #selector(powerStateDidChange),
                                                    name: .NSProcessInfoPowerStateDidChange, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(powerStateDidChange),
+                                                   name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        }
+
+        deinit {
+            warmEscalationTask?.cancel()
+            NotificationCenter.default.removeObserver(self)
         }
 
         /// Trees, furniture and raised decks belong to the drawn map, not to aerial imagery.
@@ -247,6 +257,7 @@ struct MapCanvas: UIViewRepresentable {
             guard on != terrainOn else { return }
             terrainOn = on
             applyTerrain()
+            applyFrameCap()
             decksDidChange()
         }
 
@@ -306,13 +317,35 @@ struct MapCanvas: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in self?.applyFrameCap() }
         }
 
-        private func applyFrameCap() {
+        func applyFrameCap() {
             guard let mapView else { return }
+            let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            let state = ProcessInfo.processInfo.thermalState
+            if state == .fair {
+                if warmSince == nil {
+                    warmSince = Date()
+                    warmEscalationTask?.cancel()
+                    warmEscalationTask = Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(ThermalTier.sustainedWarmDuration))
+                        guard !Task.isCancelled else { return }
+                        await MainActor.run { self?.applyFrameCap() }
+                    }
+                }
+            } else {
+                warmSince = nil
+                warmEscalationTask?.cancel()
+                warmEscalationTask = nil
+            }
+            let warmDuration = warmSince.map { Date().timeIntervalSince($0) } ?? 0
+            let thermal = ThermalTier(state, warmDuration: warmDuration)
+            let memory = ProcessInfo.processInfo.physicalMemory
+            let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)
             let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(
-                moving: isCameraMoving, gesture: isGesturing, guiding: isGuiding, lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled))
+                moving: isCameraMoving, gesture: isGesturing, guiding: isGuiding, lowPower: lowPower,
+                thermal: thermal, lowEnd: lowEnd, heavy3d: terrainOn))
             if mapView.preferredFramesPerSecond != fps { mapView.preferredFramesPerSecond = fps }
-            let quality: MLNRenderQuality = switch RenderTier.tier(lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
-                                                                   memory: ProcessInfo.processInfo.physicalMemory, model: Self.deviceModel) {
+            let tier = RenderTier.tier(lowPower: lowPower, memory: memory, model: Self.deviceModel, thermal: thermal)
+            let quality: MLNRenderQuality = switch tier {
             case .high: .high
             case .balanced: .balanced
             case .battery: .battery
@@ -320,7 +353,7 @@ struct MapCanvas: UIViewRepresentable {
             if mapView.renderQuality != quality { mapView.renderQuality = quality }
             let loadMode: MLNTerrainLoadMode = quality == .battery ? .performance : .balanced
             if mapView.terrainLoadMode != loadMode { mapView.terrainLoadMode = loadMode }
-            let placementInterval: TimeInterval = quality == .battery ? 0.25 : 0.15
+            let placementInterval = FrameCap.placementInterval(quality: tier, thermal: thermal)
             if mapView.placementInterval != placementInterval { mapView.placementInterval = placementInterval }
         }
 

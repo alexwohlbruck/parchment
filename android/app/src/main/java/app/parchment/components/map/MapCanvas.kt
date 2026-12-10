@@ -11,13 +11,22 @@ import android.app.ActivityManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import app.parchment.lib.map.FrameStatsWindow
 import app.parchment.lib.map.GuidedMove
 import app.parchment.lib.map.SourceUpdateWindow
+import app.parchment.lib.map.replayCameraTrace
+import app.parchment.lib.map.startCameraRecording
+import android.app.Activity
+import java.io.File
 import app.parchment.lib.map.RenderQuality
+import app.parchment.lib.map.SUSTAINED_WARM_MS
+import app.parchment.lib.map.ThermalTier
 import app.parchment.lib.map.isLowEndDevice
+import app.parchment.lib.map.mapPlacementIntervalMs
 import app.parchment.lib.map.mapRenderQuality
+import app.parchment.lib.map.thermalTierOf
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -718,17 +727,28 @@ fun MapCanvas(
     val settler = remember { Handler(Looper.getMainLooper()) }
     val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
     val powerSave = rememberPowerSaveMode()
-    LaunchedEffect(state.map, state.guidance != null, powerSave) {
+    val thermal = rememberThermalTier()
+    LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d) {
         val map = state.map ?: return@LaunchedEffect
         frameCap.guiding = state.guidance != null
         frameCap.powerSave = powerSave
+        frameCap.thermal = thermal
+        frameCap.heavy3d = terrain3d
         frameCap.apply()
         frameCap.applyQuality(map)
     }
     if (frameStats) DisposableEffect(mapView) {
         val window = FrameStatsWindow()
         val listener = MapView.OnDidFinishRenderingFrameWithStatsListener { _, stats ->
-            window.add(SystemClock.elapsedRealtime(), stats.gpuFrameMs, stats.gpuPassMs, stats.numVertexArraysCreated)?.let { Log.i("ParchmentFrames", it) }
+            window.add(
+                nowMs = SystemClock.elapsedRealtime(),
+                gpuFrameMs = stats.gpuFrameMs,
+                gpuPassMs = stats.gpuPassMs,
+                vertexArraysCreatedTotal = stats.numVertexArraysCreated,
+                cpuFrameMs = (stats.encodingTime + stats.renderingTime) * 1000.0,
+                drawCalls = stats.numDrawCalls,
+                nowNs = SystemClock.elapsedRealtimeNanos(),
+            )?.let { Log.i("ParchmentFrames", it) }
         }
         val sources = SourceUpdateWindow()
         val sourceListener = MapView.OnSourceChangedListener { id ->
@@ -739,6 +759,26 @@ fun MapCanvas(
         onDispose {
             mapView.removeOnDidFinishRenderingFrameListener(listener)
             mapView.removeOnSourceChangedListener(sourceListener)
+        }
+    }
+    val activityIntent = (context as? Activity)?.intent
+    val recordName = activityIntent?.getStringExtra("record-camera")
+    if (recordName != null) DisposableEffect(state.map, recordName) {
+        val map = state.map ?: return@DisposableEffect onDispose {}
+        val stop = startCameraRecording(map, File(context.getExternalFilesDir(null), recordName))
+        onDispose { stop() }
+    }
+    val replayName = activityIntent?.getStringExtra("replay-camera")
+    LaunchedEffect(state.map, replayName) {
+        val map = state.map ?: return@LaunchedEffect
+        val name = replayName ?: return@LaunchedEffect
+        frameCap.replaying = true
+        frameCap.apply()
+        try {
+            replayCameraTrace(map, File(context.getExternalFilesDir(null), name))
+        } finally {
+            frameCap.replaying = false
+            frameCap.apply()
         }
     }
 
@@ -1075,35 +1115,105 @@ internal class PlanViewProjection(private val map: MapLibreMap, private val view
 private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
     var moving = false
     var gesture = false
+    var replaying = false
     var guiding = false
     var powerSave = false
+    var thermal = ThermalTier.Nominal
+    var heavy3d = false
     private var applied: Int? = null
 
     fun apply() {
-        val fps = mapFrameCap(moving, gesture, guiding, powerSave)
+        val fps = mapFrameCap(
+            moving = moving || replaying,
+            gesture = gesture || replaying,
+            guiding = guiding,
+            powerSave = powerSave,
+            thermal = thermal,
+            lowEnd = lowEnd,
+            heavy3d = heavy3d,
+        )
         if (fps == applied) return
         applied = fps
         view.setMaximumFps(fps)
     }
 
     private var appliedQuality: RenderQuality? = null
+    private var appliedPlacementMs: Long? = null
 
     fun applyQuality(map: MapLibreMap) {
-        val quality = mapRenderQuality(powerSave, lowEnd)
-        if (quality == appliedQuality) return
-        appliedQuality = quality
-        map.setRenderQuality(
-            when (quality) {
-                RenderQuality.High -> MapLibreMap.RENDER_QUALITY_HIGH
-                RenderQuality.Balanced -> MapLibreMap.RENDER_QUALITY_BALANCED
-                RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
-            },
-        )
-        map.setTerrainLoadMode(
-            if (quality == RenderQuality.Battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED,
-        )
-        map.setPlacementInterval(if (quality == RenderQuality.Battery) 250L else 150L)
+        val quality = mapRenderQuality(powerSave, lowEnd, thermal)
+        if (quality != appliedQuality) {
+            appliedQuality = quality
+            map.setRenderQuality(
+                when (quality) {
+                    RenderQuality.High -> MapLibreMap.RENDER_QUALITY_HIGH
+                    RenderQuality.Balanced -> MapLibreMap.RENDER_QUALITY_BALANCED
+                    RenderQuality.Battery -> MapLibreMap.RENDER_QUALITY_BATTERY
+                },
+            )
+            map.setTerrainLoadMode(
+                if (quality == RenderQuality.Battery) TerrainLoadMode.PERFORMANCE else TerrainLoadMode.BALANCED,
+            )
+        }
+        val placementMs = mapPlacementIntervalMs(quality, thermal)
+        if (placementMs != appliedPlacementMs) {
+            appliedPlacementMs = placementMs
+            map.setPlacementInterval(placementMs)
+        }
     }
+}
+
+private const val THERMAL_HEADROOM_POLL_MS = 11_000L
+private const val THERMAL_HEADROOM_FORECAST_SECS = 10
+
+@Composable
+private fun rememberThermalTier(): ThermalTier {
+    val context = LocalContext.current
+    val power = remember(context) { context.getSystemService(PowerManager::class.java) }
+    var status by remember(power) { mutableIntStateOf(power.currentThermalStatus) }
+    var headroom by remember(power) { mutableFloatStateOf(Float.NaN) }
+    var lightSinceMs by remember(power) {
+        mutableStateOf(if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_LIGHT) SystemClock.elapsedRealtime() else null)
+    }
+    var tier by remember(power) { mutableStateOf(thermalTierOf(status)) }
+
+    fun recompute() {
+        val warmForMs = lightSinceMs?.let { SystemClock.elapsedRealtime() - it } ?: 0L
+        tier = thermalTierOf(status, headroom, tier, warmForMs)
+    }
+
+    DisposableEffect(context, power) {
+        val listener = PowerManager.OnThermalStatusChangedListener { next ->
+            status = next
+            if (next >= PowerManager.THERMAL_STATUS_LIGHT) {
+                if (lightSinceMs == null) lightSinceMs = SystemClock.elapsedRealtime()
+            } else {
+                lightSinceMs = null
+            }
+            recompute()
+        }
+        power.addThermalStatusListener(context.mainExecutor, listener)
+        onDispose { power.removeThermalStatusListener(listener) }
+    }
+
+    LaunchedEffect(lightSinceMs) {
+        val since = lightSinceMs ?: return@LaunchedEffect
+        val remaining = SUSTAINED_WARM_MS - (SystemClock.elapsedRealtime() - since)
+        if (remaining > 0) delay(remaining)
+        recompute()
+    }
+
+    LaunchedEffect(power) {
+        while (true) {
+            val next = runCatching { power.getThermalHeadroom(THERMAL_HEADROOM_FORECAST_SECS) }.getOrDefault(Float.NaN)
+            if (!next.isNaN()) {
+                headroom = next
+                recompute()
+            }
+            delay(THERMAL_HEADROOM_POLL_MS)
+        }
+    }
+    return tier
 }
 
 private fun Context.isLowEndDevice(): Boolean {

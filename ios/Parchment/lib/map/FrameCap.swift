@@ -1,22 +1,52 @@
 import Foundation
 
-/// The most frames a second the map may draw, the same policy as Android's `mapFrameCap`. A finger on the map or a
-/// camera flight gets the display's rate; guidance following and the puck, vehicles and landmarks animating on a still
-/// camera get 60; Low Power Mode halves both.
+/// Device thermal pressure, mapped from `ProcessInfo.ThermalState`.
+enum ThermalTier: Equatable {
+    case nominal, warm, hot
+
+    static let sustainedWarmDuration: TimeInterval = 30
+
+    init(_ state: ProcessInfo.ThermalState, warmDuration: TimeInterval = 0) {
+        switch state {
+        case .nominal: self = .nominal
+        case .fair: self = warmDuration >= Self.sustainedWarmDuration ? .hot : .warm
+        case .serious, .critical: self = .hot
+        @unknown default: self = .warm
+        }
+    }
+}
+
+/// The most frames a second the map may draw, matching Android's `mapFrameCap`. A capable, cool device unlocks the
+/// display's own rate during gestures and flights when heavy 3D terrain is off; 3D terrain caps at 60 to stay cool.
+/// Low Power Mode or hot thermals hold 60 under a finger and 30 otherwise.
 enum FrameCap {
     /// The display's own rate, as `MLNMapViewPreferredFramesPerSecondMaximum`.
     static let displayRate = 0
 
-    static func fps(moving: Bool, gesture: Bool, guiding: Bool, lowPower: Bool) -> Int {
-        if lowPower { return gesture ? 60 : 30 }
-        if gesture { return displayRate }
-        if guiding { return 60 }
-        return moving ? displayRate : 60
+    static func fps(
+        moving: Bool,
+        gesture: Bool,
+        guiding: Bool,
+        lowPower: Bool,
+        thermal: ThermalTier = .nominal,
+        lowEnd: Bool = false,
+        heavy3d: Bool = false
+    ) -> Int {
+        if lowPower || thermal == .hot { return gesture ? 60 : 30 }
+        if thermal == .warm || lowEnd || heavy3d { return 60 }
+        if !gesture && (guiding || !moving) { return 60 }
+        return displayRate
+    }
+
+    static func placementInterval(quality: RenderTier, thermal: ThermalTier = .nominal) -> TimeInterval {
+        if quality == .battery || thermal == .hot { return 0.25 }
+        if thermal == .warm { return 0.20 }
+        return 0.15
     }
 }
 
 /// How much the engine spends on shadows, terrain drapes, objects and landmarks (`renderQuality`): battery in Low Power
-/// Mode, balanced on a device with under about 6 GB of memory or an iPhone older than the A15, high otherwise.
+/// Mode or hot thermals, balanced when warm or on a device with under about 6 GB of memory or an iPhone older than A15.
 enum RenderTier: Equatable {
     case high, balanced, battery
 
@@ -24,9 +54,10 @@ enum RenderTier: Equatable {
     /// iPhone 13 (`iPhone14,x`) brought the A15.
     private static let firstA15Major = 14
 
-    static func tier(lowPower: Bool, memory: UInt64, model: String) -> RenderTier {
-        if lowPower { return .battery }
-        return isOlderDevice(memory: memory, model: model) ? .balanced : .high
+    static func tier(lowPower: Bool, memory: UInt64, model: String, thermal: ThermalTier = .nominal) -> RenderTier {
+        if lowPower || thermal == .hot { return .battery }
+        if thermal == .warm || isOlderDevice(memory: memory, model: model) { return .balanced }
+        return .high
     }
 
     static func isOlderDevice(memory: UInt64, model: String) -> Bool {

@@ -149,6 +149,10 @@ data class LaunchOptions(
     val fillDock: Boolean = false,
     /** `--es frame-stats on` logs the engine's GPU frame stats under `ParchmentFrames`, in debug and profile builds. */
     val frameStats: Boolean = false,
+    /** `--es record-camera <filename>` records camera moves as CSV in external files dir. */
+    val recordCamera: String? = null,
+    /** `--es replay-camera <filename>` replays a recorded camera CSV from external files dir. */
+    val replayCamera: String? = null,
     /** `--es context-menu <lat>,<lng>[,pointer]` opens the map's tap-and-hold menu there, as a long press or a right-click would. */
     val contextMenu: ContextMenuPreview? = null,
     /** `--es map-tool measure|radius|isochrone [--es points "<lat>,<lng>;…"] [--es units imperial]` opens a map tool with the points applied as taps. */
@@ -222,6 +226,8 @@ data class LaunchOptions(
                 richGuidance = intent.getBooleanExtra("rich-guidance", false),
                 fillDock = intent.getStringExtra("dock-scenario") == "fill",
                 frameStats = intent.getStringExtra("frame-stats") == "on",
+                recordCamera = intent.getStringExtra("record-camera"),
+                replayCamera = intent.getStringExtra("replay-camera"),
                 contextMenu = ContextMenuPreview.parse(intent.getStringExtra("context-menu")),
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),

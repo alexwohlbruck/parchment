@@ -4,29 +4,51 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FrameCapTest {
-    @Test fun gesturesAndFlightsDrawAtTheDisplayRate() {
-        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false))
-        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = false, guiding = false, powerSave = false))
+    @Test fun capableCoolDevicesUnlockDisplayRateWithoutHeavy3dTerrain() {
+        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, heavy3d = false))
+        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = false, guiding = false, powerSave = false, heavy3d = false))
+        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = true, guiding = true, powerSave = false, heavy3d = false))
     }
 
-    @Test fun aGestureDuringGuidanceStillGetsTheDisplayRate() {
-        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = true, guiding = true, powerSave = false))
+    @Test fun heavy3dWarmThermalsLowEndAndGuidanceCapAt60() {
+        assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, heavy3d = true))
+        assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Warm, heavy3d = false))
+        assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, lowEnd = true, heavy3d = false))
+        assertEquals(60, mapFrameCap(moving = true, gesture = false, guiding = true, powerSave = false, heavy3d = false))
+        assertEquals(60, mapFrameCap(moving = false, gesture = false, guiding = false, powerSave = false, heavy3d = false))
     }
 
-    @Test fun guidanceFollowingAndStillCameraAnimationsCapAt60() {
-        assertEquals(60, mapFrameCap(moving = true, gesture = false, guiding = true, powerSave = false))
-        assertEquals(60, mapFrameCap(moving = false, gesture = false, guiding = false, powerSave = false))
-    }
-
-    @Test fun batterySaverCapsAt30AndGesturesAt60() {
+    @Test fun batterySaverAndHotThermalsCapAt30AndGesturesAt60() {
         assertEquals(30, mapFrameCap(moving = true, gesture = false, guiding = true, powerSave = true))
         assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = true))
+        assertEquals(30, mapFrameCap(moving = true, gesture = false, guiding = false, powerSave = false, thermal = ThermalTier.Hot))
+        assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Hot))
     }
 
-    @Test fun batterySaverDrawsForBatteryAndLowEndDevicesBalanced() {
+    @Test fun qualityAndPlacementStepDownWithPowerSaveLowEndAndThermals() {
         assertEquals(RenderQuality.Battery, mapRenderQuality(powerSave = true, lowEnd = true))
         assertEquals(RenderQuality.Balanced, mapRenderQuality(powerSave = false, lowEnd = true))
         assertEquals(RenderQuality.High, mapRenderQuality(powerSave = false, lowEnd = false))
+        assertEquals(RenderQuality.Balanced, mapRenderQuality(powerSave = false, lowEnd = false, thermal = ThermalTier.Warm))
+        assertEquals(RenderQuality.Battery, mapRenderQuality(powerSave = false, lowEnd = false, thermal = ThermalTier.Hot))
+
+        assertEquals(150L, mapPlacementIntervalMs(RenderQuality.High, ThermalTier.Nominal))
+        assertEquals(200L, mapPlacementIntervalMs(RenderQuality.Balanced, ThermalTier.Warm))
+        assertEquals(250L, mapPlacementIntervalMs(RenderQuality.Battery, ThermalTier.Hot))
+        assertEquals(250L, mapPlacementIntervalMs(RenderQuality.Battery, ThermalTier.Nominal))
+    }
+
+    @Test fun thermalHeadroomAndSustainedLightEscalateWithHysteresis() {
+        assertEquals(ThermalTier.Nominal, thermalTierOf(status = 0, headroom = 0.55f))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 0, headroom = 0.72f))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 0, headroom = 0.65f, current = ThermalTier.Warm))
+        assertEquals(ThermalTier.Nominal, thermalTierOf(status = 0, headroom = 0.55f, current = ThermalTier.Warm))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 0.92f, current = ThermalTier.Warm))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 0.84f, current = ThermalTier.Hot))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = 0.75f, current = ThermalTier.Hot))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = Float.NaN, warmForMs = 15_000L))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = Float.NaN, warmForMs = SUSTAINED_WARM_MS))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 2, headroom = Float.NaN))
     }
 
     @Test fun lowEndIsLowRamUnderAbout6GbOrAnOldPerformanceClass() {

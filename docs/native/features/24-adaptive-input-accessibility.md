@@ -9,8 +9,8 @@ This is not a native-only feature. The web has the wide layout, the hotkeys and 
 | Phase | What it adds | Depends on |
 |---|---|---|
 | **24a** · Accessibility | Labels, traits and actions for every control. The map's features as accessible elements. Dynamic Type and font scale up to the largest sizes. Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and contrast checks. Touch targets. Screen-reader announcements during guidance. Switch Control, Voice Control and Voice Access names | nothing. Build it first: it has the most user impact |
-| **24b** · Tablet layouts | iPad (regular width): a floating leading panel in place of the bottom sheets. Android (medium and expanded widths): a side panel, plus a NavigationRail on expanded. Map controls in the web's desktop positions. Settings as list and detail. Stage Manager, Split View, Slide Over and desktop windowing | 24a's label work, so the new containers ship labelled |
-| **24c** · Keyboard and pointer | The web's hotkeys as native shortcuts, listed in iPad's ⌘ overlay and menu bar and in Android's keyboard shortcuts helper. Tab and arrow-key focus with visible focus rings. Hover effects. Right-click menus on rows. Scroll-wheel and trackpad zoom, pan and rotate on the map | 24b (the panel and rail are what focus moves through) |
+| **24b** · Tablet layouts | iPad (regular width) and Android (medium and expanded widths): the phone sheets become one floating card at the bottom-leading corner, as Apple Maps on iPad, with the same peek, half and full heights. Android adds a NavigationRail on expanded. Map controls in the web's desktop positions. Settings as list and detail. Stage Manager, Split View, Slide Over and desktop windowing | 24a's label work, so the new containers ship labelled |
+| **24c** · Keyboard and pointer | The web's hotkeys as native shortcuts, listed in iPad's ⌘ overlay and menu bar and in Android's keyboard shortcuts helper. Tab and arrow-key focus with visible focus rings. Hover effects. Right-click menus on rows. Scroll-wheel and trackpad zoom, pan and rotate on the map | 24b (the card and rail are what focus moves through) |
 | **24d** · Foldables | Hinge-aware layouts. Tabletop posture (map above the hinge, controls below). Book posture. State kept across fold and unfold | 24b |
 | **24e** · Guidance dash | The web's `GuidanceDashLayout` on iPad and Android tablets, which 14e lists as not built on either platform | 24b's size classes, and 14e/14g |
 | **24f** · Command palette | The web's ⌘K palette (`CommandPalette.vue`, `command.service.ts`, `useContextualCommands.ts`): commands, contextual commands, arguments, places, recents, settings search and Ask, on iPad and Android tablets, Chromebooks and desktop windows whenever a hardware keyboard is attached or the window is wide. Hidden on phones | 24c's shortcut table and key handling |
@@ -65,7 +65,7 @@ Measured on `feature/native-apps` at `40a6cee16`.
 - **System components first.**
   - iPad: `NavigationSplitView`, `.inspector`, `.contextMenu`, `.hoverEffect`, `.keyboardShortcut` and `.commands`.
   - Android: `material3-adaptive`, `NavigationRail`, `ListDetailPaneScaffold`, `DropdownMenu` and the M3 focus and hover states.
-  - Custom only where no system component does the job, as with the floating map panel.
+  - Custom only where no system component does the job, as with the floating map card (24b).
 - **Strings** only from `web/src/lib/i18n/en-US.json` and `es-ES.json`, then regenerate (00b). Labels reuse the web's keys wherever the web already names the control. The new keys are listed in each phase's *Copy*.
 - **Same behaviour on both apps.** A shortcut, label or breakpoint that exists on one exists on the other, unless *Platform differences* says why not.
 - **Hot shared files:** the root layout (`AppView.swift`, `AppRouterView.kt`), `MobileNavigation`, `App` / `AppContainer`, `MapCanvas`, the Router and the manifests (`Info.plist`, `project.yml`, `AndroidManifest.xml`). Before restructuring any of them, tell the iOS and Android main agents and wait for a go-ahead. 24b and 24d touch most of them.
@@ -112,12 +112,12 @@ Every screen built so far (features 00 to 14g, 15 to 15c), on phone and, once 24
 7. **Sheets and panels:**
    - **Pane title:**
      - iOS: each sheet's `NavigationStack` title is announced on presentation by the system.
-     - Android: each `BottomSheet`, the side panel (24b) and the Settings dialog set `paneTitle` to the view's title, so TalkBack announces it as it opens.
+     - Android: each `BottomSheet`, the floating card (24b) and the Settings dialog set `paneTitle` to the view's title, so TalkBack announces it as it opens.
    - **Height:** the sheet's height is adjustable.
      - Android's custom `BottomSheet` exposes `expand` / `collapse` semantics actions (`general.expand` / `general.collapse`), and a `stateDescription` of the current height.
-     - iOS system sheets already do this. The iPad panel (24b) must add `.accessibilityAdjustableAction`.
+     - iOS system sheets already do this. The iPad card (24b) adds `.accessibilityAdjustableAction` on its grabber.
    - **Close and back** are always reachable: they're never hidden behind a gesture only.
-     - iOS: `.accessibilityAction(.escape)` (two-finger Z) closes the top sheet or panel page.
+     - iOS: `.accessibilityAction(.escape)` (two-finger Z) closes the top sheet or card page.
      - Android: back does the same.
 8. **Reordering** (directions stops, collection order, canvas layers) has Move up and Move down custom actions (`general.moveUp` / `general.moveDown`), so no task needs a drag.
 9. **Focus order** follows reading order: the search field, then the sheet's content top to bottom, then the map controls.
@@ -202,7 +202,7 @@ The map is drawn by the GL engine, so neither screen reader sees anything in it.
 | Setting | iOS | Android | What changes |
 |---|---|---|---|
 | Reduce Motion | `accessibilityReduceMotion` | animator duration scale 0, `Settings.Global.TRANSITION_ANIMATION_SCALE` | 00c's fallbacks. **Verify** every 00c transition (zoom, container transform, shared axis, photo flight) and the camera: map flights to a place or route become jumps (`setCamera` instead of `fly`/`ease`), and guidance's camera follow keeps moving but without its easing overshoot |
-| Reduce Transparency | `accessibilityReduceTransparency` | none (no system setting) | System Liquid Glass already frosts. Custom materials (`.ultraThinMaterial`, `glassEffect` on custom shapes, the iPad panel) switch to the opaque `systemBackground` / `secondarySystemBackground` |
+| Reduce Transparency | `accessibilityReduceTransparency` | none (no system setting) | System Liquid Glass already frosts. Custom materials (`.ultraThinMaterial`, `glassEffect` on custom shapes, the iPad card) switch to the opaque `systemBackground` / `secondarySystemBackground` |
 | Increase Contrast | `colorSchemeContrast == .increased` | `UiModeManager.getContrast()` (API 34+): standard, medium or high | iOS: hairlines and separators go to `.separator` at full opacity, and secondary text uses `.primary`. Glass adds its own border. Android: non-Wallpaper accent schemes are generated at the matching contrast level (material-color-utilities `contrastLevel` 0 / 0.5 / 1). Wallpaper schemes follow the system already (**verify** on API 34+) |
 | Bold Text | `legibilityWeight == .bold` | `Configuration.fontWeightAdjustment` | System fonts follow automatically. **Verify** the two custom faces: the Lucide icon font isn't affected (icons are labelled), and any remaining display face uses its bold cut |
 | Button Shapes (iOS) | `accessibilityShowButtonShapes` | none | Text-only buttons in sheets show the system's underline or shape; custom plain buttons use `.buttonStyle(.borderless)` so the system can draw it |
@@ -286,7 +286,6 @@ The map is drawn by the GL engine, so neither screen reader sees anything in it.
 - Map: `map.title`, `map.controls.zoomIn` / `zoomOut` / `resetNorth` / `locate`, `map.returnToPlace`
 - Shell:
   - `layers.title`, `search.results.title`, `library.entities.collections.manage`
-  - `navigation.showPanel` / `hidePanel` (24b)
   - `palette.commands.*` and `palette.categories.*` (24c)
 - General: `general.close` / `back` / `more` / `save` / `expand` / `collapse` / `clearSearch` / `share` / `edit` / `delete`
 - Directions: `directions.directionsHere` / `from` / `to` / `toward` / `waypointName.stop` / `swap` / `addStop`
@@ -331,7 +330,7 @@ The map is drawn by the GL engine, so neither screen reader sees anything in it.
 5. **Text size:** at AX5 / 2.0, every screen in check 1 shows all its text with nothing clipped or overlapping. The dashboard grids drop to two columns. The guidance banner's distance stops growing at its cap, and long-press shows the large content viewer on iOS.
 6. **Display settings:**
    - Reduce Motion: no zoom or slide, and camera flights jump.
-   - Reduce Transparency: no translucent custom panel.
+   - Reduce Transparency: no translucent custom card.
    - Increase Contrast / high contrast: separators and secondary text darken, and the Android accent scheme regenerates.
    - Bold Text: system text is bold.
 7. **Contrast tests:** the contrast unit tests pass for every accent in light and dark.
@@ -364,41 +363,38 @@ Shot at phone width on our own devices: the iPad in a compact (Slide Over) windo
 
 The web switches at 768 px. The apps use the platform's class instead, so they match the system's own apps in Split View and Stage Manager. The class is read once at the root and passed down as `LayoutMode.phone` / `.wide`: iOS through an environment value, Android through a composition local. Views never measure the window themselves.
 
-## iPad: the floating panel
+## iPad: the floating card
 
-Apple Maps on iPad keeps one floating panel at the leading edge over a full-bleed map. Parchment does the same, in place of the dashboard sheet and the content sheet.
+Apple Maps on iPad (iPadOS 26) keeps its sheet as a floating card at the bottom-leading corner over a full-bleed map: at peek it's only the search row, and it grows upward. Parchment does the same, in place of the dashboard sheet and the content sheet. *(Changed 2026-12-10 from a full-height leading panel, at the user's request.)*
 
 - **Container:**
-  - **Shape:** a glass panel (`glassEffect(.regular, in: .rect(cornerRadius: 24))`, opaque under Reduce Transparency), inset 12 pt from the leading, top and bottom safe-area edges.
-  - **Width:** `clamp(320, 32% of window width, 420)` pt. That's 420 on a 13-inch iPad in landscape and 320 in narrow Stage Manager windows still in regular width. The web's `LeftSheet` is 416 px.
-  - **Lives in:** `components/shell/nav/SidebarPanel.swift`, an overlay in `AppView`, not a `.sheet`.
+  - **Shape:** a glass card (`glassEffect(.regular, in: .rect(cornerRadius: 26))`, opaque `systemBackground` under Reduce Transparency), 12 pt from the leading and bottom safe-area edges, anchored there and growing upward.
+  - **Width:** fixed, Apple Maps' sizes: 320 pt, or 375 pt when the window is at least 1100 pt wide (a 13-inch iPad in landscape, wide Stage Manager windows). The web's `LeftSheet` is 416 px.
+  - **Lives in:** `components/shell/nav/FloatingSheet.swift`, an overlay in `AppView`, not a `.sheet` (UIKit has no leading-anchored sheet). Metrics are pure in `lib/layout/LayoutMode.swift` (`FloatingSheetMetrics`).
 - **Contents:** one `NavigationStack`.
-  - The root is `DashboardHome`, with the same search row, Library, Navigation and Recents.
-  - **Content views push onto the same stack**, with the system push or 00c's zoom from the row. They don't stack a second panel.
-  - The back button pops; the close button (`SheetCloseButton`) clears the stack to the dashboard. Both follow 02's rule: close always shown on content, back when there's a content view to go back to.
-  - Directions, Library, Place and the rest are unchanged inside.
-- **Heights:** two, both dragged with the panel's grabber or set with the toolbar button.
-  - **Collapsed:** the search row, or the content view's title row, sitting at the top.
-  - **Expanded:** the full window height minus the insets.
-  - The half detent doesn't exist on iPad. Its job, a glimpse of content over a visible map, is done by the panel being beside the map. Content routes whose sheet is limited to 40% (the canvas editor) or half (offline areas) open expanded; the map beside them is unobstructed.
-- **Hiding:** a toolbar button in the panel's header (`sidebar.leading`, `navigation.hidePanel`), and ⌘⌥S once 24c lands, hide the panel completely. A floating glass button at the top leading corner (`navigation.showPanel`) brings it back. Hidden state is per launch, not stored.
-- **Map padding:**
-  - The leading padding is the panel's trailing edge plus 12 pt, as the web's `mapLeftObstruction`. Bottom padding is zero.
-  - Fitting a place or route uses that padding, so nothing lands under the panel.
-  - The padding animates with the panel's hide and show.
-- **Map controls,** in the web's desktop corners, in glass:
-  - top trailing: zoom in and out (new, see below), then the compass
-  - bottom trailing: layers, then locate
-  - bottom leading, beside the panel: attribution
-  - Controls never fade with the panel as they do with the phone sheet: the panel doesn't cover them.
+  - The root is `DashboardHome`, with the same search row, Library, Navigation and Recents as the phone sheet.
+  - **Content views push onto the same stack**, with the system push or 00c's zoom from the row. They don't stack a second card.
+  - The back button pops; the close button (`SheetCloseButton`) clears the stack to the dashboard, as 02.
+- **Heights:** the phone sheet's three, from the same sources.
+  - **Peek:** the search row (`MobileNavigation.peekHeight`, measured from the scaled field); a content view's first snap point (its measured peek where it has one).
+  - **Half:** the dashboard's half rests below the Library section, as 02; a content view's second snap point. Opening a content view raises the card to half; closing it returns the dashboard to where it rested.
+  - **Full:** the window less the safe area and the 12 pt margins. The card still floats.
+  - **Moving between them:** drag from the top 56 pt of the card (or anywhere on it at peek), settling on the height nearest the drag's projected end; tap the grabber to step up (full steps back to half); focusing search goes to full; Escape (two-finger Z) closes the page, or lowers the dashboard to peek.
+  - **Grabber:** the system-style capsule at the card's top edge, with a 44 pt target straddling that edge. VoiceOver reads it as Expand or Collapse (`general.expand` / `general.collapse`), adjustable up and down through the three heights.
+- **No hiding.** Apple Maps' card has no hide button: lowering it to peek clears the map. `navigation.showPanel` / `hidePanel` aren't used on iPad.
+- **Map padding** follows the card:
+  - **At peek** the card is a strip in the corner: the map's bottom padding is the card's height plus the margin and the safe area; no leading padding.
+  - **At half and full** it's a column down the leading side: the leading padding is the card's trailing edge plus 12 pt (the web's `mapLeftObstruction`); no bottom padding.
+  - Fitting a place or route, and the map's accessible elements (24a), use that padding, so nothing lands under the card.
+- **Map controls,** one glass column at the top trailing corner, as Apple Maps on iPad: layers, locate, street view (when shown), zoom in and out, then the compass. The attribution stays at the bottom leading corner, above the card at peek and beside it when taller. Controls never fade as they do above the phone sheet: the card doesn't cover them.
 - **Zoom control (new on both apps):**
-  - Two stacked glass buttons, `plus` / `minus`, labelled `map.controls.zoomIn` / `zoomOut`.
+  - Two stacked glass buttons, `plus` / `minus`, in one capsule split by a hairline, labelled `map.controls.zoomIn` / `zoomOut`.
   - Shown on wide layouts by default, as the web's `getDefaultControlSettings` does above 768 px. Hidden on phones.
-  - A Zoom row joins Appearance → Controls, as `settings.mapSettings.controls.zoom` (existing key), with Always and Never (`settings.mapSettings.controls.visibility.*`) and synced as `app.map.zoom`. Its default depends on the layout, as the web's does.
+  - A Zoom row joins Appearance → Controls, as `settings.mapSettings.controls.zoom` (existing key), with Always and Never (`settings.mapSettings.controls.visibility.*`). Only a chosen value syncs, as `app.map.zoom`, like the compass; its default depends on the layout, as the web's does.
 - **Layers:** a `.popover` from the Layers button in place of the bottom sheet, with the same content (Maps on iPad presents its map modes the same way).
-- **Settings:** stays modal, presented with `.presentationSizing(.page)`, and becomes a `NavigationSplitView`: the Settings root list as the sidebar, the selected page as the detail, as iPadOS Settings does. The first page (Account) is selected on open. On compact width it collapses to today's stack automatically.
-- **Immersive and hidden-UI routes** (guidance, route preview, street view) hide the panel as they hide the sheets today. Guidance on iPad is 24e's dash.
-- **Place card on iPad:** the place opens in the panel. A second inspector for details isn't added: Maps uses one panel, and two would squeeze the map.
+- **Settings:** stays modal, presented with `.presentationSizing(.page)`, and becomes a `NavigationSplitView`: the Settings root list as the sidebar, the selected page as the detail, as iPadOS Settings does. Account is selected on open. On compact width it's today's stack.
+- **Immersive and hidden-UI routes** (guidance, route preview, street view) hide the card as they hide the sheets today. Guidance on iPad is 24e's dash.
+- **Place card on iPad:** the place opens in the card. A second inspector for details isn't added: Maps uses one card, and two would squeeze the map.
 
 ### Resizing, multitasking and windows
 
@@ -406,27 +402,25 @@ Apple Maps on iPad keeps one floating panel at the leading edge over a full-blee
 - **Resizing:** every window size from the smallest Stage Manager window up works.
   - **Across the size class boundary,** the layout switches live without losing state: the route, the content stack, scroll positions where SwiftUI keeps them, and the search query all live in `Router` and the stores, not in the containers.
   - **Detents map across the switch:**
-    - phone peek ↔ panel collapsed
-    - phone half or full ↔ panel expanded
-    - The dashboard's resting detent is restored when going back to compact.
+    - phone peek, half and full ↔ the card's peek, half and full
+    - The dashboard's resting detent is restored when a content view closes, on either side.
 - **Slide Over and narrow Split View** are compact width: the phone layout with sheets, unchanged.
 - **Multiple windows (scenes):** not enabled. `Router.shared`, `MapStore.shared` and the guidance session are process singletons, so a second window would mirror the first rather than be independent. Making them per scene is a larger refactor than this phase; see *Decisions*.
 
-## Android: the side panel and rail
+## Android: the floating card and rail
 
-Google Maps on tablets has a navigation rail at the start edge and a floating panel beside it over a full-bleed map. Parchment does the same.
+Android matches the iPad: the phone sheets become the same floating card at the bottom-start corner, with the same three heights, padding rule and top-end control column. Google Maps on tablets adds a navigation rail at the start edge on expanded widths, so Android keeps that, with the card beside it.
 
 - **Medium width (600–839 dp)**, for example a portrait tablet, an unfolded Fold in portrait, or a narrow desktop window:
-  - **Container:**
-    - **Shape:** a floating side panel at the start edge, the M3 standard side sheet presented detached. It's a `Surface` in `surfaceContainerLow` with `shapes.extraLarge` corners and `tonalElevation` 1, inset 12 dp.
-    - **Width:** `clamp(320, 40% of width, 400)` dp.
-    - **Lives in:** `components/shell/nav/SidePanel.kt`.
-  - **Contents:** the dashboard is the panel's root. Content views are the same Navigation 3 `NavDisplay` with shared axis X and predictive back (00c), now inside the panel.
-  - **Heights:** collapsed (the search row or title) and expanded (full height), as on iPad. A drag on the panel's handle or `expand` / `collapse` actions moves between them.
+  - **Container:** the iPad's card, in Material: a `Surface` in `surfaceContainerLow` with `shapes.extraLarge` corners and `tonalElevation` 1, 12 dp from the start and bottom of `WindowInsets.safeDrawing`, anchored at the bottom-start corner and growing upward.
+    - **Width:** 320 dp, or 375 dp when the window is at least 1100 dp wide, as on iPad.
+    - **Lives in:** `components/shell/nav/FloatingSheet.kt`, metrics in `lib/layout/` with the iPad's tests ported.
+  - **Contents:** the dashboard is the card's root. Content views are the same Navigation 3 `NavDisplay` with shared axis X and predictive back (00c), inside the card.
+  - **Heights:** peek, half and full from the same snap points as the phone `BottomSheet`, moved by dragging the top 56 dp (anywhere at peek), a tap on the handle, or the `expand` / `collapse` semantics actions. Opening a content view raises it to half.
   - **No rail:** the dashboard keeps its Navigation section.
 - **Expanded width (≥ 840 dp)**, for example a landscape tablet, an unfolded Fold in landscape, or a desktop window:
   - **Rail:** a `NavigationRail` at the start edge with the web's `DesktopNavigation` items, in its order:
-    - Search, which focuses the panel's search field (`palette.commands.search.name`)
+    - Search, which focuses the card's search field (`palette.commands.search.name`)
     - Directions (`directions.title`)
     - Ask (`ask.title`, only when offered)
     - Library (`library.title`)
@@ -437,25 +431,21 @@ Google Maps on tablets has a navigation rail at the start edge and a floating pa
   - The account avatar sits at the rail's top, as the web's footer `AccountDropdown`, using the same dropdown.
   - The rail's selected item follows the route's module.
   - The dashboard's Navigation section is hidden, as on the web's desktop, because the rail carries it.
-  - **The side panel** sits beside the rail, at `clamp(360, 32% of width, 412)` dp.
-- **Map padding:** the start padding is the panel's end edge plus 12 dp. The bottom padding is zero.
-- **Map controls,** in the web's desktop corners, all in `surfaceContainer` with `onSurface` glyphs (00c):
-  - top end: zoom, then compass
-  - bottom end: layers, then locate
-  - bottom start beside the panel: attribution
-  - The phone layout's fade-with-sheet doesn't apply.
+  - **The card** sits beside the rail, 12 dp from it.
+- **Map padding:** as on iPad: bottom padding of the card's height plus margins at peek; start padding of the card's end edge plus 12 dp at half and full (plus the rail's width on expanded).
+- **Map controls,** one column at the top end, all in `surfaceContainer` with `onSurface` glyphs (00c): layers, locate, street view, zoom, then the compass. Attribution stays at the bottom start, above or beside the card. The phone layout's fade-with-sheet doesn't apply.
 - **Layers:** today's `LayersSheet` stays a modal bottom sheet; M3 caps its width at 640 dp on large screens. A side sheet was considered and rejected: Google Maps uses a bottom sheet for layers on tablets too.
 - **Settings:** on medium and expanded, the full-screen dialog becomes a large dialog (`Dialog(properties = DialogProperties(usePlatformDefaultWidth = false))`, 90% of the window up to 1040 × 800 dp, `shapes.extraLarge`).
   - Inside it is a `ListDetailPaneScaffold` (material3-adaptive): the Settings root list and the selected page side by side on expanded, one at a time on medium. Back and predictive back go through `rememberListDetailPaneScaffoldNavigator`.
   - Compact keeps the full-screen dialog (M3: full-screen dialogs are for compact windows only).
-- **Why not `SupportingPaneScaffold` for the map:** a pane scaffold lays panes side by side and resizes the map whenever the panel opens or closes, which reloads tiles and moves the camera. Google Maps floats its panel over the map instead. The scaffold's directive is still used to place the panel: `calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())` gives the hinge to avoid (24d) and the gutters.
+- **Why not `SupportingPaneScaffold` for the map:** a pane scaffold lays panes side by side and resizes the map whenever the card opens or closes, which reloads tiles and moves the camera. Google Maps floats its panel over the map instead. The scaffold's directive is still used to place the panel: `calculatePaneScaffoldDirective(currentWindowAdaptiveInfo())` gives the hinge to avoid (24d) and the gutters.
 
 ### Resizing and desktop windowing
 
 - **Resizability:** at `targetSdk 36`, Android 16 ignores orientation and resizability restrictions on large screens, so the app must work at every size and aspect. Set `android:resizeableActivity="true"` explicitly, and give `<layout android:minWidth="360dp" android:minHeight="480dp"/>` for freeform windows on ChromeOS and desktop windowing.
 - **No activity recreation:** add `orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation` to `MainActivity`'s `configChanges`, so resizing, folding, rotating and attaching a keyboard keep the activity and the map. Compose recomposes from the new configuration. Recreating MapLibre's `MapView` reloads the style and all sources, which is the stutter users see today on rotation.
-- **State:** the navigator is already `rememberSaveable`. The panel's height and the dashboard's resting detent map across the phone/wide switch as on iPad.
-- **Caption bar insets:** desktop windowing draws a caption bar. Use `WindowInsets.safeDrawing`, which includes `captionBar`, for the panel's and controls' top inset instead of `statusBars` alone.
+- **State:** the navigator is already `rememberSaveable`. The card's height and the dashboard's resting detent map across the phone/wide switch as on iPad.
+- **Caption bar insets:** desktop windowing draws a caption bar. Use `WindowInsets.safeDrawing`, which includes `captionBar`, for the card's and controls' insets instead of `statusBars` alone.
 - **Multi-window and multi-instance:** split screen works through resizing. `android:documentLaunchMode` / multi-instance isn't enabled, for the same singleton reason as iOS (`AppContainer`).
 
 ## Platform APIs
@@ -463,7 +453,7 @@ Google Maps on tablets has a navigation rail at the start edge and a floating pa
 | Need | iOS | Android |
 |---|---|---|
 | Breakpoint | `@Environment(\.horizontalSizeClass)` | `currentWindowAdaptiveInfo().windowSizeClass` (`androidx.compose.material3.adaptive:adaptive`) |
-| Panel | custom overlay + `NavigationStack` + `glassEffect` | custom `Surface` + `NavDisplay`; `calculatePaneScaffoldDirective` for gutters and the hinge |
+| Card | custom overlay + `NavigationStack` + `glassEffect` | custom `Surface` + `NavDisplay`; `calculatePaneScaffoldDirective` for gutters and the hinge |
 | Rail | none (Maps on iPad has none) | `NavigationRail` / `WideNavigationRail` (M3 1.5 Expressive) |
 | Settings | `NavigationSplitView`, `.presentationSizing(.page)` | `ListDetailPaneScaffold` |
 | Layers | `.popover` | `ModalBottomSheet` |
@@ -471,27 +461,27 @@ Google Maps on tablets has a navigation rail at the start edge and a floating pa
 
 ## Copy
 
-No new keys. Reused: `navigation.showPanel` / `hidePanel`, `map.controls.zoomIn` / `zoomOut`, `settings.mapSettings.controls.zoom` and `.visibility.*`, the rail labels listed above, `settings.title`, and `palette.commands.goto.pages.lookout`. The web's own desktop rail hard-codes "Lookout"; it should use the same key (web follow-up).
+No new keys. Reused: `general.expand` / `collapse` (the grabber), `map.controls.zoomIn` / `zoomOut`, `settings.mapSettings.controls.zoom` and `.visibility.*`, the rail labels listed above, `settings.title`, and `palette.commands.goto.pages.lookout`. The web's own desktop rail hard-codes "Lookout"; it should use the same key (web follow-up).
 
 ## Acceptance checks
 
-1. **iPad:** in full screen, the panel sits at the leading edge with the dashboard, and no bottom sheet appears. Opening a place pushes it into the panel; close returns to the dashboard; back pops. The map's leading padding keeps fitted places clear of the panel.
+1. **iPad:** in full screen, the card sits at the bottom-leading corner at peek with the search row, and no system sheet appears. It drags to half and full. Opening a place raises it to half and pushes the place into it; close returns to the dashboard at its resting height; back pops. Fitted places stay clear of the card at every height.
 2. **iPad:** dragging a Stage Manager window from wide to narrow switches to the phone layout mid-drag and back, keeping the open place, the content stack and the search query.
 3. **iPad:** Slide Over and one-third Split View show the phone layout. Upside-down portrait works.
-4. **iPad:** hiding the panel moves the map's padding to zero; showing it restores the padding.
-5. **Android medium:** the side panel without a rail; the dashboard shows its Navigation section.
+4. **iPad:** at peek the map's padding is at the bottom; at half and full it moves to the card's trailing edge.
+5. **Android medium:** the floating card without a rail; the dashboard shows its Navigation section.
 6. **Android expanded:** a rail with the web's items in order, and the dashboard's Navigation section is hidden. The rail's selection follows the open module.
 7. **Android:** rotating, resizing a desktop window and folding (24d) don't recreate the activity (no style reload in the log), and keep the content stack.
 8. **Both:** the zoom control shows on wide layouts and not on phones. Appearance → Controls → Zoom hides it. The setting syncs.
 9. **Both:** Settings on wide layouts shows its list and page side by side (iPad, Android expanded). Android medium shows them one at a time with predictive back.
-10. **Both:** the immersive and hidden-UI routes hide the panel, the rail and the controls.
-11. **Both:** every 24a check still passes in the wide layout. The panel has a pane title and expand/collapse actions; the rail items have names.
+10. **Both:** the immersive and hidden-UI routes hide the card, the rail and the controls.
+11. **Both:** every 24a check still passes in the wide layout. The card has a pane title and expand/collapse actions; the rail items have names.
 
 ## Screenshots
 
 On "Parchment iPad" and "Parchment_Tablet" (unfolded for expanded; rotated to portrait for medium), light and dark, before and after:
 
-`light-wide-dashboard`, `dark-wide-dashboard`, `light-wide-place`, `dark-wide-place`, `light-wide-directions`, `light-wide-settings`, `dark-wide-settings`, `light-wide-layers`, `light-wide-panel-hidden`, `light-medium-dashboard` (Android only), `light-wide-stage-manager-narrow` (iPad only).
+`light-wide-peek`, `light-wide-half`, `light-wide-full`, `dark-wide-peek`, `dark-wide-half`, each also `-landscape`, `light-wide-place`, `dark-wide-place`, `light-wide-directions`, `light-wide-settings`, `dark-wide-settings`, `light-wide-layers`, `light-medium-dashboard` (Android only), `light-wide-stage-manager-narrow` (iPad only).
 
 ## Dependencies
 
@@ -499,6 +489,36 @@ On "Parchment iPad" and "Parchment_Tablet" (unfolded for expanded; rotated to po
 - Hot files: `AppView.swift`, `MobileNavigation.swift`, `MapView.swift`, `ContentSheet.swift`, `project.yml`; `AppRouterView.kt`, `MapScreen.kt`, `MobileNavigation.kt`, `ContentSheet.kt`, `AndroidManifest.xml`. Coordinate with the main agents before the restructure (see *Rules*).
 
 ---
+
+## iOS as built (24a and 24b, 2026-12-10)
+
+For the Android build to match. Branch `feature/native-ios-adaptive`.
+
+**24a**
+
+- **Strings:** the 13 keys in 24a *Copy*, in both web files.
+- **Contrast** (`lib/color/Contrast.swift`, `ContrastTests`): `relativeLuminance`, `ratio` with the web's cases, and `raised(_:against:minimum:)`, which steps a colour's HSL lightness away from the background until it reaches the minimum. Every accent's filled-button text passes AA in light and dark. Under Increase Contrast the accent tint is raised to 4.5:1 on white (light) or black (dark): at the default, Teal, Sky, Moss, Coral, Olive and Citrine tints are 1.8–2.9:1 on white, the same on the web (web follow-up). The system's secondary label is 3.4:1 on white at the default contrast, as in Apple's apps, and passes AA under Increase Contrast (tested on all four sheet surfaces). Label-coloured control glyphs reach 3:1 on the palest glass. The web's `muted-foreground` token is 4.2:1 on its background (web follow-up; the apps use system colours).
+- **The map** (`components/map/accessibility/MapAccessibilityLayer.swift`, pure ordering in `lib/map/accessibility/MapFeatureElements.swift` with tests):
+  - The map element: `map.title`, adjustable (one whole zoom level per swipe), with actions Move north/south/east/west (a third of the visible map), Reset to north while rotated or tilted, and Show my location.
+  - Feature elements, 44 pt at each projected point, rebuilt when the camera rests (`MapStore.restCount`), never per frame: selected place, trip stops, results, saved places, recents; at most 30, the selected place and stops always, the rest nearest the centre, each kind in its list's order, a place drawn twice read once. Labels are the row's text ("Name, type or address"). Activating does what a tap does (the same `onSearchResultTap` / `onSavedPlaceTap` / `onRecentPlaceTap` hooks); each place has a Directions here action.
+  - Rotors: Results, Saved places, Stops, Vehicles. Vehicles are the existing VoiceOver targets (`TransitVehicleTargets`), joined to the rotor.
+  - MapLibre's own elements (basemap labels) are hidden; its attribution button stays the one engine element.
+  - **Not built:** the route-line element, cluster elements (results aren't clustered on iOS), Save / Manage on pins, and stops focusing their row (stops are read, not activated).
+- **Dynamic Type:** `components/ui/ScaledFont.swift` (`scaledFont(_:weight:relativeTo:cap:)`, `TypeScale`, tested) replaces 40 fixed sizes. Caps: map control, close and toolbar glyphs at xxxLarge; the guidance banner and transit stage card at AX2; `ItemIcon` and `RouteBullet` scale as a whole (tile and glyph) up to AX1. Left fixed, as decoration inside fixed shapes whose label carries the meaning: avatar initials, count badges, star glyphs, the compass's N, the maneuver exit number, the speed sign, booking logo letters. The dashboard's grids drop from two columns to one at accessibility sizes (iOS has two, not four); its peek is a custom detent measured from the search field; the search row caps at AX2, as the system search bar does. Layer rows and Settings subtitles wrap at accessibility sizes; the basemap tiles stack. The large content viewer is on the map controls, zoom, compass, and the banner's distance and road.
+- **Display settings:** Reduce Motion jumps every camera move (fits, flights, locate, zoom, pan, reset north) and the card's height changes. Reduce Transparency makes the card opaque; system materials handle themselves. Smart Invert skips the map, remote images and `ItemIcon` plates.
+- **Announcements** (`services/accessibility/AccessibilityAnnouncer.swift`): a guidance prompt the sound mode keeps quiet is announced with VoiceOver on (`SpeechDelivery.isAnnounced`, tested), high priority for maneuvers, the same text and moment the voice would use; with the voice on nothing is announced. The banner's distance is `updatesFrequently`. Polite and never while guiding: banners and toasts, search counts (`search.results.count`, or `place.list.empty`), trip counts (`directions.tripCount`, or `directions.noResults`) and connectivity changes (the sync chip's label).
+- **Actions:** Escape (two-finger Z) on the content sheet (back, else close), Settings and the iPad card. Move up / Move down on Directions stops; the drag handle is hidden from VoiceOver. Voice Control answers "Show my location" and "Locate", "Reset to north" and "Compass".
+- **Targets:** the dashboard's whole search capsule focuses the field; layer rows and the card's grabber are 44 pt; the sync chip's target is its capsule.
+- **Audit** (`ParchmentUITests/AccessibilityAuditTests`): dashboard at peek and full, Settings, Layers and Directions, each at the default size and AX5 (the debug launch option `-dynamic-type ax5` overrides the window's trait, which reaches the sheets), plus every button named and map control targets. Passes on the iPhone 17 Pro and iPad Pro 13-inch (M5) simulators, iOS 26.2. Exclusions are listed in the test with their reasons. Search results, place, trip detail and collection weren't audited: they need a server.
+
+**24b**
+
+- **Layout mode:** `LayoutMode` from the horizontal size class, read once in `AppView` and passed as `\.layoutMode`.
+- **The card** (`components/shell/nav/FloatingSheet.swift`, metrics in `lib/layout/LayoutMode.swift`, tested): as *iPad: the floating card* above. The map padding goes through `MapStore.floatingBottomCover` (peek) and `leadingCover` (half and full); `isWide` frames places against the card rather than half the screen.
+- **Controls:** one top-trailing column; the zoom capsule (`ZoomControl.swift`); Appearance → Controls → Zoom, synced as `app.map.zoom` only once chosen.
+- **Settings:** `NavigationSplitView` on regular width (Account selected), presented `.page`-sized from the card. It can't be presented from the root, where the phone sheet's `.sheet` would block it.
+- **Orientations:** `UISupportedInterfaceOrientations~ipad` adds upside-down portrait; checked on the simulator.
+- **Not checked:** Split View, Slide Over and Stage Manager window sizes, and switching size class mid-resize (the simulator can't be driven into them from the command line; the layout reads only the size class, so they follow it); a VoiceOver walk on a device.
 
 # Phase 24c · Keyboard and pointer
 
@@ -511,7 +531,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 | Focus search | `/` | ⌘F, `/` | Ctrl+F, `/` | `palette.commands.search.name` |
 | Command palette (24f) | `mod+k` | ⌘K | Ctrl+K | `palette.placeholder.default` |
 | Open Settings | `mod+,` | ⌘, | Ctrl+, | `settings.title` |
-| Show or hide the panel | `s` (rail) | ⌘⌥S | Ctrl+Alt+S | `navigation.showPanel` / `hidePanel` |
+| Raise or lower the card | `s` (rail) | ⌘⌥S (peek ↔ half) | Ctrl+Alt+S | `general.expand` / `collapse` |
 | Directions (to the open place, else Directions) | `d` on a place | ⌘D | Ctrl+D | `directions.title` |
 | Layers | none | ⇧⌘L | Ctrl+Shift+L | `layers.title` |
 | Zoom in / out | `+` / `-` (MapLibre) | ⌘+ / ⌘− | Ctrl+= / Ctrl+− | `map.controls.zoomIn` / `zoomOut` |
@@ -519,7 +539,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 | Reset to north | none | ⇧⌘N | Ctrl+Shift+N | `map.controls.resetNorth` |
 | Go to a page (`mod+g`; also the palette's goto argument) | `mod+g` | ⌘1 Dashboard, ⌘2 Directions, ⌘3 Library, ⌘4 Lookout, ⌘5 Timeline, ⌘6 Offline maps | Ctrl+1 … Ctrl+6, same order | `palette.commands.goto.pages.*` |
 | Back | browser back | ⌘[ | Alt+← (and Esc on a pushed page) | `general.back` |
-| Close the panel page or sheet | Esc | Esc | Esc | `general.close` |
+| Close the card page or sheet | Esc | Esc | Esc | `general.close` |
 | Keyboard shortcuts | `h` | hold ⌘ (system overlay) | Meta+/ (system helper) | `palette.commands.openHotkeysMenu.name` |
 | Pan the map | arrows (MapLibre) | arrows, when the map has focus | arrows, when the map has focus | not listed |
 | Rotate / tilt | Shift+arrows (MapLibre) | ⇧ + arrows, when the map has focus | Shift + arrows, when the map has focus | not listed |
@@ -544,7 +564,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 - `.commands { }` on the `WindowGroup`:
   - a `CommandMenu` titled `map.title` (zoom, locate, reset north, layers)
   - a `CommandMenu` titled `navigation.title` (go to page, back, Directions, Settings)
-  - `CommandGroup(after: .sidebar)` for show or hide the panel
+  - `CommandGroup(after: .sidebar)` for raising or lowering the card
 - These appear in the ⌘-hold overlay and in iPadOS 26's menu bar.
 
 **Android discoverability:**
@@ -554,11 +574,11 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 
 ## Focus navigation
 
-- **Tab order:** Tab and Shift+Tab move between the regions: the panel (or sheet), the map controls, and the rail on Android expanded. Within a region, they move through its controls.
+- **Tab order:** Tab and Shift+Tab move between the regions: the card (or sheet), the map controls, and the rail on Android expanded. Within a region, they move through its controls.
 - **Arrow keys:** arrows move within lists and grids, and Return or Space activates.
 - **iPad:**
   - **Regions:**
-    - The panel's `NavigationStack` root and each map control column are `.focusSection()`s.
+    - The card's `NavigationStack` root and each map control column are `.focusSection()`s.
     - Lists use `List` with `selection` so arrows move a selection highlight and Return opens it, as Maps' search results do.
     - Buttons outside lists are reachable with Tab only when Full Keyboard Access is on. That's the system's behaviour, kept on purpose.
   - **Fields:** `@FocusState` drives the search field for ⌘F. Esc unfocuses it.
@@ -570,7 +590,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
     - Enter and Space activate `clickable`s, which they already do.
   - **Focus rings:**
     - M3 components draw their focus state layer, which is too faint on map controls and tiles over the map. Custom surfaces add `Modifier.focusOutline()` (`components/ui`): a 3 dp `colorScheme.secondary` outline offset by 2 dp, drawn only when `LocalInputModeManager.current.inputMode == InputMode.Keyboard`.
-    - It applies to the map controls, dashboard tiles, `ItemIcon` rows, route bullets and the panel handle.
+    - It applies to the map controls, dashboard tiles, `ItemIcon` rows, route bullets and the card's handle.
   - **Fields:** a `FocusRequester` on the search field handles Ctrl+F.
 - **After navigation:** opening a content view moves focus to its first control after the title, and closing returns focus to the row that opened it (24a's rule 9).
 
@@ -613,7 +633,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
     - MapLibre's `MapView.onGenericMotionEvent` zooms on `ACTION_SCROLL`. **Verify** it zooms about the pointer, at one level per notch.
     - Trackpad pinch (`CLASSIFICATION_PINCH`) and two-finger swipe (`CLASSIFICATION_TWO_FINGER_SWIPE`) reach the gesture detector as touches on Android 14+. **Verify** they pan and zoom; fix in the fork only if they don't (an engine change, so it goes in `FORK.md`).
     - Ctrl + drag rotates, and Shift + drag tilts.
-- **Sheets and the panel with a pointer:**
+- **Sheets and the card with a pointer:**
   - The handle shows a resize hover effect.
   - Scrolling with a wheel over a phone-layout sheet scrolls its list. It never resizes the sheet, because nested scroll's grow-first rule applies to touch only. iOS `.presentationContentInteraction(.resizes)` already ignores wheel scrolls (**verify**); Android's `BottomSheet` nested scroll must skip `PointerType.Mouse`.
 
@@ -623,7 +643,7 @@ The web's single-letter hotkeys are a browser convention. The apps keep `/` and 
 - Keyboard focus on launch lands on the search field when a hardware keyboard is attached (`Configuration.keyboard != KEYBOARD_NOKEYS`), as ChromeOS apps do. Touch launches don't focus it.
 - Mouse-only use works throughout:
   - every swipe-only action has a click equivalent (24a)
-  - the sheets' and panel's handles respond to click: a click toggles collapsed and expanded
+  - the sheets' and card's handles respond to click: a click steps up a height
 
 ## Platform APIs
 
@@ -677,13 +697,13 @@ Read with Jetpack WindowManager's `FoldingFeature`, through `currentWindowAdapti
 |---|---|---|
 | Folded (outer screen) | compact width | phone layout |
 | Flat, unfolded | medium or expanded width, no separating hinge | 24b's wide layout |
-| **Tabletop** | `isTabletop`: half-opened with a horizontal hinge | The map fills the top half, above the hinge. The panel or sheet fills the bottom half, below it, at full width, with the map controls in a row along its top edge. Nothing straddles the hinge |
-| **Book** | half-opened with a vertical, separating hinge | The panel is exactly the start half: its width is the hinge's start edge minus the gutter. The map is the end half. The rail is hidden in book posture; the dashboard shows its Navigation section |
+| **Tabletop** | `isTabletop`: half-opened with a horizontal hinge | The map fills the top half, above the hinge. The card or sheet fills the bottom half, below it, at full width, with the map controls in a row along its top edge. Nothing straddles the hinge |
+| **Book** | half-opened with a vertical, separating hinge | The card, at full height, is exactly the start half: its width is the hinge's start edge minus the gutter. The map is the end half. The rail is hidden in book posture; the dashboard shows its Navigation section |
 | Flat with a separating vertical hinge (dual-screen devices) | `isSeparating` with a vertical hinge | as book |
 
 **Rules:**
 
-- **Hinge avoidance:** no control, row or text is laid out across a hinge's `bounds`. The panel and the map padding use `calculatePaneScaffoldDirective(...).excludedBounds`.
+- **Hinge avoidance:** no control, row or text is laid out across a hinge's `bounds`. The card and the map padding use `calculatePaneScaffoldDirective(...).excludedBounds`.
 - **Tabletop in detail:**
   - The bottom half shows whatever the sheet showed, at full height for that half: the dashboard, a content view, or Settings, which stays modal.
   - The phone sheet's drag-to-resize is disabled; the hinge is the boundary.
@@ -712,7 +732,7 @@ None.
 ## Acceptance checks
 
 1. **Tabletop:** half-folding the unfolded emulator with the hinge horizontal (hinge angle 90°, `adb emu sensor set hinge-angle0 90`, landscape) puts the map on top and the dashboard or open content below. No control sits on the hinge.
-2. **Book:** half-folding with the hinge vertical puts the panel in the start half and the map in the end half, split at the hinge.
+2. **Book:** half-folding with the hinge vertical puts the card in the start half and the map in the end half, split at the hinge.
 3. **Continuity:** with a place open and the map rotated, unfolding then folding keeps the place, the content stack and the camera. The place is re-fitted to the outer screen. The log shows no activity recreation or style reload.
 4. **Guidance:** a guidance session survives fold and unfold, and in tabletop shows the banner on top and the sheet below.
 5. **Tests:** an instrumented test with `WindowLayoutInfoPublisherRule` asserts the tabletop and book layouts from a fake `FoldingFeature`.
@@ -748,8 +768,8 @@ Over the full-screen map:
 - **The sheet:** the guidance sheet (`GuidanceSheet`) sits in the same column, aligned to its leading edge and as wide as the column. Its ceiling is the banner's bottom (`:ceiling="bannerBottom"`): expanding it never covers the banner.
   - **Speed panel:** the `SpeedPanel` sits above the sheet in its `above` slot, with `dash` sizes when roomy.
   - **Presentation:**
-    - iOS: the sheet is the panel container from 24b, holding 14e's sheet content (summary at peek, menu expanded), not a system sheet.
-    - Android: 24b's side panel surface holds the same `GuidanceSheet` content.
+    - iOS: the sheet is the floating card from 24b, holding 14e's sheet content (summary at peek, menu expanded), not a system sheet.
+    - Android: 24b's floating card holds the same `GuidanceSheet` content.
   - **Heights:** the same as 14e: peek is the summary, and expanded opens the menu panel up to the ceiling.
 - **The road-name pill** (`RoadNameLabel`) sits under the puck, centred in the map area right of the column.
 - **Map buttons** (`GuidanceMapButtons`) at the bottom trailing corner, inset by the safe areas plus 16, large when roomy.
@@ -757,7 +777,7 @@ Over the full-screen map:
   - Leading: the column's trailing edge, which the web measures as the `guidance-column` obstruction.
   - Bottom: zero.
   - The puck sits in the centre of the area right of the column, at 14e's vertical position.
-- **The rail and the dashboard panel** are hidden: guidance is immersive (02).
+- **The rail and the dashboard card** are hidden: guidance is immersive (02).
 - **Transit guidance (14g):** its stage cards, live timeline and station steps live in the same sheet; nothing moves to a second column.
 - **Foldables (24d):**
   - Tabletop: the phone layout's banner and map go on top, and the sheet below.
@@ -801,13 +821,13 @@ None. Every string comes from 14e and 14g.
 
 ## Native design
 
-- **iPad panel:**
-  - **Look:** Apple Maps on iPadOS 26. One Liquid Glass panel at the leading edge, rounded 24 pt, with the system grabber at its bottom edge when collapsed.
-  - **Toolbar:** the panel's toolbar holds the hide button (leading) and Close (trailing) on content pages.
-  - **Motion:** the panel slides in from the leading edge on show and out on hide, with the system's `.smooth` spring. Content pages push inside it (00c).
-- **Android panel and rail:**
-  - **Look:** Google Maps on tablets. The `NavigationRail` sits on `surface`; the floating side panel is `surfaceContainerLow` with `shapes.extraLarge`.
-  - **Motion:** the panel's show and hide is a shared-axis X slide; content inside uses 00c's transitions and predictive back.
+- **iPad card:**
+  - **Look:** Apple Maps on iPadOS 26. One Liquid Glass card at the bottom-leading corner, rounded 26 pt, with the system grabber at its top edge and a soft shadow.
+  - **Toolbar:** content pages keep the phone sheet's bar: back (leading) and Close (trailing).
+  - **Motion:** height changes use the system's `.smooth` spring (none under Reduce Motion). Content pages push inside it (00c).
+- **Android card and rail:**
+  - **Look:** Google Maps on tablets. The `NavigationRail` sits on `surface`; the floating card is `surfaceContainerLow` with `shapes.extraLarge`.
+  - **Motion:** height changes follow the M3 standard spatial spring; content inside uses 00c's transitions and predictive back.
   - **Colour:** every colour comes from the scheme (00c).
 - **Controls on wide layouts:** the same buttons as on phones, in the desktop corners. The zoom pair is one vertical capsule split by a hairline, as Maps' and Google Maps' zoom controls are.
 - **Focus rings and hover:** system only on iPad. On Android, M3 states, plus the one custom outline for surfaces over the map.
@@ -831,6 +851,9 @@ None. Every string comes from 14e and 14g.
 - **Settings on wide layouts:** list and detail on iPad and Android expanded. The web keeps its single-column dialog.
 - **Layers on iPad:** a popover; on Android a bottom sheet, capped in width.
 - **Multiple windows:** not supported on either app; the web supports any number of tabs.
+- **Accent tint under Increase Contrast (iOS):** the tint is raised to 4.5:1 on the system background; Android regenerates its schemes at the system contrast level instead.
+- **Voice Control's second name for the compass** is "Compass" (`settings.mapSettings.controls.compass`): there's no key for "North".
+- **Dashboard grids at accessibility sizes:** iOS drops from two columns to one (it never had four).
 
 
 # Phase 24f · Command palette
@@ -841,7 +864,7 @@ The web's palette (`components/command/CommandPalette.vue`, `services/command/co
 
 - **Shown** when a hardware keyboard is attached (iOS: `GCKeyboard.coalesced != nil`, observed via `GCKeyboardDidConnect`; Android: `Configuration.keyboard == KEYBOARD_QWERTY` and `hardKeyboardHidden == NO`), or the window is regular width / medium-expanded, or the app runs on ChromeOS (`PackageManager.FEATURE_PC`) or in a desktop window.
 - **Hidden on phones** without a keyboard: no ⌘K/Ctrl+K handler, no menu item, no entry point. A phone with a Bluetooth keyboard gets it (the keyboard rule above).
-- **Entry points:** ⌘K / Ctrl+K; iPad's menu bar (`navigation.title` menu); Android's keyboard shortcuts helper; on tablets, a search-field accessory button in the panel. Never a floating button.
+- **Entry points:** ⌘K / Ctrl+K; iPad's menu bar (`navigation.title` menu); Android's keyboard shortcuts helper; on tablets, a search-field accessory button in the card. Never a floating button.
 
 ## Behaviour (clone of the web)
 
@@ -875,13 +898,13 @@ Reuse the web's `palette.*` keys (placeholder, categories, commands, arguments).
 
 ## Dependencies
 
-24c (shortcut table, key handling, menus), 24b (panel layout on tablets), 12 (search) and 11 (settings index).
+24c (shortcut table, key handling, menus), 24b (the card layout on tablets), 12 (search) and 11 (settings index).
 
 ## Decisions for review
 
 1. **Multiple windows (iPad scenes, Android multi-instance) aren't built.** The router, map store and guidance session are singletons, so a second window would mirror the first. Making them per scene is its own refactor. Revisit after 24b if wanted.
 2. **Command palette: decided, built as 24f.** The user asked for it on keyboard-attached iPads and Android on Chromebooks and desktop windows; it stays hidden on phones.
-3. **No half height on the wide panel.** Two heights (collapsed, expanded) instead of three, because the panel doesn't cover the map.
+3. **The wide layout keeps all three heights.** It's Apple Maps' bottom-leading card with the phone sheet's peek, half and full, not a full-height panel (changed 2026-12-10 at the user's request). The map's padding moves from the bottom (peek) to the leading side (half and full).
 4. **The zoom control is new on both apps,** shown by default on wide layouts as on web desktop. It adds a Zoom row to Appearance → Controls.
 5. **Android handles configuration changes in process** (`configChanges` widened), so the map survives rotation, resizing and folding. This changes behaviour on phones too: rotation no longer reloads the style.
 6. **The dash follows the web's width-only rule,** not 14e's "landscape" note, so a portrait iPad gets the dash.

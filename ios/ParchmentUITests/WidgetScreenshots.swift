@@ -1,6 +1,6 @@
 import XCTest
 
-/// Puts Parchment's widgets on a clean home screen for the 23d shots. Launch the app once with `-platform-fixture YES`
+/// Puts Parchment's widgets on a clean home screen, and shows the home and Lock Screens, for the platform shots. Launch the app once with `-platform-fixture YES`
 /// first, which writes the widgets' snapshot; the shots themselves are taken with `simctl io screenshot`.
 nonisolated final class WidgetScreenshots: XCTestCase {
     /// Gallery pages, in the order the bundle declares the families.
@@ -24,6 +24,14 @@ nonisolated final class WidgetScreenshots: XCTestCase {
             sleep(1)
         }
         home()
+    }
+
+    /// Locks and wakes to the Lock Screen, for the Live Activity and accessory shots.
+    @MainActor func testShowLockScreen() {
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
     }
 
     @MainActor private func home() {

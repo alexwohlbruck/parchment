@@ -49,8 +49,11 @@ fun MobileNavigation(
 
     LaunchedEffect(sheetState.detent) {
         if (sheetState.detent == SheetDetent.Peek) {
-            focusManager.clearFocus()
-            search.end()
+            // A cursor resting in the field from a keyboard launch stays; only an open search is closed.
+            if (search.active) {
+                focusManager.clearFocus()
+                search.end()
+            }
             scrollState.scrollTo(0)
         }
     }

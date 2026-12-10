@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `identity-reset.service.ts`: proving it's you, then erasing the encrypted data and the keys on the server.
 struct IdentityResetService {

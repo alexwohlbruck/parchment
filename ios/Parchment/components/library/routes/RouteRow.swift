@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `RouteCard.vue` as a compact row: the mode icon, the name with a lock when private, and the mode, distance and

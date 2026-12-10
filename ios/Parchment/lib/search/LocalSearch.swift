@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/search/local-search.ts`: search over what is already on the device, for when the server can't
 /// answer: coordinates, plus codes and what3words addresses typed in, saved places and recently viewed places.

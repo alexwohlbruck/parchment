@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The detail page's location block (20d): accuracy, altitude, speed, heading and battery, each only when known.
 nonisolated enum LocationFacts {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `passkeySummarySchema` on the server.
 nonisolated struct Passkey: Decodable, Identifiable, Equatable, Sendable {

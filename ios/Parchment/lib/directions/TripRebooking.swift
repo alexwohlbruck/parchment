@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/directions/trip-rebooking.ts`: a trip moved onto another run by schedule arithmetic, no re-plan. Unlike
 /// the web it works on a copy (*Open questions* 2). Times are epoch milliseconds.

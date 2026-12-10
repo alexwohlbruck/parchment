@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The web's `ThemeColor` (`lib/color/theme-color.ts`): a palette hue, or the app's accent.

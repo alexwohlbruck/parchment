@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The OpenStreetMap details card's rows, as `OsmTagsWidget.vue` lays them out and formats their values.
 nonisolated enum OsmTagRows {

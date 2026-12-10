@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The Travel time tool's inputs and the bands they reach (`isochrone.store.ts`). A control change supersedes the
 /// request before it, so a slider drag is one request.

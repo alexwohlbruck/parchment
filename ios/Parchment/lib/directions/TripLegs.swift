@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The parts of a segment the trip page reads, decoded from its raw object: server/src/types/unified-routing.types.ts
 // `RouteInstruction`, `RouteEdgeSegment` and `RouteHazard`, and trip.types.ts `SharedMobilityDetails` and `TransitDetails`.

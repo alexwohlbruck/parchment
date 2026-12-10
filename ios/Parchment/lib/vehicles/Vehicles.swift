@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `vehicles.store.ts`'s rules and `travel-mode-icons.ts`'s glyphs for the user's vehicles (20f).
 nonisolated enum Vehicles {

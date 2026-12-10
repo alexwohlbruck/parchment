@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A ride as planned (`TransitLegCard.vue`'s static parts): the line, its direction, where to get on and off with the

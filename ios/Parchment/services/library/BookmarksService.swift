@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `bookmarks.service.ts`: the bookmark endpoints. Every call names the account's server.
 struct BookmarksService {

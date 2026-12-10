@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The panel's units (`useMeasureUnits`): its own metric or imperial switch, a unit to suit the magnitude, and a tap
 /// on a value stepping through the rest.

@@ -1,6 +1,6 @@
 import Foundation
-import Observation
 import OSLog
+import Observation
 
 /// An open account: its server, user, database and vault. `generation` says which opening it is, so an
 /// answer that arrives after the account closed can tell it is stale.

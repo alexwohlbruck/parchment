@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Contact, food and amenity details, as `DetailsList.vue`, in one inset-grouped Details section as Maps lays it

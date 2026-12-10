@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// What a related-places widget shows and the tab it registers, as `RelatedPlacesWidget.vue` works them out.

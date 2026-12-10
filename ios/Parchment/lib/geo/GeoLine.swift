@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/geo/geo-line.ts` and `geo-densify.ts`: distance along `[lng, lat]` polylines, and cutting them.
 nonisolated enum GeoLine {

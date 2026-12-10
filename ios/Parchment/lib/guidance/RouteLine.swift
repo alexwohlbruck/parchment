@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Where the route is drawn, from the web's `lib/guidance/route-line.ts`; the paint expressions belong to the map layer.
 nonisolated enum RouteLine {

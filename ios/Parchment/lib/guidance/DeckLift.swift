@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// How far above the ground the route runs where it crosses a 3D bridge deck, from the web's `lib/guidance/deck-lift.ts`.
 nonisolated enum DeckLift {

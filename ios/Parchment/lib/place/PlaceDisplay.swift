@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The shape every place row draws from, as `services/place/place-display.ts`. Nil means "don't draw this line".
 nonisolated struct PlaceDisplay: Equatable {

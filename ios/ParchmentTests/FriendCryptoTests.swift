@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 22's byte formats beyond the vectors: tampering, the federation envelope, the pin store and the revocation flush.
 struct FriendCryptoTests {

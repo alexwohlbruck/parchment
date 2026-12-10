@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/offline/search/place-index.ts`: the saved areas' named places, ranked against typed text.
 nonisolated struct PlaceIndex: Sendable {

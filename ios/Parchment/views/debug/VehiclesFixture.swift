@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// A parked car with a location and a bike without one, for the Trackers screenshots. Nothing here is real.
 enum VehiclesFixture {

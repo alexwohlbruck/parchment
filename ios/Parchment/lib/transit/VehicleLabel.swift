@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// How a live vehicle reads aloud and in the picker: "Blue · train" and "Updated 3m ago".
 nonisolated enum VehicleLabel {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/directions/trip-advice.ts`: when to leave for a transit trip, read off its departure profile.
 /// Times are epoch milliseconds, as the web reckons them.

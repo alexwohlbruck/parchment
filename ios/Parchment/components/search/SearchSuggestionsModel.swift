@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The suggestions for what the user is typing, as the palette's Search command fetches them: 150 ms after the last
 /// keystroke, the newest request winning, with a spinner only once one has run for 400 ms.

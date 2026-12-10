@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The open results view's state, as `stores/search.store.ts`: the results, their paging and refresh baseline, and
 /// the filters, sort and Near me choice applied to them.

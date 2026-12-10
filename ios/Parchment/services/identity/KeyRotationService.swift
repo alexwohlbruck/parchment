@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The rotation's server calls (`key-rotation.service.ts`): what it reads to re-seal, and the one commit that swaps
 /// everything at once.

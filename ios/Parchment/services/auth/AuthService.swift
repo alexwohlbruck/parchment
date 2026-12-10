@@ -1,4 +1,5 @@
 import AuthenticationServices
+import ParchmentKit
 import UIKit
 
 /// The server's `auth` endpoints, and the passkey ceremonies that feed them.

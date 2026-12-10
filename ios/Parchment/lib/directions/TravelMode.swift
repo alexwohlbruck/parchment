@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's travel-mode.ts, travel-mode-colors.ts and segment-colors.ts.
 

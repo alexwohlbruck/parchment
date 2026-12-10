@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/place/place-geometry-geojson.ts`: a place's line or area as one GeoJSON feature.
 nonisolated enum PlaceGeometryGeoJSON {

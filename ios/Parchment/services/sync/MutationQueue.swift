@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import OSLog
+import ParchmentKit
 
 /// Port of `sync.store.ts`'s engine: queued writes in the account database, replayed one at a time,
 /// oldest first, while online.

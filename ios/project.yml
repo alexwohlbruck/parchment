@@ -33,6 +33,8 @@ targets:
         excludes:
           - Info.plist
     dependencies:
+      - target: ParchmentKit
+        embed: true
       - target: ParchmentWidgets
         embed: true
       - package: GRDB
@@ -54,12 +56,18 @@ targets:
         com.apple.developer.associated-domains:
           - webcredentials:map.parchment.app
           - applinks:map.parchment.app
+        com.apple.security.application-groups: [group.app.parchment]
+        # The app's own group first, so items written without a group (identity keys) stay app-only.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment
+          - $(AppIdentifierPrefix)app.parchment.shared
     info:
       path: Parchment/Info.plist
       properties:
         CFBundleDisplayName: Parchment
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
         # Written by scripts/export-native-strings.ts from the web's locales.
         CFBundleLocalizations: [en, es]
         UILaunchScreen: {}
@@ -98,6 +106,24 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         ENABLE_USER_SCRIPT_SANDBOXING: NO
 
+  ParchmentKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: ParchmentKit
+      # Intent titles resolve in the framework's own bundle.
+      - path: Parchment/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.kit
+        PRODUCT_NAME: ParchmentKit
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEFINES_MODULE: YES
+
   ParchmentWidgets:
     type: app-extension
     platform: iOS
@@ -105,18 +131,24 @@ targets:
       - path: ParchmentWidgets
         excludes:
           - Info.plist
-      - path: Parchment/lib/guidance/GuidanceActivityAttributes.swift
-      - path: Parchment/lib/guidance/GuidanceActivityIntents.swift
-      - path: Parchment/lib/directions/Maneuver.swift
-      - path: Parchment/lib/svg/SVGPath.swift
-      - path: Parchment/components/directions/ManeuverIconView.swift
       - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentWidgets/ParchmentWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
     info:
       path: ParchmentWidgets/Info.plist
       properties:
         CFBundleDisplayName: Parchment
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSWidgetWantsLocation: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

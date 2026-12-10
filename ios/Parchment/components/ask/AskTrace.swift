@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `AskTrace.vue`: while running, the latest step's label and a ticking time over the open steps; once finished,

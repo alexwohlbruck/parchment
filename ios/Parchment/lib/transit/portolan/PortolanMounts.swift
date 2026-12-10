@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A merged pyramid: city systems in `_local`, cross-border rail in `_intercity`.
 nonisolated struct MergedTier: Equatable, Sendable {

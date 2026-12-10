@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasLegend.vue`: a glass card at the map's top leading corner while the editor shows a layer coloured or sized

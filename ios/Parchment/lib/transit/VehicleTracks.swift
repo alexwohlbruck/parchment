@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/transit/vehicle-tracks.ts`: a vehicle glides from where it is drawn to its latest fix over the gap
 /// between fixes, then coasts on at a decaying, confidence-scaled speed. Prediction advances a high-water mark, so a

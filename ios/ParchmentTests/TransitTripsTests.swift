@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let base = Date(timeIntervalSince1970: 1_793_779_200) // 2026-11-04T08:00:00Z
 private func now(_ minutes: Double) -> Double { (base.timeIntervalSince1970 + minutes * 60) * 1000 }

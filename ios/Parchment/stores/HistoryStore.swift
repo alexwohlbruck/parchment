@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Port of `history.store.ts`: app-wide undo and redo for changes to the user's library. Views that edit something in
 /// place claim a scope, and the undo keys go to the newest one until it's released.

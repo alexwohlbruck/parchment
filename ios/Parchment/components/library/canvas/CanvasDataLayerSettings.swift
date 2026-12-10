@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasDataLayerSettings.vue`: how a data layer draws (draw as, colour, size, opacity, label, filter, clusters

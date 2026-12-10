@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's `place-booking`, `place-stay`, `listing-providers` and server `booking-venues` tests, run against the ports.
 struct PlaceBookingLinksTests {

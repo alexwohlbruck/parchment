@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `vehicles.store.ts`: the user's vehicles, cached in the account's `vehicles` document so trip planning and an
 /// offline start have them, and the pick-on-map session that sets where one was left.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A turn on the trip, by segment and its index in that segment's instructions.
 nonisolated struct InstructionKey: Hashable, Sendable {

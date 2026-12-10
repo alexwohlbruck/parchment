@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `device-transfer.service.ts`: the server holds a short-lived session between the two devices and never sees the seed.
 struct DeviceTransferService {

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CollectionCard.vue` as a compact list row, with the collection menu behind More, a long press, and swipes.

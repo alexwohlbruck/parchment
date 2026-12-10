@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Loads the bundled what3words data off the main thread on first use and keeps it for the session.
 actor WhatFreeWordsService {

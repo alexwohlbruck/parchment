@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import ParchmentKit
 import UIKit
 
 /// Turn-by-turn guidance at app scope, as the web's `guidance.store.ts` for walking, cycling and driving legs: the

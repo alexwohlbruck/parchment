@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Mirrors `server/src/types/place-widget.types.ts`, `place-transit.types.ts` (`BikeshareStatus`) and the review,
 // brand and nearby-category types in `place.types.ts`.

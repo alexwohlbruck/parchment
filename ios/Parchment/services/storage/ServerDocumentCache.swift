@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ParchmentKit
 
 /// Port of `useAppDataCache`: public documents per server in the device database. A stale entry still
 /// paints; the caller just refetches it.

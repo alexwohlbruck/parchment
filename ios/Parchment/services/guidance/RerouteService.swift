@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `POST /directions/reroute`: a fresh segment from where the traveller is to the current segment's end.
 final class RerouteService {

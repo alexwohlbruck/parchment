@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `key-storage.ts`'s storage half. The seed sits in the Keychain as a v2 envelope under a key
 /// from the server's per-device wrap secret, so "Sign out other devices" revokes it. The secret is kept

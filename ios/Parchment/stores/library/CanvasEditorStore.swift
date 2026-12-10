@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Observation
+import ParchmentKit
 
 /// One open canvas (`CanvasEditor.vue`): the working copy, what is selected, autosave and its status, the map
 /// appearance it asks for and the camera it opens to. The map draws the working copy through `CanvasMapStore`.

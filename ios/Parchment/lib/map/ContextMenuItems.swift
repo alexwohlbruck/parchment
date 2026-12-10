@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The spot a map context menu describes (`ContextMenu.vue`'s state): the pressed point and what geocoding and
 /// what3words have found so far.

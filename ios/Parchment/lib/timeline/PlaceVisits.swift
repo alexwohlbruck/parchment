@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The labels and grouping of `usePlaceVisitHistory.ts` and `PlaceVisitHistoryTab.vue`.
 

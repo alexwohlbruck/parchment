@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `friends.service.ts`: the friend list, invitations and handle lookups. Every friendship action carries the user's
 /// own signed federation envelope.

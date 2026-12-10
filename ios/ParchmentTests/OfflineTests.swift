@@ -1,7 +1,8 @@
 import Foundation
 import GRDB
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let midtown = OfflineBounds(west: -74.0, south: 40.74, east: -73.96, north: 40.77)
 

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The transit stage in the banner's place (`TransitStageCard.vue`): the line and where it's heading, the countdown

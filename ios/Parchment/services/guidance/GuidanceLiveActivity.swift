@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import ParchmentKit
 
 /// Requests, updates and ends guidance's Live Activity, updated locally: only when what it shows changes, at most once
 /// a second, and at least every 60 s with a stale date 2 minutes on.

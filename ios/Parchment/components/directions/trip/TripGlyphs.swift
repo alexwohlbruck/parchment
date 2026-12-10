@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A leg's mode, or its line, as a circle on the timeline's rail (`SegmentIcon.vue`).

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `transit-vehicles.service.ts` and `transit-shapes.service.ts`: the live vehicles on a feed's lines, and a line's
 /// shape to snap them to.

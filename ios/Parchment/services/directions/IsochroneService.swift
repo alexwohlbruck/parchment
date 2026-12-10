@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What can be reached from a point (`isochrone.service.ts`), for the Travel time tool and the canvas's.
 nonisolated struct IsochroneRequest: Equatable, Sendable {

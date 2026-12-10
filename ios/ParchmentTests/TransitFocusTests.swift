@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private typealias F = GuidanceFixtures
 

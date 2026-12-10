@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A city whose streets run at one bearing off north, as `GRIDDED_CITIES` lists them.
 nonisolated struct GriddedCity: Decodable, Equatable, Sendable {

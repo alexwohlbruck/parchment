@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Search results for a text, category or brand search, as `views/search/Search.vue`: the list in the content sheet

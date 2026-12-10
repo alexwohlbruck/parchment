@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/vehicle-approach.ts`: when the vehicle a rider is waiting for really reaches their stop,
 // judged from where it is rather than from the time the feed predicts.

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Observation
+import ParchmentKit
 
 /// What the app asks of the map engine, so the engine can be swapped behind `MapCanvas`.
 protocol MapEngine: AnyObject {

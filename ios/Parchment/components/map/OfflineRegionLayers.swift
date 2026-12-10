@@ -1,5 +1,6 @@
 @preconcurrency import MapLibre
 import Observation
+import ParchmentKit
 import UIKit
 
 /// `useOfflineRegionLayer`: every listed area as a rectangle while the Offline maps page shows, the pressed one darker.

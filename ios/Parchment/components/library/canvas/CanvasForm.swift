@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasDialog.vue` in a sheet: the icon and name, a description and privacy, which editing can switch, with a

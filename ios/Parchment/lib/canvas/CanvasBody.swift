@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The canvas document (`server/src/types/canvas.types.ts`), held as its JSON tree so fields the app doesn't know
 /// survive a save. Each item keeps its own object and the accessors read and write through it.

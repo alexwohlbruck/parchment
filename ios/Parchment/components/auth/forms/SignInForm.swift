@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The email step: server, email, and passkey sign-in.

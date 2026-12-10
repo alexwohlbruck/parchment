@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The trips, as `TripSections.vue`: the timeline or the list, in headed sections by trip type when grouping is on and

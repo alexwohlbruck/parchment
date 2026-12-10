@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Opening a shared collection, route or canvas by token, which needs no account (`fetchPublicCollection`, `fetchPublicRoute`).
 struct PublicLinksService {

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `private-points.store.ts`: the opened places of private collections, in memory only, decrypted lazily when a
 /// collection's page opens or its map row is on. Concurrent loads of one collection share a fetch.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Port of `web/src/lib/search/search-filters.ts` and the pure parts of `web/src/stores/search.store.ts`.
 

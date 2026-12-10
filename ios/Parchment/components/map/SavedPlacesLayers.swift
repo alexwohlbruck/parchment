@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The saved places on the map (`bookmarks-layer.service.ts`): every place switched on as a dot that grows into a

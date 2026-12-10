@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let english = Locale(identifier: "en_US")
 private let utc = TimeZone(identifier: "UTC")!

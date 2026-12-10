@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/dock-watch.ts`: is the bike share station a trip depends on likely to have a bike (or a
 // free dock) when the rider gets there? Times are seconds, where the web uses milliseconds.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// When the network is judged: a Monday-first day and an hour; nil stands for every service.
 nonisolated struct ServiceHour: Equatable, Sendable {

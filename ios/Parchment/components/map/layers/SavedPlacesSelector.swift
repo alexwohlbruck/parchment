@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The layer selector's Collections tab (`LayerSelector.vue`, `buildSavedPlacesGroup`): a master switch for every

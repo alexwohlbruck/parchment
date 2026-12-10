@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/map/motion/constrained-track.ts` helpers: a vehicle's place on a known shape.
 nonisolated struct Polyline: Equatable, Sendable {

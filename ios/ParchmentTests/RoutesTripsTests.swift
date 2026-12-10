@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let seed = Data((0..<32).map { UInt8(($0 * 37 + 11) % 256) })
 private let userId = "u-fixture-0000000000000001"

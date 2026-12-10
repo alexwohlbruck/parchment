@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's directions.service.ts requests, mode-estimates.service.ts, trip-snapshot.service.ts and the reverse
 /// geocode they use.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `signOut` as one pipeline (`clearAllUserCaches`), which a 401 runs too: nothing from the old session
 /// arrives, stays in memory or stays on disk afterwards.

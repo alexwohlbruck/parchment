@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `UserVehicle` (`UserVehicleDto` on the server): a car or bike the user owns, and where they left it.
 nonisolated struct UserVehicle: Codable, Identifiable, Equatable, Sendable {

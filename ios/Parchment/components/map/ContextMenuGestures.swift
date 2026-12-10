@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// How the map's context menu opens (`emitContextMenu`): a still one-finger press of 0.5 s drops the pin and opens the

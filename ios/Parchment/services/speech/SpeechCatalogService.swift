@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 nonisolated struct SpeechVoice: Codable, Equatable, Identifiable, Sendable {
     var id: String

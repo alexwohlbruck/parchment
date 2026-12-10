@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import SwiftUI
 
 /// The only view that knows which map engine draws the map.

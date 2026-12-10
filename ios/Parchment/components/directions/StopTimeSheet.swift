@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A time on one stop, as `WaypointTimePopover.vue` in its stop, origin and destination modes: leave after or arrive by,

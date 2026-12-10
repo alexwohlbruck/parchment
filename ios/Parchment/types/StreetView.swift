@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ParchmentKit
 
 /// `StreetImageryPreview` (`server/src/types/place-widget.types.ts`): the nearest Mapillary image to a point.
 nonisolated struct StreetImageryPreview: Decodable, Equatable, Sendable {

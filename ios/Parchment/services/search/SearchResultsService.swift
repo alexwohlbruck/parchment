@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Runs the results view's searches, as `views/search/Search.vue` does: the first search and its match, paging,
 /// framing, refreshing as the map moves, and keeping the filters in the route.

@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's `external-map-links.test.ts`, with the apps' Apple Maps link.
 struct ExternalMapLinksTests {

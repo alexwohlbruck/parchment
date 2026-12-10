@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// A stop's board for the open place, shared by its Overview card, its Departures tab and its header bullets: the
 /// widget's data, the stop's alerts and, once asked for, the day's later runs.

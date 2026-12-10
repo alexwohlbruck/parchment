@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Travel time's panel (`IsochroneTool.vue`): mode, direction, reach and rings, then the bands reached.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `route-snapping.service.ts`: a path through dropped points. The engine sometimes answers a valid pair with no
 /// candidates, so an empty answer is asked again before it counts as no route.

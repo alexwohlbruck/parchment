@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Mirrors `ListingSummary` in `server/src/types/place-listing.types.ts`.
 nonisolated struct ListingSummary: Codable, Sendable, Equatable, Identifiable {

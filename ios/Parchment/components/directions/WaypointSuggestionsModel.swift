@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Suggestions for the focused stop, as `WaypointInput.vue` asks for them: 12's autocomplete around the map's centre,
 /// 150 ms after the last keystroke, the newest request winning.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/start-eligibility.ts`: whether a trip can be navigated from where the traveller is, or only
 // previewed. Any part of the route counts, not just its start: joining a route midway is fine.

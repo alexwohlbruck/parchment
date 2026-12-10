@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `PlaceVisitHistoryTab.vue` as a pushed list, as iOS lists Significant Locations: the totals, then each day's visits.

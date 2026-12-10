@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `signFederationEnvelope` in `identity.service.ts`: a v2 envelope signed with the user's own key, of which only the
 /// signature, nonce and timestamp are sent; the server rebuilds the rest.

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/trip-signature.ts: what makes a trip "the same way to go", across re-plans and devices.
 

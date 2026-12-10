@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `RouteCard.vue`'s mode glyphs and colours, matching the travel-mode palette.
 nonisolated enum RouteModes {

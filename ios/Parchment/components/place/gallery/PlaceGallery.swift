@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The photo strip and its full-screen viewer, as `PlaceGallery.vue`.

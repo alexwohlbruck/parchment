@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// The share sheet's work (`ShareDialog.vue`, `useCollectionPrivacy`, `collectionsService.changeScheme`): adding,
 /// re-roling and removing people, rotating a private collection's key when someone leaves it, and moving a collection

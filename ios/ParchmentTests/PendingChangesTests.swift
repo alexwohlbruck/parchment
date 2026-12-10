@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 21e: when a write queues instead of calling the server, and how the chip reads.
 @MainActor

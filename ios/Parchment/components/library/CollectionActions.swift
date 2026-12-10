@@ -1,5 +1,6 @@
-import SwiftUI
 import Observation
+import ParchmentKit
+import SwiftUI
 
 /// What the collection menu does, shared by rows and the page: editing and creating in a sheet, archiving with
 /// Undo, and deleting after a confirmation.

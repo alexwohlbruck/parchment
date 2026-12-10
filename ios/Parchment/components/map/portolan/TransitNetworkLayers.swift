@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// What the Transit layer asks of the network: on or off, the classes switched off, and the hour judged (nil for every

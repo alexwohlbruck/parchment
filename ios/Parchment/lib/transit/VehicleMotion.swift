@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/transit/vehicle-motion.ts`: how far, and how fast, a live vehicle may coast between GPS fixes.
 nonisolated enum VehicleMotion {

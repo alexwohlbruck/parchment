@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// The search results on the map, as `search-results-layer.service.ts` draws them: each result's POI badge, which

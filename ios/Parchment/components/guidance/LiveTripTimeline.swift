@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The leg's timeline in the guidance menu (`LiveTripTimeline.vue`): its legs as planned, with the traveller riding the

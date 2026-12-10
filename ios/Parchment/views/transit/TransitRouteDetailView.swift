@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `TransitRouteDetail.vue` and its panel, as Maps shows a transit line: the bullet and name pinned with the direction

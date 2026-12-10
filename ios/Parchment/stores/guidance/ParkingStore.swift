@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Parking near the end of a drive or ride (`useParkingOffer.ts`, `useParkingSearch.ts`): where a spot should lead,
 /// whether to suggest it unasked, the spots found, and parking at one.

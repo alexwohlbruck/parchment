@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 enum PasskeyDomain {
     /// The relying parties in the app's `webcredentials` entitlement, by the server that verifies them.

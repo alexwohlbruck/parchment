@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What `POST auth/sessions` and passkey verification return. `token` is the session id.
 nonisolated struct SignedIn: Decodable, Sendable {

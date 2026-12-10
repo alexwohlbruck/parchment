@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `AddFriendDialog.vue`: look a handle up on any Parchment server, then send a signed invitation.

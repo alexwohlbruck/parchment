@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `AskTripCard.vue`: the trip the answer proposes, planned through Directions, with All ways and Open trip.

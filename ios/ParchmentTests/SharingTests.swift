@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let ownerSeed = Data((0..<32).map { UInt8($0) })
 private let recipientSeed = Data((0..<32).map { UInt8(0xA0 + $0) })

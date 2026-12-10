@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `measurement-annotations.ts`: a map tool's result as canvas marks, for Save to canvas and Export.
 nonisolated enum MeasurementAnnotations {

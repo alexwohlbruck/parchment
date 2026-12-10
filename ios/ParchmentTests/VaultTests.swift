@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's vectors, loaded once. The file is a straight copy of `web/src/test/fixtures/identity/vectors.json`.
 nonisolated enum IdentityVectors {

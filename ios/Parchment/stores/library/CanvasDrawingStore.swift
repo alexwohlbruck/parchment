@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `useCanvasAnnotations`: the armed tool, the shape half drawn with it, each tool's style for the next mark, and
 /// the engine calls behind Route and Travel time. Committed marks, erasures and every change go to the editor.

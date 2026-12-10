@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import ParchmentKit
 
 /// The parts of `device-transfer.ts` 13i builds on, ported now for their vector.
 nonisolated enum DeviceTransfer {

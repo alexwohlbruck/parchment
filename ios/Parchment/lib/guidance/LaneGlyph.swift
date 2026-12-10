@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// One arrow of a lane, as an SVG path for a 24×24 box.
 nonisolated struct LaneStroke: Equatable, Sendable {

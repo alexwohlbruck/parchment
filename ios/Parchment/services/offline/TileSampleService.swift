@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Bytes of one real tile per source, for the size estimate (`tile-sample.service.ts`): one GET per URL, remembered.
 final class TileSampleService {

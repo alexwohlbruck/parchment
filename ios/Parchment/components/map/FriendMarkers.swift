@@ -1,5 +1,6 @@
 @preconcurrency import MapLibre
 import Observation
+import ParchmentKit
 import UIKit
 
 /// `friend-locations-layer.ts` as annotation views: one live plate per friend sharing with the user, while the Friends

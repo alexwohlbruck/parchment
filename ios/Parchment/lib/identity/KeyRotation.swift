@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The record-by-record half of `key-rotation.service.ts` and `rotation/rebuild-records.ts`: every encrypted record
 /// re-sealed from the old seed to the new one, at the same key versions and ids. Pure; anything that won't open aborts

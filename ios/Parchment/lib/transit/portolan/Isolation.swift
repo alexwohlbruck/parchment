@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// The web's `lib/transit/portolan/isolation.ts`, `isolation-tuning.ts`, `route-token.ts` and `routeFilterExpr`:
 /// one line drawn wide on its own centreline with the rest of the network stepped back, or the whole network dimmed.
 nonisolated struct IsolationView: Equatable, Sendable {

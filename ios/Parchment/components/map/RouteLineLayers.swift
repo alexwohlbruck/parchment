@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// A saved route's line, `[lng, lat]` pairs, in its mode's colours.

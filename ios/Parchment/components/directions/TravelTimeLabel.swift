@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A mode's travel time, as `TravelTimeLabel.vue`: the number with a smaller unit, a pulsing pill while it loads, and

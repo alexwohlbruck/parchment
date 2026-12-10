@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct HSLTests {
     @Test func convertsWebThemePrimary() {

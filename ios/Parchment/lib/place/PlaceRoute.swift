@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/place/place-route.ts`: the route that opens a place id.
 enum PlaceRoute {
     static func route(for placeId: String) -> AppRoute {

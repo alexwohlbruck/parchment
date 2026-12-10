@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `[west, south, east, north]` in degrees, encoded as the web's array.
 nonisolated struct OfflineBounds: Codable, Equatable, Hashable, Sendable {

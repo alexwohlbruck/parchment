@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `Collection.vue`: a collection's header, its archived banner or locked notice, and its places with a search,

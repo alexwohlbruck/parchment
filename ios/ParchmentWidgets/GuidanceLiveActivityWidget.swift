@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import ParchmentKit
 import WidgetKit
 
 /// Guidance on the lock screen and in the Dynamic Island: the next turn, its distance and road, the arrival time, and

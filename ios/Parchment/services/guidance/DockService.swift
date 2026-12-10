@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A bike share station's live counts.
 nonisolated struct StationStatus: Equatable, Sendable {

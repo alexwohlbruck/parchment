@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's start-motion, trip-type, trip-groups, trip-chips, trip-signature and travel-mode tests.
 struct TripShapeTests {

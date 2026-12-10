@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// Street view on the map (`setPegman`, the `mapillary-image` click): the dot and view cone, the photo-dot tap, and the

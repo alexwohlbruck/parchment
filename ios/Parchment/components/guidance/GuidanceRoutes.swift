@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// Other ways to the segment's end (`RoutesPanel.vue`): the current route and each candidate by how much time it

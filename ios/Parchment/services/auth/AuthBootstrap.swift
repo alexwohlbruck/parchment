@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 import SwiftUI
 
 /// The account lifecycle around the session (`bootstrapAuthenticatedUser` and `App.vue`'s `me` watcher):

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `transit-departures.service.ts`: the boards within 50 m of a point, from a time on.
 enum TransitDeparturesService {

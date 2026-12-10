@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `Library.vue`: the five tabs with their counts, the active tab's list, and the Archived footer. Without

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `trip-advice-status.ts`: advice as one line, a word to act on and the facts behind it.
 nonisolated enum TripAdviceStatus {

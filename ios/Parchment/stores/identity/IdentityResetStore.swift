@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// `resetIdentity` and the reset path of `RecoveryWordsDialog.vue`: after the server erases everything, this device
 /// drops its seed and every decrypted cache, and the identity reads Needs setup.

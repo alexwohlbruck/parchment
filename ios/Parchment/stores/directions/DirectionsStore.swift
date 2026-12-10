@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 enum TripView: String {
     case timeline, list

@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import ParchmentKit
 
 /// Launch arguments that open the app in a given state, for screenshots. Debug builds only.
 enum LaunchOptions {

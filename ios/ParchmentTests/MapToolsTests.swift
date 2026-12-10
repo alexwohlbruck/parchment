@@ -1,7 +1,8 @@
 import CoreGraphics
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private func at(_ lng: Double, _ lat: Double) -> Coordinates { Coordinates(lat: lat, lng: lng) }
 /// One degree is one hundred points, so thresholds map to easy coordinates.

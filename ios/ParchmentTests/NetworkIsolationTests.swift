@@ -1,5 +1,6 @@
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's `isolation.test.ts` and `route-token.test.ts`, and the station narrowing under an isolated line.
 struct NetworkIsolationTests {

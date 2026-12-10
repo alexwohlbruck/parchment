@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The server's `users/me` profile endpoints, as the web's `user.service.ts`.
 struct UserService {

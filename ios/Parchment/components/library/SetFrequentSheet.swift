@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `SetFrequentDialog.vue`: search for a place to use as Home, Work, School or a named frequent.

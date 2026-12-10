@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/ask/ask-trip.ts` and the waypoint choice in `useAskTripPreview.ts`.
 nonisolated enum AskTrips {

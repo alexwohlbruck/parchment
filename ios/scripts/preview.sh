@@ -86,7 +86,7 @@ done
 step() { printf '\033[1m%s\033[0m\n' "$*"; }
 
 # XcodeGen lists files explicitly, so a new or removed source file needs a regenerate too.
-fingerprint=$( { cat project.yml; find Parchment ParchmentTests -type f ! -name Info.plist | sort; } | shasum | cut -d' ' -f1)
+fingerprint=$( { cat project.yml; find Parchment ParchmentKit ParchmentWidgets ParchmentTests -type f ! -name Info.plist | sort; } | shasum | cut -d' ' -f1)
 if [[ ! -d Parchment.xcodeproj || ! -f Parchment/Info.plist || "$(cat build/.project-fingerprint 2>/dev/null)" != "$fingerprint" ]]; then
   step "Generating project"
   xcodegen generate --quiet

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `OfflineMaps.vue`: the selected server's saved areas, their rectangles on the map, and the storage they use.

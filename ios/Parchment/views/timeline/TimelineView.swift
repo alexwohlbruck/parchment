@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `Timeline.vue`: where the user has been over a range, from their own location tracker, drawn on the map behind

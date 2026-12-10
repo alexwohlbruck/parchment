@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// One test per vector in the web's `vectors.json`, by the rules in 13 · *Test vectors*. CryptoKit's
 /// Ed25519 is randomized, so signatures are checked by verifying both the expected one and our own.

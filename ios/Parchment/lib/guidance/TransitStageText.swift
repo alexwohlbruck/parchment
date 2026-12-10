@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `lib/guidance/transit-stage-text.ts` and `line-sequence.ts`: the words a transit stage leads with.
 nonisolated enum TransitStageText {

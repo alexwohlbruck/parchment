@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The `POST /sharing` body for one friend, as `ShareDialog.addShare` builds it: the sealed envelope always, and for a
 /// friend on another server the signed v2 `RESOURCE_SHARE` envelope the remote server checks.

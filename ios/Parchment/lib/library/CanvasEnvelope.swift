@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The web's `canvas-envelope.ts` (`hydrateCanvas`), `canvas-body.ts` (`emptyCanvasBody`) and the canvases
 /// persistence rule (13a).

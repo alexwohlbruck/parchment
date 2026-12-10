@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Settings that follow the account: units, theme, map, the home sheet, layer appearances and whether the recovery
 /// words are saved or their reminder snoozed, as the web's `app-preferences.store.ts` and `account-preferences.ts`.

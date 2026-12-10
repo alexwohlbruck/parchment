@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import ParchmentKit
 
 /// Where the dashboard sheet rests at launch, the web's `HomeSheetStart`.
 nonisolated enum HomeSheetStart: String, CaseIterable, Sendable {

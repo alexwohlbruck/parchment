@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `BookmarkCard.vue` as a compact place row: its look, other collections as badges, the frequent type and the

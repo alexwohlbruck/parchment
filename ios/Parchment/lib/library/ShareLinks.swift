@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The share sheet's friend search, and the public link shapes (`buildPublicLinkUrl`, `canvasShareUrl`, routes' `/r/`).
 nonisolated enum ShareSearch {

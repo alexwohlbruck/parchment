@@ -1,5 +1,6 @@
 import CoreLocation
 import Observation
+import ParchmentKit
 
 /// The device's position and heading for Directions: when-in-use permission, asked for in context the first time
 /// a stop needs the user's location.

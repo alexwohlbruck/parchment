@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What a mark is drawn as when it hasn't been told otherwise (`ANNOTATION_STYLE_DEFAULTS`, `annotation-style.ts`).
 nonisolated enum AnnotationStyle {

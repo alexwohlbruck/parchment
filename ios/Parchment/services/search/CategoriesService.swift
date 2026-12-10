@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The category names and icons (`GET /search/categories`), cached per app language for a day, as
 /// `category.store.ts` keeps them under `parchment-categories-<language>`.

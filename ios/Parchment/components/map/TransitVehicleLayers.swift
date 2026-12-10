@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// What the map draws of live vehicles (`transit-vehicles-layer.ts`): their positions as polled, colours filled in,

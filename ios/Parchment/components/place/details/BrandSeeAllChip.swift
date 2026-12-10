@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// "See all <brand>", opening Search on the brand around this place, as `BrandSeeAllChip.vue`: a grouped row led

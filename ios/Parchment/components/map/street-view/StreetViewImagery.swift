@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `StreetView.vue`: the panorama with its loading and failure states, read by VoiceOver as one adjustable view.

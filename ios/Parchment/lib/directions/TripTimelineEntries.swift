@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's lib/directions/trip-timeline.ts and trip-stops.ts: a trip as the rows of its timeline, and the stops the
 // plan makes on the traveller's behalf (the rack it parks the bike at, the lot it leaves the car in).

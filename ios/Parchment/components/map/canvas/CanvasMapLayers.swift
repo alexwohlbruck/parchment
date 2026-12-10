@@ -1,4 +1,5 @@
 @preconcurrency import MapLibre
+import ParchmentKit
 import UIKit
 
 /// Canvases on the map (`useCanvasRendering`): the switched-on ones under the `map` key and the editor's working

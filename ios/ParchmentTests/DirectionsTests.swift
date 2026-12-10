@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The web's directions-url, waypoint-label, trip-request, plan-cache, trip-response, mode-selection and mode-estimates tests.
 struct DirectionsUrlTests {

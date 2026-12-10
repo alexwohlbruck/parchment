@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The open Timeline's day as the map draws it.
 nonisolated struct TimelineDrawing: Equatable, Sendable {

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import ParchmentKit
 
 /// Where to put the camera so a place lands inside the part of the map the user can see, in Web Mercator
 /// with 512-point tiles as the engine draws it.

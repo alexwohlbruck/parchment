@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `TransitVehiclePosition`: a live vehicle as `GET /transit/route-vehicles` sends it.
 nonisolated struct TransitVehiclePosition: Decodable, Equatable, Sendable {

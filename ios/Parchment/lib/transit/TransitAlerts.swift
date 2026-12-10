@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// What a stop, route or trip asks the alert feed about (`alert-query.ts`). Ids are feed-local.
 nonisolated struct AlertQuery: Equatable, Sendable {

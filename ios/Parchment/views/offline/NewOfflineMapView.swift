@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `NewOfflineMap.vue`: Save an area, or Edit one. The map moves under a fixed square; the sheet picks what to

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // The web's `lib/guidance/camera-framing.ts`: where the navigation camera wants to be, how much road ahead it shows,
 // how tilted and which way up. `FollowCamera` adds the springs and holds `useGuidanceCamera.ts` puts on top.

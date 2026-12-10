@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private func bookmark(_ fields: [String: JSONValue] = [:]) -> Bookmark {
     var row: [String: JSONValue] = ["id": .string("b"), "externalIds": .object(["osm": .string("node/1")]), "name": .string("Cafe"),

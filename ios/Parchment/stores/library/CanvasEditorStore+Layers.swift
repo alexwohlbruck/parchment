@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// 17e: adding layers, importing files and links, and a data layer's settings.
 extension CanvasEditorStore {

@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `GET /transit/boarding-candidates` (`vehicle-candidates.service.ts`): the runs a rider may board on a ride in place of
 /// the planned one.

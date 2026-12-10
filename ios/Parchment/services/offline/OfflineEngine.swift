@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Search, departures and trip planning over the saved areas' packages (`offline-engine.service.ts` and its worker),
 /// off the main thread. Packages load on the first query after the areas change.

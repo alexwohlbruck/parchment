@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `CanvasEditor.vue`: the canvas's header with its save status, the stack, and the More menu. The map draws the

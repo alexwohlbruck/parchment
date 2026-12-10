@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/search/hours-filter.ts`. `day` is 0 (Sunday) to 6, or nil for whatever today is.
 nonisolated enum HoursFilter: Hashable, Sendable {

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `RotateKeysDialog.vue`: what rotating means, the progress while it runs (the sheet stays put and the screen awake),

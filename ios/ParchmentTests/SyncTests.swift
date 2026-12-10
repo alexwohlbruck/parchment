@@ -1,7 +1,8 @@
 import Foundation
 import GRDB
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 struct OfflineRowsTests {
     private struct Row: Equatable { var id: String; var name: String }

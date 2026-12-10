@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Mirrors server/src/types/location-history.types.ts. Distances in metres, durations in seconds, times ISO 8601.
 

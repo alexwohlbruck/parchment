@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// `transit-alerts.service.ts`: `GET /transit/alerts`.
 enum TransitAlertsService {

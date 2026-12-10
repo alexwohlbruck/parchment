@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `ShareDialog.vue`: add friends, change their role or remove them, the collection's privacy, and its public link.

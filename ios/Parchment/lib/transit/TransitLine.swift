@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// The pure half of `transit-route.store.ts` and `TransitRouteDetailPanel.vue`: a line's directions, which way a run
 /// travels, when it calls at each stop, and the ids a board hands the line page.

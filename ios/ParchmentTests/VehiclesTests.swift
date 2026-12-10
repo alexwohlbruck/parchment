@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 20f's rules, with `vehicles.store.test.ts`'s cases.
 struct VehiclesTests {

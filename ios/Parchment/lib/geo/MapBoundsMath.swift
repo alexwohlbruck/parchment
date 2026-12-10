@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// Port of `web/src/lib/geo/map-bounds.ts`. Areas are in square degrees, for comparing views only.
 nonisolated enum MapBoundsMath {

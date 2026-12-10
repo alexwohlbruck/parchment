@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// 13h: the link shapes, which links the app claims, and that a public read never carries or ends a session.
 struct PublicLinksTests {

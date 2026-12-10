@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 private let cycling = "default:group:cycling"
 private let transit = "default:group:transit"

@@ -1,3 +1,5 @@
+import ParchmentKit
+
 /// Port of `web/src/lib/search/search-result.ts`.
 enum SearchResults {
     nonisolated static let currentLocationId = "current-location"

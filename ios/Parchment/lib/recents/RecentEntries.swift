@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 /// A search the user ran (`RecentSearchEntry`), kept as its raw JSON so fields this app doesn't read survive a rewrite.
 nonisolated struct RecentSearchEntry: Equatable, Sendable {

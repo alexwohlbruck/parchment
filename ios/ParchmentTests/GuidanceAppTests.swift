@@ -1,6 +1,7 @@
 import Foundation
-import Testing
 @testable import Parchment
+@testable import ParchmentKit
+import Testing
 
 /// The app side of guidance: the permission flow's steps, the route line's colours and the resume snapshot.
 struct GuidancePermissionPlanTests {

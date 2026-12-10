@@ -99,7 +99,7 @@ fun Place(route: PlaceRoute) {
     }
     LaunchedEffect(key, current?.frame) {
         val geometry = place?.geometry?.value ?: return@LaunchedEffect
-        snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
+        snapshotFlow { canvas.framingReady }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
         framePlace(canvas, geometry)

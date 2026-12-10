@@ -5,6 +5,7 @@ struct AppearancePage: View {
 
     @Bindable private var theme = ThemeStore.shared
     @Bindable private var map = MapSettingsStore.shared
+    @Environment(\.layoutMode) private var layoutMode
 
     private let styles = BasemapStyleService.shared
 
@@ -67,6 +68,14 @@ struct AppearancePage: View {
                     }
                 } label: {
                     SettingsItem(title: "settings.mapSettings.controls.compass", systemImage: "safari", syncKey: "app.map.compass")
+                }
+                .pickerStyle(.menu)
+                Picker(selection: Binding(get: { map.showsZoomControl(layoutMode) ? ControlVisibility.always : .never },
+                                          set: { map.zoomControl = $0 })) {
+                    Text("settings.mapSettings.controls.visibility.always").tag(ControlVisibility.always)
+                    Text("settings.mapSettings.controls.visibility.never").tag(ControlVisibility.never)
+                } label: {
+                    SettingsItem(title: "settings.mapSettings.controls.zoom", systemImage: "plus.magnifyingglass", syncKey: "app.map.zoom")
                 }
                 .pickerStyle(.menu)
             }

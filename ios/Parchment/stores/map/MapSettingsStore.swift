@@ -35,6 +35,7 @@ final class MapSettingsStore {
         static let satelliteImagery = "map-satellite-imagery"
         static let compass = "map-compass"
         static let compassChosen = "map-compass-chosen"
+        static let zoomControl = "map-control-zoom"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -78,6 +79,9 @@ final class MapSettingsStore {
     /// `controlSettings.streetView`, nil until chosen so the size default applies.
     var streetViewControl: ControlVisibility? { didSet { defaults.set(streetViewControl?.rawValue, forKey: Key.streetViewControl) } }
 
+    /// `controlSettings.zoom`, nil until chosen so the layout's default applies. Only a chosen value syncs.
+    var zoomControl: ControlVisibility? { didSet { defaults.set(zoomControl?.rawValue, forKey: Key.zoomControl) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -107,6 +111,11 @@ final class MapSettingsStore {
         self.compass = compass
         compassChosen = defaults.object(forKey: Key.compassChosen) as? Bool ?? (compass != .whileRotating)
         streetViewControl = defaults.string(forKey: Key.streetViewControl).flatMap(ControlVisibility.init)
+        zoomControl = defaults.string(forKey: Key.zoomControl).flatMap(ControlVisibility.init)
+    }
+
+    func showsZoomControl(_ layout: LayoutMode) -> Bool {
+        layout.zoomControlShown(chosen: zoomControl.map { $0 == .always })
     }
 
     func chooseCompass(_ visibility: CompassVisibility) {

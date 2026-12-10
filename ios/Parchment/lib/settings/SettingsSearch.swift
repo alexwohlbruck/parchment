@@ -79,7 +79,6 @@ nonisolated enum SettingsSearch {
         "settings.appearance.appTheme.radius.title",
         "settings.appearance.appTheme.uiScale.title",
         "settings.mapSettings.style.imagery.title",
-        "settings.mapSettings.controls.zoom",
         "settings.mapSettings.controls.scale",
         "settings.mapSettings.controls.streetView",
         "settings.mapSettings.controls.locate",

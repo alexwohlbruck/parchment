@@ -1,5 +1,6 @@
 package app.parchment.components.share
 
+import androidx.compose.foundation.layout.offset
 import app.parchment.stores.library.UpdateResult
 import android.content.Intent
 import android.net.Uri
@@ -176,7 +177,8 @@ private fun ShareSheet(text: String, preselected: String?, onOpen: (Route) -> Un
 private fun Message(text: String, action: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().heightIn(min = 96.dp), verticalArrangement = Arrangement.Center) {
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        action()
+        // A text button's own padding would indent its label past the text above.
+        Box(Modifier.offset(x = (-12).dp)) { action() }
     }
 }
 

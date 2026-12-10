@@ -3109,15 +3109,12 @@
     <string name="platform__widget__chooseStop">Parada</string>
     <string name="platform__widget__departures__description">Próximas salidas en una parada guardada</string>
     <string name="platform__widget__departures__title">Salidas</string>
-    <string name="platform__widget__directionsHome__description">Empieza la ruta a casa con un toque</string>
-    <string name="platform__widget__directionsHome__title">Cómo llegar a casa</string>
     <string name="platform__widget__friends__description">Dónde están tus amigos</string>
     <string name="platform__widget__friends__fresh">{place} · {distance} · {ago}</string>
     <string name="platform__widget__friends__none">Ningún amigo comparte su ubicación contigo</string>
     <string name="platform__widget__friends__title">Amigos</string>
     <string name="platform__widget__leaveBy__arrive">llegas {time}</string>
     <string name="platform__widget__leaveBy__description">Cuándo salir hacia tu próximo destino</string>
-    <string name="platform__widget__leaveBy__from">{time} desde {stop}</string>
     <string name="platform__widget__leaveBy__late">Llegas {duration} tarde</string>
     <string name="platform__widget__leaveBy__leaveIn">Sal en {duration}</string>
     <string name="platform__widget__leaveBy__leaveNow">Sal ahora</string>
@@ -3137,8 +3134,6 @@
     <string name="platform__widget__noPlaces">Guarda una parada o un lugar para verlo aquí</string>
     <string name="platform__widget__refresh">Actualizar</string>
     <string name="platform__widget__signIn">Inicia sesión en Parchment</string>
-    <string name="platform__widget__tripTime__description">Cuánto se tarda en llegar a un lugar guardado</string>
-    <string name="platform__widget__tripTime__title">Tiempo de viaje</string>
     <string name="platform__widget__wantToGo__chooseCollection">Colección</string>
     <string name="platform__widget__wantToGo__description">Lugares guardados abiertos cerca de ti</string>
     <string name="platform__widget__wantToGo__none">Nada guardado está abierto cerca</string>

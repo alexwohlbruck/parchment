@@ -3128,15 +3128,12 @@
     <string name="platform__widget__chooseStop">Stop</string>
     <string name="platform__widget__departures__description">Next departures at a saved stop</string>
     <string name="platform__widget__departures__title">Departures</string>
-    <string name="platform__widget__directionsHome__description">Start directions home in one tap</string>
-    <string name="platform__widget__directionsHome__title">Directions home</string>
     <string name="platform__widget__friends__description">Where your friends are</string>
     <string name="platform__widget__friends__fresh">{place} · {distance} · {ago}</string>
     <string name="platform__widget__friends__none">No friends are sharing with you</string>
     <string name="platform__widget__friends__title">Friends</string>
     <string name="platform__widget__leaveBy__arrive">arrive {time}</string>
     <string name="platform__widget__leaveBy__description">When to leave for where you\'re headed next</string>
-    <string name="platform__widget__leaveBy__from">{time} from {stop}</string>
     <string name="platform__widget__leaveBy__late">You\'re late by {duration}</string>
     <string name="platform__widget__leaveBy__leaveIn">Leave in {duration}</string>
     <string name="platform__widget__leaveBy__leaveNow">Leave now</string>
@@ -3156,8 +3153,6 @@
     <string name="platform__widget__noPlaces">Save a stop or place to see it here</string>
     <string name="platform__widget__refresh">Refresh</string>
     <string name="platform__widget__signIn">Sign in to Parchment</string>
-    <string name="platform__widget__tripTime__description">How long to get to a saved place</string>
-    <string name="platform__widget__tripTime__title">Trip time</string>
     <string name="platform__widget__wantToGo__chooseCollection">Collection</string>
     <string name="platform__widget__wantToGo__description">Places you saved that are open nearby</string>
     <string name="platform__widget__wantToGo__none">Nothing saved is open nearby</string>

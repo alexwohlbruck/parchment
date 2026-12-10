@@ -192,24 +192,6 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_departures" />
         </receiver>
         <receiver
-            android:name=".components.widgets.TripTimeWidgetReceiver"
-            android:exported="true"
-            android:label="@string/platform__widget__tripTime__title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_trip_time" />
-        </receiver>
-        <receiver
-            android:name=".components.widgets.DirectionsHomeWidgetReceiver"
-            android:exported="true"
-            android:label="@string/platform__widget__directionsHome__title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_directions_home" />
-        </receiver>
-        <receiver
             android:name=".services.transit.DepartureCountdownReceiver"
             android:exported="false" />
         <receiver

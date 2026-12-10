@@ -5604,14 +5604,6 @@
         "title": "Salidas",
         "description": "Próximas salidas en una parada guardada"
       },
-      "tripTime": {
-        "title": "Tiempo de viaje",
-        "description": "Cuánto se tarda en llegar a un lugar guardado"
-      },
-      "directionsHome": {
-        "title": "Cómo llegar a casa",
-        "description": "Empieza la ruta a casa con un toque"
-      },
       "refresh": "Actualizar",
       "signIn": "Inicia sesión en Parchment",
       "noPlaces": "Guarda una parada o un lugar para verlo aquí",
@@ -5625,7 +5617,6 @@
         "leaveNow": "Sal ahora",
         "late": "Llegas {duration} tarde",
         "or": "o {depart} → {arrive}",
-        "from": "{time} desde {stop}",
         "arrive": "llegas {time}",
         "takes": "{duration} hasta {place}"
       },

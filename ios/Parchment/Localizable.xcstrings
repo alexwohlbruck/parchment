@@ -53063,40 +53063,6 @@
         }
       }
     },
-    "platform.widget.directionsHome.description": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start directions home in one tap"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empieza la ruta a casa con un toque"
-          }
-        }
-      }
-    },
-    "platform.widget.directionsHome.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Directions home"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo llegar a casa"
-          }
-        }
-      }
-    },
     "platform.widget.friends.description": {
       "extractionState": "manual",
       "localizations": {
@@ -53195,23 +53161,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuándo salir hacia tu próximo destino"
-          }
-        }
-      }
-    },
-    "platform.widget.leaveBy.from": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{time} from {stop}"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{time} desde {stop}"
           }
         }
       }
@@ -53535,40 +53484,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inicia sesión en Parchment"
-          }
-        }
-      }
-    },
-    "platform.widget.tripTime.description": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How long to get to a saved place"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuánto se tarda en llegar a un lugar guardado"
-          }
-        }
-      }
-    },
-    "platform.widget.tripTime.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trip time"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiempo de viaje"
           }
         }
       }

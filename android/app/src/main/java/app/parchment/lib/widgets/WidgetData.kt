@@ -22,10 +22,6 @@ data class WidgetDeparture(
 @Serializable
 data class StopBoard(val fetchedAtMs: Long, val departures: List<WidgetDeparture>)
 
-/** Seconds to a frequent in [mode], or null when there's no route or the planner didn't answer. */
-@Serializable
-data class TripTime(val fetchedAtMs: Long, val seconds: Double?, val mode: String)
-
 /** Leave by's last answer: the destinations in the order offered, and plans to the one shown. */
 @Serializable
 data class LeaveByCache(
@@ -42,7 +38,6 @@ data class LeaveByCache(
 @Serializable
 data class WidgetCache(
     val boards: Map<String, StopBoard> = emptyMap(),
-    val trips: Map<String, TripTime> = emptyMap(),
     val leaveBy: LeaveByCache? = null,
     /** Arrivals at saved places by weekday and hour, for Leave by; read from the timeline once a day. */
     val patterns: Map<String, List<Int>> = emptyMap(),
@@ -52,9 +47,6 @@ data class WidgetCache(
 /** Runs a minute gone still show, as the stop page keeps them. */
 private const val GONE_AFTER_MS = 60_000L
 const val MIN_DEPARTURES_RELOAD_MS = 10 * 60_000L
-private const val TRIP_TIME_DAY_MS = 30 * 60_000L
-private const val TRIP_TIME_NIGHT_MS = 2 * 60 * 60_000L
-private val NIGHT_HOURS = 0 until 5
 
 /** Every run near a stop from `GET /transit/departures`, soonest first; cancelled runs and runs without a time are left out. */
 fun widgetDepartures(json: JsonElement): List<WidgetDeparture> =
@@ -86,6 +78,3 @@ fun upcoming(departures: List<WidgetDeparture>, nowMs: Long, count: Int): List<W
 fun departuresReloadDelayMs(departures: List<WidgetDeparture>, nowMs: Long): Long? =
     upcoming(departures, nowMs, 2).getOrNull(1)?.let { (it.atMs + GONE_AFTER_MS - nowMs).coerceAtLeast(MIN_DEPARTURES_RELOAD_MS) }
 
-/** A trip time is due every 30 minutes, every 2 hours overnight (00–05 at [hour]). */
-fun tripTimeDue(trip: TripTime?, nowMs: Long, hour: Int): Boolean =
-    trip == null || nowMs - trip.fetchedAtMs >= if (hour in NIGHT_HOURS) TRIP_TIME_NIGHT_MS else TRIP_TIME_DAY_MS

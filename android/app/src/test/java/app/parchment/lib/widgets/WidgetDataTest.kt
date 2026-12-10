@@ -54,13 +54,4 @@ class WidgetDataTest {
         assertNull(departuresReloadDelayMs(listOf(run(3)), at(0)))
     }
 
-    @Test
-    fun `trip time is due every half hour by day and every two hours at night`() {
-        val trip = TripTime(fetchedAtMs = at(0), seconds = 600.0, mode = "driving")
-        assertTrue(tripTimeDue(null, at(0), 12))
-        assertFalse(tripTimeDue(trip, at(29), 12))
-        assertTrue(tripTimeDue(trip, at(30), 12))
-        assertFalse(tripTimeDue(trip, at(90), 2))
-        assertTrue(tripTimeDue(trip, at(120), 2))
-    }
 }

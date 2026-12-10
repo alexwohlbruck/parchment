@@ -33,8 +33,8 @@ import app.parchment.services.widgets.WidgetRefreshWorker
 import kotlinx.coroutines.launch
 
 /**
- * Choosing what a departures or trip time widget shows (23d): saved places for departures, frequents for trip time,
- * with the one it already shows selected. Optional: an unconfigured widget shows its default.
+ * Choosing which saved place a departures widget shows (23d), with the one it already shows selected. Optional: an
+ * unconfigured widget shows its default.
  */
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,16 +43,13 @@ class WidgetConfigActivity : ComponentActivity() {
         val widgetId = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) return finish()
         setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-        val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider?.className
-        val trip = provider == TripTimeWidgetReceiver::class.java.name
         val snapshot = container.platformSnapshot.snapshot.value
-        val places = if (trip) snapshot.frequents else snapshot.places
-        val current = snapshot.place(container.widgetStore.placeFor(widgetId))
-            ?: if (trip) TripTimeWidget.defaultPlace(places) else DeparturesWidget.defaultPlace(places)
+        val places = snapshot.places
+        val current = snapshot.place(container.widgetStore.placeFor(widgetId)) ?: DeparturesWidget.defaultPlace(places)
         setContent {
             AppThemed(container) {
                 ChoosePlace(
-                    title = strings.t(if (trip) "platform.widget.choosePlace" else "platform.widget.chooseStop"),
+                    title = strings.t("platform.widget.chooseStop"),
                     places = places,
                     current = current,
                     empty = strings.t(if (snapshot.signedIn) "platform.widget.noPlaces" else "platform.widget.signIn"),
@@ -70,7 +67,6 @@ class WidgetConfigActivity : ComponentActivity() {
             WidgetRefreshWorker.schedule(applicationContext)
             WidgetRefreshWorker.refreshNow(applicationContext)
             DeparturesWidget().updateAll(applicationContext)
-            TripTimeWidget().updateAll(applicationContext)
         }
         finish()
     }

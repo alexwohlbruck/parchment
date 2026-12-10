@@ -5661,14 +5661,6 @@
         "title": "Departures",
         "description": "Next departures at a saved stop"
       },
-      "tripTime": {
-        "title": "Trip time",
-        "description": "How long to get to a saved place"
-      },
-      "directionsHome": {
-        "title": "Directions home",
-        "description": "Start directions home in one tap"
-      },
       "refresh": "Refresh",
       "signIn": "Sign in to Parchment",
       "noPlaces": "Save a stop or place to see it here",
@@ -5682,7 +5674,6 @@
         "leaveNow": "Leave now",
         "late": "You're late by {duration}",
         "or": "or {depart} → {arrive}",
-        "from": "{time} from {stop}",
         "arrive": "arrive {time}",
         "takes": "{duration} to {place}"
       },

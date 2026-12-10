@@ -14,21 +14,14 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.parchment.AppContainer
 import app.parchment.ParchmentApp
-import app.parchment.lib.directions.ESTIMATE_MODES
-import app.parchment.lib.preferences.forEstimates
 import app.parchment.lib.widgets.StopBoard
-import app.parchment.lib.widgets.TripTime
 import app.parchment.lib.widgets.departuresReloadDelayMs
 import app.parchment.lib.widgets.leaveByChanges
 import app.parchment.lib.widgets.upcomingPlans
-import app.parchment.lib.widgets.tripTimeDue
 import app.parchment.lib.widgets.widgetDepartures
-import app.parchment.services.system.lastKnownLocation
 import app.parchment.types.Coordinates
-import app.parchment.types.SelectedMode
 import java.net.URLEncoder
 import java.time.Instant
-import java.time.LocalTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonElement
@@ -104,19 +97,6 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             stops.forEach { place ->
                 val departures = fetch { departures(container, Coordinates(place.lat, place.lng)) } ?: return@forEach
                 container.widgetStore.update { it.copy(boards = it.boards + (place.id to StopBoard(now, departures))) }
-            }
-            val trips = surfaces.trips()
-            val here = lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) }
-            val cache = container.widgetStore.cache()
-            if (here != null) trips.filter { tripTimeDue(cache.trips[it.id], now, LocalTime.now().hour) }.forEach { place ->
-                val mode = container.directionsStore.state.value.selectedMode.takeIf { it in ESTIMATE_MODES } ?: SelectedMode.DRIVING
-                val seconds = fetch {
-                    container.directionsService.estimates(
-                        listOf(here, Coordinates(place.lat, place.lng)), listOf(mode),
-                        container.navigationPreferencesStore.routing.value.forEstimates(listOf(mode)), null,
-                    )[mode]
-                }
-                container.widgetStore.update { it.copy(trips = it.trips + (place.id to TripTime(now, seconds, mode))) }
             }
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()

@@ -4,7 +4,6 @@ import app.parchment.AppContainer
 import app.parchment.lib.platform.PlatformSnapshot
 import app.parchment.lib.platform.SnapshotPlace
 import app.parchment.lib.widgets.StopBoard
-import app.parchment.lib.widgets.TripTime
 import app.parchment.lib.widgets.LeaveByCache
 import app.parchment.lib.widgets.LeaveByDestination
 import app.parchment.lib.widgets.LeaveByKind
@@ -38,7 +37,6 @@ object WidgetFixture {
                         ),
                     ),
                 ),
-                trips = mapOf(home.id to TripTime(now, 21 * 60.0, "driving"), work.id to TripTime(now, 34 * 60.0, "transit")),
             )
         }
         val at = { minutes: Int -> now + minutes * 60_000L }

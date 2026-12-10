@@ -9,9 +9,6 @@ interface WidgetSurfaces {
     /** The saved places departures widgets show. */
     suspend fun stops(): Set<SnapshotPlace>
 
-    /** The frequents trip time widgets show. */
-    suspend fun trips(): Set<SnapshotPlace>
-
     /** Whether a Leave by widget is on the home screen. */
     suspend fun leaveBy(): Boolean
 

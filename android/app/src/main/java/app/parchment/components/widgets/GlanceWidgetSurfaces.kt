@@ -17,20 +17,16 @@ class GlanceWidgetSurfaces(
 ) : WidgetSurfaces {
     private val manager get() = GlanceAppWidgetManager(context)
 
-    override suspend fun any() = listOf(DeparturesWidget::class.java, TripTimeWidget::class.java, LeaveByWidget::class.java)
+    override suspend fun any() = listOf(DeparturesWidget::class.java, LeaveByWidget::class.java)
         .any { manager.getGlanceIds(it).isNotEmpty() }
 
     override suspend fun stops() = shown(DeparturesWidget::class.java) { DeparturesWidget.defaultPlace(it.places) }
-
-    override suspend fun trips() = shown(TripTimeWidget::class.java) { TripTimeWidget.defaultPlace(it.frequents) }
 
     override suspend fun leaveBy() = manager.getGlanceIds(LeaveByWidget::class.java).isNotEmpty()
 
     override suspend fun redraw() {
         LeaveByWidget().updateAll(context)
         DeparturesWidget().updateAll(context)
-        TripTimeWidget().updateAll(context)
-        DirectionsHomeWidget().updateAll(context)
     }
 
     private suspend fun shown(widget: Class<out GlanceAppWidget>, default: (PlatformSnapshot) -> SnapshotPlace?): Set<SnapshotPlace> {

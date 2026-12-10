@@ -11,6 +11,7 @@ import app.parchment.MainActivity
 import app.parchment.R
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.transit.DepartureCountdown
+import app.parchment.lib.transit.RouteTypeValue
 import app.parchment.lib.transit.countdownText
 import app.parchment.services.guidance.GuidanceNotification
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +66,7 @@ class DepartureNotification(private val context: Context, private val t: Transla
         )
         val builder = Notification.Builder(context, GuidanceNotification.CHANNEL)
             .setSmallIcon(R.drawable.ic_schedule)
-            .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor))
+            .setLargeIcon(notificationBullet(context, countdown.line, countdown.lineColor, countdown.lineTextColor, countdown.routeType?.let(RouteTypeValue::Gtfs)))
             .setContentTitle(text.title)
             .setContentText(text.text)
             .setSubText(text.status)

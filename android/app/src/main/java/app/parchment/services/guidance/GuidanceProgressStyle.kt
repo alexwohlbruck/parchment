@@ -2,7 +2,6 @@ package app.parchment.services.guidance
 
 import android.app.Notification
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -15,14 +14,12 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.createBitmap
 import app.parchment.R
-import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.guidance.LiveProgress
 import app.parchment.lib.guidance.LiveSegment
 import app.parchment.lib.guidance.LiveSegmentKind
 import app.parchment.lib.guidance.NavRoute
 import app.parchment.lib.guidance.liveProgress
 import app.parchment.lib.transit.RouteTypeValue
-import app.parchment.lib.transit.bulletTextColor
 import app.parchment.lib.transit.getRouteTypeKey
 import app.parchment.lib.transit.routeTypeValue
 
@@ -45,26 +42,23 @@ class GuidanceProgressStyle(private val context: Context) {
         return model!!
     }
 
-    private val dark get() = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    private fun system(light: Int, night: Int) = context.getColor(if (dark) night else light)
-    private val accent get() = system(android.R.color.system_accent1_600, android.R.color.system_accent1_200)
-    private val onAccent get() = system(android.R.color.system_accent1_0, android.R.color.system_accent1_800)
-    private val walk get() = system(android.R.color.system_neutral2_500, android.R.color.system_neutral2_400)
-    private val onWalk get() = system(android.R.color.system_neutral2_0, android.R.color.system_neutral2_900)
-    private val ends get() = system(android.R.color.system_neutral2_500, android.R.color.system_neutral2_400)
+    private val palette = NotificationPalette(context)
+    private val dark get() = palette.dark
+    private val accent get() = palette.accent
+    private val ends get() = palette.walk
 
-    private fun line(hex: String?): Int? = hex?.let { parseCssColor("#" + it.removePrefix("#")) }
+    private fun line(hex: String?): Int? = palette.line(hex)
 
     private fun color(segment: LiveSegment?): Int = when (segment?.kind) {
-        LiveSegmentKind.Walk -> walk
+        LiveSegmentKind.Walk -> palette.walk
         LiveSegmentKind.Ride -> line(segment.lineColor) ?: accent
         else -> accent
     }
 
     private fun ink(segment: LiveSegment?): Int = when (segment?.kind) {
-        LiveSegmentKind.Walk -> onWalk
-        LiveSegmentKind.Ride -> segment.lineColor?.let { parseCssColor(bulletTextColor(it)) } ?: onAccent
-        else -> onAccent
+        LiveSegmentKind.Walk -> palette.onWalk
+        LiveSegmentKind.Ride -> palette.inkOn(color(segment))
+        else -> palette.onAccent
     }
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)

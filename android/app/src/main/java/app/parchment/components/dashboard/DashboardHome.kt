@@ -1,5 +1,6 @@
 package app.parchment.components.dashboard
 
+import app.parchment.components.ui.LARGE_TEXT_SCALE
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackCollapse
 import app.parchment.components.ui.rememberPredictiveBack
@@ -179,8 +180,7 @@ private fun SearchRow(
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
         if (!search.active) {
-            // Shares the row at most half and half with the field, so large text never squeezes the field away.
-            SyncStatusChip(Modifier.weight(1f, fill = false))
+            SyncStatusChip()
             account(height)
         }
     }
@@ -257,10 +257,11 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
 private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(title)
-        tiles.chunked(2).forEach { row ->
+        val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 1 else 2
+        tiles.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { TileCard(it, { onNavigate(it.route) }, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }

@@ -1,5 +1,6 @@
 package app.parchment.views.search
 
+import app.parchment.components.dashboard.rememberAskOffered
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableStateOf
@@ -108,7 +109,13 @@ fun Search(route: Route.SearchResults) {
     var hoursOpen by remember { mutableStateOf(false) }
     val hoursValue = current?.filters?.get(HOURS_FILTER_ID)?.firstOrNull()
     val hasLocation = remember(current?.route) { container.searchStore.hasLocation() }
+    val askOffered = rememberAskOffered()
+    val findOnWeb = route.query?.trim()?.takeIf {
+        it.isNotEmpty() && askOffered && route.kind == SearchKind.Text && current?.finished == true && !current.loading && !current.failed &&
+            !current.offline && !container.connectivity.isOffline
+    }
     SearchResultsPanel(
+        findOnWeb = findOnWeb,
         route = route,
         state = current ?: state.copy(results = emptyList(), searching = true),
         results = filtered.orEmpty(),

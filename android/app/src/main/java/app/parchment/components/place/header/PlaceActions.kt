@@ -45,7 +45,8 @@ data class PlaceTravelTime(val icon: String?, val text: String)
 
 /**
  * The place's actions as Google Maps' place sheet shows them: a scrolling row of pill buttons, Directions filled
- * and the rest tonal. Call, Website and Save appear when they apply; More holds Plan route and Suggest an edit.
+ * and the rest tonal. Call, Website and Save appear when they apply; More holds Plan route, Ask about this place and
+ * Suggest an edit.
  */
 @Composable
 fun PlaceActions(
@@ -61,6 +62,7 @@ fun PlaceActions(
     save: (@Composable () -> Unit)? = null,
     sideInset: Dp = 0.dp,
     travelTime: PlaceTravelTime? = null,
+    onAsk: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -104,6 +106,14 @@ fun PlaceActions(
                     onClick = {
                         menuOpen = false
                         onPlanRoute()
+                    },
+                )
+                if (onAsk != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ask__aboutPlace__action)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_contact_support), contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onAsk()
                     },
                 )
                 if (onEdit != null) DropdownMenuItem(

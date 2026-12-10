@@ -1,5 +1,6 @@
 package app.parchment.components.search
 
+import app.parchment.components.place.FindOnWebRow
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -87,6 +88,8 @@ fun SearchResultsPanel(
     results: List<Place> = state.results,
     sectionBreak: Pair<Int, String>? = null,
     above: (LazyListScope.() -> Unit)? = null,
+    /** A finished text search's query, when Ask can look it up on the web (19b). */
+    findOnWeb: String? = null,
 ) {
     val t = rememberTranslate()
     val density = LocalDensity.current
@@ -117,8 +120,17 @@ fun SearchResultsPanel(
                 ) { Icon(painterResource(R.drawable.ic_wifi_off), contentDescription = null, modifier = Modifier.size(32.dp)) }
             }
             state.finished && results.isEmpty() -> item(key = "empty") {
-                EmptyState(title = t("place.list.empty", emptyMap()), description = t("place.list.emptyDescription", emptyMap())) {
-                    LucideIcon("SearchX", 32.dp)
+                if (findOnWeb != null) {
+                    Column {
+                        EmptyState(title = t("place.list.empty", emptyMap()), description = null, modifier = Modifier.padding(bottom = 0.dp)) {
+                            LucideIcon("SearchX", 32.dp)
+                        }
+                        FindOnWebRow(findOnWeb)
+                    }
+                } else {
+                    EmptyState(title = t("place.list.empty", emptyMap()), description = t("place.list.emptyDescription", emptyMap())) {
+                        LucideIcon("SearchX", 32.dp)
+                    }
                 }
             }
             else -> itemsIndexed(results, key = { _, place -> place.id }) { index, place ->
@@ -127,6 +139,12 @@ fun SearchResultsPanel(
                     else if (index > 0) HorizontalDivider(Modifier.padding(start = SIDE + 40.dp + 16.dp))
                     PlaceListItem(place, onClick = { onOpenPlace(place) })
                 }
+            }
+        }
+        if (findOnWeb != null && results.isNotEmpty() && !state.hasMore && !state.loadingMore) item(key = "find-on-web") {
+            Column {
+                HorizontalDivider()
+                FindOnWebRow(findOnWeb)
             }
         }
         if (state.loadingMore) item(key = "more") {

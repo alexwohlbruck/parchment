@@ -1,5 +1,8 @@
 package app.parchment.components.place
 
+import app.parchment.components.dashboard.rememberAskOffered
+import app.parchment.components.place.details.UnmappedPlaceCard
+import app.parchment.lib.place.unmappedPlace
 import app.parchment.components.offline.OfflineDataNotice
 
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -198,6 +201,7 @@ fun PlacePanel(
         data?.takeIf { it.hasResults() }?.let { RelatedWidget(descriptor, it, relatedTabId(it.strategy), relatedHeading(it.strategy, place?.name?.value, t)) }
     }
     val reviewCount = place?.reviews?.size ?: 0
+    val askOffered = rememberAskOffered()
     val board = rememberTransitBoard(descriptors.firstOrNull { it.type == WidgetType.TRANSIT }, complex)
     val transitInfo = board.info?.takeIf { it.hasBoard }
     val now = rememberTransitClock()
@@ -262,6 +266,9 @@ fun PlacePanel(
                                 save = if (canSave && place.externalIds.isNotEmpty()) { { PlaceSaveButton(place) } } else null,
                                 sideInset = SIDE,
                                 travelTime = travelTime,
+                                onAsk = if (askOffered && place.id.isNotEmpty()) {
+                                    { actions.onOpenRoute(Route.Ask(placeId = place.id, placeName = place.name?.value)) }
+                                } else null,
                             )
                         }
                     }
@@ -339,6 +346,9 @@ private fun LazyListScope.overview(
     transit: TransitSection,
     visits: VisitsSection,
 ) {
+    unmappedPlace(place)?.let { unmapped ->
+        item(key = "unmapped") { UnmappedPlaceCard(unmapped, Modifier.padding(start = SIDE, end = SIDE, top = if (underTabs) 12.dp else BLOCK_GAP).tabShift()) }
+    }
     // The tab bar's own rule already divides Details from what's above.
     item(key = "details") {
         if (underTabs) Box(Modifier.padding(top = 8.dp).tabShift()) { DetailsList(place, actions.details, actions.onChip) }

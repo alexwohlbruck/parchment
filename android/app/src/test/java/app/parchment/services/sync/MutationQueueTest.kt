@@ -108,7 +108,7 @@ class MutationQueueTest {
         assertEquals(listOf<JsonElement>(payload("x" to "1")), rolledBack)
         val entry = h.queue.entries.value.single()
         assertEquals(MutationStatus.Failed, entry.status)
-        assertEquals("HTTP 422", entry.error)
+        assertEquals("nope", entry.error)
         assertEquals(MutationStatus.Failed, h.storage.rows.single().status)
     }
 

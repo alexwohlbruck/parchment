@@ -37,10 +37,12 @@
  *     (user_id, integration_id, scheme) then rejects a reconnect.
  *   - Encrypted live-location rows.
  *   - Shares (outgoing + incoming).
- *   - Location-sharing configs + relationships + tracked devices.
+ *   - Location-sharing configs.
  *   - Friendships + pending friend invitations (old signatures don't
  *     validate against the new identity key, and peers have the old
  *     key pinned).
+ *
+ * What's NULLED on each `devices` row: the encrypted name and last report.
  *
  * What's NULLED on the `users` row:
  *   - `signingKey`, `encryptionKey` — will be re-registered when the
@@ -61,7 +63,7 @@
  * registration.
  */
 
-import { and, eq, or } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { db } from '../../db'
 import { users } from '../../schema/users.schema'
 import { wrappedMasterKeys } from '../../schema/wrapped-master-keys.schema'
@@ -75,11 +77,9 @@ import { integrations } from '../../schema/integrations.schema'
 import {
   encryptedLocations,
   locationSharingConfig,
-  locationSharingRelationships,
-  trackedDevices,
   userEncryptionKeys,
-  userDevices,
 } from '../../schema/location.schema'
+import { devices } from '../../schema/devices.schema'
 import { shares, incomingShares } from '../../schema/shares.schema'
 import { friendships } from '../../schema/friendships.schema'
 import { friendInvitations } from '../../schema/friend-invitations.schema'
@@ -199,18 +199,11 @@ export async function resetUserIdentity(userId: string): Promise<void> {
     await tx
       .delete(locationSharingConfig)
       .where(eq(locationSharingConfig.userId, userId))
-    // locationSharingRelationships is keyed by sharerId + viewerId rather
-    // than a single userId — delete rows where the user is on either side.
+    // Devices stay signed in; only what was sealed under the old seed goes.
     await tx
-      .delete(locationSharingRelationships)
-      .where(
-        or(
-          eq(locationSharingRelationships.sharerId, userId),
-          eq(locationSharingRelationships.viewerId, userId),
-        ),
-      )
-    await tx.delete(trackedDevices).where(eq(trackedDevices.userId, userId))
-    await tx.delete(userDevices).where(eq(userDevices.userId, userId))
+      .update(devices)
+      .set({ encryptedInfo: null, encryptedLocation: null, updatedAt: new Date() })
+      .where(eq(devices.userId, userId))
     await tx
       .delete(userEncryptionKeys)
       .where(eq(userEncryptionKeys.userId, userId))

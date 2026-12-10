@@ -4,12 +4,10 @@ import {
   timestamp,
   boolean,
   integer,
-  jsonb,
   index,
   unique,
 } from 'drizzle-orm/pg-core'
 import { users } from './users.schema'
-import { integrations } from './integrations.schema'
 
 export const userEncryptionKeys = pgTable('user_encryption_key', {
   id: text('id').primaryKey(),
@@ -25,112 +23,6 @@ export const userEncryptionKeys = pgTable('user_encryption_key', {
 
 export type UserEncryptionKey = typeof userEncryptionKeys.$inferSelect
 export type NewUserEncryptionKey = typeof userEncryptionKeys.$inferInsert
-
-export const userDevices = pgTable(
-  'user_device',
-  {
-    id: text('id').primaryKey(), // Unique device identifier (generated on first app launch)
-    userId: text('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
-      .notNull(),
-    fingerprint: text('fingerprint').notNull(), // Stable device fingerprint for deduplication
-    deviceName: text('device_name').notNull(), // User-friendly name (e.g., "iPhone 15", "MacBook Pro")
-    deviceType: text('device_type').notNull(), // 'ios' | 'android' | 'desktop' | 'web'
-    isPrimary: boolean('is_primary').default(false).notNull(), // True if this is the primary device for location sharing
-    lastSeenAt: timestamp('last_seen_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_user_devices_user_id').on(table.userId),
-    unique('unique_user_device_fingerprint').on(
-      table.userId,
-      table.fingerprint,
-    ),
-  ],
-)
-
-export type UserDevice = typeof userDevices.$inferSelect
-export type NewUserDevice = typeof userDevices.$inferInsert
-
-export const locationSharingRelationships = pgTable(
-  'location_sharing_relationship',
-  {
-    id: text('id').primaryKey(),
-    sharerId: text('sharer_id')
-      .references(() => users.id, { onDelete: 'cascade' })
-      .notNull(),
-    sharerServerUrl: text('sharer_server_url'), // For cross-server relationships
-    viewerId: text('viewer_id').references(() => users.id, {
-      onDelete: 'cascade',
-    }), // Nullable if cross-server
-    viewerServerUrl: text('viewer_server_url'), // For cross-server relationships
-    viewerFederatedId: text('viewer_federated_id'), // Format: user@server.com
-    status: text('status').default('pending').notNull(), // 'pending' | 'active' | 'blocked' | 'expired'
-    isCrossServer: boolean('is_cross_server').default(false).notNull(),
-    expiresAt: timestamp('expires_at'), // Null for indefinite sharing, timestamp for time-limited
-    sharedProperties: jsonb('shared_properties')
-      .$type<{
-        speed?: boolean
-        activityType?: boolean
-        altitude?: boolean
-        course?: boolean
-      }>()
-      .default({
-        speed: true,
-        activityType: true,
-        altitude: true,
-        course: true,
-      }),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [
-    unique('unique_sharing_relationship').on(
-      table.sharerId,
-      table.viewerId,
-      table.viewerFederatedId,
-    ),
-    index('idx_sharing_sharer').on(table.sharerId),
-    index('idx_sharing_viewer').on(table.viewerId),
-    index('idx_sharing_status').on(table.status),
-  ],
-)
-
-export type LocationSharingRelationship =
-  typeof locationSharingRelationships.$inferSelect
-export type NewLocationSharingRelationship =
-  typeof locationSharingRelationships.$inferInsert
-
-export const trackedDevices = pgTable(
-  'tracked_device',
-  {
-    id: text('id').primaryKey(),
-    userId: text('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
-      .notNull(),
-    integrationId: text('integration_id')
-      .references(() => integrations.id, { onDelete: 'cascade' })
-      .notNull(),
-    deviceType: text('device_type').notNull(), // 'tile' | 'car' | 'bike' | 'airtag' | 'custom'
-    deviceName: text('device_name').notNull(), // User-friendly name (e.g., "My Car", "Keys")
-    externalDeviceId: text('external_device_id').notNull(), // ID from the third-party service
-    icon: text('icon').default('map-pin').notNull(),
-    iconColor: text('icon_color').default('#3B82F6').notNull(),
-    isShared: boolean('is_shared').default(true).notNull(), // Whether to show on map alongside people's locations
-    config: jsonb('config').$type<Record<string, any>>().default({}),
-    lastSeenAt: timestamp('last_seen_at'),
-    createdAt: timestamp('created_at').defaultNow().notNull(),
-    updatedAt: timestamp('updated_at').defaultNow().notNull(),
-  },
-  (table) => [
-    index('idx_tracked_devices_user').on(table.userId),
-    index('idx_tracked_devices_integration').on(table.integrationId),
-  ],
-)
-
-export type TrackedDevice = typeof trackedDevices.$inferSelect
-export type NewTrackedDevice = typeof trackedDevices.$inferInsert
 
 export const locationSharingConfig = pgTable(
   'location_sharing_config',
@@ -174,3 +66,13 @@ export const encryptedLocations = pgTable(
 
 export type EncryptedLocation = typeof encryptedLocations.$inferSelect
 export type NewEncryptedLocation = typeof encryptedLocations.$inferInsert
+
+export const locationSharingSettings = pgTable('location_sharing_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  notifyOnLook: boolean('notify_on_look').default(false).notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+})
+
+export type LocationSharingSettings = typeof locationSharingSettings.$inferSelect

@@ -13,6 +13,7 @@
 ### Changed
 
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
+* Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
 
 ### Fixed
 

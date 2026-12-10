@@ -478,7 +478,7 @@ struct TripDetailView: View {
 
     private var skeleton: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text.skeleton(words: 2).font(.system(size: 36, weight: .bold))
+            Text.skeleton(words: 2).scaledFont(36, weight: .bold, relativeTo: .largeTitle)
             Text.skeleton(words: 3).font(.subheadline)
             Text.skeleton(words: 6).font(.subheadline)
             VStack(alignment: .leading, spacing: 20) {

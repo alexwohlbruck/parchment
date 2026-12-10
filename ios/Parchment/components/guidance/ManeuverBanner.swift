@@ -65,7 +65,7 @@ struct ManeuverBanner: View {
     private var content: some View {
         if let headline {
             VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: headline.title).font(.system(size: 28, weight: .bold)).lineLimit(2)
+                Text(verbatim: headline.title).scaledFont(28, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
                 if let hint = headline.hint { Text(verbatim: hint).font(.body).opacity(0.85) }
                 if store.status == .away {
                     Button("guidance.preview.previewRoute", action: onPreviewRoute)
@@ -88,7 +88,7 @@ struct ManeuverBanner: View {
             HStack(alignment: .center, spacing: 16) {
                 ManeuverIconView(kind: .uturn, exit: nil, size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("guidance.banner.turnAround").font(.system(size: 28, weight: .bold)).lineLimit(2)
+                    Text("guidance.banner.turnAround").scaledFont(28, weight: .bold, relativeTo: .title, cap: .accessibility2).lineLimit(2)
                     Text(verbatim: Self.headText(cue)).font(.body).lineLimit(1).opacity(0.85)
                 }
                 Spacer(minLength: 0)
@@ -100,14 +100,18 @@ struct ManeuverBanner: View {
                     if let meters = store.summary?.distanceToNext {
                         let distance = GuidanceDisplay.bannerDistance(meters, metric: metric)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(verbatim: distance.value).font(.system(size: 42, weight: .bold)).monospacedDigit()
+                            Text(verbatim: distance.value).scaledFont(42, weight: .bold, relativeTo: .largeTitle, cap: .accessibility2).monospacedDigit()
                                 .contentTransition(.numericText())
-                            Text(t("guidance.units.\(distance.unit.rawValue)")).font(.system(size: 24, weight: .semibold))
+                            Text(t("guidance.units.\(distance.unit.rawValue)")).scaledFont(24, weight: .semibold, relativeTo: .title, cap: .accessibility2)
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.updatesFrequently)
+                        .accessibilityShowsLargeContentViewer()
                     }
                     let rich = store.nextInstruction
                     if let road = GuidanceText.nextRoad(session.route, next, s: store.puck?.s ?? 0, rich: rich, destination: session.destination) {
-                        Text(verbatim: road).font(.system(size: 22, weight: .semibold)).lineLimit(2).opacity(0.92)
+                        Text(verbatim: road).scaledFont(22, weight: .semibold, relativeTo: .title2, cap: .accessibility2).lineLimit(2).opacity(0.92)
+                            .accessibilityShowsLargeContentViewer()
                     }
                     if let cue = rich.flatMap({ InstructionText.bannerCue($0) }) {
                         Text(verbatim: cue).font(.body).lineLimit(1).opacity(0.75)

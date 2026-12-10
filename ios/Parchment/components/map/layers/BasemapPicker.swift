@@ -25,7 +25,7 @@ struct BasemapPicker: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: basemap.systemImage)
-                    .font(.system(size: 17))
+                    .scaledFont(17, relativeTo: .body)
                 Text(basemap.name)
                     .font(.caption.weight(.medium))
             }

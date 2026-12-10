@@ -28,13 +28,13 @@ struct StationStepCard: View {
             let view = StationProgressTracker.view(shown.state, shown.target, nowMs: context.date.timeIntervalSince1970 * 1000)
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: StationWalkSteps.symbol(view.step))
-                    .font(.system(size: 30, weight: .semibold))
+                    .scaledFont(30, weight: .semibold, relativeTo: .largeTitle, cap: .accessibility2)
                     .frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 4) {
                     if let level = StationGuidance.stepLevelLabel(view.step, names: levelNames) {
                         Text(verbatim: level).font(.footnote.weight(.semibold)).opacity(0.85)
                     }
-                    Text(verbatim: text).font(.system(size: 22, weight: .semibold)).lineLimit(3)
+                    Text(verbatim: text).scaledFont(22, weight: .semibold, relativeTo: .title2, cap: .accessibility2).lineLimit(3)
                     Text(verbatim: meta(view)).font(.subheadline).monospacedDigit().opacity(0.8).lineLimit(1)
                 }
                 Spacer(minLength: 0)

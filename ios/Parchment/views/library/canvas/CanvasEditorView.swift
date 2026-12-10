@@ -162,7 +162,7 @@ private struct CanvasEditorHeader: View {
                 HStack(spacing: 3) {
                     Text(verbatim: editor.title).font(.headline).lineLimit(1)
                     if editor.canvas?.isPrivate == true {
-                        Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(.secondary)
+                        Image(systemName: "lock.fill").scaledFont(10, relativeTo: .caption2).foregroundStyle(.secondary)
                             .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
                     }
                 }

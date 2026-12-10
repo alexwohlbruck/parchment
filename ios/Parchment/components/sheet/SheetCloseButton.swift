@@ -7,7 +7,7 @@ struct SheetCloseButton: View {
 
     var body: some View {
         Button(role: .close) { Router.shared.home() } label: {
-            Image(systemName: "xmark").font(.system(size: 17, weight: .medium))
+            Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)

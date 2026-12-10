@@ -60,7 +60,7 @@ struct DroppedPinCard: View {
             }
             Spacer(minLength: 0)
             Button(role: .close) { store.close() } label: {
-                Image(systemName: "xmark").font(.system(size: 17, weight: .medium))
+                Image(systemName: "xmark").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
             }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
@@ -102,7 +102,7 @@ struct DroppedPinCard: View {
     @ViewBuilder
     private func action(_ label: LocalizedStringKey, _ symbol: String, prominent: Bool, run: @escaping () -> Void) -> some View {
         let content = VStack(spacing: 2) {
-            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+            Image(systemName: symbol).scaledFont(17, weight: .semibold, relativeTo: .body, cap: .xxxLarge)
             Text(label).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, minHeight: 50)
@@ -181,7 +181,7 @@ struct DroppedPinCard: View {
 
     private func rowLabel(_ text: Text, symbol: String, menu: Bool = false) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Theme.primary).frame(width: 24)
+            Image(systemName: symbol).scaledFont(17, relativeTo: .body).foregroundStyle(Theme.primary).frame(width: 24)
             text.foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
             if menu { Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
         }

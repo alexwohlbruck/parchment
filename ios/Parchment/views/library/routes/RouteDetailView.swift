@@ -86,7 +86,7 @@ struct RouteDetailView: View {
                 HStack(spacing: 4) {
                     Text(verbatim: RouteEnvelope.title(saved)).font(.headline)
                     if saved.isPrivate {
-                        Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary)
+                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
                             .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
                     }
                 }

@@ -17,7 +17,7 @@ struct GuidanceSummary: View {
                                  unitFont: .system(size: 20, weight: .semibold))
                         .foregroundStyle(Color(uiColor: UIColor { PaletteHue.forest.shade($0.userInterfaceStyle == .dark ? 400 : 600) }))
                     Text(verbatim: detail(summary))
-                        .font(.system(size: 15))
+                        .scaledFont(15, relativeTo: .subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 } else {

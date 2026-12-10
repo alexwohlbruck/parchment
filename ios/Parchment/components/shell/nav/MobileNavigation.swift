@@ -1,8 +1,17 @@
 import SwiftUI
 
 extension PresentationDetent {
-    static let peek = Self.height(MobileNavigation.peekHeight)
+    static let peek = Self.custom(DashboardPeekDetent.self)
     static let half = Self.custom(DashboardHalfDetent.self)
+}
+
+/// The dashboard's peek shows the search row, which grows with Dynamic Type.
+struct DashboardPeekDetent: CustomPresentationDetent {
+    @MainActor static var searchHeight: CGFloat?
+
+    static func height(in context: Context) -> CGFloat? {
+        MainActor.assumeIsolated { MobileNavigation.peekHeight }
+    }
 }
 
 /// The dashboard's half height rests just below the library section, as the web's does.
@@ -18,7 +27,7 @@ struct DashboardHalfDetent: CustomPresentationDetent {
 struct MobileNavigation: View {
     static let inset: CGFloat = 12
     static let searchHeight: CGFloat = 48
-    static let peekHeight = searchHeight + inset * 2
+    static var peekHeight: CGFloat { (DashboardPeekDetent.searchHeight ?? searchHeight) + inset * 2 }
 
     @Binding var detent: PresentationDetent
     /// Where the dashboard was before a content view sent it down to peek.
@@ -50,6 +59,7 @@ struct MobileNavigation: View {
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
+                .accessibilityAction(.escape) { router.home() }
                 .syncQueueSheet()
         }
         .onChange(of: router.isContentOpen, initial: true) { _, open in

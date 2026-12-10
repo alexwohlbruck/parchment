@@ -15,6 +15,7 @@ struct DashboardHome: View {
     @State private var endsSearchOnOpen = false
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private static let sectionsTop: CGFloat = 12
     private static let sectionSpacing: CGFloat = 24
@@ -158,9 +159,11 @@ struct DashboardHome: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 12)
-            .frame(height: MobileNavigation.searchHeight)
+            .padding(.vertical, 8)
+            .frame(minHeight: MobileNavigation.searchHeight)
             .frame(minWidth: 180)
             .background(.fill.tertiary, in: .capsule)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { DashboardPeekDetent.searchHeight = $0 }
 
             if isSearching {
                 Button(action: endSearch) {
@@ -181,7 +184,7 @@ struct DashboardHome: View {
     private func section(_ title: LocalizedStringKey, tiles: [DashboardTile]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: title)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
                 ForEach(tiles) { tile in
                     Button { router.push(tile.route) } label: {
                         HStack(spacing: 12) {

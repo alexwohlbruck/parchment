@@ -158,7 +158,7 @@ struct PlaceTitleRow<Leading: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if router.canGoBack {
                 Button { router.back() } label: {
-                    Image(systemName: "chevron.backward").font(.system(size: 17, weight: .medium))
+                    Image(systemName: "chevron.backward").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)

@@ -18,18 +18,25 @@ struct RouteBullet: View {
     var size: Size = .sm
     var title: String?
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// Bullets grow with the text up to AX1; the label carries the line past that.
+    private func scaled(_ base: CGFloat) -> CGFloat {
+        TypeScale.scaled(base, relativeTo: .body, at: dynamicTypeSize, cap: .accessibility1)
+    }
+
     var body: some View {
         let shape = TransitBullets.Shape(curated: shape)
         let compact = TransitBullets.isCompact(label)
-        let geometry = TransitBullets.geometry(shape, compact: compact, height: size.height)
+        let geometry = TransitBullets.geometry(shape, compact: compact, height: scaled(size.height))
         let outline = BulletOutline(shape: shape, corners: geometry.corners)
         Text(verbatim: label)
-            .font(.system(size: size.fontSize, weight: .semibold))
+            .font(.system(size: scaled(size.fontSize), weight: .semibold))
             .lineLimit(1)
             .truncationMode(.tail)
             .offset(y: geometry.textShift)
             .foregroundStyle(ink)
-            .padding(.horizontal, size.padding)
+            .padding(.horizontal, scaled(size.padding))
             .frame(minWidth: geometry.minWidth, minHeight: geometry.height, maxHeight: geometry.height)
             .fixedSize(horizontal: compact, vertical: true)
             .background {

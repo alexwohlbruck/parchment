@@ -54,7 +54,7 @@ private struct LayerStoreCard: View {
             ItemIcon(item.icon ?? LucideIcon.fallback, iconPack: .lucide, color: .cobalt, size: .md, variant: .ghost)
                 .overlay(alignment: .bottomTrailing) {
                     if item.added {
-                        Image(systemName: "checkmark.circle.fill").font(.system(size: 14)).foregroundStyle(Theme.primary)
+                        Image(systemName: "checkmark.circle.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(Theme.primary)
                             .background(Color(.systemBackground), in: .circle).offset(x: 4, y: 4)
                     }
                 }

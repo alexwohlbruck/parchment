@@ -123,9 +123,9 @@ struct TripResults: View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .trailing, spacing: 1) {
                 DurationText(seconds: trip.totalDuration, valueFont: .system(size: 16, weight: .semibold), unitFont: .system(size: 11))
-                Text(verbatim: TripDisplay.clock(trip.endTime)).font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(verbatim: TripDisplay.clock(trip.endTime)).scaledFont(10, relativeTo: .caption2).foregroundStyle(.secondary)
                 Text(verbatim: DistanceFormat.format(meters: trip.totalDistance, units: AppStore.shared.unitSystem))
-                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                    .scaledFont(10, relativeTo: .caption2).foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(width: Self.column, alignment: .trailing)

@@ -23,6 +23,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.parchment.components.ui.CappedFontScale
 import app.parchment.components.directions.ManeuverIcon
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.directions.LanePlan
@@ -102,6 +106,7 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
     val t = rememberTranslate()
     val (container, onContainer) = guidanceBannerColors()
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, shadowElevation = 6.dp) {
+        CappedFontScale {
         Column {
             when (content) {
                 BannerContent.Waiting -> Text(
@@ -127,6 +132,7 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                             },
                             style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum"),
                             maxLines = 1,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         Text(
                             content.road,
@@ -153,6 +159,7 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                     }
                 }
             }
+        }
         }
     }
 }

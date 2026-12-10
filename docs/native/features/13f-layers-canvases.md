@@ -237,6 +237,7 @@ Each is in its group by `order`. Archived items are left out. The virtual groups
 - **Layer store:** a full-screen dialog with a `LazyVerticalGrid` of `OutlinedCard`s, the detail replacing the grid with a back arrow.
 - **Group form and canvas dialog:** full-screen dialogs as 13b.
 - **Canvases list:** as 13b.
+- **As built:** renaming a canvas online records `history.updated` / `history.changedBack` with Undo and Redo (`CanvasesStore.recordRename`), as the web does; a rename queued offline (21e) records none.
 
 ## Dependencies (outside the apps)
 

@@ -154,6 +154,14 @@ The apps load their style as **substituted JSON**, not a URL (03), and add sourc
 - **Sources:** the basemap's xyz sources (the DEM only with 3D terrain on), not every source a visible layer uses: the app keeps no live layer list outside `MapCanvas`, and overlay layers rarely matter for a dead zone.
 - **Not run live:** guidance needs a planned route, and the stand-in server can't plan one online; the halfway rule, the per-route memo and the tile lists are unit-tested.
 
+### Android build notes (21f)
+
+- `lib/guidance/RouteTiles.kt`: `routeTiles`, `tilesDue` (the halfway rule), `tilesAheadMeters`, and `RouteTileBursts`, which holds the per-route memo, the 150 cap and the stretch covered, so the scheduling is unit-tested (`RouteTilesTest`). `services/guidance/RoutePrefetchService.kt` fetches each burst six at a time on OkHttp and puts every 200 or 204 into the ambient cache with `OfflineManager.putResourceWithUrl`, with `Last-Modified`, `Expires` or `max-age`, `ETag` and `must-revalidate` / `no-cache`.
+- **Wiring:** `AppContainer` follows `GuidanceStore.state`: each progress update calls `update` (not while arrived or away), and a new route or the end of guidance calls `stop`, which cancels requests in flight. The map's zoom comes from the shell's `MapCanvasState`, and the last one seen is kept for when the map isn't up.
+- **Skipped** while `connectivity.isOffline` or with Data Saver on for the app (`restrictBackgroundStatus == RESTRICT_BACKGROUND_STATUS_ENABLED`). OkHttp has no request priority, so prefetches use the app's client rather than the map's, and don't queue behind its per-host limit.
+- **Sources:** as iOS, the basemap's xyz sources (the DEM only with 3D terrain on).
+- **Not run live:** as on iOS; the tile lists and the bursts are unit-tested.
+
 ## Data model
 
 ### The area (`OfflineRegion`)

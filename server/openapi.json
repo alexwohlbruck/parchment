@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.28.9"
+    "version": "0.28.10"
   },
   "tags": [
     {
@@ -40722,6 +40722,75 @@
                   "required": [
                     "parent",
                     "places"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/resolve-link": {
+      "get": {
+        "parameters": [
+          {
+            "examples": [
+              "https://maps.app.goo.gl/abc123",
+              "https://maps.apple.com/?ll=35.22,-80.84&q=Coffee"
+            ],
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "in": "query",
+            "name": "url",
+            "required": true
+          }
+        ],
+        "operationId": "getPlacesResolve-link",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Read a Google or Apple Maps link",
+        "description": "Reads a Google Maps (`maps.google.com`, `www.google.com/maps`, `maps.app.goo.gl`, `goo.gl/maps`) or Apple Maps (`maps.apple.com`) link into a point, a name and an intent: `place` to open it, or `directions` for a destination (`daddr`, `destination`, `/maps/dir/`). Short links are followed here, only through map hosts, so clients never fetch a third-party page. A link that names an address or a search rather than a point returns it as `query`. Answers 422 when the link names no place.",
+        "responses": {
+          "200": {
+            "description": "What the link points at",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "intent": {
+                      "anyOf": [
+                        {
+                          "const": "place",
+                          "type": "string"
+                        },
+                        {
+                          "const": "directions",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lng": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "description": "The place's name, when the link carries one.",
+                      "type": "string"
+                    },
+                    "query": {
+                      "description": "Text to search for, when the link carries no coordinate.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "intent"
                   ]
                 }
               }

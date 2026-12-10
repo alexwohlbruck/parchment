@@ -154,18 +154,8 @@ struct BoardRowsTests {
                                   now: now, unknownDirection: "", limit: 4, bullet: feedBullet)
         #expect(rows.map(\.headsign) == ["Euclid", "Far Rockaway"])
         #expect(rows[1].departures == [now.addingTimeInterval(180), now.addingTimeInterval(540)])
-        #expect(BoardRows.changes(rows).first == now.addingTimeInterval(120))
     }
 
-    @Test func laterEntriesDropRunsGoneByAndReorder() {
-        let rows = BoardRows.make([run("A", short: "A", "Far Rockaway", in: 3), run("A", short: "A", "Far Rockaway", in: 9),
-                                   run("C", short: "C", "Euclid", in: 5)],
-                                  now: now, unknownDirection: "", limit: 4, runs: 2, bullet: feedBullet)
-        let later = BoardRows.at(now.addingTimeInterval(4 * 60), rows, limit: 4)
-        #expect(later.map(\.headsign) == ["Euclid", "Far Rockaway"])
-        #expect(later[1].departures == [now.addingTimeInterval(540)])
-        #expect(BoardRows.at(now.addingTimeInterval(600), rows, limit: 4).isEmpty)
-    }
 }
 
 struct PlatformDonationsTests {

@@ -1,16 +1,6 @@
 import AppIntents
 import Foundation
 
-public struct DeparturesWidgetConfiguration: WidgetConfigurationIntent {
-    public static let title: LocalizedStringResource = "platform.widget.departures.title"
-    public static let description = IntentDescription("platform.widget.departures.description")
-
-    @Parameter(title: "platform.widget.chooseStop")
-    public var stop: StopEntity?
-
-    public init() {}
-}
-
 /// A widget's Refresh: running it is enough, as WidgetKit reloads the widget after a button's intent.
 public struct RefreshWidgetIntent: AppIntent {
     public static let title: LocalizedStringResource = "platform.widget.refresh"

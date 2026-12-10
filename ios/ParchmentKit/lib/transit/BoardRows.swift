@@ -32,20 +32,4 @@ public nonisolated enum BoardRows {
         }
         return Array(rows.stableSorted { $0.departures[0] < $1.departures[0] }.prefix(limit))
     }
-
-    /// The board as of a later moment: runs gone by dropped, and rows left with none.
-    public static func at(_ moment: Date, _ rows: [Row], limit: Int) -> [Row] {
-        Array(rows.compactMap { row -> Row? in
-            var row = row
-            row.departures = row.departures.filter { $0 > moment }
-            return row.departures.isEmpty ? nil : row
-        }
-        .stableSorted { $0.departures[0] < $1.departures[0] }
-        .prefix(limit))
-    }
-
-    /// The moments the list changes: each run leaving, soonest first.
-    public static func changes(_ rows: [Row]) -> [Date] {
-        Array(Set(rows.flatMap(\.departures))).sorted()
-    }
 }

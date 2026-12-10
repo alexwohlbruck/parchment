@@ -46,6 +46,8 @@ struct MobileNavigation: View {
         .environment(\.sheetZoomNamespace, zoom)
         .sheetDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { MapStore.shared.dashboardSheetTop = $0 }
+        .onDisappear { MapStore.shared.dashboardSheetTop = nil }
         .presentationBackgroundInteraction(.enabled(upThrough: .half))
         .interactiveDismissDisabled()
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)

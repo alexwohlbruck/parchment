@@ -70,6 +70,8 @@ final class MapStore {
         didSet { engine?.setBottomPadding(bottomPadding) }
     }
     var screenHeight: CGFloat = 0
+    /// The dashboard sheet's top edge in screen points, which the phone's map controls clear.
+    var dashboardSheetTop: CGFloat?
     /// How far the wide layout's panel reaches over the map from its leading edge; zero on phones and when hidden.
     var leadingCover: CGFloat = 0 {
         didSet { if leadingCover != oldValue { engine?.setLeadingPadding(leadingCover) } }

@@ -40,6 +40,7 @@ import app.parchment.lib.guidance.alightText
 import app.parchment.lib.guidance.stageNotice
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.time.formatDurationLong
+import app.parchment.lib.transit.routeTypeValue
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStatus
@@ -65,7 +66,7 @@ data class GuidanceNotificationContent(
     val countdownAt: Long? = null,
 )
 
-data class NotificationLine(val name: String, val color: String?, val textColor: String?)
+data class NotificationLine(val name: String, val color: String?, val textColor: String?, val routeType: String? = null)
 
 /** The navigation notification mirroring the banner, promoted to a Live Update where the system allows it. */
 class GuidanceNotification(private val context: Context, private val t: Translate, private val units: UnitSystem) {
@@ -80,7 +81,6 @@ class GuidanceNotification(private val context: Context, private val t: Translat
     fun content(state: GuidanceState, muted: Boolean): GuidanceNotificationContent {
         val progress = state.progress
         val route = state.route
-        val metric = units == UnitSystem.Metric
         val headline = when {
             state.locationOff -> t("guidance.background.locationOff", emptyMap()) to t("guidance.background.locationOffHint", emptyMap())
             progress == null -> t("guidance.waitingForLocation", emptyMap()) to null
@@ -94,23 +94,50 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         val glyph = GuidanceProgressStyle.glyph(bar, travelled, state.travelMode, stage?.let { state.segments.getOrNull(it.segmentIndex)?.routeType })
         if (headline == null && stage != null) {
             val ride = state.segments.getOrNull(stage.segmentIndex)
-            val (notice, text) = stageNotice(stage, ride?.lineName, System.currentTimeMillis().toDouble(), t)
-            val line = ride?.lineName?.let { NotificationLine(it, ride.lineColor, ride.lineTextColor) }
-            val chip = transitChip(stage, { n -> t.plural("platform.chip.stops", n, mapOf("n" to n.toString())) }, t("directions.leg.getOff"))
-            val countdown = (chip as? LiveChip.CountDown)?.atMs
-            // While counting down, only text that holds still, so the notification isn't re-posted every minute.
-            val title = if (countdown != null && ride?.lineName != null) t("guidance.transit.voice.board", mapOf("line" to ride.lineName)) else notice
-            val fact = if (countdown != null) (stage as TransitStage.Boarding).stop else text
-            return GuidanceNotificationContent(null, title, facts(fact, eta), muted, travelled, (chip as? LiveChip.Text)?.text, line, bar, glyph, countdown)
+            val line = ride?.lineName?.let { NotificationLine(it, ride.lineColor, ride.lineTextColor, ride.routeType) }
+            return transitContent(stage, line, progress?.summary?.remainingSeconds, muted, travelled, bar, glyph)
         }
         val next = progress?.summary?.next
         if (headline != null || next == null || progress.summary.distanceToNext == null) {
             return GuidanceNotificationContent(null, headline?.first ?: state.destinationLabel.orEmpty(), facts(headline?.second, eta), muted, travelled, null, bar = bar, glyph = glyph)
         }
-        val distance = bannerDistance(progress.summary.distanceToNext!!, metric)
-        val distanceText = "${distance.value} ${t("guidance.units.${distance.unit.id}", emptyMap())}"
         val road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t)
-        return GuidanceNotificationContent(next.kind, road, facts(distanceText, eta), muted, travelled, distanceText, bar = bar, glyph = glyph)
+        return maneuverContent(next.kind, road, progress.summary.distanceToNext!!, progress.summary.remainingSeconds, muted, travelled, bar, glyph)
+    }
+
+    /** A transit stage: what to do now as the title, then where and when you arrive. */
+    fun transitContent(
+        stage: TransitStage,
+        line: NotificationLine?,
+        remainingSeconds: Double?,
+        muted: Boolean,
+        travelled: Int?,
+        bar: LiveProgress?,
+        @DrawableRes glyph: Int,
+    ): GuidanceNotificationContent {
+        val (notice, text) = stageNotice(stage, line?.name, System.currentTimeMillis().toDouble(), t)
+        val chip = transitChip(stage, { n -> t.plural("platform.chip.stops", n, mapOf("n" to n.toString())) }, t("directions.leg.getOff"))
+        val countdown = (chip as? LiveChip.CountDown)?.atMs
+        // While counting down, only text that holds still, so the notification isn't re-posted every minute.
+        val title = if (countdown != null && line != null) t("guidance.transit.voice.board", mapOf("line" to line.name)) else notice
+        val fact = if (countdown != null) (stage as TransitStage.Boarding).stop else text
+        return GuidanceNotificationContent(null, title, facts(fact, arrival(remainingSeconds)), muted, travelled, (chip as? LiveChip.Text)?.text, line, bar, glyph, countdown)
+    }
+
+    /** The next maneuver: its road as the title, then how far it is and when you arrive. */
+    fun maneuverContent(
+        kind: ManeuverKind,
+        road: String,
+        distanceToNext: Double,
+        remainingSeconds: Double?,
+        muted: Boolean,
+        travelled: Int?,
+        bar: LiveProgress?,
+        @DrawableRes glyph: Int,
+    ): GuidanceNotificationContent {
+        val distance = bannerDistance(distanceToNext, units == UnitSystem.Metric)
+        val distanceText = "${distance.value} ${t("guidance.units.${distance.unit.id}", emptyMap())}"
+        return GuidanceNotificationContent(kind, road, facts(distanceText, arrival(remainingSeconds)), muted, travelled, distanceText, bar = bar, glyph = glyph)
     }
 
     private fun arrival(remainingSeconds: Double?): String? = remainingSeconds?.let {
@@ -142,7 +169,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         )
         val end = PendingIntent.getService(context, 1, GuidanceService.endIntent(context), PendingIntent.FLAG_IMMUTABLE)
         val mute = PendingIntent.getService(context, 2, GuidanceService.muteIntent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val icon = content.line?.let { notificationBullet(context, it.name, it.color, it.textColor) } ?: content.kind?.let { glyph(it, scale = LARGE_GLYPH_SCALE) }
+        val icon = content.line?.let { notificationBullet(context, it.name, it.color, it.textColor, routeTypeValue(it.routeType)) } ?: content.kind?.let { glyph(it, scale = LARGE_GLYPH_SCALE) }
         val chip = content.kind?.let { Icon.createWithBitmap(glyph(it, Color.WHITE)) } ?: Icon.createWithResource(context, content.glyph)
         val builder = Notification.Builder(context, CHANNEL)
             .setSmallIcon(chip)

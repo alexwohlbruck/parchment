@@ -169,7 +169,7 @@ data class LaunchOptions(
     val offlineFixtureAreas: Boolean = false,
     /** `--ez offline-clear-ambient true`: clears the engine's ambient cache, so only saved areas draw offline. */
     val offlineClearAmbient: Boolean = false,
-    /** `--es notification-fixture drive|riding|waiting|countdown` posts that live notification from a fixture. */
+    /** `--es notification-fixture <name>` posts that live notification from a fixture; `NotificationFixture` lists them. */
     val notificationFixture: String? = null,
     /** `--ez widget-fixture true`: widgets, shortcuts and the tile show fixture places, departures and a trip time. */
     val widgetFixture: Boolean = false,

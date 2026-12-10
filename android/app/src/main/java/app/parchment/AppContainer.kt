@@ -38,6 +38,7 @@ import app.parchment.services.storage.DeviceAccountDatabases
 import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
 import app.parchment.services.place.BookingService
+import app.parchment.services.place.ListingsService
 import app.parchment.services.place.MangroveReviewService
 import app.parchment.services.place.MangroveSignInFlow
 import app.parchment.stores.place.MangroveStore
@@ -441,6 +442,7 @@ class AppContainer(context: Context) {
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
     val bookingService = BookingService(api)
+    val listingsService = ListingsService(api)
     val mangroveReviewService = MangroveReviewService(http)
     val mangroveStore = MangroveStore(secrets, mangroveReviewService)
     val mangroveSignIn = MangroveSignInFlow(scope)

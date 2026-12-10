@@ -32,6 +32,7 @@ import app.parchment.components.place.details.BrandSeeAllChip
 import app.parchment.components.place.details.NearbyCategories
 import app.parchment.components.place.details.placeBrand
 import app.parchment.components.place.booking.PlaceBooking
+import app.parchment.components.place.listings.PlaceListings
 import app.parchment.components.place.reviews.ReviewsSection
 import app.parchment.components.place.reviews.canReview
 import app.parchment.components.place.reviews.mangroveClientId
@@ -311,6 +312,7 @@ fun PlacePanel(
                             )
                         }
                         section("sources") { PlaceSources(place.sources, actions.details.openUrl, Modifier.padding(horizontal = SIDE)) }
+                        item(key = "listings") { PlaceListings(place, metric, placeStore::refresh, Modifier.padding(start = SIDE, end = SIDE, top = BLOCK_GAP)) }
                     }
                 }
                 loading -> item(key = "loading") {

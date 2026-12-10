@@ -709,6 +709,12 @@ Server to client: **35 events**. Payload types are the server's (`server/src/sch
 | 33 | `integration:recovered` | first success after a failure | the user | `{ integrationId }` | integrations: clear degraded | Integrations settings |
 | 34 | `subscription:updated` | Polar webhook | the user | `{ tier }` | subscription: refresh status | Billing |
 | 35 | `transit:vehicles` | `transit-poller.service`, every poll, bypassing the bus | subscribed sockets | `{ vehicles: TransitVehiclePosition[], feedTimestamps? }` | transit-vehicles: replace, dropping reports older than 2 min | Transit layer |
+| 36 | `device:updated` | `devices.service` register, report, primary change | the user's sessions | the device row as `GET /devices` (`isCurrent` false; clients compare ids) | devices: upsert, opening the sealed name and report | 20h |
+| 37 | `device:removed` | device removed, signed out or its session ended | the user's sessions | `{ deviceId }` | devices: remove | 20h |
+| 38 | `device:primary-changed` | primary set, or the primary removed | the user's sessions | `{ primaryDeviceId: string \| null }` | devices: move the flag; the broadcaster starts or stops | 20h |
+| 39 | `location:requested` | `location-request.service` request or locate | the asked device's session only | `{ requestId }` | answer the request (20h *The device's answer*) | 20h |
+| 40 | `location-share:changed` | `POST` / `DELETE /location/e2ee/config` | the user's sessions | `{}` | the broadcaster re-reads configs; web: refresh share toggles | 20h |
+| 41 | `location-settings:changed` | `PUT /location/e2ee/settings` | friends with an active share; the user's sessions | `{ senderHandle, locationOnRequest }` to friends, `{ notifyOnLook }` to the user | friends: set `locationOnRequest`, drop the marker when on; the user's setting | 20h |
 
 **Synthetic, from the client:** `realtime:reconnected` with `{}`. Its owners and what each does:
 
@@ -718,6 +724,7 @@ Server to client: **35 events**. Payload types are the server's (`server/src/sch
 | `friends` | reloads all (needs `social:read`) |
 | `identity` | `retryPendingRevocations` |
 | `friend-locations` | refetches |
+| `devices` | refetches when loaded |
 | `location-broadcast` | reloads |
 | `subscription` | refreshes |
 | `integrations` | refetches configured |

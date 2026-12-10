@@ -9,6 +9,9 @@
 * iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
 * iPhone: Parchment links open in the app, and Apple Maps can hand directions to Parchment.
 * iPhone: share a Google or Apple Maps place to Parchment to save it to a collection.
+* See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
+* Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
+* New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
 
 ### Changed
 

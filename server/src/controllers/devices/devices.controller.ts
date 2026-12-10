@@ -43,9 +43,8 @@ const sessions = new Elysia()
   .onBeforeHandle(({ scopes, status, t }) => {
     if (scopes) return status(403, { message: t('errors.auth.tokenNotAllowed') })
   })
-  .as('scoped')
 
-app.use(sessions).post(
+sessions.post(
   '/',
   async ({ user, session, body }) => {
     const { row } = await devicesService.registerDevice(user.id, session.id, body)
@@ -91,7 +90,7 @@ app.use(sessions).post(
   },
 )
 
-app.use(sessions).get(
+sessions.get(
   '/',
   async ({ user, session }) => {
     const rows = await devicesService.listDevices(user.id)
@@ -113,7 +112,7 @@ app.use(sessions).get(
   },
 )
 
-app.use(sessions).post(
+sessions.post(
   '/current/primary',
   async ({ user, session, status, t }) => {
     const device = await devicesService.makePrimary(user.id, session.id)
@@ -138,7 +137,7 @@ app.use(sessions).post(
   },
 )
 
-app.use(sessions).delete(
+sessions.delete(
   '/current',
   async ({ user, session, set }) => {
     await devicesService.removeCurrentDevice(user.id, session.id)
@@ -154,7 +153,7 @@ app.use(sessions).delete(
   },
 )
 
-app.use(sessions).delete(
+sessions.delete(
   '/:id',
   async ({ user, params, status, t, set }) => {
     if (!(await devicesService.removeDevice(user.id, params.id))) {
@@ -173,7 +172,7 @@ app.use(sessions).delete(
   },
 )
 
-app.use(sessions).post(
+sessions.post(
   '/current/location',
   async ({ user, session, body, status, t, set }) => {
     const result = await devicesService.reportLocation(
@@ -213,7 +212,7 @@ app.use(sessions).post(
   },
 )
 
-app.use(sessions).post(
+sessions.post(
   '/:id/locate',
   async ({ user, params, status, t }) => {
     const answer = await locateDevice(user.id, params.id)
@@ -237,7 +236,7 @@ app.use(sessions).post(
   },
 )
 
-app.use(sessions).put(
+sessions.put(
   '/current/push-tokens',
   async ({ user, session, body, headers, status, t, set }) => {
     const device = await devicesService.deviceForSession(session.id)
@@ -271,7 +270,7 @@ app.use(sessions).put(
   },
 )
 
-app.use(sessions).delete(
+sessions.delete(
   '/current/push-tokens/:kind',
   async ({ user, session, params, status, t, set }) => {
     const device = await devicesService.deviceForSession(session.id)
@@ -288,5 +287,7 @@ app.use(sessions).delete(
     },
   },
 )
+
+app.use(sessions)
 
 export default app

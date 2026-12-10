@@ -59,7 +59,18 @@ class BookmarksStore(
     private val _loaded = MutableStateFlow(false)
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    /** A debug fixture shown in place of the account's bookmarks; sessions and fetches leave it alone. */
+    var fixture: List<Bookmark>? = null
+        set(value) {
+            field = value
+            value?.let {
+                _bookmarks.value = it
+                _loaded.value = true
+            }
+        }
+
     override suspend fun open(account: AccountSession) {
+        if (fixture != null) return
         session = account
         val repository = BookmarkRepository(account).also { this.repository = it }
         val cached = repository.load()
@@ -68,6 +79,7 @@ class BookmarksStore(
     }
 
     override fun close() {
+        if (fixture != null) return
         session = null
         repository = null
         inFlight = null
@@ -80,6 +92,7 @@ class BookmarksStore(
     fun forPlace(externalIds: Map<String, String>): Bookmark? = _bookmarks.value.firstOrNull { isSamePlace(externalIds, it.externalIds) }
 
     suspend fun refresh() {
+        if (fixture != null) return
         inFlight?.let { return it.await() }
         val session = session ?: return
         val done = CompletableDeferred<Unit>().also { inFlight = it }

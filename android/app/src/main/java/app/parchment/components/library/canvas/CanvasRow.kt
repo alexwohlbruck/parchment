@@ -1,5 +1,8 @@
 package app.parchment.components.library.canvas
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -47,9 +50,11 @@ import kotlinx.coroutines.launch
 fun CanvasRow(canvas: SavedCanvas, onOpen: () -> Unit, onRename: () -> Unit, modifier: Modifier = Modifier) {
     val store = LocalAppContainer.current.canvasesStore
     val meta = listOfNotNull(t("canvases.layerCount", count = canvasLayerCount(canvas)), canvas.description?.takeIf { it.isNotEmpty() }).joinToString(" · ")
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
         onClick = onOpen,
+        menu = menu,
         leading = {
             if (canvas.undecryptable) ItemIcon("Lock", color = ThemeColor.Ink) else DataItemIcon(canvas.icon ?: "Map", "lucide", canvas.iconColor ?: "iris")
         },
@@ -70,7 +75,7 @@ fun CanvasRow(canvas: SavedCanvas, onOpen: () -> Unit, onRename: () -> Unit, mod
                     enabled = !canvas.undecryptable,
                     modifier = Modifier.semantics { contentDescription = label },
                 )
-                CanvasMenu(canvas, onRename)
+                CanvasMenu(canvas, onRename, menu)
             }
         },
     )
@@ -78,14 +83,14 @@ fun CanvasRow(canvas: SavedCanvas, onOpen: () -> Unit, onRename: () -> Unit, mod
 
 /** Rename, Archive or Unarchive, and Delete after asking. */
 @Composable
-private fun CanvasMenu(canvas: SavedCanvas, onRename: () -> Unit) {
+private fun CanvasMenu(canvas: SavedCanvas, onRename: () -> Unit, menu: RowMenuState) {
     val store = LocalAppContainer.current.canvasesStore
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
+    var open by menu.open
     var confirm by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             if (!canvas.undecryptable) {
                 DropdownMenuItem(
                     text = { Text(t("canvases.actions.rename")) },

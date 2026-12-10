@@ -1,5 +1,8 @@
 package app.parchment.components.library.collections
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -51,9 +54,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit, onEdit: () -> Unit, modifier: Modifier = Modifier, onDeleted: () -> Unit = {}) {
     val store = LocalAppContainer.current.collectionsStore
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
         onClick = onOpen,
+        menu = menu,
         leading = {
             Box {
                 CollectionItemIcon(collectionIcon(collection), lastSaved = lastSaved, modifier = Modifier.labelled(if (lastSaved) t("library.entities.collections.lastSaved") else null))
@@ -69,22 +74,22 @@ fun CollectionRow(collection: Collection, lastSaved: Boolean, onOpen: () -> Unit
             }
         },
         supporting = collection.description?.takeIf { it.isNotEmpty() && !collection.locked }?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
-        trailing = { CollectionMenu(collection, onEdit, onDeleted) },
+        trailing = { CollectionMenu(collection, onEdit, onDeleted, menu) },
     )
 }
 
 /** `CollectionContextMenu`: Edit, Share, Archive or Unarchive, Delete (after a confirmation). */
 @Composable
-fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> Unit) {
+fun CollectionMenu(collection: Collection, onEdit: () -> Unit, onDeleted: () -> Unit, menu: RowMenuState = rememberRowMenuState()) {
     val store = LocalAppContainer.current.collectionsStore
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
+    var open by menu.open
     var confirmDelete by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     val owner = collection.role == null || collection.role == CollectionRole.OWNER
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             if (!collection.locked && canWriteCollection(collection)) {
                 DropdownMenuItem(
                     text = { Text(t("general.edit")) },

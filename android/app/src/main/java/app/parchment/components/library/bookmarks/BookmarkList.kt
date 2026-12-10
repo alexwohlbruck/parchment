@@ -1,5 +1,8 @@
 package app.parchment.components.library.bookmarks
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,15 +59,17 @@ class BookmarkAction(val label: String, val icon: String, val destructive: Boole
 fun BookmarkRow(bookmark: Bookmark, badges: List<CollectionIcon>, actions: List<BookmarkAction>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val chip = frequentChipMeta(bookmark)
     val route = remember(bookmark.externalIds) { getPlaceRouteFromExternalIds(bookmark.externalIds) as? PlaceRoute }
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier.placeContainer(route),
         onClick = onOpen,
+        menu = menu.takeIf { actions.isNotEmpty() },
         leading = {
             BadgedIcon(badges) { DataItemIcon(chip.icon, chip.iconPack, chip.color, size = ItemIconSize.Sm) }
         },
         headline = { Text(bookmark.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.placeTitle(route)) },
         supporting = secondLine(bookmark),
-        trailing = if (actions.isEmpty()) null else { { BookmarkMenu(actions) } },
+        trailing = if (actions.isEmpty()) null else { { BookmarkMenu(actions, menu) } },
     )
 }
 
@@ -84,11 +89,11 @@ private fun secondLine(bookmark: Bookmark): (@Composable () -> Unit)? {
 }
 
 @Composable
-private fun BookmarkMenu(actions: List<BookmarkAction>) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+private fun BookmarkMenu(actions: List<BookmarkAction>, menu: RowMenuState) {
+    var open by menu.open
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             actions.forEach { action ->
                 val tint = if (action.destructive) MaterialTheme.colorScheme.error else LocalContentColor.current
                 DropdownMenuItem(

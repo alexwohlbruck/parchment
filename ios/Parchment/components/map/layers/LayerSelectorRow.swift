@@ -49,6 +49,7 @@ struct LayerSelectorRow: View {
                     .lineLimit(1)
             }
         }
+        .frame(minHeight: 44)
         .contentShape(.rect)
         .onTapGesture { if node.hasOptions { onToggleExpanded() } }
         .accessibilityElement(children: .combine)

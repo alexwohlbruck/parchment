@@ -171,10 +171,12 @@ struct DashboardHome: View {
             }
             .padding(.leading, 16)
             .padding(.trailing, 12)
-            .padding(.vertical, 8)
+            .padding(.vertical, 2)
             .frame(minHeight: MobileNavigation.searchHeight)
             .frame(minWidth: 180)
             .background(.fill.tertiary, in: .capsule)
+            .contentShape(.capsule)
+            .onTapGesture { searchFocused = true }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { DashboardPeekDetent.searchHeight = $0 }
 
             if isSearching {

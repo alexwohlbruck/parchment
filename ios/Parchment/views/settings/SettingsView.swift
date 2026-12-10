@@ -145,6 +145,8 @@ struct SettingsView: View {
             .redacted(reason: me == nil ? .placeholder : [])
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(me.map { Text(verbatim: "\($0.name), \($0.email)") } ?? Text("settings.account.title"))
     }
 }
 

@@ -18,6 +18,7 @@ struct SyncStatusChip: View {
                 }
                 .frame(height: height)
                 .glassEffect(.regular.interactive(), in: .capsule)
+                .contentShape(.capsule)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: "\(label), \(t("offline.sync.pendingCount", ["count": count]))"))

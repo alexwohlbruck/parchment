@@ -76,6 +76,7 @@ struct WaypointInput: View {
                 .frame(width: Self.markerColumn, height: Self.rowHeight)
                 .contentShape(.rect)
                 .draggable(String(index)) { marker(waypoint, index: index) }
+                .accessibilityHidden(true)
             ZStack(alignment: .leading) {
                 TextField(showsChip ? "" : (index == 0 ? "directions.from" : "directions.to"), text: textBinding(index))
                     .focused($focus, equals: index)

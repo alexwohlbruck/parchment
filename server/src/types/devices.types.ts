@@ -12,7 +12,8 @@ export type PushTokenKind = (typeof PUSH_TOKEN_KINDS)[number]
 export const PUSH_CAPABILITIES = ['locate'] as const
 export type PushCapability = (typeof PUSH_CAPABILITIES)[number]
 
-export type PushEnvironment = 'sandbox' | 'production'
+export const PUSH_ENVIRONMENTS = ['sandbox', 'production'] as const
+export type PushEnvironment = (typeof PUSH_ENVIRONMENTS)[number]
 
 export interface Device {
   id: string

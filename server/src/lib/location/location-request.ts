@@ -116,6 +116,13 @@ export class LocationRequestTracker {
     return { action: 'send', request: this.open('device', userId, deviceId, now, []) }
   }
 
+  /** A look on a sharer when no request is in flight to carry it (the viewer's copy was fresh). */
+  openLook(sharerUserId: string, deviceId: string, viewerHandle: string, now: number): InFlight {
+    const request = this.open('friend', sharerUserId, deviceId, now, [viewerHandle], false)
+    request.look = true
+    return request
+  }
+
   /**
    * Whether this ask should notify an on-request sharer. An `open` does; a
    * `live` does only when the viewer made no `open` recently. Within the
@@ -179,6 +186,7 @@ export class LocationRequestTracker {
     deviceId: string,
     now: number,
     viewers: string[],
+    inFlight = true,
   ): InFlight {
     const request: InFlight = {
       requestId: randomUUID(),
@@ -190,7 +198,7 @@ export class LocationRequestTracker {
       look: false,
     }
     this.requests.set(request.requestId, request)
-    if (kind === 'friend') this.latestBySharer.set(sharerUserId, request)
+    if (kind === 'friend' && inFlight) this.latestBySharer.set(sharerUserId, request)
     return request
   }
 

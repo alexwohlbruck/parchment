@@ -743,6 +743,7 @@
     <string name="directions__to">To</string>
     <string name="directions__toward">toward {headsign}</string>
     <string name="directions__trainNumber">Train {number}</string>
+    <string name="directions__tripCount">{n} trip | {n} trips</string>
     <string name="directions__tripModes__all">All modes</string>
     <string name="directions__tripModes__bikeshare">Bike &amp; scooter share</string>
     <string name="directions__tripModes__biking">My bike</string>
@@ -1043,6 +1044,8 @@
     <string name="general__loading">Loading...</string>
     <string name="general__minute">Minute</string>
     <string name="general__more">More</string>
+    <string name="general__moveDown">Move down</string>
+    <string name="general__moveUp">Move up</string>
     <string name="general__name">Name</string>
     <string name="general__no">No</string>
     <string name="general__none">None</string>
@@ -2279,10 +2282,19 @@
     <string name="map__controls__compassNorth">N</string>
     <string name="map__controls__locate">Show my location</string>
     <string name="map__controls__mapInfo">Map info</string>
+    <string name="map__controls__panEast">Move east</string>
+    <string name="map__controls__panNorth">Move north</string>
+    <string name="map__controls__panSouth">Move south</string>
+    <string name="map__controls__panWest">Move west</string>
     <string name="map__controls__resetNorth">Reset to north</string>
     <string name="map__controls__swapViews">Swap views</string>
     <string name="map__controls__zoomIn">Zoom in</string>
     <string name="map__controls__zoomOut">Zoom out</string>
+    <string name="map__features__cluster">{n} place | {n} places</string>
+    <string name="map__features__route">Route</string>
+    <string name="map__features__saved">Saved places</string>
+    <string name="map__features__stops">Stops</string>
+    <string name="map__features__vehicles">Vehicles</string>
     <string name="map__returnToPlace">Return to place</string>
     <string name="map__searchThisArea">Search this area</string>
     <string name="map__title">Map</string>
@@ -3236,6 +3248,7 @@
     <string name="search__hours__today">Today</string>
     <string name="search__hours__tomorrow">Tomorrow</string>
     <string name="search__hours__until">Until {time}</string>
+    <string name="search__results__count">{n} result | {n} results</string>
     <string name="search__results__title">Search results</string>
     <string name="search__results__updating">Updating…</string>
     <string name="search__sort__distance">Distance</string>

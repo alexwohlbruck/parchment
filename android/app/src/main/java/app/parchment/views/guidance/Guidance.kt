@@ -1,7 +1,12 @@
 package app.parchment.views.guidance
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.BottomSheetDefaults
+import app.parchment.components.ui.predictiveBackSheet
+import app.parchment.components.ui.rememberPredictiveBack
 import android.text.format.DateFormat
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,13 +30,11 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,7 +56,6 @@ import app.parchment.components.guidance.panels.GuidanceMenuRow
 import app.parchment.components.guidance.FreeRoamMenuRows
 import app.parchment.components.guidance.FreeRoamSummary
 import app.parchment.lib.guidance.roadText
-import app.parchment.components.guidance.BannerContent
 import app.parchment.components.guidance.GuidanceBanner
 import app.parchment.components.guidance.GuidanceCameraDriver
 import app.parchment.components.guidance.GuidanceMapButtons
@@ -160,12 +162,10 @@ fun Guidance(route: Route) {
 
     val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
     val sheetTop = runCatching { sheet.bottomSheetState.requireOffset() }.getOrDefault(0f)
-    BackHandler(panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded) {
-        if (panel.depth > 0) panel = Panel.Menu
-        else {
-            panel = Panel.None
-            scope.launch { sheet.bottomSheetState.partialExpand() }
-        }
+    // Deeper panels go back to the menu through PanelSwitch's own gesture.
+    val sheetBack = rememberPredictiveBack(panel.depth == 0 && (panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded)) {
+        panel = Panel.None
+        scope.launch { sheet.bottomSheetState.partialExpand() }
     }
     var pickingMarker by remember { mutableStateOf(false) }
     if (pickingMarker) VehiclePickerSheet(
@@ -208,9 +208,18 @@ fun Guidance(route: Route) {
         scaffoldState = sheet,
         sheetPeekHeight = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
         containerColor = Color.Transparent,
-        sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        sheetContainerColor = Color.Transparent,
+        sheetShadowElevation = 0.dp,
+        sheetDragHandle = null,
         sheetContent = {
+            Surface(
+                Modifier.predictiveBackSheet(sheetBack),
+                shape = BottomSheetDefaults.ExpandedShape,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = BottomSheetDefaults.Elevation,
+            ) {
             Column(Modifier.fillMaxWidth().coversMapBottom(canvas)) {
+                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
                 val progress = state.progress
                 val roam = state.roam
                 when {
@@ -281,6 +290,7 @@ fun Guidance(route: Route) {
                     )
                 } }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+            }
             }
         },
     ) {

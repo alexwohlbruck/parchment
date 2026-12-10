@@ -1,6 +1,8 @@
 package app.parchment.components.dashboard
 
 import androidx.compose.runtime.getValue
+import app.parchment.components.ui.predictiveBackCollapse
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -28,7 +30,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.focus.focusRequester
@@ -116,7 +117,7 @@ fun DashboardHome(
     val routes = rememberSearchRoutes()
     val askOffered = rememberAskOffered()
     val scope = rememberCoroutineScope()
-    BackHandler(enabled = search.active) { search.end() }
+    val searchBack = rememberPredictiveBack(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
         SearchRow(
             search,
@@ -126,7 +127,7 @@ fun DashboardHome(
             modifier = Modifier.padding(DASHBOARD_INSET),
         )
         if (search.active) {
-            SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { scope.launch { onSearchOpen(routes.suggestion(it)) } }, Modifier.weight(1f))
+            SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { scope.launch { onSearchOpen(routes.suggestion(it)) } }, Modifier.weight(1f).predictiveBackCollapse(searchBack))
             return@Column
         }
         val density = LocalDensity.current

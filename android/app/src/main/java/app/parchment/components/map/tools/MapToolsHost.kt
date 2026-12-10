@@ -1,10 +1,12 @@
 package app.parchment.components.map.tools
 
-import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PredictiveBack
+import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -17,11 +19,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -220,7 +220,7 @@ private fun placeLabel(state: MapToolsState): String = when (state.active) {
 
 /** Back, the close button or dragging the sheet down closes the tool. */
 @Composable
-internal fun ToolSheetDismissal(ui: MapToolsUi, active: Boolean) {
+internal fun ToolSheetDismissal(ui: MapToolsUi, active: Boolean): PredictiveBack {
     val isActive by rememberUpdatedState(active)
     LaunchedEffect(active) { ui.sheet.animateTo(if (active) SheetDetent.Peek else SheetDetent.Hidden) }
     LaunchedEffect(ui.sheet) {
@@ -230,9 +230,6 @@ internal fun ToolSheetDismissal(ui: MapToolsUi, active: Boolean) {
             previous = detent
         }
     }
-    PredictiveBackHandler(enabled = active) { events ->
-        events.collect { }
-        ui.controller.close()
-    }
+    return rememberPredictiveBack(enabled = active) { ui.controller.close() }
 }
 

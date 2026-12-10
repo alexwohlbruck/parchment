@@ -1,11 +1,18 @@
 package app.parchment.router
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import app.parchment.components.ui.BackCommit
+import app.parchment.components.ui.predictiveBackPage
+import app.parchment.components.ui.rememberPredictiveBack
 import app.parchment.components.map.streetview.LocalStreetView
 import app.parchment.components.map.streetview.StreetViewChrome
 import app.parchment.components.map.streetview.StreetViewSession
 import androidx.compose.animation.AnimatedContent
 import app.parchment.components.ui.rememberSharedAxisX
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,12 +29,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.parchment.components.directions.DirectionsSession
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -117,13 +122,25 @@ fun AppRouterView(
         if (onLeavePublic == null) app.parchment.components.map.CanvasMapSession(mapCanvasState)
         val base = navigator.backStack.last { it.container != RouteContainer.SettingsDialog }
         val settings = navigator.settingsStack
+        val page = base.takeIf { it.container == RouteContainer.Immersive || it.container == RouteContainer.Page }
+        // Back from guidance itself goes to the home screen, and guidance carries on in its notification.
+        val pageBack = rememberPredictiveBack(
+            enabled = page != null && page != Route.Guidance && navigator.backStack.size > 1 && settings.isEmpty(),
+            commit = BackCommit.Exit,
+            onBack = navigator::back,
+        )
+        DisposableEffect(navigator, pageBack) {
+            navigator.previewingBack = { pageBack.active }
+            onDispose { navigator.previewingBack = { false } }
+        }
+        LaunchedEffect(page) { if (page != null) pageBack.reset() }
 
         val topBar by animateDpAsState(if (returnBarShown(navigator)) RETURN_BAR_INSET else 0.dp, label = "topBar")
         CompositionLocalProvider(LocalTopBarInset provides topBar) {
         MapScreen(
             mapCanvasState = mapCanvasState,
             initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
-            uiHidden = base.container !in MAP_UI_CONTAINERS,
+            uiHidden = navigator.baseContainer !in MAP_UI_CONTAINERS,
             routeContent = { RouteContent(it) },
             accountMenuOpen = launch.accountMenu,
             layersPreview = launch.layers,
@@ -131,9 +148,13 @@ fun AppRouterView(
             publicOnly = onLeavePublic != null,
         )
         }
-        val page = base.takeIf { it.container == RouteContainer.Immersive || it.container == RouteContainer.Page }
         val axis = rememberSharedAxisX()
-        AnimatedContent(page, transitionSpec = { axis.between(ahead = targetState != null) }, label = "page") { shown ->
+        AnimatedContent(
+            page,
+            modifier = Modifier.predictiveBackPage(pageBack),
+            transitionSpec = { if (pageBack.left) EnterTransition.None togetherWith ExitTransition.None else axis.between(ahead = targetState != null) },
+            label = "page",
+        ) { shown ->
             shown?.let { RouteContent(it) }
         }
 
@@ -142,8 +163,6 @@ fun AppRouterView(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
         }
-
-        BackHandler(enabled = base.container !in MAP_UI_CONTAINERS && navigator.backStack.size > 1 && base !is Route.Street) { navigator.back() }
 
         if (settings.isNotEmpty()) {
             SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }

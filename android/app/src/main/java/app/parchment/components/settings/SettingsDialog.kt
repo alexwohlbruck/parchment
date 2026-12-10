@@ -1,5 +1,9 @@
 package app.parchment.components.settings
 
+import androidx.compose.ui.Modifier
+import app.parchment.components.ui.BackCommit
+import app.parchment.components.ui.predictiveBackPage
+import app.parchment.components.ui.rememberPredictiveBack
 import app.parchment.components.ui.rememberSharedAxisX
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
@@ -20,7 +24,7 @@ import app.parchment.styles.LocalDarkTheme
 
 /**
  * Settings as a Material full-screen dialog over everything, its pages stacked inside with
- * predictive back between them. Back from the first page dismisses it.
+ * predictive back between them. Back from the first page tracks the finger, then dismisses it.
  */
 @Composable
 fun <T : Any> SettingsDialog(
@@ -35,7 +39,8 @@ fun <T : Any> SettingsDialog(
     ) {
         SystemBarAppearance()
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
-        AnimatedVisibility(shown, enter = slideInVertically { it / 10 } + fadeIn()) {
+        val dismissBack = rememberPredictiveBack(enabled = pages.size == 1, commit = BackCommit.Exit, onBack = onDismiss)
+        AnimatedVisibility(shown, Modifier.predictiveBackPage(dismissBack), enter = slideInVertically { it / 10 } + fadeIn()) {
             val axis = rememberSharedAxisX()
             NavDisplay(
                 backStack = pages,

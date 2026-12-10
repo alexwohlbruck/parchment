@@ -21,17 +21,23 @@ class AppNavigator(initial: Route? = null) {
 
     val current: Route get() = backStack.last()
 
+    /** True while a back gesture previews the route beneath the top one, so the map shows what back will reveal. */
+    var previewingBack: () -> Boolean = { false }
+
+    /** The stack as drawn: during a back preview, without its top route. */
+    private val visibleStack: List<Route> get() = if (previewingBack() && backStack.size > 1) backStack.dropLast(1) else backStack
+
     /** Settings pages on top of the stack, root first. */
     val settingsStack: List<Route> get() = backStack.takeLastWhile { it.container == RouteContainer.SettingsDialog }
 
     /** Content views directly beneath Settings (or on top), oldest first. Empty when the sheet is closed. */
     val contentStack: List<Route>
-        get() = backStack.dropLastWhile { it.container == RouteContainer.SettingsDialog }
+        get() = visibleStack.dropLastWhile { it.container == RouteContainer.SettingsDialog }
             .takeLastWhile { it.container == RouteContainer.ContentSheet }
 
     /** The container showing beneath any Settings dialog. */
     val baseContainer: RouteContainer
-        get() = backStack.lastOrNull { it.container != RouteContainer.SettingsDialog }?.container ?: RouteContainer.Dashboard
+        get() = visibleStack.lastOrNull { it.container != RouteContainer.SettingsDialog }?.container ?: RouteContainer.Dashboard
 
     fun navigate(route: Route) {
         when {
@@ -61,7 +67,8 @@ class AppNavigator(initial: Route? = null) {
     }
 
     /** The stack a new route would join; a route already in it is popped back to, never repeated. */
-    private val openStack: List<Route> get() = settingsStack.ifEmpty { contentStack }
+    private val openStack: List<Route>
+        get() = settingsStack.ifEmpty { backStack.takeLastWhile { it.container == RouteContainer.ContentSheet } }
 
     private fun popTo(route: Route) {
         while (current != route) back()

@@ -120,8 +120,6 @@ fun DashboardHome(
     onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
-    /** The Navigation tiles; the rail carries them on expanded windows. */
-    showNavigation: Boolean = true,
 ) {
     val routes = rememberSearchRoutes()
     val searchHeight = rememberSearchHeight()
@@ -157,7 +155,7 @@ fun DashboardHome(
             )
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
-                if (showNavigation) TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
+                TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }

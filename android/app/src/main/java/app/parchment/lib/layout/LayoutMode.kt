@@ -1,6 +1,6 @@
 package app.parchment.lib.layout
 
-/** The shell's layout for a window width: sheets on phones, a side panel from medium, plus a rail on expanded. */
+/** The shell's layout for a window width: full-width sheets on phones, a floating bottom-start sheet from medium. */
 enum class LayoutMode {
     Phone, Medium, Expanded;
 
@@ -19,12 +19,10 @@ enum class LayoutMode {
     }
 }
 
-/** The side panel's width in dp for a window [widthDp] wide (the rail excluded); the whole width on phones. */
-fun sidePanelWidth(mode: LayoutMode, widthDp: Float): Float = when (mode) {
-    LayoutMode.Phone -> widthDp
-    LayoutMode.Medium -> (widthDp * 0.40f).coerceIn(320f, 400f)
-    LayoutMode.Expanded -> (widthDp * 0.32f).coerceIn(360f, 412f)
-}
+/** The floating sheet's width in dp on wide layouts, as Maps' card on iPad: 360 dp, less on a window too narrow for it. */
+fun floatingSheetWidth(windowWidthDp: Float, marginDp: Float): Float = FLOATING_SHEET_WIDTH_DP.coerceAtMost(windowWidthDp - 2 * marginDp)
+
+const val FLOATING_SHEET_WIDTH_DP = 360f
 
 /** The Settings dialog on wide layouts: 90% of the window, up to 1040 × 800 dp. */
 fun settingsDialogSize(widthDp: Float, heightDp: Float): Pair<Float, Float> =

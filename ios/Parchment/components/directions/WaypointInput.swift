@@ -97,6 +97,11 @@ struct WaypointInput: View {
             Color.clear.frame(width: Self.swapColumn - 4)
         }
         .frame(minHeight: Self.rowHeight)
+        .accessibilityElement(children: .contain)
+        .accessibilityActions {
+            if index > 0 { Button("general.moveUp") { onMove(index, index - 1) } }
+            if index < waypoints.count - 1 { Button("general.moveDown") { onMove(index, index + 1) } }
+        }
         .background(alignment: .top) {
             if dropTarget == index { Rectangle().fill(Theme.primary).frame(height: 2) }
         }

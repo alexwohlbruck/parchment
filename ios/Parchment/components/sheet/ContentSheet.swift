@@ -43,6 +43,7 @@ struct ContentSheet: View {
         .onChange(of: router.contentStack) { _, stack in SheetZoom.shared.keep(stack) }
         .environment(\.pushZoomNamespace, pushZoom)
         .overlay(alignment: .topTrailing) { SheetCloseButton() }
+        .accessibilityAction(.escape) { router.canGoBack ? router.back() : router.home() }
         .onChange(of: snapPoints[0]) { old, new in
             if detent == old.detent { detent = new.detent }
         }

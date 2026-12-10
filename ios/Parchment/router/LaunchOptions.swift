@@ -5,6 +5,8 @@ import Foundation
 enum LaunchOptions {
     /// A web path to open, e.g. `/place/node/1`.
     static var url: String? { UserDefaults.standard.string(forKey: "url") }
+    /// `ax5` runs the app at the largest accessibility text size, for the audit and screenshots.
+    static var dynamicType: String? { UserDefaults.standard.string(forKey: "dynamic-type") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.

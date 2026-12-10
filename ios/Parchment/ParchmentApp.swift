@@ -28,6 +28,7 @@ struct ParchmentApp: App {
     var body: some Scene {
         WindowGroup {
             AppView()
+                .modifier(LaunchDynamicType())
                 .onOpenURL(perform: open)
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { open(url) }
@@ -45,5 +46,16 @@ final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
         guard identifier == OfflinePackageDownloader.identifier else { return completionHandler() }
         OfflinePackageDownloader.shared.backgroundCompletion = completionHandler
         OfflinePackageDownloader.shared.start()
+    }
+}
+
+/// `-dynamic-type ax5` in Debug builds; the system setting otherwise.
+private struct LaunchDynamicType: ViewModifier {
+    func body(content: Content) -> some View {
+        #if DEBUG
+        if LaunchOptions.dynamicType == "ax5" { content.dynamicTypeSize(.accessibility5) } else { content }
+        #else
+        content
+        #endif
     }
 }

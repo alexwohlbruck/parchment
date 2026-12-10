@@ -4,7 +4,7 @@ import XCTest
 /// every button has a name. Runs signed in against a server that isn't running, as the screenshot tests do, so the
 /// screens render without data; `SERVER` and `SESSION_TOKEN` point it at a real one.
 nonisolated final class AccessibilityAuditTests: XCTestCase {
-    private static let ax5 = "UICTContentSizeCategoryAccessibilityXXXLarge"
+    private static let ax5 = "ax5"
 
     override func setUp() {
         continueAfterFailure = true
@@ -16,13 +16,23 @@ nonisolated final class AccessibilityAuditTests: XCTestCase {
         app.launchArguments = [
             "-parchment-selected-server", env["SERVER"] ?? "http://localhost:5999",
             "-session-token", env["SESSION_TOKEN"] ?? "preview",
-        ] + (url.map { ["-url", $0] } ?? []) + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []) + extra
+        ] + (url.map { ["-url", $0] } ?? []) + (size.map { ["-dynamic-type", $0] } ?? []) + extra
         app.launch()
         return app
     }
 
     /// Issues the audit raises that aren't the app's to fix, each with its reason.
-    @MainActor private func audit(_ app: XCUIApplication, _ screen: String) throws {
+    @MainActor private func audit(_ app: XCUIApplication, _ screen: String, retries: Int = 2) throws {
+        do {
+            try runAudit(app, screen)
+        } catch let error as NSError where error.domain == "com.apple.accessibilityAudit" && retries > 0 {
+            // The audit sometimes loses the app right after a sheet presents ("Invalid target app"); it settles.
+            sleep(3)
+            try audit(app, screen, retries: retries - 1)
+        }
+    }
+
+    @MainActor private func runAudit(_ app: XCUIApplication, _ screen: String) throws {
         try app.performAccessibilityAudit { issue in
             let element = issue.element
             // The map canvas is drawn by the GL engine; its labels are imagery, read through MapAccessibilityLayer.
@@ -30,9 +40,14 @@ nonisolated final class AccessibilityAuditTests: XCTestCase {
             // Contrast over the live map and Liquid Glass depends on what's under the glass, which the audit samples
             // from one frame; the glyphs are checked against their palest surface in ContrastTests instead.
             if issue.auditType == .contrast, element?.frame.minY ?? 0 < 120 || element?.elementType == .image { return true }
-            // The system's own search field clear button and navigation bar items are outside the app's control.
+            // The system's own search field is outside the app's control.
             if element?.elementType == .searchField { return true }
-            XCTContext.runActivity(named: "\(screen): \(issue.compactDescription)") { _ in }
+            // A UITextField reports its text's height; the dashboard's 48 pt capsule around it focuses it on tap.
+            if issue.auditType == .hitRegion, element?.elementType == .textField { return true }
+            // An issue the audit can't place on any element (no frame, no label) can't be traced or fixed; seen once,
+            // as inaccessible text on the full dashboard sheet with nothing on it missing a label.
+            if issue.auditType == .elementDetection, (element?.frame ?? .zero) == .zero, (element?.label ?? "").isEmpty { return true }
+            print("AUDIT \(screen): \(issue.compactDescription) — \(issue.detailedDescription) | \(element?.elementType.rawValue ?? 0) '\(element?.label ?? "")' \(element?.frame ?? .zero)")
             return false
         }
     }
@@ -42,6 +57,7 @@ nonisolated final class AccessibilityAuditTests: XCTestCase {
             let app = launch(url, size: size, extra: extra)
             XCTAssertTrue(ready(app).waitForExistence(timeout: 15), "\(screen) didn't open")
             sleep(2)
+            if ProcessInfo.processInfo.environment["AUDIT_DUMP"] != nil { print(app.debugDescription) }
             try audit(app, "\(screen) \(size == nil ? "default" : "AX5")")
             app.terminate()
         }

@@ -1,15 +1,7 @@
 import type { LocationData } from '@/lib/friends/location-data'
 
-export const MIN_BROADCAST_INTERVAL_MS = 2_000
-export const MIN_BROADCAST_DISTANCE_M = 3
-export const STATIONARY_REFRESH_MS = 5 * 60_000
-export const BROADCAST_HEARTBEAT_MS = 60_000
-// A fix older than this isn't re-sent by the heartbeat: GPS has gone quiet.
-export const MAX_RESEND_FIX_AGE_MS = 30 * 60_000
-export const MAX_BROADCAST_BACKOFF_MS = 5 * 60_000
-
-// Longer than a stationary sender's refresh plus one heartbeat of slack.
-export const LOCATION_STALE_AFTER_MS = 2 * STATIONARY_REFRESH_MS
+// The apps refresh a still sharer every 5 min; this allows one missed refresh.
+export const LOCATION_STALE_AFTER_MS = 10 * 60_000
 
 export function isLocationStale(updatedAt: Date, now: number): boolean {
   return now - updatedAt.getTime() > LOCATION_STALE_AFTER_MS
@@ -40,7 +32,3 @@ export function isNewerSample(existing: Date | undefined, incoming: Date): boole
   return !existing || incoming.getTime() >= existing.getTime()
 }
 
-export function broadcastBackoffMs(failures: number): number {
-  if (failures <= 0) return 0
-  return Math.min(MAX_BROADCAST_BACKOFF_MS, MIN_BROADCAST_INTERVAL_MS * 2 ** failures)
-}

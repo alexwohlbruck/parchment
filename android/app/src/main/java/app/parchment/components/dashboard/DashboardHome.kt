@@ -76,6 +76,13 @@ import app.parchment.router.Route
 
 val DASHBOARD_INSET = 12.dp
 val SEARCH_HEIGHT = 48.dp
+
+/** The search row's height: 48 dp, growing with the font scale so its text never clips. */
+@Composable
+fun rememberSearchHeight(): Dp {
+    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+    return maxOf(SEARCH_HEIGHT, with(LocalDensity.current) { lineHeight.toDp() } + 24.dp)
+}
 private val SECTIONS_TOP = 12.dp
 
 private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
@@ -113,8 +120,11 @@ fun DashboardHome(
     onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
+    /** The Navigation tiles; the rail carries them on expanded windows. */
+    showNavigation: Boolean = true,
 ) {
     val routes = rememberSearchRoutes()
+    val searchHeight = rememberSearchHeight()
     val askOffered = rememberAskOffered()
     val scope = rememberCoroutineScope()
     val searchBack = rememberPredictiveBack(enabled = search.active) { search.end() }
@@ -143,11 +153,11 @@ fun DashboardHome(
                 stringResource(R.string.library__title), libraryTiles, onNavigate,
                 Modifier
                     .graphicsLayer { alpha = libraryAlpha() }
-                    .onSizeChanged { onLibraryBottom(SEARCH_HEIGHT + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
+                    .onSizeChanged { onLibraryBottom(searchHeight + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
             )
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
-                TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
+                if (showNavigation) TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -163,15 +173,16 @@ private fun SearchRow(
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val height = rememberSearchHeight()
     Row(
-        modifier = modifier.fillMaxWidth().height(SEARCH_HEIGHT),
+        modifier = modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
         if (!search.active) {
             SyncStatusChip()
-            account(SEARCH_HEIGHT)
+            account(height)
         }
     }
 }

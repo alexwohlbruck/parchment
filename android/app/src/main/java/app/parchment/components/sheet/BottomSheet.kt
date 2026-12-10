@@ -50,8 +50,10 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle as paneTitleProperty
 import androidx.compose.ui.semantics.semantics
 import app.parchment.R
 import kotlin.math.roundToInt
@@ -118,6 +120,8 @@ fun BottomSheet(
     protectNavigationBar: Boolean = false,
     /** The share of the container it covers at full; null reaches up to the status bar. */
     fullRatio: Float? = null,
+    /** What TalkBack announces as the sheet appears: its view's title. */
+    paneTitle: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -167,16 +171,16 @@ fun BottomSheet(
                 .fillMaxWidth()
                 .height(with(density) { (containerHeight - offsets.full).toDp() })
                 .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(expandLabel) {
-                            scope.launch { state.animateTo(SheetDetent.Full) }
-                            true
-                        },
-                        CustomAccessibilityAction(collapseLabel) {
-                            scope.launch { state.animateTo(SheetDetent.Peek) }
-                            true
-                        },
-                    )
+                    paneTitle?.let { paneTitleProperty = it }
+                    isTraversalGroup = true
+                    if (state.detent != SheetDetent.Full) expand(expandLabel) {
+                        scope.launch { state.animateTo(SheetDetent.Full) }
+                        true
+                    }
+                    if (state.detent != SheetDetent.Peek) collapse(collapseLabel) {
+                        scope.launch { state.animateTo(SheetDetent.Peek) }
+                        true
+                    }
                 }
                 .predictiveBackSheet(back)
                 .nestedScroll(nestedScroll)

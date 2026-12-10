@@ -452,7 +452,7 @@ class AppContainer(context: Context) {
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
-    private val timelineService = TimelineService(api)
+    val timelineService = TimelineService(api)
     val timelineStore = TimelineStore(
         scope, timelineService, integrationsStore::dawarichCredentials,
         onTrackerDown = { integrationsStore.markDegraded(DawarichConfig.INTEGRATION_ID) },

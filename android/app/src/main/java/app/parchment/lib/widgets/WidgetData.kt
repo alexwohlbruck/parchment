@@ -26,9 +26,28 @@ data class StopBoard(val fetchedAtMs: Long, val departures: List<WidgetDeparture
 @Serializable
 data class TripTime(val fetchedAtMs: Long, val seconds: Double?, val mode: String)
 
+/** Leave by's last answer: the destinations in the order offered, and plans to the one shown. */
+@Serializable
+data class LeaveByCache(
+    val fetchedAtMs: Long,
+    val destinations: List<LeaveByDestination>,
+    val shown: String? = null,
+    val mode: String,
+    val plans: List<LeavePlan> = emptyList(),
+    /** False when there was no last fix to plan from. */
+    val located: Boolean = true,
+)
+
 /** What the widgets last fetched, by saved place id. */
 @Serializable
-data class WidgetCache(val boards: Map<String, StopBoard> = emptyMap(), val trips: Map<String, TripTime> = emptyMap())
+data class WidgetCache(
+    val boards: Map<String, StopBoard> = emptyMap(),
+    val trips: Map<String, TripTime> = emptyMap(),
+    val leaveBy: LeaveByCache? = null,
+    /** Arrivals at saved places by weekday and hour, for Leave by; read from the timeline once a day. */
+    val patterns: Map<String, List<Int>> = emptyMap(),
+    val patternsAtMs: Long? = null,
+)
 
 /** Runs a minute gone still show, as the stop page keeps them. */
 private const val GONE_AFTER_MS = 60_000L

@@ -11,6 +11,10 @@ class WidgetStore(context: Context) {
     private val file = File(context.filesDir, "widget-cache.json")
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Set by a design-pass launch, so the refresh job leaves the fixture's data alone. */
+    @Volatile
+    var fixture = false
+
     fun placeFor(widgetId: Int): String? = prefs.getString(key(widgetId), null)
 
     fun setPlace(widgetId: Int, placeId: String) = prefs.edit().putString(key(widgetId), placeId).apply()
@@ -29,5 +33,18 @@ class WidgetStore(context: Context) {
         file.delete()
     }
 
+    /** Which of a widget kind's candidates it shows; forgotten after an hour, so it goes back to its best guess. */
+    fun offset(kind: String, nowMs: Long = System.currentTimeMillis()): Int =
+        if (nowMs - prefs.getLong("cycle-at-$kind", 0) < CYCLE_FORGET_MS) prefs.getInt("cycle-$kind", 0) else 0
+
+    fun advance(kind: String, nowMs: Long = System.currentTimeMillis()) =
+        prefs.edit().putInt("cycle-$kind", offset(kind, nowMs) + 1).putLong("cycle-at-$kind", nowMs).apply()
+
+    fun <T> pick(kind: String, items: List<T>): T? = if (items.isEmpty()) null else items[offset(kind) % items.size]
+
     private fun key(widgetId: Int) = "place-$widgetId"
+
+    private companion object {
+        const val CYCLE_FORGET_MS = 3_600_000L
+    }
 }

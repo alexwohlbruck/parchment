@@ -5,6 +5,12 @@ import app.parchment.lib.platform.PlatformSnapshot
 import app.parchment.lib.platform.SnapshotPlace
 import app.parchment.lib.widgets.StopBoard
 import app.parchment.lib.widgets.TripTime
+import app.parchment.lib.widgets.LeaveByCache
+import app.parchment.lib.widgets.LeaveByDestination
+import app.parchment.lib.widgets.LeaveByKind
+import app.parchment.lib.widgets.LeavePlan
+import app.parchment.lib.widgets.LeaveRide
+import app.parchment.lib.widgets.WidgetBullet
 import app.parchment.lib.widgets.WidgetDeparture
 import app.parchment.types.FrequentType
 import kotlinx.coroutines.launch
@@ -35,6 +41,22 @@ object WidgetFixture {
                 trips = mapOf(home.id to TripTime(now, 21 * 60.0, "driving"), work.id to TripTime(now, 34 * 60.0, "transit")),
             )
         }
+        val at = { minutes: Int -> now + minutes * 60_000L }
+        val four = WidgetBullet("4", "00933C")
+        val five = WidgetBullet("5", "00933C")
+        val leaveBy = LeaveByCache(
+            now,
+            destinations = listOf(home, work).map { LeaveByDestination(it.id, if (it == home) LeaveByKind.Home else LeaveByKind.Work, it.label, it.lat, it.lng, it.path) },
+            shown = home.id,
+            mode = "transit",
+            plans = listOf(
+                LeavePlan(at(6), at(38), "transit", listOf(LeaveRide(four, at(9), "Grand Central – 42 St"))),
+                LeavePlan(at(11), at(44), "transit", listOf(LeaveRide(five, at(14), "Grand Central – 42 St"))),
+                LeavePlan(at(15), at(51), "transit", listOf(LeaveRide(WidgetBullet("S", "808183"), at(18)), LeaveRide(WidgetBullet("A", "0062CF"), at(26)))),
+            ),
+        )
+        container.widgetStore.fixture = true
+        container.widgetStore.update { it.copy(leaveBy = leaveBy) }
         container.platformSnapshot.useFixture(PlatformSnapshot(true, listOf(home, work, stop)))
         container.scope.launch { container.widgetSurfaces.redraw() }
     }

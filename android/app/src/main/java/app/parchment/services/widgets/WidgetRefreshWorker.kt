@@ -11,6 +11,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import app.parchment.AppContainer
 import app.parchment.ParchmentApp
 import app.parchment.lib.directions.ESTIMATE_MODES
@@ -18,6 +19,8 @@ import app.parchment.lib.preferences.forEstimates
 import app.parchment.lib.widgets.StopBoard
 import app.parchment.lib.widgets.TripTime
 import app.parchment.lib.widgets.departuresReloadDelayMs
+import app.parchment.lib.widgets.leaveByChanges
+import app.parchment.lib.widgets.upcomingPlans
 import app.parchment.lib.widgets.tripTimeDue
 import app.parchment.lib.widgets.widgetDepartures
 import app.parchment.services.system.lastKnownLocation
@@ -39,6 +42,10 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
         val container = (applicationContext as ParchmentApp).container
         if (!container.platformSnapshot.snapshot.value.signedIn) return Result.success()
         if (applicationContext.getSystemService(PowerManager::class.java).isPowerSaveMode) return Result.success()
+        if (inputData.getBoolean(REDRAW_ONLY, false) || container.widgetStore.fixture) {
+            container.widgetSurfaces.redraw()
+            return Result.success()
+        }
         refresh(applicationContext, container)
         return Result.success()
     }
@@ -46,7 +53,10 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
     companion object {
         private const val PERIODIC = "widgets"
         private const val SOON = "widgets-soon"
+        private const val REDRAW = "widgets-redraw"
+        private const val REDRAW_ONLY = "redraw-only"
         private const val PERIOD_MINUTES = 15L
+        private const val MIN_RELOAD_MS = 60_000L
 
         private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build()
 
@@ -77,6 +87,16 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             )
         }
 
+        /** Redraws without fetching, when what a widget says changes on its own (Leave by turning to *Leave now*). */
+        private fun redrawIn(context: Context, delayMs: Long) {
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                REDRAW,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<WidgetRefreshWorker>().setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+                    .setInputData(workDataOf(REDRAW_ONLY to true)).build(),
+            )
+        }
+
         suspend fun refresh(context: Context, container: AppContainer) {
             val now = System.currentTimeMillis()
             val surfaces = container.widgetSurfaces
@@ -98,8 +118,13 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
                 }
                 container.widgetStore.update { it.copy(trips = it.trips + (place.id to TripTime(now, seconds, mode))) }
             }
+            val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
-            container.widgetStore.cache().boards.values.mapNotNull { departuresReloadDelayMs(it.departures, now) }.minOrNull()?.let { soon(context, it) }
+            val boardsIn = container.widgetStore.cache().boards.values.mapNotNull { departuresReloadDelayMs(it.departures, now) }
+            (boardsIn + listOfNotNull(leaveByAt?.minus(now)?.coerceAtLeast(MIN_RELOAD_MS))).minOrNull()?.let { soon(context, it) }
+            container.widgetStore.cache().leaveBy?.let { leaveBy ->
+                upcomingPlans(leaveBy.plans, null, now).firstOrNull()?.let { leaveByChanges(it.leaveMs, now).firstOrNull() }
+            }?.let { redrawIn(context, it - now) }
         }
 
         private suspend fun departures(container: AppContainer, at: Coordinates) = widgetDepartures(

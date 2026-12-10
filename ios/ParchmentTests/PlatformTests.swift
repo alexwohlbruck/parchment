@@ -189,3 +189,20 @@ struct TripTimeReloadTests {
         #expect(TripTimeReload.next(after: night, calendar: calendar) == night.addingTimeInterval(7200))
     }
 }
+
+struct PlatformDonationsTests {
+    private let snapshot = PlatformSnapshot(
+        server: URL(string: "https://api.parchment.app")!, userId: "u", units: .metric,
+        frequents: [.init(id: "home", type: "home", name: "Home", coordinates: Coordinates(lat: 35.2200, lng: -80.8400), path: "/h")],
+        places: [.init(id: "cafe", name: "Cafe", coordinates: Coordinates(lat: 35.2210, lng: -80.8400), path: "/c")]
+    )
+
+    @Test func aTripEndingAtASavedPlaceIsDonatedForIt() {
+        #expect(PlatformDonations.place(near: Coordinates(lat: 35.2203, lng: -80.8400), in: snapshot)?.id == "home")
+        #expect(PlatformDonations.place(near: Coordinates(lat: 35.2208, lng: -80.8400), in: snapshot)?.id == "cafe")
+    }
+
+    @Test func aTripEndingElsewhereIsNot() {
+        #expect(PlatformDonations.place(near: Coordinates(lat: 35.2300, lng: -80.8400), in: snapshot) == nil)
+    }
+}

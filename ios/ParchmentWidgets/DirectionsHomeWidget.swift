@@ -51,7 +51,7 @@ private struct DirectionsHomeView: View {
                 Text(verbatim: home.name).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .widgetURL(AppLinks.directions(to: .init(coordinates: home.coordinates, name: home.name, mode: entry.snapshot?.mode)))
+            .widgetURL(AppLinks.directionsHome(entry.snapshot))
         } else {
             WidgetMessage(text: "platform.widget.noPlaces", systemImage: "house.fill")
         }

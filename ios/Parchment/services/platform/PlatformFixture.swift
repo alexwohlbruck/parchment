@@ -1,5 +1,6 @@
 #if DEBUG
 import ActivityKit
+import AppIntents
 import Foundation
 import ParchmentKit
 import WidgetKit
@@ -37,6 +38,7 @@ enum PlatformFixture {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
             WidgetCenter.shared.reloadAllTimelines()
+            ParchmentAppShortcuts.updateAppShortcutParameters()
             Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }
         }
         if let kinds = LaunchOptions.activityPreview, !LaunchOptions.consumed("activity-preview") {

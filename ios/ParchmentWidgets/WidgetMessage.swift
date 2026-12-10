@@ -25,15 +25,3 @@ struct WidgetMessage: View {
         }
     }
 }
-
-/// "4 min" as the stop page says it, as of the entry's moment; the timeline steps it each minute.
-struct MinutesUntil: View {
-    let date: Date
-    let now: Date
-
-    var body: some View {
-        Text(verbatim: TransitDepartures.countdown(minutes: Int(date.timeIntervalSince(now) / 60))
-            ?? date.formatted(date: .omitted, time: .shortened))
-            .monospacedDigit()
-    }
-}

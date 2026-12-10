@@ -37,6 +37,12 @@ public nonisolated enum AppLinks {
         return components.url!
     }
 
+    /// Directions to Home, else the first frequent; the app's start when there's neither.
+    public static func directionsHome(_ snapshot: PlatformSnapshot?) -> URL {
+        guard let home = snapshot?.home else { return path("/") }
+        return directions(to: Destination(coordinates: home.coordinates, name: home.name, mode: snapshot?.mode))
+    }
+
     /// The destination of a `directions(to:)` link; nil for any other link.
     public static func destination(_ url: URL) -> Destination? {
         guard url.scheme == scheme, url.path == "/directions",

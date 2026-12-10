@@ -2,7 +2,7 @@ import XCTest
 
 /// Puts Parchment's widgets on a clean home screen, and shows the home and Lock Screens, for the platform shots. Launch the app once with `-platform-fixture YES`
 /// first, which writes the widgets' snapshot; the shots themselves are taken with `simctl io screenshot`.
-nonisolated final class WidgetScreenshots: XCTestCase {
+nonisolated final class PlatformScreenshots: XCTestCase {
     /// Gallery pages, in the order the bundle declares the families.
     private enum Page: Int {
         case departuresSmall, departuresMedium, tripTime, directionsHome
@@ -32,6 +32,41 @@ nonisolated final class WidgetScreenshots: XCTestCase {
         sleep(2)
         XCUIDevice.shared.press(.home)
         sleep(2)
+    }
+
+    /// Spotlight searching for a saved place from the fixture.
+    @MainActor func testSpotlightSavedPlace() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        home()
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4))
+            .press(forDuration: 0.05, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)))
+        let spotlight = XCUIApplication(bundleIdentifier: "com.apple.Spotlight")
+        sleep(2)
+        spotlight.typeText("Joe Coffee")
+        sleep(3)
+        try? spotlight.debugDescription.write(toFile: "/tmp/p23-ui-spotlight.txt", atomically: true, encoding: .utf8)
+    }
+
+    /// The Shortcuts app's page for Parchment's App Shortcuts.
+    @MainActor func testShortcutsApp() {
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        shortcuts.launch()
+        let parchment = shortcuts.buttons["Parchment"].firstMatch
+        XCTAssertTrue(parchment.waitForExistence(timeout: 5))
+        parchment.tap()
+        sleep(2)
+        try? shortcuts.debugDescription.write(toFile: "/tmp/p23-ui-shortcuts.txt", atomically: true, encoding: .utf8)
+    }
+
+    /// Tiles on Parchment's page in the Shortcuts app, by position: the first App Shortcut, then the first stop's.
+    @MainActor func testRunDirectionsHomeShortcut() { runShortcut(at: CGVector(dx: 0.15, dy: 0.31)) }
+
+    @MainActor func testRunDeparturesShortcut() { runShortcut(at: CGVector(dx: 0.15, dy: 0.64)) }
+
+    @MainActor private func runShortcut(at tile: CGVector) {
+        testShortcutsApp()
+        XCUIApplication(bundleIdentifier: "com.apple.shortcuts").coordinate(withNormalizedOffset: tile).tap()
+        sleep(6)
     }
 
     @MainActor private func home() {

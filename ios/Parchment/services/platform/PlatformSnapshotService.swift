@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import Observation
 import ParchmentKit
@@ -79,6 +80,7 @@ final class PlatformSnapshotService {
         }
         written = snapshot
         WidgetCenter.shared.reloadAllTimelines()
+        ParchmentAppShortcuts.updateAppShortcutParameters()
         try? await Task.sleep(for: Self.spotlightDelay)
         guard !Task.isCancelled, written == snapshot else { return }
         await SpotlightIndex.replace(places: snapshot.places, collections: inputs.collections.filter { !$0.isArchived && !$0.locked })
@@ -89,6 +91,7 @@ final class PlatformSnapshotService {
         written = nil
         PlatformSnapshotFile.clear()
         WidgetCenter.shared.reloadAllTimelines()
+        ParchmentAppShortcuts.updateAppShortcutParameters()
         Task { await SpotlightIndex.removeAll() }
     }
 }

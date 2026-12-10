@@ -87,6 +87,8 @@ public struct PlaceEntity: IndexedEntity {
     public let subtitle: String?
     public let coordinates: Coordinates
     public let path: String
+    /// The collections it's saved in, so Spotlight finds a place by its list's name too.
+    public let collections: [String]
 
     public init(_ place: PlatformSnapshot.Place) {
         id = place.id
@@ -94,6 +96,7 @@ public struct PlaceEntity: IndexedEntity {
         subtitle = place.address
         coordinates = place.coordinates
         path = place.path
+        collections = place.collections
     }
 
     public init(_ frequent: PlatformSnapshot.Frequent) {
@@ -102,6 +105,7 @@ public struct PlaceEntity: IndexedEntity {
         subtitle = nil
         coordinates = frequent.coordinates
         path = frequent.path
+        collections = []
     }
 
     public var displayRepresentation: DisplayRepresentation {
@@ -111,7 +115,10 @@ public struct PlaceEntity: IndexedEntity {
     public var attributeSet: CSSearchableItemAttributeSet {
         let attributes = CSSearchableItemAttributeSet()
         attributes.title = name
-        attributes.contentDescription = subtitle
+        attributes.contentDescription = ([subtitle] + collections).compactMap { $0 }.joined(separator: " · ")
+        attributes.keywords = collections
+        attributes.namedLocation = name
+        attributes.supportsNavigation = true
         attributes.latitude = NSNumber(value: coordinates.lat)
         attributes.longitude = NSNumber(value: coordinates.lng)
         return attributes

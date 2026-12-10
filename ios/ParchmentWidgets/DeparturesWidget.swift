@@ -95,7 +95,7 @@ struct DeparturesWidgetView: View {
                         Text(verbatim: row.route.shortName ?? row.headsign).fontWeight(.semibold)
                         Text(verbatim: row.headsign).foregroundStyle(.secondary).lineLimit(1)
                         Spacer(minLength: 2)
-                        MinutesUntil(date: row.departures[0], now: entry.date)
+                        BoardCountdown(date: row.departures[0], now: entry.date)
                     }
                     .font(.caption)
                 }
@@ -119,28 +119,12 @@ struct DeparturesWidgetView: View {
                     Spacer(minLength: 0)
                 } else {
                     ForEach(rows) { row in
-                        if family == .systemSmall { SmallRow(row: row, now: entry.date) } else { MediumRow(row: row, now: entry.date) }
+                        if family == .systemSmall { SmallRow(row: row, now: entry.date) } else { BoardRowView(row: row, now: entry.date) }
                     }
                     Spacer(minLength: 0)
                 }
             }
         }
-    }
-}
-
-private struct MediumRow: View {
-    let row: BoardRows.Row
-    let now: Date
-
-    var body: some View {
-        HStack(spacing: 8) {
-            RouteBullet(label: row.route.shortName ?? "", color: row.route.color, textColor: row.route.textColor)
-                .frame(minWidth: 44, alignment: .leading)
-            Text(verbatim: row.headsign).font(.subheadline).lineLimit(1)
-            Spacer(minLength: 6)
-            Times(row: row, now: now)
-        }
-        .frame(maxHeight: 26)
     }
 }
 
@@ -152,32 +136,11 @@ private struct SmallRow: View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
                 RouteBullet(label: row.route.shortName ?? "", color: row.route.color, textColor: row.route.textColor)
-                MinutesUntil(date: row.departures[0], now: now)
+                BoardCountdown(date: row.departures[0], now: now)
                     .font(.headline)
                     .foregroundStyle(row.realtime ? Color.green : Color.primary)
             }
             Text(verbatim: row.headsign).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
-    }
-}
-
-/// The next run large, green when live, then the one after.
-private struct Times: View {
-    let row: BoardRows.Row
-    let now: Date
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            if row.realtime {
-                Image(systemName: "dot.radiowaves.up.forward").font(.caption2.weight(.semibold)).foregroundStyle(.green)
-            }
-            MinutesUntil(date: row.departures[0], now: now)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(row.realtime ? Color.green : Color.primary)
-            if row.departures.count > 1 {
-                MinutesUntil(date: row.departures[1], now: now).font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .fixedSize()
     }
 }

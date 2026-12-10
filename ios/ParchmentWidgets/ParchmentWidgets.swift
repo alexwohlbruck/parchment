@@ -9,5 +9,7 @@ struct ParchmentWidgets: WidgetBundle {
         DeparturesWidget()
         TripTimeWidget()
         DirectionsHomeWidget()
+        DirectionsHomeControl()
+        SearchControl()
     }
 }

@@ -1,5 +1,6 @@
 package app.parchment.views.directions
 
+import app.parchment.components.ui.PoliteAnnouncement
 import app.parchment.components.offline.OfflineDataNotice
 
 import android.text.format.DateFormat
@@ -278,6 +279,7 @@ fun Directions(route: Route.Directions) {
     val statuses = remember(advice, writer) { advice.mapValues { (_, a) -> writer.status(a, now, AdviceSurface.Card) } }
     val tip = remember(trips, now, writer) { trips?.trips?.let { crossover(it, now) }?.let { writer.crossover(it) to it.iconMode } }
     KeepLeaveNowFresh(store, state)
+    PoliteAnnouncement(trips?.trips?.takeIf { !state.loading && it.isNotEmpty() }?.size?.let { t.plural("directions.tripCount", it, mapOf("n" to "$it")) })
     val showAxis = editing == null && view == TripView.Timeline && !state.loading && layout != null && !trips?.trips.isNullOrEmpty()
 
     fun openTrip(listed: TripOption) {

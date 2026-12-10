@@ -5586,5 +5586,75 @@
       },
       "pickPrompt": "Toca el mapa para fijar la ubicación de {name}"
     }
+  },
+  "platform": {
+    "departure": {
+      "track": "Cuenta atrás en la pantalla bloqueada",
+      "stop": "Detener",
+      "live": "En vivo",
+      "scheduled": "Programado",
+      "departed": "Salió",
+      "in": "En {duration}"
+    },
+    "chip": {
+      "stops": "{n} paradas"
+    },
+    "widget": {
+      "departures": {
+        "title": "Salidas",
+        "description": "Próximas salidas en una parada guardada"
+      },
+      "tripTime": {
+        "title": "Tiempo de viaje",
+        "description": "Cuánto tardas en llegar a un lugar guardado"
+      },
+      "directionsHome": {
+        "title": "Ir a casa",
+        "description": "Indicaciones a casa con un toque"
+      },
+      "refresh": "Actualizar",
+      "signIn": "Inicia sesión en Parchment",
+      "noPlaces": "Guarda una parada o un lugar para verlo aquí",
+      "noDepartures": "No hay salidas pronto",
+      "chooseStop": "Parada",
+      "choosePlace": "Lugar"
+    },
+    "shortcuts": {
+      "directionsTo": "Cómo llegar a {place}",
+      "directionsHome": "Ir a casa",
+      "departuresAt": "Salidas en {stop}",
+      "search": "Buscar",
+      "directions": "Cómo llegar",
+      "addToHome": "Añadir a la pantalla de inicio",
+      "openPlace": "Abrir {place}",
+      "phrase": {
+        "directions": {
+          "1": "Cómo llegar a {place} en {applicationName}",
+          "2": "Indicaciones a {place} con {applicationName}",
+          "3": "Navegar a {place} con {applicationName}"
+        },
+        "departures": {
+          "1": "Salidas en {stop} en {applicationName}",
+          "2": "Próximas salidas en {stop} en {applicationName}"
+        },
+        "home": {
+          "1": "Ir a casa con {applicationName}",
+          "2": "Llévame a casa con {applicationName}",
+          "3": "Volver a casa con {applicationName}"
+        }
+      }
+    },
+    "share": {
+      "title": "Guardar en Parchment",
+      "saveTo": "Guardar en",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "open": "Abrir en Parchment",
+      "notAPlace": "No encontramos un lugar aquí",
+      "signIn": "Inicia sesión en Parchment para guardar lugares"
+    },
+    "links": {
+      "unsupported": "Parchment no puede abrir este enlace"
+    }
   }
 }

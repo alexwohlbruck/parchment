@@ -10,6 +10,7 @@ import {
   locales,
   renderStringsXml,
   infoPlistMessages,
+  shortcutPhraseMessages,
   withBundleLocalizations,
 } from './export-native-strings'
 
@@ -76,4 +77,15 @@ test('renames the usage strings to their Info.plist keys and leaves everything e
     'en-US': { 'systemPermissions.location': 'Where you are', 'systemPermissions.preciseLocation.guidance': 'Precise', 'general.done': 'Done' },
   })
   expect(out['en-US']).toEqual({ NSLocationWhenInUseUsageDescription: 'Where you are', Guidance: 'Precise' })
+})
+
+test('keys App Shortcut phrases by their English text with Swift placeholders', () => {
+  const out = shortcutPhraseMessages({
+    'en-US': { 'platform.shortcuts.phrase.home.1': 'Home with {applicationName}', 'general.open': 'Open' },
+    'es-ES': { 'platform.shortcuts.phrase.home.1': 'A casa con {applicationName}' },
+  }, 'en-US')
+  expect(out).toEqual({
+    'en-US': { 'Home with ${applicationName}': 'Home with ${applicationName}' },
+    'es-ES': { 'Home with ${applicationName}': 'A casa con ${applicationName}' },
+  })
 })

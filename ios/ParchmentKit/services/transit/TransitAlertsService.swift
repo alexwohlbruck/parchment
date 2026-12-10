@@ -1,8 +1,7 @@
 import Foundation
-import ParchmentKit
 
 /// `transit-alerts.service.ts`: `GET /transit/alerts`.
-enum TransitAlertsService {
+public enum TransitAlertsService {
     private nonisolated struct Response: Decodable {
         var alerts: [ServiceAlert]
 
@@ -14,7 +13,7 @@ enum TransitAlertsService {
         enum CodingKeys: CodingKey { case alerts }
     }
 
-    static func fetch(_ query: AlertQuery, api: ApiClient = .shared) async throws -> [ServiceAlert] {
+    public static func fetch(_ query: AlertQuery, api: ApiClient = .shared) async throws -> [ServiceAlert] {
         var params: [String: String] = [:]
         if let feedId = query.feedId { params["feedId"] = feedId }
         if !query.routeIds.isEmpty { params["routeIds"] = query.routeIds.joined(separator: ",") }

@@ -55,6 +55,12 @@ class PlatformSnapshotStore(
         }
     }
 
+    /** A debug launch's snapshot, kept in memory only. */
+    fun useFixture(next: PlatformSnapshot) {
+        _snapshot.value = next
+        onChange(next)
+    }
+
     private suspend fun publish(next: PlatformSnapshot) {
         if (next == _snapshot.value) return
         _snapshot.value = next

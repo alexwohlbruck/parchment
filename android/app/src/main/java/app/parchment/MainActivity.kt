@@ -49,6 +49,8 @@ class MainActivity : ComponentActivity() {
             container.placeVisitsStore.fixture = { app.parchment.views.debug.TimelineFixture.visits() }
         }
         if (launch.friendsFixture) app.parchment.views.debug.FriendsFixture.install(container)
+        if (launch.widgetFixture) app.parchment.views.debug.WidgetFixture.install(container)
+        launch.notificationFixture?.let { app.parchment.views.debug.NotificationFixture.post(this, container, it) }
         launch.askFixture?.let { container.useAskFixture(app.parchment.views.debug.AskFixture(this, it)) }
         if (launch.fillDock) container.fillWatchedDock()
         container.offlineStore.fixture = launch.offlineFixtureAreas

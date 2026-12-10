@@ -47,7 +47,9 @@ struct DeparturesProvider: AppIntentTimelineProvider {
         }
         let limit = family == .systemMedium ? 4 : 2
         let unknown = t("place.transit.unknownDirection")
-        let all = BoardRows.make(board.departures, now: now, unknownDirection: unknown, limit: 12, runs: 4)
+        let index = await BulletIndexService.load(at: [stop.coordinates], api: api, now: now)
+        let point = board.point ?? stop.coordinates
+        let all = BoardRows.make(board.departures, now: now, unknownDirection: unknown, limit: 12, runs: 4) { index.bullet($0, at: point) }
         let moments = (0..<Self.minuteEntries).map { now.addingTimeInterval(Double($0) * 60) }
         return moments.map { moment in
             DeparturesEntry(date: moment, content: .board(stop, BoardRows.at(moment, all, limit: limit)))
@@ -92,7 +94,7 @@ struct DeparturesWidgetView: View {
                 Text(verbatim: stop.name).font(.headline).widgetAccentable().lineLimit(1)
                 ForEach(rows) { row in
                     HStack(spacing: 4) {
-                        Text(verbatim: row.route.shortName ?? row.headsign).fontWeight(.semibold)
+                        Text(verbatim: row.bullet.label).fontWeight(.semibold)
                         Text(verbatim: row.headsign).foregroundStyle(.secondary).lineLimit(1)
                         Spacer(minLength: 2)
                         BoardCountdown(date: row.departures[0], now: entry.date)
@@ -135,7 +137,7 @@ private struct SmallRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
-                RouteBullet(label: row.route.shortName ?? "", color: row.route.color, textColor: row.route.textColor)
+                RouteBullet(row.bullet)
                 BoardCountdown(date: row.departures[0], now: now)
                     .font(.headline)
                     .foregroundStyle(row.realtime ? Color.green : Color.primary)

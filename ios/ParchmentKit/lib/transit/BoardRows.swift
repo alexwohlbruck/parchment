@@ -6,6 +6,8 @@ public nonisolated enum BoardRows {
         public var id: String { "\(routeKey)|\(headsign)" }
         public var routeKey: String
         public var route: TransitDeparture.Route
+        /// The line's bullet as the stop page letters it.
+        public var bullet: LineBullet
         public var headsign: String
         /// When the next runs leave, soonest first.
         public var departures: [Date]
@@ -14,7 +16,8 @@ public nonisolated enum BoardRows {
     }
 
     /// Rows with a run still to come after `now`, soonest first, at most `limit`.
-    public static func make(_ departures: [TransitDeparture], now: Date, unknownDirection: String, limit: Int, runs: Int = 2) -> [Row] {
+    public static func make(_ departures: [TransitDeparture], now: Date, unknownDirection: String, limit: Int, runs: Int = 2,
+                            bullet: (TransitDeparture.Route) -> LineBullet) -> [Row] {
         let groups = TransitDepartures.group(departures, now: now, unknownDirection: unknownDirection)
         let rows = groups.flatMap { group in
             group.directions.compactMap { direction -> Row? in
@@ -23,7 +26,7 @@ public nonisolated enum BoardRows {
                     return (date, board.departure)
                 }
                 guard let first = upcoming.first else { return nil }
-                return Row(routeKey: group.routeKey, route: group.route, headsign: direction.headsign, departures: upcoming.prefix(runs).map(\.0),
+                return Row(routeKey: group.routeKey, route: group.route, bullet: bullet(group.route), headsign: direction.headsign, departures: upcoming.prefix(runs).map(\.0),
                            realtime: first.1.realTime == true, delay: first.1.delay)
             }
         }

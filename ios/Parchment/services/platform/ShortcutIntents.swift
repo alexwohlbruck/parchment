@@ -75,7 +75,11 @@ struct ShowDeparturesIntent: AppIntent {
         let now = Date.now
         var rows: [BoardRows.Row] = []
         if let api = SharedApi.client(), let board = try? await StopBoardService.board(stop.stop, api: api) {
-            rows = BoardRows.make(board.departures, now: now, unknownDirection: t("place.transit.unknownDirection"), limit: Self.rows)
+            let index = await BulletIndexService.load(at: [stop.stop.coordinates], api: api, now: now)
+            let point = board.point ?? stop.stop.coordinates
+            rows = BoardRows.make(board.departures, now: now, unknownDirection: t("place.transit.unknownDirection"), limit: Self.rows) {
+                index.bullet($0, at: point)
+            }
         }
         return .result(view: DeparturesSnippet(stop: stop.stop.name, rows: rows, now: now))
     }

@@ -7,6 +7,8 @@
 * iPhone: home and lock screen widgets for departures at a saved stop, travel time to a saved place, and directions home.
 * iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.
 * iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
+* iPhone: Parchment links open in the app, and Apple Maps can hand directions to Parchment.
+* iPhone: share a Google or Apple Maps place to Parchment to save it to a collection.
 
 ### Changed
 

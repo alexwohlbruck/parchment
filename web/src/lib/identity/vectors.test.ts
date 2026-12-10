@@ -78,6 +78,14 @@ import {
 import { deriveSAS, openTransferredSeed, sealSeedForTransfer } from './device-transfer'
 import { deriveSafetyNumber } from './key-pinning'
 import { personalBlobAad } from './rotation/rebuild-records'
+import {
+  decryptDeviceInfo,
+  decryptDeviceLocation,
+  deriveDeviceKey,
+  encryptDeviceInfo,
+  encryptDeviceLocation,
+} from './device-encryption'
+import type { LocationData } from '@/lib/friends/location-data'
 
 vi.mock('./key-storage', () => ({ getSeed: async () => null }))
 
@@ -253,6 +261,17 @@ const kinds: Record<string, (i: Json) => Json | Promise<Json>> = {
     const params = { seed: unhex(i.seed), userId: i.userId, [idField]: i.id }
     const envelope = (seal as (p: Json) => string)({ ...params, [valueField]: i.value })
     return { envelope, opened: (open as (p: Json) => unknown)({ ...params, envelope }) }
+  },
+  'device-record': (i) => {
+    injectRandom(i.random)
+    const params = { seed: unhex(i.seed), userId: i.userId, deviceId: i.deviceId }
+    const key = hex(deriveDeviceKey(params.seed))
+    if (i.record === 'device-info') {
+      const envelope = encryptDeviceInfo({ ...params, info: i.value })
+      return { key, envelope, opened: decryptDeviceInfo({ ...params, envelope }) }
+    }
+    const envelope = encryptDeviceLocation({ ...params, nonce: i.nonce, location: i.value as LocationData })
+    return { key, envelope, opened: decryptDeviceLocation({ ...params, nonce: i.nonce, envelope }) }
   },
   'static-dh': (i) => {
     injectRandom(i.random)

@@ -24,12 +24,11 @@ nonisolated enum PublicLinks {
         return URL(string: "\(base)/\(kind.rawValue)/\(token)")!
     }
 
-    /// The path of a universal link the app claims: `/shared/` or `/r/` on a known web origin. Canvas links stay in the
-    /// browser until the canvas editor ships.
+    /// The path of a public link the app claims: `/shared/`, `/r/` or `/c/` on a known web origin.
     static func claimedPath(_ url: URL) -> String? {
         guard url.scheme == "https", let host = url.host(), ServerPreset.allCases.contains(where: { $0.webOrigin.host() == host }) else { return nil }
         let parts = url.path().split(separator: "/")
-        guard parts.count == 2, [Kind.collection.rawValue, Kind.route.rawValue].contains(String(parts[0])) else { return nil }
+        guard parts.count == 2, Kind(rawValue: String(parts[0])) != nil else { return nil }
         return url.path()
     }
 

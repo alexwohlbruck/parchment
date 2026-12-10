@@ -1,13 +1,14 @@
 import Foundation
+import MapKit
 import ParchmentKit
 
 /// What the app does with a link from a widget, an intent or a control that the router can't express as a path.
 @MainActor
 enum PlatformLinks {
-    /// The app's own scheme, or a public link on the web app's domain, which keeps the host so the view asks that
-    /// server.
+    /// The app's own scheme, a public link on the web app's domain (keeping the host so the view asks that server), or
+    /// another page of the web app it opens in place.
     static func open(_ url: URL) {
-        if let destination = AppLinks.destination(url) {
+        if let destination = AppLinks.destination(url) ?? mapsRequestDestination(url) {
             PublicLinkStore.shared.originHost = nil
             directions(to: destination)
         } else if url.scheme == AppLinks.scheme {
@@ -15,6 +16,9 @@ enum PlatformLinks {
             Router.shared.open(AppLinks.webPath(url))
         } else if let path = PublicLinks.claimedPath(url) {
             PublicLinkStore.shared.originHost = url.host()
+            Router.shared.open(path)
+        } else if let path = UniversalLinks.path(url) {
+            PublicLinkStore.shared.originHost = nil
             Router.shared.open(path)
         }
     }
@@ -29,5 +33,14 @@ enum PlatformLinks {
         }
         if let mode = destination.mode, SelectedMode.selectable.contains(mode) { store.setModeSelection([mode]) }
         Router.shared.open(RouteParser.path(for: .directions(DirectionsQuery(url: store.query))))
+    }
+
+    /// Apple Maps handing a trip to Parchment as its routing app: directions from here to the request's destination.
+    private static func mapsRequestDestination(_ url: URL) -> AppLinks.Destination? {
+        guard MKDirections.Request.isDirectionsRequest(url),
+              let item = MKDirections.Request(contentsOf: url).destination, !item.isCurrentLocation
+        else { return nil }
+        let point = item.location.coordinate
+        return AppLinks.Destination(coordinates: Coordinates(lat: point.latitude, lng: point.longitude), name: item.name)
     }
 }

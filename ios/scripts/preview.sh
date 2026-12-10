@@ -26,7 +26,7 @@
 # and frames, --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations
 # registers the debug:echo queued write and --debug-enqueue queues that many of them when the account
 # opens. --timeline-fixture answers Timeline and place visits from fixture data. --friends-fixture does the same for
-# friends, invitations, locations and shares; --lookout-tab opens Lookout on a tab; --freeze-motion holds marker pulses. --language launches in that language (e.g. es). --wait is how long to let the map load before a screenshot (default 4).
+# friends, invitations, locations and shares; --lookout-tab opens Lookout on a tab; --freeze-motion holds marker pulses. --platform-fixture writes a sample widget snapshot; --activity-preview drive|transit-waiting|transit-riding|departure starts a sample Live Activity. --language launches in that language (e.g. es). --wait is how long to let the map load before a screenshot (default 4).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -77,6 +77,8 @@ while [[ $# -gt 0 ]]; do
     --friends-fixture) LAUNCH_ARGS+=(-friends-fixture YES); shift ;;
     --lookout-tab) LAUNCH_ARGS+=(-lookout-tab "$2"); shift 2 ;;
     --freeze-motion) LAUNCH_ARGS+=(-freeze-motion YES); shift ;;
+    --platform-fixture) LAUNCH_ARGS+=(-platform-fixture YES); shift ;;
+    --activity-preview) LAUNCH_ARGS+=(-activity-preview "$2"); shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;
     -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;

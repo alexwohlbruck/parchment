@@ -127,6 +127,7 @@ final class AuthBootstrap {
             guard wasInBackground else { return }
             wasInBackground = false
             PlatformSnapshotService.shared.didBecomeActive()
+            DepartureLiveActivity.endOverdue()
             for listener in foregroundListeners.values { listener() }
         default:
             break

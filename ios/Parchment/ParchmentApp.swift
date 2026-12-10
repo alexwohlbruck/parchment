@@ -8,7 +8,15 @@ struct ParchmentApp: App {
 
     init() {
         AuthBootstrap.shared.install()
+        #if DEBUG
+        if LaunchOptions.platformFixture || LaunchOptions.activityPreview != nil {
+            PlatformFixture.install()
+        } else {
+            PlatformSnapshotService.shared.start()
+        }
+        #else
         PlatformSnapshotService.shared.start()
+        #endif
         GuidanceActivityActions.end = { GuidanceStore.shared.stop() }
         GuidanceActivityActions.toggleMute = {
             guard let mode = GuidanceStore.shared.session?.mode else { return }

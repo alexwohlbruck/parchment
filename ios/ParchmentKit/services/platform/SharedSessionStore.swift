@@ -48,14 +48,15 @@ public nonisolated struct SharedSessionStore: Sendable {
     }
 }
 
-/// An API client for an extension: the snapshot's server with its shared session, or nil when signed out.
+/// An API client for an extension: the snapshot's server with its shared session. The snapshot exists only while an
+/// account is open, so nil means signed out.
 public nonisolated enum SharedApi {
     @MainActor
     public static func client(_ snapshot: PlatformSnapshot? = PlatformSnapshotFile.read()) -> ApiClient? {
-        guard let snapshot, let token = SharedSessionStore().token(for: snapshot.server) else { return nil }
+        guard let snapshot else { return nil }
         let api = ApiClient(timeout: 10)
         api.baseURL = snapshot.server
-        api.setSessionToken(token, for: snapshot.server)
+        api.setSessionToken(SharedSessionStore().token(for: snapshot.server), for: snapshot.server)
         return api
     }
 }

@@ -34,9 +34,26 @@ enum PlatformFixture {
         ]
     )
 
+    /// The widgets' side: a fix at Grand Central, and what each widget would have fetched there.
+    static func widgets(now: Date) -> WidgetFixture {
+        let at = { (minutes: Double) in now.addingTimeInterval(minutes * 60) }
+        let four = LineBullet(label: "4", color: "00933C"), five = LineBullet(label: "5", color: "00933C")
+        let a = LineBullet(label: "A", color: "0062CF"), s = LineBullet(label: "S", color: "808183")
+        return WidgetFixture(writtenAt: now, here: Coordinates(lat: 40.7527, lng: -73.9772), plans: [
+            "home": [
+                LeavePlan(leave: at(6), arrive: at(38), mode: "transit", rides: [.init(bullet: four, departs: at(9), from: "Grand Central – 42 St")]),
+                LeavePlan(leave: at(11), arrive: at(44), mode: "transit", rides: [.init(bullet: five, departs: at(14), from: "Grand Central – 42 St")]),
+                LeavePlan(leave: at(15), arrive: at(51), mode: "transit",
+                          rides: [.init(bullet: s, departs: at(18), from: "Grand Central"), .init(bullet: a, departs: at(26), from: "Times Sq")]),
+            ],
+            "work": [LeavePlan(leave: at(0), arrive: at(16), mode: "walking")],
+        ])
+    }
+
     static func install() {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
+            WidgetFixtureFile.write(widgets(now: .now))
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()
             Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }

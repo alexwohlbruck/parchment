@@ -1,18 +1,39 @@
 import XCTest
 
 /// Puts Parchment's widgets on a clean home screen, and shows the home and Lock Screens, for the platform shots. Launch the app once with `-platform-fixture YES`
-/// first, which writes the widgets' snapshot; the shots themselves are taken with `simctl io screenshot`.
+/// first, which writes the widgets' snapshot and fixture; the shots themselves are taken with `simctl io screenshot`.
 nonisolated final class PlatformScreenshots: XCTestCase {
-    /// Gallery pages, in the order the bundle declares the families.
-    private enum Page: Int {
-        case departuresSmall, departuresMedium, tripTime, directionsHome
+    /// Which gallery pages to add, by index in the order the bundle declares widgets and their home screen families
+    /// (`TEST_RUNNER_WIDGET_PAGES=1,0`): Leave by small and medium, then each widget after it.
+    private var pages: [Int] {
+        (ProcessInfo.processInfo.environment["WIDGET_PAGES"] ?? "0").split(separator: ",").compactMap { Int($0) }
     }
 
     @MainActor func testAddHomeScreenWidgets() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         home()
         removeWidgets(springboard)
-        for page in [Page.departuresMedium, .directionsHome, .tripTime] { add(page, springboard) }
+        for page in pages { add(page, springboard) }
+        home()
+    }
+
+    /// The home screen's icon and widget style (`TEST_RUNNER_HOME_STYLE`: Default, Dark, Clear or Tinted), for the
+    /// tinted rendering shots.
+    @MainActor func testStyleHomeScreen() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        home()
+        edit(springboard)
+        springboard.buttons["Edit"].tap()
+        let customize = springboard.buttons["Customize"].firstMatch
+        XCTAssertTrue(customize.waitForExistence(timeout: 5))
+        customize.tap()
+        sleep(2)
+        let style = ProcessInfo.processInfo.environment["HOME_STYLE"] ?? "Tinted"
+        let option = springboard.buttons[style].firstMatch
+        if option.waitForExistence(timeout: 5) { option.tap() }
+        sleep(2)
+        try? springboard.debugDescription.write(toFile: "/tmp/p23i-ui-customize.txt", atomically: true, encoding: .utf8)
+        home()
         home()
     }
 
@@ -96,7 +117,7 @@ nonisolated final class PlatformScreenshots: XCTestCase {
         home()
     }
 
-    @MainActor private func add(_ page: Page, _ springboard: XCUIApplication) {
+    @MainActor private func add(_ page: Int, _ springboard: XCUIApplication) {
         edit(springboard)
         springboard.buttons["Edit"].tap()
         springboard.buttons["Add Widget"].firstMatch.tap()
@@ -108,7 +129,7 @@ nonisolated final class PlatformScreenshots: XCTestCase {
         let addButton = springboard.buttons[" Add Widget"]
         XCTAssertTrue(addButton.waitForExistence(timeout: 5))
         let preview = springboard.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Parchment, '"))
-        for _ in 0..<page.rawValue {
+        for _ in 0..<page {
             preview.firstMatch.swipeLeft()
             sleep(1)
         }

@@ -1,0 +1,29 @@
+import Foundation
+
+/// What widgets show that only the app can work out, because it needs the identity key or the app's stores: written to
+/// the App Group by the app, read by the widgets. Each part says when it was made.
+public nonisolated struct WidgetFeed: Codable, Equatable, Sendable {
+    /// Arrivals at frequents and saved places by weekday and hour (`LeaveByPrediction.patterns`), by place id.
+    public var patterns: [String: [Int]] = [:]
+    public var patternsAt: Date?
+    /// Saved trips still to leave.
+    public var trips: [LeaveByDestination] = []
+
+    public init() {}
+}
+
+public nonisolated enum WidgetFeedFile {
+    static let name = "widget-feed.json"
+
+    public static func read() -> WidgetFeed {
+        AppGroup.read(name).flatMap { try? JSONDecoder().decode(WidgetFeed.self, from: $0) } ?? WidgetFeed()
+    }
+
+    public static func write(_ feed: WidgetFeed) throws {
+        try AppGroup.write(try JSONEncoder().encode(feed), to: name)
+    }
+
+    public static func clear() {
+        AppGroup.remove(name)
+    }
+}

@@ -156,6 +156,16 @@ public enum TravelModeEnum: String, AppEnum {
         .transit: DisplayRepresentation(title: "directions.modes.transit", image: .init(systemName: "tram.fill")),
     ]
 
+    /// The mode's name, as the planner's mode picker says it.
+    public static func title(_ mode: String?) -> String {
+        switch mode {
+        case "walking": t("directions.modes.walking")
+        case "biking", "cycling": t("directions.modes.cycling")
+        case "transit", "bus", "tram", "subway", "rail", "ferry": t("directions.modes.transit")
+        default: t("directions.modes.driving")
+        }
+    }
+
     /// The SF Symbol a planner mode reads as, `multi` and unknowns as a car.
     public static func symbol(_ mode: String?) -> String {
         switch mode {

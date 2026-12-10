@@ -2,6 +2,10 @@
 
 ### Added
 
+* iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
+* iPhone: count down to a departure on the Lock Screen from any departure row.
+* iPhone: home and lock screen widgets for departures at a saved stop, travel time to a saved place, and directions home.
+
 ### Changed
 
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.

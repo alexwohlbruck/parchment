@@ -16,14 +16,20 @@ class LiveProgressTest {
     }
 
     @Test
-    fun `a drive then a walk merges into one accent stretch with a waypoint where the mode changes`() {
+    fun `a drive then a walk keeps the walk neutral and needs no point`() {
         val bar = liveProgress(listOf(segment(0, "driving", 0.0, 4000.0), segment(1, "walking", 4000.0, 4300.0)))
-        assertEquals(listOf(LiveSegment(4300, LiveSegmentKind.Travel)), bar.segments)
-        assertEquals(listOf(LivePoint(4000, LivePointKind.Waypoint)), bar.points)
+        assertEquals(listOf(LiveSegment(4000, LiveSegmentKind.Travel), LiveSegment(300, LiveSegmentKind.Walk)), bar.segments)
+        assertEquals(emptyList<LivePoint>(), bar.points)
     }
 
     @Test
-    fun `transit rides take their line colour, walks go neutral, and each ride marks its stops`() {
+    fun `a walk on its own is the accent`() {
+        val bar = liveProgress(listOf(segment(0, "walking", 0.0, 800.0)))
+        assertEquals(listOf(LiveSegment(800, LiveSegmentKind.Travel)), bar.segments)
+    }
+
+    @Test
+    fun `transit rides take their line colour, walks go neutral, and only transfers and the last get-off are marked`() {
         val bar = liveProgress(
             listOf(
                 segment(0, "walking", 0.0, 400.0),
@@ -44,22 +50,35 @@ class LiveProgressTest {
             bar.segments,
         )
         assertEquals(
-            listOf(
-                LivePoint(400, LivePointKind.Board),
-                LivePoint(6400, LivePointKind.Alight),
-                LivePoint(6600, LivePointKind.Board),
-                LivePoint(9600, LivePointKind.Alight),
-            ),
+            listOf(LivePoint(6600, LivePointKind.Transfer, "0000ff"), LivePoint(9600, LivePointKind.GetOff, "0000ff")),
             bar.points,
         )
     }
 
     @Test
-    fun `back to back rides stay apart so each keeps its colour`() {
-        val bar = liveProgress(listOf(segment(0, "transit", 0.0, 100.0, "aaaaaa"), segment(1, "transit", 100.0, 300.0, "aaaaaa")))
+    fun `back to back rides stay apart so each keeps its colour, with the transfer between them`() {
+        val bar = liveProgress(listOf(segment(0, "transit", 0.0, 100.0, "aaaaaa"), segment(1, "transit", 100.0, 300.0, "bbbbbb")))
         assertEquals(2, bar.segments.size)
-        // The first boarding sits at the start and the last get-off at the end, where the bar's own ends already show them.
-        assertEquals(listOf(LivePoint(100, LivePointKind.Alight), LivePoint(100, LivePointKind.Board)), bar.points)
+        // The last get-off sits at the end, where the bar's own end already shows it.
+        assertEquals(listOf(LivePoint(100, LivePointKind.Transfer, "bbbbbb")), bar.points)
+    }
+
+    @Test
+    fun `a long trip keeps the get-off and drops the latest transfers past four points`() {
+        val rides = (0 until 6).map { segment(it, "transit", it * 100.0, it * 100.0 + 100.0, "00000$it") } + segment(6, "walking", 600.0, 700.0)
+        val points = liveProgress(rides).points
+        assertEquals(4, points.size)
+        assertEquals(LivePoint(600, LivePointKind.GetOff, "000005"), points.last())
+        assertEquals(listOf(100, 200, 300), points.dropLast(1).map { it.position })
+    }
+
+    @Test
+    fun `the segment under a position, with a boundary belonging to the next one`() {
+        val bar = liveProgress(listOf(segment(0, "walking", 0.0, 100.0), segment(1, "transit", 100.0, 300.0, "ff0000")))
+        assertEquals(LiveSegmentKind.Walk, bar.segmentAt(0)?.kind)
+        assertEquals(LiveSegmentKind.Ride, bar.segmentAt(100)?.kind)
+        assertEquals(LiveSegmentKind.Ride, bar.segmentAt(300)?.kind)
+        assertNull(LiveProgress(emptyList(), emptyList()).segmentAt(0))
     }
 
     @Test

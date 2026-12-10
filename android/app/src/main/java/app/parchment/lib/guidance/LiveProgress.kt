@@ -4,23 +4,30 @@ import kotlin.math.roundToInt
 
 /** How a stretch of the live notification's bar is coloured. */
 enum class LiveSegmentKind {
-    /** Driving, walking or cycling on a route with no rides: the accent. */
+    /** The route's main way of travelling: the accent. */
     Travel,
 
     /** A ride, in its line's colour. */
     Ride,
 
-    /** A walk between rides: neutral. */
+    /** A walk on a route that mostly isn't one: neutral. */
     Walk,
 }
 
 data class LiveSegment(val length: Int, val kind: LiveSegmentKind, val lineColor: String? = null)
 
-enum class LivePointKind { Waypoint, Board, Alight }
+enum class LivePointKind {
+    /** Boarding a ride after an earlier one. */
+    Transfer,
 
-data class LivePoint(val position: Int, val kind: LivePointKind)
+    /** Getting off the last ride. */
+    GetOff,
+}
 
-/** The bar of a guidance notification: segments in route metres, the points on them, and the travel mode at the start. */
+/** A moment to act on, drawn in the colour of the [lineColor] ride it belongs to. */
+data class LivePoint(val position: Int, val kind: LivePointKind, val lineColor: String? = null)
+
+/** The bar of a guidance notification: segments in route metres and the points on them. */
 data class LiveProgress(val segments: List<LiveSegment>, val points: List<LivePoint>) {
     val total: Int get() = segments.sumOf { it.length }
 
@@ -31,44 +38,54 @@ data class LiveProgress(val segments: List<LiveSegment>, val points: List<LivePo
         val percent = (travelled / total * 100).toInt().coerceIn(0, 100)
         return (total.toLong() * percent / 100).toInt()
     }
+
+    /** The segment under [position]; a boundary belongs to the segment that starts there. */
+    fun segmentAt(position: Int): LiveSegment? {
+        var end = 0
+        segments.forEach { segment ->
+            end += segment.length
+            if (position < end) return segment
+        }
+        return segments.lastOrNull()
+    }
 }
 
 private fun isRide(segment: NavSegment) = segment.mode == "transit"
 
+/** `ProgressStyle` shows at most four points. */
+private const val MAX_POINTS = 4
+
 /**
  * The bar for a leg (23c): one segment per stretch of the route, length proportional to distance, with neighbours of the
- * same look merged. Rides take their line colour and walks between them go neutral; a route with no rides is all accent.
- * Points mark where the mode changes on a route with no rides, and each ride's boarding and get-off stops.
+ * same look merged. Rides take their line colour; walks go neutral unless the whole route is a walk; anything else is
+ * the accent. Points mark only what to act on: each transfer onto a later ride, and getting off the last one.
  */
 fun liveProgress(segments: List<NavSegment>): LiveProgress {
-    val transit = segments.any(::isRide)
+    val walkIsTravel = segments.all { it.mode == "walking" }
     val bars = mutableListOf<LiveSegment>()
-    val points = mutableListOf<LivePoint>()
+    val rides = mutableListOf<Triple<Int, Int, String?>>()
     var offset = 0
-    segments.forEachIndexed { i, segment ->
+    segments.forEach { segment ->
         val length = (segment.endDistance - segment.startDistance).roundToInt().coerceAtLeast(0)
-        if (length == 0) return@forEachIndexed
+        if (length == 0) return@forEach
         val bar = when {
             isRide(segment) -> LiveSegment(length, LiveSegmentKind.Ride, segment.lineColor)
-            transit -> LiveSegment(length, LiveSegmentKind.Walk)
+            segment.mode == "walking" && !walkIsTravel -> LiveSegment(length, LiveSegmentKind.Walk)
             else -> LiveSegment(length, LiveSegmentKind.Travel)
         }
         val last = bars.lastOrNull()
-        if (last != null && last.kind == bar.kind && last.lineColor == bar.lineColor && bar.kind != LiveSegmentKind.Ride) {
+        if (last != null && last.kind == bar.kind && bar.kind != LiveSegmentKind.Ride) {
             bars[bars.lastIndex] = last.copy(length = last.length + length)
         } else {
             bars += bar
         }
-        when {
-            isRide(segment) -> {
-                points += LivePoint(offset, LivePointKind.Board)
-                points += LivePoint(offset + length, LivePointKind.Alight)
-            }
-            !transit && i > 0 && segments[i - 1].mode != segment.mode -> points += LivePoint(offset, LivePointKind.Waypoint)
-        }
+        if (isRide(segment)) rides += Triple(offset, offset + length, segment.lineColor)
         offset += length
     }
-    return LiveProgress(bars, points.filter { it.position in 1 until offset }.distinct())
+    val transfers = rides.drop(1).map { (start, _, color) -> LivePoint(start, LivePointKind.Transfer, color) }
+    val getOff = rides.lastOrNull()?.let { (_, end, color) -> LivePoint(end, LivePointKind.GetOff, color) }
+    val points = (listOfNotNull(getOff) + transfers).filter { it.position in 1 until offset }.take(MAX_POINTS)
+    return LiveProgress(bars, points.sortedBy { it.position })
 }
 
 /** What the status-bar chip shows: a short text, or a count down to a departure that ticks on its own. */

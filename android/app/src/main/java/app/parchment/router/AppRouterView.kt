@@ -58,6 +58,8 @@ import app.parchment.types.Coordinates
 import app.parchment.views.map.MapScreen
 import app.parchment.lib.router.isPublicLink
 import androidx.compose.runtime.LaunchedEffect
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.shell.rememberLayoutMode
 import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
@@ -114,6 +116,7 @@ fun AppRouterView(
         LocalAppNavigator provides navigator,
         LocalMapCanvasState provides mapCanvasState,
         LocalLaunchOptions provides launch,
+        LocalLayoutMode provides rememberLayoutMode(),
     ) {
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
@@ -165,7 +168,7 @@ fun AppRouterView(
         }
 
         if (settings.isNotEmpty()) {
-            SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
+            SettingsDialog(settings, firstPage = Route.Account(), onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })

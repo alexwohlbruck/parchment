@@ -5,7 +5,7 @@ import ParchmentKit
 import WidgetKit
 
 /// Keeps the App Group snapshot, Spotlight and the widgets in step with the open account: rebuilt 2 s after the Library
-/// changes, wiped when the account closes. Nothing here touches the network or location.
+/// changes, wiped when the account closes, without network or location. Also commits the share extension's saves.
 @MainActor
 final class PlatformSnapshotService {
     static let shared = PlatformSnapshotService()
@@ -28,6 +28,7 @@ final class PlatformSnapshotService {
     /// Widgets reload when the app comes back, so a board or trip time catches up with what the app just saw.
     func didBecomeActive() {
         WidgetCenter.shared.reloadAllTimelines()
+        Task { await PendingSharesService.commit() }
     }
 
     private func observe() {
@@ -66,6 +67,7 @@ final class PlatformSnapshotService {
 
     private func publish(_ inputs: Inputs) async {
         guard let account = inputs.account else { return wipe() }
+        await PendingSharesService.commit()
         let snapshot = PlatformSnapshotBuilder.make(
             server: account.server, userId: account.userId, units: inputs.units,
             mode: inputs.mode == SelectedMode.multi ? nil : inputs.mode,
@@ -90,6 +92,7 @@ final class PlatformSnapshotService {
         guard written != nil || PlatformSnapshotFile.read() != nil else { return }
         written = nil
         PlatformSnapshotFile.clear()
+        PendingSharesFile.clear()
         WidgetCenter.shared.reloadAllTimelines()
         ParchmentAppShortcuts.updateAppShortcutParameters()
         Task { await SpotlightIndex.removeAll() }

@@ -37,6 +37,8 @@ targets:
         embed: true
       - target: ParchmentWidgets
         embed: true
+      - target: ParchmentShare
+        embed: true
       - package: GRDB
       - package: NeuralVoices
       - package: Clipper2
@@ -93,6 +95,18 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment
             CFBundleURLSchemes: [parchment]
+        MKDirectionsApplicationSupportedModes:
+          - MKDirectionsModeCar
+          - MKDirectionsModePedestrian
+          - MKDirectionsModeBike
+          - MKDirectionsModeBus
+          - MKDirectionsModeSubway
+          - MKDirectionsModeTrain
+          - MKDirectionsModeStreetCar
+          - MKDirectionsModeFerry
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: MKDirectionsRequest
+            LSItemContentTypes: [com.apple.maps.directionsrequest]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -155,6 +169,48 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
         PRODUCT_NAME: ParchmentWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  ParchmentShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentShare
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentShare/ParchmentShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentShare/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.vcard"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count >= 1).@count >= 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
+        PRODUCT_NAME: ParchmentShare
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

@@ -206,3 +206,42 @@ struct PlatformDonationsTests {
         #expect(PlatformDonations.place(near: Coordinates(lat: 35.2300, lng: -80.8400), in: snapshot) == nil)
     }
 }
+
+struct SharedItemTests {
+    @Test func appleMapsVCardCarriesItsLink() {
+        let card = """
+        BEGIN:VCARD
+        VERSION:3.0
+        N:;Joe Coffee;;;
+        item1.URL;type=pref:http://maps.apple.com/?ll=40.742\\,-73.995&q=Joe%20Coffee
+        item1.X-ABLabel:map url
+        END:VCARD
+        """
+        #expect(SharedItem.from(vCard: card) == .link(URL(string: "http://maps.apple.com/?ll=40.742,-73.995&q=Joe%20Coffee")!))
+    }
+
+    @Test func textWithALinkSharesTheLink() {
+        #expect(SharedItem.from(text: "Meet here https://maps.app.goo.gl/abc123 at 6") == .link(URL(string: "https://maps.app.goo.gl/abc123")!))
+    }
+
+    @Test func plainTextStaysText() {
+        #expect(SharedItem.from(text: "  1600 Amphitheatre Pkwy  ") == .text("1600 Amphitheatre Pkwy"))
+        #expect(SharedItem.from(text: "   ") == nil)
+    }
+}
+
+struct PendingSharesTests {
+    @Test func aQueuedShareSavesAsAPinAtItsPoint() {
+        let place = PendingSharesService.place(PendingShare(name: "Joe Coffee", coordinates: Coordinates(lat: 40.742, lng: -73.995),
+                                                            collectionId: "c1"))
+        #expect(place.name?.value == "Joe Coffee")
+        #expect(place.geometry?.value.center == Coordinates(lat: 40.742, lng: -73.995))
+        #expect(place.id == "coords/40.742/-73.995")
+    }
+
+    @Test func mapLinkWithoutAPointHasNoCoordinates() throws {
+        let link = try JSONDecoder().decode(MapLink.self, from: Data(#"{"intent":"place","query":"1600 Amphitheatre"}"#.utf8))
+        #expect(link.coordinates == nil)
+        #expect(link.query == "1600 Amphitheatre")
+    }
+}

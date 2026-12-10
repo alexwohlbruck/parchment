@@ -59,6 +59,7 @@ import app.parchment.types.WaypointTimeConstraint
 import app.parchment.types.WaypointTimeMode
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import app.parchment.lib.place.getPlaceRoute
 import app.parchment.lib.place.placeLookup
 import app.parchment.lib.preferences.forEstimates
@@ -370,6 +371,33 @@ class DirectionsStore(
         runLegPass(choice.pass)
         if (!choice.advanced) _state.update { it.copy(openedTrip = it.journey) }
         return choice.advanced
+    }
+
+    /**
+     * Ask's proposed trip (`useAskTripPreview`): its [stops] and [departureTime] set and, when the mode is neither Multi
+     * nor [kind], Multi. [plan] (`POST /directions/`'s answer) shows without a request; without one it plans as usual.
+     * The trips, or null when none came.
+     */
+    suspend fun preview(stops: List<Waypoint>, departureTime: String?, kind: String, plan: JsonObject?): TripsResponse? {
+        clearTrip()
+        _state.update {
+            it.copy(
+                waypoints = stops,
+                departureTime = departureTime,
+                arriveBy = null,
+                selectedMode = if (it.selectedMode == SelectedMode.MULTI || it.selectedMode == kind) it.selectedMode else SelectedMode.MULTI,
+            )
+        }
+        if (plan != null) {
+            val response = runCatching { tripsResponse(plan, stops) }.getOrNull()?.takeIf { it.trips.isNotEmpty() } ?: return null
+            val key = requestKey(stops)
+            lastRequestKey = key
+            setTrips(response, keepSelection = false)
+            _state.update { it.copy(plannedKey = key, plannedAt = now()) }
+            return response
+        }
+        plan()
+        return state.first { !it.loading }.trips
     }
 
     /** Drops the stops and trips, and with them the line and markers. */

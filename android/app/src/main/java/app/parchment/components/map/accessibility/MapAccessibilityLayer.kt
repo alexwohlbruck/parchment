@@ -31,6 +31,9 @@ import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.map.accessibility.MapFeatureKind
 import app.parchment.lib.map.accessibility.MapFeatureSpot
+import app.parchment.lib.map.accessibility.VisibleArea
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import app.parchment.lib.map.accessibility.featureLabel
 import app.parchment.lib.map.accessibility.orderMapFeatures
 import app.parchment.lib.search.getSearchResultName
@@ -58,6 +61,7 @@ private class MapFeature(val label: String, val selected: Boolean = false, val o
 @Composable
 fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
+    val layoutDirection = LocalLayoutDirection.current
     val navigator = LocalAppNavigator.current
     val directions = LocalAppContainer.current.directionsStore
     val directionsLabel = stringResource(R.string.directions__directionsHere)
@@ -74,7 +78,8 @@ fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) 
     val stops = state.directions?.stops
     val results = state.searchResults
     val vehicles = state.transitVehicles
-    val spots = remember(idles, selection, stops, results, vehicles, t) {
+    val inset = with(LocalDensity.current) { (TARGET / 2).toPx() }
+    val spots = remember(idles, selection, stops, results, vehicles, t, state.startPadding, state.bottomPadding) {
         val (width, height) = state.size ?: return@remember emptyList()
         fun spot(kind: MapFeatureKind, at: Coordinates?, feature: () -> MapFeature): MapFeatureSpot<() -> MapFeature>? {
             val (x, y) = at?.let(state::screenLocation) ?: return null
@@ -113,7 +118,16 @@ fun MapAccessibilityLayer(state: MapCanvasState, modifier: Modifier = Modifier) 
                 }?.let(::add)
             }
         }
-        orderMapFeatures(candidates, width.toFloat(), height.toFloat())
+        // Whole targets only, clear of the sheets and the side panel.
+        val start = state.startPadding.toFloat()
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        val area = VisibleArea(
+            left = (if (rtl) 0f else start) + inset,
+            top = inset,
+            right = width.toFloat() - (if (rtl) start else 0f) - inset,
+            bottom = height.toFloat() - state.bottomPadding - inset,
+        )
+        orderMapFeatures(candidates, area)
     }
     val half = with(LocalDensity.current) { (TARGET / 2).roundToPx() }
     // After the sheets and panel, so reading order runs search, content, then the map.

@@ -230,7 +230,12 @@ class CanvasesStore(
         val session = session ?: return null
         val current = get(id) ?: return null
         return try {
-            val online: suspend () -> SavedCanvas = { service.rename(session.server, session.account.userId, current, draft).also(::upsert) }
+            val online: suspend () -> SavedCanvas = {
+                service.rename(session.server, session.account.userId, current, draft).also {
+                    upsert(it)
+                    recordRename(id, current, draft, it)
+                }
+            }
             sync?.queueing(online) {
                 val local = current.copy(name = draft.name, description = draft.description, icon = draft.icon, iconColor = draft.iconColor)
                 val payload = buildJsonObject {
@@ -249,6 +254,22 @@ class CanvasesStore(
             history.error(strings.t("canvases.saveFailed"))
             null
         }
+    }
+
+    /** Undo puts the old name, description and icon back (`history.updated`). */
+    private fun recordRename(id: String, before: SavedCanvas, draft: CanvasDraft, renamed: SavedCanvas) {
+        val session = session ?: return
+        val previous = CanvasDraft(before.name.orEmpty(), before.description, before.icon ?: "Map", before.iconColor ?: "iris", before.scheme)
+        val apply: suspend (CanvasDraft) -> Unit = { target ->
+            get(id)?.let { upsert(service.rename(session.server, session.account.userId, it, target)) }
+        }
+        val name = displayName(renamed)
+        history.record(
+            strings.t("history.updated", mapOf("name" to name)),
+            strings.t("history.changedBack", mapOf("name" to name)),
+            undo = { apply(previous) },
+            redo = { apply(draft) },
+        )
     }
 
     /** The caller confirms first and reports the outcome where the user is looking; null on failure. */

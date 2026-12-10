@@ -122,6 +122,10 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val mapCanvasState = rememberMapCanvasState { launch.camera ?: mapStore.persistedCamera ?: MapCamera.Default }
     val settings by mapStore.settings.collectAsStateWithLifecycle()
     MapBehavior(mapCanvasState, settings, container.griddedCities)
+    DisposableEffect(mapCanvasState) {
+        container.routePrefetch.zoom = { mapCanvasState.currentCamera()?.zoom }
+        onDispose { container.routePrefetch.zoom = { null } }
+    }
     StartupLocate(mapCanvasState) { launch.camera == null && mapStore.settings.value.startup == StartupLocation.LocateMe }
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()

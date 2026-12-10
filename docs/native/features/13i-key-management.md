@@ -299,6 +299,7 @@ Nothing new. The seed changes in place (13's storage).
 - **Entries:** Rotate encryption keys (Ready only) and Set up another device in Settings → Account → Encryption keys; Pair with your other device and Lost your words? on the Restore sheet. Deleting a passkey with a slot offers Refresh as a snackbar action rather than a dialog, which opens the rotate sheet from the Account page.
 - **Tests:** `RotationPlanTest` (fixed seeds: every record opens under the new seed, versions and ids kept, shares to the right keys; aborts on unreadable, remote and unknown keys), `TransferQrTest` (payload and its errors, the code both ways, a wrong signing key refused) and the `device-transfer` vector.
 - **Not exercised against a server:** every flow needs a session and the proxy forwards none, so they are covered by the tests above only.
+- **Refresh after deleting a passkey** (`PasskeysPage.offerRefresh`) was built with rotation; the 2026-12-08 parity review listed it as missing by mistake.
 
 ## iOS as built
 

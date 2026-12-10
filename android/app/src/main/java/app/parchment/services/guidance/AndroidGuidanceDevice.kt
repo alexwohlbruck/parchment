@@ -12,6 +12,7 @@ import app.parchment.lib.directions.tripOptionFromJson
 import app.parchment.lib.guidance.Fix
 import app.parchment.lib.guidance.MotionSample
 import app.parchment.lib.guidance.legSegments
+import app.parchment.services.device.CompassService
 import app.parchment.services.speech.SpeechOptions
 import app.parchment.services.speech.SpeechService
 import app.parchment.services.system.lastKnownLocation
@@ -36,6 +37,7 @@ class AndroidGuidanceDevice(
     private val speech: SpeechService,
     private val reroutes: RerouteService,
     private val appStore: AppStore,
+    private val compassService: CompassService,
 ) : GuidanceDevice {
     private val location = GuidanceLocationSource(context)
     private val motion = GuidanceMotionSource(context)
@@ -97,7 +99,7 @@ class AndroidGuidanceDevice(
             it == PowerManager.LOCATION_MODE_GPS_DISABLED_WHEN_SCREEN_OFF || it == PowerManager.LOCATION_MODE_ALL_DISABLED_WHEN_SCREEN_OFF
         }
 
-    override fun compassHeading(): Double? = null
+    override fun compass() = compassService.reading.value
 
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?) =
         reroutes.reroute(position, heading, speed, destination, mode, preferences)

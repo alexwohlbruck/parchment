@@ -60,6 +60,19 @@
                 <data android:pathPrefix="/c/" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".services.place.MangroveCallbackActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="map.parchment.app" android:path="/oauth/mangrove.html" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".services.guidance.GuidanceService"
             android:exported="false"

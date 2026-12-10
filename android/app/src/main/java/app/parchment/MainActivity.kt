@@ -84,6 +84,16 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    override fun onResume() {
+        super.onResume()
+        (application as ParchmentApp).container.mangroveSignIn.onAppResumed()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as ParchmentApp).container.mangroveSignIn.onAppStopped()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openGuidanceFrom(intent)

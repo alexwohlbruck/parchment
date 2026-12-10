@@ -37,6 +37,11 @@ import app.parchment.services.storage.AccountScope
 import app.parchment.services.storage.DeviceAccountDatabases
 import app.parchment.services.storage.DeviceDatabase
 import app.parchment.services.storage.SecureStore
+import app.parchment.services.place.BookingService
+import app.parchment.services.place.ListingsService
+import app.parchment.services.place.MangroveReviewService
+import app.parchment.services.place.MangroveSignInFlow
+import app.parchment.stores.place.MangroveStore
 import app.parchment.services.storage.ServerDocumentCache
 import app.parchment.services.offline.OfflineDownloadWorker
 import app.parchment.services.sync.registerLibraryMutations
@@ -192,6 +197,12 @@ import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.lib.guidance.SimulationScript
+import app.parchment.lib.guidance.NavRoute
+import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.offline.LayerOptions
+import app.parchment.types.OfflineSourceKind
+import app.parchment.services.guidance.RoutePrefetchService
+import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
@@ -317,7 +328,7 @@ class AppContainer(context: Context) {
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)
-    private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache)
+    private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache) { mangroveStore.revoke(it) }
     val placeService = PlaceService(api, scope)
     val arrivalPointsService = ArrivalPointsService(api)
 
@@ -430,6 +441,11 @@ class AppContainer(context: Context) {
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
+    val bookingService = BookingService(api)
+    val listingsService = ListingsService(api)
+    val mangroveReviewService = MangroveReviewService(http)
+    val mangroveStore = MangroveStore(secrets, mangroveReviewService)
+    val mangroveSignIn = MangroveSignInFlow(scope)
     val categoryPaletteStore: CategoryPaletteStore = CategoryPaletteStore(scope, placeService, serverDocuments, serverStore)
     val placeTypeLabelsStore = PlaceTypeLabelsStore(scope, PlaceTypesService(api), serverDocuments, serverStore)
     val whatFreeWords = WhatFreeWordsService(context.assets)
@@ -473,7 +489,8 @@ class AppContainer(context: Context) {
     val routeSearchService = RouteSearchService(api, searchService)
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
-    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
+    val compassService = CompassService(context)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService)
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
     private val premiumNavigation = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value }
     val guidanceStore = GuidanceStore(
@@ -482,10 +499,26 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
     )
-    val compassService = CompassService(context)
     /** The traveller's facing each frame, from the route, the course and the compass. */
     val facingService = FacingService(guidanceStore, compassService).also { facing ->
         scope.launch { guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect(facing::guiding) }
+    }
+    /** The map along the road ahead, fetched into the engine's cache while guidance runs (21f). */
+    val routePrefetch = RoutePrefetchService(context, scope, http, connectivity) {
+        val inputs = offlineMapSources.inputs(serverStore.selected.value, mapStore.settings.value.variant(dark = false), layersStore.library.value)
+        inputs?.styleSources?.values.orEmpty().mapNotNull(LayerOptions::offlineSource)
+            .filter { it.kind != OfflineSourceKind.RasterDem || mapStore.settings.value.terrain3d }
+    }.also { prefetch ->
+        var guided: NavRoute? = null
+        scope.launch {
+            guidanceStore.state.collect { state ->
+                val route = state.route
+                if (route !== guided) prefetch.stop().also { guided = route }
+                val puck = state.progress?.puck ?: return@collect
+                if (route == null || state.status == GuidanceStatus.Arrived || state.status == GuidanceStatus.Away) return@collect
+                prefetch.update(route, puck.s, travelModeAt(route, puck.s))
+            }
+        }
     }
     private val dockService = DockService(api)
     private var dockSource: DockSource = dockService
@@ -536,6 +569,7 @@ class AppContainer(context: Context) {
         curateTrips = portolanStore::withCuratedTripColors,
         availableVehicles = { Vehicles.located(vehiclesStore.activeVehicles) },
         isOffline = { connectivity.isOffline },
+        compass = { compassService.reading.value },
     )
     val offlineStore = OfflineStore(
         scope, OfflineRegionRepository { deviceDatabase.offlineRegions() }, offlinePacks, offlineFiles, offlineGlyphs, offlineMapSources, offlineEngine,
@@ -558,7 +592,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
+        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(

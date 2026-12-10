@@ -5,6 +5,7 @@ import app.parchment.lib.directions.travellerHeading
 import app.parchment.lib.guidance.Announcement
 import app.parchment.lib.guidance.Announcer
 import app.parchment.lib.guidance.CadenceInput
+import app.parchment.lib.guidance.CompassReading
 import app.parchment.lib.guidance.CadenceRide
 import app.parchment.lib.guidance.Cardinal
 import app.parchment.lib.guidance.Fix
@@ -159,7 +160,7 @@ interface GuidanceDevice {
     fun startBackground(): Boolean
     fun stopBackground()
     val gpsOffWithScreen: Boolean
-    fun compassHeading(): Double?
+    fun compass(): CompassReading
     suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject?
     fun saveSnapshot(snapshot: GuidanceSnapshot?)
     /** The device's last position before guidance asked for any. */
@@ -494,7 +495,8 @@ class GuidanceStore(
     private fun updateTurnAround(route: NavRoute, puck: PuckState): TurnAroundCue? {
         val watch = turnAroundWatch ?: return null
         val fix = engine?.diagnostics?.lastFix
-        val heading = travellerHeading(HeadingSources(course = fix?.heading, speed = fix?.speed, compass = device.compassHeading()))
+        val compass = device.compass()
+        val heading = travellerHeading(HeadingSources(fix?.heading, fix?.speed, compass.heading, compass.accuracy))
         val routeBearing = smoothedBearingAt(route, puck.s, START_BEARING_WINDOW)
         val raised = watch.update(TravelPose(travelModeAt(route, puck.s), fix?.speed, heading, routeBearing, puck.s, nowSec))
         if (!watch.active) return null

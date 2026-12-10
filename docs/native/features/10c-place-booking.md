@@ -204,8 +204,22 @@ iOS records them with `ParchmentUITests/PlaceBookingScreenshots` (plan menu, rev
 - **iOS: the Mangrove callback is always `https://map.parchment.app/oauth/mangrove.html`**, the domain in the app's associated domains, whichever server the app talks to.
 - **iOS: Post drops the keyboard**, so the sign-in panel it may open is in view.
 
+- **Android: the booking card stands alone above Details**, so its lookups run only while it's composed; nothing is drawn while an untagged restaurant waits on its venues.
+- **Android: no Cancel is hidden while signing in;** the sign-in panel keeps Cancel, which drops the held review, since a Custom Tab has no cancel the app can see.
+
 - **Mangrove session storage (both):** in the Keychain / encrypted preferences, since the token can sign reviews as the user. The web keeps it in plain `localStorage`.
 - **Sign-in window (both):** the system authentication browser instead of a popup and a `BroadcastChannel`.
+
+## Android as built
+
+- **Logic** (`lib/place/booking/`): `BookingKind`, `VenuePages`, `BookingBrands`, `PlaceBookingLinks`, `PlaceStay` and `ListingProviders`; `lib/place/reviews/MangroveSubject.kt`; `lib/web/WebLink.kt` builds links as `URLSearchParams` does. Types in `types/BookingTypes.kt`. Tests: `PlaceBookingLinksTest` and `PlaceStayTest` (the web's `place-booking`, `place-stay`, `listing-providers` and `booking-venues` cases) and `MangroveReviewServiceTest` (`mangrove` and the review service's request shapes on MockWebServer).
+- **Booking:** `components/place/booking/PlaceBooking.kt` is the first Overview item, an `OutlinedCard` with `FilterChip`s opening `DropdownMenu`s (the current option checked). Rows are 48 dp with a 20 dp logo in the 24 dp icon column, so titles line up with Details; captions and chips start at the titles. The plan is kept per place with `rememberSaveable`. `StayPrices.kt` has the free-cancellation `Switch` row; free cancellation is forest green (600, 400 on dark) as the open-now status, *Book in app* the theme primary.
+- **Reviews:** `components/place/reviews/MangroveReviewState.kt` (`useMangroveReview` and `useCanReviewPlace`), `ReviewForm.kt` (stars as a radio group, `OutlinedTextField`s, delete confirmed in an `AlertDialog`) and `MangroveSignIn.kt` (full-width outlined buttons, OpenStreetMap with its mark and Passkey with the key). Outcomes go to the app's snackbar through `HistoryStore`. Afterwards `PlaceStore.refresh` refetches the place. The Reviews tab now exists when the person can write, with no count badge while there are no reviews.
+- **Mangrove sign-in:** `services/place/MangroveSignInFlow.kt` opens the signer in a Custom Tab. `MangroveCallbackActivity` holds the App Link for `https://map.parchment.app/oauth/mangrove.html` (auto-verified with the domain's other paths), hands the URL over and returns to the app with `CLEAR_TOP | SINGLE_TOP`, closing the tab. Coming back without a callback counts as a cancel. No Auth Tab: the app is on `androidx.browser` 1.8.0, which predates `AuthTabIntent`.
+- **Session:** `stores/place/MangroveStore.kt` keeps it in the Keystore-wrapped `secrets` store under `AccountSecrets.mangrove`, wiped with the account; at sign-out `UserCacheService` revokes it first (open question 4).
+- **Listings:** `components/place/listings/PlaceListings.kt` below the sources for `places:listings:write` (`PermissionId.PLACES_LISTINGS_WRITE`); `ListingPicker.kt` is a modal bottom sheet with a search field, the paste field for booking providers, 48–56 dp choice rows with a check, and *Not on {provider}* last.
+- **Design pass** (Pixel emulator, light and dark, through a fixture proxy standing in the session, Mangrove's configuration, venues, seven sellers and listings): table, plan menu, stay light and dark, loading, empty and error for both kinds, the review form, the sign-in panel, listings and the picker, in `/tmp/parchment-native/10c-android/`. Fixed after the first shots: the free-cancellation green on dark, and the listings card's inset dividers (the booking card has none).
+- **Not run live:** the Mangrove signer (sign-in, posting, editing, deleting, *Your review*) needs a real Mangrove account and the App Link verified on a release signing key; the request shapes are unit-tested.
 
 ## Open questions
 

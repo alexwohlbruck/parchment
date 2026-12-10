@@ -34,6 +34,8 @@ import { logger } from '../../lib/logger'
 export interface Recipients {
   localUserIds: string[]
   remoteHandles: string[]
+  /** Narrows local delivery to sockets opened under these sessions. */
+  sessionIds?: string[]
 }
 
 /**

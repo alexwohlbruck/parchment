@@ -473,7 +473,8 @@ class AppContainer(context: Context) {
     val routeSearchService = RouteSearchService(api, searchService)
     /** Debug builds: guidance gives rich guidance without `premium:navigation`. */
     var forceRichGuidance = false
-    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore)
+    val compassService = CompassService(context)
+    private val guidanceDevice = AndroidGuidanceDevice(context, speechService, rerouteService, appStore, compassService)
     private val transitGuidanceService = TransitGuidanceService(api, transitDeparturesService, rerouteService)
     private val premiumNavigation = { forceRichGuidance || PermissionId.PREMIUM_NAVIGATION.id in authStore.permissions.value }
     val guidanceStore = GuidanceStore(
@@ -482,7 +483,6 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
     )
-    val compassService = CompassService(context)
     /** The traveller's facing each frame, from the route, the course and the compass. */
     val facingService = FacingService(guidanceStore, compassService).also { facing ->
         scope.launch { guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect(facing::guiding) }
@@ -536,6 +536,7 @@ class AppContainer(context: Context) {
         curateTrips = portolanStore::withCuratedTripColors,
         availableVehicles = { Vehicles.located(vehiclesStore.activeVehicles) },
         isOffline = { connectivity.isOffline },
+        compass = { compassService.reading.value },
     )
     val offlineStore = OfflineStore(
         scope, OfflineRegionRepository { deviceDatabase.offlineRegions() }, offlinePacks, offlineFiles, offlineGlyphs, offlineMapSources, offlineEngine,

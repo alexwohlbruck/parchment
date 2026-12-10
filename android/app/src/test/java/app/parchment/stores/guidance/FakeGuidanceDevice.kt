@@ -1,6 +1,7 @@
 package app.parchment.stores.guidance
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.parchment.lib.guidance.CompassReading
 import app.parchment.lib.guidance.Fix
 import app.parchment.lib.guidance.MotionSample
 import app.parchment.lib.i18n.Translate
@@ -49,7 +50,8 @@ internal class FakeGuidanceDevice : GuidanceDevice {
         background = false
     }
     override val gpsOffWithScreen = false
-    override fun compassHeading(): Double? = null
+    var compassReading = CompassReading(null, null, null)
+    override fun compass() = compassReading
     /** Answers reroutes from one point to another by mode; none by default. */
     var reroutes: (from: Coordinates, to: Coordinates, mode: String) -> JsonObject? = { _, _, _ -> null }
     override suspend fun reroute(position: Coordinates, heading: Double?, speed: Double?, destination: Coordinates, mode: String, preferences: JsonObject?): JsonObject? =

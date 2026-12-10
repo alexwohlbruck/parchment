@@ -41,6 +41,7 @@ import app.parchment.lib.directions.tripOptionFromJson
 import app.parchment.lib.directions.savedTripKey
 import app.parchment.lib.directions.withTravelTimes
 import app.parchment.lib.i18n.Translate
+import app.parchment.lib.guidance.CompassReading
 import app.parchment.lib.directions.LegBoard
 import app.parchment.lib.directions.LegFetch
 import app.parchment.lib.directions.LegPass
@@ -178,6 +179,7 @@ class DirectionsStore(
     /** The user's active vehicles with a location (`locatedVehicles`, 20f). */
     private val availableVehicles: () -> List<JsonObject> = { emptyList() },
     private val isOffline: () -> Boolean = { false },
+    private val compass: () -> CompassReading = { CompassReading(null, null, null) },
 ) {
     private val storedMode = storage.persisted(SELECTED_MODE, { it?.takeIf { mode -> mode in SelectedMode.SELECTABLE } ?: SelectedMode.MULTI }, { it })
     private val storedMix = storage.json(MODE_MIX, emptyList<String>())
@@ -460,6 +462,7 @@ class DirectionsStore(
 
     private fun buildRequest(stops: List<Waypoint>, s: DirectionsState = _state.value, leg: LegRequest? = null): JsonObject {
         val fix = userLocation()
+        val reading = compass()
         return tripRequest(
             stops,
             TripRequestInputs(
@@ -476,7 +479,8 @@ class DirectionsStore(
                         HeadingSources(
                             course = it.bearing.toDouble().takeIf { _ -> it.hasBearing() },
                             speed = it.speed.toDouble().takeIf { _ -> it.hasSpeed() },
-                            compass = null,
+                            compass = reading.heading,
+                            compassAccuracy = reading.accuracy,
                         ),
                     )
                 },

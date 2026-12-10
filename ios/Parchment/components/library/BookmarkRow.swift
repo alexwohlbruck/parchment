@@ -30,6 +30,7 @@ struct BookmarkRow<Menu: View>: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
         .contextMenu { menu() }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) { menu() }
     }

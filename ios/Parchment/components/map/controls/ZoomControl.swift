@@ -22,6 +22,9 @@ struct ZoomControl: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .contentShape(.hoverEffect, .capsule)
+        .help(Text(label))
         .accessibilityLabel(Text(label))
         .accessibilityShowsLargeContentViewer {
             Image(systemName: systemImage)

@@ -21,6 +21,7 @@ struct MapControlButton: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .controlSize(.large)
+        .help(Text(verbatim: label))
         .accessibilityLabel(label)
         .accessibilityInputLabels([label] + inputLabels)
         .accessibilityAddTraits(isOn == true ? .isSelected : [])

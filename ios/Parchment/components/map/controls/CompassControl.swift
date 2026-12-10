@@ -64,6 +64,8 @@ struct CompassControl: View {
             }
         .frame(width: Self.size, height: Self.size)
         .contentShape(.circle)
+        .hoverEffect(.lift)
+        .help(Text("map.controls.resetNorth"))
         .onTapGesture { map.resetNorth() }
         .gesture(drag)
         .accessibilityElement()

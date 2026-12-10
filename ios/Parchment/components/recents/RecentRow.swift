@@ -37,6 +37,7 @@ struct RecentRow: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .hoverEffect(.highlight)
         .contextMenu {
             Button("general.open", systemImage: "arrow.up.right", action: onOpen)
             Button("general.remove", systemImage: "trash", role: .destructive, action: onRemove)

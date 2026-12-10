@@ -231,6 +231,8 @@ struct SearchSuggestionList: View {
                         .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
+                    .contentShape(.hoverEffect, .rect(cornerRadius: 12, style: .continuous))
                 }
             }
         }

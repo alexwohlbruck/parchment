@@ -8,6 +8,7 @@ import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
 import VehicleList from '@/components/vehicles/VehicleList.vue'
+import DeviceList from '@/components/devices/DeviceList.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { UserPlusIcon } from 'lucide-vue-next'
@@ -77,6 +78,9 @@ function handleSetupIdentity() {
           <TabsTrigger value="friends" variant="linear">
             {{ $t('lookout.tabs.friends') }}
           </TabsTrigger>
+          <TabsTrigger v-if="canAccessFriends" value="devices" variant="linear">
+            {{ $t('lookout.tabs.devices') }}
+          </TabsTrigger>
           <TabsTrigger value="trackers" variant="linear">
             {{ $t('lookout.tabs.trackers') }}
           </TabsTrigger>
@@ -99,6 +103,10 @@ function handleSetupIdentity() {
           />
         </template>
         <UpgradeBanner v-else feature="friends" required-tier="basic" />
+      </TabsContent>
+
+      <TabsContent v-if="canAccessFriends" value="devices" class="flex-1 pt-1.5">
+        <DeviceList />
       </TabsContent>
 
       <TabsContent value="trackers" class="flex-1 pt-1.5">

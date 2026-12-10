@@ -2111,7 +2111,8 @@
       "verified": "Verified",
       "keysTrusted": "Keys trusted",
       "trustFailed": "Couldn't trust the new keys",
-      "loadFailed": "Couldn't load this friend"
+      "loadFailed": "Couldn't load this friend",
+      "updating": "Updating…"
     },
     "sharing": {
       "title": "Share my location",
@@ -2130,8 +2131,7 @@
       "stopAll": "Stop sharing",
       "activeCount": "Sharing with {n} friend | Sharing with {n} friends",
       "failed": "Couldn't change sharing",
-      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share.",
-      "fromApp": "Shared from the Parchment app on your phone"
+      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share."
     },
     "pins": {
       "unreadableTitle": "We couldn't check your friends' keys",
@@ -2139,6 +2139,47 @@
       "reset": "Start over",
       "resetTitle": "Start over with friends' keys?",
       "resetDescription": "Parchment will forget the keys it saved and trust the ones your friends have now. Compare safety numbers afterwards to be sure."
+    },
+    "devices": {
+      "title": "Your devices",
+      "thisDevice": "This device",
+      "primary": "Shares your location",
+      "useThis": "Use this {kind} as my location",
+      "kind": {
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "phone": "phone",
+        "tablet": "tablet",
+        "phoneTitle": "Phone",
+        "tabletTitle": "Tablet"
+      },
+      "usingOther": "Shared from {name}",
+      "noPrimary": "Your location isn't being shared from any device",
+      "primaryQuiet": "{name} hasn't updated in a day",
+      "noLocation": "No location yet",
+      "battery": "{n}%",
+      "lastReport": "Last update",
+      "update": "Update location",
+      "updating": "Updating…",
+      "remove": "Remove device",
+      "removeTitle": "Remove {name}?",
+      "removeConfirmation": "It will be signed out and stop sharing its location.",
+      "empty": "Sign in to the Parchment app on your phone to see it here",
+      "system": "System",
+      "appVersion": "App version"
+    },
+    "looks": {
+      "setting": "Let me know when friends check my location",
+      "settingDescription": "Friends won't see you on their map. They can open your page to check where you are, and you'll get a notification.",
+      "needsPush": "Friends can't check your location from this device yet",
+      "notificationsOff": "Notifications are off, so you won't hear when friends check",
+      "tapToSee": "Tap to see location",
+      "theyllKnow": "{name} gets a notification when you check",
+      "unavailable": "{name}'s location isn't available right now",
+      "notification": "{name} checked your location",
+      "notificationGeneric": "A friend checked your location",
+      "summary": "{n} friends checked your location",
+      "channel": "Location checks"
     }
   },
   "dashboard": {
@@ -4036,6 +4077,9 @@
         "autoDescription": "Only while your phone isn't charging",
         "normalAt": "Battery saver at",
         "extremeAt": "Extreme at"
+      },
+      "locationSharing": {
+        "title": "Location sharing"
       }
     },
     "appearance": {
@@ -5588,7 +5632,8 @@
     "notification": {
       "recording": "Recording this trip",
       "sharing": "Sharing your location with {n} friend | Sharing your location with {n} friends",
-      "both": "Recording this trip · Sharing with {n} friends"
+      "both": "Recording this trip · Sharing with {n} friends",
+      "locating": "Updating your location"
     }
   },
   "locationRecording": {
@@ -5638,7 +5683,8 @@
     "tabs": {
       "friends": "Friends",
       "trackers": "Trackers",
-      "invitations": "Invitations"
+      "invitations": "Invitations",
+      "devices": "Devices"
     },
     "trackers": {
       "empty": "No trackers yet. Add vehicles in settings to track their locations on the map.",
@@ -5728,6 +5774,11 @@
     },
     "links": {
       "unsupported": "Parchment can't open this link"
+    }
+  },
+  "errors": {
+    "location": {
+      "notPrimary": "Your location is shared from another device"
     }
   }
 }

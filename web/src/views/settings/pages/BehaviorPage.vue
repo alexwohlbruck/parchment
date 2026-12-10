@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
@@ -28,6 +28,9 @@ import { useFeedback } from '@/composables/feedback/useFeedback'
 import { useShakeGesture } from '@/composables/useShakeGesture'
 import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge'
+import { useLocationSettingsStore } from '@/stores/friends/location-settings.store'
+import { useAuthService } from '@/services/auth/auth.service'
+import { PermissionId } from '@/types/auth.types'
 import {
   Select,
   SelectContent,
@@ -50,6 +53,7 @@ import {
   BatteryWarningIcon,
   LeafIcon,
   PlugZapIcon,
+  EyeIcon,
 } from 'lucide-vue-next'
 
 const appStore = useAppStore()
@@ -58,6 +62,13 @@ const deviceOnly = useDeviceOnlyStore()
 const commandStore = useCommandStore()
 const mapStore = useMapStore()
 const power = usePowerStore()
+const locationSettings = useLocationSettingsStore()
+const canShareLocation = computed(() =>
+  useAuthService().hasPermission(PermissionId.LOCATION_SHARING),
+)
+onMounted(() => {
+  if (canShareLocation.value) locationSettings.load().catch(() => undefined)
+})
 const mapService = useMapService()
 const { unitSystem, floorNumbering, shakeForFeedback, homeSheetStart } =
   storeToRefs(appStore)
@@ -459,6 +470,24 @@ watch(
           </SettingsItem>
         </template>
       </template>
+    </SettingsSection>
+
+    <SettingsSection
+      v-if="canShareLocation"
+      id="location-sharing"
+      :title="$t('settings.behavior.locationSharing.title')"
+    >
+      <SettingsItem
+        :title="$t('friends.looks.setting')"
+        :description="$t('friends.looks.settingDescription')"
+        :icon="EyeIcon"
+      >
+        <Switch
+          :model-value="locationSettings.notifyOnLook"
+          :disabled="!locationSettings.loaded"
+          @update:model-value="(on: boolean) => locationSettings.setNotifyOnLook(on).catch(() => undefined)"
+        />
+      </SettingsItem>
     </SettingsSection>
 
     <SettingsSection

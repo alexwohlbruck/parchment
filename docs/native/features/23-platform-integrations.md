@@ -14,6 +14,7 @@ Each phase is built and reviewed on its own, on both platforms together where it
 | 23d | Home and lock screen widgets | ✓ | ✓ | 23w, 13c, 15 |
 | 23e | Shortcuts, intents, Spotlight, Control Center, Quick Settings tile | ✓ | ✓ | 23w, 13c; *Share my location* waits on 20/22 |
 | 23f | Opening locations from other apps, share targets | ✓ | ✓ | 23w (iOS extension), 13b |
+| 23h | More system hooks: icon quick actions, PiP guidance, system search, text selection, map files, Handoff, contacts, Visual Intelligence, themed icons | ✓ | ✓ | 23e, 23f, 17 |
 | 23g | Later: not built here | | | |
 
 23b and 23c are one feature on two platforms (the lock-screen card); they share the content model and copy, and get one parity review.
@@ -278,10 +279,27 @@ Manifest intent filters and the share activity; `project.yml` and the entitlemen
 5. Android share sheet from Chrome on a Google Maps place: the sheet appears over Chrome, Save adds it to the chosen collection, back dismisses with the cross-activity animation.
 6. Shots: `23f-share-ios`, `23f-share-android`, `23f-geo-link`.
 
+## 23h · More system hooks
+
+Built after 23a–23f land, on both platforms together where there are two halves. Strings under `platform.*` as before.
+
+| Hook | iOS | Android | Notes |
+|---|---|---|---|
+| **App icon quick actions** | `UIApplicationShortcutItem`s: *Search* (static), then the frequents as *Directions to {name}* (dynamic, rebuilt with 23e's Spotlight index) | Already 23e's static and dynamic shortcuts | Same four, same order, same copy (`platform.shortcuts.*`) |
+| **Picture-in-picture guidance** | Not built: the Live Activity and Dynamic Island are the platform's answer, as in Apple Maps | `setAutoEnterEnabled` while guiding; a compact Compose PiP layout with the maneuver glyph, distance and next road, plus *End* and *Mute* `RemoteAction`s; leaves PiP on arrival | Moved here from 23g |
+| **System search beyond Spotlight** | 23e indexes places and collections; add saved routes, canvases and recent searches to the same `CSSearchableIndex` | `AppSearch` `PlatformStorage` with `setSchemaTypeVisibilityForSystemUi` (Pixel launcher search): the same entities, rebuilt on Library change, wiped on sign-out | On-device only; names and address lines, no notes |
+| **Search selected text** | — (no system hook outside the share sheet) | `ACTION_PROCESS_TEXT` activity: *Search in Parchment* in every app's text selection menu, opening search with the text | |
+| **Open map files** | `CFBundleDocumentTypes` / exported UTTypes for GPX, KML, KMZ and GeoJSON; *Open in Parchment* imports into a new canvas | `VIEW` intent filters for the same MIME types and extensions; same import | Reuses 17's file import (`GeoRead`) |
+| **Handoff** | `NSUserActivity` with `webpageURL` on place, directions and canvas pages, so a Mac or iPad picks up at `map.parchment.app` | — | Free once 23f's universal links exist |
+| **Directions to a contact** | `CNContactPickerViewController` (no Contacts permission) from the directions field | `ACTION_PICK` on `StructuredPostal` (no permission) | Geocodes the chosen address |
+| **Visual Intelligence** | iOS 26 `IntentValueQuery` over `SemanticContentDescriptor`: a camera or screenshot search shows matching Parchment places | — | Uses 23e's `PlaceEntity` |
+| **Themed and tinted icons** | Icon Composer icon with dark, tinted and clear variants | Check the adaptive icon's `monochrome` layer for themed icons | Design asset work |
+
+**Acceptance:** each row's hook works from a cold start, signed out where it can (search text, map files open search or the signed-out canvas preview), and sign-out empties every index and shortcut.
+
 ## 23g · Later (not built here)
 
 - **CarPlay and Android Auto** (14h): navigation templates driven by the same guidance session; the Live Activity already appears in CarPlay on iOS 26.
-- **Picture-in-picture guidance on Android:** a PiP window with the maneuver and distance when the user leaves guidance with Home (`setAutoEnterEnabled`), as an alternative to the notification.
 - **Wear OS** watch card via the Ongoing Activity API (needs a Wear app), and **Apple Watch** beyond the Smart Stack.
 - **Assistant App Actions** on Android.
 - iPad, tablet and foldable layouts, keyboard and pointer, and accessibility belong to their own spec, owned separately.

@@ -12,31 +12,34 @@ struct SyncStatusChip: View {
             let label = sync.chipLabel(status: connectivity.status)
             let count = sync.pendingCount
             Button(action: tap) {
-                ViewThatFits(in: .horizontal) {
-                    content(label: label, count: count)
-                    content(label: nil, count: count)
-                }
-                .frame(height: height)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                icon
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: diameter, height: diameter)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .overlay(alignment: .topTrailing) { badge(count) }
+                    .frame(width: max(diameter, 44), height: height)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text(verbatim: "\(label), \(t("offline.sync.pendingCount", ["count": count]))"))
-            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            .help(label)
+            .accessibilityLabel(Text(verbatim: count > 0 ? "\(label), \(t("offline.sync.pendingCount", ["count": count]))" : label))
+            .transition(.opacity.combined(with: .scale(scale: 0.8)))
         }
     }
 
-    /// Without the label where the search field leaves no room for it, as on the peeking bar.
-    private func content(label: String?, count: Int) -> some View {
-        HStack(spacing: 6) {
-            icon
-            if let label { Text(label).font(.footnote.weight(.medium)).lineLimit(1) }
-            if count > 0 {
-                Text(count, format: .number).font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
-            }
+    private var diameter: CGFloat { (height * 0.73).rounded() }
+
+    @ViewBuilder
+    private func badge(_ count: Int) -> some View {
+        if count > 0 {
+            Text(count, format: .number)
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.white)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 16, minHeight: 16)
+                .background(.tint, in: .capsule)
+                .offset(x: 4, y: -4)
         }
-        .padding(.horizontal, label == nil && count == 0 ? 0 : 12)
-        .frame(minWidth: height)
-        .fixedSize()
     }
 
     @ViewBuilder
@@ -46,7 +49,9 @@ struct SyncStatusChip: View {
         } else if !sync.failed.isEmpty && !connectivity.isOffline {
             Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
         } else {
-            Image(systemName: "wifi.slash").foregroundStyle(.secondary)
+            Image(systemName: "wifi.slash")
+                .foregroundStyle(.secondary)
+                .symbolEffect(.pulse, isActive: connectivity.status == .reconnecting)
         }
     }
 

@@ -1,5 +1,8 @@
 package app.parchment.components.map
 
+import androidx.compose.ui.platform.LocalDensity
+import app.parchment.components.shell.LocalLayoutMode
+import android.view.Gravity
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
@@ -1068,10 +1071,17 @@ fun MapCanvas(
         state.loadedStyle?.style?.showSelection(state.selection, accent)
     }
 
-    LaunchedEffect(state.map, state.bottomInset) {
-        val map = state.map ?: return@LaunchedEffect
-        val margin = map.uiSettings.attributionMarginLeft
-        map.uiSettings.setAttributionMargins(margin, 0, 0, state.bottomInset + margin)
+    val wide = LocalLayoutMode.current.wide
+    val attributionMargin = with(LocalDensity.current) { 8.dp.roundToPx() }
+    LaunchedEffect(state.map, state.bottomInset, wide) {
+        val ui = state.map?.uiSettings ?: return@LaunchedEffect
+        if (wide) {
+            ui.attributionGravity = Gravity.BOTTOM or Gravity.END
+            ui.setAttributionMargins(0, 0, attributionMargin, attributionMargin)
+        } else {
+            ui.attributionGravity = Gravity.BOTTOM or Gravity.START
+            ui.setAttributionMargins(attributionMargin, 0, 0, state.bottomInset + attributionMargin)
+        }
     }
 
     state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl

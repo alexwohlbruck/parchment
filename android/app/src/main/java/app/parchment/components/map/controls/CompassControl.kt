@@ -1,5 +1,8 @@
 package app.parchment.components.map.controls
 
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -91,6 +94,13 @@ private fun CompassDisc(state: MapCanvasState) {
     val lean = { (state.pitch.coerceIn(0f, 60f) / 60f) }
     Box(
         Modifier
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = state::resetNorth)
+            .semantics { contentDescription = label; role = Role.Button },
+        contentAlignment = Alignment.Center,
+    ) {
+    Box(
+        Modifier
             .size(DISC, DISC + MAX_RIM)
             .graphicsLayer {
                 rotationX = lean() * MAX_TILT
@@ -108,9 +118,7 @@ private fun CompassDisc(state: MapCanvasState) {
             Modifier
                 .size(DISC)
                 .clip(CircleShape)
-                .background(colors.surfaceContainerHigh)
-                .clickable(onClick = state::resetNorth)
-                .semantics { contentDescription = label },
+                .background(colors.surfaceContainerHigh),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -125,6 +133,7 @@ private fun CompassDisc(state: MapCanvasState) {
                 CompassNeedle(Modifier.size(DISC * NEEDLE_LENGTH))
             }
         }
+    }
     }
 }
 

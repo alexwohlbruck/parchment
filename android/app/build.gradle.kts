@@ -23,6 +23,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -113,9 +114,13 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(platform(libs.compose.bom))
-    testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.accessibility.test.framework)
+
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.accessibility.test.framework)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.guava.android)
     debugImplementation(libs.compose.ui.test.manifest)
 }
 

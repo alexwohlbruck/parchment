@@ -156,40 +156,6 @@ struct BoardRowsTests {
     }
 }
 
-struct TripTimeTests {
-    private func response(_ modes: [String?]) throws -> TripTime.Response {
-        let segments = modes.map { $0.map { "{\"mode\":\"\($0)\"}" } ?? "{}" }.joined(separator: ",")
-        let json = """
-        {"trips":[{"trip":{"earliestStartTime":"2026-12-10T21:04:00Z","latestEndTime":"2026-12-10T21:41:00Z","segments":[\(segments)]}}]}
-        """
-        return try JSONDecoder().decode(TripTime.Response.self, from: Data(json.utf8))
-    }
-
-    @Test func transitTripNamesItsRideNotTheWalkToIt() throws {
-        let trip = try #require(TripTime.first(try response(["walking", "subway", "walking"]), requested: "transit"))
-        #expect(trip.mode == "subway")
-        #expect(trip.duration == 37 * 60)
-    }
-
-    @Test func leaveInOnlyOnceTheWaitIsAMinute() throws {
-        let trip = try #require(TripTime.first(try response(["walking"]), requested: "walking"))
-        #expect(trip.mode == "walking")
-        #expect(trip.leaveIn(now: trip.leave.addingTimeInterval(-30)) == nil)
-        #expect(trip.leaveIn(now: trip.leave.addingTimeInterval(-5 * 60)) == 5)
-    }
-}
-
-struct TripTimeReloadTests {
-    @Test func reloadsEvery30MinutesByDayAndEvery2HoursOvernight() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        let noon = Date(timeIntervalSince1970: 1_786_665_600 + 12 * 3600)
-        let night = Date(timeIntervalSince1970: 1_786_665_600 + 2 * 3600)
-        #expect(TripTimeReload.next(after: noon, calendar: calendar) == noon.addingTimeInterval(1800))
-        #expect(TripTimeReload.next(after: night, calendar: calendar) == night.addingTimeInterval(7200))
-    }
-}
-
 struct PlatformDonationsTests {
     private let snapshot = PlatformSnapshot(
         server: URL(string: "https://api.parchment.app")!, userId: "u", units: .metric,

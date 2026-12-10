@@ -8,8 +8,6 @@ struct ParchmentWidgets: WidgetBundle {
         DepartureLiveActivityWidget()
         LeaveByWidget()
         DeparturesWidget()
-        TripTimeWidget()
-        DirectionsHomeWidget()
         DirectionsHomeControl()
         SearchControl()
     }

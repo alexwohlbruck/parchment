@@ -29,12 +29,6 @@ struct AppView: View {
                     .sheet(isPresented: .constant(showsSheets && layout == .phone)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
-                    .sheet(isPresented: wideSettingsPresented) {
-                        SettingsView()
-                            .presentationSizing(.page)
-                            .accessibilityAction(.escape) { router.home() }
-                            .syncQueueSheet()
-                    }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
                     .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { safeLeading = $0 }
                     .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
@@ -102,6 +96,13 @@ struct AppView: View {
                 }
             }
             .padding(SidebarPanelMetrics.inset)
+            // On the panel rather than the root, whose phone sheet would block a second presentation there.
+            .sheet(isPresented: wideSettingsPresented) {
+                SettingsView()
+                    .presentationSizing(.page)
+                    .accessibilityAction(.escape) { router.home() }
+                    .syncQueueSheet()
+            }
             .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
             .mapToolSheet(when: !router.isSettingsOpen)
             .syncQueueSheet(when: !router.isSettingsOpen)

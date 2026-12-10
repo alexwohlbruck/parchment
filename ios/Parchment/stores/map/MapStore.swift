@@ -85,6 +85,7 @@ final class MapStore {
     var selectedPlacePoint: CGPoint?
     /// The map's top safe-area inset, under the status bar and the top controls.
     var topInset: CGFloat = 0
+    var bottomInset: CGFloat = 0
     var screenWidth: CGFloat = 0
     /// Bumped each time the camera comes to rest, for what reads the projection then rather than every frame.
     private(set) var restCount = 0

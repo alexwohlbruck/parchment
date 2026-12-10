@@ -30,7 +30,8 @@ struct MapControls: View {
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.top, map.topInset + 12)
+        .padding(.bottom, map.bottomInset + 12)
     }
 
     private var phone: some View {

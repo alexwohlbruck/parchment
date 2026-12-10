@@ -175,7 +175,7 @@ struct DashboardHome: View {
             .padding(.trailing, 12)
             .padding(.vertical, 2)
             .frame(minHeight: MobileNavigation.searchHeight)
-            .frame(minWidth: 180)
+            .frame(minWidth: onHidePanel == nil ? 180 : 120)
             .background(.fill.tertiary, in: .capsule)
             .contentShape(.capsule)
             .onTapGesture { searchFocused = true }
@@ -203,14 +203,17 @@ struct DashboardHome: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
                 ForEach(tiles) { tile in
                     Button { router.push(tile.route) } label: {
-                        HStack(spacing: 12) {
+                        HStack(spacing: 10) {
                             ItemIcon(systemImage: tile.systemImage, color: tile.color)
+                            // One word never breaks mid-word in the iPad panel's narrower columns.
                             Text(tile.title)
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                .minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
-                        .padding(12)
+                        .padding(11)
                         .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }

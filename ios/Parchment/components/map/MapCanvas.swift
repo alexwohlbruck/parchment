@@ -687,6 +687,7 @@ struct MapCanvas: UIViewRepresentable {
                 .flatMap { mapView.isCoordinateOccluded($0) ? nil : mapView.convert($0, toPointTo: mapView) }
             if point != store.selectedPlacePoint { store.selectedPlacePoint = point }
             if store.topInset != mapView.safeAreaInsets.top { store.topInset = mapView.safeAreaInsets.top }
+            if store.bottomInset != mapView.safeAreaInsets.bottom { store.bottomInset = mapView.safeAreaInsets.bottom }
             if store.screenWidth != mapView.bounds.width { store.screenWidth = mapView.bounds.width }
         }
 

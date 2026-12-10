@@ -111,3 +111,26 @@ class AskTextTest {
         assertEquals(listOf(SuggestionGroup.Ask), withAskRow(emptyList(), "q", asksFirst = true).map { it.group })
     }
 }
+
+/** Framing, and Return on a question. */
+class AskFrameTest {
+    @Test
+    fun `frames the places and the reach's outer rings, not its holes`() {
+        val place = Place("osm/node/1", geometry = app.parchment.types.AttributedValue(app.parchment.types.PlaceGeometry("point", app.parchment.types.Coordinates(1.0, 2.0)), "osm"))
+        val reach = app.parchment.types.IsochroneGeometry(
+            "MultiPolygon",
+            Json.parseToJsonElement("[[[[10,20],[11,21],[10,20]],[[50,50],[51,51],[50,50]]],[[[30,40],[31,41],[30,40]]]]"),
+        )
+        val points = askFramePoints(listOf(place), reach)
+        assertEquals(7, points.size)
+        assertEquals(app.parchment.types.Coordinates(20.0, 10.0), points[1])
+        assertTrue(points.none { it.lat == 50.0 })
+    }
+
+    @Test
+    fun `a question opens Ask only when offered`() {
+        val response = app.parchment.types.SearchResponse(query = "quiet cafe", intent = app.parchment.types.QueryIntent(app.parchment.types.QueryIntent.ASK))
+        assertEquals(app.parchment.router.Route.Ask(question = "quiet cafe"), app.parchment.lib.search.searchMatchRoute(response, "quiet cafe", offerAsk = true))
+        assertNull(app.parchment.lib.search.searchMatchRoute(response, "quiet cafe", offerAsk = false))
+    }
+}

@@ -38,6 +38,15 @@ class PreferencesService(private val api: ApiClient) {
         api.send("PUT", "users/me/preferences", body.toString())
     }
 
+    /** Saves the `ask` section (merged server-side) and returns the account's copy. */
+    suspend fun saveAsk(ask: JsonObject): JsonElement? {
+        val body = buildJsonObject {
+            put("ask", ask)
+            put("origin", origin)
+        }
+        return api.json.parseToJsonElement(api.send("PUT", "users/me/preferences", body.toString())).jsonObject["ask"]
+    }
+
     private companion object {
         const val APP = "app."
         const val ACCOUNT = "account."

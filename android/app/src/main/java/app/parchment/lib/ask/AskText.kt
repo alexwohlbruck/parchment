@@ -3,6 +3,7 @@ package app.parchment.lib.ask
 import app.parchment.lib.safeHref
 import app.parchment.types.AskAccess
 import app.parchment.types.AskExchange
+import app.parchment.types.AskPreferences
 import app.parchment.types.AskQuota
 import app.parchment.types.AskStatus
 import app.parchment.types.AskStep
@@ -18,7 +19,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 
 // Ports of the web's lib/ask/mentions.ts, ask-access.ts, ask-quota.ts and ask-skills.ts.
 
@@ -136,3 +139,26 @@ fun webUrl(url: String?): String? = safeHref(url)?.takeIf { it.startsWith("http"
 
 /** A source's site (`siteName`): the host without `www.`, else the URL as given. */
 fun siteName(url: String): String = runCatching { URI(url).host }.getOrNull()?.removePrefix("www.") ?: url
+
+/** The account's `ask` section, each field falling back to its default (`DEFAULT_ASK_PREFERENCES`). */
+fun askPreferences(json: JsonObject?): AskPreferences {
+    fun flag(key: String) = (json?.get(key) as? JsonPrimitive)?.booleanOrNull ?: true
+    val days = (json?.get("keepDays") as? JsonPrimitive)?.intOrNull ?: 30
+    return AskPreferences(
+        enabled = flag("enabled"),
+        suggest = flag("suggest"),
+        shareLocation = flag("shareLocation"),
+        webSearch = flag("webSearch"),
+        saveHistory = flag("saveHistory"),
+        keepDays = if (days in ASK_KEEP_DAYS_OPTIONS) days else 30,
+    )
+}
+
+fun AskPreferences.toJson() = buildJsonObject {
+    put("enabled", enabled)
+    put("suggest", suggest)
+    put("shareLocation", shareLocation)
+    put("webSearch", webSearch)
+    put("saveHistory", saveHistory)
+    put("keepDays", keepDays)
+}

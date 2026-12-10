@@ -98,6 +98,8 @@ class AppPreferences(
     private val identity: IdentityStore,
     val deviceOnly: DeviceOnlyStore,
     styleIds: Collection<String>,
+    /** Sections kept outside the synced ones, such as Ask's, which save themselves. */
+    private val onAdopted: (JsonObject) -> Unit = {},
 ) {
     private val mapValidators = mapFields(styleIds)
     private var saveJob: Job? = null
@@ -172,6 +174,7 @@ class AppPreferences(
     }
 
     private fun adopt(preferences: JsonObject) {
+        onAdopted(preferences)
         val app = preferences["app"] as? JsonObject
         sync.adopt(
             mapOf(

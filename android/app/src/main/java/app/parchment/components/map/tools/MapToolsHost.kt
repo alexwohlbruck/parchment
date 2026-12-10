@@ -116,11 +116,11 @@ fun MapToolsState.crosshairShown() = active != MapTool.None && placement == Plac
 internal fun rememberRadiusPreview(ui: MapToolsUi, canvas: MapCanvasState, state: MapToolsState): Double? {
     val preview by remember(ui, canvas, state) {
         derivedStateOf {
-            canvas.cameraMoves
             val center = state.radius.center
             if (state.active != MapTool.Radius || state.placement != PlacementMode.Crosshair || state.radius.confirmed || center == null) {
                 null
             } else {
+                canvas.cameraMoves
                 ui.crosshair()?.at?.let { haversineMeters(center.lat, center.lng, it.lat, it.lng) }
             }
         }
@@ -186,8 +186,8 @@ fun BoxScope.MapToolPlaceButton(ui: MapToolsUi, canvas: MapCanvasState, containe
     val label = placeLabel(state)
     val enabled by remember(ui, canvas, state) {
         derivedStateOf {
-            canvas.cameraMoves
             if (state.active != MapTool.Measure || !isClosedPath(state.measurePoints)) return@derivedStateOf true
+            canvas.cameraMoves
             val target = ui.crosshair() ?: return@derivedStateOf false
             measureCrosshairAction(state.measurePoints, target, ui.controller::project, TOUCH_THRESHOLDS.scaled(canvas.density)).kind != CrosshairActionKind.None
         }

@@ -60,16 +60,18 @@ fun UserLocationDotEffect(state: MapCanvasState) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         style.addImage(DOT, locationDot(primary, context.resources.displayMetrics.density))
         style.addImage(NONE, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
-        if (style.getImage(BEAM) == null) style.addImage(BEAM, Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+        if (style.getImage(BEAM) == null) style.addImage(BEAM, headingBeamEmpty(context.resources.displayMetrics.density))
         component.compassEngine = engine
         component.renderMode = RenderMode.COMPASS
+        component.setMaxAnimationFps(30)
         component.applyStyle(dotOptions(context, primary, pulse = true))
         delay(PULSE_MS * PULSES)
         component.applyStyle(dotOptions(context, primary, pulse = false))
     }
     LaunchedEffect(shown, state.loadedStyle, primary, known, spread) {
         val style = state.loadedStyle?.style?.takeIf { shown } ?: return@LaunchedEffect
-        val beam = if (known) headingBeam(primary, spread, context.resources.displayMetrics.density) else Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        val density = context.resources.displayMetrics.density
+        val beam = if (known) headingBeam(primary, spread, density) else headingBeamEmpty(density)
         style.addImage(BEAM, beam)
     }
     LaunchedEffect(shown, heading) {
@@ -84,6 +86,7 @@ private fun dotOptions(context: Context, primary: Int, pulse: Boolean) = Locatio
     .backgroundName(NONE).backgroundStaleName(NONE)
     .bearingName(BEAM)
     .accuracyAlpha(0f)
+    .accuracyAnimationEnabled(false)
     .minZoomIconScale(1f).maxZoomIconScale(1f)
     .pulseEnabled(pulse)
     .pulseColor(ColorUtils.setAlphaComponent(primary, 255))

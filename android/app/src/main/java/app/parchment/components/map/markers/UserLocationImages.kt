@@ -85,17 +85,21 @@ fun locationDot(primary: Int, density: Float): Bitmap {
     return out
 }
 
+private const val BEAM_MAX_WIDTH = (36f * 2.4f + 4f) * 2
+private const val BEAM_HEIGHT = 144f
+
+fun headingBeamEmpty(density: Float): Bitmap = bitmap(BEAM_MAX_WIDTH, density, BEAM_HEIGHT)
+
 /**
  * The compass beam: a blurred cone fanning up from the image centre, so the location layer centres its apex on the
- * dot; [spread] scales its width as the web's `--beam-spread`.
+ * dot; [spread] scales its width as the web's `--beam-spread` inside a fixed canvas so updates patch in place.
  */
 fun headingBeam(primary: Int, spread: Double, density: Float): Bitmap {
     val half = 36f * spread.toFloat()
-    val width = (half + 4f) * 2
-    val out = bitmap(width, density, 144f)
+    val out = bitmap(BEAM_MAX_WIDTH, density, BEAM_HEIGHT)
     val canvas = Canvas(out)
     canvas.scale(density, density)
-    val cx = width / 2
+    val cx = BEAM_MAX_WIDTH / 2
     val cone = Path().apply {
         moveTo(cx, 72f)
         lineTo(cx - 30f / 36f * half, 12f)

@@ -54,8 +54,8 @@ fun OffscreenMarkerHint(state: MapCanvasState, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     val hint by remember(state) {
         derivedStateOf {
-            state.cameraMoves
             val center = state.selection?.center ?: return@derivedStateOf null
+            state.cameraMoves
             val (width, height) = state.size ?: return@derivedStateOf null
             val (x, y) = state.screenLocation(center) ?: return@derivedStateOf null
             val area = Rect(0.0, 0.0, width, (height - state.bottomPadding).coerceAtLeast(0.0))

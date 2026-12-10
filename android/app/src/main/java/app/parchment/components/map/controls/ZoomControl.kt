@@ -15,6 +15,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.parchment.R
+import androidx.compose.foundation.shape.CircleShape
+import app.parchment.components.ui.HoverTooltip
+import app.parchment.components.ui.focusOutline
 import app.parchment.components.map.MapCanvasState
 
 /** The web's `ZoomControl`: zoom in over zoom out in one capsule split by a hairline, as Google Maps' on tablets. */
@@ -28,13 +31,18 @@ fun ZoomControl(state: MapCanvasState, modifier: Modifier = Modifier) {
         shadowElevation = 3.dp,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            IconButton(onClick = { state.zoomBy(1.0) }, Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.map__controls__zoomIn))
-            }
+            ZoomButton(R.drawable.ic_add, stringResource(R.string.map__controls__zoomIn)) { state.zoomBy(1.0) }
             HorizontalDivider(Modifier.width(24.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            IconButton(onClick = { state.zoomBy(-1.0) }, Modifier.size(48.dp)) {
-                Icon(painterResource(R.drawable.ic_remove), contentDescription = stringResource(R.string.map__controls__zoomOut))
-            }
+            ZoomButton(R.drawable.ic_remove, stringResource(R.string.map__controls__zoomOut)) { state.zoomBy(-1.0) }
+        }
+    }
+}
+
+@Composable
+private fun ZoomButton(icon: Int, label: String, onClick: () -> Unit) {
+    HoverTooltip(label) {
+        IconButton(onClick = onClick, Modifier.focusOutline(CircleShape, gap = (-2).dp).size(48.dp)) {
+            Icon(painterResource(icon), contentDescription = label)
         }
     }
 }

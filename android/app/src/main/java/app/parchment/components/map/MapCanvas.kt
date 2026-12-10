@@ -177,6 +177,9 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
  */
 private const val ZOOM_STEP_MS = 300
 
+/** Ctrl+drag and Shift+drag: a 500 px drag turns the map 180° or tilts it to the limit. */
+private const val DRAG_DEGREES_PER_PX = 0.36
+
 @Stable
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     internal var map: MapLibreMap? by mutableStateOf(null)
@@ -611,6 +614,18 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         map.animateCamera(CameraUpdateFactory.newLatLng(LatLng(camera.latitude + target.latitude - shift.latitude, camera.longitude + target.longitude - shift.longitude)), ZOOM_STEP_MS)
     }
 
+    /** Turns the map by [degrees] clockwise, as Shift+arrows and Ctrl+drag do. */
+    fun rotateBy(degrees: Double) {
+        val map = map ?: return
+        map.animateCamera(CameraUpdateFactory.bearingTo(map.cameraPosition.bearing + degrees), ZOOM_STEP_MS)
+    }
+
+    /** Tilts the map by [degrees], within MapLibre's pitch limits, as Shift+arrows and Shift+drag do. */
+    fun tiltBy(degrees: Double) {
+        val map = map ?: return
+        map.animateCamera(CameraUpdateFactory.tiltTo((map.cameraPosition.tilt + degrees).coerceIn(0.0, map.maxPitch)), ZOOM_STEP_MS)
+    }
+
     /** Faces north and lays the map flat, as the web's `resetNorth`. */
     fun resetNorth() {
         val map = map ?: return
@@ -948,6 +963,14 @@ fun MapCanvas(
             }
             mapView.onGestureStart = { byMouse -> state.onGestureStart?.invoke(byMouse) }
             mapView.touchObserver = { event -> state.touchObserver?.invoke(event) }
+            mapView.onModifierDrag = { kind, dx, dy ->
+                val camera = map.cameraPosition
+                val moved = when (kind) {
+                    ModifierDrag.Rotate -> CameraUpdateFactory.bearingTo(camera.bearing - dx * DRAG_DEGREES_PER_PX)
+                    ModifierDrag.Tilt -> CameraUpdateFactory.tiltTo((camera.tilt - dy * DRAG_DEGREES_PER_PX).coerceIn(0.0, map.maxPitch))
+                }
+                map.moveCamera(moved)
+            }
             mapView.onSecondaryClick = { x, y ->
                 val latLng = map.projection.fromScreenLocation(PointF(x, y))
                 state.onContextMenu?.invoke(Coordinates(latLng.latitude, latLng.longitude), PointF(x, y), true)

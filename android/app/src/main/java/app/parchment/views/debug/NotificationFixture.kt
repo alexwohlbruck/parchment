@@ -3,13 +3,13 @@ package app.parchment.views.debug
 import android.app.NotificationManager
 import android.content.Context
 import app.parchment.AppContainer
-import app.parchment.R
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.guidance.NavSegment
 import app.parchment.lib.guidance.liveProgress
 import app.parchment.lib.transit.DepartureCountdown
 import app.parchment.services.guidance.GuidanceNotification
 import app.parchment.services.guidance.GuidanceNotificationContent
+import app.parchment.services.guidance.GuidanceProgressStyle
 import app.parchment.services.guidance.NotificationLine
 import app.parchment.stores.UnitSystem
 
@@ -39,20 +39,21 @@ object NotificationFixture {
             return
         }
         val notifications = GuidanceNotification(context, t, UnitSystem.Imperial)
+        val eta = { time: String -> t("guidance.background.eta", mapOf("time" to time)) }
+        val blue = NotificationLine("Blue", "0072CE", "FFFFFF")
         val content = when (kind) {
             "riding" -> GuidanceNotificationContent(
-                null, t("guidance.transit.getOffAt", mapOf("stop" to "Carson")), t.plural("guidance.transit.stopsLeft", 4, mapOf("n" to "4")),
-                t("guidance.background.eta", mapOf("time" to "4:32 PM")), false, 38, t.plural("platform.chip.stops", 4, mapOf("n" to "4")),
-                NotificationLine("Blue", "0072CE", "FFFFFF"), transit, R.drawable.maki_rail_light,
+                null, t("guidance.transit.getOffAt", mapOf("stop" to "Carson")),
+                GuidanceNotification.facts(t.plural("guidance.transit.stopsLeft", 4, mapOf("n" to "4")), eta("4:32 PM")), false, 38,
+                t.plural("platform.chip.stops", 4, mapOf("n" to "4")), blue, transit, GuidanceProgressStyle.glyph(transit, 38, "transit", "0"),
             )
             "waiting" -> GuidanceNotificationContent(
-                null, t("guidance.transit.voice.board", mapOf("line" to "Blue")), t("guidance.transit.from", mapOf("stop" to "7th Street Station")),
-                t("guidance.background.eta", mapOf("time" to "4:32 PM")), false, 4, null,
-                NotificationLine("Blue", "0072CE", "FFFFFF"), transit, R.drawable.ic_directions_walk, countdownAt = now + 4 * 60_000,
+                null, t("guidance.transit.voice.board", mapOf("line" to "Blue")), GuidanceNotification.facts("7th Street Station", eta("4:32 PM")),
+                false, 4, null, blue, transit, GuidanceProgressStyle.glyph(transit, 4, "transit", "0"), countdownAt = now + 4 * 60_000,
             )
             else -> GuidanceNotificationContent(
-                ManeuverKind.Right, "0.3 mi", "Turn right onto South Tryon Street", t("guidance.background.eta", mapOf("time" to "4:18 PM")) + " · 14 min",
-                false, 42, "0.3 mi", bar = drive, tracker = R.drawable.ic_directions_car,
+                ManeuverKind.Right, "South Tryon Street", GuidanceNotification.facts("0.3 mi", eta("4:18 PM")),
+                false, 42, "0.3 mi", bar = drive, glyph = GuidanceProgressStyle.glyph(drive, 42, "driving", null),
             )
         }
         context.getSystemService(NotificationManager::class.java).notify(GuidanceNotification.ID, notifications.build(content))

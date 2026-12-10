@@ -6,7 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.drawable.Icon
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -20,7 +23,7 @@ import app.parchment.lib.guidance.transitChip
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
 import app.parchment.MainActivity
-import app.parchment.services.transit.lineBulletBitmap
+import app.parchment.services.transit.notificationBullet
 import app.parchment.R
 import app.parchment.lib.directions.MANEUVER_FAINT_OPACITY
 import app.parchment.lib.directions.MANEUVER_ICON_SIZE
@@ -49,7 +52,6 @@ data class GuidanceNotificationContent(
     val kind: ManeuverKind?,
     val title: String,
     val text: String?,
-    val subText: String?,
     val muted: Boolean,
     val progress: Int?,
     val shortText: String?,
@@ -57,7 +59,8 @@ data class GuidanceNotificationContent(
     val line: NotificationLine? = null,
     /** The route's segments and points; [progress] places the tracker on it. */
     val bar: LiveProgress? = null,
-    @DrawableRes val tracker: Int = R.drawable.ic_directions_car,
+    /** The mode's glyph, on the tracker and in the status-bar chip. */
+    @DrawableRes val glyph: Int = R.drawable.ic_directions_car_filled,
     /** A departure the chip and the notification count down to on their own, in place of [shortText]. */
     val countdownAt: Long? = null,
 )
@@ -84,13 +87,11 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             else -> bannerHeadline(state.status.id, false, t)?.let { it to statusHint(state.status) }
         }
         state.roam?.let { roam -> if (headline == null) return roamContent(state, roam, muted) }
-        val eta = progress?.let {
-            arrival(it.summary.remainingSeconds) + " · " + formatDurationLong(it.summary.remainingSeconds, t("directions.duration.hoursLong", emptyMap()), t("directions.duration.minutes", emptyMap()))
-        }
+        val eta = arrival(progress?.summary?.remainingSeconds)
         val travelled = route?.takeIf { it.length > 0 }?.let { r -> ((progress?.puck?.s ?: 0.0) / r.length * 100).toInt().coerceIn(0, 100) }
         val bar = route?.let(progressStyle::model)
         val stage = state.transit
-        val tracker = GuidanceProgressStyle.trackerIcon(state.travelMode, stage?.let { state.segments.getOrNull(it.segmentIndex)?.routeType })
+        val glyph = GuidanceProgressStyle.glyph(bar, travelled, state.travelMode, stage?.let { state.segments.getOrNull(it.segmentIndex)?.routeType })
         if (headline == null && stage != null) {
             val ride = state.segments.getOrNull(stage.segmentIndex)
             val (notice, text) = stageNotice(stage, ride?.lineName, System.currentTimeMillis().toDouble(), t)
@@ -99,17 +100,17 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             val countdown = (chip as? LiveChip.CountDown)?.atMs
             // While counting down, only text that holds still, so the notification isn't re-posted every minute.
             val title = if (countdown != null && ride?.lineName != null) t("guidance.transit.voice.board", mapOf("line" to ride.lineName)) else notice
-            val sub = if (countdown != null) arrival(progress?.summary?.remainingSeconds) else eta
-            return GuidanceNotificationContent(null, title, text, sub, muted, travelled, (chip as? LiveChip.Text)?.text, line, bar, tracker, countdown)
+            val fact = if (countdown != null) (stage as TransitStage.Boarding).stop else text
+            return GuidanceNotificationContent(null, title, facts(fact, eta), muted, travelled, (chip as? LiveChip.Text)?.text, line, bar, glyph, countdown)
         }
         val next = progress?.summary?.next
         if (headline != null || next == null || progress.summary.distanceToNext == null) {
-            return GuidanceNotificationContent(null, headline?.first ?: state.destinationLabel.orEmpty(), headline?.second, eta, muted, travelled, null, bar = bar, tracker = tracker)
+            return GuidanceNotificationContent(null, headline?.first ?: state.destinationLabel.orEmpty(), facts(headline?.second, eta), muted, travelled, null, bar = bar, glyph = glyph)
         }
         val distance = bannerDistance(progress.summary.distanceToNext!!, metric)
         val distanceText = "${distance.value} ${t("guidance.units.${distance.unit.id}", emptyMap())}"
         val road = bannerRoad(next.instruction, next.kind, state.destinationLabel, t)
-        return GuidanceNotificationContent(next.kind, distanceText, road, eta, muted, travelled, distanceText, bar = bar, tracker = tracker)
+        return GuidanceNotificationContent(next.kind, road, facts(distanceText, eta), muted, travelled, distanceText, bar = bar, glyph = glyph)
     }
 
     private fun arrival(remainingSeconds: Double?): String? = remainingSeconds?.let {
@@ -122,7 +123,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         val puck = state.progress?.puck?.takeIf { it.snapped }
         val road = state.route?.let { route -> puck?.let { roadText(roadLabel(route, it.s), t) } } ?: t("guidance.free.title.${roam.mode.id}")
         val elapsed = formatDurationLong((System.currentTimeMillis() - roam.startedAt) / 1000.0, t("directions.duration.hoursLong"), t("directions.duration.minutes"))
-        return GuidanceNotificationContent(null, road, elapsed, null, muted, null, road)
+        return GuidanceNotificationContent(null, road, elapsed, muted, null, road)
     }
 
     private fun statusHint(status: GuidanceStatus): String? = when (status) {
@@ -141,11 +142,12 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         )
         val end = PendingIntent.getService(context, 1, GuidanceService.endIntent(context), PendingIntent.FLAG_IMMUTABLE)
         val mute = PendingIntent.getService(context, 2, GuidanceService.muteIntent(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val icon = content.line?.let { notificationBullet(context, it.name, it.color, it.textColor) } ?: content.kind?.let { glyph(it, scale = LARGE_GLYPH_SCALE) }
+        val chip = content.kind?.let { Icon.createWithBitmap(glyph(it, Color.WHITE)) } ?: Icon.createWithResource(context, content.glyph)
         val builder = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.ic_navigation)
+            .setSmallIcon(chip)
             .setContentTitle(content.title)
             .setContentText(content.text)
-            .setSubText(content.subText)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -153,7 +155,6 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .addAction(Notification.Action.Builder(null, t("guidance.exitShort", emptyMap()), end).build())
             .addAction(Notification.Action.Builder(null, t(if (content.muted) "guidance.background.unmute" else "guidance.background.mute", emptyMap()), mute).build())
-        val icon = content.line?.let(::bullet) ?: content.kind?.let(::glyph)
         icon?.let(builder::setLargeIcon)
         content.countdownAt?.let { builder.setWhen(it).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
@@ -162,7 +163,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
                 if (content.countdownAt == null) content.shortText?.let(builder::setShortCriticalText)
             }
             val bar = content.bar?.takeIf { it.total > 0 }
-            if (bar != null && content.progress != null) builder.setStyle(progressStyle.style(bar, content.progress, content.tracker))
+            if (bar != null && content.progress != null) builder.setStyle(progressStyle.style(bar, content.progress, content.glyph))
         } else {
             content.bar?.takeIf { it.total > 0 && content.progress != null }?.let { bar -> richFallback(builder, content, icon, bar) }
         }
@@ -180,7 +181,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         builder.setLargeIcon(null as Bitmap?)
         builder.setStyle(Notification.DecoratedCustomViewStyle())
             .setCustomContentView(views(R.layout.notification_guidance))
-            .setCustomBigContentView(views(R.layout.notification_guidance_expanded).apply { setImageViewBitmap(R.id.bar, progressStyle.bar(bar, content.progress ?: 0)) })
+            .setCustomBigContentView(views(R.layout.notification_guidance_expanded).apply { setImageViewBitmap(R.id.bar, progressStyle.bar(bar, content.progress ?: 0, content.glyph)) })
     }
 
     /** The get-off prompt as a heads-up, for when the phone is locked or another app is in front. */
@@ -204,15 +205,18 @@ class GuidanceNotification(private val context: Context, private val t: Translat
         manager.notify(ALERT_ID, alert)
     }
 
-    private fun bullet(line: NotificationLine): Bitmap = lineBulletBitmap(context, line.name, line.color, line.textColor, iconPx)
-
-    private fun glyph(kind: ManeuverKind): Bitmap {
+    private fun glyph(
+        kind: ManeuverKind,
+        tint: Int = context.getColor(if (dark) android.R.color.system_accent1_200 else android.R.color.system_accent1_600),
+        scale: Float = 1f,
+    ): Bitmap {
         val icon = maneuverIcon(kind)
         val bitmap = createBitmap(iconPx, iconPx)
         val canvas = Canvas(bitmap)
-        val unit = iconPx / MANEUVER_ICON_SIZE
+        val unit = iconPx * scale / MANEUVER_ICON_SIZE
         canvas.concat(Matrix().apply {
             setScale(unit, unit)
+            postTranslate(iconPx * (1 - scale) / 2, iconPx * (1 - scale) / 2)
             if (icon.mirrored) preScale(-1f, 1f, MANEUVER_ICON_SIZE / 2, 0f)
         })
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -220,14 +224,19 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             strokeWidth = MANEUVER_ICON_STROKE
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
-            color = context.getColor(android.R.color.system_accent1_600)
+            color = tint
         }
         icon.faint?.let { canvas.drawPath(PathParser.createPathFromPathData(it), Paint(paint).apply { alpha = (255 * MANEUVER_FAINT_OPACITY).toInt() }) }
         canvas.drawPath(PathParser.createPathFromPathData(icon.d), paint)
         return bitmap
     }
 
+    private val dark get() = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
     companion object {
+        /** A notification's secondary facts on one line. */
+        fun facts(vararg parts: String?): String? = parts.filterNot { it.isNullOrEmpty() }.joinToString(" · ").ifEmpty { null }
+
         /** The shade and alert channels guidance and the departure countdown post on. */
         fun createChannels(manager: NotificationManager, t: Translate) {
             manager.deleteNotificationChannel(QUIET_CHANNEL)
@@ -246,6 +255,8 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             )
         }
 
+        /** The maneuver as large icon, inset to weigh the same as a line's bullet. */
+        private const val LARGE_GLYPH_SCALE = 0.75f
         const val ID = 1401
         const val ALERT_ID = 1402
         const val CHANNEL = "guidance-shade"

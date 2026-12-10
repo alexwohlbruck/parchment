@@ -14,6 +14,7 @@ Each phase is built and reviewed on its own, on both platforms together where it
 | 23d | Home and lock screen widgets | ✓ | ✓ | 23w, 13c, 15 |
 | 23e | Shortcuts, intents, Spotlight, Control Center, Quick Settings tile | ✓ | ✓ | 23w, 13c; *Share my location* waits on 20/22 |
 | 23f | Opening locations from other apps, share targets | ✓ | ✓ | 23w (iOS extension), 13b |
+| 23i | Widgets, second round: Leave by, Nearby departures, Around you, Friends, Line status, Want to go, Your week (replaces Trip time and Directions home) | ✓ | ✓ | 23d, 20, 18, 15 |
 | 23h | More system hooks: icon quick actions, PiP guidance, system search, text selection, map files, Handoff, contacts, Visual Intelligence, themed icons | ✓ | ✓ | 23e, 23f, 17 |
 | 23g | Later: not built here | | | |
 
@@ -278,6 +279,45 @@ Manifest intent filters and the share activity; `project.yml` and the entitlemen
 4. Apple Maps → Directions → *Parchment* (routing app list) opens directions to the same place.
 5. Android share sheet from Chrome on a Google Maps place: the sheet appears over Chrome, Save adds it to the chosen collection, back dismisses with the cross-activity animation.
 6. Shots: `23f-share-ios`, `23f-share-android`, `23f-geo-link`.
+
+## 23i · Widgets, second round
+
+23d's widgets copy what the app already shows when opened. This round answers the questions people actually glance for: *when do I need to leave*, *what's coming near me*, *where are my people*, *is anything wrong with my lines*, *what's open that I wanted to try*. Each widget is useful with no configuration, picks what's relevant from what the app already knows, and stays quiet when it has nothing to say. **Trip time** and **Directions home** are replaced by **Leave by**; **Departures** becomes **Nearby departures**.
+
+All data comes from the 23w snapshot (iOS) or the stores (Android), decrypted by the app. No widget starts location updates: each reads the last fix the system shares.
+
+| Widget | At a glance | Picks what to show from | Sizes |
+|---|---|---|---|
+| **Leave by** | Big: *Leave in 6 min* (or *Leave now*, *You're late by 3 min*); under it the plan in one line of bullets and times: `[Blue] 8:51 from 7th St · arrive 9:14`. Medium adds the next two options as *or 8:57 → 9:21*. Turns to the accent colour inside 5 min | The destination the user most likely heads to next: an upcoming saved trip (13e) or calendar-free guess from place visits by weekday and hour (18b), then frequents by time of day (Work in the morning, Home in the evening). Mode is the one last used for that destination | iOS small, medium, accessory rectangular and circular (minutes left in a gauge), inline (*Leave in 6 min · Blue 8:51*); Android 2×2, 4×2, resizable |
+| **Nearby departures** | The nearest one or two stations from the last fix, grouped by line and direction: `[Blue] UNC Charlotte  4 · 12 · 19 min`. A line with an active alert gets the alert glyph on its bullet. No setup | Last fix, then the user's saved stops as a fallback when the last fix is old (> 30 min) or far from any stop | iOS small (one line, next two times), medium, large (adds a mini map of the stops); Android 2×2, 4×2, 4×4 |
+| **Around you** | A map snapshot of the surroundings in the user's style (light/dark, accent), with friends sharing with them (20), saved places, and live vehicles at the time it was drawn. Small: the map with one line, e.g. *Sam is 6 min away*. Tap opens the map there | Last fix; friends and vehicles from the last foreground or refresh | iOS small, medium, large; Android 2×2, 4×2, 4×4 |
+| **Friends** | Up to 4 friends: avatar, place name or neighbourhood, distance and how fresh (*Downtown · 2 mi · 5 min ago*). Small: the closest one | Friends sharing with the user (20, 22) | iOS small, medium, accessory rectangular; Android 2×2, 4×2 |
+| **Line status** | Only speaks up when something is wrong: *Blue Line · 10 min delays*. Otherwise one calm line: *Your lines are running normally* with their bullets | The lines on the user's saved stops, saved trips and the last 2 weeks of transit trips | iOS small, accessory rectangular and inline; Android 2×1, 4×1 |
+| **Want to go** | One place from a chosen collection (default: the one named or iconned as a to-do list, else the largest) that is **open now and close**: photo, name, *Open until 10 PM · 12 min walk*. Medium: up to 3. Rotates through candidates each refresh | Saved places with hours (10) and a photo, ranked by distance and closing time; skips places closing within 30 min | iOS small, medium, large; Android 2×2, 4×2, 4×4 |
+| **Your week** *(needs 18d recording)* | Distance moved and new places this week as a ring and a number; medium adds a 7-day strip of mode colours (walk, bike, transit, drive) | Timeline (18) | iOS small, medium; Android 2×2, 4×2 |
+
+### Interaction
+- **Leave by:** a button cycles through the next likely destinations (iOS `Button(intent:)`, Android `actionRunCallback`); tapping the plan opens directions with that plan, the big text starts guidance.
+- **Nearby departures:** tap a line opens its stop; tap the header refreshes.
+- **Around you / Friends:** tap a friend opens their Lookout page; tap the map opens the map at that view.
+- **Want to go:** tap opens the place; a *Next* button rotates.
+
+### How the pictures are made
+- **Map snapshot (Around you, Nearby departures large):** widgets can't host the GL engine (iOS widget memory cap, Glance has no surfaces). The app draws it with the fork's snapshotter (`MLNMapSnapshotter` / `MapSnapshotter`) in the bundled style at widget pixel sizes, on foreground and on the existing background refresh, writes PNGs to the App Group / app files, and the widget shows the image with live overlays (friend avatars, the position dot) laid out by the widget from projected coordinates stored with the image. Night mode follows the system appearance at draw time; both variants are drawn.
+- **Countdowns** tick on their own (`Text(timerInterval:)` on iOS, `Chronometer`/time-based text in Glance) so the widget isn't reloaded every minute.
+
+### Cadence and battery
+Leave by: reload when the chosen plan's departure passes or every 15 min, whichever comes first; overnight (00–05) every 2 h. Nearby departures: as 23d's Departures. Around you and Friends: at most every 15 min and on foreground; never while in battery saver. Line status: every 30 min. Want to go and Your week: every hour. Android shares 23d's single refresh worker; iOS stays inside the WidgetKit budget by using timelines with precomputed entries.
+
+### Copy (`platform.widget.*`)
+`leaveBy.title` "Leave by", `leaveBy.description` "When to leave for where you're headed next", `leaveBy.leaveIn` "Leave in {duration}", `leaveBy.leaveNow` "Leave now", `leaveBy.late` "You're late by {duration}", `leaveBy.or` "or {depart} → {arrive}", `nearby.title` "Nearby departures", `nearby.description` "What's leaving from stops near you", `around.title` "Around you", `around.description` "Friends, saved places and vehicles near you", `around.friendAway` "{name} is {duration} away", `friends.title` "Friends", `friends.description` "Where your friends are", `friends.fresh` "{place} · {distance} · {ago}", `lines.title` "Line status", `lines.description` "Delays on the lines you ride", `lines.normal` "Your lines are running normally", `wantToGo.title` "Want to go", `wantToGo.description` "Places you saved that are open nearby", `wantToGo.openUntil` "Open until {time}", `week.title` "Your week", `week.description` "How you got around this week", `next` "Next". Reuse existing keys for durations, distances, modes and alerts.
+
+### Acceptance
+1. With no configuration, a freshly added Leave by shows a real plan in the morning to Work and in the evening to Home (debug clock), and Nearby departures shows the closest station.
+2. Line status is silent with no alerts and shows the alert text within one refresh of `transit/alerts` returning one for a saved line.
+3. Around you's snapshot matches the app's map style in light and dark, and friend avatars sit on their positions.
+4. No widget appears in `dumpsys location` or iOS location usage as requesting updates.
+5. Shots for every widget and size, light and dark, Android with two wallpapers: `23i-<widget>-<size>-<light|dark>`.
 
 ## 23h · More system hooks
 

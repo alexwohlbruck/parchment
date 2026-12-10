@@ -1,10 +1,10 @@
 package app.parchment.components.place.header
 
+import app.parchment.components.ui.t
 import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +63,7 @@ fun PlaceActions(
     sideInset: Dp = 0.dp,
     travelTime: PlaceTravelTime? = null,
     onAsk: (() -> Unit)? = null,
+    onAddToHome: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -114,6 +115,14 @@ fun PlaceActions(
                     onClick = {
                         menuOpen = false
                         onAsk()
+                    },
+                )
+                if (onAddToHome != null) DropdownMenuItem(
+                    text = { Text(t("platform.shortcuts.addToHome")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
+                    onClick = {
+                        menuOpen = false
+                        onAddToHome()
                     },
                 )
                 if (onEdit != null) DropdownMenuItem(

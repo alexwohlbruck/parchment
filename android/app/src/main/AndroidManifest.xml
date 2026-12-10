@@ -85,6 +85,17 @@
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
         <service
+            android:name=".services.platform.DirectionsHomeTile"
+            android:exported="true"
+            android:icon="@drawable/maki_home"
+            android:label="@string/platform__shortcuts__directionsHome"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="false" />
+        </service>
+        <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />

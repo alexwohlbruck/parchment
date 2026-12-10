@@ -44,7 +44,7 @@ object PlatformIntents {
     fun directions(context: Context): Intent = openPath(context, "/directions")
 
     /** Opens what [intent] asks for; false when it isn't one of ours. */
-    fun handle(intent: Intent, container: AppContainer): Boolean {
+    fun handle(context: Context, intent: Intent, container: AppContainer): Boolean {
         when (intent.action) {
             ACTION_SEARCH -> {
                 container.incomingRoute.value = Route.Map
@@ -55,7 +55,7 @@ object PlatformIntents {
                 ?: run { container.incomingRoute.value = Route.Directions() }
             ACTION_DIRECTIONS -> openDirections(
                 container,
-                intent.getStringExtra(EXTRA_PLACE_ID) ?: return false,
+                intent.getStringExtra(EXTRA_PLACE_ID)?.also { PlatformShortcuts.reportUsed(context, it) } ?: return false,
                 intent.getStringExtra(EXTRA_LABEL).orEmpty(),
                 intent.getDoubleExtra(EXTRA_LAT, Double.NaN).takeIf { it.isFinite() } ?: return false,
                 intent.getDoubleExtra(EXTRA_LNG, Double.NaN).takeIf { it.isFinite() } ?: return false,

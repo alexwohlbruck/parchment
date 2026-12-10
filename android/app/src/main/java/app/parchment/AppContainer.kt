@@ -1,5 +1,7 @@
 package app.parchment
 
+import app.parchment.services.platform.PlatformShortcuts
+import app.parchment.services.platform.DirectionsHomeTile
 import app.parchment.services.platform.PlatformSnapshotStore
 import app.parchment.services.widgets.WidgetStore
 import app.parchment.services.widgets.WidgetSurfaces
@@ -667,13 +669,19 @@ class AppContainer(context: Context) {
             authStore.me.map { it?.id }.distinctUntilChanged().drop(1).collect { askService.signedOut() }
         }
         platformSnapshot.onChange = { snapshot ->
-            if (!snapshot.signedIn) widgetStore.clear()
+            if (!snapshot.signedIn) {
+                widgetStore.clear()
+                PlatformShortcuts.clear(context)
+            }
+            PlatformShortcuts.publish(context, snapshot, strings)
+            DirectionsHomeTile.refresh(context)
             scope.launch {
                 widgetSurfaces.redraw()
                 WidgetRefreshWorker.schedule(context)
             }
         }
         platformSnapshot.start(authStore.signedIn, bookmarksStore.loaded, bookmarksStore.bookmarks)
+        PlatformShortcuts.publish(context, platformSnapshot.snapshot.value, strings)
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)
         authBootstrap.onBackground(guidanceStore::backgrounded)

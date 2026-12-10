@@ -104,7 +104,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openFrom(intent: Intent?) {
         intent ?: return
-        if (PlatformIntents.handle(intent, (application as ParchmentApp).container)) return
+        if (PlatformIntents.handle(this, intent, (application as ParchmentApp).container)) return
         openGuidanceFrom(intent)
         openLinkFrom(intent)
         openPathFrom(intent)

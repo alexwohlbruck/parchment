@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import app.parchment.components.ui.CappedFontScale
 import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.transit.BulletGeometry
 import app.parchment.lib.transit.BulletShape
@@ -56,9 +58,12 @@ fun RouteBullet(
     shape: String? = null,
     height: Dp = size.height,
     title: String? = null,
-) {
+) = CappedFontScale {
     val compact = isCompactBullet(label)
-    val geometry = remember(shape, compact, height) { bulletGeometry(BulletShape.of(shape), compact, height.value.toDouble()) }
+    // The box grows with the glyph, so a scaled label never clips.
+    val grow = with(LocalDensity.current) { size.glyph.toDp().value / size.glyph.value }.coerceAtLeast(1f)
+    val boxHeight = height * grow
+    val geometry = remember(shape, compact, boxHeight) { bulletGeometry(BulletShape.of(shape), compact, boxHeight.value.toDouble()) }
     val outline = remember(geometry) { geometry.toShape() }
     val background = color?.let { parseCssColor("#" + it.removePrefix("#"))?.let(::Color) } ?: MaterialTheme.colorScheme.primary
     val ink = color?.let { parseCssColor(bulletTextColor(it, textColor))?.let(::Color) } ?: MaterialTheme.colorScheme.onPrimary

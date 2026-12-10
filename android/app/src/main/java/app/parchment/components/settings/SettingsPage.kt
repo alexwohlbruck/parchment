@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -35,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 
 class Refresh(val refreshing: Boolean, val onRefresh: () -> Unit)
+
+/** True for the page shown beside the Settings list, which has nothing to go back to. */
+val LocalSettingsPaneRoot = compositionLocalOf { false }
 
 /**
  * A full-screen settings page with a collapsing title. [large] is for the Settings root,
@@ -61,8 +65,9 @@ fun SettingsPage(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
     )
+    val hideBack = LocalSettingsPaneRoot.current && !large
     val navigationIcon = @Composable {
-        IconButton(onClick = onBack) {
+        if (!hideBack) IconButton(onClick = onBack) {
             if (large) {
                 Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__close))
             } else {

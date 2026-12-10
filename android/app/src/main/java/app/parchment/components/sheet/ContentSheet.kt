@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -55,6 +56,7 @@ fun ContentSheet(
     content: @Composable () -> Unit,
 ) {
     var handleHeight by remember { mutableStateOf(0.dp) }
+    var title by remember { mutableStateOf<String?>(null) }
     val density = LocalDensity.current
     val back = rememberPredictiveBack(enabled = closeOnBack, onBack = onBack)
 
@@ -65,19 +67,26 @@ fun ContentSheet(
         hideable = hideable,
         collapseOnBack = false,
         protectNavigationBar = contentPeek != null,
+        paneTitle = title,
         modifier = modifier
             .fillMaxSize()
             .predictiveBackSheet(back),
     ) {
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
+                // The sheet itself carries expand and collapse for TalkBack, so the handle is decoration.
                 BottomSheetDefaults.DragHandle(
                     Modifier
                         .align(Alignment.CenterHorizontally)
+                        .clearAndSetSemantics {}
                         .onSizeChanged { handleHeight = with(density) { it.height.toDp() } }
                         .then(if (meta.headerControls) Modifier.trimBottom(HANDLE_OVERLAP) else Modifier),
                 )
-                CompositionLocalProvider(LocalSheetControls provides SheetControls(canGoBack, onBack, onClose), content = content)
+                CompositionLocalProvider(
+                    LocalSheetControls provides SheetControls(canGoBack, onBack, onClose),
+                    LocalPaneTitle provides { title = it },
+                    content = content,
+                )
             }
             if (!meta.headerControls) SheetActionButtons(
                 canGoBack = canGoBack,

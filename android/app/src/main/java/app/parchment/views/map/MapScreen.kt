@@ -15,9 +15,19 @@ import app.parchment.components.map.tools.MapToolOverlay
 import app.parchment.components.map.streetview.StreetImageryPeek
 import app.parchment.components.map.streetview.rememberOpenStreetView
 import app.parchment.components.map.streetview.StreetViewControl
-import app.parchment.components.ui.rememberSharedAxisX
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import app.parchment.components.map.controls.ZoomControl
+import app.parchment.components.sheet.ContentNavDisplay
+import app.parchment.components.sheet.contentEntryKey
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.sheet.FLOATING_MARGIN
+import app.parchment.lib.layout.floatingSheetWidth
+import androidx.compose.foundation.layout.navigationBars
+import app.parchment.lib.map.ZoomVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -55,16 +65,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.navigation3.runtime.NavEntry
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import androidx.navigation3.ui.NavDisplay
 import androidx.compose.animation.SharedTransitionLayout
-import app.parchment.components.ui.LocalPageTransitionScope
 import app.parchment.components.place.gallery.LocalPhotoTransitionScope
 import app.parchment.components.place.gallery.LocalPhotoViewer
 import app.parchment.components.place.gallery.PhotoViewerOverlay
 import app.parchment.components.place.gallery.PhotoViewerState
-import app.parchment.components.ui.LocalSharedTransitionScope
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
 import app.parchment.components.map.contextmenu.MapContextMenuHost
@@ -149,6 +154,7 @@ fun MapScreen(
     CompositionLocalProvider(LocalPhotoViewer provides photoViewer, LocalPhotoTransitionScope provides this) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
+        val wide = LocalLayoutMode.current.wide
         LaunchedEffect(dashboardState, containerHeight) {
             snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
         }
@@ -157,9 +163,19 @@ fun MapScreen(
                 .collect { mapCanvasState.contentSheetAtRest = it }
         }
         val contentCovers by rememberUpdatedState(contentShown)
-        LaunchedEffect(containerHeight) {
-            snapshotFlow { max(if (contentCovers) containerHeight - contentState.top else 0f, mapCanvasState.coveredBottom.toFloat()) }
-                .collect { mapCanvasState.bottomPadding = min(it, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt() }
+        val floating by rememberUpdatedState(wide && !uiHidden)
+        val cardEnd = with(LocalDensity.current) { (FLOATING_MARGIN * 2 + floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp).toPx() }
+        // A floating sheet raised past its peek covers the start column, so the camera centres beside it; at its peek it covers the foot.
+        LaunchedEffect(containerHeight, cardEnd) {
+            snapshotFlow {
+                val sheet = if (contentCovers) contentState else dashboardState
+                val raised = floating && sheet.top < sheet.offsets.peek - 1f
+                val covered = if (contentCovers && !raised) containerHeight - contentState.top else 0f
+                (if (raised) cardEnd else 0f) to max(covered, mapCanvasState.coveredBottom.toFloat())
+            }.collect { (start, bottom) ->
+                mapCanvasState.startPadding = start.roundToInt()
+                mapCanvasState.bottomPadding = min(bottom, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt()
+            }
         }
         if (uiHidden) return@BoxWithConstraints
         if (publicOnly) {
@@ -174,9 +190,9 @@ fun MapScreen(
                     closeOnBack = true,
                     onBack = navigator::home,
                     onClose = navigator::home,
-                    contentPeek = measuredPeeks[sheetEntryKey(route)],
+                    contentPeek = measuredPeeks[contentEntryKey(route)],
                 ) {
-                    CompositionLocalProvider(LocalSheetPeek provides { r, peek -> measuredPeeks[sheetEntryKey(r)] = peek }) { routeContent(route) }
+                    CompositionLocalProvider(LocalSheetPeek provides { r, peek -> measuredPeeks[contentEntryKey(r)] = peek }) { routeContent(route) }
                 }
             }
             return@BoxWithConstraints
@@ -186,8 +202,11 @@ fun MapScreen(
         FriendMarkers(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)
-        SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp + topBar))
-        VehiclePickBanner(mapCanvasState, Modifier.align(Alignment.TopCenter).padding(top = topBar))
+        val mapStart = with(LocalDensity.current) { if (wide) mapCanvasState.startPadding.toDp() else 0.dp }
+        Box(Modifier.fillMaxSize().padding(start = mapStart)) {
+            SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar))
+            VehiclePickBanner(mapCanvasState, Modifier.align(Alignment.TopCenter).padding(top = topBar))
+        }
 
         val pinSheetTop = { if (pinSheetState.offsets.hidden > 0f) pinSheetState.top else containerHeight }
         val toolSheetTop = { if (toolsUi.sheet.offsets.hidden > 0f) toolsUi.sheet.top else containerHeight }
@@ -196,9 +215,9 @@ fun MapScreen(
         toolsUi.visibleTop = { statusTop }
         toolsUi.visibleBottom = sheetTop
         mapCanvasState.mapOverlay?.invoke(sheetTop)
-        val alpha = { min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
+        val alpha = { if (wide) 1f else min(chromeAlpha(dashboardState, contentState.takeIf { contentShown }, containerHeight, fadeDistance), coverAlpha(pinSheetTop(), containerHeight, fadeDistance)) }
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
-        val chromeVisible by remember { derivedStateOf { alpha() > 0f } }
+        val chromeVisible by remember(wide) { derivedStateOf { alpha() > 0f } }
 
         // Weather and the battery saver will sit here, as on the web.
         Row(
@@ -207,25 +226,28 @@ fun MapScreen(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(top = 8.dp, start = CONTROL_MARGIN),
         ) {}
-        if (chromeVisible) CompassControl(
-            mapCanvasState,
+        val zoomShown = LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(wide) == ZoomVisibility.Always
+        if (chromeVisible) Column(
             chrome
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(top = 8.dp + topBar, end = CONTROL_MARGIN),
-        )
-        if (chromeVisible) Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (zoomShown) ZoomControl(mapCanvasState)
+            CompassControl(mapCanvasState)
+            // The floating sheet keeps the start side, so every control gathers at the top end.
+            if (wide) MapControls(mapCanvasState) { layersOpen = true }
+        }
+        if (chromeVisible && !wide) Column(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
                 .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift + mapCanvasState.controlsLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            StreetViewControl()
-            MapControlButton(onClick = { layersOpen = true }) {
-                Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.layers__title))
-            }
-            LocateControl(mapCanvasState)
+            MapControls(mapCanvasState) { layersOpen = true }
         }
 
         val placeCenter = (content.lastOrNull() as? PlaceRoute)?.let { mapCanvasState.selection?.center }
@@ -233,10 +255,14 @@ fun MapScreen(
             placeCenter,
             visible = chromeVisible && placeCenter != null,
             onOpen = rememberOpenStreetView(),
-            modifier = chrome
-                .align(Alignment.BottomStart)
-                .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(start = PEEK_MARGIN, bottom = PEEK_MARGIN),
+            modifier = if (wide) {
+                Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN)
+            } else {
+                chrome
+                    .align(Alignment.BottomStart)
+                    .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
+                    .padding(start = PEEK_MARGIN, bottom = PEEK_MARGIN)
+            },
         )
 
         StatusBarScrim()
@@ -260,32 +286,15 @@ fun MapScreen(
                 closeOnBack = content.size == 1,
                 onBack = navigator::back,
                 onClose = navigator::home,
-                contentPeek = measuredPeeks[sheetEntryKey(shown.last())],
+                contentPeek = measuredPeeks[contentEntryKey(shown.last())],
             ) {
                 val lowerScope = rememberCoroutineScope()
                 CompositionLocalProvider(
-                    LocalSheetPeek provides { route, peek -> measuredPeeks[sheetEntryKey(route)] = peek },
+                    LocalSheetPeek provides { route, peek -> measuredPeeks[contentEntryKey(route)] = peek },
                     LocalSheetLower provides { if (contentState.detent == SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Half) } },
                     LocalSheetRaise provides { if (contentState.detent != SheetDetent.Full) lowerScope.launch { contentState.animateTo(SheetDetent.Full) } },
                 ) {
-                val axis = rememberSharedAxisX()
-                SharedTransitionLayout {
-                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-                        NavDisplay(
-                            backStack = shown,
-                            onBack = navigator::back,
-                            sharedTransitionScope = this,
-                            transitionSpec = { axis.forward() },
-                            popTransitionSpec = { axis.backward() },
-                            predictivePopTransitionSpec = { axis.backward() },
-                            entryProvider = { route ->
-                                NavEntry(route, contentKey = sheetEntryKey(route)) {
-                                    CompositionLocalProvider(LocalPageTransitionScope provides LocalNavAnimatedContentScope.current) { routeContent(route) }
-                                }
-                            },
-                        )
-                    }
-                }
+                ContentNavDisplay(shown, navigator::back, routeContent)
                 }
             }
         }
@@ -308,6 +317,16 @@ fun MapScreen(
     PhotoViewerOverlay(photoViewer)
     }
     }
+}
+
+/** Street view, layers and locate: above the sheet on phones, under the compass on wide layouts. */
+@Composable
+private fun MapControls(mapCanvasState: MapCanvasState, onLayers: () -> Unit) {
+    StreetViewControl()
+    MapControlButton(onClick = onLayers) {
+        Icon(painterResource(R.drawable.ic_layers), contentDescription = stringResource(R.string.layers__title))
+    }
+    LocateControl(mapCanvasState)
 }
 
 /**
@@ -335,7 +354,7 @@ private fun ContentSheetEffects(
         }
     }
     // A view that rewrites its own route, such as Directions' query, keeps the sheet where it is.
-    val view = top?.let(::sheetEntryKey)
+    val view = top?.let(::contentEntryKey)
     LaunchedEffect(view) {
         contentState.animateTo(top?.let(::openingDetent) ?: SheetDetent.Hidden)
     }
@@ -360,22 +379,6 @@ val LocalSheetRaise = staticCompositionLocalOf<() -> Unit> { {} }
 
 /** One step up from the peek, like the web's default snap index. */
 private fun openingDetent(route: Route) = if (route.sheet.half == null) SheetDetent.Full else SheetDetent.Half
-
-/** The library's tabs share one entry, so switching tab doesn't animate like a new page. */
-/** One sheet entry per view: the library's tabs and a place's query swap content within it. */
-private fun sheetEntryKey(route: Route): Any = when (route) {
-    is Route.Library -> "library"
-    is PlaceRoute -> route.placeKey.toString()
-    // Direction and the followed run rewrite the query in place.
-    is Route.TransitRoute -> listOf("transit", route.feedId, route.routeId)
-    // Filters and sort rewrite the route in place.
-    is Route.SearchResults -> listOf("search", route.query, route.categoryId, route.brandKey)
-    // Every change to the inputs rewrites the query in place.
-    is Route.Directions -> "directions"
-    // A signature match rewrites the trip's id in place.
-    is Route.Trip -> "trip"
-    else -> route.toString()
-}
 
 /**
  * Shown while the dashboard rests at its peek and no content sheet covers more than half the

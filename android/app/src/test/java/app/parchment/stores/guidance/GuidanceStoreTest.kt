@@ -16,6 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.launch
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -92,6 +93,33 @@ class GuidanceStoreTest {
         assertTrue(store.isMuted)
         store.toggleMute()
         assertFalse(store.isMuted)
+    }
+
+    @Test
+    fun `a muted voice hands its prompts to the screen reader instead of speaking them`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = store(device)
+        val silent = mutableListOf<String>()
+        backgroundScope.launch { store.silentPrompts.collect { silent += it } }
+        store.start(trip(), 0)
+        runCurrent()
+        store.toggleMute()
+        val spokenBeforeMute = device.spoken.size
+        walk(device, 1.0) { store.state.value.status == GuidanceStatus.Arrived }
+        assertEquals(spokenBeforeMute, device.spoken.size)
+        assertTrue(silent.isNotEmpty())
+    }
+
+    @Test
+    fun `a speaking voice leaves the screen reader nothing to announce`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = store(device)
+        val silent = mutableListOf<String>()
+        backgroundScope.launch { store.silentPrompts.collect { silent += it } }
+        store.start(trip(), 0)
+        walk(device, 1.0) { store.state.value.status == GuidanceStatus.Arrived }
+        assertTrue(device.spoken.isNotEmpty())
+        assertTrue(silent.isEmpty())
     }
 
     @Test

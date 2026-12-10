@@ -1,5 +1,6 @@
 package app.parchment.components.dashboard
 
+import app.parchment.components.ui.LARGE_TEXT_SCALE
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackCollapse
 import app.parchment.components.ui.rememberPredictiveBack
@@ -76,6 +77,13 @@ import app.parchment.router.Route
 
 val DASHBOARD_INSET = 12.dp
 val SEARCH_HEIGHT = 48.dp
+
+/** The search row's height: 48 dp, growing with the font scale so its text never clips. */
+@Composable
+fun rememberSearchHeight(): Dp {
+    val lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+    return maxOf(SEARCH_HEIGHT, with(LocalDensity.current) { lineHeight.toDp() } + 24.dp)
+}
 private val SECTIONS_TOP = 12.dp
 
 private data class DashboardTile(@StringRes val title: Int, @DrawableRes val icon: Int, val color: ThemeColor, val route: Route)
@@ -115,6 +123,7 @@ fun DashboardHome(
     modifier: Modifier = Modifier,
 ) {
     val routes = rememberSearchRoutes()
+    val searchHeight = rememberSearchHeight()
     val askOffered = rememberAskOffered()
     val scope = rememberCoroutineScope()
     val searchBack = rememberPredictiveBack(enabled = search.active) { search.end() }
@@ -143,7 +152,7 @@ fun DashboardHome(
                 stringResource(R.string.library__title), libraryTiles, onNavigate,
                 Modifier
                     .graphicsLayer { alpha = libraryAlpha() }
-                    .onSizeChanged { onLibraryBottom(SEARCH_HEIGHT + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
+                    .onSizeChanged { onLibraryBottom(searchHeight + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
             )
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
@@ -163,15 +172,16 @@ private fun SearchRow(
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val height = rememberSearchHeight()
     Row(
-        modifier = modifier.fillMaxWidth().height(SEARCH_HEIGHT),
+        modifier = modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
         if (!search.active) {
             SyncStatusChip()
-            account(SEARCH_HEIGHT)
+            account(height)
         }
     }
 }
@@ -247,10 +257,11 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
 private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(title)
-        tiles.chunked(2).forEach { row ->
+        val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 1 else 2
+        tiles.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { TileCard(it, { onNavigate(it.route) }, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
     }

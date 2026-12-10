@@ -24,7 +24,7 @@ fun FrameTrip(key: Any?, trip: () -> TripOption?, stops: () -> List<Coordinates>
     LaunchedEffect(key) {
         val current = trip() ?: return@LaunchedEffect
         val bounds = tripsBounds(current.segments.map { it.geometry }, stops()) ?: return@LaunchedEffect
-        snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
+        snapshotFlow { canvas.framingReady }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
         if (!boundsFillView(bounds, canvas.visibleBounds())) canvas.fitVisible(bounds, TRIP_FIT_MAX_ZOOM, TRIP_FIT_DURATION_MS)

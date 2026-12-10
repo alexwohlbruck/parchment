@@ -1,6 +1,14 @@
 package app.parchment.styles
 
 import android.app.Activity
+import android.app.UiModeManager
+import android.os.Build
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.getSystemService
+import java.util.concurrent.Executors
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -27,7 +35,10 @@ fun ParchmentTheme(
 ) {
     val colorScheme = when (accent) {
         AccentChoice.Wallpaper -> wallpaperColorScheme(darkTheme)
-        is AccentChoice.Accent -> remember(accent, darkTheme) { accentColorScheme(accent.color, darkTheme) }
+        is AccentChoice.Accent -> {
+            val contrast = rememberSystemContrast()
+            remember(accent, darkTheme, contrast) { accentColorScheme(accent.color, darkTheme).atContrast(contrast) }
+        }
     }
 
     val view = LocalView.current
@@ -48,6 +59,20 @@ fun ParchmentTheme(
             content = content,
         )
     }
+}
+
+/** The system's contrast level on API 34+ (0 standard, 0.5 medium, 1 high), following changes; 0 before. */
+@Composable
+fun rememberSystemContrast(): Float {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return 0f
+    val manager = LocalContext.current.getSystemService<UiModeManager>() ?: return 0f
+    var contrast by remember(manager) { mutableFloatStateOf(manager.contrast) }
+    DisposableEffect(manager) {
+        val listener = UiModeManager.ContrastChangeListener { contrast = it }
+        manager.addContrastChangeListener(Executors.newSingleThreadExecutor(), listener)
+        onDispose { manager.removeContrastChangeListener(listener) }
+    }
+    return contrast
 }
 
 /** Material You: read on each composition, so a wallpaper change (which recreates the activity) recolours the app. */

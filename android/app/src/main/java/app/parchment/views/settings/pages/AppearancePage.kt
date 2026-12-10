@@ -19,6 +19,8 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.lib.i18n.t
 import app.parchment.lib.map.CompassVisibility
+import app.parchment.lib.map.ZoomVisibility
+import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsRow
@@ -142,6 +144,13 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                 title = stringResource(R.string.settings__mapSettings__controls__title),
                 rows = listOf(
                     menuRow(
+                        R.string.settings__mapSettings__controls__zoom, R.drawable.ic_add,
+                        options = ZoomVisibility.entries.map { it.id to stringResource(it.label) },
+                        selected = settings.zoomVisibility(LocalLayoutMode.current.wide).id,
+                        onSelect = { id -> mapStore.update { it.copy(zoom = id) } },
+                        syncPath = "app.map.zoom",
+                    ),
+                    menuRow(
                         R.string.settings__mapSettings__controls__compass, R.drawable.ic_explore,
                         options = CompassVisibility.entries.map { it.id to stringResource(it.label) },
                         selected = settings.compassVisibility.id,
@@ -188,6 +197,12 @@ private val ShadowMode.label
         ShadowMode.Off -> R.string.settings__mapSettings__configuration__shadows__values__off
         ShadowMode.Tilted -> R.string.settings__mapSettings__configuration__shadows__values__tilted
         ShadowMode.Always -> R.string.settings__mapSettings__configuration__shadows__values__always
+    }
+
+private val ZoomVisibility.label
+    get() = when (this) {
+        ZoomVisibility.Always -> R.string.settings__mapSettings__controls__visibility__always
+        ZoomVisibility.Never -> R.string.settings__mapSettings__controls__visibility__never
     }
 
 private val CompassVisibility.label

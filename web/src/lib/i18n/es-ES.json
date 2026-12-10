@@ -80,7 +80,9 @@
     "redo": "Rehacer",
     "saved": "Guardado",
     "comingSoon": "Próximamente",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "moveUp": "Subir",
+    "moveDown": "Bajar"
   },
   "history": {
     "undone": "Deshecho",
@@ -636,7 +638,11 @@
       "compassNorth": "N",
       "mapInfo": "Información del mapa",
       "swapViews": "Intercambiar vistas",
-      "locate": "Mostrar mi ubicación"
+      "locate": "Mostrar mi ubicación",
+      "panNorth": "Mover al norte",
+      "panSouth": "Mover al sur",
+      "panEast": "Mover al este",
+      "panWest": "Mover al oeste"
     },
     "contextMenu": {
       "edit": "Editar mapa",
@@ -645,6 +651,13 @@
       "loadingAddress": "Cargando dirección...",
       "measure": "Medir",
       "dropPin": "Colocar un marcador"
+    },
+    "features": {
+      "route": "Ruta",
+      "saved": "Lugares guardados",
+      "stops": "Paradas",
+      "vehicles": "Vehículos",
+      "cluster": "{n} lugar | {n} lugares"
     }
   },
   "measure": {
@@ -1459,7 +1472,8 @@
       "setTime": "Fijar una hora",
       "next": "Después, a {place}",
       "planNext": "Planificar"
-    }
+    },
+    "tripCount": "{n} viaje | {n} viajes"
   },
   "library": {
     "routeBuilder": {
@@ -3531,7 +3545,8 @@
   "search": {
     "results": {
       "title": "Resultados de búsqueda",
-      "updating": "Actualizando…"
+      "updating": "Actualizando…",
+      "count": "{n} resultado | {n} resultados"
     },
     "error": {
       "title": "Error de búsqueda",

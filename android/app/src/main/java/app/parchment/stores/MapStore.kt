@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import app.parchment.lib.geo.GridSnapMode
 import app.parchment.lib.imagery.DEFAULT_IMAGERY_STACK
 import app.parchment.lib.map.CompassVisibility
+import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.ShadowMode
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.LocateFlySpeed
@@ -48,8 +49,12 @@ data class MapSettings(
     val compass: String? = null,
     /** `controlSettings.streetView`; null until the user picks one, so the device's default holds. */
     val streetView: String? = null,
+    /** `controlSettings.zoom`; null until the user picks one, so the layout's default holds. */
+    val zoom: String? = null,
 ) {
     val compassVisibility get() = CompassVisibility.from(compass)
+
+    fun zoomVisibility(wide: Boolean) = ZoomVisibility.from(zoom, wide)
 
     val shadowMode get() = ShadowMode.from(shadows)
 

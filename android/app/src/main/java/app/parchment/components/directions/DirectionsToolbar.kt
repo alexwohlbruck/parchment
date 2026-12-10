@@ -1,5 +1,6 @@
 package app.parchment.components.directions
 
+import androidx.compose.foundation.layout.FlowRow
 import android.text.format.DateFormat
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -54,6 +55,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val CONTROL_HEIGHT = 32.dp
+/** Room each side of a 32 dp icon button, so neighbouring 48 dp touch targets don't overlap. */
+private val ICON_TARGET_INSET = 4.dp
 private val CONTROL_PADDING = PaddingValues(horizontal = 12.dp)
 
 /** The row under the stops, like the web's: When, then Sort, View, Route preferences and Refresh at the far end, at the compact size. */
@@ -75,10 +78,12 @@ fun DirectionsToolbar(
     modifier: Modifier = Modifier,
 ) {
     val t = rememberTranslate()
-    Row(
+    // Wraps onto a second line when large text no longer fits one.
+    FlowRow(
         modifier.fillMaxWidth().padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         val set = departureTime != null || arriveBy != null
         OutlinedButton(
@@ -96,7 +101,7 @@ fun DirectionsToolbar(
         SortSelect(sort, onSort)
         ViewMenu(view, grouped, onView, onGrouped)
         val preferences = t("directions.preferences.title", emptyMap())
-        OutlinedIconButton(onClick = onPreferences, modifier = Modifier.size(CONTROL_HEIGHT).semantics { contentDescription = preferences }) {
+        OutlinedIconButton(onClick = onPreferences, modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = preferences }) {
             LucideIcon("SlidersHorizontal", 16.dp)
         }
         if (canRefresh) {
@@ -107,7 +112,7 @@ fun DirectionsToolbar(
             OutlinedIconButton(
                 onClick = onRefresh,
                 enabled = !refreshing,
-                modifier = Modifier.size(CONTROL_HEIGHT).semantics { contentDescription = label },
+                modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = label },
             ) {
                 Box(Modifier.rotate(if (refreshing) spin else 0f)) { LucideIcon("RefreshCw", 16.dp) }
             }
@@ -160,7 +165,7 @@ private fun ViewMenu(view: TripView, grouped: Boolean, onView: (TripView) -> Uni
     var open by remember { mutableStateOf(false) }
     val title = t("directions.view.title", emptyMap())
     Box {
-        OutlinedIconButton(onClick = { open = true }, modifier = Modifier.size(CONTROL_HEIGHT).semantics { contentDescription = title }) {
+        OutlinedIconButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = title }) {
             LucideIcon(if (view == TripView.Timeline) "ChartGantt" else "List", 16.dp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

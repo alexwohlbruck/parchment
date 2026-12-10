@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -49,9 +48,18 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.lib.layout.floatingSheetWidth
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle as paneTitleProperty
 import androidx.compose.ui.semantics.semantics
 import app.parchment.R
 import kotlin.math.roundToInt
@@ -66,6 +74,9 @@ val LocalTopBarInset = compositionLocalOf { 0.dp }
 /** Pixels of the sheet's content below the screen's bottom edge at its current height, for a footer pinned to what shows. */
 val LocalSheetHiddenBottom = compositionLocalOf<() -> Float> { { 0f } }
 private val MAX_WIDTH = 640.dp
+
+/** The floating sheet's inset from the window's bottom, start and top edges. */
+val FLOATING_MARGIN = 12.dp
 
 @Stable
 class BottomSheetState(initial: SheetDetent) {
@@ -118,12 +129,17 @@ fun BottomSheet(
     protectNavigationBar: Boolean = false,
     /** The share of the container it covers at full; null reaches up to the status bar. */
     fullRatio: Float? = null,
+    /** What TalkBack announces as the sheet appears: its view's title. */
+    paneTitle: String? = null,
+    /** A card of fixed width at the bottom-start corner, inset on every side, as Maps' sheet on iPad: wide layouts. */
+    floating: Boolean = LocalLayoutMode.current.wide,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val topInset = WindowInsets.statusBars.getTop(density) + with(density) { LocalTopBarInset.current.roundToPx() }
-    val bottomInset = WindowInsets.navigationBars.getBottom(density)
+    val margin = if (floating) with(density) { FLOATING_MARGIN.roundToPx() } else 0
+    val topInset = WindowInsets.safeDrawing.getTop(density) + with(density) { LocalTopBarInset.current.roundToPx() } + margin
+    val bottomInset = WindowInsets.navigationBars.getBottom(density) + margin
     val expandLabel = stringResource(R.string.general__expand)
     val collapseLabel = stringResource(R.string.general__collapse)
 
@@ -132,8 +148,9 @@ fun BottomSheet(
         scope.launch { state.animateTo(SheetDetent.Peek) }
     }
 
-    BoxWithConstraints(modifier, contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier, contentAlignment = if (floating) Alignment.TopStart else Alignment.TopCenter) {
         val containerHeight = constraints.maxHeight.toFloat()
+        val cardWidth = floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp
         val offsets = with(density) {
             resolveDetentOffsets(
                 containerHeight = containerHeight,
@@ -160,34 +177,49 @@ fun BottomSheet(
         val nestedScroll = remember(state, flingBehavior) {
             SheetNestedScrollConnection(state.draggable, flingBehavior)
         }
-        Surface(
-            modifier = Modifier
+        val placement = if (floating) {
+            // The card's foot stays above the margin, so it grows upward from its peek rather than sliding off the screen.
+            Modifier
+                .padding(start = FLOATING_MARGIN)
+                .offset { IntOffset(0, state.top.roundToInt()) }
+                .width(cardWidth)
+                .layout { measurable, constraints ->
+                    val height = (containerHeight - state.top - bottomInset).roundToInt().coerceAtLeast(0)
+                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+        } else {
+            Modifier
                 .offset { IntOffset(0, state.top.roundToInt()) }
                 .widthIn(max = MAX_WIDTH)
                 .fillMaxWidth()
                 .height(with(density) { (containerHeight - offsets.full).toDp() })
+        }
+        Surface(
+            modifier = placement
                 .semantics {
-                    customActions = listOf(
-                        CustomAccessibilityAction(expandLabel) {
-                            scope.launch { state.animateTo(SheetDetent.Full) }
-                            true
-                        },
-                        CustomAccessibilityAction(collapseLabel) {
-                            scope.launch { state.animateTo(SheetDetent.Peek) }
-                            true
-                        },
-                    )
+                    paneTitle?.let { paneTitleProperty = it }
+                    isTraversalGroup = true
+                    if (state.detent != SheetDetent.Full) expand(expandLabel) {
+                        scope.launch { state.animateTo(SheetDetent.Full) }
+                        true
+                    }
+                    if (state.detent != SheetDetent.Peek) collapse(collapseLabel) {
+                        scope.launch { state.animateTo(SheetDetent.Peek) }
+                        true
+                    }
                 }
                 .predictiveBackSheet(back)
                 .nestedScroll(nestedScroll)
                 .anchoredDraggable(state.draggable, Orientation.Vertical, flingBehavior = flingBehavior),
-            shape = BottomSheetDefaults.ExpandedShape,
+            shape = if (floating) MaterialTheme.shapes.extraLarge else BottomSheetDefaults.ExpandedShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 6.dp,
         ) {
             Box {
-                CompositionLocalProvider(LocalSheetHiddenBottom provides { (state.top - offsets.full).coerceAtLeast(0f) }) { Column(content = content) }
-                if (protectNavigationBar) Box(
+                val hiddenBottom = { if (floating) 0f else (state.top - offsets.full).coerceAtLeast(0f) }
+                CompositionLocalProvider(LocalSheetHiddenBottom provides hiddenBottom) { Column(content = content) }
+                if (protectNavigationBar && !floating) Box(
                     Modifier
                         .offset { IntOffset(0, (containerHeight - state.top - bottomInset).roundToInt()) }
                         .fillMaxWidth()

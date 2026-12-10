@@ -32,8 +32,8 @@ class AccentSchemeTest {
     /** The hand-written Parchment scheme the app shipped before accents, per role; null where 09b maps a different token. */
     private val previousLight = mapOf<String, Long>(
         "primary" to 0xFF896734, "onPrimary" to 0xFFFBF6EF, "primaryContainer" to 0xFFF0E3D1, "onPrimaryContainer" to 0xFF473315,
-        "secondary" to 0xFF7A7671, "background" to 0xFFF9F8F6, "onBackground" to 0xFF161512,
-        "surface" to 0xFFF9F8F6, "onSurface" to 0xFF161512, "onSurfaceVariant" to 0xFF7A7671,
+        "secondary" to 0xFF6F6C67, "background" to 0xFFF9F8F6, "onBackground" to 0xFF161512,
+        "surface" to 0xFFF9F8F6, "onSurface" to 0xFF161512, "onSurfaceVariant" to 0xFF6F6C67,
         "surfaceContainerLowest" to 0xFFFDFDFC, "surfaceContainerLow" to 0xFFF7F5F3, "surfaceContainer" to 0xFFF3F1EF,
         "surfaceContainerHigh" to 0xFFEBE9E5, "surfaceContainerHighest" to 0xFFE4E1DD,
         "outline" to 0xFFB5B0A9, "outlineVariant" to 0xFFE4E1DD,

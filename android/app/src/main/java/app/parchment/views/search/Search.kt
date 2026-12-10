@@ -1,5 +1,6 @@
 package app.parchment.views.search
 
+import app.parchment.components.ui.PoliteAnnouncement
 import app.parchment.components.dashboard.rememberAskOffered
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.padding
@@ -114,6 +115,8 @@ fun Search(route: Route.SearchResults) {
         it.isNotEmpty() && askOffered && route.kind == SearchKind.Text && current?.finished == true && !current.loading && !current.failed &&
             !current.offline && !container.connectivity.isOffline
     }
+    val count = filtered?.size?.takeIf { current?.finished == true && !current.loading && !current.failed }
+    PoliteAnnouncement(count?.let { if (it > 0) t.plural("search.results.count", it, mapOf("n" to "$it")) else t("directions.noResults", emptyMap()) })
     SearchResultsPanel(
         findOnWeb = findOnWeb,
         route = route,

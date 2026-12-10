@@ -1,7 +1,5 @@
 package app.parchment.components.shell.nav
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.parchment.LocalAppContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
@@ -16,20 +14,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
+import app.parchment.R
 import androidx.compose.ui.unit.dp
 import app.parchment.components.dashboard.DASHBOARD_INSET
 import app.parchment.components.dashboard.DashboardHome
-import app.parchment.components.dashboard.SEARCH_HEIGHT
+import app.parchment.components.dashboard.rememberSearchHeight
 import app.parchment.components.identity.RecoveryWordsHint
 import app.parchment.components.sheet.BottomSheet
-import app.parchment.components.search.rememberSearchSession
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.parchment.components.sheet.BottomSheetState
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.router.Route
 import kotlinx.coroutines.launch
 
-val PEEK_HEIGHT = SEARCH_HEIGHT + DASHBOARD_INSET * 2
+/** The dashboard's peek: the search row, which grows with the font scale, and its insets. */
+@Composable
+fun rememberPeekHeight(): Dp = rememberSearchHeight() + DASHBOARD_INSET * 2
 
 /** The persistent sheet over the map, hosting the dashboard. [covered] while a content sheet sits over it. */
 @Composable
@@ -45,7 +45,7 @@ fun MobileNavigation(
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val focusManager = LocalFocusManager.current
-    val search = rememberSearchSession()
+    val search = rememberDashboardSearch(initialSearch)
 
     LaunchedEffect(sheetState.detent) {
         if (sheetState.detent == SheetDetent.Peek) {
@@ -54,20 +54,9 @@ fun MobileNavigation(
             scrollState.scrollTo(0)
         }
     }
-    val container = LocalAppContainer.current
-    val searchRequested by container.searchRequested.collectAsStateWithLifecycle()
-    LaunchedEffect(searchRequested) {
-        if (!searchRequested) return@LaunchedEffect
-        container.searchRequested.value = false
-        search.focus.requestFocus()
-    }
-    if (initialSearch != null) LaunchedEffect(Unit) {
-        search.focus.requestFocus()
-        search.query.setTextAndPlaceCursorAtEnd(initialSearch)
-    }
 
     var libraryBottom by remember { mutableStateOf<Dp?>(null) }
-    BottomSheet(sheetState, PEEK_HEIGHT, modifier, halfHeight = libraryBottom?.plus(DASHBOARD_INSET), collapseOnBack = !covered) {
+    BottomSheet(sheetState, rememberPeekHeight(), modifier, paneTitle = stringResource(R.string.palette__commands__goto__pages__dashboard), halfHeight = libraryBottom?.plus(DASHBOARD_INSET), collapseOnBack = !covered) {
         DashboardHome(
             scrollState = scrollState,
             libraryAlpha = { reveal(sheetState.offsets.peek, sheetState.offsets.half, sheetState.top) },

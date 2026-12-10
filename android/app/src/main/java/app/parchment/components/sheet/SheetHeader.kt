@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -14,9 +16,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
+/** Tells the sheet or panel holding a view its title, which TalkBack announces as the pane opens. */
+val LocalPaneTitle = staticCompositionLocalOf<(String) -> Unit> { {} }
+
 /** A content view's title, clear of the sheet's action buttons, with [trailing] actions after it. */
 @Composable
 fun SheetHeader(title: String, modifier: Modifier = Modifier, trailing: (@Composable RowScope.() -> Unit)? = null) {
+    val reportTitle = LocalPaneTitle.current
+    SideEffect { reportTitle(title) }
     if (trailing == null) {
         Text(
             title,

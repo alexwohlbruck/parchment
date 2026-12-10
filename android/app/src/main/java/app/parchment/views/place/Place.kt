@@ -1,5 +1,6 @@
 package app.parchment.views.place
 
+import app.parchment.lib.search.getSearchResultName
 import app.parchment.components.ui.copyText
 import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.runtime.CompositionLocalProvider
@@ -99,7 +100,7 @@ fun Place(route: PlaceRoute) {
     }
     LaunchedEffect(key, current?.frame) {
         val geometry = place?.geometry?.value ?: return@LaunchedEffect
-        snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
+        snapshotFlow { canvas.framingReady }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
         framePlace(canvas, geometry)
@@ -198,7 +199,7 @@ private const val ESTIMATE_DEBOUNCE_MS = 400L
 private fun selectionFor(route: Route, place: Place): MapSelection? {
     val geometry = place.geometry?.value ?: return null
     val outline = if (hasOutline(place)) createGeometryGeoJSON(place).toString() else null
-    return MapSelection(route, geometry.center, outline)
+    return MapSelection(route, geometry.center, outline, getSearchResultName(place))
 }
 
 /** Fits an area or line with bounds; flies to anything else. */

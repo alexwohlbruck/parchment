@@ -1,5 +1,6 @@
 package app.parchment.components.map.tools
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackSheet
@@ -100,7 +101,7 @@ internal fun MapToolSheet(ui: MapToolsUi, state: MapToolsState, iso: IsochroneSt
         modifier = Modifier.fillMaxSize().predictiveBackSheet(back),
     ) {
         Column(Modifier.onSizeChanged { peek = with(density) { it.height.toDp() } }) {
-            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).clearAndSetSemantics {})
             Header(
                 title = stringResource(
                     when (tool) {

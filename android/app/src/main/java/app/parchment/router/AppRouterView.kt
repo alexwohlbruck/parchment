@@ -58,6 +58,9 @@ import app.parchment.types.Coordinates
 import app.parchment.views.map.MapScreen
 import app.parchment.lib.router.isPublicLink
 import androidx.compose.runtime.LaunchedEffect
+import app.parchment.components.map.accessibility.MapAccessibilityLayer
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.shell.rememberLayoutMode
 import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
@@ -114,6 +117,7 @@ fun AppRouterView(
         LocalAppNavigator provides navigator,
         LocalMapCanvasState provides mapCanvasState,
         LocalLaunchOptions provides launch,
+        LocalLayoutMode provides rememberLayoutMode(),
     ) {
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
@@ -136,6 +140,7 @@ fun AppRouterView(
         LaunchedEffect(page) { if (page != null) pageBack.reset() }
 
         val topBar by animateDpAsState(if (returnBarShown(navigator)) RETURN_BAR_INSET else 0.dp, label = "topBar")
+        if (navigator.baseContainer in MAP_UI_CONTAINERS) MapAccessibilityLayer(mapCanvasState)
         CompositionLocalProvider(LocalTopBarInset provides topBar) {
         MapScreen(
             mapCanvasState = mapCanvasState,
@@ -165,7 +170,7 @@ fun AppRouterView(
         }
 
         if (settings.isNotEmpty()) {
-            SettingsDialog(settings, onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
+            SettingsDialog(settings, firstPage = Route.Account(), onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })

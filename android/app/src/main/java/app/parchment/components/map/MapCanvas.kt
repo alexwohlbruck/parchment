@@ -51,6 +51,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import app.parchment.components.map.accessibility.rememberMapSemantics
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -169,6 +172,8 @@ internal class LoadedStyle(val style: Style, val source: MapCanvasStyle)
  * The one handle the rest of the app has on the map engine. [initialCamera] is read once, when the
  * engine is ready, so it can come from storage that loads after the first composition.
  */
+private const val ZOOM_STEP_MS = 300
+
 @Stable
 class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     internal var map: MapLibreMap? by mutableStateOf(null)
@@ -206,6 +211,20 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Pixels a sheet covers at the bottom, which the camera centres above. */
     var bottomPadding by mutableIntStateOf(0)
+
+    /** Pixels the wide layout's rail and side panel cover at the start edge, which the camera centres beside. */
+    var startPadding by mutableIntStateOf(0)
+
+    /** Whether the open view's sheet or panel has settled and the map's padding beneath it is final, for framing. */
+    val framingReady: Boolean get() = contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
+
+    /** The start padding as a left edge, in pixels. */
+    private val leftPadding: Int get() = if (isRtl) 0 else startPadding
+
+    /** The start padding as a right edge, in pixels. */
+    private val rightPadding: Int get() = if (isRtl) startPadding else 0
+
+    internal var isRtl = false
 
     private val coverings = mutableStateMapOf<Any, Int>()
 
@@ -363,7 +382,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val map = map ?: return
         map.animateCamera(
             CameraUpdateFactory.newCameraPosition(
-                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing).padding(0.0, 0.0, 0.0, bottomPadding.toDouble()).build(),
+                CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing).padding(leftPadding.toDouble(), 0.0, rightPadding.toDouble(), bottomPadding.toDouble()).build(),
             ),
             durationMs,
         )
@@ -415,7 +434,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     fun visibleCenter(): Pair<Coordinates, PointF>? {
         val map = map ?: return null
         val (width, height) = size ?: return null
-        val screen = PointF((width / 2).toFloat(), ((height - bottomPadding) / 2).toFloat())
+        val screen = PointF((leftPadding + (width - leftPadding - rightPadding) / 2).toFloat(), ((height - bottomPadding) / 2).toFloat())
         val latLng = map.projection.fromScreenLocation(screen)
         return Coordinates(latLng.latitude, latLng.longitude) to screen
     }
@@ -501,7 +520,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val map = map ?: return null
         val (width, height) = size ?: return map.projection.visibleRegion.latLngBounds.toMapBounds()
         val bottom = (height - bottomPadding).coerceAtLeast(1.0)
-        val corners = listOf(0.0 to 0.0, width to 0.0, 0.0 to bottom, width to bottom)
+        val left = leftPadding.toDouble()
+        val right = (width - rightPadding).coerceAtLeast(left + 1)
+        val corners = listOf(left to 0.0, right to 0.0, left to bottom, right to bottom)
             .map { (x, y) -> map.projection.fromScreenLocation(PointF(x.toFloat(), y.toFloat())) }
         return MapBounds(corners.maxOf { it.latitude }, corners.minOf { it.latitude }, corners.maxOf { it.longitude }, corners.minOf { it.longitude })
     }
@@ -510,7 +531,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
         val (width, height) = size ?: return
         val dp = { px: Double -> px / density }
-        val fit = calculateFitPadding(Rect(0.0, 0.0, dp(width), dp(height - bottomPadding)), dp(width), dp(height))
+        val fit = calculateFitPadding(Rect(dp(leftPadding.toDouble()), 0.0, dp(width - rightPadding), dp(height - bottomPadding)), dp(width), dp(height))
         fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs, flat, north)
     }
 
@@ -554,7 +575,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val camera = CameraPosition.Builder(map.cameraPosition)
             .apply { if (flat) tilt(0.0) }
             .apply { if (north) bearing(0.0) }
-            .padding(0.0, 0.0, 0.0, bottomPadding.toDouble())
+            .padding(leftPadding.toDouble(), 0.0, rightPadding.toDouble(), bottomPadding.toDouble())
             .build()
         val latLngBounds = LatLngBounds.from(bounds.maxLat, bounds.maxLng, bounds.minLat, bounds.minLng)
         val edges = intArrayOf(padding.left.roundToInt(), padding.top.roundToInt(), padding.right.roundToInt(), padding.bottom.roundToInt())
@@ -568,6 +589,23 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
             ),
             durationMs,
         )
+    }
+
+    /** Zooms by [levels] about the visible centre, as the zoom buttons and the map's accessibility actions do. */
+    fun zoomBy(levels: Double) {
+        map?.animateCamera(CameraUpdateFactory.zoomBy(levels), ZOOM_STEP_MS)
+    }
+
+    /** Pans by a fraction of the visible map: [dx] east and [dy] south, each from -1 to 1. */
+    fun panBy(dx: Float, dy: Float) {
+        val map = map ?: return
+        val (_, screen) = visibleCenter() ?: return
+        val (width, height) = size ?: return
+        val to = PointF(screen.x + dx * (width - startPadding).toFloat(), screen.y + dy * (height - bottomPadding).toFloat())
+        val target = map.projection.fromScreenLocation(to)
+        val shift = map.projection.fromScreenLocation(screen)
+        val camera = map.cameraPosition.target ?: return
+        map.animateCamera(CameraUpdateFactory.newLatLng(LatLng(camera.latitude + target.latitude - shift.latitude, camera.longitude + target.longitude - shift.longitude)), ZOOM_STEP_MS)
     }
 
     /** Faces north and lays the map flat, as the web's `resetNorth`. */
@@ -1036,12 +1074,13 @@ fun MapCanvas(
         map.uiSettings.setAttributionMargins(margin, 0, 0, state.bottomInset + margin)
     }
 
-    LaunchedEffect(state.map, state.bottomPadding) {
-        state.map?.moveCamera(CameraUpdateFactory.paddingTo(0.0, 0.0, 0.0, state.bottomPadding.toDouble()))
+    state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    LaunchedEffect(state.map, state.bottomPadding, state.startPadding) {
+        val start = state.startPadding.toDouble()
+        state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
     }
 
-    val actions = state.accessibilityActions
-    AndroidView(factory = { mapView }, modifier = modifier.semantics { if (actions.isNotEmpty()) customActions = actions })
+    AndroidView(factory = { mapView }, modifier = modifier.then(rememberMapSemantics(state)))
 }
 
 /** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on a flat map, the default otherwise. */

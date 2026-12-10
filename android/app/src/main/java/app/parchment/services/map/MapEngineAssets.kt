@@ -32,7 +32,7 @@ class MapEngineAssets(private val assets: AssetManager) {
         skyGivenTo = map
         GLOBE_SKY_IMAGES.forEachIndexed { kind, name ->
             val bitmap = withContext(Dispatchers.IO) { read(name, BitmapFactory::decodeStream) } ?: return@forEachIndexed
-            map.setGlobeSkyImage(kind, bitmap)
+            withContext(Dispatchers.Main.immediate) { map.setGlobeSkyImage(kind, bitmap) }
         }
     }
 

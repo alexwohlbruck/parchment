@@ -221,7 +221,7 @@ fun TransitRouteDetail(route: Route.TransitRoute) {
     }
     LaunchedEffect(line) {
         line ?: return@LaunchedEffect
-        snapshotFlow { canvas.contentSheetAtRest && canvas.bottomPadding > 0 }.first { it }
+        snapshotFlow { canvas.framingReady }.first { it }
         // Lets the map take the settled padding first: setting padding cancels a camera animation.
         repeat(2) { withFrameNanos {} }
         frameLine(canvas, line)

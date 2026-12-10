@@ -16,16 +16,16 @@ struct MapControls: View {
         if layout == .wide { wide } else { phone }
     }
 
-    /// Zoom and the compass top trailing, layers and locate bottom trailing; the panel never covers them.
+    /// One column at the top trailing corner, as Maps on iPad: the card at the bottom leading corner never covers it.
     private var wide: some View {
         GlassEffectContainer {
             VStack(alignment: .trailing, spacing: 8) {
+                LayerControl()
+                LocateControl()
+                StreetViewControl()
                 if settings.showsZoomControl(layout) { ZoomControl() }
                 CompassControl()
                 Spacer()
-                StreetViewControl()
-                LayerControl()
-                LocateControl()
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }

@@ -2,10 +2,10 @@ import SwiftUI
 
 struct AppView: View {
     @State private var sheetDetent = AppView.initialDetent
-    @State private var panelHeight = SidebarPanelMetrics.Height.expanded
-    @State private var panelHidden = false
+    @State private var cardDetent = FloatingSheetMetrics.Detent.peek
+    @State private var cardHeight: CGFloat = 0
     @State private var window = CGSize.zero
-    @State private var safeLeading: CGFloat = 0
+    @State private var safeArea = EdgeInsets()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -20,7 +20,7 @@ struct AppView: View {
                 galleryRoute
             } else if auth.isSignedIn {
                 StreetViewLayout { MapView(controlsVisible: controlsVisible) }
-                    .overlay(alignment: .topLeading) { panel }
+                    .overlay(alignment: .bottomLeading) { card }
                     .overlay { fullScreenRoute }
                     .overlay(alignment: .top) { RestoreNoticeBanner() }
                     .overlay(alignment: .top) {
@@ -30,10 +30,11 @@ struct AppView: View {
                         MobileNavigation(detent: $sheetDetent)
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
-                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { safeLeading = $0 }
+                    .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
                     .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
-                    .onChange(of: mapLeadingCover, initial: true) { _, cover in
-                        withAnimation(.smooth) { MapStore.shared.leadingCover = cover }
+                    .onChange(of: cardPadding, initial: true) { _, padding in
+                        MapStore.shared.leadingCover = padding.leading
+                        MapStore.shared.floatingBottomCover = padding.bottom
                     }
             } else if router.route.isPublicLink {
                 PublicLinkShell()
@@ -83,50 +84,49 @@ struct AppView: View {
 
     private var layout: LayoutMode { LayoutMode(regularWidth: sizeClass == .regular) }
 
-    /// The wide layout's panel, or the button that brings it back; hidden with the sheets on immersive routes.
+    /// The wide layout's floating card at the bottom-leading corner; hidden with the sheets on immersive routes.
     @ViewBuilder
-    private var panel: some View {
+    private var card: some View {
         if layout == .wide, showsSheets {
-            Group {
-                if panelHidden {
-                    ShowPanelButton(hidden: $panelHidden).transition(.opacity)
-                } else {
-                    SidebarPanel(height: $panelHeight, hidden: $panelHidden, width: SidebarPanelMetrics.width(window: window.width))
-                        .transition(.move(edge: .leading))
+            let margin = FloatingSheetMetrics.margin
+            FloatingSheet(detent: $cardDetent, width: FloatingSheetMetrics.width(window: window.width),
+                          available: max(0, window.height - margin * 2), onHeight: { cardHeight = $0 })
+                .padding(margin)
+                // On the card rather than the root, whose phone sheet would block a second presentation there.
+                .sheet(isPresented: wideSettingsPresented) {
+                    SettingsView()
+                        .presentationSizing(.page)
+                        .accessibilityAction(.escape) { router.home() }
+                        .syncQueueSheet()
                 }
-            }
-            .padding(SidebarPanelMetrics.inset)
-            // On the panel rather than the root, whose phone sheet would block a second presentation there.
-            .sheet(isPresented: wideSettingsPresented) {
-                SettingsView()
-                    .presentationSizing(.page)
-                    .accessibilityAction(.escape) { router.home() }
-                    .syncQueueSheet()
-            }
-            .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
-            .mapToolSheet(when: !router.isSettingsOpen)
-            .syncQueueSheet(when: !router.isSettingsOpen)
+                .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
+                .mapToolSheet(when: !router.isSettingsOpen)
+                .syncQueueSheet(when: !router.isSettingsOpen)
         }
     }
 
-    private var mapLeadingCover: CGFloat {
-        guard layout == .wide, showsSheets, !panelHidden else { return 0 }
-        return SidebarPanelMetrics.mapLeadingPadding(window: window.width, safeLeading: safeLeading, hidden: false)
+    private var cardPadding: FloatingSheetMetrics.MapPadding {
+        guard layout == .wide, showsSheets else { return .init(leading: 0, bottom: 0) }
+        return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: FloatingSheetMetrics.width(window: window.width),
+                                               safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
     }
 
     private var wideSettingsPresented: Binding<Bool> {
         Binding(get: { layout == .wide && router.isSettingsOpen }, set: { if !$0 { router.home() } })
     }
 
-    /// The route, the content stack and the search query live in the router and stores, so only the heights map:
-    /// peek to collapsed and back, half or full to expanded.
+    /// The route, the content stack and the search query live in the router and stores, so only the height maps
+    /// across: peek, half and full to the same on the other side.
     private func switchLayout(from old: LayoutMode, to new: LayoutMode) {
         MapStore.shared.isWide = new == .wide
-        guard old != new else { return }
         if new == .wide {
-            panelHeight = SidebarPanelMetrics.Height(phonePeek: sheetDetent == .peek)
-        } else if panelHeight == .collapsed {
-            sheetDetent = .peek
+            cardDetent = sheetDetent == .large ? .full : sheetDetent == .half ? .half : .peek
+        } else if old != new {
+            sheetDetent = switch cardDetent {
+            case .peek: .peek
+            case .half: .half
+            case .full: .large
+            }
         }
     }
 

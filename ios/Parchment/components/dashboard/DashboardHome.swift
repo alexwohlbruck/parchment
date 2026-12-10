@@ -7,8 +7,6 @@ struct DashboardHome: View {
     var onSearchFocus: () -> Void
     /// Where the library section ends, measured from the top of the sheet.
     var onLibraryBottom: (CGFloat) -> Void
-    /// The wide layout's panel can be hidden from its header (24b).
-    var onHidePanel: (() -> Void)?
 
     @State private var query = ""
     @State private var isSearching = false
@@ -145,16 +143,6 @@ struct DashboardHome: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            if let onHidePanel, !isSearching {
-                Button(action: onHidePanel) {
-                    Image(systemName: "sidebar.leading")
-                        .font(.body.weight(.medium))
-                        .frame(width: MobileNavigation.searchHeight, height: MobileNavigation.searchHeight)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("navigation.hidePanel"))
-            }
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -175,7 +163,7 @@ struct DashboardHome: View {
             .padding(.trailing, 12)
             .padding(.vertical, 2)
             .frame(minHeight: MobileNavigation.searchHeight)
-            .frame(minWidth: onHidePanel == nil ? 180 : 120)
+            .frame(minWidth: 160)
             .background(.fill.tertiary, in: .capsule)
             .contentShape(.capsule)
             .onTapGesture { searchFocused = true }
@@ -205,7 +193,7 @@ struct DashboardHome: View {
                     Button { router.push(tile.route) } label: {
                         HStack(spacing: 10) {
                             ItemIcon(systemImage: tile.systemImage, color: tile.color)
-                            // One word never breaks mid-word in the iPad panel's narrower columns.
+                            // One word never breaks mid-word in the iPad card's narrower columns.
                             Text(tile.title)
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.primary)

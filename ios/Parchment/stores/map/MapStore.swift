@@ -72,11 +72,15 @@ final class MapStore {
     var screenHeight: CGFloat = 0
     /// The dashboard sheet's top edge in screen points, which the phone's map controls clear.
     var dashboardSheetTop: CGFloat?
-    /// How far the wide layout's panel reaches over the map from its leading edge; zero on phones and when hidden.
+    /// How far the wide layout's card reaches over the map from its leading edge, when it's taller than peek.
     var leadingCover: CGFloat = 0 {
         didSet { if leadingCover != oldValue { engine?.setLeadingPadding(leadingCover) } }
     }
-    /// The wide layout has no sheet over the map's bottom, so places frame against the whole height.
+    /// How far the wide layout's card reaches up from the bottom, at peek.
+    var floatingBottomCover: CGFloat = 0 {
+        didSet { if floatingBottomCover != oldValue { engine?.setBottomPadding(bottomPadding) } }
+    }
+    /// The wide layout's card floats beside or below the map rather than over half of it.
     var isWide = false
     var selectedPlace: SelectedPlace? {
         didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
@@ -101,12 +105,12 @@ final class MapStore {
 
     /// The part of the map left visible by the status bar and the content sheet.
     var visibleArea: CGRect {
-        let bottom = contentSheetTop ?? screenHeight
+        let bottom = isWide ? screenHeight - floatingBottomCover : contentSheetTop ?? screenHeight
         return CGRect(x: leadingCover, y: topInset, width: max(screenWidth - leadingCover, 0), height: max(bottom - topInset, 0))
     }
 
     /// The map's bottom padding follows the content sheet up to half the screen.
-    var bottomPadding: CGFloat { min(contentSheetCover, screenHeight / 2) }
+    var bottomPadding: CGFloat { isWide ? floatingBottomCover : min(contentSheetCover, screenHeight / 2) }
 
     /// Past half the screen the map is being read, not navigated, so its controls step aside.
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
@@ -191,7 +195,7 @@ final class MapStore {
     }
 
     /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.
-    private var framingCover: CGFloat { isWide ? 0 : screenHeight / 2 }
+    private var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }

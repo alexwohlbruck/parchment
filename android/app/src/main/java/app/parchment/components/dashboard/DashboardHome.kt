@@ -1,5 +1,9 @@
 package app.parchment.components.dashboard
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
 import app.parchment.components.sync.SyncStatusChip
 
 import androidx.annotation.DrawableRes
@@ -108,9 +112,9 @@ fun DashboardHome(
     onNavigate: (Route) -> Unit,
     account: @Composable (size: Dp) -> Unit,
     modifier: Modifier = Modifier,
-    askOffered: Boolean = false,
 ) {
     val routes = rememberSearchRoutes()
+    val askOffered = rememberAskOffered()
     val scope = rememberCoroutineScope()
     BackHandler(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
@@ -270,3 +274,13 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
     }
 }
 
+/** Whether Ask's entry points show; loads access quietly once a session, while signed in (19). */
+@Composable
+fun rememberAskOffered(): Boolean {
+    val container = LocalAppContainer.current
+    val me by container.authStore.me.collectAsStateWithLifecycle()
+    val ask by container.askStore.state.collectAsStateWithLifecycle()
+    val signedIn = me != null || container.askFixture
+    LaunchedEffect(signedIn) { if (signedIn) container.askService.loadAccess() }
+    return signedIn && ask.isOffered
+}

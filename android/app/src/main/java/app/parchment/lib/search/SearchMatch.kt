@@ -6,11 +6,15 @@ import app.parchment.types.QueryIntent
 import app.parchment.types.SearchResponse
 import app.parchment.types.SearchResultType
 
-// The web's lib/search/search-match.ts. Ask isn't offered, so a question always lists its results.
+// The web's lib/search/search-match.ts.
 
-/** Where a committed search opens instead of its list: a filtered browse, the category or brand it names, or the one place it means. */
-fun searchMatchRoute(response: SearchResponse): Route? {
+/**
+ * Where a committed search opens instead of its list: Ask for a question when [offerAsk], a filtered browse, the category
+ * or brand it names, or the one place it means.
+ */
+fun searchMatchRoute(response: SearchResponse, query: String = response.query, offerAsk: Boolean = false): Route? {
     val intent = response.intent
+    if (offerAsk && intent?.intent == QueryIntent.ASK && query.isNotBlank()) return Route.Ask(question = query.trim())
     val browsed = intent?.category
     if (intent?.intent == QueryIntent.BROWSE && browsed != null) {
         return createSearchResultsRoute(categoryId = browsed.id, categoryName = browsed.name)

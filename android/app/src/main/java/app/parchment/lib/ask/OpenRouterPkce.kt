@@ -1,7 +1,5 @@
 package app.parchment.lib.ask
 
-import java.net.URI
-import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -31,14 +29,7 @@ object OpenRouterPkce {
             "key_label" to keyLabel,
         ).joinToString("&") { (name, value) -> "$name=${URLEncoder.encode(value, "UTF-8")}" }
 
-    /** The code a callback carries, when its state is ours. */
-    fun code(callback: String, state: String): String? {
-        val query = runCatching { URI(callback).rawQuery }.getOrNull() ?: return null
-        val params = query.split('&').mapNotNull { pair ->
-            val parts = pair.split('=', limit = 2)
-            if (parts.size == 2) URLDecoder.decode(parts[0], "UTF-8") to URLDecoder.decode(parts[1], "UTF-8") else null
-        }.toMap()
-        if (params["state"] != state) return null
-        return params["code"]?.takeIf { it.isNotEmpty() }
-    }
+    /** The callback's code, when its state is ours. */
+    fun acceptedCode(code: String?, returnedState: String?, state: String): String? =
+        code?.takeIf { it.isNotEmpty() && returnedState == state }
 }

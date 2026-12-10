@@ -58,6 +58,7 @@
                 <data android:pathPrefix="/shared/" />
                 <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/c/" />
+                <data android:path="/connect/openrouter" />
             </intent-filter>
         </activity>
         <service

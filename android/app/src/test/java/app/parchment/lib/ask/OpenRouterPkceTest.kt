@@ -32,9 +32,9 @@ class OpenRouterPkceTest {
 
     @Test
     fun `takes the code only with our state`() {
-        val callback = "https://map.parchment.app/connect/openrouter?code=abc&state=s"
-        assertEquals("abc", OpenRouterPkce.code(callback, "s"))
-        assertNull(OpenRouterPkce.code(callback, "tampered"))
-        assertNull(OpenRouterPkce.code("https://map.parchment.app/connect/openrouter?state=s", "s"))
+        assertEquals("abc", OpenRouterPkce.acceptedCode("abc", "s", "s"))
+        assertNull(OpenRouterPkce.acceptedCode("abc", "tampered", "s"))
+        assertNull(OpenRouterPkce.acceptedCode(null, "s", "s"))
+        assertNull(OpenRouterPkce.acceptedCode("", "s", "s"))
     }
 }

@@ -352,6 +352,11 @@ Built after 23a–23f land, on both platforms together where there are two halve
 - **Saving from another app:** Android saves at once; the iOS extension queues the save for the app to commit, because only the app holds the identity key.
 - **Links:** Android can be offered for Google and Apple Maps links and `geo:` URIs; iOS can't claim them and gets them through the share extension and the routing-app registration.
 - **Back:** predictive back is Android-only; iOS keeps the system edge swipe (00c).
+- **Route parsing outside the app (iOS):** `RouteParser` stays in the app, because it pulls in the whole router. Widgets, intents and controls hand the app a stored path or a `parchment://` link instead of parsing one.
+- **Activity card background (iOS):** the cards use the system background, not the fixed dark green, because the background can't be set separately for StandBy.
+- **Activity right column (iOS):** in the expanded island and on the Lock Screen the right column shows the arrival time. The countdown sits in the headline, and stops left in the detail line and bar, because the right column is too narrow for them.
+- **Departure times:** iOS widgets count down ("4 min", one timeline entry a minute); Android shows clock times so a row never goes stale between fetches.
+- **Opening the app from a share:** the iOS share extension has no *Open in Parchment*, as iOS gives extensions no supported way to open their app. A shared address with no point says *Couldn't find a place in this*; Android offers it as a search.
 
 ## Android as built
 
@@ -375,6 +380,27 @@ Built after 23a–23f land, on both platforms together where there are two halve
   - **Shot:** the four notifications and their chips (`notification-fixture`), the API 35 fallback, widgets filled (`widget-fixture`) and signed out, the widget picker, launcher shortcuts, the tile, the signed-out share sheet, and back mid-swipe on the share sheet and at the root.
   - **Fixed after shooting:** widget messages had no surface, the picker had no previews, the share sheet's text button was indented, and the fallback showed its glyph twice.
 - **Not run live:** there was no local server and no session, so these weren't run. Signed-in in-app surfaces and their back gestures (search, place, route preview, guidance, settings, layer store). A real departure board, a real trip time, `geo:` and maps links opening a place, saving from the share sheet. Launchers truncate the long label *Directions to Home*. No Wear OS check.
+
+## iOS as built
+
+- **23w.** The app, widgets and share extension share `group.app.parchment` and the `app.parchment.shared` Keychain group. The app's own group is listed first, so identity keys stay app-only; session tokens move to the shared group on first read. `ParchmentKit` holds the API client, server presets, `t()`, formatters, the transit departure model and bullets, the Live Activity types, the entities and the widget and control intents. `PlatformSnapshotService` writes `platform-snapshot.json` 2 s after the Library changes, then reloads widgets, updates the App Shortcut parameters and Spotlight; closing the account wipes all three and the share queue.
+- **23b.** As the spec, with the card differences above. Departure rows get *Count down on Lock Screen* with Stop, ending 2 minutes after departure. Push isn't wired (local updates only).
+- **23d.** Departures (small, medium, accessory rectangular), Trip time (small and the three accessory sizes) and Directions home (small), with stop and place pickers that preselect the first stop or Home.
+  - **Boards** come from the stop page's own `/places/widgets/transit`, so rows carry line colours. Saved stops are the bookmarks with transit icons.
+  - **Rows** are grouped by `BoardRows` on the stop page's route key, so numbered trains (Metro-North) each get a row. The timeline has one entry a minute for 30 minutes, drops runs that have left, and reloads after the second run leaves (never within 10 minutes). `Text(timerInterval:)` can't be used in a row: it has no fixed width and blanks the widget.
+- **23e.** App Shortcuts (directions to a saved place, departures at a saved stop, directions home), Control Center buttons (Directions home, Search), saved places in Spotlight as `PlaceEntity`, and a `GetDirectionsIntent` donation when directions end at a saved place.
+  - **Where intents live:** the App Shortcut intents are in the app target only. An intent the widget extension also declares is looked up there, where there's no shortcuts provider, and fails with *Unable to run App Shortcut*. The control intents are in `ParchmentKit` (controls need them in both) and hand their link to the app through `AppIntentLinks`.
+  - **No `OpenURLIntent`:** it refuses the `parchment://` scheme, so intents that open the app set `openAppWhenRun` and route the link in the app.
+  - Departures at a stop answers in place with a snippet. `StartGuidanceHomeIntent` is `DirectionsHomeIntent`: it opens directions, not guidance.
+- **23f.** The AASA claims the root and every routed section (`UniversalLinks.sections` mirrors it, with a test). Sign-in, OAuth and assets stay in the browser. Apple Maps directions requests open directions; `routing/coverage.geojson` is for App Store Connect.
+  - **`ParchmentShare`** reads a URL, vCard or text, resolves it with `GET /places/resolve-link`, and queues the save in `pending-shares.json`. The app commits it through `SavedPlaceActions` when it comes to the front or the Library publishes.
+- **Shots** (`/tmp/parchment-native/23-ios/`): activities in both appearances, the widgets on the home screen in light and dark and signed out, the Shortcuts app page, and the departures snippet.
+- **Not run live:**
+  - **Live Activities:** the minimal island presentation (the Simulator has no Clock app, and two of one app's activities share one island slot), StandBy, Watch, CarPlay, and a real get-off alert.
+  - **Widgets:** lock-screen accessories, and Trip time with a time: the Simulator gave the widget no last fix.
+  - **Shortcuts and Spotlight:** Spotlight results in the system UI (the index is checked with `CSSearchQuery`), and Control Center buttons.
+  - **Links and sharing:** universal links (the AASA isn't deployed), the routing-app list in Maps, and the share extension resolving a place (`resolve-link` isn't on production, and there was no local server).
+  - **Signed-in flows:** none, as there was no session.
 
 ## Decisions for the user
 

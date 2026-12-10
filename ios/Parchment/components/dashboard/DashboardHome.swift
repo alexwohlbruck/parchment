@@ -55,7 +55,9 @@ struct DashboardHome: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Capped as the system search bar is; the field's text still grows to AX2.
             header
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .padding(MobileNavigation.inset)
             if isSearching {
                 SearchSuggestionList(model: suggestions, onOpen: endSearchAfterOpening)

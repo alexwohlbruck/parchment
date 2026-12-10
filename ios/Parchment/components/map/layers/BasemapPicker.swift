@@ -7,11 +7,18 @@ struct BasemapPicker: View {
     /// Hybrid and Aerial need imagery.
     let imageryAvailable: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// At accessibility sizes the tiles stack, each an icon beside its name, so no name breaks mid-word.
     var body: some View {
-        Grid(horizontalSpacing: 8) {
-            GridRow {
-                ForEach(Basemap.allCases, id: \.self) { basemap in
-                    tile(basemap)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(spacing: 8) {
+                ForEach(Basemap.allCases, id: \.self) { tile($0) }
+            }
+        } else {
+            Grid(horizontalSpacing: 8) {
+                GridRow {
+                    ForEach(Basemap.allCases, id: \.self) { tile($0) }
                 }
             }
         }
@@ -23,7 +30,8 @@ struct BasemapPicker: View {
         return Button {
             if !isSelected { selection = basemap }
         } label: {
-            VStack(spacing: 6) {
+            let stack = dynamicTypeSize.isAccessibilitySize ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
+            stack {
                 Image(systemName: basemap.systemImage)
                     .scaledFont(17, relativeTo: .body)
                 Text(basemap.name)

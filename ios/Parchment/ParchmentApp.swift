@@ -53,7 +53,13 @@ final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
 private struct LaunchDynamicType: ViewModifier {
     func body(content: Content) -> some View {
         #if DEBUG
-        if LaunchOptions.dynamicType == "ax5" { content.dynamicTypeSize(.accessibility5) } else { content }
+        // A trait override on the window reaches the sheets too, which an environment value doesn't.
+        content.onAppear {
+            guard LaunchOptions.dynamicType == "ax5" else { return }
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                for window in scene.windows { window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge }
+            }
+        }
         #else
         content
         #endif

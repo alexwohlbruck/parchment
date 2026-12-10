@@ -9,6 +9,7 @@ struct LayerSelectorRow: View {
     var previewPaths: [LayerAppearanceControls.PreviewPath] = []
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,7 +41,7 @@ struct LayerSelectorRow: View {
                 .accessibilityHidden(true)
             ItemIcon(node.icon ?? "Layers3", size: .xs, plain: true)
             Text(node.name)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
             Spacer(minLength: 4)
             if node.hasOptions && node.visible && !isExpanded, let appearance = node.appearance {
                 Text(LocalizedStringKey(appearance.name))

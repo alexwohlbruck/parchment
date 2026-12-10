@@ -1,5 +1,6 @@
 package app.parchment.components.sync
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -40,7 +41,7 @@ fun SyncStatusChip(modifier: Modifier = Modifier) {
             if (offline) container.connectivity.checkNow()
             if (counts.hasWork) sync.reviewOpen.value = true
         },
-        label = { Text(if (pending > 0) "$label $pending" else label, maxLines = 1) },
+        label = { Text(if (pending > 0) "$label $pending" else label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = {
             when {
                 flushing -> CircularProgressIndicator(Modifier.size(AssistChipDefaults.IconSize), strokeWidth = 2.dp)

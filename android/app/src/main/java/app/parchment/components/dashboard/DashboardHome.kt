@@ -181,7 +181,8 @@ private fun SearchRow(
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
         if (!search.active) {
-            SyncStatusChip()
+            // Shares the row at most half and half with the field, so large text never squeezes the field away.
+            SyncStatusChip(Modifier.weight(1f, fill = false))
             account(height)
         }
     }

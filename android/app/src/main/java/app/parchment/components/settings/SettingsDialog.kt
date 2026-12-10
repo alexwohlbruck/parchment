@@ -1,38 +1,61 @@
 package app.parchment.components.settings
 
-import androidx.compose.ui.Modifier
-import app.parchment.components.ui.BackCommit
-import app.parchment.components.ui.predictiveBackPage
-import app.parchment.components.ui.rememberPredictiveBack
-import app.parchment.components.ui.rememberSharedAxisX
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.ui.NavDisplay
+import app.parchment.R
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.ui.BackCommit
+import app.parchment.components.ui.predictiveBackPage
+import app.parchment.components.ui.predictiveBackPanel
+import app.parchment.components.ui.rememberPredictiveBack
+import app.parchment.components.ui.rememberSharedAxisX
+import app.parchment.lib.layout.settingsDialogSize
 import app.parchment.styles.LocalDarkTheme
 
 /**
- * Settings as a Material full-screen dialog over everything, its pages stacked inside with
- * predictive back between them. Back from the first page tracks the finger, then dismisses it.
+ * Settings over everything, its pages stacked with predictive back between them. Phones get Material's full-screen
+ * dialog; wide windows a large dialog holding the list and the open page, side by side when there's room.
+ * [firstPage] fills the page pane while only the list is open.
  */
 @Composable
 fun <T : Any> SettingsDialog(
     pages: List<T>,
+    firstPage: T,
     onBack: () -> Unit,
     onDismiss: () -> Unit,
     content: @Composable (T) -> Unit,
 ) {
+    val wide = LocalLayoutMode.current.wide
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -40,15 +63,64 @@ fun <T : Any> SettingsDialog(
         SystemBarAppearance()
         val shown = remember { MutableTransitionState(false).apply { targetState = true } }
         val dismissBack = rememberPredictiveBack(enabled = pages.size == 1, commit = BackCommit.Exit, onBack = onDismiss)
-        AnimatedVisibility(shown, Modifier.predictiveBackPage(dismissBack), enter = slideInVertically { it / 10 } + fadeIn()) {
-            val axis = rememberSharedAxisX()
-            NavDisplay(
-                backStack = pages,
-                onBack = onBack,
-                transitionSpec = { axis.forward() },
-                popTransitionSpec = { axis.backward() },
-                predictivePopTransitionSpec = { axis.backward() },
-                entryProvider = { page -> NavEntry(page) { content(page) } },
+        val title = stringResource(R.string.settings__title)
+        AnimatedVisibility(shown, Modifier.predictiveBackPage(dismissBack).semantics { paneTitle = title }, enter = slideInVertically { it / 10 } + fadeIn()) {
+            if (wide) WideSettings(pages, firstPage, onBack, content)
+            else SettingsStack(pages, onBack, content)
+        }
+    }
+}
+
+@Composable
+private fun <T : Any> SettingsStack(pages: List<T>, onBack: () -> Unit, content: @Composable (T) -> Unit) {
+    val axis = rememberSharedAxisX()
+    NavDisplay(
+        backStack = pages,
+        onBack = onBack,
+        transitionSpec = { axis.forward() },
+        popTransitionSpec = { axis.backward() },
+        predictivePopTransitionSpec = { axis.backward() },
+        entryProvider = { page -> NavEntry(page) { content(page) } },
+    )
+}
+
+/** The list and the open page in Material's list-detail scaffold: side by side on expanded, one at a time on medium. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun <T : Any> WideSettings(pages: List<T>, firstPage: T, onBack: () -> Unit, content: @Composable (T) -> Unit) {
+    val scaffold = rememberListDetailPaneScaffoldNavigator<Nothing>()
+    val detailOpen = pages.size > 1
+    LaunchedEffect(detailOpen) {
+        if (detailOpen) scaffold.navigateTo(ListDetailPaneScaffoldRole.Detail) else scaffold.navigateBack()
+    }
+    val singlePane = scaffold.scaffoldDirective.maxHorizontalPartitions == 1
+    // One pane at a time: back from the first page returns to the list.
+    val pageBack = rememberPredictiveBack(enabled = singlePane && pages.size == 2, onBack = onBack)
+    val detail = pages.drop(1).ifEmpty { listOf(firstPage) }
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        val (width, height) = settingsDialogSize(maxWidth.value, maxHeight.value)
+        Surface(Modifier.size(width.dp, height.dp), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
+            ListDetailPaneScaffold(
+                directive = scaffold.scaffoldDirective,
+                value = scaffold.scaffoldValue,
+                listPane = { AnimatedPane { content(pages.first()) } },
+                detailPane = {
+                    AnimatedPane(Modifier.predictiveBackPanel(pageBack)) {
+                        val axis = rememberSharedAxisX()
+                        NavDisplay(
+                            backStack = detail,
+                            onBack = onBack,
+                            transitionSpec = { axis.forward() },
+                            popTransitionSpec = { axis.backward() },
+                            predictivePopTransitionSpec = { axis.backward() },
+                            entryProvider = { page ->
+                                NavEntry(page) {
+                                    CompositionLocalProvider(LocalSettingsPaneRoot provides (!singlePane && page == detail.first())) { content(page) }
+                                }
+                            },
+                        )
+                    }
+                },
             )
         }
     }

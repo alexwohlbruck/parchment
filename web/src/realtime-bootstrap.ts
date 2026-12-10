@@ -15,6 +15,7 @@
 import '@/stores/library/collections-realtime'
 import '@/stores/library/bookmarks-realtime'
 import '@/stores/friends/friends-realtime'
+import '@/stores/devices/devices-realtime'
 import '@/stores/identity/identity-realtime'
 import '@/services/friends/friend-locations-realtime'
 import '@/services/subscription/subscription-realtime'

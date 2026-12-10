@@ -237,8 +237,16 @@ fun MapScreen(
         ) {
             if (zoomShown) ZoomControl(mapCanvasState)
             CompassControl(mapCanvasState)
-            // The floating sheet keeps the start side, so every control gathers at the top end.
-            if (wide) MapControls(mapCanvasState) { layersOpen = true }
+        }
+        // The web's desktop corners on the wide layout: street view, layers and locate at the bottom end.
+        if (chromeVisible && wide) Column(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .windowInsetsPadding(WindowInsets.navigationBars)
+                .padding(end = CONTROL_MARGIN, bottom = FLOATING_MARGIN),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MapControls(mapCanvasState) { layersOpen = true }
         }
         if (chromeVisible && !wide) Column(
             chrome
@@ -250,13 +258,15 @@ fun MapScreen(
             MapControls(mapCanvasState) { layersOpen = true }
         }
 
+        val floatingCardTrailing = FLOATING_MARGIN + floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp
         val placeCenter = (content.lastOrNull() as? PlaceRoute)?.let { mapCanvasState.selection?.center }
         StreetImageryPeek(
             placeCenter,
             visible = chromeVisible && placeCenter != null,
             onOpen = rememberOpenStreetView(),
             modifier = if (wide) {
-                Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.navigationBars).padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN)
+                Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(start = floatingCardTrailing + FLOATING_MARGIN, bottom = FLOATING_MARGIN + 32.dp)
             } else {
                 chrome
                     .align(Alignment.BottomStart)

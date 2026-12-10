@@ -21,8 +21,9 @@ struct StreetImageryPeek: View {
             ZStack(alignment: .bottomLeading) {
                 if let preview, !failed, let center, previewKey == StreetViewRules.previewKey(center), !map.isCoveredPastHalf {
                     button(preview, target: center)
-                        .padding(.leading, geo.safeAreaInsets.leading + 8)
-                        .padding(.bottom, max(map.contentSheetCover, geo.safeAreaInsets.bottom) + 8)
+                        .padding(.leading, map.isWide ? map.floatingCardTrailing + FloatingSheetMetrics.margin : geo.safeAreaInsets.leading + 8)
+                        .padding(.bottom, map.isWide ? geo.safeAreaInsets.bottom + FloatingSheetMetrics.margin + 32
+                                                     : max(map.contentSheetCover, geo.safeAreaInsets.bottom) + 8)
                     .transition(StreetViewStore.shared.returnedToPeek ? .identity : reduceMotion ? .opacity : .asymmetric(
                         insertion: .opacity.combined(with: .offset(y: 8)).animation(.easeOut(duration: 0.3)),
                         removal: .opacity.combined(with: .offset(y: 8)).animation(.easeIn(duration: 0.2))))

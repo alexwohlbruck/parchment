@@ -36,6 +36,7 @@ struct AppView: View {
                         MapStore.shared.leadingCover = padding.leading
                         MapStore.shared.floatingBottomCover = padding.bottom
                     }
+                    .onChange(of: cardTrailing, initial: true) { _, trailing in MapStore.shared.floatingCardTrailing = trailing }
             } else if router.route.isPublicLink {
                 PublicLinkShell()
             } else {
@@ -109,6 +110,12 @@ struct AppView: View {
         guard layout == .wide, showsSheets else { return .init(leading: 0, bottom: 0) }
         return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: FloatingSheetMetrics.width(window: window.width),
                                                safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
+    }
+
+    /// The card's trailing edge from the window's leading edge, where the map's bottom-leading attribution sits.
+    private var cardTrailing: CGFloat {
+        guard layout == .wide, showsSheets else { return 0 }
+        return safeArea.leading + FloatingSheetMetrics.margin + FloatingSheetMetrics.width(window: window.width)
     }
 
     private var wideSettingsPresented: Binding<Bool> {

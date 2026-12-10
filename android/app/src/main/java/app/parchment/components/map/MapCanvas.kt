@@ -1,5 +1,8 @@
 package app.parchment.components.map
 
+import androidx.compose.ui.platform.LocalConfiguration
+import app.parchment.lib.layout.floatingSheetWidth
+import app.parchment.components.sheet.FLOATING_MARGIN
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
 import android.view.Gravity
@@ -1073,11 +1076,13 @@ fun MapCanvas(
 
     val wide = LocalLayoutMode.current.wide
     val attributionMargin = with(LocalDensity.current) { 8.dp.roundToPx() }
-    LaunchedEffect(state.map, state.bottomInset, wide) {
+    val windowWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+    val cardTrailing = with(LocalDensity.current) { (FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp).roundToPx() }
+    LaunchedEffect(state.map, state.bottomInset, wide, cardTrailing) {
         val ui = state.map?.uiSettings ?: return@LaunchedEffect
         if (wide) {
-            ui.attributionGravity = Gravity.BOTTOM or Gravity.END
-            ui.setAttributionMargins(0, 0, attributionMargin, attributionMargin)
+            ui.attributionGravity = Gravity.BOTTOM or Gravity.START
+            ui.setAttributionMargins(cardTrailing + attributionMargin, 0, 0, attributionMargin)
         } else {
             ui.attributionGravity = Gravity.BOTTOM or Gravity.START
             ui.setAttributionMargins(attributionMargin, 0, 0, state.bottomInset + attributionMargin)

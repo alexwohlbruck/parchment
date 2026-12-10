@@ -664,6 +664,7 @@ struct MapCanvas: UIViewRepresentable {
             var inset = mapView.contentInset
             inset.bottom = padding
             mapView.setContentInset(inset, animated: false, completionHandler: nil)
+            updateAttribution()
         }
 
         func setLeadingPadding(_ padding: CGFloat) {
@@ -671,7 +672,18 @@ struct MapCanvas: UIViewRepresentable {
             var inset = mapView.contentInset
             inset.left = padding
             mapView.setContentInset(inset, animated: !MapMotion.reduced, completionHandler: nil)
-            mapView.attributionButtonMargins = CGPoint(x: 16, y: padding > 0 ? 16 : MobileNavigation.peekHeight)
+            updateAttribution()
+        }
+
+        /// Bottom-leading as on the web: past the wide layout's card, else above the phone's peek.
+        func updateAttribution() {
+            guard let mapView else { return }
+            let trailing = store.floatingCardTrailing
+            let inset = mapView.contentInset
+            // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
+            mapView.attributionButtonMargins = trailing > 0
+                ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
+                : CGPoint(x: 16, y: MobileNavigation.peekHeight)
         }
 
         func showSelectedPlace(_ place: SelectedPlace?) {

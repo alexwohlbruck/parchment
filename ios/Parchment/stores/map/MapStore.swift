@@ -18,6 +18,7 @@ protocol MapEngine: AnyObject {
     func setBottomPadding(_ padding: CGFloat)
     /// The wide layout's panel covers the map's leading side; fits and the centre keep clear of it.
     func setLeadingPadding(_ padding: CGFloat)
+    func updateAttribution()
     func showSelectedPlace(_ place: SelectedPlace?)
     /// Frames a place with the content sheet at `sheetCover` points tall.
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
@@ -80,6 +81,10 @@ final class MapStore {
     /// How far the wide layout's card reaches up from the bottom, at peek.
     var floatingBottomCover: CGFloat = 0 {
         didSet { if floatingBottomCover != oldValue { engine?.setBottomPadding(bottomPadding) } }
+    }
+    /// The wide layout's card's trailing edge; the attribution sits just past it, as beside the web's desktop sheet.
+    var floatingCardTrailing: CGFloat = 0 {
+        didSet { if floatingCardTrailing != oldValue { engine?.updateAttribution() } }
     }
     /// The wide layout's card floats beside or below the map rather than over half of it.
     var isWide = false

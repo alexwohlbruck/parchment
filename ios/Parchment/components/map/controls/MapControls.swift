@@ -16,22 +16,23 @@ struct MapControls: View {
         if layout == .wide { wide } else { phone }
     }
 
-    /// One column at the top trailing corner, as Maps on iPad: the card at the bottom leading corner never covers it.
+    /// The web's desktop corners: zoom and compass at the top trailing corner, street view, layers and locate at the
+    /// bottom trailing one. The card holds the bottom-leading corner.
     private var wide: some View {
         GlassEffectContainer {
             VStack(alignment: .trailing, spacing: 8) {
-                LayerControl()
-                LocateControl()
-                StreetViewControl()
                 if settings.showsZoomControl(layout) { ZoomControl() }
                 CompassControl()
                 Spacer()
+                StreetViewControl()
+                LayerControl()
+                LocateControl()
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 16)
         .padding(.top, map.topInset + 12)
-        .padding(.bottom, map.bottomInset + 12)
+        .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
     }
 
     private var phone: some View {

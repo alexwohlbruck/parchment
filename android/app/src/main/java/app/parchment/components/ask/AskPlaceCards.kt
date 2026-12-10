@@ -62,7 +62,7 @@ fun AskDraftCards(drafts: List<Place>) {
 
 @Composable
 private fun PlaceCard(content: @Composable () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = MaterialTheme.shapes.large) {
         Column { content() }
     }
 }

@@ -59,7 +59,7 @@ fun AskExchange(exchange: AskExchange, isLatest: Boolean, actions: AskExchangeAc
         AskTrace(exchange)
         if (exchange.status == AskStatus.Error) EmptyState(
             title = t("ask.error"),
-            description = exchange.error?.takeIf { it.isNotEmpty() },
+            description = exchange.error?.takeIf { it.isNotEmpty() && it != t("ask.error") },
             action = t("ask.retry") to { actions.retry(exchange) },
             modifier = Modifier.padding(vertical = 0.dp),
         ) { Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(32.dp)) }

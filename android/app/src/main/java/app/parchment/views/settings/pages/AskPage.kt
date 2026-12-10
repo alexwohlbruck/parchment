@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHostState
@@ -157,13 +158,14 @@ fun AskPage(route: Route, onBack: () -> Unit) {
 }
 
 /** `AskUsageSection.vue`: questions used of the month's allowance over a meter that turns to the error colour at 90 %. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Usage(usage: AskUsage, title: String) {
     val t = rememberTranslate()
     val label = t("ask.usage.questions")
     Column {
         app.parchment.components.settings.SettingsSectionTitle(title)
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+        Surface(color = ListItemDefaults.segmentedColors().containerColor, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(NumberFormat.getIntegerInstance().format(usage.used), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

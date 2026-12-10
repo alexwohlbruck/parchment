@@ -1,5 +1,6 @@
 package app.parchment.views.ask
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -141,7 +142,6 @@ fun Ask(route: Route.Ask) {
             store.reset()
             if (hasSubject) {
                 service.loadAccess(fresh = true) ?: run { accessFailed = true }
-                focus.requestFocus()
                 return@LaunchedEffect
             }
         }
@@ -199,22 +199,23 @@ fun Ask(route: Route.Ask) {
         SheetHeader(t("ask.title"))
         val access = state.access
         when {
-            access == null -> Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            access == null -> Box(Modifier.fillMaxWidth().weight(1f).padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
                 if (accessFailed) EmptyState(t("ask.error"), null, action = t("ask.retry") to { scope.launch { accessFailed = service.loadAccess(fresh = true) == null } }) {
                     Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(32.dp))
-                } else CircularProgressIndicator(Modifier.padding(bottom = 48.dp))
+                } else CircularProgressIndicator()
             }
-            access == AskAccess.NotConfigured -> Centered { EmptyState(t("ask.notConfigured"), null) { LucideIcon("MessageCircleQuestion", 32.dp) } }
-            access == AskAccess.TurnedOff -> Centered {
+            access == AskAccess.NotConfigured -> StateArea { EmptyState(t("ask.notConfigured"), null) { LucideIcon("MessageCircleQuestion", 32.dp) } }
+            access == AskAccess.TurnedOff -> StateArea {
                 EmptyState(t("ask.off.title"), null, action = t("ask.off.action") to { navigator.navigate(Route.AskSettings) }) {
                     Icon(painterResource(R.drawable.ic_power_settings_new), contentDescription = null, modifier = Modifier.size(32.dp))
                 }
             }
-            access is AskAccess.QuotaExceeded -> Centered {
+            access is AskAccess.QuotaExceeded -> StateArea {
                 Locked(t("ask.quota.title"), t("ask.quota.description", mapOf("date" to formatResetDay(access.resetsAt))))
             }
-            access == AskAccess.NotPermitted -> Centered { Locked(null, t("ask.locked.description")) }
+            access == AskAccess.NotPermitted -> StateArea { Locked(null, t("ask.locked.description")) }
             hasSubject && route.question == null && state.exchanges.isEmpty() -> {
+                LaunchedEffect(route) { focus.requestFocus() }
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     (route.placeName ?: point?.name)?.let { name ->
                         Text(t("ask.aboutPlace.title", mapOf("name" to name)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
@@ -268,8 +269,9 @@ private fun AskMap(places: List<Place>, reach: app.parchment.types.IsochroneGeom
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Centered(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 48.dp), contentAlignment = Alignment.Center) { content() }
+private fun androidx.compose.foundation.layout.ColumnScope.StateArea(content: @Composable () -> Unit) {
+    // Near the top, so it shows with the sheet at half.
+    Box(Modifier.fillMaxWidth().weight(1f).padding(top = 24.dp), contentAlignment = Alignment.TopCenter) { content() }
 }
 
 /** Not permitted, or past the month's questions: Connect OpenRouter where the app can, and Paste a key. */
@@ -307,10 +309,10 @@ private fun Home(modifier: Modifier) {
                 )
             }
             !loaded -> Unit
-            preferences.saveHistory -> Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.Center) {
+            preferences.saveHistory -> Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
                 EmptyState(t("ask.history.empty"), null) { LucideIcon("MessagesSquare", 32.dp) }
             }
-            else -> Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.Center) {
+            else -> Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
                 EmptyState(t("ask.history.off.title"), null, action = t("ask.history.off.action") to { navigator.navigate(Route.AskSettings) }) {
                     LucideIcon("History", 32.dp)
                 }
@@ -350,10 +352,14 @@ private fun Composer(
     onStop: () -> Unit,
 ) {
     val hidden = LocalSheetHiddenBottom.current
-    AskComposer(
-        text, onText, placeholder, isRunning, onSend, onStop,
-        modifier = Modifier.offset { IntOffset(0, -hidden().roundToInt()) }.navigationBarsPadding().imePadding(),
-        focus = focus,
-        onFocused = raise,
-    )
+    // The sheet's own colour under the field, so the conversation never shows beneath it.
+    Box(
+        Modifier
+            .offset { IntOffset(0, -hidden().roundToInt()) }
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        AskComposer(text, onText, placeholder, isRunning, onSend, onStop, focus = focus, onFocused = raise)
+    }
 }

@@ -520,6 +520,33 @@ For the Android build to match. Branch `feature/native-ios-adaptive`.
 - **Orientations:** `UISupportedInterfaceOrientations~ipad` adds upside-down portrait; checked on the simulator.
 - **Not checked:** Split View, Slide Over and Stage Manager window sizes, and switching size class mid-resize (the simulator can't be driven into them from the command line; the layout reads only the size class, so they follow it); a VoiceOver walk on a device.
 
+## iOS as built (24c and 24f, 2026-12-10)
+
+For the Android build to match. Branch `feature/native-ios-keyboard`.
+
+**24c**
+
+- **The table** is `lib/hotkeys/Hotkeys.swift` (`Hotkey`, not `AppShortcut`, which AppIntents already names), tested: every combo unique, ⌘1–⌘6 in order, every entry in a menu, only Esc in immersive routes. ⌘+ and ⌘− zoom; the rest are as the table above. `services/command/HotkeyService.swift` runs them and says when each is enabled (Back only when there's somewhere to go, Reset to north only while turned, the palette only with a keyboard or on the wide layout).
+- **Menus** (`components/shell/AppCommands.swift`): Navigation (palette, search, Settings, Directions, ⌘1–⌘6, Back, Close) and Map (zoom, locate, reset north, layers) as `CommandMenu`s, and the card's Expand or Collapse after the system's sidebar group. `/` is a hidden shortcut beside them, so ⌘F alone is listed.
+- **Esc** closes, in order: the palette (query, then argument step, then the palette), the Layers popover, the dashboard's search (query, then search), street view, then Settings or the open page (back, else home). Guidance keeps it.
+- **⌘D** runs the open place's *Directions here*, else opens Directions. **⌥⌘S** moves the phone sheet or the card between peek and half.
+- **Pointer:** `.hoverEffect` on the dashboard tiles, recents, bookmarks, frequent tiles, search frequents, the zoom capsule and the compass (lift); `.help` tooltips on every map control and the clear button. Every row with a ⋯ menu already had a `.contextMenu`, so right-click needed no new menus; right-click on the map is 10d's menu.
+- **Map** (`components/map/MapPointerGestures.swift`): MapLibre's pan recognizer ignored scroll events, so it now takes continuous scrolls (trackpad two-finger pan); a second recognizer takes discrete wheel scrolls and zooms ⅓ level per notch about the pointer; ⌥-drag rotates and ⇧-drag tilts with the pointer, cancelling the engine's pan. Trackpad pinch and rotate are MapLibre's own recognizers. No fork change.
+- **Not built:** `.focusSection()` and `.contentShape(.focusEffect, …)` are macOS and tvOS only, so the card and control column rely on iPadOS's automatic focus groups; arrow keys don't pan the map (the map isn't focusable); arrow-key selection inside the Search command's place list.
+
+**24f**
+
+- **Pure logic** (`lib/command/`, tested): `FuzzyFilter` (the web's `fuzzysort` use: in-order characters, prefix and word starts first, accents folded), `CommandUsage` (the web's Frequent weights), `CommandGroups` (context groups, Frequent, categories; by best match while typing).
+- **Commands** (`services/command/CommandCatalog.swift`) in `COMMAND_ORDER`: Search, Ask (while offered), Go to page, Toggle theme, Update theme color, Map projection, 3D buildings, terrain and objects, Map shadows, HD roads, Map labels, Map controls (zoom and compass), Place icon style, Snap to north, Grid snapping, Units, Sign out (with its confirmation). Left out, for features the app doesn't have: theme radius, UI theme, map engine, map style, camera position, indoor maps (Mapbox only), keyboard shortcuts (the system overlay replaces it), language (set in iOS Settings), battery saver.
+- **Contextual:** `.contextualCommands(_:_:id:)` registers a view's commands while it's on screen. The place offers Directions here (⌘D), Directions from here, Call, Open website, Share and Suggest an edit, under its name.
+- **The palette** (`components/command/CommandPalette.swift`) is a 640 pt glass panel in the top of the window over a dimmed map, in its own window (`CommandPaletteWindow`) so it opens above the phone sheet, the card and Settings. Top level: contextual groups, then (while typing) matching pages from Go to page, so "dir" puts Directions first; then Frequent and the categories; then up to 8 Settings matches, which open the page at the section. ↑/↓ move, Return runs, Tab opens a command's arguments, Delete in an empty field and Esc step back. Arguments show the current value checked and colour swatches for the accent. The Search command shows the app's own `SearchSuggestionList` (categories, frequents, recents, places, Ask); Return searches, Tab asks.
+- **When it's offered:** on the wide layout, or whenever `GCKeyboard` reports a keyboard. The search field shows a ⌘ button then; phones without a keyboard get no button, and ⌘K does nothing.
+- **Debug:** `-palette open|<command id>` and `-palette-query <text>` open it for screenshots.
+
+**Checked:** the unit tests (21) pass; the palette, its typing, argument, places and settings states render on the iPad Pro 13-inch (M5) simulator, iOS 26.2, light and dark (`/tmp/parchment-native/24cf-ios/`).
+
+**Not checked:** real key delivery. Simulator kept the window in pointer capture and dropped synthetic keystrokes, and XCUITest's `typeKey` typed through the software keyboard without ⌘, so the menus, the ⌘ overlay, the iPadOS menu bar, hover and focus rings weren't seen working; the wheel and trackpad gestures weren't run. Needs a pass on an iPad with a keyboard and trackpad.
+
 # Phase 24c · Keyboard and pointer
 
 ## Shortcuts

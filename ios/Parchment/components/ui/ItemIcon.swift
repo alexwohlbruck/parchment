@@ -101,6 +101,7 @@ struct ItemIcon: View {
             .overlay {
                 if imageURL != nil { tileShape.strokeBorder(.separator, lineWidth: 1 / displayScale) }
             }
+            .accessibilityIgnoresInvertColors()
             .accessibilityHidden(true)
     }
 

@@ -23,6 +23,7 @@ struct RemoteImage<Content: View>: View {
 
     var body: some View {
         content(phase)
+            .accessibilityIgnoresInvertColors()
             .task(id: url) {
                 guard let url else {
                     phase = .failure

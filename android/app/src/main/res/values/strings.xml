@@ -1328,11 +1328,14 @@
     <string name="guidance__rich__anchors__at__stop">At the stop sign</string>
     <string name="guidance__rich__anchors__at__traffic_signals">At the light</string>
     <string name="guidance__rich__anchors__atOrdinal">At the {ordinal} light</string>
+    <string name="guidance__rich__anchors__before__traffic_signals">Before the light</string>
     <string name="guidance__rich__anchors__past__intersection">Past this intersection</string>
     <string name="guidance__rich__bikeLane__left">{action} and use the bike lane on the left</string>
     <string name="guidance__rich__bikeLane__right">{action} and use the bike lane on the right</string>
     <string name="guidance__rich__continueBlocks">Continue on {road} for {n} blocks</string>
     <string name="guidance__rich__continueBlocksUnnamed">Continue for {n} blocks</string>
+    <string name="guidance__rich__cornerLight__after">{action} after the light</string>
+    <string name="guidance__rich__cornerLight__before">{action} before the light</string>
     <string name="guidance__rich__crossAfter">{action}, then {crossing}</string>
     <string name="guidance__rich__crossFirst">{crossing}, then {action}</string>
     <string name="guidance__rich__crossPlaza">Cross {plaza}</string>

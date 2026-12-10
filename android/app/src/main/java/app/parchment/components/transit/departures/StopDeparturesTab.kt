@@ -80,6 +80,7 @@ fun StopDeparturesTab(
     val alerts = rememberTransitAlerts(query, now)
     val departures = remember(raw, alerts) { filterSkippedDepartures(raw, alerts.inEffect, listOf(info.stopId, info.parentStation)) }
     val (groups, stations) = rememberStopBoard(info, departures, now, format)
+    val countdowns = rememberDepartureCountdowns(info.name)
     val closedForToday = groups.isNotEmpty() && groups.all { group -> group.directions.all { it.departures.firstOrNull()?.dayLabel != null } }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -103,7 +104,7 @@ fun StopDeparturesTab(
             Column {
                 groups.forEachIndexed { i, group ->
                     if (i > 0) HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                    RouteSection(group, info.at, info.feedId, now, format, worstAlert(alertsFor(alerts.inEffect, routeId = group.route.id)))
+                    RouteSection(group, info.at, info.feedId, now, format, worstAlert(alertsFor(alerts.inEffect, routeId = group.route.id)), countdowns)
                 }
             }
             if (info.hasMore == true && later.departures == null) {
@@ -140,7 +141,15 @@ fun StopDeparturesTab(
 
 /** A route's heading with its worst alert, then each direction's next two runs and the later ones muted. */
 @Composable
-private fun RouteSection(group: RouteGroup, at: Coordinates?, feedId: String?, now: Instant, format: BoardFormat, alert: ServiceAlert?) {
+private fun RouteSection(
+    group: RouteGroup,
+    at: Coordinates?,
+    feedId: String?,
+    now: Instant,
+    format: BoardFormat,
+    alert: ServiceAlert?,
+    countdowns: DepartureCountdowns?,
+) {
     val t = rememberTranslate()
     val openLine = rememberOpenTransitLine()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -162,9 +171,12 @@ private fun RouteSection(group: RouteGroup, at: Coordinates?, feedId: String?, n
             alert?.let { ServiceAlertBadge(it) }
         }
         group.directions.forEach { direction ->
+            val first = direction.departures.firstOrNull()
+            RefreshCountdown(countdowns, group.route, direction.headsign, first)
             DepartureRow(
                 group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1, showRoute = false,
-                onClick = direction.departures.firstOrNull()?.let { { openLine.departure(feedId, it.departure) } },
+                onClick = first?.let { { openLine.departure(feedId, it.departure) } },
+                onCountdown = first?.let { run -> countdowns?.let { { it.track(group.route, direction.headsign, run) } } },
             )
             val rest = direction.departures.drop(2)
             if (rest.isNotEmpty()) {

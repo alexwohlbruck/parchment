@@ -89,6 +89,9 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
         <receiver
+            android:name=".services.transit.DepartureCountdownReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".services.offline.OfflinePauseReceiver"
             android:exported="false" />
         <receiver

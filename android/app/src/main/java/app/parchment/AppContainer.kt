@@ -1,5 +1,6 @@
 package app.parchment
 
+import app.parchment.services.transit.DepartureNotification
 import app.parchment.stores.map.MapContextMenuStore
 import app.parchment.stores.map.IsochroneStore
 import app.parchment.stores.map.MapToolsStore
@@ -373,6 +374,7 @@ class AppContainer(context: Context) {
         words = { recoveryWords },
     )
     val strings = AppStrings(context)
+    val departureCountdowns by lazy { DepartureNotification(context.applicationContext, strings) }
     val historyStore = HistoryStore(scope) { strings.t(it) }
     val friendKeyPinsStore = FriendKeyPinsStore(identityStore::seedForReading)
     /** `canReadSocial`: the Friends and Invitations content, and every friends request. */

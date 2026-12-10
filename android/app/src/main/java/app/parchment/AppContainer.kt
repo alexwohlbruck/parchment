@@ -483,6 +483,7 @@ class AppContainer(context: Context) {
     val isochroneService = IsochroneService(api)
     val isochroneStore = IsochroneStore(scope, isochroneService::bands)
     val keyShortcuts = app.parchment.services.system.KeyShortcuts()
+    val commandStore = app.parchment.stores.command.CommandStore(storage)
     val geoUrlImport = app.parchment.services.library.GeoUrlImportService(http)
     val mapToolsStore = MapToolsStore(onLeaveIsochrone = isochroneStore::clear)
     val searchService = SearchService(api, offlineEngine, whatFreeWords::coordinates)

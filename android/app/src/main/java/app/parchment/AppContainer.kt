@@ -192,6 +192,12 @@ import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.RouteSearchService
 import app.parchment.services.guidance.SimulatedLocation
 import app.parchment.lib.guidance.SimulationScript
+import app.parchment.lib.guidance.NavRoute
+import app.parchment.lib.guidance.travelModeAt
+import app.parchment.lib.offline.LayerOptions
+import app.parchment.types.OfflineSourceKind
+import app.parchment.services.guidance.RoutePrefetchService
+import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.services.guidance.TransitGuidanceService
 import app.parchment.services.guidance.TransitScenarioKind
 import app.parchment.services.guidance.TransitScenarios
@@ -486,6 +492,23 @@ class AppContainer(context: Context) {
     /** The traveller's facing each frame, from the route, the course and the compass. */
     val facingService = FacingService(guidanceStore, compassService).also { facing ->
         scope.launch { guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect(facing::guiding) }
+    }
+    /** The map along the road ahead, fetched into the engine's cache while guidance runs (21f). */
+    val routePrefetch = RoutePrefetchService(context, scope, http, connectivity) {
+        val inputs = offlineMapSources.inputs(serverStore.selected.value, mapStore.settings.value.variant(dark = false), layersStore.library.value)
+        inputs?.styleSources?.values.orEmpty().mapNotNull(LayerOptions::offlineSource)
+            .filter { it.kind != OfflineSourceKind.RasterDem || mapStore.settings.value.terrain3d }
+    }.also { prefetch ->
+        var guided: NavRoute? = null
+        scope.launch {
+            guidanceStore.state.collect { state ->
+                val route = state.route
+                if (route !== guided) prefetch.stop().also { guided = route }
+                val puck = state.progress?.puck ?: return@collect
+                if (route == null || state.status == GuidanceStatus.Arrived || state.status == GuidanceStatus.Away) return@collect
+                prefetch.update(route, puck.s, travelModeAt(route, puck.s))
+            }
+        }
     }
     private val dockService = DockService(api)
     private var dockSource: DockSource = dockService

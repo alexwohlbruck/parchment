@@ -28,6 +28,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import app.parchment.components.library.canvas.editor.CanvasPlacement
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.library.canvas.CanvasDialog
@@ -367,18 +373,23 @@ private fun Editor(id: String) {
         model.selectedId = group
         group?.let(::openFolded)
     }
+    var toolbarHeight by remember { mutableFloatStateOf(0f) }
+    val toolbarGap = with(LocalDensity.current) { 12.dp.toPx() }
     map.mapOverlay = { sheetTop ->
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             CanvasDrawOverlay(tools, model, map)
             val height = constraints.maxHeight.toFloat()
             val shown = sheetTop() > height * 0.35f
+            val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+            CanvasPlacement(tools, model, map, { statusTop }, { sheetTop() - if (shown) toolbarHeight else 0f }, height)
             val withOptions = model.drawing.tool?.let { TOOL_STYLE_OPTIONS[it].orEmpty().isNotEmpty() } == true
             androidx.compose.runtime.SideEffect { map.controlsLift = if (!shown) 0.dp else if (withOptions) 140.dp else 76.dp }
             androidx.compose.animation.AnimatedVisibility(
                 visible = shown,
                 enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.slideOutVertically { it } + androidx.compose.animation.fadeOut(),
-                modifier = Modifier.align(Alignment.BottomCenter).offset { androidx.compose.ui.unit.IntOffset(0, (sheetTop() - height).roundToInt() - 12.dp.roundToPx()) },
+                modifier = Modifier.align(Alignment.BottomCenter).offset { androidx.compose.ui.unit.IntOffset(0, (sheetTop() - height).roundToInt() - 12.dp.roundToPx()) }
+                    .onSizeChanged { toolbarHeight = it.height + toolbarGap },
             ) {
                 CanvasToolbar(tools, model, destinationChoice)
             }

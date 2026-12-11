@@ -69,6 +69,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.centrePin.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
         context.coordinator.routeBuilder.install(on: view)
+        context.coordinator.vehiclePick.install(on: view)
         let insights = context.coordinator.routeInsights
         context.coordinator.routeBuilder.onDraw = { [weak insights] in insights?.restack() }
         context.coordinator.routeLine.onDraw = { [weak insights] in insights?.restack() }
@@ -178,6 +179,7 @@ struct MapCanvas: UIViewRepresentable {
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         let routeBuilder = RouteBuilderMapLayers()
+        let vehiclePick = VehiclePickLayers()
         let layerPreview = LayerPreviewLayers()
         let routeInsights = RouteInsightsLayers()
         private var draggedStop: Int?
@@ -1164,6 +1166,7 @@ struct MapCanvas: UIViewRepresentable {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
             routeBuilder.cameraDidChange()
+            vehiclePick.cameraDidChange()
             centrePin.cameraDidChange()
         }
 
@@ -1171,6 +1174,7 @@ struct MapCanvas: UIViewRepresentable {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
             routeBuilder.cameraDidChange()
+            vehiclePick.cameraDidChange()
             centrePin.cameraDidChange()
             noteMarkers.cameraDidRest()
             let wait = guidedMove.restsIn(at: CACurrentMediaTime())

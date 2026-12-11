@@ -25,6 +25,7 @@ final class CanvasDrawLayers: NSObject {
     private let canvases: CanvasMapLayers
     private let overlay = CanvasDrawOverlay()
     private let typingField = CanvasTypingField()
+    private let placement = PlacementAim()
     private let pan = UIPanGestureRecognizer()
     private let press = UILongPressGestureRecognizer()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
@@ -53,6 +54,10 @@ final class CanvasDrawLayers: NSObject {
         overlay.frame = mapView.bounds
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         mapView.addSubview(overlay)
+        placement.install(on: mapView) { [weak self] mode in
+            guard let drawing = self?.editor?.drawing, drawing.placementMode != mode else { return }
+            drawing.placementMode = mode
+        }
         typingField.isHidden = true
         typingField.onFinish = { [weak self] text in
             self?.typingKey = nil
@@ -92,6 +97,10 @@ final class CanvasDrawLayers: NSObject {
         _ = editor?.selectedId
         _ = editor?.body
         _ = editor?.suppressedId
+        _ = editor?.drawing.placementMode
+        _ = editor?.drawing.typing
+        _ = CanvasMapStore.shared.toolbarHeight
+        _ = MapStore.shared.visibleArea
         setGestures(armed: tool != nil, doodle: tool == .doodle)
         let typing = editor?.drawing.typing
         if typing != typingKey {
@@ -133,11 +142,28 @@ final class CanvasDrawLayers: NSObject {
 
     /// Re-projects the overlay and the typing field; runs on every camera and drag frame.
     func cameraDidChange() {
-        guard let editor, mapView != nil else { return }
+        guard let editor, mapView != nil else {
+            placement.aim(false)
+            return
+        }
+        aim(editor.drawing)
         overlay.render(scene(editor), project: project)
         if let typing = editor.drawing.typing, let point = project(typing.position), let host = typingField.superview, let mapView {
             typingField.place(at: host.convert(point, from: mapView))
         }
+    }
+
+    /// Points the crosshair at the middle of the map above the toolbar while touch places the armed tool's points.
+    private func aim(_ drawing: CanvasDrawingStore) {
+        let target = placement.aim(drawing.placesByCrosshair && drag == nil, bottomCover: CanvasMapStore.shared.toolbarHeight)
+        drawing.aim(target?.position, closes: target.map { closes(drawing, at: $0.point) } ?? false)
+    }
+
+    /// A tap here would close the polygon on its first point.
+    private func closes(_ drawing: CanvasDrawingStore, at point: CGPoint) -> Bool {
+        let positions = drawing.positions
+        guard drawing.drawing == .polygon, positions.count >= AnnotationTool.polygon.minimum, let first = project(positions[0]) else { return false }
+        return distance(first, point) <= targets.close
     }
 
     private func scene(_ editor: CanvasEditorStore) -> CanvasDrawOverlay.Scene {
@@ -157,6 +183,9 @@ final class CanvasDrawLayers: NSObject {
                 scene.shape = tool == .isochrone ? nil : draft
             }
             if tool == .polygon, positions.count >= 2 { scene.guide = [positions[positions.count - 1], positions[0]] }
+            if let aimed = drawing.crosshair, let last = positions.last, [.line, .route, .polygon].contains(tool), !drawing.crosshairCloses {
+                scene.guide = [last, aimed]
+            }
             scene.handles = positions.enumerated().map { index, position in
                 CanvasDrawOverlay.Handle(position: position, kind: .vertex, held: heldIndex == index,
                                          ringed: tool == .polygon && index == 0 && positions.count >= tool.minimum)
@@ -226,7 +255,7 @@ final class CanvasDrawLayers: NSObject {
         if let tool = drawing.drawing {
             guard tool != .doodle else { return true }
             let positions = drawing.positions
-            if tool == .polygon, positions.count >= tool.minimum, let first = project(positions[0]), distance(first, point) <= targets.close {
+            if closes(drawing, at: point) {
                 drawing.tap(positions[0], closes: true)
                 Haptics.play(.success)
                 return true

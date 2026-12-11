@@ -30,8 +30,7 @@ final class RouteBuilderMapLayers: NSObject {
     private weak var style: MLNStyle?
     private var anchor: String?
     private let overlay = RouteBuilderOverlay()
-    private let crosshair = PlacementCrosshairView()
-    private let inputs = PlacementInputRecognizer()
+    private let placement = PlacementAim()
     private let pan = UIPanGestureRecognizer()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
     private var menuIndex: Int?
@@ -58,15 +57,10 @@ final class RouteBuilderMapLayers: NSObject {
         overlay.frame = mapView.bounds
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         mapView.addSubview(overlay)
-        crosshair.frame = mapView.bounds
-        crosshair.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        mapView.addSubview(crosshair)
-        inputs.onInput = { [weak self] input in
-            guard let self, store.isActive else { return }
-            let mode = PlacementMode.for(input, media: .init(anyFine: true, primaryCoarse: false))
-            if store.placementMode != mode { store.placementMode = mode }
+        placement.install(on: mapView) { [weak self] mode in
+            guard let self, store.isActive, store.placementMode != mode else { return }
+            store.placementMode = mode
         }
-        mapView.addGestureRecognizer(inputs)
         pan.addTarget(self, action: #selector(dragged(_:)))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
@@ -184,13 +178,7 @@ final class RouteBuilderMapLayers: NSObject {
 
     /// Points the crosshair at the middle of the map the sheet leaves, while touch is placing and enough map shows to aim at.
     private func aim() {
-        guard mapView != nil, store.isActive, store.placementMode == .crosshair, !MapStore.shared.isMapMostlyHidden else {
-            store.crosshair = nil
-            return crosshair.show(at: nil)
-        }
-        let target = PlacementMode.crosshairPoint(in: MapStore.shared.visibleArea)
-        store.crosshair = position(target)
-        crosshair.show(at: target)
+        store.crosshair = placement.aim(store.isActive && store.placementMode == .crosshair)?.position
     }
 
     /// The handles to draw: a closed loop shows only its start; turnarounds show a U-turn.

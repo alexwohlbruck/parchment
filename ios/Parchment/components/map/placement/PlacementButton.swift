@@ -25,3 +25,27 @@ struct PlacementButton: View {
         .transition(.opacity)
     }
 }
+
+/// `PlacementButton` while a surface places by crosshair and enough map shows to aim at, just above the content sheet
+/// and whatever else (`aboveSheet`) covers the bottom of the map.
+struct MapPlacementButton: View {
+    @Environment(MapStore.self) private var map
+    let shown: Bool
+    var title: LocalizedStringKey = "measure.addPoint"
+    var systemImage = "plus"
+    var enabled = true
+    var aboveSheet: CGFloat = 0
+    let action: () -> Void
+
+    var body: some View {
+        Group {
+            if visible {
+                PlacementButton(title: title, systemImage: systemImage, enabled: enabled,
+                                bottomCover: map.screenHeight - map.visibleArea.maxY + aboveSheet, action: action)
+            }
+        }
+        .animation(.smooth, value: visible)
+    }
+
+    private var visible: Bool { shown && !map.isMapMostlyHidden }
+}

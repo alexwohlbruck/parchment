@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import app.parchment.lib.map.interaction.placementModeFor
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -324,6 +325,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Each gesture's first touch, and whether a mouse made it. */
     var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
+
+    /** How a point goes down after the latest gesture: aimed with the crosshair by touch, tapped by a mouse. */
+    var placement by mutableStateOf(placementModeFor(null))
+        internal set
 
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
@@ -1018,7 +1023,10 @@ fun MapCanvas(
                 onPress(Coordinates(latLng.latitude, latLng.longitude), screen, mapView.startedByMouse)
                 true
             }
-            mapView.onGestureStart = { byMouse -> state.onGestureStart?.invoke(byMouse) }
+            mapView.onGestureStart = { byMouse ->
+                state.placement = placementModeFor(byMouse)
+                state.onGestureStart?.invoke(byMouse)
+            }
             mapView.touchObserver = { event -> state.touchObserver?.invoke(event) }
             mapView.onModifierDrag = { kind, dx, dy ->
                 val camera = map.cameraPosition

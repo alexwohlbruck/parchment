@@ -237,6 +237,8 @@ The builder places its points as the map tools do, through the same shared compo
 - **Mouse or trackpad** (`Tap`): a click adds the point; no crosshair or button. The mode follows the input that last touched the map.
 - Dragging a point, a leg's handle and the point menu are unchanged.
 - iOS debug builds take `-placement-input pointer` to report touches as a pointer, for screenshots on a simulator.
+- The same placement runs everywhere a point goes on the map: the canvas editor's drawing tools (the crosshair sits above the tool bar, with a guide from the last point; the button reads *Close loop*, *Set center*, *Set radius* or *Start here* when that is what a tap would do, from `crosshairAction` in `annotation-tools`; not for Doodle or Erase) and a vehicle's location pick (*Set location*). iOS hosts each through `PlacementAim` and `MapPlacementButton`; Android through `placementAim`, `rememberAimable` and `MapCanvasState.placement`, the mode of the latest gesture. The web uses `usePlacementCrosshair` with `MapCrosshair.vue` (`components/map/placement/`) for these and its route builder.
+- Not placement surfaces: the long-press drop pin (inspects, no fine-tuning), directions' map taps (pick a place to route to), offline areas (framed, not pointed) and OpenStreetMap's new note, new place and move (already a fixed centre pin the map pans under; on the web, a marker dragged as an existing point).
 
 ### New imagery source (`?imagery=1`)
 

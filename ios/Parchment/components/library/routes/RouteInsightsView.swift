@@ -12,6 +12,7 @@ struct RouteInsightsView: View {
 
     @State private var profile: RouteProfile = .incline
     @State private var scrub: Double?
+    @State private var id = UUID()
 
     private let store = RouteInsightsStore.shared
     private static let chartHeight: CGFloat = 120
@@ -39,8 +40,10 @@ struct RouteInsightsView: View {
         }
         .onAppear(perform: syncProfile)
         .onChange(of: InputKey(geometry: geometry, profile: profile, mode: mode)) { syncProfile() }
-        .onChange(of: scrub) { _, distance in store.hover = distance.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } }
-        .onDisappear { store.clear() }
+        .onChange(of: scrub) { _, distance in
+            store.owner = id
+            store.hover = distance.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } }
+        .onDisappear { store.clear(id) }
     }
 
     private struct InputKey: Equatable {
@@ -53,6 +56,7 @@ struct RouteInsightsView: View {
     private func syncProfile() {
         if !profiles.contains(profile) { profile = profiles.contains(.incline) ? .incline : profiles.first ?? .surface }
         let color = TravelModeColors.color(mode)
+        store.owner = id
         store.color = color
         let colored = profileEdges
         guard profiles.contains(profile), !colored.isEmpty, total > 0, geometry.count > 1 else { return store.profile = nil }
@@ -96,7 +100,7 @@ struct RouteInsightsView: View {
     private func chart(_ data: [ElevationProfile.Point], edges: [RouteEdgeSegment]) -> some View {
         let domain = ElevationProfile.domain(data)
         let length = data.last?.distance ?? 0
-        return Chart { marks(ElevationProfile.runs(data, edges: edges), edges: edges, floor: domain.min) }
+        return Chart { marks(merged(ElevationProfile.runs(data, edges: edges), edges: edges), floor: domain.min) }
             .chartXScale(domain: 0...max(length, 1))
             .chartYScale(domain: domain.min...domain.max)
             .chartXAxis(.hidden)
@@ -117,9 +121,9 @@ struct RouteInsightsView: View {
     }
 
     @ChartContentBuilder
-    private func marks(_ runs: [ElevationProfile.Run], edges: [RouteEdgeSegment], floor: Double) -> some ChartContent {
+    private func marks(_ runs: [(color: Color, points: [ElevationProfile.Point])], floor: Double) -> some ChartContent {
         ForEach(Array(runs.enumerated()), id: \.offset) { index, run in
-            let color = runColor(run.edgeIndex, edges: edges)
+            let color = run.color
             ForEach(run.points, id: \.distance) { point in
                 AreaMark(x: .value("d", point.distance), yStart: .value("e", floor), yEnd: .value("e", point.elevation),
                          series: .value("run", index))
@@ -161,6 +165,18 @@ struct RouteInsightsView: View {
             if length > 0 { chip(distanceText(length)) }
         }
         .padding(6)
+    }
+
+    /// Neighbouring runs of one colour drawn as one, so the fill has no seams.
+    private func merged(_ runs: [ElevationProfile.Run], edges: [RouteEdgeSegment]) -> [(color: Color, points: [ElevationProfile.Point])] {
+        runs.reduce(into: []) { out, run in
+            let color = runColor(run.edgeIndex, edges: edges)
+            if let last = out.last, last.color == color {
+                out[out.count - 1].points += run.points.dropFirst()
+            } else {
+                out.append((color, run.points))
+            }
+        }
     }
 
     /// Unknown categories take the accent, as the web's `hsl(var(--primary))`.

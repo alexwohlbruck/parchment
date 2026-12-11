@@ -15,9 +15,13 @@ final class RouteInsightsStore {
     var profile: Profile?
     var hover: [Double]?
     var color = TravelModeColors.color(RouteModes.walking)
+    /// The chart drawing now; a page that has gone leaves the next page's drawing alone.
+    var owner: UUID?
 
-    func clear() {
+    func clear(_ owner: UUID) {
+        guard self.owner == owner else { return }
         profile = nil
         hover = nil
+        self.owner = nil
     }
 }

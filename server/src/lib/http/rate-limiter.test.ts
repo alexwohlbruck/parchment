@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'bun:test'
-import { RateLimiter } from './rate-limit.middleware'
+import { RateLimiter } from './rate-limiter'
 
 describe('RateLimiter', () => {
   test('allows up to the limit, then reports seconds until the window resets', () => {

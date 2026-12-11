@@ -189,7 +189,25 @@ describe('the helper set', () => {
       'encryptedLocation',
       'friendship',
       'publicLink',
+      'session',
+      'user',
       'userProfile',
     ])
+  })
+})
+
+describe('direct helpers', () => {
+  test('user reaches every session of one local user', () => {
+    emit.user('device:removed', { deviceId: 'd' }, 'u-1')
+    expect(publish.mock.calls.at(-1)?.[2]).toEqual({ localUserIds: ['u-1'], remoteHandles: [] })
+  })
+
+  test('session narrows delivery to one session', () => {
+    emit.session('location:requested', { requestId: 'r' }, 'u-1', 's-1')
+    expect(publish.mock.calls.at(-1)?.[2]).toEqual({
+      localUserIds: ['u-1'],
+      remoteHandles: [],
+      sessionIds: ['s-1'],
+    })
   })
 })

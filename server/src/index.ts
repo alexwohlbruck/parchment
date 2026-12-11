@@ -50,11 +50,14 @@ import {
   mcp as mcpController,
   accessTokens as accessTokensController,
   oauth as oauthController,
+  devices as devicesController,
 } from './controllers'
 import { initializeIntegrations } from './services/integrations/integrations.service'
 import { migrateLegacyAvatars } from './services/user/avatar.service'
 import { startLocationRetentionSweep } from './services/location/location-sweep.service'
 import { startInvitationSweep } from './services/friends/friend-invitations.service'
+import { startPushTokenSweep } from './services/push/push-tokens.service'
+import { startOnRequestHoldSweep } from './services/location/location-request.service'
 import { clearProductCache } from './services/billing/polar.service'
 import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
@@ -149,6 +152,7 @@ async function main() {
   app.use(mcpController)
   app.use(accessTokensController)
   app.use(oauthController)
+  app.use(devicesController)
 
   // Wire realtime subscribers (local WS fanout, and — in Phase 4 —
   // federation forwarding). Must run before the first write path emits.
@@ -191,6 +195,8 @@ async function main() {
   startListingSweeper()
   startDeviceTransferSweep()
   startInvitationSweep()
+  startPushTokenSweep()
+  startOnRequestHoldSweep()
 
   try {
     clearProductCache()

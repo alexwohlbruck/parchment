@@ -36,6 +36,7 @@ struct MapCanvas: UIViewRepresentable {
 
     func makeUIView(context: Context) -> CanvasMapView {
         MLNOfflineStorage.shared.delegate = BasemapAssetTransform.shared
+        MapRequestAuth.shared.install()
         let view = CanvasMapView(frame: .zero)
         view.delegate = context.coordinator
         view.onResize = { [weak coordinator = context.coordinator] in coordinator?.viewDidResize() }
@@ -194,6 +195,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func load(_ selection: BasemapSelection) {
+            MapRequestAuth.shared.update(server: selection.server, token: ApiClient.shared.sessionToken(for: selection.server))
             let decks = Decks3d.wanted(terrain: terrainOn, objects: objectsOn && selection.variant.basemap == .standard)
             guard selection.loaded != basemap?.loaded || decks != styleHasDecks,
                   let mapView,

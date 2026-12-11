@@ -64,6 +64,15 @@ nonisolated struct StyleCatalogue: Sendable {
 
     func properties(_ kind: String, section: String) -> [Property] { (propertiesByKind[kind] ?? []).filter { $0.section == section } }
 
+    /// A value a control can't show: an expression (an array led by an operator) or a stops function.
+    static func isExpression(_ value: JSONValue?) -> Bool {
+        switch value {
+        case .array(let items)?: items.first?.stringValue != nil
+        case .object(let object)?: object["stops"] != nil
+        default: false
+        }
+    }
+
     /// The layer type that will draw a GeoJSON document: polygons fill, lines line, points circle, by majority.
     static func inferLayerKind(_ document: JSONValue) -> String? {
         var counts: [String: Int] = [:]

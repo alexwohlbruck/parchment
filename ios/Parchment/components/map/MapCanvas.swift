@@ -170,6 +170,7 @@ struct MapCanvas: UIViewRepresentable {
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         let routeBuilder = RouteBuilderMapLayers()
+        let layerPreview = LayerPreviewLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -1009,6 +1010,7 @@ struct MapCanvas: UIViewRepresentable {
             transitVehicles.attach(to: style)
             mapTools.attach(to: style, styleJSON: styleJSON)
             routeBuilder.attach(to: style, styleJSON: styleJSON)
+            layerPreview.attach(to: style, styleJSON: styleJSON)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
             canvases.attach(to: mapView)

@@ -48,6 +48,9 @@ struct LayerMenuItems: View {
     var moveTargets: [LayerGroup] = []
 
     var body: some View {
+        if item.isLayer, item.isCustom {
+            Button("layers.actions.editLayer", systemImage: "pencil") { Router.shared.push(.layerEditor(id: item.id)) }
+        }
         if case .group(let group) = item, group.isCustom {
             Button("layers.actions.editGroup", systemImage: "pencil") { actions.groupForm = .edit(group) }
         }

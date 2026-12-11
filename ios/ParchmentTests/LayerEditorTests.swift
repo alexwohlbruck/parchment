@@ -112,6 +112,12 @@ struct StyleCatalogueTests {
         #expect(catalogue.properties("fill", section: "fill").first?.key == "fill-color")
     }
 
+    @Test func tellsExpressionsFromPlainValues() {
+        #expect(StyleCatalogue.isExpression(json(#"["get", "width"]"#)))
+        #expect(StyleCatalogue.isExpression(json(#"{ "stops": [[0, 1]] }"#)))
+        #expect(!StyleCatalogue.isExpression(json("[2, 1]")) && !StyleCatalogue.isExpression(.number(1)) && !StyleCatalogue.isExpression(nil))
+    }
+
     @Test func infersTheRendererByMajority() {
         #expect(StyleCatalogue.inferLayerKind(json(#"{ "type": "MultiPolygon", "coordinates": [] }"#)) == "fill")
         #expect(StyleCatalogue.inferLayerKind(json("""

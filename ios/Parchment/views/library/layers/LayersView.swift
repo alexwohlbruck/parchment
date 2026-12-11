@@ -21,6 +21,7 @@ struct LayersView: View {
                 if !topItems.isEmpty && query.isEmpty { EditButton() }
                 Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
                 Menu {
+                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { Router.shared.push(.layerEditorNew) }
                     Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
                 } label: {
                     Label("layers.actions.new", systemImage: "plus")
@@ -115,6 +116,11 @@ private struct LayerTreeRows: View {
     private func row(_ item: LayerItem) -> some View {
         let menu = LayerMenuItems(item: item, parentId: parentId, actions: context.actions, moveTargets: context.moveTargets(item, parentId: parentId))
         switch item {
+        case .layer where item.isCustom:
+            Button { Router.shared.push(.layerEditor(id: item.id)) } label: {
+                LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
+            }
+            .buttonStyle(.plain)
         case .layer:
             LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
         case .group(let group):

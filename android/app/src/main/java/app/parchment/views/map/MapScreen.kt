@@ -94,6 +94,7 @@ import app.parchment.components.shell.nav.MobileNavigation
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.components.map.markers.DeviceMarkers
 import app.parchment.components.map.markers.FriendMarkers
 import app.parchment.components.map.markers.TrackerMarkers
 import app.parchment.components.vehicles.VehiclePickBanner
@@ -233,6 +234,7 @@ fun MapScreen(
         val offerInset by animateDpAsState(if (resumeOffer.shown) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
         val topBar = LocalTopBarInset.current
         TrackerMarkers(mapCanvasState)
+        DeviceMarkers(mapCanvasState)
         FriendMarkers(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)

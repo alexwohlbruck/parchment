@@ -4,7 +4,7 @@ import app.parchment.lib.devices.DeviceView
 import app.parchment.lib.friends.LocationData
 import app.parchment.lib.identity.DeviceEncryption
 
-/** This phone, an iPad and an Android tablet for the Devices tab's screenshots. `secondary` makes the iPad primary and quiet; `no-primary` leaves none. */
+/** This phone, an iPad, another Pixel and an Android tablet for the Devices tab's screenshots. `secondary` makes the iPad primary and quiet; `no-primary` leaves none. */
 object DevicesFixture {
     private const val MINUTE = 60_000L
 
@@ -21,6 +21,9 @@ object DevicesFixture {
             DeviceView("fixture-tablet", "android", "tablet", "0.1.0", "16", lastSeenAt = now - 5 * 60 * MINUTE,
                 info = DeviceEncryption.Info("Sam's Galaxy Tab", "Samsung SM-X710"), location = at(39.9490, -75.1930, 5 * 60 * MINUTE, 0.12),
                 locationUpdatedAt = now - 5 * 60 * MINUTE),
+            DeviceView("fixture-pixel", "android", "phone", "0.1.0", "16", lastSeenAt = now - 6 * MINUTE,
+                info = DeviceEncryption.Info("Sam's Pixel 8a", "Google Pixel 8a"), location = at(39.9440, -75.1560, 6 * MINUTE, 0.58),
+                locationUpdatedAt = now - 6 * MINUTE),
         )
     }
 }

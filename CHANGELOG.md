@@ -52,6 +52,8 @@
 * iPhone and Android: the map's info button opens About, with the map's credits, contributors, and the open-source projects behind Parchment with their licences.
 * iPhone and Android: manage API keys and connected apps, and set up integrations, from Settings.
 * iPhone and Android: admins can invite people and manage users, roles and permissions from Settings.
+* iPhone and Android: see OpenStreetMap notes on the map, read and reply to them, mark them resolved, and leave a new note from a long press.
+* iPhone and Android: suggest edits to a place's details on OpenStreetMap, mark a closed business, or add a missing place from a long press.
 
 ### Changed
 

@@ -29,7 +29,6 @@ Builds on [13](13-library.md) and [13b](13b-collections.md). This phase clones:
 
 | What | Waits for | Why |
 |---|---|---|
-| Tapping a frequent starts directions, and the Directions item in its menu | Directions | Until then both open the place |
 | Saving while offline | Offline maps | |
 | Bookmark results without a connection (`searchLocally`) | Offline maps | 12 defers local search |
 
@@ -109,23 +108,38 @@ These are stamped once and never edited, except the name.
 
 ### Row (`FrequentPlacesRow.vue`)
 
-- **Where:** on the dashboard under the Library tiles (02), and at the top of the Collections tab.
+- **Where:** on the dashboard directly under the Library tiles (02), as part of the Library block (it counts toward the half height and fades with the Library), and at the top of the Collections tab.
 - **Shown** once the bookmarks have loaded.
-- **Tiles:** a horizontal row, one per bookmark with a `frequentType`, each about 176 pt wide: a ghost `xs` icon, a title and a subtitle (`PlaceCard variant="tile"`).
+- **Tiles:** one per bookmark with a `frequentType`, then the add tile, in one sideways-scrolling row.
 
 | Type | Icon and colour | Title | Subtitle |
 |---|---|---|---|
 | `home`, `work`, `school` | `Home` cobalt, `Briefcase` iris, `GraduationCap` forest | `library.types.<type>` | the address, else the name |
 | `custom` | `Star` amber | the bookmark's name | the address, else nothing |
 
-- **Tile tap:** opens the place, until Directions lands (see *Deferred*).
-- **Tile menu** (More, titled with the tile's title):
-  1. *Directions* (`directions.directions`), with Directions.
+- **Tile tap:** starts Directions to the place (it becomes To; From becomes Current location when empty).
+- **Tile menu** (long press on touch, secondary click with a pointer; titled with the tile's title):
+  1. **Directions** (`directions.directions`).
   2. **Open** (`general.open`): the place.
   3. **Remove** (`general.remove`, destructive): `clearFrequent`, with `services.bookmarks.frequentRemoved` and **Undo**.
-- **Add tile:**
-  - A dashed tile after the last one, with a plus and `dashboard.yourPlaces.add` while there are 0 or 1 frequents. With 2 or more, it collapses to a 36 pt icon-only button.
-  - Its menu: **Home**, **Work**, **School** and **Custom**, each with its `xs` ghost icon. Each opens *Set frequent*.
+- **Add tile:** a dashed tile after the last one, with a plus and `dashboard.yourPlaces.add` while there are 0 or 1 frequents; with 2 or more, a square with the plus only. Its menu lists **Home**, **Work**, **School** and **Custom**, each with its `xs` ghost icon, and opens *Set frequent*.
+
+### Frequents row design (all platforms)
+
+One design on the web, iOS and Android; only fonts, materials and colour tokens are the platform's own. Units are px on the web, pt on iOS, dp on Android.
+
+| Part | Value |
+|---|---|
+| Position | 8 below the Library grid |
+| Row | Scrolls sideways under the sheet's side padding to its edges; the first tile starts at the dashboard inset (web 8 on phones, 12 in the panel; iOS 16; Android 12). Snaps tiles' leading edges to that inset. No scroll indicator |
+| Gap between tiles | 8, as the Library grid |
+| Tile | 160 wide, at least 60 tall, 12 padding on every side. Surface and corner radius of the Library tiles above it: web `Card` (`rounded-lg`, border, `depth`), iOS `.fill.quaternary` at 16 continuous, Android `surfaceContainerHigh` at `shapes.large` |
+| Icon | `ItemIcon` `sm` (32), ghost, square, the frequent's colour from the table above; 12 from the text |
+| Title | 1 line, truncated. Web `text-sm font-medium`, iOS `.subheadline.weight(.medium)`, Android `titleSmall` |
+| Subtitle | 1 line, truncated, secondary colour. Web `text-xs text-muted-foreground`, iOS `.footnote` `.secondary`, Android `bodySmall` `onSurfaceVariant`. Left out when empty; the title then centres on the icon |
+| Overflow | No visible button on touch. iOS: the context menu. Android: a `DropdownMenu` on long press, with a long-press haptic and *More* as the TalkBack long-click label. Web: long press or right-click, and a 28 More button over the tile's trailing edge on hover or keyboard focus |
+| Add tile | Same height and radius as a tile; 1 dashed border in the border colour (Android `outlineVariant`, iOS `.separator`); a 16 (Android 18) plus and the label in the title style, secondary colour; 160 wide with the label, square (60) without |
+| Press | The platform's own: web `hover:bg-secondary/40` as the Library tiles, iOS the plain button press, Android the card ripple |
 
 ### Set frequent (`SetFrequentDialog.vue`)
 
@@ -225,7 +239,7 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Save button:** a `.bordered` capsule icon button like Share, with SF Symbols `bookmark` / `bookmark.fill`. The single-collection badge is an `ItemIcon` `.xxs` overlay; the count is a small capsule. HIG: [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons).
 - **Picker:** a `.sheet` with `.presentationDetents([.medium, .large])` and a `NavigationStack`, Done as the confirmation toolbar item. The quick-set row is three `.bordered` buttons, the active one `.borderedProminent`. Collections are a `List` with `.searchable`, rows toggling a checkmark. Tapping triggers `sensoryFeedback(.selection)`. HIG: [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets).
 - **Saved in:** a flow of capsule buttons (the `Layout` from 10).
-- **Frequents row:** Apple Maps' Favorites. A horizontal `ScrollView` of 48 pt solid circular `ItemIcon`s (`lg`), each with its title in `.footnote` below, then a grey **Add** circle (`general.add`) whose `Menu` lists Home, Work, School and Custom. Each frequent's actions are in its context menu: Open, Edit (sets a new place for Home, Work or School) and Remove. The circles line up with the tiles above.
+- **Frequents row:** *Frequents row design* above: a horizontal `ScrollView` with `.scrollTargetBehavior(.viewAligned)`, tiles styled as the dashboard's Library tiles, actions in each tile's `.contextMenu`, Add as a `Menu`.
 - **Set frequent:** a `.sheet` at `.large` with `.searchable` in a `NavigationStack`, the list of results below; Custom adds a `TextField` section above.
 - **Edit bookmark:** a `Form` sheet with a `Picker` for Frequent including a "Not a frequent" option.
 
@@ -234,7 +248,7 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Save button:** an `OutlinedIconButton` with `bookmark_add` / `bookmark_added`, the badge from `BadgedBox`. M3: [Icon buttons](https://m3.material.io/components/icon-buttons/overview), [Badges](https://m3.material.io/components/badges/overview).
 - **Picker:** a `ModalBottomSheet`. The quick-set row is a `SingleChoiceSegmentedButtonRow` that allows no selection (or three `OutlinedButton`s with the active one `FilledTonalButton`). Collections are 48 dp `ListItem`s with a trailing `check`, under a search `OutlinedTextField`. Done is a filled `Button` at the bottom. M3: [Bottom sheets](https://m3.material.io/components/bottom-sheets/overview), [Segmented buttons](https://m3.material.io/components/segmented-buttons/overview).
 - **Saved in:** `AssistChip`s in a `FlowRow`.
-- **Frequents row:** a `LazyRow` of `OutlinedCard` tiles with a trailing `more_vert` `DropdownMenu`; the add tile has a dashed border.
+- **Frequents row:** *Frequents row design* above: a `LazyRow` with a start-snapping fling, `Card` tiles in the Library tiles' colours with `combinedClickable` (long press opens the `DropdownMenu`), a dashed add tile.
 - **Set frequent:** a full-screen dialog with a `SearchBar` and the results; Custom adds an `OutlinedTextField`.
 - **Edit bookmark:** a dialog with an `OutlinedTextField` and an `ExposedDropdownMenuBox` for Frequent, with a clear item.
 
@@ -276,8 +290,7 @@ The place rows from 13b gain two menu items above **Remove from collection**. Ro
 - **Set frequent results (Android):** each result's icon takes its category's colour from the palette when the result carries none.
 - **Save button (iOS):** a button in the place's glass action row, symbol over its label (Save or Saved), like Call, Website and Share beside it, rather than a lone bordered icon button. The badge sits on the symbol.
 - **Saved state (iOS):** once the bookmark list has loaded, the place's collections come from its bookmark there, so a change made on this device or pushed over realtime shows at once; `collectionIds` from `/places/details` is used only until the list loads.
-- **Frequents row (iOS):** round glyph buttons named underneath, as Apple Maps' Favorites, instead of 176 pt tiles with an address. There's no address to truncate and no More button. Open, Edit and Remove are in the long-press context menu. Add is always a circle; the web shows a dashed tile while there are fewer than 2 frequents. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
-- **Edit a frequent (iOS):** the context menu's Edit opens *Set frequent* for that type, which the web reaches only through Add.
+- **Frequents row menu (iOS):** a context menu, the platform's long-press idiom; the web shows a More button on hover. HIG: [Context menus](https://developer.apple.com/design/human-interface-guidelines/context-menus).
 - **Set frequent and Edit bookmark (iOS):** Cancel is the system's close button in the sheet's toolbar.
 
 ## Open questions

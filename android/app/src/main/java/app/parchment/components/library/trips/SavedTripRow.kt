@@ -1,5 +1,8 @@
 package app.parchment.components.library.trips
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
@@ -50,27 +53,29 @@ fun SavedTripRow(trip: SavedTrip, onOpen: (() -> Unit)?, modifier: Modifier = Mo
         val day = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEMMMd"), locale).format(start.atZone(ZoneId.systemDefault()))
         "$day · ${formatTimeRange(start, Instant.parse(body.endTime), DateFormat.is24HourFormat(context))}"
     }
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
         onClick = onOpen,
+        menu = menu,
         leading = { ItemIcon("Route", color = ThemeColor.Cobalt) },
         headline = { Text(store.displayName(trip), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supporting = { Text(whenText, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")) },
-        trailing = { SavedTripMenu(trip) },
+        trailing = { SavedTripMenu(trip, menu) },
     )
 }
 
 /** Rename, Archive or Unarchive, and Delete after asking. Share is Directions'. */
 @Composable
-private fun SavedTripMenu(trip: SavedTrip) {
+private fun SavedTripMenu(trip: SavedTrip, menu: RowMenuState) {
     val store = LocalAppContainer.current.savedTripsStore
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
+    var open by menu.open
     var renaming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             DropdownMenuItem(
                 text = { Text(t("library.trips.rename")) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },

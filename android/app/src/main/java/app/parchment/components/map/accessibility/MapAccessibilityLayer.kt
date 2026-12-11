@@ -1,6 +1,18 @@
 package app.parchment.components.map.accessibility
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import app.parchment.components.ui.focusOutline
+import app.parchment.lib.map.MapKeyMove
+import app.parchment.lib.map.mapKeyMove
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -186,7 +198,20 @@ fun rememberMapSemantics(state: MapCanvasState): Modifier {
             action(labels[7], locate),
         ) + extra
     }
-    return Modifier.semantics {
+    return Modifier
+        .onKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            when (val move = mapKeyMove(event.nativeKeyEvent.keyCode, event.isShiftPressed, event.isCtrlPressed || event.isMetaPressed, event.isAltPressed)) {
+                is MapKeyMove.Pan -> state.panBy(move.dx, move.dy)
+                is MapKeyMove.Rotate -> state.rotateBy(move.degrees)
+                is MapKeyMove.Tilt -> state.tiltBy(move.degrees)
+                null -> return@onKeyEvent false
+            }
+            true
+        }
+        .focusOutline(RectangleShape, gap = (-4).dp)
+        .focusable()
+        .semantics {
         contentDescription = title
         customActions = actions
         scrollBy { x, y ->

@@ -24,6 +24,8 @@ import app.parchment.lib.ask.OpenRouterPkce
 import android.net.Uri
 import app.parchment.router.Route
 import app.parchment.services.platform.PlatformIntents
+import app.parchment.services.system.shortcutGroups
+import app.parchment.components.command.paletteAvailable
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
         val container = (application as ParchmentApp).container
-        if (!typing && container.keyShortcuts.dispatch(event)) return true
+        if (container.keyShortcuts.dispatch(event, typing)) return true
         if (undoShortcut(event, container.historyStore, typing)) return true
         return super.dispatchKeyEvent(event)
     }
@@ -79,6 +81,7 @@ class MainActivity : ComponentActivity() {
     override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
         super.onProvideKeyboardShortcuts(data, menu, deviceId)
         val strings = (application as ParchmentApp).container.strings
+        data += shortcutGroups(paletteAvailable(this)) { strings.t(it) }
         data += KeyboardShortcutGroup(
             getString(R.string.app_name),
             listOf(

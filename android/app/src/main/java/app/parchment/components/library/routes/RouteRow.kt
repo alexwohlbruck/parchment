@@ -1,5 +1,8 @@
 package app.parchment.components.library.routes
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -51,9 +54,11 @@ fun RouteRow(route: SavedRoute, onOpen: () -> Unit, modifier: Modifier = Modifie
         routeDistance(route)?.let { formatDistance(it, unitSystem == UnitSystem.Metric) },
         route.description?.takeIf { it.isNotEmpty() },
     ).joinToString(" · ")
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
         onClick = onOpen,
+        menu = menu,
         leading = { ItemIcon(routeModeIcon(route.mode), color = routeModeColor(route.mode)) },
         headline = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -62,24 +67,24 @@ fun RouteRow(route: SavedRoute, onOpen: () -> Unit, modifier: Modifier = Modifie
             }
         },
         supporting = { Text(meta, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailing = { RouteMenu(route, onDeleted) },
+        trailing = { RouteMenu(route, onDeleted, menu = menu) },
     )
 }
 
 /** Copy share link and Turn off link for a shareable route, Archive or Unarchive, and Delete after asking. Edit waits for Route builder. */
 @Composable
-fun RouteMenu(route: SavedRoute, onDeleted: () -> Unit, deleteLabel: String = t("general.delete"), icon: String? = null) {
+fun RouteMenu(route: SavedRoute, onDeleted: () -> Unit, deleteLabel: String = t("general.delete"), icon: String? = null, menu: RowMenuState = rememberRowMenuState()) {
     val store = LocalAppContainer.current.routesStore
     val scope = rememberCoroutineScope()
-    var open by remember { mutableStateOf(false) }
+    var open by menu.open
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val copied = t("library.routeDetail.linkCopied")
-    Box {
-        IconButton(onClick = { open = true }) {
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) {
             if (icon != null) LucideIcon(icon, 20.dp, tint = LocalContentColor.current) else Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more"))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             if (!route.isPrivate) {
                 DropdownMenuItem(
                     text = { Text(t("library.routeDetail.copyShareLink")) },

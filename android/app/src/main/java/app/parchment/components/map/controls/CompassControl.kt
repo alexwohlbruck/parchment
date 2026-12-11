@@ -39,6 +39,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.ui.HoverTooltip
+import app.parchment.components.ui.focusOutline
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.lib.map.CompassVisibility
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +85,7 @@ fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
         exit = scaleOut() + fadeOut(),
         modifier = modifier,
     ) {
-        CompassDisc(state)
+        HoverTooltip(stringResource(R.string.map__controls__resetNorth)) { CompassDisc(state) }
     }
 }
 
@@ -95,6 +97,7 @@ private fun CompassDisc(state: MapCanvasState) {
     Box(
         Modifier
             .minimumInteractiveComponentSize()
+            .focusOutline(CircleShape, gap = (-2).dp)
             .clickable(onClick = state::resetNorth)
             .semantics { contentDescription = label; role = Role.Button },
         contentAlignment = Alignment.Center,

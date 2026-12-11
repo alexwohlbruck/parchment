@@ -49,6 +49,9 @@ class SearchSession {
     val focus = FocusRequester()
     var active by mutableStateOf(false)
 
+    /** The next focus only places the cursor: search opens on the first key typed, as at a keyboard launch. */
+    var focusQuietly = false
+
     /** Leaves search: clears the query and gives the dashboard back. */
     fun end() {
         query.clearText()

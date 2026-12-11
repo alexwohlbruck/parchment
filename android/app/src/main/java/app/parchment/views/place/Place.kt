@@ -1,5 +1,12 @@
 package app.parchment.views.place
 
+import app.parchment.R
+import app.parchment.components.command.ContextualCommands
+import app.parchment.components.ui.shareLink
+import app.parchment.lib.command.Command
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.place.placeWebsites
+import app.parchment.lib.shortcuts.ShortcutAction
 import app.parchment.lib.search.getSearchResultName
 import app.parchment.components.ui.copyText
 import app.parchment.components.ui.openInAppBrowser
@@ -152,6 +159,8 @@ fun Place(route: PlaceRoute) {
         )
     }
 
+    PlaceCommands(place.takeIf { current?.loading == false }, actions)
+
     CompositionLocalProvider(LocalPlaceTransition provides key) {
     PlacePanel(
         modifier = Modifier.placeContainer(key),
@@ -216,4 +225,34 @@ private fun Location.distanceTo(lat: Double, lng: Double): Double {
     val result = FloatArray(1)
     Location.distanceBetween(latitude, longitude, lat, lng, result)
     return result[0].toDouble()
+}
+
+/** The web's place commands in the palette, under the place's name: Ctrl+D runs its Directions here. */
+@Composable
+private fun PlaceCommands(place: app.parchment.types.Place?, actions: PlacePanelActions) {
+    val t = rememberTranslate()
+    val context = LocalContext.current
+    val commands = remember(place, actions, t) {
+        if (place == null) return@remember emptyList()
+        fun command(key: String, icon: Int, description: String? = null, run: () -> Unit) = Command(
+            id = "place.$key",
+            name = t("palette.commands.place.$key.name"),
+            icon = icon,
+            description = description ?: t("palette.commands.place.$key.description").takeIf { !it.startsWith("palette.") },
+            keywords = t("palette.commands.place.$key.keywords").takeIf { !it.startsWith("palette.") },
+            shortcut = if (key == "directions") ShortcutAction.Directions else null,
+        ) { run() }
+        val phone = place.contactInfo.phone?.value
+        val website = placeWebsites(place).firstOrNull()
+        val title = place.name?.value ?: place.placeType?.value.orEmpty()
+        listOfNotNull(
+            place.geometry?.let { command("directions", R.drawable.ic_directions, run = actions.onDirections) },
+            place.geometry?.let { command("directionsFrom", R.drawable.ic_route, run = actions.onPlanRoute) },
+            phone?.let { command("call", R.drawable.ic_call, it) { actions.details.openLink("tel:$it") } },
+            website?.let { command("website", R.drawable.ic_public, it) { actions.details.openUrl(it) } },
+            command("share", R.drawable.ic_share) { shareLink(context, actions.shareUrl, title) },
+            actions.onEdit?.let { command("edit", R.drawable.ic_edit, run = it) },
+        )
+    }
+    ContextualCommands(place?.name?.value, commands)
 }

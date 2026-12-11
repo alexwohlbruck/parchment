@@ -61,6 +61,8 @@ import androidx.compose.runtime.LaunchedEffect
 import app.parchment.components.map.accessibility.MapAccessibilityLayer
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.shell.rememberLayoutMode
+import app.parchment.components.shell.AppShortcutHandler
+import app.parchment.components.command.CommandPaletteHost
 import java.time.Instant
 
 private val MAP_UI_CONTAINERS = setOf(RouteContainer.Dashboard, RouteContainer.ContentSheet)
@@ -119,6 +121,7 @@ fun AppRouterView(
         LocalLaunchOptions provides launch,
         LocalLayoutMode provides rememberLayoutMode(),
     ) {
+        if (onLeavePublic == null) AppShortcutHandler(navigator, mapCanvasState)
         DirectionsSession(mapCanvasState, navigator)
         GuidanceSession(mapCanvasState, navigator)
         TransitNetworkSession(mapCanvasState, transitNetwork, deckView, navigator)
@@ -172,6 +175,7 @@ fun AppRouterView(
         if (settings.isNotEmpty()) {
             SettingsDialog(settings, firstPage = Route.Account(), onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
+        if (onLeavePublic == null) CommandPaletteHost(navigator)
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
             HistoryNoticeHost()

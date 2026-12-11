@@ -14,6 +14,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import app.parchment.R
+import app.parchment.components.ui.HoverTooltip
 import app.parchment.components.map.MapCanvasState
 import kotlinx.coroutines.flow.first
 
@@ -42,11 +43,11 @@ fun rememberLocate(state: MapCanvasState): () -> Unit {
 @Composable
 fun LocateControl(state: MapCanvasState, modifier: Modifier = Modifier) {
     val locate = rememberLocate(state)
-    MapControlButton(modifier = modifier, onClick = locate) {
-        Icon(
-            painterResource(if (state.isFollowingUser) R.drawable.ic_my_location else R.drawable.ic_location_searching),
-            contentDescription = stringResource(R.string.map__controls__locate),
-        )
+    val label = stringResource(R.string.map__controls__locate)
+    HoverTooltip(label) {
+        MapControlButton(modifier = modifier, onClick = locate) {
+            Icon(painterResource(if (state.isFollowingUser) R.drawable.ic_my_location else R.drawable.ic_location_searching), contentDescription = label)
+        }
     }
 }
 

@@ -61,3 +61,12 @@ private fun Resources.linkResolver(@StringRes id: Int): (String) -> String? {
 
 /** The web locale the app is showing for [locale]: Spanish or else English. */
 fun appLocaleTag(locale: java.util.Locale): String = if (locale.language == "es") "es-ES" else "en-US"
+
+/** The app's languages, by their own names. */
+val APP_LANGUAGES = listOf("en-US" to "English", "es-ES" to "Español")
+
+/** The per-app language, which the system's own page shows too. The activity takes the change in place. */
+@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
+fun setAppLanguage(context: android.content.Context, tag: String) {
+    context.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(tag)
+}

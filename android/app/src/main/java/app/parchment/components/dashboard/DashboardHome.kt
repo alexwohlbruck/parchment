@@ -1,5 +1,25 @@
 package app.parchment.components.dashboard
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import app.parchment.components.command.Keycap
+import app.parchment.components.command.rememberPaletteAvailable
+import app.parchment.components.ui.HoverTooltip
+import app.parchment.lib.shortcuts.ShortcutAction
+import app.parchment.lib.shortcuts.chordFor
+import app.parchment.lib.shortcuts.keycaps
+import app.parchment.components.ui.focusOutline
 import app.parchment.components.ui.LARGE_TEXT_SCALE
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackCollapse
@@ -196,6 +216,10 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
     val focusManager = LocalFocusManager.current
+    LaunchedEffect(search) {
+        launch { snapshotFlow { search.active }.collect { if (it) onFocus() } }
+        snapshotFlow { search.query.text.isNotEmpty() }.collect { if (it) search.active = true }
+    }
     Surface(
         shape = SearchBarDefaults.inputFieldShape,
         color = SearchBarDefaults.colors().containerColor,
@@ -210,12 +234,11 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
             onKeyboardAction = { onSubmit(search.query.text.toString()) },
             modifier = Modifier
                 .fillMaxSize()
+                .onPreviewKeyEvent { event -> searchFieldKey(event, search, focusManager) }
                 .focusRequester(search.focus)
                 .onFocusChanged {
-                    if (it.isFocused) {
-                        search.active = true
-                        onFocus()
-                    }
+                    if (it.isFocused && !search.focusQuietly) search.active = true
+                    search.focusQuietly = false
                 },
             decorator = { field ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -244,6 +267,8 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                         IconButton(onClick = { search.query.clearText() }) {
                             Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__clearSearch), tint = colors.onSurfaceVariant)
                         }
+                    } else if (!search.active && rememberPaletteAvailable()) {
+                        PaletteKeycap()
                     } else {
                         Spacer(Modifier.width(16.dp))
                     }
@@ -271,7 +296,7 @@ private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (
 private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.focusOutline(MaterialTheme.shapes.large),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
@@ -295,4 +320,43 @@ fun rememberAskOffered(): Boolean {
     val signedIn = me != null || container.askFixture
     LaunchedEffect(signedIn) { if (signedIn) container.askService.loadAccess() }
     return signedIn && ask.isOffered
+}
+
+/** Esc clears the query, then leaves search, as the system search field does; ↓ moves to the first suggestion. */
+private fun searchFieldKey(event: KeyEvent, search: SearchSession, focusManager: FocusManager): Boolean {
+    if (event.type != KeyEventType.KeyDown) return false
+    return when (event.key) {
+        Key.Escape -> {
+            if (search.query.text.isNotEmpty()) {
+                search.query.clearText()
+            } else {
+                focusManager.clearFocus()
+                search.end()
+            }
+            true
+        }
+        Key.DirectionDown -> search.active && focusManager.moveFocus(FocusDirection.Down)
+        else -> false
+    }
+}
+
+/** The web's ⌘K hint in the search field on tablets and with a keyboard: Ctrl K, which opens the palette. */
+@Composable
+private fun PaletteKeycap() {
+    val store = LocalAppContainer.current.commandStore
+    val label = stringResource(R.string.palette__commands__openPalette__name)
+    HoverTooltip(label, below = true) {
+        Row(
+            Modifier
+                .padding(end = 8.dp)
+                .clip(MaterialTheme.shapes.small)
+                .focusOutline(MaterialTheme.shapes.small)
+                .clickable(onClickLabel = label, onClick = store::openPalette)
+                .semantics(mergeDescendants = true) { contentDescription = label }
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            keycaps(chordFor(ShortcutAction.CommandPalette) ?: return@Row).forEach { Keycap(it) }
+        }
+    }
 }

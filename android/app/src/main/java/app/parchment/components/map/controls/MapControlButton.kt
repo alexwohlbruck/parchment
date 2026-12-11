@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
+import app.parchment.components.ui.focusOutline
 
 @Composable
 fun MapControlButton(
@@ -17,7 +18,7 @@ fun MapControlButton(
 ) {
     SmallFloatingActionButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.focusOutline(shape),
         shape = shape,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,

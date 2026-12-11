@@ -1,5 +1,8 @@
 package app.parchment.components.library.layers
 
+import app.parchment.components.ui.RowMenuState
+import app.parchment.components.ui.rememberRowMenuState
+import app.parchment.components.ui.rowMenuAnchor
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -55,15 +58,17 @@ private val INDENT = 24.dp
 fun LayerRow(layer: Layer, depth: Int, modifier: Modifier = Modifier, dragHandle: Modifier = Modifier, archivedRow: Boolean = false) {
     val edits = LocalAppContainer.current.layerEditsStore
     val scope = rememberCoroutineScope()
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
+        menu = menu,
         startPadding = 16.dp + INDENT * depth,
         leading = { ItemIcon(layer.icon ?: "Layers", dragHandle, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
         headline = { ItemName(layer) },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (depth == 0 && !archivedRow) Switch(layer.showInLayerSelector, { scope.launch { edits.setShowInSelector(layer, it) } })
-                LayerMenu(layer, inGroup = layer.groupId != null && !archivedRow)
+                LayerMenu(layer, inGroup = layer.groupId != null && !archivedRow, menu = menu)
             }
         },
     )
@@ -83,9 +88,11 @@ fun GroupRow(
     val edits = LocalAppContainer.current.layerEditsStore
     val scope = rememberCoroutineScope()
     val turn by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+    val menu = rememberRowMenuState()
     CompactListRow(
         modifier = modifier,
         onClick = onToggle,
+        menu = menu,
         startPadding = 4.dp + INDENT * depth,
         leading = {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -102,7 +109,7 @@ fun GroupRow(
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(group.showInLayerSelector, { scope.launch { edits.setShowInSelector(group, it) } })
-                GroupMenu(group)
+                GroupMenu(group, menu)
             }
         },
     )
@@ -135,7 +142,7 @@ private fun CountChip(count: Int) {
 
 /** Ungroup, Archive or Unarchive, and Delete layer after asking. Edit layer waits for the Layer editor. */
 @Composable
-fun LayerMenu(layer: Layer, inGroup: Boolean) {
+fun LayerMenu(layer: Layer, inGroup: Boolean, menu: RowMenuState = rememberRowMenuState()) {
     val edits = LocalAppContainer.current.layerEditsStore
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -145,6 +152,7 @@ fun LayerMenu(layer: Layer, inGroup: Boolean) {
         deleteLabel = t("layers.actions.deleteLayer"),
         onArchive = { scope.launch { edits.setArchived(layer, it) } },
         onDelete = { confirm = true },
+        menu = menu,
     ) { close ->
         if (inGroup) {
             DropdownMenuItem(
@@ -171,7 +179,7 @@ fun LayerMenu(layer: Layer, inGroup: Boolean) {
 
 /** Edit group (custom groups), Archive or Unarchive, and Delete group after asking. */
 @Composable
-fun GroupMenu(group: LayerGroup) {
+fun GroupMenu(group: LayerGroup, menu: RowMenuState = rememberRowMenuState()) {
     val edits = LocalAppContainer.current.layerEditsStore
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
@@ -182,6 +190,7 @@ fun GroupMenu(group: LayerGroup) {
         deleteLabel = t("layers.actions.deleteGroup"),
         onArchive = { scope.launch { edits.setArchived(group, it) } },
         onDelete = { confirm = true },
+        menu = menu,
     ) { close ->
         if (group.custom) {
             DropdownMenuItem(
@@ -215,12 +224,13 @@ private fun ItemMenu(
     deleteLabel: String,
     onArchive: (Boolean) -> Unit,
     onDelete: () -> Unit,
+    menu: RowMenuState,
     leading: @Composable (close: () -> Unit) -> Unit,
 ) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+    var open by menu.open
+    Box(Modifier.rowMenuAnchor(menu)) {
+        IconButton(onClick = menu::show) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
             leading { open = false }
             DropdownMenuItem(
                 text = { Text(t(if (archived) "general.unarchive" else "general.archive")) },

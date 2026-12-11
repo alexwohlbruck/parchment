@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -55,10 +55,16 @@ async function handleRemove() {
   if (await remove()) router.push({ name: AppRoute.LOOKOUT })
 }
 
+watch(() => props.id, (id) => (store.openDeviceId = id), { immediate: true })
+
 onMounted(async () => {
   if (!loaded.value) await store.load().catch(() => undefined)
   const location = device.value?.location
   if (location) mapService.flyTo({ center: [location.lng, location.lat], zoom: 15 })
+})
+
+onUnmounted(() => {
+  if (store.openDeviceId === props.id) store.openDeviceId = null
 })
 
 watch([loaded, device], ([isLoaded, d]) => {

@@ -2161,6 +2161,7 @@
       "lastReport": "Last update",
       "update": "Update location",
       "updating": "Updating…",
+      "showOnMap": "Show on map",
       "remove": "Remove device",
       "removeTitle": "Remove {name}?",
       "removeConfirmation": "It will be signed out and stop sharing its location.",

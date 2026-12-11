@@ -902,6 +902,7 @@
     <string name="friends__devices__remove">Quitar dispositivo</string>
     <string name="friends__devices__removeConfirmation">Se cerrará su sesión y dejará de compartir su ubicación.</string>
     <string name="friends__devices__removeTitle">¿Quitar {name}?</string>
+    <string name="friends__devices__showOnMap">Mostrar en el mapa</string>
     <string name="friends__devices__system">Sistema</string>
     <string name="friends__devices__thisDevice">Este dispositivo</string>
     <string name="friends__devices__title">Tus dispositivos</string>

@@ -15401,6 +15401,23 @@
         }
       }
     },
+    "friends.devices.showOnMap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show on map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar en el mapa"
+          }
+        }
+      }
+    },
     "friends.devices.system": {
       "extractionState": "manual",
       "localizations": {

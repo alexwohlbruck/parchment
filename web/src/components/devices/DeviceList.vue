@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -20,13 +20,21 @@ const { sorted, loaded } = storeToRefs(store)
 const { warning } = usePrimaryNotice()
 
 onMounted(() => {
+  store.listOpen = true
   store.load().catch((err) => console.warn('[devices] load failed', err))
 })
+onUnmounted(() => {
+  store.listOpen = false
+})
 
-function open(device: DeviceView) {
+function showOnMap(device: DeviceView) {
   if (device.location) {
     mapService.flyTo({ center: [device.location.lng, device.location.lat], zoom: 15 })
   }
+}
+
+function open(device: DeviceView) {
+  showOnMap(device)
   router.push({ name: AppRoute.DEVICE_DETAIL, params: { id: device.id } })
 }
 </script>
@@ -46,6 +54,12 @@ function open(device: DeviceView) {
       {{ warning }}
     </p>
     <p class="text-xs text-muted-foreground px-1">{{ t('friends.devices.title') }}</p>
-    <DeviceRow v-for="device in sorted" :key="device.id" :device="device" @open="open(device)" />
+    <DeviceRow
+      v-for="device in sorted"
+      :key="device.id"
+      :device="device"
+      @open="open(device)"
+      @show-on-map="showOnMap(device)"
+    />
   </div>
 </template>

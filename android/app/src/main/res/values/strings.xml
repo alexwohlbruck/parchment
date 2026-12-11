@@ -908,6 +908,7 @@
     <string name="friends__devices__remove">Remove device</string>
     <string name="friends__devices__removeConfirmation">It will be signed out and stop sharing its location.</string>
     <string name="friends__devices__removeTitle">Remove {name}?</string>
+    <string name="friends__devices__showOnMap">Show on map</string>
     <string name="friends__devices__system">System</string>
     <string name="friends__devices__thisDevice">This device</string>
     <string name="friends__devices__title">Your devices</string>

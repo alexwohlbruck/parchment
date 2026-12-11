@@ -33,6 +33,7 @@ import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.components.map.rememberMapStyleSource
 import app.parchment.lib.imagery.availableImagery
+import app.parchment.lib.imagery.canPickPhotorealistic
 import app.parchment.lib.imagery.drawnBasemap
 import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
@@ -134,8 +135,9 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
     val terrain3d = terrain3d(launch.terrain)
     val objects3d = settings.objects3d && !launch.objectsOff
-    val imagery = remember(settings.satelliteImagery, library) {
-        resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false))
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
+    val imagery = remember(settings.satelliteImagery, library, permissions) {
+        resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
     }
     val basemap = drawnBasemap(launch.overlays.basemap ?: settings.storedBasemap, imagery)
     val source = rememberMapStyleSource(

@@ -56,9 +56,31 @@ class ImageryStackTest {
     @Test
     fun `offers Photorealistic 3D only with the permission and once the engine draws it`() {
         val premium = setOf("premium:photorealistic_3d")
-        assertFalse(canPickPhotorealistic(premium))
-        assertFalse(canPickPhotorealistic(emptySet(), engineDrawsMesh = true))
-        assertTrue(canPickPhotorealistic(premium, engineDrawsMesh = true))
+        assertTrue(canPickPhotorealistic(premium))
+        assertFalse(canPickPhotorealistic(premium, engineDrawsMesh = false))
+        assertFalse(canPickPhotorealistic(emptySet()))
+    }
+
+    @Test
+    fun `keeps 3D tiles as their own kind, the topmost drawn`() {
+        val stack = resolveImageryStack(listOf("google", "naip"), availableImagery(layers, photorealistic = true))
+        assertEquals(listOf(ImagerySource.Kind.Tiles3D, ImagerySource.Kind.Raster), stack.map { it.kind })
+        assertEquals("google", photorealisticSource(stack)?.id)
+        assertEquals(null, photorealisticSource(stack.drop(1)))
+    }
+
+    @Test
+    fun `stops the rasters where the 3D tiles start and draws the mesh over them`() {
+        val flat = imageryLayers(resolveImageryStack(listOf("naip"), layers))
+        assertFalse("maxzoom" in flat[0].layer)
+        val drawn = imageryLayers(resolveImageryStack(listOf("google", "naip", "esri"), availableImagery(layers, photorealistic = true)))
+        assertEquals(listOf("imagery:esri", "imagery:naip", "imagery:google"), drawn.map { it.id })
+        assertTrue(drawn.take(2).all { it.layer["maxzoom"]!!.jsonPrimitive.content.toDouble() == PHOTOREALISTIC_MIN_ZOOM })
+        val mesh = drawn.last()
+        assertEquals("mesh-3d", mesh.layer["type"]!!.jsonPrimitive.content)
+        assertEquals("imagery:google", mesh.layer["source"]!!.jsonPrimitive.content)
+        assertEquals(12.0, mesh.layer["minzoom"]!!.jsonPrimitive.content.toDouble(), 0.0)
+        assertEquals("3d-tiles", mesh.source!!["type"]!!.jsonPrimitive.content)
     }
 
     @Test

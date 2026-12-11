@@ -44,7 +44,8 @@ struct DirectionsView: View {
                                 destination: destinationArrivals(focus),
                                 onCurrentLocation: { useCurrentLocation(focus) },
                                 onPick: { pick($0, at: focus) },
-                                onPickPlace: { pick($0, at: focus) }
+                                onPickPlace: { pick($0, at: focus) },
+                                onContact: { pickContact(at: focus) }
                             )
                             .transition(.opacity)
                         } else {
@@ -297,6 +298,24 @@ struct DirectionsView: View {
         guard let lat = result.lat, let lng = result.lng else { return }
         store.setStop(index, Waypoint(point: Coordinates(lat: lat, lng: lng), place: SearchResults.place(from: result)))
         focus = nil
+    }
+
+    /// A contact's address, geocoded by search and named after them.
+    private func pickContact(at index: Int) {
+        Task {
+            guard let contact = await ContactPicker.pickAddress() else { return }
+            let center = map.engine?.center ?? Coordinates(lat: 0, lng: 0)
+            let found = try? await SearchService.shared.autocomplete(contact.address, near: center).results
+                .first { $0.type != .currentLocation && $0.lat != nil && $0.lng != nil }
+            guard var result = found else {
+                return BannerStore.shared.error(t("platform.contacts.notFound", ["name": contact.name.nilIfEmpty ?? contact.address]))
+            }
+            if !contact.name.isEmpty {
+                result.title = contact.name
+                result.description = contact.address
+            }
+            pick(result, at: index)
+        }
     }
 
     private func useCurrentLocation(_ index: Int) {

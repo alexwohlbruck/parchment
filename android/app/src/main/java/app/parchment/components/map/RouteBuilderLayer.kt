@@ -107,7 +107,10 @@ internal fun RouteBuilderLineEffect(state: MapCanvasState) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         style.clearRouteArrows(ARROWS)
         listOf(STRAIGHT_LAYER, LINE_LAYER, CASE_LAYER).forEach(style::removeLayer)
-        if (drawn.isEmpty()) return@LaunchedEffect run { style.removeSource(SOURCE) }
+        if (drawn.isEmpty()) return@LaunchedEffect run {
+            style.removeSource(SOURCE)
+            state.routeLinesDrawn++
+        }
         val features = FeatureCollection.fromFeatures(drawn.filter { it.first.size >= 2 }.map { (leg, straight) ->
             Feature.fromGeometry(LineString.fromLngLats(leg.map { Point.fromLngLat(it[0], it[1]) })).apply { addBooleanProperty("straight", straight) }
         })

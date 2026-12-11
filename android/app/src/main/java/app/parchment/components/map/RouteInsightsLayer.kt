@@ -27,7 +27,6 @@ internal fun RouteInsightsEffect(state: MapCanvasState) {
     val store = LocalAppContainer.current.routeInsightsStore
     val profile by store.profile.collectAsStateWithLifecycle()
     val hover by store.hover.collectAsStateWithLifecycle()
-    val color by store.color.collectAsStateWithLifecycle()
     LaunchedEffect(state.loadedStyle, profile, state.routeLinesDrawn) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         style.removeLayer(PROFILE)
@@ -49,6 +48,7 @@ internal fun RouteInsightsEffect(state: MapCanvasState) {
             else -> style.ensureLayer(layer, ROUTE_ARROWS_BELOW)
         }
     }
+    val color = profile?.color ?: "#3b82f6"
     LaunchedEffect(state.loadedStyle, hover, color) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         style.removeLayer(HOVER)

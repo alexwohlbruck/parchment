@@ -111,16 +111,11 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
     val color = getTravelModeColor(mode)
 
     LaunchedEffect(geometry, profileEdges, profile, color) {
-        store.owner = owner
-        store.color.value = color
-        store.profile.value = if (profile in profiles && profileEdges.isNotEmpty() && total > 0 && geometry.size > 1) {
-            RouteInsightsProfile(geometry, routeGradientStops(profileEdges, total, profile, color, false))
-        } else null
+        store.show(owner, if (profile in profiles && profileEdges.isNotEmpty() && total > 0 && geometry.size > 1) {
+            RouteInsightsProfile(geometry, routeGradientStops(profileEdges, total, profile, color, false), color)
+        } else null)
     }
-    LaunchedEffect(scrub) {
-        store.owner = owner
-        store.hover.value = scrub?.let { pointAlong(geometry, distances, it) }
-    }
+    LaunchedEffect(scrub) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } }
     DisposableEffect(Unit) { onDispose { store.clear(owner) } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {

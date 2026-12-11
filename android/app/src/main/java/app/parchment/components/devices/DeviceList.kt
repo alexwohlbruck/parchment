@@ -41,6 +41,8 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.settings.SettingsRow
 import app.parchment.components.settings.SettingsSection
+import app.parchment.components.ui.EmptyState
+import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
 import app.parchment.lib.devices.DeviceOffer
 import app.parchment.lib.devices.DeviceView
@@ -69,6 +71,10 @@ fun DeviceList() {
     LaunchedEffect(Unit) { if (!loaded) store.load() }
     if (!loaded && devices.isEmpty()) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
+    if (devices.isEmpty()) {
+        EmptyState(t("friends.devices.empty"), null) { LucideIcon("Smartphone", 32.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         return
     }
     val offer = Devices.offer(devices, sharing, tick)

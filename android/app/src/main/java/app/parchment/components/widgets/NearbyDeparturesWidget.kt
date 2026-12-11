@@ -1,6 +1,8 @@
 package app.parchment.components.widgets
 
 import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Bitmap
 import android.text.format.DateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
@@ -28,6 +30,7 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.ContentScale
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
@@ -40,16 +43,20 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import app.parchment.R
+import app.parchment.lib.widgets.MapSnapshotInfo
 import app.parchment.lib.widgets.NearbyLine
 import app.parchment.lib.widgets.NearbyStation
+import app.parchment.lib.widgets.mapSnapshotKey
 import app.parchment.lib.widgets.nearbyAt
 import app.parchment.services.platform.PlatformIntents
+import app.parchment.services.system.lastKnownLocation
 import app.parchment.services.widgets.WidgetRefreshWorker
+import app.parchment.types.Coordinates
 import java.util.Date
 
 /**
  * Nearby departures (23i): the nearest one or two stations to the last fix, or the saved stops when it's old, one row per
- * line and direction. Tapping a line opens its station; tapping the station's name fetches again.
+ * line and direction; large adds Around you's map with the stations on it. Tapping a line opens its station; tapping the station's name fetches again.
  */
 class NearbyDeparturesWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, LARGE))
@@ -59,6 +66,10 @@ class NearbyDeparturesWidget : GlanceAppWidget() {
         val snapshot = container.platformSnapshot.snapshot.value
         val cache = container.widgetStore.cache().nearby
         val stations = cache?.let { nearbyAt(System.currentTimeMillis(), it.stations) }.orEmpty()
+        val dark = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val map = container.widgetStore.cache().maps[mapSnapshotKey("medium", dark)]?.let { info ->
+            stationsMap(context, info, stations.take(2), lastKnownLocation(context)?.let { Coordinates(it.latitude, it.longitude) })?.let { info to it }
+        }
         val strings = context.strings
         val message = when {
             !snapshot.signedIn -> strings.t("platform.widget.signIn")
@@ -68,17 +79,30 @@ class NearbyDeparturesWidget : GlanceAppWidget() {
         }
         provideContent {
             GlanceTheme {
-                if (message != null) WidgetMessage(message, openApp(context)) else Content(context, stations)
+                if (message != null) WidgetMessage(message, openApp(context)) else Content(context, stations, map)
             }
         }
     }
 
     @Composable
-    private fun Content(context: Context, stations: List<NearbyStation>) {
+    private fun Content(context: Context, stations: List<NearbyStation>, map: Pair<MapSnapshotInfo, Bitmap>?) {
         val size = LocalSize.current
         Column(GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(WIDGET_CORNER).padding(14.dp)) {
             when {
                 size.width < WIDE.width -> Small(context, stations.first())
+                size.height >= LARGE.height && map != null -> {
+                    val (info, bitmap) = map
+                    val width = size.width - 28.dp
+                    Image(
+                        ImageProvider(bitmap),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = GlanceModifier.fillMaxWidth().height(width * (info.frame.height / info.frame.width).toFloat()).cornerRadius(12.dp)
+                            .clickable(actionStartActivity(PlatformIntents.openPath(context, stations.first().path))),
+                    )
+                    Spacer(GlanceModifier.height(8.dp))
+                    Station(context, stations.first(), rows = 5)
+                }
                 size.height >= LARGE.height -> stations.take(2).forEachIndexed { i, station ->
                     if (i > 0) Spacer(GlanceModifier.height(10.dp))
                     Station(context, station, rows = if (stations.size > 1) 5 else 10)
@@ -166,6 +190,20 @@ class NearbyDeparturesWidget : GlanceAppWidget() {
                 Text(later.joinToString(", ") { time(context, it) }, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
             }
         }
+    }
+
+    /** Around you's medium map with the stations on it, the nearest in the accent, and the user's position. */
+    private fun stationsMap(context: Context, map: MapSnapshotInfo, stations: List<NearbyStation>, here: Coordinates?): Bitmap? {
+        val drawing = WidgetMapDrawing.open(context, map) ?: return null
+        stations.withIndex().reversed().forEach { (i, station) ->
+            val point = Coordinates(station.lat, station.lng)
+            if (drawing.contains(point, 0.0) && drawing.at(point).second < drawing.creditTop - 12 * drawing.unit) {
+                val color = if (i == 0) context.getColor(android.R.color.system_accent1_600) else context.getColor(android.R.color.system_neutral1_500)
+                drawing.pin(context, point, if (i == 0) 11f else 9f, color, R.drawable.ic_tram_filled)
+            }
+        }
+        here?.takeIf { drawing.contains(it, 0.0) }?.let { drawing.dot(it, 6f, 0xFF1A73E8.toInt()) }
+        return drawing.bitmap
     }
 
     private fun time(context: Context, ms: Long): String = DateFormat.getTimeFormat(context).format(Date(ms))

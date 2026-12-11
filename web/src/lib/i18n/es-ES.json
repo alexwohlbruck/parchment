@@ -59,6 +59,7 @@
     "enabled": "Habilitado",
     "all": "Todos",
     "recents": "Recientes",
+    "pinned": "Fijados",
     "seeAll": "Ver todo",
     "timeAgo": {
       "justNow": "ahora mismo",
@@ -225,6 +226,7 @@
       "search": {
         "name": "Buscar lugares",
         "description": "Buscar lugares, negocios y servicios",
+        "keywords": "encontrar localizar",
         "arguments": {
           "places": {
             "name": "Lugares"
@@ -350,11 +352,13 @@
       },
       "toggleTheme": {
         "name": "Cambiar tema",
-        "description": "Cambiar entre temas claro y oscuro"
+        "description": "Cambiar entre temas claro y oscuro",
+        "keywords": "modo sistema oscuro claro"
       },
       "updateThemeColor": {
         "name": "Actualizar color del tema",
         "description": "Cambiar el color principal de la aplicación",
+        "keywords": "acento paleta",
         "arguments": {
           "color": {
             "name": "Color"
@@ -435,11 +439,13 @@
       },
       "openHotkeysMenu": {
         "name": "Atajos de teclado",
-        "description": "Ver todos los atajos de teclado disponibles"
+        "description": "Ver todos los atajos de teclado disponibles",
+        "keywords": "ayuda"
       },
       "updateLanguage": {
         "name": "Cambiar idioma",
         "description": "Cambiar el idioma de la aplicación",
+        "keywords": "idioma traducir",
         "arguments": {
           "language": {
             "name": "Idioma"
@@ -591,6 +597,7 @@
         }
       }
     },
+    "noResults": "Sin comandos coincidentes",
     "toggleState": {
       "shown": "Visible",
       "hidden": "Oculto"
@@ -1427,6 +1434,11 @@
       },
       "mostly": "Mayormente {label}",
       "pair": "{first} y {second}"
+    },
+    "entrance": {
+      "enterAt": "Entra por {place}",
+      "exitAt": "Sal por {place}",
+      "enterToward": "Entra · {description}"
     },
     "fare": {
       "estimate": "≈ {price}",
@@ -2937,7 +2949,9 @@
         "stepOf": "{n}/{total}",
         "advancesIn": "siguiente en {duration}",
         "left": "faltan {distance}"
-      }
+      },
+      "anotherRoute": "Otra ruta",
+      "nextLine": "Siguiente {line}"
     },
     "ahead": {
       "title": "En la ruta",
@@ -2998,11 +3012,13 @@
       "title": "Rutas",
       "current": "Ruta actual",
       "protectedShare": "{n}% protegido",
-      "empty": "No hay otras rutas ahora"
+      "empty": "No hay otras rutas ahora",
+      "loading": "Buscando rutas…"
     },
     "itinerary": {
       "sooner": "Llega {duration} antes",
-      "take": "Toma el {lines}"
+      "take": "Toma el {lines}",
+      "thenLine": "{lines}, luego el {line}"
     },
     "recovery": {
       "finding": "Buscando otra forma…",
@@ -3191,6 +3207,9 @@
     "openData": "Datos abiertos"
   },
   "feedback": {
+    "openBoard": "Abrir el tablero de comentarios",
+    "portalFailed": "No se pudo abrir el tablero de comentarios. Inténtalo de nuevo.",
+    "popupBlocked": "Permite las ventanas emergentes para abrir el tablero de comentarios.",
     "title": "Comentarios",
     "description": "Informa de un error o sugiere una idea. Te avisaremos cuando se publique.",
     "titleLabel": "Resumen",
@@ -3228,6 +3247,7 @@
       "nearStop": "Cerca de {stop}",
       "updatedAgo": "Actualizado {ago}",
       "transitStop": "Parada de Tránsito",
+      "departures": "Salidas",
       "upcomingDepartures": "Próximas Salidas",
       "unknownDirection": "Dirección Desconocida",
       "now": "Ahora",
@@ -3253,6 +3273,7 @@
       "followedRunUnknown": "Este {type}",
       "stopFollowing": "Dejar de seguir",
       "followRun": "Seguir este trayecto",
+      "everyNMin": "Cada {n} min",
       "stops": "Paradas",
       "alerts": {
         "title": "Aviso de servicio",
@@ -4343,6 +4364,8 @@
       "available": "Integraciones Disponibles",
       "noConfigured": "No hay integraciones configuradas",
       "noAvailable": "No hay integraciones disponibles",
+      "noResults": "Ninguna integración coincide con los filtros",
+      "searchPlaceholder": "Buscar integraciones...",
       "configure": "Configurar {name}",
       "edit": "Editar {name}",
       "success": "Éxito",
@@ -4372,10 +4395,27 @@
         "validation_error": "Por favor corrige los errores de validación antes de probar"
       },
       "filter": {
+        "label": "Filtrar",
+        "reset": "Borrar todo",
+        "cost": "Coste",
+        "free": "Gratis",
+        "paid": "De pago",
+        "hosting": "Alojamiento",
+        "cloud": "En la nube",
+        "selfHosted": "Autoalojado",
+        "status": "Estado",
         "encryption": "Cifrado",
         "serverManaged": "Gestionado por el servidor",
         "endToEnd": "Cifrado de extremo a extremo",
-        "connected": "Conectado"
+        "connected": "Conectado",
+        "notConnected": "No conectado",
+        "disabled": "Desactivado"
+      },
+      "sort": {
+        "label": "Ordenar",
+        "popularity": "Popularidad",
+        "alphabetical": "Alfabético",
+        "dateModified": "Fecha de modificación"
       },
       "capabilities": {
         "mapLayer": "Capa de mapa",
@@ -4416,6 +4456,7 @@
         "nominatim": "Geocodificación de código abierto",
         "tripadvisor": "Reseñas y recomendaciones de viajes",
         "geoapify": "Geocodificación, rutas e información de lugares",
+        "mapbox": "Mapas interactivos, geocodificación y navegación",
         "valhalla": "Motor de rutas de código abierto para navegación multimodal",
         "transitland": "Teselas y APIs de rutas de tránsito",
         "wikidata": "Base de conocimiento estructurado para enriquecer información de lugares",
@@ -4452,6 +4493,7 @@
         "viewProfile": "Ver perfil de OSM",
         "configureOAuthApp": "Configurar aplicación OAuth en el servidor OSM",
         "devCallbackInstructions": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola",
+        "manualCallbackNoCode": "Esa URL no tiene código de autorización. Copia la dirección completa, incluido todo lo que va después del ?",
         "connect": "Conectar"
       },
       "viewDocs": "Ver documentación",
@@ -4707,13 +4749,43 @@
     "developer": {
       "title": "Desarrollador",
       "gpxSimulator": {
-        "title": "Simulador de recorridos GPX"
+        "title": "Simulador de recorridos GPX",
+        "description": "Reproduce un archivo GPX grabado como si fuera GPS en tiempo real. Sirve para probar funciones que usan la ubicación sin moverte.",
+        "noTrack": "Ningún recorrido cargado",
+        "noTrackHint": "Elige un archivo .gpx para empezar. La app recibirá posiciones GPS simuladas en lugar de las reales.",
+        "trackMeta": "{count} puntos · {duration}",
+        "choose": "Elegir archivo",
+        "replace": "Reemplazar",
+        "unload": "Descargar",
+        "dropHere": "o suelta aquí un archivo .gpx",
+        "play": "Reproducir",
+        "pause": "Pausar",
+        "reset": "Volver al inicio",
+        "playbackSpeed": "Velocidad de reproducción",
+        "loop": "Repetir",
+        "loopDescription": "Volver a empezar cuando termine el recorrido",
+        "position": "Posición",
+        "speed": "Velocidad",
+        "heading": "Rumbo",
+        "simulateNavigation": "Simular navegación",
+        "simulateNavigationDescription": "Recorre cada ruta con GPS simulado en cuanto empieza la navegación"
       },
       "impersonation": {
         "title": "Suplantar usuario"
       },
+      "info": {
+        "title": "Sobre esta página",
+        "description": "Esta página solo se ve en modo de desarrollo.",
+        "modeTitle": "Versión de desarrollo",
+        "modeDescription": "Aquí están las herramientas solo para desarrollo. Nada de esto llega a producción."
+      },
       "buildingShading": {
-        "title": "Iluminación de edificios"
+        "title": "Iluminación de edificios",
+        "description": "Ajusta las sombras, la oclusión y los bordes de los edificios 3D. Los cambios se ven en el mapa al momento y no se guardan."
+      },
+      "batteryRun": {
+        "title": "Prueba de batería",
+        "description": "Mide el consumo de batería durante una navegación, como un trayecto simulado de 20 minutos, y copia el resultado."
       }
     },
     "user-detail": {

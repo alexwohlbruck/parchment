@@ -9444,6 +9444,12 @@
             "state": "translated",
             "value": "Enter at {place}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra por {place}"
+          }
         }
       }
     },
@@ -9455,6 +9461,12 @@
             "state": "translated",
             "value": "Enter · {description}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra · {description}"
+          }
         }
       }
     },
@@ -9465,6 +9477,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exit at {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal por {place}"
           }
         }
       }
@@ -14033,6 +14051,12 @@
             "state": "translated",
             "value": "Open feedback board"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el tablero de comentarios"
+          }
         }
       }
     },
@@ -14044,6 +14068,12 @@
             "state": "translated",
             "value": "Allow pop-ups to open the feedback board."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite las ventanas emergentes para abrir el tablero de comentarios."
+          }
         }
       }
     },
@@ -14054,6 +14084,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not open the feedback board. Please try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el tablero de comentarios. Inténtalo de nuevo."
           }
         }
       }
@@ -18707,6 +18743,12 @@
             "state": "translated",
             "value": "Pinned"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijados"
+          }
         }
       }
     },
@@ -19601,6 +19643,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finding routes…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando rutas…"
           }
         }
       }
@@ -22332,6 +22380,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "{lines}, then the {line}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{lines}, luego el {line}"
           }
         }
       }
@@ -28056,6 +28110,12 @@
             "state": "translated",
             "value": "Another route"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra ruta"
+          }
         }
       }
     },
@@ -28389,6 +28449,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next {line}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente {line}"
           }
         }
       }
@@ -44874,6 +44940,12 @@
             "state": "translated",
             "value": "help"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ayuda"
+          }
         }
       }
     },
@@ -46738,6 +46810,12 @@
             "state": "translated",
             "value": "find locate"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encontrar localizar"
+          }
         }
       }
     },
@@ -47412,6 +47490,12 @@
             "state": "translated",
             "value": "mode system"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modo sistema oscuro claro"
+          }
         }
       }
     },
@@ -47474,6 +47558,12 @@
             "state": "translated",
             "value": "locale translate"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "idioma traducir"
+          }
         }
       }
     },
@@ -47535,6 +47625,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "accent palette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "acento paleta"
           }
         }
       }
@@ -47835,6 +47931,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No matching commands"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comandos coincidentes"
           }
         }
       }
@@ -53185,6 +53287,12 @@
             "state": "translated",
             "value": "Departures"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salidas"
+          }
         }
       }
     },
@@ -53195,6 +53303,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every {n} min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada {n} min"
           }
         }
       }
@@ -62897,6 +63011,12 @@
             "state": "translated",
             "value": "Record battery drain through a navigation run, such as a 20 minute simulated drive, and copy the result."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mide el consumo de batería durante una navegación, como un trayecto simulado de 20 minutos, y copia el resultado."
+          }
         }
       }
     },
@@ -62908,6 +63028,12 @@
             "state": "translated",
             "value": "Battery run"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba de batería"
+          }
         }
       }
     },
@@ -62918,6 +63044,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tune the shadows, occlusion and edges on the 3D buildings. Changes apply to the map live and are not saved."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta las sombras, la oclusión y los bordes de los edificios 3D. Los cambios se ven en el mapa al momento y no se guardan."
           }
         }
       }
@@ -62947,6 +63079,12 @@
             "state": "translated",
             "value": "Choose file"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir archivo"
+          }
         }
       }
     },
@@ -62957,6 +63095,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replay a recorded GPX file as if it were live GPS. Lets you test location-aware features without physically moving."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce un archivo GPX grabado como si fuera GPS en tiempo real. Sirve para probar funciones que usan la ubicación sin moverte."
           }
         }
       }
@@ -62969,6 +63113,12 @@
             "state": "translated",
             "value": "or drop a .gpx file here"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o suelta aquí un archivo .gpx"
+          }
         }
       }
     },
@@ -62979,6 +63129,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rumbo"
           }
         }
       }
@@ -62991,6 +63147,12 @@
             "state": "translated",
             "value": "Loop"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir"
+          }
         }
       }
     },
@@ -63001,6 +63163,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restart from the beginning when the track ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a empezar cuando termine el recorrido"
           }
         }
       }
@@ -63013,6 +63181,12 @@
             "state": "translated",
             "value": "No track loaded"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún recorrido cargado"
+          }
         }
       }
     },
@@ -63023,6 +63197,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick a .gpx file to start. The app will receive simulated GPS positions instead of real ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un archivo .gpx para empezar. La app recibirá posiciones GPS simuladas en lugar de las reales."
           }
         }
       }
@@ -63035,6 +63215,12 @@
             "state": "translated",
             "value": "Pause"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
+          }
         }
       }
     },
@@ -63045,6 +63231,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Play"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
           }
         }
       }
@@ -63057,6 +63249,12 @@
             "state": "translated",
             "value": "Playback speed"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad de reproducción"
+          }
         }
       }
     },
@@ -63067,6 +63265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Position"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición"
           }
         }
       }
@@ -63079,6 +63283,12 @@
             "state": "translated",
             "value": "Replace"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar"
+          }
         }
       }
     },
@@ -63089,6 +63299,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al inicio"
           }
         }
       }
@@ -63101,6 +63317,12 @@
             "state": "translated",
             "value": "Simulate navigation"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular navegación"
+          }
         }
       }
     },
@@ -63112,6 +63334,12 @@
             "state": "translated",
             "value": "Drive each navigated route with simulated GPS as soon as navigation starts"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorre cada ruta con GPS simulado en cuanto empieza la navegación"
+          }
         }
       }
     },
@@ -63122,6 +63350,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
           }
         }
       }
@@ -63151,6 +63385,12 @@
             "state": "translated",
             "value": "{count} points · {duration}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} puntos · {duration}"
+          }
         }
       }
     },
@@ -63161,6 +63401,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unload"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar"
           }
         }
       }
@@ -63190,6 +63436,12 @@
             "state": "translated",
             "value": "This page is only visible in development mode."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página solo se ve en modo de desarrollo."
+          }
         }
       }
     },
@@ -63200,6 +63452,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Development-only tooling lives here. None of it ships to production."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí están las herramientas solo para desarrollo. Nada de esto llega a producción."
           }
         }
       }
@@ -63212,6 +63470,12 @@
             "state": "translated",
             "value": "Development build"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión de desarrollo"
+          }
         }
       }
     },
@@ -63222,6 +63486,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "About this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre esta página"
           }
         }
       }
@@ -65886,6 +66156,12 @@
             "state": "translated",
             "value": "Interactive maps, geocoding, and navigation"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapas interactivos, geocodificación y navegación"
+          }
         }
       }
     },
@@ -66866,6 +67142,12 @@
             "state": "translated",
             "value": "Cloud"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la nube"
+          }
         }
       }
     },
@@ -66894,6 +67176,12 @@
             "state": "translated",
             "value": "Cost"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coste"
+          }
         }
       }
     },
@@ -66904,6 +67192,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disabled"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
           }
         }
       }
@@ -66950,6 +67244,12 @@
             "state": "translated",
             "value": "Free"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratis"
+          }
         }
       }
     },
@@ -66960,6 +67260,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hosting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alojamiento"
           }
         }
       }
@@ -66972,6 +67278,12 @@
             "state": "translated",
             "value": "Filter"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar"
+          }
         }
       }
     },
@@ -66982,6 +67294,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conectado"
           }
         }
       }
@@ -66994,6 +67312,12 @@
             "state": "translated",
             "value": "Paid"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pago"
+          }
         }
       }
     },
@@ -67005,6 +67329,12 @@
             "state": "translated",
             "value": "Clear all"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar todo"
+          }
         }
       }
     },
@@ -67015,6 +67345,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Self-hosted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoalojado"
           }
         }
       }
@@ -67043,6 +67379,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
           }
         }
       }
@@ -67088,6 +67430,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No integrations match your filters"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna integración coincide con los filtros"
           }
         }
       }
@@ -67236,6 +67584,12 @@
             "state": "translated",
             "value": "That URL has no authorization code in it — copy the whole address, including everything after the ?"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa URL no tiene código de autorización. Copia la dirección completa, incluido todo lo que va después del ?"
+          }
         }
       }
     },
@@ -67315,6 +67669,12 @@
             "state": "translated",
             "value": "Search integrations..."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar integraciones..."
+          }
         }
       }
     },
@@ -67325,6 +67685,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alphabetical"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfabético"
           }
         }
       }
@@ -67337,6 +67703,12 @@
             "state": "translated",
             "value": "Date modified"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha de modificación"
+          }
         }
       }
     },
@@ -67348,6 +67720,12 @@
             "state": "translated",
             "value": "Sort"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar"
+          }
         }
       }
     },
@@ -67358,6 +67736,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Popularity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popularidad"
           }
         }
       }

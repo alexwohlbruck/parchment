@@ -156,6 +156,9 @@ private fun describe(piece: Piece, edges: List<RouteEdgeSegment>, cycling: Boole
     )
 }
 
+/** The stretch a traveller [offset] metres into the leg is on: the first ending past it, else the last. */
+fun stretchAt(stretches: List<Stretch>, offset: Double): Int = stretches.indexOfFirst { offset < it.to }.takeIf { it >= 0 } ?: stretches.lastIndex
+
 fun legStretches(mode: String, instructions: List<RouteInstruction>, edges: List<RouteEdgeSegment>): List<Stretch> {
     if (instructions.isEmpty()) return emptyList()
     val cycling = mode == "cycling" || mode == "biking"

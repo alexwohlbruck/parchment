@@ -211,6 +211,7 @@ val Route.sheet: SheetMeta
         is Route.Library, is Route.LibraryArchive, Route.Lookout, is Route.Timeline, is Route.Ask, is Route.ConnectOpenRouter,
         Route.OfflineMaps, Route.OfflineMapsNew, is Route.OfflineMapsEdit, is Route.Note, is Route.NoteCreate,
         is Route.QuickEditNew, is Route.QuickEditElement, is Route.Trip,
+        Route.RouteBuilder, is Route.RouteBuilderEdit, is Route.RouteDetail, is Route.LayerEditorNew, is Route.LayerEditor,
         -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

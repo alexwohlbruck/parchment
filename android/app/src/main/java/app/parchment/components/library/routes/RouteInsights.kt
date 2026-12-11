@@ -34,7 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -121,7 +127,7 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (profileEdges.isNotEmpty()) {
             val stats = remember(profileEdges, profile) { profileStats(profileEdges, profile) }
-            Row(verticalAlignment = Alignment.Top) {
+            Row(Modifier.alpha(if (scrub == null) 1f else 0f), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(profileSummary(stats, profile, t), style = MaterialTheme.typography.titleSmall)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -131,7 +137,7 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
                 if (profiles.size > 1) ProfileMenu(profile, profiles, t) { chosen = it }
             }
         }
-        if (data.size > 1) ElevationChart(data, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t)
+        if (data.size > 1) ElevationChart(data, mode, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t)
         Figures(data, surfaceBreakdown(edges, total), metric, t)
     }
 }
@@ -157,6 +163,7 @@ private fun ProfileMenu(profile: RouteProfileType, profiles: List<RouteProfileTy
 @Composable
 private fun ElevationChart(
     data: List<ProfilePoint>,
+    mode: String,
     profile: RouteProfileType,
     profileEdges: List<RouteEdgeSegment>,
     edges: List<RouteEdgeSegment>,
@@ -182,55 +189,82 @@ private fun ElevationChart(
     }
     val description = t("library.routeInsights.chart")
     val value = range?.let { "${formatElevation(it.first, metric)} – ${formatElevation(it.second, metric)}" }.orEmpty()
-    Box(
-        Modifier.fillMaxWidth().height(CHART_HEIGHT).clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            .semantics { contentDescription = description; stateDescription = value }
-            .pointerInput(length) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    onScrub((down.position.x / size.width).coerceIn(0f, 1f) * length)
-                    do {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: break
-                        onScrub((change.position.x / size.width).coerceIn(0f, 1f) * length)
-                        change.consume()
-                    } while (change.pressed)
-                    onScrub(null)
-                }
-            },
-    ) {
-        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
-            fun x(d: Double) = (d / length * size.width).toFloat()
-            fun y(e: Double) = (size.height - (e - low) / (high - low) * size.height).toFloat()
-            for ((color, points) in runs) {
-                val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.distance), y(p.elevation)) else lineTo(x(p.distance), y(p.elevation)) } }
-                val fill = Path().apply {
-                    addPath(line)
-                    lineTo(x(points.last().distance), size.height)
-                    lineTo(x(points.first().distance), size.height)
-                    close()
-                }
-                drawPath(fill, color.copy(alpha = 0.2f))
-                drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            scrub?.let { drawLine(rule, Offset(x(it), 0f), Offset(x(it), size.height), 1.dp.toPx()) }
-        }
-        range?.let { Chip(formatElevation(it.second, metric), Modifier.align(Alignment.TopStart).padding(8.dp)) }
-        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(6.dp)) {
-            Chip("0")
-            Spacer(Modifier.weight(1f))
-            Chip(formatDistance(length, metric))
-        }
-        scrub?.let { distance -> Callout(distance, data, profiles, edges, metric, t, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, fontFeatureSettings = "tnum")
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    val marker = cssColor(getTravelModeColor(mode))
+    val ring = MaterialTheme.colorScheme.surface
+    val labels = remember(range, metric, labelStyle) {
+        range?.let { (lo, hi) -> measurer.measure(formatElevation(hi, metric), labelStyle) to measurer.measure(formatElevation(lo, metric), labelStyle) }
     }
-}
-
-@Composable
-private fun Chip(text: String, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
-        Text(text, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+    val density = LocalDensity.current
+    val gutter = with(density) { ((labels?.let { maxOf(it.first.size.width, it.second.size.width) } ?: 0) + 6.dp.roundToPx()).toDp() }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+            val plotPx = with(density) { (maxWidth - gutter).toPx() }
+            Canvas(
+                Modifier.fillMaxWidth().height(CHART_HEIGHT)
+                    .semantics { contentDescription = description; stateDescription = value }
+                    .pointerInput(length, plotPx) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            onScrub((down.position.x / plotPx).coerceIn(0f, 1f) * length)
+                            do {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull() ?: break
+                                onScrub((change.position.x / plotPx).coerceIn(0f, 1f) * length)
+                                change.consume()
+                            } while (change.pressed)
+                            onScrub(null)
+                        }
+                    },
+            ) {
+                fun x(d: Double) = (d / length * plotPx).toFloat()
+                fun y(e: Double) = (size.height - (e - low) / (high - low) * size.height).toFloat()
+                if (range != null && labels != null) {
+                    val dash = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 3.dp.toPx()))
+                    for ((e, label) in listOf(range.second to labels.first, range.first to labels.second)) {
+                        drawLine(grid, Offset(0f, y(e)), Offset(plotPx, y(e)), 0.5.dp.toPx(), pathEffect = dash)
+                        drawText(label, topLeft = Offset(plotPx + 6.dp.toPx(), (y(e) - label.size.height / 2f).coerceIn(0f, size.height - label.size.height)))
+                    }
+                }
+                for ((color, points) in runs) {
+                    val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.distance), y(p.elevation)) else lineTo(x(p.distance), y(p.elevation)) } }
+                    val fill = Path().apply {
+                        addPath(line)
+                        lineTo(x(points.last().distance), size.height)
+                        lineTo(x(points.first().distance), size.height)
+                        close()
+                    }
+                    drawPath(fill, color.copy(alpha = 0.2f))
+                    drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                scrub?.let { at ->
+                    drawLine(rule, Offset(x(at), 0f), Offset(x(at), size.height), 1.dp.toPx())
+                    nearestPoint(data, at)?.let { point ->
+                        val center = Offset(x(point.distance), y(point.elevation))
+                        drawCircle(marker, 5.dp.toPx(), center)
+                        drawCircle(ring, 2.dp.toPx(), center)
+                    }
+                }
+            }
+            // Above the chart, over the hidden header, following the finger.
+            scrub?.let { distance ->
+                Callout(distance, data, profiles, edges, metric, t, Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                    layout(0, 0) {
+                        val centre = (distance / length * plotPx).toFloat()
+                        val left = (centre - placeable.width / 2f).coerceIn(0f, maxOf(0f, plotPx - placeable.width)).roundToInt()
+                        placeable.place(left, -placeable.height - 4.dp.roundToPx())
+                    }
+                })
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(end = gutter)) {
+            Text("0", style = labelStyle)
+            Spacer(Modifier.weight(1f))
+            Text(formatDistance(length, metric), style = labelStyle)
+        }
     }
 }
 
@@ -245,11 +279,11 @@ private fun Callout(
     t: app.parchment.lib.i18n.Translate,
     modifier: Modifier,
 ) {
-    Surface(modifier, shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+    Surface(modifier, shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 2.dp) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(formatDistance(distance, metric), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                nearestPoint(data, distance)?.let { Text(formatElevation(it.elevation, metric), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+                nearestPoint(data, distance)?.let { Text(formatElevation(it.elevation, metric), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")) }
+                Text(formatDistance(distance, metric), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             for (tab in profiles) {
                 val tabEdges = edgesForProfile(tab, edges, data)
@@ -272,6 +306,7 @@ private fun Dot(color: Color, label: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Figures(data: List<ProfilePoint>, surfaces: List<SurfaceShare>, metric: Boolean, t: app.parchment.lib.i18n.Translate) {
     elevationRange(data)?.let { (low, high) ->
@@ -299,7 +334,9 @@ private fun Figures(data: List<ProfilePoint>, surfaces: List<SurfaceShare>, metr
                 surfaces.forEach { Box(Modifier.width(full * it.share.toFloat()).height(6.dp).background(colors.getValue(it.kind))) }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { surfaces.forEach { Dot(colors.getValue(it.kind), share(it)) } }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            surfaces.forEach { Dot(colors.getValue(it.kind), share(it)) }
+        }
     }
 }
 

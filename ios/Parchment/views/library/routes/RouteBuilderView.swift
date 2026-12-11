@@ -21,7 +21,10 @@ struct RouteBuilderView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                modePicker
+                HStack(spacing: 4) {
+                    modePicker
+                    history
+                }
                 RouteBuilderOptions(store: store)
                 shapingRow
                 stats
@@ -61,6 +64,25 @@ struct RouteBuilderView: View {
             Text("directions.title")
         }
         .pickerStyle(.segmented)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private var history: some View {
+        HStack(spacing: 0) {
+            historyButton("general.undo", "arrow.uturn.backward", enabled: store.canUndo) { store.undo() }
+            historyButton("general.redo", "arrow.uturn.forward", enabled: store.canRedo) { store.redo() }
+        }
+        .buttonStyle(.borderless)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func historyButton(_ key: LocalizedStringKey, _ symbol: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.body.weight(.medium)).frame(width: 40, height: 40).contentShape(.rect)
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(Text(key))
+        .help(Text(key))
     }
 
     private static func symbol(_ mode: String) -> String {
@@ -71,37 +93,51 @@ struct RouteBuilderView: View {
         }
     }
 
+    /// Maps' custom route actions: labelled tiles, or bare symbols where the labels don't fit.
     private var shapingRow: some View {
-        HStack(spacing: 4) {
-            shaping("general.undo", "arrow.uturn.backward", enabled: store.canUndo) { store.undo() }
-            shaping("general.redo", "arrow.uturn.forward", enabled: store.canRedo) { store.redo() }
-            shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", enabled: store.canRoute) { store.reverse() }
-            shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.outAndBack", "repeat",
-                    enabled: store.canRoute && !store.isClosedLoop) { store.outAndBack() }
-            shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.closeLoop", "arrow.trianglehead.counterclockwise",
-                    enabled: store.canRoute && !store.isClosedLoop) { store.closeLoop() }
-            Spacer()
+        ViewThatFits(in: .horizontal) {
+            shapingTiles(labelled: true)
+            shapingTiles(labelled: false)
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func shapingTiles(labelled: Bool) -> some View {
+        let loop = store.isClosedLoop
+        return HStack(spacing: 8) {
+            shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", labelled: labelled, enabled: store.canRoute) { store.reverse() }
+            shaping("library.routeBuilder.outAndBack", "arrow.uturn.down", labelled: labelled, enabled: store.canRoute && !loop,
+                    hint: loop ? "library.routeBuilder.alreadyLoop" : nil) { store.outAndBack() }
+            shaping("library.routeBuilder.closeLoop", "arrow.trianglehead.counterclockwise", labelled: labelled, enabled: store.canRoute && !loop,
+                    hint: loop ? "library.routeBuilder.alreadyLoop" : nil) { store.closeLoop() }
             Menu {
                 Button("library.routeBuilder.exportGpx", systemImage: "square.and.arrow.down", action: exportGpx).disabled(!store.canRoute)
                 Divider()
                 Button("library.routeBuilder.removeLastPoint", systemImage: "arrow.uturn.left", action: { store.removeLast() }).disabled(!store.hasWaypoints)
                 Button("library.routeBuilder.clearAll", systemImage: "trash", role: .destructive, action: { store.clear() }).disabled(!store.hasWaypoints)
             } label: {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect)
+                tile("general.more", "ellipsis", labelled: labelled)
             }
             .accessibilityLabel(Text("general.more"))
         }
-        .font(.body)
-        .buttonStyle(.borderless)
     }
 
-    private func shaping(_ key: LocalizedStringKey, _ symbol: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(.rect)
+    private func shaping(_ key: LocalizedStringKey, _ symbol: String, labelled: Bool, enabled: Bool, hint: LocalizedStringKey? = nil,
+                         _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { tile(key, symbol, labelled: labelled) }
+            .disabled(!enabled)
+            .accessibilityLabel(Text(hint ?? key))
+            .help(Text(hint ?? key))
+    }
+
+    @ViewBuilder
+    private func tile(_ key: LocalizedStringKey, _ symbol: String, labelled: Bool) -> some View {
+        if labelled {
+            ActionLabel(title: key, systemImage: symbol)
+        } else {
+            ActionTile { Image(systemName: symbol).font(.body.weight(.semibold)) } label: { EmptyView() }
         }
-        .disabled(!enabled)
-        .accessibilityLabel(Text(key))
-        .help(Text(key))
     }
 
     @ViewBuilder
@@ -113,7 +149,7 @@ struct RouteBuilderView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
                 .padding(16)
-                .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                .insetCard()
         } else {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack(alignment: .topTrailing) {
@@ -126,12 +162,12 @@ struct RouteBuilderView: View {
                                            : nil)
                     } else {
                         Text(verbatim: "—").font(.title2.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                            .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                            .insetCard()
                     }
                     if store.isRouting { ProgressView().padding(16) }
                 }
                 if let error = store.routeError {
-                    Text(verbatim: error).font(.footnote).foregroundStyle(.red)
+                    InlineNotice(verbatim: error, systemImage: "exclamationmark.triangle", tint: .red)
                 }
             }
         }
@@ -203,7 +239,7 @@ private struct RouteBuilderOptions: View {
                            Binding(get: { store.preferences.avoidHills }, set: { on in store.setPreferences { $0.avoidHills = on } }))
                 }
                 if store.mode == RouteModes.cycling {
-                    toggle("library.routeBuilder.pavedOnly", "square",
+                    toggle("library.routeBuilder.pavedOnly", "road.lanes",
                            Binding(get: { store.preferences.preferPaved }, set: { on in store.setPreferences { $0.preferPaved = on } }))
                     Menu {
                         Picker(selection: Binding(get: { store.preferences.bicycleType ?? "" },

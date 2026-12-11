@@ -22,6 +22,7 @@ struct LayerSourceForm: View {
                 Text("layers.editor.source.type")
             }
             .pickerStyle(.navigationLink)
+            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
             let modes = LayerDraft.modes(source.kind)
             if modes.count > 1 {
                 Picker(selection: $draft.source.mode) {

@@ -13,6 +13,7 @@ struct RouteInsightsView: View {
     @State private var profile: RouteProfile = .incline
     @State private var scrub: Double?
     @State private var id = UUID()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let store = RouteInsightsStore.shared
     private static let chartHeight: CGFloat = 120
@@ -34,7 +35,7 @@ struct RouteInsightsView: View {
         let data = data
         let profileEdges = profileEdges
         VStack(alignment: .leading, spacing: 12) {
-            if !profileEdges.isEmpty { header(profileEdges) }
+            if !profileEdges.isEmpty { header(profileEdges).opacity(scrub == nil ? 1 : 0) }
             if data.count > 1 { chart(data, edges: profileEdges) }
             figures(data)
         }
@@ -67,7 +68,9 @@ struct RouteInsightsView: View {
 
     private func header(_ edges: [RouteEdgeSegment]) -> some View {
         let stats = RouteProfileStats.stats(edges, profile)
-        return HStack(alignment: .top, spacing: 12) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        return layout {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: RouteProfileStats.summary(stats, profile)).font(.subheadline.weight(.medium))
                 FlowLayout(spacing: 10) {
@@ -81,7 +84,7 @@ struct RouteInsightsView: View {
                     }
                 }
             }
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             if profiles.count > 1 {
                 Picker(selection: $profile) {
                     ForEach(profiles, id: \.self) { Text(verbatim: t($0.labelKey)).tag($0) }
@@ -100,28 +103,34 @@ struct RouteInsightsView: View {
     private func chart(_ data: [ElevationProfile.Point], edges: [RouteEdgeSegment]) -> some View {
         let domain = ElevationProfile.domain(data)
         let length = data.last?.distance ?? 0
-        return Chart { marks(merged(ElevationProfile.runs(data, edges: edges), edges: edges), floor: domain.min) }
+        let range = ElevationProfile.range(data)
+        return Chart { marks(merged(ElevationProfile.runs(data, edges: edges), edges: edges), floor: domain.min, data: data) }
             .chartXScale(domain: 0...max(length, 1))
             .chartYScale(domain: domain.min...domain.max)
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
+            .chartXAxis {
+                AxisMarks(values: [0, length]) { value in
+                    AxisValueLabel(anchor: value.index == 0 ? .topLeading : .topTrailing) {
+                        Text(verbatim: value.index == 0 ? "0" : distanceText(value.as(Double.self) ?? 0))
+                    }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .trailing, values: range.map { [$0.min, $0.max] } ?? []) { value in
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
+                    AxisValueLabel { Text(verbatim: elevationText(value.as(Double.self) ?? 0)) }
+                }
+            }
             .chartLegend(.hidden)
             .frame(height: Self.chartHeight)
             .chartOverlay(content: scrubber)
-            .overlay(alignment: .topLeading) { topLabel(data) }
-            .overlay(alignment: .bottom) { distanceLabels(length) }
-            .overlay(alignment: .top) {
-                if let scrub { callout(scrub, data: data).padding(.top, 6).allowsHitTesting(false) }
-            }
-            .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
             .accessibilityElement()
             .accessibilityLabel(Text("library.routeInsights.chart"))
-            .accessibilityValue(Text(verbatim: ElevationProfile.range(data).map { "\(elevationText($0.min)) – \(elevationText($0.max))" } ?? ""))
+            .accessibilityValue(Text(verbatim: range.map { "\(elevationText($0.min)) – \(elevationText($0.max))" } ?? ""))
     }
 
     @ChartContentBuilder
-    private func marks(_ runs: [(color: Color, points: [ElevationProfile.Point])], floor: Double) -> some ChartContent {
+    private func marks(_ runs: [(color: Color, points: [ElevationProfile.Point])], floor: Double,
+                       data: [ElevationProfile.Point]) -> some ChartContent {
         ForEach(Array(runs.enumerated()), id: \.offset) { index, run in
             let color = run.color
             ForEach(run.points, id: \.distance) { point in
@@ -133,8 +142,23 @@ struct RouteInsightsView: View {
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
         }
-        if let scrub {
-            RuleMark(x: .value("d", scrub)).foregroundStyle(Color.primary.opacity(0.25)).lineStyle(StrokeStyle(lineWidth: 1))
+        if let scrub { scrubMarks(scrub, data: data) }
+    }
+
+    @ChartContentBuilder
+    private func scrubMarks(_ scrub: Double, data: [ElevationProfile.Point]) -> some ChartContent {
+        let annotation = AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)
+        RuleMark(x: .value("d", scrub))
+            .foregroundStyle(Color.primary.opacity(0.3))
+            .lineStyle(StrokeStyle(lineWidth: 1))
+            .annotation(position: .top, spacing: 4, overflowResolution: annotation) { callout(scrub, data: data) }
+        if let point = ElevationProfile.nearest(data, scrub) {
+            PointMark(x: .value("d", point.distance), y: .value("e", point.elevation))
+                .symbolSize(70)
+                .foregroundStyle(Color(css: TravelModeColors.color(mode)) ?? .accentColor)
+            PointMark(x: .value("d", point.distance), y: .value("e", point.elevation))
+                .symbolSize(20)
+                .foregroundStyle(Color.white)
         }
     }
 
@@ -151,20 +175,6 @@ struct RouteInsightsView: View {
                     }
                     .onEnded { _ in scrub = nil })
         }
-    }
-
-    @ViewBuilder
-    private func topLabel(_ data: [ElevationProfile.Point]) -> some View {
-        if let range = ElevationProfile.range(data) { chip(elevationText(range.max)).padding(8) }
-    }
-
-    private func distanceLabels(_ length: Double) -> some View {
-        HStack {
-            chip("0")
-            Spacer()
-            if length > 0 { chip(distanceText(length)) }
-        }
-        .padding(6)
     }
 
     /// Neighbouring runs of one colour drawn as one, so the fill has no seams.
@@ -186,23 +196,15 @@ struct RouteInsightsView: View {
         return category.group == "unknown" ? .accentColor : (Color(css: category.color) ?? .secondary)
     }
 
-    private func chip(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(.caption2.weight(.medium))
-            .monospacedDigit()
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(.regularMaterial, in: .capsule)
-    }
-
     /// The scrubbed point: distance and elevation, then each profile's category there.
     private func callout(_ distance: Double, data: [ElevationProfile.Point]) -> some View {
-        let nearest = data.min { abs($0.distance - distance) < abs($1.distance - distance) }
+        let nearest = ElevationProfile.nearest(data, distance)
         return VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                if let nearest { Text(verbatim: elevationText(nearest.elevation)).font(.subheadline.weight(.semibold)) }
                 Text(verbatim: distanceText(distance)).foregroundStyle(.secondary)
-                if let nearest { Text(verbatim: elevationText(nearest.elevation)).fontWeight(.medium) }
             }
+            .monospacedDigit()
             ForEach(profiles, id: \.self) { tab in
                 let tabEdges = ElevationProfile.edges(for: tab, edges: edges, data: data)
                 let index = ElevationProfile.edgeIndex(tabEdges, distance)
@@ -220,7 +222,9 @@ struct RouteInsightsView: View {
         .font(.caption)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(.regularMaterial, in: .rect(cornerRadius: 10, style: .continuous))
+        .fixedSize()
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 10, style: .continuous))
+        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
     }
 
     private func grade(_ tab: RouteProfile, _ edge: RouteEdgeSegment) -> String {
@@ -234,16 +238,19 @@ struct RouteInsightsView: View {
     private func figures(_ data: [ElevationProfile.Point]) -> some View {
         let surfaces = SurfaceBreakdown.shares(edges, total: total)
         if let range = ElevationProfile.range(data) {
-            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
-                GridRow {
-                    figureLabel("library.routeInsights.highest")
-                    figureLabel("library.routeInsights.lowest")
-                    figureLabel("library.routeInsights.steepest")
+            let figures: [(LocalizedStringKey, String)] = [("library.routeInsights.highest", elevationText(range.max)),
+                                                            ("library.routeInsights.lowest", elevationText(range.min)),
+                                                            ("library.routeInsights.steepest", "\(Int(ElevationProfile.maxGrade(data).rounded()))%")]
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Array(figures.enumerated()), id: \.offset) { _, figure in
+                        VStack(alignment: .leading, spacing: 0) { figureLabel(figure.0); figureValue(figure.1) }
+                    }
                 }
-                GridRow {
-                    figureValue(elevationText(range.max))
-                    figureValue(elevationText(range.min))
-                    figureValue("\(Int(ElevationProfile.maxGrade(data).rounded()))%")
+            } else {
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
+                    GridRow { ForEach(Array(figures.enumerated()), id: \.offset) { figureLabel($0.element.0) } }
+                    GridRow { ForEach(Array(figures.enumerated()), id: \.offset) { figureValue($0.element.1) } }
                 }
             }
         }
@@ -261,7 +268,7 @@ struct RouteInsightsView: View {
                 .clipShape(.capsule)
                 .accessibilityElement()
                 .accessibilityLabel(Text(verbatim: surfaces.map { shareText($0) }.joined(separator: ", ")))
-                HStack(spacing: 12) {
+                FlowLayout(spacing: 12) {
                     ForEach(surfaces, id: \.kind) { surface in
                         HStack(spacing: 5) {
                             Circle().fill(surfaceColor(surface.kind)).frame(width: 6, height: 6)

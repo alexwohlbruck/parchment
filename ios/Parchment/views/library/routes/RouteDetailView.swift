@@ -34,8 +34,8 @@ struct RouteDetailView: View {
                 ProgressView().padding(.top, 40)
             }
         }
-        .navigationTitle(String(localized: "library.entities.routes.title.singular").capitalizedFirst)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(saved.map(RouteEnvelope.title) ?? String(localized: "library.entities.routes.title.singular").capitalizedFirst)
+        .navigationSubtitle(saved.map(subtitle) ?? "")
         .toolbar {
             if let saved {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -68,72 +68,61 @@ struct RouteDetailView: View {
 
     private func content(_ saved: SavedRoute) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            header(saved)
+            if let description = saved.description?.nilIfEmpty {
+                Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary)
+            }
             if saved.isUnreadable {
-                Label("library.routeDetail.unreadable", systemImage: "lock")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                InlineNotice("library.routeDetail.unreadable", systemImage: "lock")
             } else {
+                actionsRow(saved)
                 RouteStatsCard(stats: RouteEnvelope.stats(saved), insights: RouteEnvelope.body(saved).flatMap { body in
                     body.geometry.count > 1
                         ? RouteInsightsView(geometry: body.geometry, elevation: body.elevation, segments: body.segments, mode: saved.mode) : nil
                 })
-                actionsRow(saved)
             }
         }
     }
 
-    private func header(_ saved: SavedRoute) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            ItemIcon(look: RouteModes.icon(saved.mode), size: .sm, variant: .ghost)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: RouteEnvelope.title(saved)).font(.headline)
-                    if saved.isPrivate {
-                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
-                    }
-                }
-                if let description = saved.description?.nilIfEmpty {
-                    Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-        }
+    /// The mode, and Private for a sealed route, under the name.
+    private func subtitle(_ saved: SavedRoute) -> String {
+        ([RouteModes.label(saved.mode)] + (saved.isPrivate ? [String(localized: "library.privacy.schemes.user-e2ee.title")] : []))
+            .joined(separator: " · ")
     }
 
+    /// Maps' action row: equal glass tiles with Directions leading.
     private func actionsRow(_ saved: SavedRoute) -> some View {
         HStack(spacing: 8) {
             if let directions = directions(saved) {
-                Button("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond") { router.push(directions) }
-                    .buttonStyle(.borderedProminent)
+                Button { router.push(directions) } label: {
+                    ActionLabel(title: "directions.title", systemImage: "arrow.triangle.turn.up.right.diamond.fill", prominent: true)
+                }
             }
             if !saved.isPrivate { linkButton(saved) }
             if let gpxFile {
-                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "arrow.down.doc") }
-                    .buttonStyle(.bordered)
+                ShareLink(item: gpxFile) { ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc") }
             } else {
-                Button("library.routeDetail.gpx", systemImage: "arrow.down.doc") {}
-                    .buttonStyle(.bordered)
-                    .disabled(true)
+                ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc").disabled(true)
             }
         }
-        .controlSize(.regular)
+        .buttonStyle(.plain)
     }
 
     /// Share makes the link and opens the share sheet; once a link exists it reads Copy link (`useShareLink`).
     @ViewBuilder
     private func linkButton(_ saved: SavedRoute) -> some View {
         if let link = store.shareLink(saved) {
-            Button("library.routeDetail.copyLink", systemImage: "link") {
+            Button {
                 UIPasteboard.general.url = link
                 BannerStore.shared.show(String(localized: "library.routeDetail.linkCopied"))
+            } label: {
+                ActionLabel(title: "library.routeDetail.copyLink", systemImage: "link")
             }
-            .buttonStyle(.bordered)
         } else {
-            Button("general.share", systemImage: "square.and.arrow.up") {
+            Button {
                 Task { if let url = await actions.shareLink(saved) { sharing = ShareItem(url: url) } }
+            } label: {
+                ActionLabel(title: "general.share", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(.bordered)
         }
     }
 
@@ -183,18 +172,20 @@ struct RouteStatsCard: View {
     /// The route's charts, inside the card under the figures (`RouteInsights`).
     var insights: RouteInsightsView?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: DistanceFormat.format(meters: stats.distance, units: AppStore.shared.unitSystem))
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
             if !items.isEmpty {
-                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
-                    GridRow {
-                        ForEach(items, id: \.symbol) { item in
-                            Label { Text(verbatim: item.value).monospacedDigit() } icon: { Image(systemName: item.symbol) }
-                                .font(.subheadline)
-                        }
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 20))
+                layout {
+                    ForEach(items, id: \.symbol) { item in
+                        Label { Text(verbatim: item.value).monospacedDigit() } icon: { Image(systemName: item.symbol) }
+                            .font(.subheadline)
                     }
                 }
                 .foregroundStyle(.secondary)
@@ -203,7 +194,7 @@ struct RouteStatsCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard()
     }
 
     private var items: [(symbol: String, value: String)] {

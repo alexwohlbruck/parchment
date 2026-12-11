@@ -44,6 +44,11 @@ nonisolated enum ElevationProfile {
         return data.reduce((first.elevation, first.elevation)) { (min($0.0, $1.elevation), max($0.1, $1.elevation)) }
     }
 
+    /// The profile point closest to `distance` along the route.
+    static func nearest(_ data: [Point], _ distance: Double) -> Point? {
+        data.min { abs($0.distance - distance) < abs($1.distance - distance) }
+    }
+
     /// The edge covering `distance`, half-open, or -1.
     static func edgeIndex(_ edges: [RouteEdgeSegment], _ distance: Double) -> Int {
         var lo = 0, hi = edges.count - 1

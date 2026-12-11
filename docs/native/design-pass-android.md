@@ -34,7 +34,7 @@ A whole-app pass over the Android app (December 2026) against Google Maps and th
 - **Onboarding passkey and recovery-words steps** put their buttons inline. Fixed in the second pass, below.
 - **Tablet search position:** Google Maps puts search at the top start on tablets. Ours keeps the dashboard at the bottom start, as the web does. Changing it is a layout decision for 24, not a polish fix.
 - **Place, search results, guidance, route preview, transit lines and widgets** weren't shot with data in this pass. The second pass shot them, below.
-- **Out of scope** (another agent): the route builder, layer editor, route pages and charts, and the Library Routes tab.
+- **Route builder, layer editor, route pages and charts, and the Library Routes tab** had their own pass, below.
 
 ## Shots
 
@@ -91,3 +91,30 @@ In `/tmp/parchment-native/design-android-2/{before,after}/`, under the same name
 - `light-guide-arrival`: arrival card only
 - `light-onb-recovery`, `light-onb-passkey`: bottom bar. `light-identity-setup`: the Settings dialog, unchanged
 - Before only: search, search results, every directions mode, guidance (drive, transit, timeline sheet), line page, widgets on both wallpapers in light and dark (`*-widgets-wp1`, `*-widgets-wp2`), Material You (`*-you-wp1-park`, `*-you-wp2-park`), and both notifications
+
+## Routes and layers
+
+A second pass over the route builder, route pages and charts, the Library Routes tab, the layer editor and custom layers in the Layers sheet, against Google Maps and Komoot. Shots are on a 1080 × 2400 phone AVD (light, dark, font scale 2.0) and a real tablet AVD (Pixel Tablet profile, 2560 × 1600 at 320 dpi), against the same stand-in as iOS. Before and after shots are in `/tmp/parchment-native/design-routes/{before,after,pairs}/`, prefixed `android-`.
+
+| Screen | Issue | Fix |
+|---|---|---|
+| Route builder, route page, layer editor | Close floated in its own row above the title, as Library did before the first pass. The route page repeated the name small beside a mode glyph | The routes set `SheetMeta.headerControls` and use `SheetHeader`, so back and close end the title row. The route page's title is the name, its More menu sits in the row, and the mode, *Private* and description form the line under it |
+| Builder shaping row | Six unlabelled icon buttons, with Out & back and Close loop indistinguishable | Undo and Redo sit beside the mode buttons. Reverse, Out & back and Close loop are labelled assist chips in a scrolling row, followed by More, as Google Maps lays out place actions |
+| Builder options | *Paved only* used Lucide `Square`, which read as an unticked checkbox next to the filter chips | `BrickWall` (paving) |
+| Stats card (builder, route page, public route) | `OutlinedCard`, the web's look | A filled card on `surfaceContainerHigh` (00c) |
+| Elevation chart | Elevation and distance chips over the plot, and a tinted plot background inside the card | The highest and lowest elevations are dashed gridlines labelled in a trailing gutter, and `0` and the length sit under the plot. No plot background |
+| Chart scrub | The callout was pinned top centre over the profile | It follows the finger above the plot, over the profile summary, which hides while scrubbing. It leads with the elevation, on `surfaceContainerHighest`. A dot in the mode colour marks the point |
+| Route page actions | Directions, GPX and Share were outlined buttons wrapping under the stats | A scrolling row above the stats: Directions filled, Share and GPX tonal, as Google Maps' place actions |
+| Layer editor | Focusing the name or a URL at half height left the field under the keyboard | Any focus inside the editor raises the sheet (`LocalSheetRaise`, as notes and quick edit do), and the form pads for the keyboard |
+
+### Not changed, and why
+
+- **Tablet tiles drew in patches, and the builder's line didn't draw**, on the headless tablet AVD with software rendering (`swiftshader_indirect`). Points, stats and the card laid out correctly. The 27b shots on hardware rendering drew both, so this is the emulator.
+- **Material Symbols has a road glyph and Lucide doesn't.** The builder's chips use Lucide like the rest of the sheet, so *Paved only* takes the closest Lucide glyph rather than mixing icon sets.
+- **The callout can cover the stats line** while scrubbing a route with several profiles, as on iOS.
+- **The Routes tab's list, import dialog and Layers sheet's custom rows** already follow the first pass (48 dp rows, M3 dialog).
+- **Before shots on the tablet:** only the after build was installed on the tablet AVD. The 27b tablet shots were a resized phone.
+
+### Tests
+
+`testDebugUnitTest`: 2,631 passed. No string changes.

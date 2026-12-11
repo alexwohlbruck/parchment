@@ -22,6 +22,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +65,14 @@ fun SigninScreen(preview: SigninPreview? = null) {
     val resources = LocalResources.current
     val showMessage: (String) -> Unit = { scope.launch { snackbar.showSnackbar(it) } }
     val showError: (Throwable) -> Unit = { showMessage(errorMessage(it, resources)) }
+    // Why sign-in is showing, when something opened from outside needs an account (a map file, a link).
+    val history = LocalAppContainer.current.historyStore
+    val notice by history.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(notice) {
+        val shown = notice ?: return@LaunchedEffect
+        snackbar.showSnackbar(shown.message, withDismissAction = true)
+        history.dismiss(shown)
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },

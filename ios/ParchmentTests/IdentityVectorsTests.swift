@@ -28,6 +28,7 @@ struct IdentityVectorsTests {
         "envelope-v2", "legacy-v1-blob", "personal-blob", "metadata-field", "collection-metadata", "collection-metadata-legacy-context",
         "collection-point", "sealed-record", "static-dh", "collection-share", "prf-salt", "passkey-slot", "device-transfer",
         "safety-number", "compare-bytes", "canonical-json", "signable-v1", "signable-v2", "relationship-id", "friend-share-v2",
+        "device-record",
     ]
 
     @Test func everyKindHasAVectorAndARunner() {
@@ -221,6 +222,28 @@ struct IdentityVectorsTests {
         case "relationship-id":
             #expect(FriendShare.relationshipId(str("a"), str("b")) == exp("id"))
             #expect(FriendShare.relationshipId(str("b"), str("a")) == exp("swapped"))
+        case "device-record":
+            let seed = hex("seed"), userId = str("userId"), deviceId = str("deviceId")
+            #expect(DeviceEncryption.key(seed: seed).hex == exp("key"))
+            if str("record") == "device-info" {
+                let info = DeviceEncryption.Info(name: input["value"]!["name"]!.stringValue!, model: input["value"]!["model"]!.stringValue!)
+                let envelope = try DeviceEncryption.sealInfo(info, seed: seed, userId: userId, deviceId: deviceId, random: random)
+                try expectEnvelope(envelope, expected: exp("envelope")!, opened: expected["opened"]!) {
+                    try JSONValue(text: DeviceEncryption.openInfo($0, seed: seed, userId: userId, deviceId: deviceId).jsonText)
+                }
+            } else {
+                let nonce = str("nonce")
+                let location = try #require(LocationData(json: json("value")))
+                let envelope = try DeviceEncryption.sealLocation(location, seed: seed, userId: userId, deviceId: deviceId, nonce: nonce,
+                                                                 random: random)
+                try expectEnvelope(envelope, expected: exp("envelope")!, opened: expected["opened"]!) {
+                    let opened = try DeviceEncryption.openLocation($0, seed: seed, userId: userId, deviceId: deviceId, nonce: nonce)
+                    return try JSONValue(text: opened?.jsonText ?? "null")
+                }
+                #expect(throws: (any Error).self) {
+                    try DeviceEncryption.openLocation(envelope, seed: seed, userId: userId, deviceId: deviceId, nonce: "2026-01-02T03:04:06.000Z")
+                }
+            }
         case "friend-share-v2":
             let sender = try KeyDerivation.keys(seed: hex("senderSeed")), recipient = try KeyDerivation.keys(seed: hex("recipientSeed"))
             let b = input["binding"]!

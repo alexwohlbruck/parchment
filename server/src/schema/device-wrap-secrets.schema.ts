@@ -8,10 +8,9 @@ import {
 import { users } from './users.schema'
 
 /**
- * Per-device wrap secrets for the browser/mobile `localStorage` seed.
+ * Per-device wrap secrets for the browser `localStorage` seed.
  *
- * Browser and mobile-Tauri webview builds can't reach an OS keychain, so
- * the master seed persists in `localStorage` for instant cold-open. To
+ * Browsers can't reach an OS keychain, so the master seed persists in `localStorage` for instant cold-open. To
  * stop a passive filesystem read from yielding the plaintext seed, the
  * client wraps the seed under a key derived from a secret held here on
  * the server. "Sign out of all devices" rotates these rows — every cached

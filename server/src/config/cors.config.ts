@@ -13,14 +13,6 @@ const allowedMethods: HTTPMethod[] = [
   'OPTIONS',
 ]
 
-// Tauri webviews load from these origins in every build mode: `tauri://localhost`
-// on Apple, Windows and Linux, `http(s)://tauri.localhost` on Android.
-const tauriOrigins = [
-  'tauri://localhost',
-  'http://tauri.localhost',
-  'https://tauri.localhost',
-]
-
 // Development only: localhost on any port, the Android emulator's host alias,
 // the deployed client pointed at a local API, and tailnet-hosted previews.
 const devOriginMatchers =
@@ -34,7 +26,7 @@ const devOriginMatchers =
     : []
 
 const corsConfig: CORSConfig = {
-  origin: [clientOrigin!, clientHostname, ...tauriOrigins, ...devOriginMatchers],
+  origin: [clientOrigin!, clientHostname, ...devOriginMatchers],
   credentials: true,
   allowedHeaders: [
     'Content-Type',

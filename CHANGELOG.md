@@ -2,6 +2,9 @@
 
 ### Added
 
+* Apple Watch: Parchment on your wrist. It signs in from your iPhone or with a code, and shows travel times to Home, Work and your saved places.
+* Apple Watch: pick a place, see how long it takes by foot, bike, transit or car, and start directions on your iPhone with one tap.
+* Apple Watch: follow your iPhone's directions on your wrist, with a tap before each turn and Mute and End at hand.
 * iPad and Mac: open as many windows as you like, each with its own map, search and directions, so you can compare two routes side by side.
 * iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.
 * Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.

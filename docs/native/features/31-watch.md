@@ -630,6 +630,19 @@ Each phase's list above, plus:
 3. VoiceOver and TalkBack walk every screen with no unlabelled element.
 4. A 30-minute guided walk on real hardware (when available) with the phone in a pocket: every turn taps the wrist, no duplicate cues, battery within budget.
 
+## iOS as built (31a–31c)
+
+**Status:** 31a, 31b and 31c built on `feature/watchos-app`; 31d–31h not started.
+
+- **Targets.** `ParchmentWatch` (`app.parchment.watchkitapp`, watchOS 26, `WKRunsIndependentlyOfCompanionApp`) embedded in the iOS app, and `ParchmentWatchWidgets` (`app.parchment.watchkitapp.widgets`) holding only a placeholder *Directions home* complication until 31g. `ParchmentKit` isn't given a second destination: a separate `ParchmentKitWatch` target compiles the same sources for watchOS (module `ParchmentKit`), so the iOS framework's settings stay untouched. UIKit-only code in the kit is behind `os(watchOS)` (`AppInfo`, `TypeScale`, `Color(light:dark:)`, the Live Activity conformances). Watch simulator slices are arm64 only.
+- **Strings.** The watch lists the app's `Localizable.xcstrings` as a resource rather than getting a second file. Two keys beyond the table: `watch.signIn.phoneNotification` (the phone's notification when a signed-out phone is asked) and `watch.guidance.then` (*Then {road}*).
+- **Phone link.** `WatchLinkService` builds `WatchContext` from the 23w `PlatformSnapshot` (hooked into `PlatformSnapshotService`), mirrors guidance from `GuidanceStore.publish` and takes cues from `GuidanceVoiceController.say` (`WatchCues`). Messages are one envelope, `WatchMessage` (kind plus a JSON payload). The context has no `lastModes` map: it carries 23i's `TripMemory` and the watch asks it. Friends and avatars are in the model but empty until 31f.
+- **Sign-in.** The phone signs the watch in once per account and server after its first hello; *Sign in on your phone* sends `requestSession`; *Use a code* polls with RFC 8628 back-off. Server calls follow this spec's shapes and are covered by stubs only, as the endpoints are being built on `feature/watch-server-auth`.
+- **Start.** `CarPlanner.plan` gained a mode and an origin; the phone refuses (`needsPhone`) without precise location, and without Always unless it's in front.
+- **Components.** Two additions to the allowed list: `ScrollView` with a `VStack` for the signed-out and code screens (a `List` would put the glass buttons on platters), and `NavigationLink` for list rows. The mode picker is a row of four `.glass` / `.glassProminent` icon buttons at the top of the list; Start is the `.bottomBar` item. The duration comes before the mode picker so it shows in the first glance.
+- **Estimates.** `POST /directions/estimates` takes one origin and destination per call, so the watch makes one call per place (frequents plus the first 6 favourites) rather than one call for all.
+- **Not yet:** Search and Nearby rows on home (31e, 31d), the map page and snapshots (`WatchSnapshotRenderer`), Live Activity alerts for wrist taps in the background (31h), Steps on the guidance trip page, the phone's *Tap my wrist before turns* switch (the context carries `haptics`, always on), the phone's native `/link` approval screen, Sessions showing the watch's glyph, the AX3 screenshots and the 40/49 mm sizes.
+
 ## Platform differences
 
 - **Wrist taps outside the app:** Wear OS plays turn-specific patterns from a background service; watchOS taps through the Live Activity's alert (generic) and plays turn-specific haptics only with the watch app in front, because third-party watch apps can't play haptics from the background.

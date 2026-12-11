@@ -4279,6 +4279,15 @@
     <string name="timeline__visits__totalTime">Total time</string>
     <string name="timeline__visits__unit">visit | visits</string>
     <string name="timeline__yesterday">Yesterday</string>
+    <string name="watch__link__codeLabel">Code from your watch</string>
+    <string name="watch__link__confirm">Sign in to Parchment on your {device}?</string>
+    <string name="watch__link__done">Your watch is signed in</string>
+    <string name="watch__link__failed">Couldn\'t sign your watch in. Try again</string>
+    <string name="watch__link__invalid">That code didn\'t work. Check it and try again</string>
+    <string name="watch__link__signIn">Sign in</string>
+    <string name="watch__link__title">Sign in on a watch</string>
+    <string name="watch__sessions__appleWatch">Apple Watch</string>
+    <string name="watch__sessions__wearOs">Wear OS watch</string>
     <string name="weather__airQuality">Air quality</string>
     <string name="weather__aqi__categories__ca_aqhi__1">Low</string>
     <string name="weather__aqi__categories__ca_aqhi__2">Low</string>

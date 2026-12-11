@@ -7,6 +7,7 @@
 import { t } from 'elysia'
 import type { SessionUser } from '../../types/user.types'
 import type { getSessionAccess } from '../../services/auth/current-account.service'
+import { COMPANION_PLATFORMS } from '../../lib/auth/companion-device'
 import { inSync, type InSync } from '../api-docs.schemas'
 import { subscriptionSchema, userSchema, webauthnRequestOptionsSchema } from '../user/user.schemas'
 
@@ -47,3 +48,15 @@ export const sessionAccessSchema = t.Object({
 inSync<InSync<typeof sessionAccessSchema, Awaited<ReturnType<typeof getSessionAccess>>>>()
 
 export { jsonResponse } from '../../types/api-response.types'
+
+export const companionDeviceFields = {
+  platform: t.UnionEnum(COMPANION_PLATFORMS, { description: 'The watch platform.' }),
+  model: t.String({ minLength: 1, maxLength: 64, description: 'The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.' }),
+  deviceId: t.String({ format: 'uuid', description: "The watch's own device id. A new session for it replaces the old one." }),
+}
+
+export const companionGrantSchema = t.Object({
+  token: t.String({ description: "The watch's bearer token. Send it as `Authorization: Bearer`." }),
+  expiresAt: t.Date(),
+  sessionId: t.String({ description: 'The session as `GET /auth/sessions` lists it, never the token.' }),
+})

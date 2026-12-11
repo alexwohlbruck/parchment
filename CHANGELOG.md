@@ -62,6 +62,7 @@
 * iPhone and Android: see OpenStreetMap notes on the map, read and reply to them, mark them resolved, and leave a new note from a long press.
 * iPhone and Android: suggest edits to a place's details on OpenStreetMap, mark a closed business, or add a missing place from a long press.
 * Android with a mouse or trackpad: choose whether two-finger trackpad scrolling moves or zooms the map, and the scroll wheel now zooms in smaller, smoother steps.
+* Sign a watch in by entering its code at map.parchment.app/link. Watches show up in Settings under Sessions, and signing out the device that approved them signs them out too.
 
 ### Changed
 

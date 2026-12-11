@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { sessionDevice, sessionDeviceLabel } from './session-device'
 
-const label = (userAgent: string | null) => sessionDeviceLabel(sessionDevice(userAgent))
+const label = (userAgent: string | null) => sessionDeviceLabel(sessionDevice({ userAgent }))
 
 describe('sessionDevice', () => {
   it('labels the iOS app', () => {
@@ -22,10 +22,17 @@ describe('sessionDevice', () => {
   })
 
   it("doesn't treat another app's Parchment token as ours", () => {
-    expect(sessionDevice('Parchment/1.0 (Windows NT 10.0)').browser).not.toBe('Parchment')
+    expect(sessionDevice({ userAgent: 'Parchment/1.0 (Windows NT 10.0)' }).browser).not.toBe('Parchment')
   })
 
   it('is empty without a user agent', () => {
     expect(label(null)).toBe('')
+  })
+
+  it('reads a watch from the session, not its user agent', () => {
+    const watch = sessionDevice({ userAgent: 'Parchment/1.4.0 (watchOS; Watch7,5)', platform: 'watchos', model: 'Watch7,5' })
+    expect(watch).toEqual({ watch: 'watchos', model: 'Watch7,5', browser: 'Parchment' })
+    expect(sessionDeviceLabel({ ...watch, os: 'Apple Watch' })).toBe('Apple Watch · Watch7,5')
+    expect(sessionDevice({ userAgent: 'Parchment/1.4.0 (watchOS; Watch7,5)', platform: null }).watch).toBeUndefined()
   })
 })

@@ -10,12 +10,12 @@ import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/lib/toast'
-import { sessionDevice, sessionDeviceLabel } from '@/lib/auth/session-device'
+import { WATCH_NAME_KEYS, sessionDevice, sessionDeviceLabel } from '@/lib/auth/session-device'
 
 import { Session as OriginalSession } from '@/types/session.types'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Trash2Icon, LogOutIcon } from 'lucide-vue-next'
+import { Trash2Icon, LogOutIcon, WatchIcon } from 'lucide-vue-next'
 import DataTable from '@/components/ui/data-table/DataTable.vue'
 import { quietAction } from '@/components/ui/data-table/cells'
 import { SettingsSection } from '@/components/settings'
@@ -32,8 +32,13 @@ const { sessions: originalSessions } = storeToRefs(authStore)
 
 type Session = OriginalSession & { device: ReturnType<typeof sessionDevice> }
 
+function deviceOf(session: OriginalSession) {
+  const device = sessionDevice(session)
+  return device.watch ? { ...device, os: t(WATCH_NAME_KEYS[device.watch]) } : device
+}
+
 const sessions = computed<Session[]>(() =>
-  originalSessions.value.map(session => ({ ...session, device: sessionDevice(session.userAgent) })),
+  originalSessions.value.map(session => ({ ...session, device: deviceOf(session) })),
 )
 
 const columns = computed<ColumnDef<Session>[]>(() => {
@@ -46,6 +51,7 @@ const columns = computed<ColumnDef<Session>[]>(() => {
         const label = sessionDeviceLabel(row.original.device) || t('settings.auth.sessions.unknownDevice')
         const isCurrent = row.original.current
         return h('div', { class: 'flex items-center gap-2' }, [
+          row.original.device.watch ? h(WatchIcon, { class: 'size-4 text-muted-foreground', 'aria-hidden': 'true' }) : null,
           h('span', {}, label),
           isCurrent
             ? h(Badge, { variant: 'success', class: 'text-xs' }, () => t('settings.auth.sessions.thisDevice'))

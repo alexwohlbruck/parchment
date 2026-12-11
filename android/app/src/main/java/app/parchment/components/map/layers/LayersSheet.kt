@@ -1,5 +1,7 @@
 package app.parchment.components.map.layers
 
+import app.parchment.services.connectivity.ConnectivityStatus
+import app.parchment.LocalAppContainer
 import androidx.compose.animation.AnimatedContent
 import app.parchment.components.ui.rememberSharedAxisX
 import androidx.compose.foundation.layout.Arrangement
@@ -133,10 +135,12 @@ fun LayersSheet(
                             )
                         }
                         LayersTab.Canvases -> LayersCanvasesTab {
+                            // Canvases can be made offline and sync later, so offline says so (`offline-actions`).
+                            val offline = LocalAppContainer.current.connectivityStore.status.collectAsStateWithLifecycle().value != ConnectivityStatus.Online
                             EmptyTab(
-                                R.drawable.ic_brush,
-                                R.string.canvases__empty__title,
-                                R.string.canvases__empty__description,
+                                if (offline) R.drawable.ic_wifi_off else R.drawable.ic_brush,
+                                if (offline) R.string.offline__emptyState__title else R.string.canvases__empty__title,
+                                if (offline) R.string.offline__emptyState__descriptionCreatable else R.string.canvases__empty__description,
                             )
                         }
                     }

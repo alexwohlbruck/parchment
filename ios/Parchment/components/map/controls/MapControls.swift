@@ -30,6 +30,7 @@ struct MapControls: View {
                 LocateControl()
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
+            .overlay(alignment: .topLeading) { topLeading }
         }
         .padding(.horizontal, 16)
         .padding(.top, map.topInset + 12)
@@ -39,8 +40,7 @@ struct MapControls: View {
     private var phone: some View {
         GlassEffectContainer {
             HStack(alignment: .top) {
-                // Top left: weather and the battery saver will sit here.
-                HStack {}
+                topLeading
                 Spacer()
                 VStack(alignment: .trailing) {
                     if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
@@ -60,6 +60,15 @@ struct MapControls: View {
         .padding(.bottom, min(bottomInset, max(dashboardClearance, height - stackHeight - 64)))
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+    }
+
+    /// `Map.vue`'s top-left corner: weather, then the battery saver.
+    private var topLeading: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            WeatherControl()
+            BatterySaverControl()
+        }
+        .animation(.smooth, value: PowerStore.shared.saving)
     }
 
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.

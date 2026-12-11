@@ -14,6 +14,13 @@ struct DeviceList: View {
             DeviceOffer(offer: offer)
         }
         Section {
+            if !store.loaded && store.devices.isEmpty {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if store.devices.isEmpty {
+                ContentUnavailableView {
+                    Label("friends.devices.empty", systemImage: "iphone")
+                }
+            }
             ForEach(store.sorted) { device in
                 NavigationLink(value: AppRoute.deviceDetail(id: device.id)) {
                     DeviceRow(device: device, now: sharing.tick)

@@ -22,10 +22,13 @@ struct SheetCloseButton: View {
 
 /// Room at the end of a page's trailing bar items for the sheet's Close, which floats over that spot.
 struct SheetCloseRoom: ToolbarContent {
+    /// The Mac's sidebar puts a real Close in the bar instead.
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Color.clear.frame(width: SheetCloseButton.size - 8, height: SheetCloseButton.size).accessibilityHidden(true)
+        if !AppPlatform.isMac {
+            ToolbarItem(placement: .topBarTrailing) {
+                Color.clear.frame(width: SheetCloseButton.size - 8, height: SheetCloseButton.size).accessibilityHidden(true)
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        .sharedBackgroundVisibility(.hidden)
     }
 }

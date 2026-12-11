@@ -2,6 +2,7 @@
 
 ### Added
 
+* Chromebooks, Googlebooks and Android desktop windows: a navigation drawer on the left that folds into a rail, with your page in a resizable panel beside the map.
 * iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.
 * Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.
 * iPhone and Android: draw a route on the map, edit a saved one, or open a GPX or KML track as a new route.

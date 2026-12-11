@@ -58,7 +58,7 @@ class ApiClient(
     private val userAgent: String? = null,
     private val sessionToken: (server: String) -> String? = { null },
 ) {
-    @PublishedApi internal val json = Json { ignoreUnknownKeys = true }
+    val json = Json { ignoreUnknownKeys = true }
 
     /** Called with the server whose session was refused. Only requests that carried a session trigger it. */
     @Volatile var onUnauthorized: ((server: String) -> Unit)? = null
@@ -87,8 +87,7 @@ class ApiClient(
     suspend inline fun <reified T> getPublic(path: String, server: String): T =
         decode(sendBody("GET", path, null, server, anonymous = true).body)
 
-    @PublishedApi
-    internal inline fun <reified T> decode(body: String): T =
+    inline fun <reified T> decode(body: String): T =
         json.decodeFromString(serializer<T>(), body.ifBlank { "null" })
 
     /** Sends a request and returns the raw response body, empty for no content. */

@@ -33,5 +33,3 @@ fun maneuverKind(type: String, modifier: String?): ManeuverKind {
         },
     )
 }
-
-fun RouteInstruction.maneuverKind() = maneuverKind(type, modifier)

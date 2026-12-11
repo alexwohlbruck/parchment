@@ -57,7 +57,7 @@ function mountTrip(segments: Record<string, unknown>[]) {
 }
 
 describe('TripScheduleRow timeline rendering', () => {
-  it('renders transit legs as rides and walking as the dotted track (no pill)', () => {
+  it('renders transit legs as rides and walking as the dashed track (no pill)', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking' }),
       seg({ mode: 'transit', lineName: 'Q', lineColor: 'FCCC0A', lineTextColor: '000000', routeType: 'subway', headsign: 'Coney Island' }),
@@ -84,7 +84,7 @@ describe('TripScheduleRow timeline rendering', () => {
     expect(wrapper.text()).not.toContain('directions.tripTypes')
   })
 
-  it('splits a transfer walk into a walking span and a trailing wait span', () => {
+  it('dashes a transfer walk up to its wait and leaves the wait bare', () => {
     // 420s transfer segment = 255s walking + 165s waiting (server-computed).
     const wrapper = mountTrip([
       seg({ mode: 'transit', lineName: '2', routeType: 'subway', endTime: new Date('2026-06-12T14:00:00Z') }),
@@ -98,42 +98,25 @@ describe('TripScheduleRow timeline rendering', () => {
       }),
       seg({ mode: 'transit', lineName: 'F', routeType: 'subway', startTime: new Date('2026-06-12T14:07:00Z') }),
     ])
-    const spans = (wrapper.findComponent(TripBar).vm as unknown as {
-      trackSpans: { type: string; width: number }[]
-    }).trackSpans
-    const walk = spans.find((s) => s.type === 'walk')
-    const wait = spans.find((s) => s.type === 'wait')
-    expect(walk).toBeDefined()
-    expect(wait).toBeDefined()
-    // walking comes before waiting on the track
-    expect(walk!.width).toBeGreaterThan(0)
-    expect(wait!.width).toBeGreaterThan(0)
+    const walks = wrapper.findAll('[data-walk]')
+    expect(walks.length).toBe(1)
+    const walkWidth = parseFloat((walks[0].element as HTMLElement).style.width)
+    expect(walkWidth).toBeCloseTo((255 / 60) * 8)
   })
 
-  it('does not add a wait span to an access walk with no absorbed wait', () => {
-    // A walk inside a multimodal trip still uses the dotted track.
+  it('dashes the whole of an access walk with no absorbed wait', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking', duration: 600, distance: 800 }),
       seg({ mode: 'transit', lineName: 'Q', routeType: 'subway', duration: 600 }),
     ])
-    const spans = (wrapper.findComponent(TripBar).vm as unknown as {
-      trackSpans: { type: string }[]
-    }).trackSpans
-    expect(spans.some((s) => s.type === 'wait')).toBe(false)
-    expect(spans.some((s) => s.type === 'walk')).toBe(true)
+    expect(wrapper.findAll('[data-walk]').length).toBe(1)
   })
 
-  it('renders a walking-only trip as a single ride, not the dotted track', () => {
+  it('renders a walking-only trip as a single ride, not the dashed track', () => {
     const wrapper = mountTrip([
       seg({ mode: 'walking', duration: 600, distance: 800 }),
     ])
-    const vm = wrapper.findComponent(TripBar).vm as unknown as {
-      trackSpans: unknown[]
-      isWalkingOnly: boolean
-    }
-    // No dotted ticks — the walk is a solid pill instead.
-    expect(vm.isWalkingOnly).toBe(true)
-    expect(vm.trackSpans.length).toBe(0)
+    expect(wrapper.findAll('[data-walk]').length).toBe(0)
     const bars = wrapper.findAll('[data-bar]')
     expect(bars.length).toBe(1)
     // Walking-mode bar (mocked getTravelModeCssClass → "mode-walking")

@@ -6,7 +6,7 @@ import { useUnits } from '@/composables/useUnits'
 import { getTravelModeCssClass } from '@/lib/directions/travel-mode-colors'
 import SegmentIcon from '@/components/directions/SegmentIcon.vue'
 import { formatDurationParts } from '@/lib/time-format'
-import { tripBarScale } from '@/lib/directions/trip-bar-scale'
+import { badgeLeading, badgeWidth, tripBarScale } from '@/lib/directions/trip-bar-scale'
 import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 import WaypointNode from '@/components/directions/trip/WaypointNode.vue'
 import type { TripWaypointDisplay } from '@/composables/directions/useTripWaypoints'
@@ -35,6 +35,8 @@ const props = defineProps<{
   /** Caps drawn as the timeline's waypoint icons, which take `inset` px clear of the rides at each end. */
   waypoints?: TripWaypointDisplay[]
   inset?: number
+  /** The live marker's x: what lies past it is veiled, and bullets slide clear of it. */
+  marker?: number | null
 }>()
 
 const { t } = useI18n()
@@ -62,44 +64,26 @@ function segW(segment: BarSegment) {
   return Math.max(x.value(dayjs(segment.startTime).valueOf() + segment.duration * 1000) - segLeft(segment), 4)
 }
 
-/** Waits shorter than this aren't worth a visual break in the ticks. */
+/** A wait shorter than this stays part of its walk. */
 const MIN_WAIT_SEC = 30
 
-// A walking-only trip draws its walk as a solid pill; the tick track marks walks between rides.
+// A walking-only trip draws its walk as a ride; otherwise walks are a dashed track and waits the bare hairline.
 const isWalkingOnly = computed(() => props.segments.length > 0 && props.segments.every(s => s.mode === 'walking'))
 
-/** Walking as tall ticks, then the wait folded onto its end as dots, one per minute. */
-const trackSpans = computed(() => {
+const walkSpans = computed(() => {
   if (isWalkingOnly.value) return []
-  const spans: { left: number; width: number; type: 'walk' | 'wait'; minutes: number }[] = []
-  for (const seg of props.segments) {
-    if (seg.mode !== 'walking') continue
-    const dur = seg.duration || 0
-    if (dur <= 0) continue
+  return props.segments.flatMap(seg => {
+    if (seg.mode !== 'walking' || seg.duration <= 0) return []
     const from = dayjs(seg.startTime).valueOf()
     const waitSec = seg.waitSeconds ?? 0
-    const walkSec = waitSec >= MIN_WAIT_SEC ? dur - waitSec : dur
+    const walkSec = waitSec >= MIN_WAIT_SEC ? seg.duration - waitSec : seg.duration
     const left = x.value(from)
-    const mid = x.value(from + walkSec * 1000)
-    const right = x.value(from + dur * 1000)
-    if (mid - left > 0.5) spans.push({ left, width: mid - left, type: 'walk', minutes: walkSec / 60 })
-    if (walkSec < dur) spans.push({ left: mid, width: right - mid, type: 'wait', minutes: (dur - walkSec) / 60 })
-  }
-  return spans
+    const width = x.value(from + walkSec * 1000) - left
+    return width > 0.5 ? [{ left, width }] : []
+  })
 })
 
-// Crisp pill ticks need an SVG mask; a gradient would anti-alias them into ovals.
-const TICK_COLOR = 'hsl(var(--muted-foreground) / 0.6)'
-const TICK_W = 2.5
-
-function tickStyle(span: { width: number; type: 'walk' | 'wait'; minutes: number }) {
-  const h = span.type === 'walk' ? 9 : TICK_W
-  const count = Math.max(1, Math.min(Math.round(span.minutes), Math.floor(span.width / (TICK_W * 2))))
-  const tile = span.width / count
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${tile}" height="${h}"><rect x="${(tile - TICK_W) / 2}" width="${TICK_W}" height="${h}" rx="${TICK_W / 2}"/></svg>`
-  const mask = `url('data:image/svg+xml;utf8,${encodeURIComponent(svg)}') 0 center / ${tile}px ${h}px repeat-x`
-  return { backgroundColor: TICK_COLOR, mask, WebkitMask: mask }
-}
+const WALK_DASH = 'linear-gradient(to right, hsl(var(--muted-foreground) / 0.5) 50%, transparent 0) 0 0 / 6px 100% repeat-x'
 
 function tooltip(segment: BarSegment): string {
   const duration = formatDurationParts(segment.duration).parts.map(p => `${p.value}${p.unit}`).join(' ')
@@ -126,8 +110,15 @@ function capX(pos: number, i: number) {
   return i === 0 ? pos - half : i === caps.value.length - 1 ? pos + half : pos
 }
 
-// Walks show through as the tick track, Transit-app style, unless the whole trip is a walk.
-const isRide = (segment: BarSegment) => segment.mode !== 'walking' || isWalkingOnly.value
+const rides = computed(() =>
+  props.segments
+    .filter(segment => segment.mode !== 'walking' || isWalkingOnly.value)
+    .map(segment => {
+      const left = segLeft(segment)
+      const width = segW(segment)
+      return { segment, left, width, badgeLeft: badgeLeading(left, left + width, badgeWidth(segment), props.marker) }
+    }),
+)
 </script>
 
 <template>
@@ -135,12 +126,72 @@ const isRide = (segment: BarSegment) => segment.mode !== 'walking' || isWalkingO
     <div class="absolute inset-x-0 h-px top-1/2 -translate-y-1/2 bg-border/30" />
 
     <div
-      v-for="(span, i) in trackSpans"
-      :key="`track-${i}`"
-      class="absolute top-1/2 -translate-y-1/2"
-      :class="span.type === 'walk' ? 'h-2.5' : 'h-1.5'"
-      :style="{ left: `${span.left}px`, width: `${span.width}px`, ...tickStyle(span) }"
+      v-for="(span, i) in walkSpans"
+      :key="`walk-${i}`"
+      data-walk
+      class="absolute top-1/2 h-0.5 -translate-y-1/2"
+      :style="{ left: `${span.left}px`, width: `${span.width}px`, background: WALK_DASH }"
     />
+
+    <div
+      v-for="(ride, i) in rides"
+      :key="`ride-${ride.segment.id ?? i}`"
+      data-bar
+      class="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full"
+      :class="!ride.segment.lineColor && getTravelModeCssClass(ride.segment.mode)"
+      :style="{
+        left: `${ride.left}px`,
+        width: `${ride.width}px`,
+        ...(ride.segment.lineColor ? { background: `#${ride.segment.lineColor}` } : {}),
+      }"
+      :title="tooltip(ride.segment)"
+    />
+
+    <template v-if="waypoints?.length !== caps.length">
+      <div
+        v-for="(pos, i) in caps.slice(1, -1)"
+        :key="`cap-${i}`"
+        class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2 rounded-full bg-background border-[1.5px] border-primary"
+        :style="{ left: `${pos}px` }"
+      />
+      <div
+        v-for="(pos, i) in caps.length > 1 ? [caps[0], caps.at(-1)] : caps"
+        :key="`end-${i}`"
+        class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full bg-background border-[1.5px] border-muted-foreground"
+        :style="{ left: `${pos}px` }"
+      />
+    </template>
+
+    <div
+      v-if="marker != null"
+      class="pointer-events-none absolute inset-y-0 -right-3 bg-background/55"
+      :style="{ left: `${marker}px` }"
+    />
+
+    <template v-for="(ride, i) in rides" :key="`badge-${ride.segment.id ?? i}`">
+      <div
+        v-if="ride.badgeLeft != null"
+        class="absolute top-1/2 -translate-y-1/2 flex"
+        :style="{ left: `${ride.badgeLeft}px` }"
+        :title="tooltip(ride.segment)"
+      >
+        <RouteBullet
+          v-if="ride.segment.mode === 'transit' && ride.segment.lineName"
+          :label="ride.segment.lineName"
+          :color="ride.segment.lineColor ?? undefined"
+          :text-color="ride.segment.lineTextColor ?? undefined"
+        />
+        <SegmentIcon
+          v-else
+          size="sm"
+          class="depth-raised"
+          :mode="ride.segment.mode"
+          :route-type="ride.segment.routeType"
+          :line-color="ride.segment.lineColor"
+          :color-class="getTravelModeCssClass(ride.segment.mode)"
+        />
+      </div>
+    </template>
 
     <template v-if="waypoints?.length === caps.length">
       <WaypointNode
@@ -148,61 +199,9 @@ const isRide = (segment: BarSegment) => segment.mode !== 'walking' || isWalkingO
         :key="`wp-${i}`"
         :waypoint="waypoints[i]"
         size="bar"
-        class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-[60]"
+        class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2"
         :style="{ left: `${capX(pos, i)}px` }"
       />
-    </template>
-    <div
-      v-else-if="caps.length"
-      class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full bg-background border-[1.5px] border-foreground/60 z-[20] shadow-xs"
-      :style="{ left: `${caps[0]}px` }"
-    />
-
-    <!-- Rides: the line's bullet where it boards, then a bar in its colour for as long as it runs. -->
-    <template v-for="(segment, i) in segments" :key="segment.id ?? i">
-      <div
-        v-if="isRide(segment)"
-        class="absolute top-1/2 -translate-y-1/2 h-full flex items-center"
-        :style="{ left: `${segLeft(segment)}px`, width: `${segW(segment)}px`, zIndex: i + 1 }"
-        :title="tooltip(segment)"
-      >
-        <div
-          data-bar
-          class="absolute inset-x-0 h-2 rounded-full"
-          :class="!segment.lineColor && getTravelModeCssClass(segment.mode)"
-          :style="segment.lineColor ? { background: `#${segment.lineColor}` } : {}"
-        />
-        <RouteBullet
-          v-if="segment.mode === 'transit' && segment.lineName"
-          class="relative shrink-0"
-          :label="segment.lineName"
-          :color="segment.lineColor ?? undefined"
-          :text-color="segment.lineTextColor ?? undefined"
-        />
-        <SegmentIcon
-          v-else
-          size="sm"
-          class="relative depth-raised"
-          :mode="segment.mode"
-          :route-type="segment.routeType"
-          :line-color="segment.lineColor"
-          :color-class="getTravelModeCssClass(segment.mode)"
-        />
-      </div>
-    </template>
-
-    <template v-if="waypoints?.length !== caps.length">
-    <div
-      v-if="caps.length > 1"
-      class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2.5 rounded-full bg-primary border-[1.5px] border-white z-[20] shadow-xs"
-      :style="{ left: `${caps.at(-1)}px` }"
-    />
-    <div
-      v-for="(pos, i) in caps.slice(1, -1)"
-      :key="`cap-${i}`"
-      class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 size-2 rounded-full bg-background border-[1.5px] border-primary z-[20]"
-      :style="{ left: `${pos}px` }"
-    />
     </template>
     <slot />
   </div>

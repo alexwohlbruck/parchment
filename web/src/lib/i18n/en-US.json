@@ -1762,6 +1762,18 @@
       "linkRevokeFailed": "Failed to revoke share link",
       "deleteFailed": "Couldn't delete this route"
     },
+    "routeInsights": {
+      "chart": "Elevation along the route",
+      "highest": "Highest",
+      "lowest": "Lowest",
+      "steepest": "Steepest",
+      "surfaces": {
+        "paved": "Paved",
+        "unpaved": "Unpaved",
+        "unknown": "Unknown"
+      },
+      "share": "{percent} {surface}"
+    },
     "routeImport": {
       "draw": "Draw a route",
       "action": "Import GPX or KML",

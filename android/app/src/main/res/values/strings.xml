@@ -2237,6 +2237,14 @@
     <string name="library__routeImport__open">Open in route builder</string>
     <string name="library__routeImport__title">Import {name}</string>
     <string name="library__routeImport__unreadable">Couldn’t read that file</string>
+    <string name="library__routeInsights__chart">Elevation along the route</string>
+    <string name="library__routeInsights__highest">Highest</string>
+    <string name="library__routeInsights__lowest">Lowest</string>
+    <string name="library__routeInsights__share">{percent} {surface}</string>
+    <string name="library__routeInsights__steepest">Steepest</string>
+    <string name="library__routeInsights__surfaces__paved">Paved</string>
+    <string name="library__routeInsights__surfaces__unknown">Unknown</string>
+    <string name="library__routeInsights__surfaces__unpaved">Unpaved</string>
     <string name="library__search__bookmarks">Search bookmarks...</string>
     <string name="library__search__collections">Search collections...</string>
     <string name="library__search__routes">Search routes…</string>

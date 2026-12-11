@@ -151,7 +151,7 @@ fun RecoveryWordsDialog(mode: RecoveryWordsMode, onDismiss: () -> Unit) {
 /** Keeps the words out of screenshots and the recents preview while they're on screen. */
 @Composable
 internal fun SecureWindow() {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: LocalActivity.current?.window
     if (LocalAppContainer.current.allowSecureScreenshots) return
     DisposableEffect(window) {
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -165,8 +165,16 @@ internal fun StepTitle(title: String, description: String) {
     Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/** The words, their optional check and, in setup, Continue; onboarding passes its own [header]. */
 @Composable
-private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Boolean) -> Unit, onContinue: () -> Unit, snackbar: SnackbarHostState) {
+internal fun WordsStep(
+    mode: RecoveryWordsMode,
+    checking: Boolean,
+    onCheck: (Boolean) -> Unit,
+    onContinue: () -> Unit,
+    snackbar: SnackbarHostState,
+    header: (@Composable () -> Unit)? = null,
+) {
     val store = LocalAppContainer.current.identityStore
     val state by store.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
@@ -178,7 +186,9 @@ private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Bool
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    if (mode == RecoveryWordsMode.Setup) {
+    if (header != null) {
+        header()
+    } else if (mode == RecoveryWordsMode.Setup) {
         StepTitle(stringResource(R.string.settings__identity__recoveryKey__setup__title), stringResource(R.string.settings__identity__recoveryKey__setup__description))
     } else {
         StepTitle(
@@ -270,8 +280,9 @@ private fun WordsStep(mode: RecoveryWordsMode, checking: Boolean, onCheck: (Bool
     }
 }
 
+/** `PasskeyOfferContent`; onboarding passes its own [header]. */
 @Composable
-private fun PasskeyOfferStep(onFinish: () -> Unit) {
+internal fun PasskeyOfferStep(onFinish: () -> Unit, header: (@Composable () -> Unit)? = null) {
     val container = LocalAppContainer.current
     val store = container.identityStore
     val state by store.state.collectAsStateWithLifecycle()
@@ -308,10 +319,14 @@ private fun PasskeyOfferStep(onFinish: () -> Unit) {
         }
     }
 
-    StepTitle(
-        stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__title),
-        stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__description),
-    )
+    if (header != null) {
+        header()
+    } else {
+        StepTitle(
+            stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__title),
+            stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__description),
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__alertDescription), style = MaterialTheme.typography.bodySmall)

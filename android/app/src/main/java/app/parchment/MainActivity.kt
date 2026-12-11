@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
+        container.onboardingStore.preview = launch.onboarding
         openFrom(intent)
         watchPictureInPicture(container)
         holdFirstFrameUntil { container.storage.isLoaded }
@@ -159,6 +160,10 @@ class MainActivity : ComponentActivity() {
         if (intent?.action != Intent.ACTION_VIEW) return
         val container = (application as ParchmentApp).container
         val url = intent.dataString ?: return
+        if (Uri.parse(url).path == app.parchment.lib.onboarding.OsmCallback.PATH) {
+            container.osmConnect.callbacks.value = app.parchment.lib.onboarding.OsmCallback.parse(url)
+            return
+        }
         if (Uri.parse(url).path == OpenRouterPkce.CALLBACK_PATH) {
             val uri = Uri.parse(url)
             container.incomingRoute.value = Route.ConnectOpenRouter(uri.getQueryParameter("code"), uri.getQueryParameter("state"))

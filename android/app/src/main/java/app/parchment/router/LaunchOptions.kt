@@ -116,6 +116,8 @@ data class LaunchOptions(
     val itemIconGallery: Boolean = false,
     val routeBulletGallery: Boolean = false,
     val sessionToken: String? = null,
+    /** `--es onboarding <step id>` opens onboarding on that step, whatever the server says (28a screenshots). */
+    val onboarding: app.parchment.lib.onboarding.OnboardingStep? = null,
     val server: String? = null,
     val camera: MapCamera? = null,
     val pitchCycle: Boolean = false,
@@ -212,6 +214,7 @@ data class LaunchOptions(
                 itemIconGallery = routeName == "item-icons",
                 routeBulletGallery = routeName == "route-bullets",
                 sessionToken = intent.getStringExtra("session-token"),
+                onboarding = app.parchment.lib.onboarding.OnboardingStep.fromId(intent.getStringExtra("onboarding")),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),
                 pitchCycle = intent.getBooleanExtra("pitch-cycle", false),

@@ -93,6 +93,14 @@ class IntegrationsStore(private val seed: () -> ByteArray?) : AccountScoped {
 
         fun dawarich(records: List<ConfiguredIntegration>) = records.firstOrNull { it.integrationId == DawarichConfig.INTEGRATION_ID }
 
+        const val OSM_ACCOUNT = "openstreetmap-account"
+
+        /** The connected OpenStreetMap account's name, empty when it has none; null while none is connected (`osmProfile`). */
+        fun osmDisplayName(records: List<ConfiguredIntegration>): String? {
+            val record = records.firstOrNull { it.integrationId == OSM_ACCOUNT } ?: return null
+            return (record.config?.get("osmDisplayName") as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+        }
+
         fun isLocationHistoryActive(records: List<ConfiguredIntegration>) = dawarich(records)?.isActive(DawarichConfig.CAPABILITY) == true
     }
 }

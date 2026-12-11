@@ -469,6 +469,8 @@ class AppContainer(context: Context) {
     )
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
+    val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
+    val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
     val timelineService = TimelineService(api)
     val timelineStore = TimelineStore(

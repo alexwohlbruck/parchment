@@ -55,6 +55,7 @@ import app.parchment.router.OverlaysPreview
 import app.parchment.router.TerrainPreview
 import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
+import app.parchment.components.onboarding.OnboardingScreen
 import app.parchment.views.debug.ItemIconGallery
 import app.parchment.views.debug.RouteBulletGallery
 import app.parchment.components.guidance.GuidancePip
@@ -72,6 +73,8 @@ fun App(launch: LaunchOptions) {
     val colorScheme by container.themeStore.colorScheme.collectAsStateWithLifecycle()
     val accent by container.themeStore.accent.collectAsStateWithLifecycle()
     val signedIn by container.authStore.signedIn.collectAsStateWithLifecycle()
+    val needsOnboarding by container.authStore.needsOnboarding.collectAsStateWithLifecycle()
+    val onboardedHere by container.onboardingStore.finishedHere.collectAsStateWithLifecycle()
 
     val dark = colorScheme.isDark(isSystemInDarkTheme())
 
@@ -95,6 +98,7 @@ fun App(launch: LaunchOptions) {
             }
         }
         val mode = when {
+            signedIn && !onboardedHere && (needsOnboarding || launch.onboarding != null) -> ShellMode.Onboarding
             signedIn -> ShellMode.SignedIn
             publicRoute != null -> ShellMode.Public
             else -> ShellMode.SignIn
@@ -108,6 +112,7 @@ fun App(launch: LaunchOptions) {
                     publicRoute = null
                 })
                 ShellMode.SignIn -> SigninScreen(launch.signin)
+                ShellMode.Onboarding -> OnboardingScreen()
             }
         }
         if (signedIn) SyncQueueSheet()
@@ -115,7 +120,7 @@ fun App(launch: LaunchOptions) {
     }
 }
 
-private enum class ShellMode { SignedIn, Public, SignIn }
+private enum class ShellMode { SignedIn, Public, SignIn, Onboarding }
 
 /** [onLeavePublic] set: the signed-out shell around a public link, left for sign-in with the route to open after. */
 @Composable

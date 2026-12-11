@@ -56,6 +56,10 @@ class AuthStore(
     private val _permissions = MutableStateFlow<Set<String>>(emptySet())
     val permissions: StateFlow<Set<String>> = _permissions.asStateFlow()
 
+    /** The server said this launch that the user hasn't finished onboarding; a cached user never says so. */
+    private val _needsOnboarding = MutableStateFlow(false)
+    val needsOnboarding: StateFlow<Boolean> = _needsOnboarding.asStateFlow()
+
     private var adopted: String? = null
     private var sessionJob: Job? = null
 
@@ -101,6 +105,14 @@ class AuthStore(
         _me.value = _me.value?.let(change)
     }
 
+    /** The server's timestamp, or the device's when the post failed, so onboarding still gives way to the map. */
+    fun completeOnboarding(timestamp: String) {
+        _needsOnboarding.value = false
+        val user = _me.value?.copy(onboardingCompletedAt = timestamp) ?: return
+        _me.value = user
+        adopted?.let { sessionCache.saveUser(it, user) }
+    }
+
     /** Clears this device's session after the server already ended it, without telling it again. */
     fun endCurrentSession() = endSession(servers.selected.value)
 
@@ -120,6 +132,7 @@ class AuthStore(
         if (server != servers.selected.value) return
         sessionJob?.cancel()
         _me.value = signedIn.user
+        _needsOnboarding.value = signedIn.user.onboardingCompletedAt == null
         _signedIn.value = true
         sessionJob = storage.scope.launch {
             loadPermissions(server)
@@ -181,6 +194,7 @@ class AuthStore(
             if (session == null) return endSession(server)
             val firstOpen = _me.value == null
             _me.value = session.user
+            _needsOnboarding.value = session.user.onboardingCompletedAt == null
             sessionCache.saveUser(server, session.user)
             loadPermissions(server)
             if (firstOpen) openAccount(server, session.user)
@@ -216,6 +230,7 @@ class AuthStore(
     }
 
     private fun clearState() {
+        _needsOnboarding.value = false
         _me.value = null
         _permissions.value = emptySet()
         _signedIn.value = false

@@ -23,3 +23,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "parchment"
 include(":app")
+include(":core")
+include(":wear")

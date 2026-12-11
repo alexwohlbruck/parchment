@@ -6054,6 +6054,38 @@
     }
   },
   "watch": {
+    "signIn": {
+      "title": "Inicia sesión para ver tus lugares y cómo llegar",
+      "onPhone": "Iniciar sesión en el teléfono",
+      "useCode": "Usar un código",
+      "codeHint": "Ve a map.parchment.app/link e introduce este código",
+      "finishOnPhone": "Termina en tu teléfono",
+      "fromPhone": "Iniciando sesión como {handle}",
+      "expired": "Este código ha caducado",
+      "denied": "Se ha rechazado el inicio de sesión",
+      "newCode": "Obtener un código nuevo"
+    },
+    "companion": {
+      "needed": "Abre Parchment en tu teléfono para ver tus lugares",
+      "update": "Actualiza Parchment en tu teléfono"
+    },
+    "home": {
+      "saved": "Lugares guardados",
+      "noPlaces": "Guarda lugares en tu teléfono para verlos aquí"
+    },
+    "account": {
+      "signedInAs": "Sesión iniciada como {handle}"
+    },
+    "route": {
+      "startOnPhone": "Empieza en tu teléfono"
+    },
+    "guidance": {
+      "phoneAway": "Teléfono fuera de alcance",
+      "needsPhone": "Abre Parchment en tu teléfono para empezar"
+    },
+    "offline": {
+      "times": "Los tiempos necesitan conexión"
+    },
     "link": {
       "title": "Iniciar sesión en un reloj",
       "codeLabel": "Código de tu reloj",

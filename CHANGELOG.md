@@ -2,9 +2,9 @@
 
 ### Added
 
-* Apple Watch: Parchment on your wrist. It signs in from your iPhone or with a code, and shows travel times to Home, Work and your saved places.
-* Apple Watch: pick a place, see how long it takes by foot, bike, transit or car, and start directions on your iPhone with one tap.
-* Apple Watch: follow your iPhone's directions on your wrist, with a tap before each turn and Mute and End at hand.
+* Apple Watch and Wear OS: Parchment on your wrist. It signs in from your phone or with a code, and shows travel times to Home, Work and your saved places.
+* Apple Watch and Wear OS: pick a place, see how long it takes by foot, bike, transit or car, and start directions on your phone with one tap.
+* Apple Watch and Wear OS: follow your phone's directions on your wrist, with a tap before each turn and Mute and End at hand.
 * iPad and Mac: open as many windows as you like, each with its own map, search and directions, so you can compare two routes side by side.
 * Chromebooks, Googlebooks and Android desktop windows: a navigation drawer on the left that folds into a rail, with your page in a resizable panel beside the map.
 * iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.

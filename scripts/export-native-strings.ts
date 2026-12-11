@@ -45,6 +45,9 @@ export function shortcutPhraseMessages(messages: Record<string, Messages>, baseT
 }
 const ANDROID_RES = 'android/app/src/main/res'
 const ANDROID_SOURCES = 'android/app/src/main/java'
+/** The Wear OS app (31) gets the same catalogue. */
+const WEAR_RES = 'android/wear/src/main/res'
+const WEAR_SOURCES = 'android/wear/src/main/java'
 const IOS_SOURCES = 'ios/Parchment'
 
 export type Messages = Record<string, string>
@@ -197,6 +200,7 @@ function sourceFiles(dir: string, extension: string): string[] {
 function hardCodedUiText(platforms: Platform[]): string[] {
   const scans: [Platform, string, string, (source: string) => string[], (literal: string) => string][] = [
     ['android', ANDROID_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
+    ['android', WEAR_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
     ['ios', IOS_SOURCES, '.swift', hardCodedSwiftText, call => `Text(${call})`],
     ['ios', IOS_SOURCES, '.swift', swiftRuntimeKeys, call => `${call}… builds a key at runtime; use t()`],
   ]
@@ -264,7 +268,9 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   if (platforms.includes('android')) {
     for (const locale of all) {
       const dir = locale === base ? 'values' : `values-${locale.androidQualifier}`
-      files[`${ANDROID_RES}/${dir}/strings.xml`] = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+      const xml = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+      files[`${ANDROID_RES}/${dir}/strings.xml`] = xml
+      files[`${WEAR_RES}/${dir}/strings.xml`] = xml
     }
     files[`${ANDROID_RES}/xml/locales_config.xml`] = renderLocaleConfig(all)
   }

@@ -705,6 +705,7 @@ class AppContainer(context: Context) {
     val mapLinks = MapLinkService(api)
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext)
+    val watchLink by lazy { app.parchment.services.watch.WatchLinkService(context.applicationContext, this, scope) }
 
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()
@@ -801,6 +802,7 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground { scope.launch { if (widgetSurfaces.any()) WidgetRefreshWorker.refreshNow(context) } }
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
+        watchLink.start()
     }
 
     /** 20h: the primary gates sharing, requests are answered, and every launch registers this device and its push token. */

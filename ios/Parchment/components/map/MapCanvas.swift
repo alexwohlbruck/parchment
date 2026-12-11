@@ -48,6 +48,8 @@ struct MapCanvas: UIViewRepresentable {
         view.attributionButtonPosition = .bottomLeft
         AttributionButton.style(view.attributionButton)
         view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
+        view.attributionButton.removeTarget(nil, action: nil, for: .allEvents)
+        view.attributionButton.addAction(UIAction { _ in AboutStore.shared.isOpen = true }, for: .primaryActionTriggered)
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).
         view.toleranceForSnappingToNorth = 0

@@ -1,0 +1,14 @@
+{
+  "poweredBy": [
+    { "name": "© MapLibre", "url": "https://maplibre.org/" },
+    { "name": "© OpenStreetMap", "url": "https://www.openstreetmap.org/copyright" }
+  ],
+  "contribute": "https://wiki.openstreetmap.org/wiki/How_to_contribute",
+  "social": [
+    { "id": "github", "name": "GitHub", "url": "https://github.com/alexwohlbruck/parchment?ref=parchment" },
+    { "id": "x", "name": "Twitter", "url": "https://twitter.com/parchmentmaps?ref=parchment" },
+    { "id": "threads", "name": "Threads", "url": "https://www.threads.net/@parchmentmaps?ref=parchment" },
+    { "id": "instagram", "name": "Instagram", "url": "https://www.instagram.com/parchmentmaps?ref=parchment" }
+  ],
+  "author": { "name": "Alex Wohlbruck", "url": "https://alex.wohlbruck.com" }
+}

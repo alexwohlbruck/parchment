@@ -46,6 +46,7 @@
 * iPhone and Android: approve apps that ask to use your Parchment account.
 * iPhone and Android: send feedback with screenshots from the account menu.
 * iPhone and Android: filter guidance voices by region and gender.
+* iPhone and Android: the map's info button opens About, with the map's credits, contributors, and the open-source projects behind Parchment with their licences.
 
 ### Changed
 

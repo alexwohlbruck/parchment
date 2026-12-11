@@ -57,6 +57,7 @@
     <string name="attribution__credits__jeremyDean">Horarios de salida e investigación de desplazamientos</string>
     <string name="attribution__improveThisMap">Mejorar este mapa</string>
     <string name="attribution__madeWith">Hecho con ❤️ por</string>
+    <string name="attribution__mapData">Datos del mapa</string>
     <string name="attribution__openData">Datos abiertos</string>
     <string name="attribution__openSource">Código abierto</string>
     <string name="attribution__openSourceCount">{count} proyectos</string>

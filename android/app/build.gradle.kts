@@ -269,6 +269,8 @@ ksp {
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleMapStyles, BundleMapStyles::outputDir)
+        // The About screen's credits, shared with the web.
+        variant.sources.assets?.addStaticSourceDirectory(web.dir("src/lib/about/credits").asFile.path)
     }
 }
 

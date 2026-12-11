@@ -59,6 +59,7 @@ import app.parchment.views.auth.SigninScreen
 import app.parchment.components.onboarding.OnboardingScreen
 import app.parchment.views.debug.ItemIconGallery
 import app.parchment.views.debug.RouteBulletGallery
+import app.parchment.components.about.AboutSheet
 import app.parchment.components.guidance.GuidancePip
 import app.parchment.components.guidance.rememberInPictureInPicture
 import kotlinx.coroutines.delay
@@ -117,6 +118,7 @@ fun App(launch: LaunchOptions) {
             }
         }
         if (signedIn) SyncQueueSheet()
+        AboutSheet(launch.about)
         if (inPip) GuidancePip()
     }
 }

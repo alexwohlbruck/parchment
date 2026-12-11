@@ -22,6 +22,9 @@ export const INFO_PLIST_KEYS: Record<string, string> = {
   'systemPermissions.preciseLocation.guidance': 'Guidance',
   'systemPermissions.motion': 'NSMotionUsageDescription',
   'systemPermissions.camera': 'NSCameraUsageDescription',
+  // Home Screen quick action titles are looked up by their value.
+  'platform.shortcuts.search': 'ShortcutSearch',
+  'platform.shortcuts.directions': 'ShortcutDirections',
 }
 
 /** The messages under their Info.plist names, for `InfoPlist.xcstrings`. */

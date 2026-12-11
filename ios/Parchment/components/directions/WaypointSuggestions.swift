@@ -17,6 +17,7 @@ struct WaypointSuggestions: View {
     let onCurrentLocation: () -> Void
     let onPick: (AutocompleteResult) -> Void
     var onPickPlace: (Place) -> Void = { _ in }
+    var onContact: (() -> Void)?
 
     @State private var expanded: Set<String> = []
     @Environment(\.colorScheme) private var colorScheme
@@ -85,6 +86,10 @@ struct WaypointSuggestions: View {
                 row(icon: ItemIcon(systemImage: "location.fill", color: .cobalt, size: .sm, variant: .solid),
                     title: Text("directions.currentLocation"), subtitle: Text("directions.useCurrentLocation"),
                     action: onCurrentLocation)
+            }
+            if model.query.isEmpty, let onContact {
+                row(icon: ItemIcon(systemImage: "person.crop.circle.fill", color: .iris, size: .sm, variant: .solid),
+                    title: Text("platform.contacts.choose"), subtitle: nil, action: onContact)
             }
             ForEach(model.results) { result in
                 row(icon: ItemIcon(SearchSuggestions.iconName(result),

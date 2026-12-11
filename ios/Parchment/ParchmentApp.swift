@@ -29,6 +29,7 @@ struct ParchmentApp: App {
         WindowGroup {
             AppView()
                 .modifier(LaunchDynamicType())
+                .modifier(PageHandoff())
                 .onOpenURL(perform: PlatformLinks.open)
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { PlatformLinks.open(url) }
@@ -46,12 +47,30 @@ struct ParchmentApp: App {
 
 /// System callbacks SwiftUI has no scene API for.
 final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        if session.role == .windowApplication { configuration.delegateClass = ParchmentSceneDelegate.self }
+        return configuration
+    }
+
     /// A relaunch for the offline packages' background session: recreate it and let it report in.
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {
         guard identifier == OfflinePackageDownloader.identifier else { return completionHandler() }
         OfflinePackageDownloader.shared.backgroundCompletion = completionHandler
         OfflinePackageDownloader.shared.start()
+    }
+}
+
+/// The open place, directions or canvas page, for a Mac or iPad to continue in the browser.
+private struct PageHandoff: ViewModifier {
+    func body(content: Content) -> some View {
+        let url = HandoffLinks.webpageURL(for: Router.shared.route, server: ServerStore.shared.selected)
+        content.userActivity(HandoffLinks.activityType, isActive: url != nil) { activity in
+            activity.webpageURL = url
+            activity.isEligibleForHandoff = true
+        }
     }
 }
 

@@ -5774,6 +5774,21 @@
     },
     "links": {
       "unsupported": "Parchment can't open this link"
+    },
+    "processText": "Search in Parchment",
+    "files": {
+      "signIn": "Sign in to open map files in Parchment"
+    },
+    "contacts": {
+      "choose": "Choose a contact",
+      "notFound": "Couldn't find {name}'s address"
+    },
+    "search": {
+      "place": "Saved place",
+      "collection": "Collection",
+      "route": "Saved route",
+      "canvas": "Canvas",
+      "recent": "Recent search"
     }
   },
   "errors": {

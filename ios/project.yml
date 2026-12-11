@@ -98,6 +98,18 @@ targets:
         NSSupportsLiveActivities: true
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
+        # Titles are keys in InfoPlist.xcstrings; the frequents are added at runtime (QuickActions).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: app.parchment.search
+            UIApplicationShortcutItemTitle: ShortcutSearch
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///search
+          - UIApplicationShortcutItemType: app.parchment.directions
+            UIApplicationShortcutItemTitle: ShortcutDirections
+            UIApplicationShortcutItemIconSymbolName: arrow.triangle.turn.up.right.diamond.fill
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///directions
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment
             CFBundleURLSchemes: [parchment]
@@ -113,6 +125,39 @@ targets:
         CFBundleDocumentTypes:
           - CFBundleTypeName: MKDirectionsRequest
             LSItemContentTypes: [com.apple.maps.directionsrequest]
+          # Map files open as a new canvas (MapFileOpener).
+          - CFBundleTypeName: Map file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx, com.google.earth.kml, com.google.earth.kmz, public.geojson]
+        LSSupportsOpeningDocumentsInPlace: false
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPS Exchange Format
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+          - UTTypeIdentifier: com.google.earth.kml
+            UTTypeDescription: Keyhole Markup Language
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kml]
+              public.mime-type: [application/vnd.google-earth.kml+xml]
+          - UTTypeIdentifier: com.google.earth.kmz
+            UTTypeDescription: Keyhole Markup Language archive
+            UTTypeConformsTo: [com.pkware.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kmz]
+              public.mime-type: [application/vnd.google-earth.kmz]
+          - UTTypeIdentifier: public.geojson
+            UTTypeDescription: GeoJSON
+            UTTypeConformsTo: [public.json, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [geojson]
+              public.mime-type: [application/geo+json]
+        # Handoff of place, directions and canvas pages (HandoffActivity).
+        NSUserActivityTypes: [app.parchment.page]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -123,7 +168,7 @@ targets:
         PRODUCT_NAME: Parchment
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
 
   ParchmentKit:

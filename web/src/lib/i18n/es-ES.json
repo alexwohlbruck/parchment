@@ -5717,6 +5717,21 @@
     },
     "links": {
       "unsupported": "Parchment no puede abrir este enlace"
+    },
+    "processText": "Buscar en Parchment",
+    "files": {
+      "signIn": "Inicia sesión para abrir archivos de mapa en Parchment"
+    },
+    "contacts": {
+      "choose": "Elegir un contacto",
+      "notFound": "No se encontró la dirección de {name}"
+    },
+    "search": {
+      "place": "Lugar guardado",
+      "collection": "Colección",
+      "route": "Ruta guardada",
+      "canvas": "Lienzo",
+      "recent": "Búsqueda reciente"
     }
   },
   "errors": {

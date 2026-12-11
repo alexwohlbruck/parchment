@@ -109,6 +109,7 @@ fun LazyListScope.waypointSuggestions(
     expanded: Set<String> = emptySet(),
     onExpand: (String) -> Unit = {},
     onPickPoint: (Place) -> Unit = {},
+    onContact: (() -> Unit)? = null,
 ) {
     if (suggestions.currentLocation) item(key = "suggestion-current-location") {
         val t = rememberTranslate()
@@ -119,6 +120,17 @@ fun LazyListScope.waypointSuggestions(
             iconPack = IconPack.Lucide,
             category = null,
             onClick = onCurrentLocation,
+            modifier = Modifier.animateItem(),
+        )
+    }
+    if (onContact != null) item(key = "suggestion-contact") {
+        SuggestionRow(
+            title = rememberTranslate()("platform.contacts.choose", emptyMap()),
+            description = null,
+            icon = "Contact",
+            iconPack = IconPack.Lucide,
+            category = null,
+            onClick = onContact,
             modifier = Modifier.animateItem(),
         )
     }

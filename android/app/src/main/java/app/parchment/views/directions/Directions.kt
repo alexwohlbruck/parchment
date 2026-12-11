@@ -1,5 +1,7 @@
 package app.parchment.views.directions
 
+import app.parchment.services.contacts.PickContactAddress
+import app.parchment.services.contacts.readContactAddress
 import app.parchment.components.ui.PoliteAnnouncement
 import app.parchment.components.offline.OfflineDataNotice
 
@@ -221,6 +223,23 @@ fun Directions(route: Route.Directions) {
             store.setStop(index, currentLocationWaypoint(fix.latitude, fix.longitude, t("directions.currentLocation", emptyMap())))
         }
     }
+    val contactPicker = rememberLauncherForActivityResult(PickContactAddress()) { uri ->
+        val index = editing ?: return@rememberLauncherForActivityResult
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            val contact = readContactAddress(context, uri) ?: return@launch
+            val center = canvas.center() ?: return@launch
+            val found = runCatching { container.searchService.autocomplete(contact.address, center).results }.getOrDefault(emptyList())
+                .firstOrNull { it.lat != null && it.lng != null }
+            if (found == null) {
+                container.historyStore.error(t("platform.contacts.notFound", mapOf("name" to contact.name.ifEmpty { contact.address })))
+                return@launch
+            }
+            val named = if (contact.name.isEmpty()) found else found.copy(title = contact.name, description = contact.address)
+            store.setStop(index, Waypoint(Coordinates(named.lat!!, named.lng!!), autocompleteResultToPlace(named)))
+            focus.clearFocus()
+        }
+    }
     LaunchedEffect(pendingLocation) {
         if (pendingLocation != null) permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
@@ -381,6 +400,7 @@ fun Directions(route: Route.Directions) {
                 expanded = expandedPoints,
                 onExpand = { expandedPoints = expandedPoints + it },
                 onPickPoint = { place -> editing?.let { pickPlace(it, place) } },
+                onContact = { contactPicker.launch(Unit) }.takeIf { typed.isBlank() },
             )
         } else {
             val waiting = state.legs?.let { board -> board.plans.getOrNull(board.activeLeg)?.takeIf { it.status == LegStatus.Waiting }?.let { board.activeLeg } }

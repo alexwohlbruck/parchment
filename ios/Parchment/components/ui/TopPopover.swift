@@ -6,9 +6,7 @@ import UIKit
 @MainActor
 enum TopPopover {
     static func present(_ content: some View, from rect: CGRect, size: CGSize) {
-        guard let window = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first,
-              var top = window.rootViewController else { return }
-        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        guard let window = Frontmost.window, let top = Frontmost.viewController else { return }
         let host = UIHostingController(rootView: content)
         host.modalPresentationStyle = .popover
         host.preferredContentSize = size

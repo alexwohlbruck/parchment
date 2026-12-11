@@ -56,6 +56,8 @@ object NotificationFixture {
                 DepartureCountdown("Downtown Transit Center Bay 14", "Airport Express", null, null, "Charlotte Douglas International Airport via Billy Graham Pkwy", 3, now + 12 * 60_000, false, null),
             )
         }
+        // `pip-<kind>` shows the card in picture-in-picture instead of the shade.
+        val pip = kind.startsWith("pip")
         val metric = kind == "drive-metric"
         val notifications = GuidanceNotification(context, t, if (metric) UnitSystem.Metric else UnitSystem.Imperial)
 
@@ -74,7 +76,7 @@ object NotificationFixture {
         fun riding(index: Int, stops: Int, alight: String, alighting: Boolean = false) =
             TransitStage.Riding(index, stops, 2, "Next", alight, null, 1200.0, alighting)
 
-        val content = when (kind) {
+        val content = when (kind.removePrefix("pip").removePrefix("-")) {
             "riding" -> transit(charlotte, 38, riding(1, 4, "Carson"), 1800.0)
             "waiting" -> transit(charlotte, 4, TransitStage.Wait(1, "7th Street Station", minutes(4)), 1800.0)
             "nyc-riding" -> transit(nyc, 30, riding(1, 6, "Times Sq-42 St"), 1500.0)
@@ -92,6 +94,7 @@ object NotificationFixture {
             "drive-arrive" -> travel("driving", listOf(Leg("driving", 7400.0), Leg("walking", 400.0)), 92, ManeuverKind.Arrive, "Bank of America Stadium", 90.0, 120.0)
             else -> travel("driving", listOf(Leg("driving", 7400.0), Leg("walking", 400.0)), 42, ManeuverKind.Right, "South Tryon Street", 480.0, 840.0)
         }
+        if (pip) return run { container.pipPreview.value = content }
         context.getSystemService(NotificationManager::class.java).notify(GuidanceNotification.ID, notifications.build(content))
     }
 }

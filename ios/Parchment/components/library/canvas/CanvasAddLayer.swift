@@ -206,7 +206,7 @@ struct CanvasDataSources: View {
 
     static let types: [UTType] = [
         UTType(filenameExtension: "geojson") ?? .json, UTType(filenameExtension: "kml") ?? .xml, UTType(filenameExtension: "gpx") ?? .xml,
-        .commaSeparatedText, .tabSeparatedText, .json,
+        UTType(importedAs: "com.google.earth.kmz"), .commaSeparatedText, .tabSeparatedText, .json,
     ]
 
     private func fetchLink() {

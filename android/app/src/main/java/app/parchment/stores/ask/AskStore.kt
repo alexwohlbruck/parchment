@@ -1,6 +1,7 @@
 package app.parchment.stores.ask
 
 import app.parchment.lib.ask.applyAskEvent
+import app.parchment.lib.dashboard.AskUnseen
 import app.parchment.lib.ask.failExchange
 import app.parchment.lib.ask.isAskOffered
 import app.parchment.lib.ask.startExchange
@@ -24,6 +25,8 @@ data class AskState(
     val exchanges: List<AskExchange> = emptyList(),
     val threadId: String? = null,
     val threadCreatedAt: Long = 0,
+    /** How a question ended while Ask wasn't open, for the dashboard (30). */
+    val unseen: AskUnseen? = null,
 ) {
     val current: AskExchange? get() = exchanges.lastOrNull()
     val isRunning: Boolean get() = current?.status == AskStatus.Running
@@ -45,6 +48,10 @@ class AskStore(private val now: () -> Long = System::currentTimeMillis) {
     /** Ask's places and reach are on the map: Ask is open and nothing covers it. */
     val isOnMap = MutableStateFlow(false)
 
+    /** Ask is in the back stack; a question that ends while it isn't is reported on the dashboard (30). */
+    @Volatile var isOpen = false
+        private set
+
     fun setAccess(access: AskAccess?) = _state.update { it.copy(access = access) }
 
     fun start(question: String, skill: String?, placeId: String?, point: AskPoint?, followUp: Boolean) = _state.update {
@@ -56,9 +63,28 @@ class AskStore(private val now: () -> Long = System::currentTimeMillis) {
         )
     }
 
-    fun apply(event: AskEvent) = _state.update { it.copy(exchanges = applyAskEvent(it.exchanges, event, now())) }
+    fun apply(event: AskEvent) = _state.update { finishing(it, applyAskEvent(it.exchanges, event, now())) }
 
-    fun fail(message: String) = _state.update { it.copy(exchanges = failExchange(it.exchanges, message, now())) }
+    fun fail(message: String) = _state.update { finishing(it, failExchange(it.exchanges, message, now())) }
+
+    fun enter() {
+        isOpen = true
+        _state.update { it.copy(unseen = null) }
+    }
+
+    fun leave() {
+        isOpen = false
+    }
+
+    private fun finishing(state: AskState, exchanges: List<AskExchange>): AskState {
+        val ended = exchanges.lastOrNull()?.status?.takeIf { state.isRunning && !isOpen && it != AskStatus.Running }
+        val unseen = when (ended) {
+            AskStatus.Error -> AskUnseen.Error
+            AskStatus.Done -> AskUnseen.Done
+            else -> state.unseen
+        }
+        return state.copy(exchanges = exchanges, unseen = unseen)
+    }
 
     fun setPlan(exchangeId: String, plan: AskTripPlan) = _state.update { state ->
         state.copy(exchanges = state.exchanges.map { if (it.id == exchangeId) it.copy(plan = plan) else it })
@@ -76,5 +102,5 @@ class AskStore(private val now: () -> Long = System::currentTimeMillis) {
         it.copy(exchanges = threadExchanges(thread), threadId = thread.id, threadCreatedAt = thread.createdAt)
     }
 
-    fun reset() = _state.update { it.copy(exchanges = emptyList(), threadId = null) }
+    fun reset() = _state.update { it.copy(exchanges = emptyList(), threadId = null, unseen = null) }
 }

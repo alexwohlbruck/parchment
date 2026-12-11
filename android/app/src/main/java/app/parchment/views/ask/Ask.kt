@@ -151,7 +151,10 @@ fun Ask(route: Route.Ask) {
             return@LaunchedEffect
         }
         route.thread?.let { id ->
-            if (store.state.value.threadId == id) return@LaunchedEffect
+            if (store.state.value.threadId == id) {
+                store.state.value.current?.takeIf { it.plan == null }?.trip?.let(service::replan)
+                return@LaunchedEffect
+            }
             container.askHistoryStore.load()
             container.askHistoryStore.thread(id)?.let { thread ->
                 service.cancel()
@@ -169,13 +172,15 @@ fun Ask(route: Route.Ask) {
 
     AskMap(state.mapPlaces, state.current?.reach, ::openPlace)
     LaunchedEffect(service) { service.openPlace.collect(::openPlace) }
+    // Leaving Ask clears the map; a question still running carries on, and the dashboard reports it (30).
     DisposableEffect(route) {
+        store.enter()
         onDispose {
             if (navigator.backStack.any { it is Route.Ask }) return@onDispose
-            service.cancel()
+            store.leave()
             val top = navigator.current
             if (store.state.value.exchanges.any { it.trip != null } && top !is Route.Directions && top !is Route.Trip) container.directionsStore.clearTrip()
-            store.reset()
+            if (!store.state.value.isRunning) store.reset()
         }
     }
 

@@ -115,13 +115,19 @@ enum PlatformFixture {
             feed.wantToGoList = "Want to go"
             feed.wantToGo = wantToGo(now: .now)
             feed.friends = [
-                ("sam", "Sam Rivera", "SR", "#2563EB", 40.7580, -73.9855, 4.0, "Midtown"),
-                ("jo", "Jo Park", "JP", "#E11D48", 40.7420, -73.9890, 12.0, "Flatiron"),
+                ("sam", "Sam Rivera", "SR", "#2563EB", 40.7520, -73.9800, 4.0, "Midtown"),
+                ("jo", "Jo Park", "JP", "#E11D48", 40.7503, -73.9722, 12.0, "Murray Hill"),
                 ("ada", "Ada Okafor", "AO", "#059669", 40.7061, -73.9969, 35.0, "Financial District"),
                 ("lee", "Lee Chen", "LC", "#7C3AED", 40.6782, -73.9442, 90.0, "Crown Heights"),
             ].map { WidgetFriend(handle: $0.0, name: $0.1, initials: $0.2, color: $0.3, coordinates: Coordinates(lat: $0.4, lng: $0.5),
                                  updatedAt: .now.addingTimeInterval(-$0.6 * 60), place: $0.7) }
             try? WidgetFeedFile.write(feed)
+            Task {
+                var drawn = WidgetFeedFile.read()
+                await AroundYouSnapshots.draw(at: Coordinates(lat: 40.7527, lng: -73.9772), into: &drawn)
+                try? WidgetFeedFile.write(drawn)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()
             Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }

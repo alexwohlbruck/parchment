@@ -11,6 +11,7 @@ struct ParchmentWidgets: WidgetBundle {
         LineStatusWidget()
         WantToGoWidget()
         FriendsWidget()
+        AroundYouWidget()
         DirectionsHomeControl()
         SearchControl()
     }

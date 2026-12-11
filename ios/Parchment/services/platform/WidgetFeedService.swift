@@ -36,6 +36,7 @@ final class WidgetFeedService {
             await refreshLines(&feed)
             await refreshWantToGo(&feed)
             await refreshFriends(&feed)
+            if let here = LocationService.shared.coordinates { await AroundYouSnapshots.draw(at: here, into: &feed) }
             guard feed != before, AccountScope.shared.current != nil else { return }
             try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
@@ -45,7 +46,7 @@ final class WidgetFeedService {
     func wipe() {
         running?.cancel()
         let feed = WidgetFeedFile.read()
-        (feed.wantToGo.compactMap(\.photo) + feed.friends.compactMap(\.avatar)).forEach(AppGroup.remove)
+        (feed.wantToGo.compactMap(\.photo) + feed.friends.compactMap(\.avatar) + feed.maps.values.map(\.file)).forEach(AppGroup.remove)
         WidgetFeedFile.clear()
         BulletIndexService.clear()
     }

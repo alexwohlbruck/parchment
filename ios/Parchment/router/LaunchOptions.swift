@@ -37,6 +37,8 @@ enum LaunchOptions {
     static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
     /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
+    /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.
+    static var frequentsFixture: Int? { UserDefaults.standard.object(forKey: "frequents-fixture").map { _ in UserDefaults.standard.integer(forKey: "frequents-fixture") } }
     private static var used: Set<String> = []
 
     /// True after the first ask, so a launch action runs once.

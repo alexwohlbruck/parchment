@@ -322,6 +322,7 @@ fun MapScreen(
         ) {
             if (zoomShown) ZoomControl(mapCanvasState)
             CompassControl(mapCanvasState)
+            if (mapCanvasState.controlsAtTop && !wide && tabletopMapBottom == null) MapControls(mapCanvasState) { layersOpen = true }
         }
         // The web's desktop corners on the wide layout: street view, layers and locate at the bottom end.
         if (chromeVisible && wide) Column(
@@ -343,11 +344,11 @@ fun MapScreen(
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
-        if (chromeVisible && !wide && tabletopMapBottom == null) Column(
+        if (chromeVisible && !wide && tabletopMapBottom == null && !mapCanvasState.controlsAtTop) Column(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
-                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift + mapCanvasState.controlsLift),
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN + toolFabLift),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             MapControls(mapCanvasState) { layersOpen = true }

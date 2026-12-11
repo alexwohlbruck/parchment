@@ -1,10 +1,5 @@
 package app.parchment.components.library.canvas.editor
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +23,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -38,9 +32,11 @@ import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,18 +83,18 @@ private val ISOCHRONE_LABELS = mapOf(IsochroneMode.Walk to "isochrone.modeWalk",
 class DestinationChoice(val groups: List<GroupOption>, val selected: String?, val choose: (String?) -> Unit)
 
 /**
- * The floating tool bar above the sheet: the hint, the armed tool's options, then the tools with Undo and Redo or Done.
- * Grouped slots remember the last tool used and open their menu on a second tap or a long press.
+ * The floating tool bar above the sheet: the hint, then the tools, with the armed tool's style at its end. Done rides
+ * beside it while a shape is in progress. Grouped slots remember the last tool used and open their menu on a second
+ * tap or a long press.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CanvasToolbar(tools: CanvasTools, model: CanvasEditorModel, destination: DestinationChoice, modifier: Modifier = Modifier) {
     val armed = model.drawing.tool
-    model.historyVersion
     var styling by remember { mutableStateOf(false) }
     val narrow = LocalConfiguration.current.screenWidthDp < 360
     Column(modifier.widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val hint = armed?.takeIf { it !in setOf("pin", "erase") && model.drawing.positions.isEmpty() && tools.stroke.isEmpty() }
+        val hint = armed?.takeIf { it !in setOf("pin", "erase") && !tools.placesByCrosshair && model.drawing.positions.isEmpty() && tools.stroke.isEmpty() }
         if (hint != null) {
             Surface(
                 color = MaterialTheme.colorScheme.inverseSurface,
@@ -109,79 +105,72 @@ fun CanvasToolbar(tools: CanvasTools, model: CanvasEditorModel, destination: Des
                 Text(t("canvases.toolbar.tapHints.$hint"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
             }
         }
-        AnimatedVisibility(
-            visible = armed != null && TOOL_STYLE_OPTIONS[armed].orEmpty().isNotEmpty(),
-            enter = slideInVertically { it / 2 } + fadeIn(),
-            exit = slideOutVertically { it / 2 } + fadeOut(),
-        ) {
-            armed?.let { ToolOptions(tools, model, it, destination) { styling = true } }
-        }
-        HorizontalFloatingToolbar(
-            expanded = true,
-            modifier = if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
-        ) {
+        val finishing = tools.drawingInProgress && armed !in TOOL_AUTOCOMPLETES && armed != "isochrone"
+        val toolbarModifier = if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier
+        val content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             SelectButton(selected = armed == null, onSelect = tools::disarm)
             TOOL_SLOTS.forEachIndexed { index, slot ->
                 val tool = if (armed != null && armed in slot) armed else tools.slotTool(index)
                 ToolButton(tools, slot, tool, selected = armed == tool)
             }
-            IconButton(onClick = tools::undo, enabled = model.history.canUndo) {
-                Icon(painterResource(R.drawable.ic_undo), contentDescription = t("canvases.toolbar.undoEdit"))
-            }
-            if (tools.drawingInProgress && armed !in TOOL_AUTOCOMPLETES && armed != "isochrone") {
-                FilledIconButton(onClick = tools::finish, enabled = tools.canFinish) {
-                    Icon(painterResource(R.drawable.ic_check), contentDescription = t("general.done"))
-                }
-            } else {
-                IconButton(onClick = tools::redo, enabled = model.history.canRedo) {
-                    Icon(painterResource(R.drawable.ic_redo), contentDescription = t("canvases.toolbar.redoEdit"))
-                }
-            }
+            if (armed != null && TOOL_STYLE_OPTIONS[armed].orEmpty().isNotEmpty()) StyleSwatch(tools, model, armed) { styling = true }
+        }
+        if (finishing) {
+            HorizontalFloatingToolbar(
+                expanded = true,
+                floatingActionButton = {
+                    FloatingToolbarDefaults.VibrantFloatingActionButton(onClick = { if (tools.canFinish) tools.finish() }) {
+                        Icon(painterResource(R.drawable.ic_check), contentDescription = t("general.done"))
+                    }
+                },
+                modifier = toolbarModifier,
+                content = content,
+            )
+        } else {
+            HorizontalFloatingToolbar(expanded = true, modifier = toolbarModifier, content = content)
         }
     }
-    if (styling && armed != null) StyleSheet(armed, model) { styling = false }
+    if (styling && armed != null) StyleSheet(armed, tools, model, destination) { styling = false }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** The armed tool's colour, opening its style; a spinner while an engine answers. */
 @Composable
-private fun ToolOptions(tools: CanvasTools, model: CanvasEditorModel, tool: String, destination: DestinationChoice, openStyle: () -> Unit) {
+private fun StyleSwatch(tools: CanvasTools, model: CanvasEditorModel, tool: String, openStyle: () -> Unit) {
     val style = model.styles[tool].orEmpty()
-    HorizontalFloatingToolbar(
-        expanded = true,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
-        modifier = Modifier.padding(bottom = 8.dp),
-    ) {
-        val color = cssColor(themeColorHex(styleColor(tool) { style[it] }))
-        val colorLabel = t("canvases.annotations.color")
-        IconButton(onClick = openStyle, modifier = Modifier.semantics { contentDescription = colorLabel }) {
-            Box(Modifier.size(22.dp).background(color, CircleShape).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
-        }
-        if (tool == "route") listOf("walking", "cycling", "driving").forEach { mode ->
-            val label = t("directions.modes.$mode")
-            IconToggleButton(
-                checked = tools.routeMode == mode,
-                onCheckedChange = { tools.chooseRouteMode(mode) },
-                modifier = Modifier.semantics { contentDescription = label },
-            ) { LucideIcon(ROUTE_MODE_GLYPHS.getValue(mode), 20.dp, tint = LocalContentColor.current) }
-        }
-        if (tool == "isochrone") ReachOptions(tools)
-        val more = t("canvases.dataSettings.more")
-        if (TOOL_STYLE_OPTIONS[tool].orEmpty().any { it != "color" }) IconButton(onClick = openStyle, modifier = Modifier.semantics { contentDescription = more }) {
-            LucideIcon("SlidersHorizontal", 20.dp, tint = LocalContentColor.current)
-        }
-        if (destination.groups.isNotEmpty() && !tools.drawingInProgress) DestinationButton(destination)
-        if (tools.pending) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) }
+    val color = cssColor(themeColorHex(styleColor(tool) { style[it] }))
+    val label = t("general.style")
+    IconButton(onClick = openStyle, modifier = Modifier.semantics { contentDescription = label }) {
+        if (tools.pending) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else Box(Modifier.size(22.dp).background(color, CircleShape).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
     }
 }
 
+/** Route's mode as a segmented row, in the style sheet. */
+@Composable
+private fun RouteModes(tools: CanvasTools) {
+    val modes = listOf("walking", "cycling", "driving")
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        modes.forEachIndexed { i, mode ->
+            SegmentedButton(
+                selected = tools.routeMode == mode,
+                onClick = { tools.chooseRouteMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                icon = { LucideIcon(ROUTE_MODE_GLYPHS.getValue(mode), 18.dp, tint = LocalContentColor.current) },
+                label = { Text(t("directions.modes.$mode"), maxLines = 1) },
+            )
+        }
+    }
+}
+
+/** Travel time's mode and minutes, as two menu rows in the style sheet. */
 @Composable
 private fun ReachOptions(tools: CanvasTools) {
     var modes by remember { mutableStateOf(false) }
     var minutes by remember { mutableStateOf(false) }
     Box {
         val label = t(ISOCHRONE_LABELS.getValue(tools.isochroneMode))
-        IconButton(onClick = { modes = true }, modifier = Modifier.semantics { contentDescription = label }) {
-            LucideIcon(ISOCHRONE_GLYPHS.getValue(tools.isochroneMode), 20.dp, tint = LocalContentColor.current)
+        SheetRow(label, onClick = { modes = true }) {
+            LucideIcon(ISOCHRONE_GLYPHS.getValue(tools.isochroneMode), 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded = modes, onDismissRequest = { modes = false }) {
             IsochroneMode.entries.forEach { mode ->
@@ -195,7 +184,7 @@ private fun ReachOptions(tools: CanvasTools) {
         }
     }
     Box {
-        TextButton(onClick = { minutes = true }) { Text(t("isochrone.minutes", count = tools.isochroneMinutes)) }
+        SheetRow(t("isochrone.minutes", count = tools.isochroneMinutes), onClick = { minutes = true }) {}
         DropdownMenu(expanded = minutes, onDismissRequest = { minutes = false }, modifier = Modifier.heightIn(max = 320.dp)) {
             (MIN_CONTOUR_MINUTES..maxMinutesForMode(tools.isochroneMode) step CONTOUR_MINUTE_STEP).forEach { value ->
                 DropdownMenuItem(
@@ -214,9 +203,9 @@ private fun DestinationButton(destination: DestinationChoice) {
     val title = t("canvases.groups.destination")
     val name = destination.groups.firstOrNull { it.id == destination.selected }?.name ?: t("canvases.groups.canvas")
     Box {
-        TextButton(onClick = { open = true }, modifier = Modifier.semantics { stateDescription = name; contentDescription = title }) {
-            LucideIcon(if (destination.selected == null) "Layers" else "Folder", 18.dp, tint = LocalContentColor.current)
-            Text(name, maxLines = 1, modifier = Modifier.padding(start = 6.dp).widthIn(max = 120.dp))
+        SheetRow(title, onClick = { open = true }, Modifier.semantics { stateDescription = name }) {
+            LucideIcon(if (destination.selected == null) "Layers" else "Folder", 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.padding(start = 8.dp).widthIn(max = 160.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
@@ -239,10 +228,22 @@ private fun DestinationButton(destination: DestinationChoice) {
     }
 }
 
-/** The armed tool's full style list for its next mark, in a sheet over the editor. */
+/** A 48 dp row in the style sheet: a label, then its value at the end. */
+@Composable
+private fun SheetRow(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, value: @Composable () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        value()
+    }
+}
+
+/** The armed tool's settings for its next mark, in a sheet over the editor: its mode, then its style, then where it goes. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StyleSheet(tool: String, model: CanvasEditorModel, onDismiss: () -> Unit) {
+private fun StyleSheet(tool: String, tools: CanvasTools, model: CanvasEditorModel, destination: DestinationChoice, onDismiss: () -> Unit) {
     var pickingIcon by remember { mutableStateOf(false) }
     val style = model.styles[tool].orEmpty()
     fun update(patch: Map<String, kotlinx.serialization.json.JsonElement>) {
@@ -258,6 +259,8 @@ private fun StyleSheet(tool: String, model: CanvasEditorModel, onDismiss: () -> 
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             Text(t("canvases.toolbar.tools.$tool"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 16.dp))
+            if (tool == "route") RouteModes(tools)
+            if (tool == "isochrone") ReachOptions(tools)
             if (hasStyleOption(tool, "icon")) Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { pickingIcon = true }.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -266,6 +269,7 @@ private fun StyleSheet(tool: String, model: CanvasEditorModel, onDismiss: () -> 
                 LucideIcon((style["icon"] as? JsonPrimitive)?.content ?: "MapPin", 22.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             CanvasStyleRows(tool, { style[it] }, ::update)
+            if (destination.groups.isNotEmpty() && !tools.drawingInProgress) DestinationButton(destination)
         }
     }
 }

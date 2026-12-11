@@ -66,7 +66,6 @@ import app.parchment.lib.geofile.GeoImportResult
 import app.parchment.lib.geofile.baseName
 import kotlinx.serialization.json.JsonArray
 import app.parchment.lib.canvas.groupOptions
-import app.parchment.lib.canvas.TOOL_STYLE_OPTIONS
 import app.parchment.lib.isochrone.contourDurations
 import app.parchment.views.map.LocalSheetLower
 import androidx.compose.foundation.rememberScrollState
@@ -82,6 +81,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
+import app.parchment.components.library.canvas.editor.EditorHistory
 import app.parchment.components.library.canvas.editor.EditorMenuActions
 import app.parchment.components.library.canvas.editor.FeatureCallout
 import app.parchment.components.library.canvas.editor.StackActions
@@ -233,7 +233,7 @@ private fun Editor(id: String) {
             map.setGestures(scroll = true, doubleTap = true)
             map.touchObserver = null
             map.onCanvasLongPress = null
-            map.controlsLift = 0.dp
+            map.controlsAtTop = false
             store.setEditing(null)
             map.drawCanvases(CanvasRenderKey.EDITOR, emptyList())
         }
@@ -382,8 +382,7 @@ private fun Editor(id: String) {
             val shown = sheetTop() > height * 0.35f
             val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
             CanvasPlacement(tools, model, map, { statusTop }, { sheetTop() - if (shown) toolbarHeight else 0f }, height)
-            val withOptions = model.drawing.tool?.let { TOOL_STYLE_OPTIONS[it].orEmpty().isNotEmpty() } == true
-            androidx.compose.runtime.SideEffect { map.controlsLift = if (!shown) 0.dp else if (withOptions) 140.dp else 76.dp }
+            androidx.compose.runtime.SideEffect { map.controlsAtTop = shown }
             androidx.compose.animation.AnimatedVisibility(
                 visible = shown,
                 enter = androidx.compose.animation.slideInVertically { it } + androidx.compose.animation.fadeIn(),
@@ -473,6 +472,7 @@ private fun Editor(id: String) {
         }
     }
     androidx.activity.compose.BackHandler(enabled = page == EditorPage.Stack && model.selectedId != null) { model.selectedId = null }
+    model.historyVersion
     PanelSwitch(page, EditorPage::depth, onBack = { back(); Unit }.takeIf { page != EditorPage.Stack }) { shown ->
         when {
             shown is EditorPage.Mark -> body.annotations.firstOrNull { it.id == shown.id }?.let { mark ->
@@ -531,7 +531,12 @@ private fun Editor(id: String) {
                     connector = { container.historyStore.show(strings.t("canvases.sources.connectorSoon")) },
                 ))
             }
-            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, ::choose, EditorMenuActions(
+            else -> StackPage(canvas, store.displayName(canvas), model, entries, destination, actions, ::choose, EditorHistory(
+                canUndo = model.history.canUndo,
+                canRedo = model.history.canRedo,
+                undo = tools::undo,
+                redo = tools::redo,
+            ), EditorMenuActions(
                 mapSettings = mapSettings,
                 currentSettings = { container.mapStore.canvasSettings(CANVAS_MAP_SETTING_KEYS) },
                 setMapSettings = { model.edit(setMapSettings(model.body, it)) },
@@ -588,6 +593,7 @@ private fun StackPage(
     destination: String?,
     actions: StackActions,
     choose: (String) -> Unit,
+    history: EditorHistory,
     menu: EditorMenuActions,
 ) {
     val strings = LocalAppContainer.current.strings
@@ -595,14 +601,11 @@ private fun StackPage(
     val drag = remember { StackDrag(listState) }
     val rows = drag.rows ?: stackRows(entries)
     LazyColumn(Modifier.fillMaxWidth(), state = listState) {
-        item(key = "header") { CanvasEditorHeader(canvas, name, model.status, menu) }
+        item(key = "header") { CanvasEditorHeader(canvas, name, model.status, history, menu) }
         item(key = "stack-title") {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
-                    LucideIcon("FolderPlus", 20.dp, Modifier.semantics { contentDescription = strings.t("canvases.groups.add") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                AddLayerButton(choose)
+                AddLayerButton(choose) { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }
             }
         }
         if (rows.isEmpty()) item(key = "empty") {

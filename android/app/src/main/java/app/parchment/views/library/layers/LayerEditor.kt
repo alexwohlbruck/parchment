@@ -40,6 +40,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.focus.onFocusChanged
+import app.parchment.components.sheet.SheetHeader
+import app.parchment.views.map.LocalSheetRaise
 import app.parchment.components.library.collections.IconChoice
 import app.parchment.components.library.collections.IconPicker
 import app.parchment.components.library.layers.editor.JsonField
@@ -139,17 +144,14 @@ fun LayerEditor(route: Route) {
         }
     }
 
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                t(if (editing) "layers.editor.editTitle" else if (draft.type == LAYER_TYPE_IMAGERY) "layers.editor.newImageryTitle" else "layers.editor.newTitle"),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
-            )
+    val raise = LocalSheetRaise.current
+    Column(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) raise() }) {
+        SheetHeader(t(if (editing) "layers.editor.editTitle" else if (draft.type == LAYER_TYPE_IMAGERY) "layers.editor.newImageryTitle" else "layers.editor.newTitle")) {
             val previewLabel = t(if (previewing) "layers.editor.previewOn" else "layers.editor.previewOff")
             IconButton(onClick = { previewing = !previewing }, modifier = Modifier.semantics { contentDescription = previewLabel }) {
                 LucideIcon(if (previewing) "Eye" else "EyeOff", 20.dp, tint = if (previewing) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Button(onClick = ::save, enabled = !saving) {
+            Button(onClick = ::save, enabled = !saving, contentPadding = ButtonDefaults.ContentPadding) {
                 if (saving) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(t("general.save"))
             }
         }
@@ -168,7 +170,7 @@ fun LayerEditor(route: Route) {
                 Tab(selected = tab == entry, onClick = { tab = entry }, text = { Text(t("layers.editor.tabs.${entry.key}")) })
             }
         }
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             when (tab) {
                 EditorTab.Source -> LayerSourceForm(draft, { draft = it }, onImport = { importing = true })
                 EditorTab.Style -> LayerStyleForm(draft) { draft = it }

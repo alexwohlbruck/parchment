@@ -53743,6 +53743,23 @@
         }
       }
     },
+    "platform.links.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This link couldn't be opened"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir este enlace"
+          }
+        }
+      }
+    },
     "platform.links.unsupported": {
       "extractionState": "manual",
       "localizations": {

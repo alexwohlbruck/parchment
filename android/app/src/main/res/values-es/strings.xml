@@ -3149,6 +3149,7 @@
     <string name="platform__departure__stop">Detener</string>
     <string name="platform__departure__track">Cuenta atrás en la pantalla de bloqueo</string>
     <string name="platform__files__signIn">Inicia sesión para abrir archivos de mapa en Parchment</string>
+    <string name="platform__links__notFound">No se pudo abrir este enlace</string>
     <string name="platform__links__unsupported">Parchment no puede abrir este enlace</string>
     <string name="platform__processText">Buscar en Parchment</string>
     <string name="platform__search__canvas">Lienzo</string>

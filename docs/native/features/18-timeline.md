@@ -181,6 +181,31 @@ Whenever the loaded entries change, and only while the view is open:
 - **Leaving** the view clears the store, which removes all of it.
 - **Style reload** puts it back.
 
+## Transit trips
+
+Dawarich picks a trip's mode from speed and the phone's motion data, and a subway reads as a car to both: iOS reports `automotive` on a train, and underground there are no fixes, so the track is straight jumps between stations at car speed. The apps' own recording (18d) uploads to the same Dawarich, so it has the same problem, and the fix is on the server, where every client gets it.
+
+**Which trips are checked.** Trips Dawarich labels driving or transit, and "walking" trips averaging over 3 m/s (an unknown mode is shown as walking). At least 800 m and 4 minutes long, at most 8 per response. Cycling and walking are taken at their word.
+
+**Evidence** (`server/src/lib/location/transit-trip-classifier.ts`, pure, tested):
+
+1. **Schedule:** the transit router (MOTIS through Barrelman) is asked for rides from the trip's start to its end, leaving at its start time. A trip older than 2 days is asked at the same weekday and time in the coming week, since feeds don't keep past days; times are shifted back before scoring. An itinerary fits when the ride boards no earlier than 2 min before the trip starts, gets off no later than 3 min after it ends and no earlier than 15 min before. No fitting itinerary, no relabel: +1, +2 when boarding and alighting land within 5 min of where the trace puts them.
+2. **Path:** at least 70 % of the fixes lie within 200 m of the itinerary's legs; +1 at 90 %. Below 70 % the itinerary is rejected.
+3. **Underground gap:** two consecutive fixes at least 500 m apart, and at least 4× the trace's median spacing (so a sparse "Places only" track doesn't count), each within 300 m of a stop on the ride. +2, or +3 when the gaps cover a third of the ride.
+4. **Stations:** a fix within 250 m of the boarding stop and of the alighting stop: +1.
+5. **Walks** (timed fixes only): the trace walks (median ≤ 2.5 m/s, at least 60 s) to the boarding stop, and away from the alighting stop: +1 each.
+6. **Dwells** (timed fixes only): at 50 % or more of at least 3 intermediate stops the trace passes, it stays within 50 m for 10 s or more: +2.
+
+**Decision:** a trip becomes transit when an itinerary fits, the path holds, the score reaches **5**, and there is mode evidence a car can't produce: an underground gap, or dwells at stops plus both walks. A trip Dawarich already called transit needs only the fit and the path, to gain its lines. Anything less keeps Dawarich's mode. Timed fixes come from Dawarich's points for the trip; when they can't be read, the track's geometry is used and the walk and dwell checks are skipped.
+
+**Wire:** a relabelled segment has `mode: transit` and `transitLegs: LocationHistoryTransitLeg[]`, each `{ line: { name, color, textColor, routeType }, from, to: { name, coordinate }, startTime, endTime, geometry }`. Its `geometry` is snapped: the trace up to the boarding stop, the legs' route shapes, then the trace from the alighting stop.
+
+**Cost:** one points request and one transit query per checked trip, low priority on Barrelman's gate, with a 10 s budget for the whole response; answers are cached per user and trip for 12 hours. Any failure leaves the trip as Dawarich had it.
+
+**Rows:** a trip with `transitLegs` shows the lines' bullets (the app's route bullet, small) before `timeline.ride.stations` ("Atlantic Av–Barclays Ctr → 25 St"), the first leg's boarding stop to the last leg's alighting stop. The second line adds ` · ` and the distance. Its accessibility label is `timeline.ride.label` ("Rode the R from … to …"). A transit trip without legs keeps `timeline.modes.transit`.
+
+**Map:** each leg also draws in its line's colour (layer `timeline-transit`, width 4, above `timeline-paths-line`, colour from the feature's `color`, the transit mode colour when it has none).
+
 ## Data
 
 ### Endpoints
@@ -225,6 +250,7 @@ Mirror `server/src/types/location-history.types.ts`: `LocationHistoryStop { type
 | `timeline.stats.places` / `.distance` / `.moving` | Places / Distance / Moving |
 | `timeline.placeCount` | {n} place \| {n} places |
 | `timeline.modes.driving` / `.cycling` / `.walking` / `.transit` | Drove {distance} / Cycled {distance} / Walked {distance} / Rode transit {distance} |
+| `timeline.ride.stations` / `.label` | {from} → {to} / Rode the {lines} from {from} to {to} |
 | `timeline.unnamedStop` | Unnamed location |
 | `timeline.noEvents` | No location history for this range |
 | `timeline.loadFailed` | Couldn't load timeline |

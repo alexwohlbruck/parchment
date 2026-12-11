@@ -63,6 +63,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
         context.coordinator.mapTools.install(on: view)
         context.coordinator.photorealisticMark.install(on: view)
+        context.coordinator.centrePin.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
         context.coordinator.routeBuilder.install(on: view)
         context.coordinator.observeRotation(of: view)
@@ -167,6 +168,8 @@ struct MapCanvas: UIViewRepresentable {
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
+        let noteMarkers = NoteMarkers()
+        let centrePin = CentrePin()
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         let routeBuilder = RouteBuilderMapLayers()
@@ -563,6 +566,7 @@ struct MapCanvas: UIViewRepresentable {
             if let marker = annotation as? NavigationMarkerAnnotation { return NavigationMarkerView(annotation: marker) }
             if let pegman = streetView.view(for: annotation) { return pegman }
             if let friend = friendMarkers.view(for: annotation) { return friend }
+            if let note = noteMarkers.view(for: annotation) { return note }
             return nil
         }
 
@@ -818,6 +822,7 @@ struct MapCanvas: UIViewRepresentable {
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
             if routeBuilder.tap(at: recognizer.location(in: mapView)) { return }
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
+            if noteMarkers.tap(at: recognizer.location(in: mapView)) { return }
             if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             if canvases.publicTap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
@@ -1013,6 +1018,7 @@ struct MapCanvas: UIViewRepresentable {
             layerPreview.attach(to: style, styleJSON: styleJSON)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
+            noteMarkers.attach(to: mapView)
             canvases.attach(to: mapView)
             canvases.attach(to: style, dark: basemap?.variant.flavor == .dark)
             areaOverlays.attach(to: style, mapView: mapView)
@@ -1168,12 +1174,15 @@ struct MapCanvas: UIViewRepresentable {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
             routeBuilder.cameraDidChange()
+            centrePin.cameraDidChange()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
             routeBuilder.cameraDidChange()
+            centrePin.cameraDidChange()
+            noteMarkers.cameraDidRest()
             let wait = guidedMove.restsIn(at: CACurrentMediaTime())
             guard wait <= 0 else {
                 publishOrientation(mapView)

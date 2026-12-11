@@ -103,6 +103,18 @@ final class MapContextMenuStore {
     func planRouteFrom() { act { $0.directionsFrom($1) } }
     func addStop() { act { $0.fillFromMap($1, place: nil) } }
 
+    func addNote() {
+        guard let p = spot?.point else { return }
+        close()
+        router.push(.noteCreate(NoteCreateQuery(lat: p.lat, lng: p.lng)))
+    }
+
+    func addPlace() {
+        guard let p = spot?.point else { return }
+        close()
+        router.push(.quickEditNew(QuickEditQuery(lat: p.lat, lng: p.lng)))
+    }
+
     private func act(_ change: (DirectionsStore, Coordinates) -> Void) {
         guard let p = spot?.point else { return }
         close()

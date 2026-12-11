@@ -97,7 +97,10 @@ struct DroppedPinCard: View {
     }
 
     private static func isAction(_ item: ContextMenuItem) -> Bool {
-        if case .measure = item { false } else { true }
+        switch item {
+        case .measure, .addNote: false
+        default: true
+        }
     }
 
     @ViewBuilder
@@ -141,6 +144,8 @@ struct DroppedPinCard: View {
                 rowLabel(Text(verbatim: label).monospacedDigit(), symbol: "location")
             }
             .accessibilityLabel(Text(verbatim: label))
+        case .addNote:
+            Button { store.addNote() } label: { rowLabel(Text("notes.addNote"), symbol: "text.bubble") }
         case .measure(let adding):
             Menu {
                 Button { store.measureDistance() } label: { Label(adding ? "measure.addMeasurement" : "measure.distance", systemImage: "ruler") }
@@ -169,6 +174,8 @@ struct DroppedPinCard: View {
             }
         case .edit(let editors):
             Menu {
+                Button { store.addPlace() } label: { Label("quickEdit.addPlace", systemImage: "mappin.and.ellipse") }
+                Divider()
                 ForEach(editors, id: \.self) { editor in
                     Button(editor.name) { browser = store.url(editor).map(BrowserPage.init(url:)) }
                 }

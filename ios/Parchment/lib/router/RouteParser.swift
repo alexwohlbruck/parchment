@@ -83,9 +83,9 @@ enum RouteParser {
         case .developer: build("settings", "developer")
         #endif
         case .note(let id): build("note", id)
-        case .noteCreate: build("note", "create")
-        case .quickEditNew: build("edit", "new")
-        case .quickEditElement(let type, let id): build("edit", type.rawValue, String(id))
+        case .noteCreate(let q): build("note", "create", query: ["lat": q.lat.map(format), "lng": q.lng.map(format), "text": q.text, "place": q.place])
+        case .quickEditNew(let q): build("edit", "new", query: ["lat": q.lat.map(format), "lng": q.lng.map(format), "place": q.place])
+        case .quickEditElement(let type, let id, let place): build("edit", type.rawValue, String(id), query: ["place": place])
         case .lookout: build("lookout")
         case .friendDetail(let handle): build("lookout", "friend", handle)
         case .deviceDetail(let id): build("lookout", "device", id)
@@ -143,13 +143,18 @@ enum RouteParser {
             let query = TransitRouteQuery(direction: p.query["direction"], trip: p.query["trip"], vehicle: p.query["vehicle"])
             return .transitRoute(feedId: m[0], routeId: m[1], query: query)
         }
-        if p.match("note", "create") != nil { return .noteCreate }
+        if p.match("note", "create") != nil {
+            return .noteCreate(NoteCreateQuery(lat: p.query["lat"].flatMap(Double.init), lng: p.query["lng"].flatMap(Double.init),
+                                               text: p.query["text"], place: p.query["place"]))
+        }
         if let m = p.match("note", ":") { return .note(id: m[0]) }
-        if p.match("edit", "new") != nil { return .quickEditNew }
+        if p.match("edit", "new") != nil {
+            return .quickEditNew(QuickEditQuery(lat: p.query["lat"].flatMap(Double.init), lng: p.query["lng"].flatMap(Double.init), place: p.query["place"]))
+        }
         if let m = p.match("edit", ":", ":") {
             guard let type = OsmElementType(rawValue: m[0]), m[1].allSatisfy(\.isASCIIDigit), let id = Int(m[1])
             else { return nil }
-            return .quickEditElement(type: type, id: id)
+            return .quickEditElement(type: type, id: id, place: p.query["place"])
         }
         if p.match("library") != nil { return .library(tab: .collections) }
         if let m = p.match("library", ":"), let tab = LibraryKind(rawValue: m[0]) { return .library(tab: tab) }

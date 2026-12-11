@@ -62,9 +62,10 @@ enum AppRoute: Hashable {
     case developer
     #endif
     case note(id: String)
-    case noteCreate
-    case quickEditNew
-    case quickEditElement(type: OsmElementType, id: Int)
+    case noteCreate(NoteCreateQuery = NoteCreateQuery())
+    case quickEditNew(QuickEditQuery = QuickEditQuery())
+    /// `place` is the place found on the web this edit is about (`?place=`).
+    case quickEditElement(type: OsmElementType, id: Int, place: String? = nil)
     case lookout
     case friendDetail(handle: String)
     case deviceDetail(id: String)
@@ -232,6 +233,21 @@ enum LibraryKind: String, CaseIterable, Hashable {
         case .canvases: .libraryCanvases
         }
     }
+}
+
+/// `/note/create`'s query: the point, text to start from, and the place found on the web it's about.
+struct NoteCreateQuery: Hashable {
+    var lat: Double?
+    var lng: Double?
+    var text: String?
+    var place: String?
+}
+
+/// `/edit/new`'s query.
+struct QuickEditQuery: Hashable {
+    var lat: Double?
+    var lng: Double?
+    var place: String?
 }
 
 nonisolated enum OsmElementType: String, Hashable, Sendable {

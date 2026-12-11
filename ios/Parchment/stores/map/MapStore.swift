@@ -207,7 +207,7 @@ final class MapStore {
     }
 
     /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.
-    private var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
+    var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }

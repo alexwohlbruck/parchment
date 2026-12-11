@@ -114,7 +114,7 @@ When any configured entry at this scope is marked degraded (`IntegrationsStore.d
 
 Each entry is a row (not the web's tile grid):
 
-- **Leading:** a 40 pt/dp rounded tile in the integration's `color`: the initial in white on the colour (the apps don't ship the web's brand glyphs, *Platform differences*).
+- **Leading:** a 40 pt/dp rounded tile in the integration's `color` with its logo in white: `<server>/data/integration-icons/<icon>.png`, a 96 px white template the app tints. Until it loads, or without an `icon`, the name's initial.
 - **Title:** the name. **Second line:** `settings.integrations.descriptions.<id>`, two lines at most.
 - **Status**, in the trailing position as text: `…filter.notConnected` (no record), `…filter.disabled` (a record whose capabilities are all off), `…degraded.label` (in the warning colour) or `…filter.connected`. Paid and cloud show as `…filter.paid` / `…filter.cloud` in the second line's end (`· Paid · Cloud`).
 - **Disabled** (dimmed, not tappable) without the scope's write permission (`canConfigureScope`). A `user-e2ee` integration before identity setup is tappable but explains: `…scheme.setupRequired` with the action `…scheme.setupRequiredAction`, which opens Account at `#identity`.
@@ -324,7 +324,7 @@ Phone and tablet, light and dark, with `--admin-fixture`. Shots in `/tmp/parchme
 ## Platform differences
 
 - **Rows, not tiles.** The web's integration tiles and admin data tables become list rows on both apps, as iOS and Android Settings list accounts and apps. The status dot becomes text in the trailing position.
-- **No brand glyphs.** Integration icons are the initial on the integration's colour; the web's Simple Icons glyphs aren't bundled.
+- **Logos come from the server.** Definitions name a logo slug (`icon`); the server serves it at `/data/integration-icons/<slug>.svg` (the web masks it) and `.png` (the apps tint it). `scripts/export-integration-icons.ts` writes both from `simple-icons`, so no client bundles brand glyphs.
 - **Capability chips** are only in the Filter menu on iOS; Android shows filter chips per group, as Google apps filter lists.
 - **OpenStreetMap connect** opens the web's flow in the in-app browser until OSM editing brings the app's own.
 - **Developer** has only Navigation simulation and About this page (*Scope*).

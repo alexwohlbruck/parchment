@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useUnits } from '@/composables/useUnits'
 import {
   DropdownMenu,
@@ -65,6 +66,7 @@ const emit = defineEmits<{
   /** Metres along the profile under the pointer, or null when it leaves. */
   (e: 'hover', distance: number | null): void
 }>()
+const { t } = useI18n()
 const { formatDistance, formatElevation } = useUnits()
 const formatGrade = (grade: number) => `${grade > 0 ? '+' : ''}${grade.toFixed(1)}%`
 
@@ -100,7 +102,10 @@ watch(activeProfile, (profile) => {
 
 // Label of the currently-active profile tab (for the dropdown trigger)
 const activeLabel = computed(
-  () => visibleTabs.value.find(t => t.id === activeProfile.value)?.label ?? '',
+  () => {
+    const tab = visibleTabs.value.find(tab => tab.id === activeProfile.value)
+    return tab ? t(tab.labelKey) : ''
+  },
 )
 
 const chartData = computed<ChartDataPoint[]>(() => elevationProfile(props.geometry))
@@ -242,7 +247,7 @@ function handlePointer(e: PointerEvent) {
     const cat = getEdgeCategory(tab.id, seg)
     if (cat.group === 'unknown') continue
     const grade = tab.id === 'incline' && seg.averageSlope != null ? ` · ${formatGrade(seg.averageSlope)}` : ''
-    profiles.push({ label: cat.label + grade, color: cat.color })
+    profiles.push({ label: t(cat.labelKey) + grade, color: cat.color })
   }
 
   hoveredData.value = { distance, elevation: nearest.elevation, profiles }
@@ -282,7 +287,7 @@ const visibleBands = computed(() =>
     return { ...band, index, x, width: Math.max(1, xScale(band.endDistance) - x) }
   }),
 )
-const activeSummary = computed(() => profileSummary(activeStats.value, activeProfile.value))
+const activeSummary = computed(() => profileSummary(activeStats.value, activeProfile.value, t))
 </script>
 
 <template>
@@ -323,7 +328,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
               :style="{ backgroundColor: stat.color }"
             />
             <span class="text-[11px] text-muted-foreground leading-none">
-              {{ stat.percentage }}% {{ stat.label.toLowerCase() }}
+              {{ stat.percentage }}% {{ t(stat.labelKey).toLowerCase() }}
             </span>
           </div>
         </div>
@@ -342,7 +347,7 @@ const activeSummary = computed(() => profileSummary(activeStats.value, activePro
               :key="tab.id"
               :value="tab.id"
             >
-              {{ tab.label }}
+              {{ t(tab.labelKey) }}
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>

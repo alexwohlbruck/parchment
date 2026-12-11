@@ -2,7 +2,13 @@
 
 ### Added
 
+* Other apps and automations can open Parchment on the web with Google Maps-style links for directions, search, a place or a map view.
+* Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
+
 ### Changed
+
+* Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
+* The old desktop and mobile apps are retired. Use Parchment on the web instead, on any device.
 
 ### Fixed
 

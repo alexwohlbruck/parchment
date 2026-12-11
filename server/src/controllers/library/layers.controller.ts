@@ -1,8 +1,8 @@
 import { Elysia, t, status } from 'elysia'
-import { requireAuth } from '../../middleware/auth.middleware'
-import { permissions } from '../../middleware/auth.middleware'
+import { optionalAuth, permissions, requireAuth } from '../../middleware/auth.middleware'
 import { PermissionId } from '../../types/auth.types'
 import * as layersService from '../../services/library/layers.service'
+import { getDefaultTemplates } from '../../services/library/default-layers.service'
 import { LAYER_TYPES, MAP_ENGINES } from '../../types/layers.types'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { notFound } from './not-found'
@@ -332,37 +332,23 @@ app.group('', (g) =>
 
 app.group('', (g) =>
   g
-    .use(requireAuth)
-    .use(permissions(PermissionId.LAYERS_READ))
+    .use(optionalAuth)
     .get(
       '/layers/defaults',
-      async () => {
-        const {
-          DEFAULT_LAYER_TEMPLATES,
-          DEFAULT_GROUP_TEMPLATES,
-          resolveProxyUrls,
-        } = await import('../../constants/default-layers')
-        // SERVER_ORIGIN is the canonical public-origin env everything else uses;
-        // fall back to it so a deployment that sets only SERVER_ORIGIN doesn't
-        // silently emit localhost tile URLs (mixed-content-blocked on https).
-        const serverUrl =
-          process.env.SERVER_URL || process.env.SERVER_ORIGIN || 'http://localhost:5000'
-        return {
-          layers: DEFAULT_LAYER_TEMPLATES.map((t) => ({
-            ...t,
-            configuration: resolveProxyUrls(t.configuration, serverUrl),
-          })),
-          groups: DEFAULT_GROUP_TEMPLATES,
-        }
-      },
+      ({ user }) => getDefaultTemplates(Boolean(user)),
       {
-        detail: { tags: ['Layers'], summary: 'Get default layer templates',
-        responses: {
-          200: jsonResponse(
-            t.Object({ layers: t.Array(defaultLayerTemplateSchema), groups: t.Array(defaultLayerGroupTemplateSchema) }),
-            'Every default layer and group template',
-          ),
-        } },
+        detail: {
+          tags: ['Layers'],
+          summary: 'Get default layer templates',
+          description:
+            'Public. Signed in, every default template; signed out, only the keyless satellite imagery sources and their group, so a signed-out map can draw Hybrid and Aerial.',
+          responses: {
+            200: jsonResponse(
+              t.Object({ layers: t.Array(defaultLayerTemplateSchema), groups: t.Array(defaultLayerGroupTemplateSchema) }),
+              'The default layer and group templates, with tile URLs resolved for this server',
+            ),
+          },
+        },
       },
     ),
 )

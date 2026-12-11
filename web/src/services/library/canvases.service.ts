@@ -63,7 +63,7 @@ export const useCanvasesService = createSharedComposable(() => {
 
   function displayName(canvas: Canvas | null | undefined): string {
     if (!canvas) return ''
-    return canvas.name || 'Untitled canvas'
+    return canvas.name || t('canvases.untitled')
   }
 
   async function requireIdentity() {
@@ -150,7 +150,7 @@ export const useCanvasesService = createSharedComposable(() => {
       canvasesStore.upsertCanvas(hydrated)
       return hydrated
     } catch (error) {
-      toast.error('Failed to load canvas', { cause: error })
+      toast.error(t('canvases.loadFailed'), { cause: error })
       return null
     }
   }
@@ -447,8 +447,8 @@ export const useCanvasesService = createSharedComposable(() => {
       const status = (error as { response?: { status?: number } })?.response?.status
       toast.error(
         status === 400
-          ? 'Private canvases can’t be shared by link'
-          : 'Could not create a share link', { cause: error },
+          ? t('canvases.share.private')
+          : t('canvases.share.createFailed'), { cause: error },
       )
       return null
     }
@@ -464,7 +464,7 @@ export const useCanvasesService = createSharedComposable(() => {
       })
       return true
     } catch (error) {
-      toast.error('Could not revoke the share link', { cause: error })
+      toast.error(t('canvases.share.revokeFailed'), { cause: error })
       return false
     }
   }

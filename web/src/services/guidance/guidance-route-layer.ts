@@ -28,6 +28,8 @@ const OVERVIEW_SIGN_MIN_ZOOM = 12
 const BUBBLE_SPACING_PX = 36
 /** Radius the route turns through junctions with. */
 const CORNER_METERS = 8
+/** The route shows through the buildings and landmarks in front of it at half strength, as Apple Maps draws it. */
+const SHOWN_THROUGH: object = { 'line-occlusion-opacity': 0.5 }
 
 type Feature = GeoJSON.Feature<GeoJSON.Geometry>
 
@@ -68,6 +70,7 @@ export class GuidanceRouteLayer {
           'line-offset': this.offset() as never,
           'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 12, 6, 18, 22],
           'line-gradient': this.caseGradient(0) as never,
+          ...SHOWN_THROUGH,
         },
       },
       beforeId,
@@ -82,6 +85,7 @@ export class GuidanceRouteLayer {
           'line-offset': this.offset() as never,
           'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 12, 4, 18, 16],
           'line-gradient': this.gradient(0) as never,
+          ...SHOWN_THROUGH,
         },
       },
       beforeId,

@@ -18,6 +18,8 @@ defineProps<{
   closeLabel: string
   /** Panel width. Measure and Radius size to content; Isochrone is fixed. */
   widthClass?: string
+  /** The measured value, read out politely when it settles. */
+  announcement?: string
 }>()
 
 const emit = defineEmits<{ close: [] }>()
@@ -102,4 +104,5 @@ onUnmounted(() => (mapToolsStore.sheetHeight = 0))
       </CardContent>
     </Card>
   </div>
+  <span class="sr-only" aria-live="polite">{{ announcement }}</span>
 </template>

@@ -190,7 +190,7 @@ const warning = computed(() => constraintWarning({
   dwellMinutes: dwell.value,
   previous: props.prevConstraint,
   next: props.nextConstraint,
-}))
+}, t))
 
 function shiftBy(minutes: number) {
   let next = (draftTime.value ?? baseline.value).add(minutes, 'minute')
@@ -218,7 +218,7 @@ function remove() {
   open.value = false
 }
 
-const summary = computed(() => constraintSummary(props.modelValue, props.quiet ? null : props.arrivesAt))
+const summary = computed(() => constraintSummary(props.modelValue, props.quiet ? null : props.arrivesAt, t))
 const isSet = computed(() => summary.value?.tone === 'set')
 
 const heading = computed(() => {

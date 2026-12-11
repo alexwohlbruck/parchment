@@ -33,6 +33,7 @@ export interface TripStopSegment {
  */
 export function tripPlaceStops(
   segments: TripStopSegment[] | undefined | null,
+  fallbackLabel: string,
 ): TripPlaceStop[] {
   if (!segments) return []
 
@@ -46,7 +47,7 @@ export function tripPlaceStops(
         id: place.id ? `${index}-${place.id}` : String(index),
         segmentIndex: index,
         place,
-        label: end.label || place.name?.value || 'Stop',
+        label: end.label || place.name?.value || fallbackLabel,
         lngLat: { lat: end.location.lat, lng: end.location.lng },
         time: segment.endTime ?? null,
       },

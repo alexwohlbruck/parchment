@@ -11,7 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { MoreVertical, UserMinus, MapPin, RefreshCwIcon } from 'lucide-vue-next'
+import { MoreVertical, UserMinus, MapPin, RefreshCwIcon, EyeIcon } from 'lucide-vue-next'
 import { AppRoute } from '@/router/app-route'
 import type { Friendship } from '@/services/friends/friends.service'
 import type { FriendLocation } from '@/composables/friends/useFriendLocations'
@@ -109,7 +109,11 @@ const isLocationFresh = computed(
           <p class="text-xs text-muted-foreground truncate leading-tight">
             {{ alias }}<span v-if="domain">@{{ domain }}</span>
           </p>
-          <div v-if="friendLocation" class="flex items-center gap-1.5 mt-0.5">
+          <div v-if="friend.locationOnRequest" class="flex items-center gap-1 mt-0.5 text-[11px] text-muted-foreground">
+            <EyeIcon class="size-3 shrink-0" />
+            <span class="truncate">{{ t('friends.looks.tapToSee') }}</span>
+          </div>
+          <div v-else-if="friendLocation" class="flex items-center gap-1.5 mt-0.5">
             <div
               class="size-1.5 rounded-full shrink-0"
               :class="isLocationFresh ? 'bg-forest-500' : 'bg-muted-foreground/50'"

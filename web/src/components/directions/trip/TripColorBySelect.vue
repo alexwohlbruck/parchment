@@ -23,7 +23,10 @@ const selected = computed({
   get: () => colorBy.value ?? MODE,
   set: (v: string) => { colorBy.value = v === MODE ? null : (v as RouteProfileType) },
 })
-const label = computed(() => options.value.find(o => o.id === colorBy.value)?.label ?? t('directions.colorBy.mode'))
+const label = computed(() => {
+  const option = options.value.find(o => o.id === colorBy.value)
+  return option ? t(option.labelKey) : t('directions.colorBy.mode')
+})
 </script>
 
 <template>
@@ -38,7 +41,7 @@ const label = computed(() => options.value.find(o => o.id === colorBy.value)?.la
       <DropdownMenuRadioGroup v-model="selected">
         <DropdownMenuRadioItem :value="MODE">{{ t('directions.colorBy.mode') }}</DropdownMenuRadioItem>
         <DropdownMenuRadioItem v-for="option in options" :key="option.id" :value="option.id">
-          {{ option.label }}
+          {{ t(option.labelKey) }}
         </DropdownMenuRadioItem>
       </DropdownMenuRadioGroup>
     </DropdownMenuContent>

@@ -12,6 +12,7 @@ import { ref } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { RouteDetail } from '@/types/transit.types'
 import { useAuthStore } from '@/stores/auth.store'
+import { translate } from '@/lib/i18n'
 import { recentSearches, recentPlaces } from '@/services/recents/recents.service'
 import {
   recentPlaceIdentity,
@@ -22,6 +23,7 @@ import {
 } from '@/lib/recents/recent-entries'
 import { transitRouteToRecentPlace } from '@/lib/recents/transit-route-recent'
 import type { IconPack } from '@/types/icon.types'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useRecentsStore = defineStore('recents', () => {
   const authStore = useAuthStore()
@@ -162,7 +164,7 @@ export const useRecentsStore = defineStore('recents', () => {
   function recordPlace(place: Partial<Place>) {
     const userId = currentUserId()
     if (!userId) return
-    const entry = toRecentPlaceEntry(place)
+    const entry = toRecentPlaceEntry(place, translate('recents.untitledPlace'))
     if (!entry) return
     recentPlaces.record(entry, userId)
     places.value = recentPlaces.list()
@@ -201,6 +203,15 @@ export const useRecentsStore = defineStore('recents', () => {
     places.value = []
   }
 
+  function clear() {
+    recentSearches.close()
+    recentPlaces.close()
+    hydrations.searches = null
+    hydrations.places = null
+    searches.value = []
+    places.value = []
+  }
+
   return {
     searches,
     places,
@@ -216,5 +227,12 @@ export const useRecentsStore = defineStore('recents', () => {
     forget,
     clearSearches,
     clearPlaces,
+    clear,
   }
 })
+
+export const recentsAccountScope: AccountScope = {
+  storageKeys: ['recents-search-history', 'recents-recent-places'],
+  storeId: useRecentsStore.$id,
+  clear: () => useRecentsStore().clear(),
+}

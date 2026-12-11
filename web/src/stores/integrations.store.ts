@@ -18,6 +18,7 @@ import {
   isIntegrationDegraded,
   markIntegrationDegraded,
 } from '@/lib/integrations/integration-health'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useIntegrationsStore = defineStore('integrations', () => {
   // Use null as default to distinguish "never fetched" from "fetched but empty"
@@ -52,15 +53,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
   const integrationsReady = computed(
     () => Array.isArray(integrationConfigurations.value) && Array.isArray(availableIntegrations.value)
   )
-
-  const configuredIntegrations = computed(() => {
-    return safeAvailableArray().map(integration => ({
-      ...integration,
-      configuration: safeConfigurationsArray().filter(
-        config => config.integrationId === integration.id,
-      ),
-    }))
-  })
 
   /** One entry per stored record, plus an empty one for each scope still unconfigured. */
   const allIntegrations = computed<
@@ -264,7 +256,6 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     configurations,
     availableIntegrations,
     allIntegrations,
-    configuredIntegrations,
     getConfigurationsForIntegration,
     getConfigurationForScheme,
     mapboxAccessToken,
@@ -290,3 +281,9 @@ export const useIntegrationsStore = defineStore('integrations', () => {
     clearCache,
   }
 })
+
+export const integrationsAccountScope: AccountScope = {
+  storageKeys: ['integration-configurations', 'available-integrations'],
+  storeId: useIntegrationsStore.$id,
+  clear: () => useIntegrationsStore().clearCache(),
+}

@@ -8,6 +8,7 @@ import FriendInvitations from '@/components/friends/FriendInvitations.vue'
 import AddFriendDialog from '@/components/friends/AddFriendDialog.vue'
 import RecoveryWordsDialog from '@/components/identity/RecoveryWordsDialog.vue'
 import VehicleList from '@/components/vehicles/VehicleList.vue'
+import DeviceList from '@/components/devices/DeviceList.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { UserPlusIcon } from 'lucide-vue-next'
@@ -69,19 +70,22 @@ function handleSetupIdentity() {
 
 <template>
   <PanelLayout>
-    <h1 class="text-2xl font-semibold mb-3">Lookout</h1>
+    <h1 class="text-2xl font-semibold mb-3">{{ $t('lookout.title') }}</h1>
 
     <Tabs v-model="activeTab" class="flex-1 flex flex-col">
       <div class="-mx-3 px-3 flex items-end border-b" style="width: calc(100% + 1.5rem)">
         <TabsList variant="linear" class="border-b-0">
           <TabsTrigger value="friends" variant="linear">
-            Friends
+            {{ $t('lookout.tabs.friends') }}
+          </TabsTrigger>
+          <TabsTrigger v-if="canAccessFriends" value="devices" variant="linear">
+            {{ $t('lookout.tabs.devices') }}
           </TabsTrigger>
           <TabsTrigger value="trackers" variant="linear">
-            Trackers
+            {{ $t('lookout.tabs.trackers') }}
           </TabsTrigger>
           <TabsTrigger value="invitations" variant="linear" :count="pendingIncomingCount || null">
-            Invitations
+            {{ $t('lookout.tabs.invitations') }}
           </TabsTrigger>
         </TabsList>
         <div v-if="activeTab === 'friends' && canAccessFriends" class="flex items-center ml-auto pb-1">
@@ -99,6 +103,10 @@ function handleSetupIdentity() {
           />
         </template>
         <UpgradeBanner v-else feature="friends" required-tier="basic" />
+      </TabsContent>
+
+      <TabsContent v-if="canAccessFriends" value="devices" class="flex-1 pt-1.5">
+        <DeviceList />
       </TabsContent>
 
       <TabsContent value="trackers" class="flex-1 pt-1.5">

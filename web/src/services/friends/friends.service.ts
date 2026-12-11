@@ -19,6 +19,8 @@ export interface Friendship {
   status: 'accepted'
   establishedAt: string | null
   createdAt: string
+  /** They share with you only when you ask, so they never appear on your map. */
+  locationOnRequest?: boolean
 }
 
 export interface FriendInvitation {

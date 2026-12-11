@@ -91,8 +91,6 @@ both sides (chooser → receive or send). Entry points:
   userVerification before sealing; today it relies on session + user
   confirm. Add an `assertPasskeyForPrf()`-style gate before the upload
   step when any passkey is registered.
-- **Camera access is web-only.** Tauri mobile webview can access
-  `getUserMedia` on modern iOS/Android. Native Tauri plugin not wired.
 - **Sealed payload uploaded before SAS confirm.** Anti-MITM is enforced
   by AES-GCM + receiver-pub binding; a MITM can't unseal, only observe
   that a transfer happened.
@@ -227,30 +225,9 @@ encrypted envelope.
 re-encryption on rotation remains a TODO. Not blocking; wire it in
 alongside the canvas feature.
 
-### 7. Mobile Tauri OS-keystore
-**Why it's P0 for mobile users:** today mobile seeds sit in WebView
-`localStorage` — same security as regular browser (low). The E2EE
-promise doesn't hold on mobile until this lands.
-
-**Primitives partially ready:** desktop path exists (`keychain.rs`
-with `keyring` crate). Mobile needs different Rust crates (per-platform)
-because the desktop `keyring` crate doesn't target mobile.
-
-**What's needed:**
-- Android: Android Keystore via JNI through a Tauri plugin.
-  Options: `tauri-plugin-biometric` + Android `KeyStore` API, or a
-  custom Rust JNI bridge.
-- iOS: iOS Keychain via Swift through a Tauri plugin.
-  Can extend the existing `keyring` crate's mobile support path (exists,
-  but maturity varies), or write a small native command.
-- Web-facing contract stays the same (`storeSeed` / `getSeed`). The
-  detection in `key-storage.ts` already probes for command availability;
-  register the mobile commands and the probe will pick them up.
-- Handle biometric gating (FaceID / fingerprint) for read access on
-  sensitive platforms.
-
-**Rough shape:** platform-specific Rust code + probe. ~2-3 sessions,
-a lot of it platform-specific debugging.
+### 7. Mobile OS-keystore — **SHIPPED (native apps)**
+The native iOS and Android apps keep the wrapped seed in the Keychain and
+behind a Keystore key (`docs/native/features/13-library.md`).
 
 ---
 

@@ -1,5 +1,4 @@
 import { api } from '@/lib/api'
-import { isTauri } from '@/lib/platform/tauri'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
@@ -9,6 +8,7 @@ import { clearAllUserCaches } from '@/services/auth/user-cache.service'
 import { fetchPreferences } from '@/services/preferences.service'
 import { adoptAccountPreferences } from '@/stores/preferences/account-preferences'
 import { useVehiclesStore } from '@/stores/vehicles.store'
+import { useSyncStore } from '@/stores/sync.store'
 import { createSharedComposable } from '@vueuse/core'
 import { startRegistration, startAuthentication } from '@simplewebauthn/browser'
 import {
@@ -18,7 +18,6 @@ import {
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
 import { Passkey, PermissionId, PermissionRule, User } from '@/types/auth.types'
-import { auth as deviceStore } from '@/lib/platform/device-store'
 import { translate } from '@/lib/i18n'
 import {
   getNetworkErrorKind,
@@ -39,17 +38,6 @@ function authService() {
   const authStore = useAuthStore()
   const integrationService = useIntegrationService()
 
-  async function loadToken() {
-    if (isTauri) {
-      const token = await deviceStore.getToken()
-      if (token) {
-        authStore.setAuthToken(token)
-        setAuthHeader(token)
-      }
-      return token
-    }
-  }
-
   async function getPermissions() {
     const {
       data: { permissions, subscription, roles },
@@ -64,7 +52,6 @@ function authService() {
   }
 
   async function getAuthenticatedUser() {
-    const localAuthToken = await loadToken()
     const hasCachedUser = authStore.me !== undefined && authStore.me !== null
 
     const sessionPromise = api.get('auth/sessions/current')
@@ -85,7 +72,7 @@ function authService() {
             getPermissions()
             void syncPreferences()
           } else {
-            clearAllUserCaches()
+            void clearAllUserCaches()
             authStore.unsetAuthenticatedUser()
           }
         })
@@ -96,7 +83,7 @@ function authService() {
           // signing out here would wipe every cache exactly when the user
           // needs them most (offline launch).
           if (isRetriableNetworkError(getNetworkErrorKind(error))) return
-          clearAllUserCaches()
+          void clearAllUserCaches()
           authStore.unsetAuthenticatedUser()
         })
 
@@ -160,27 +147,15 @@ function authService() {
       data: { user, token: sessionId },
     } = response
 
-    if (isTauri) {
-      await deviceStore.setToken(sessionId)
-    }
-
     setAuthenticatedUser(user, sessionId)
     return response
   }
 
   async function signOut() {
     const response = await api.delete('auth/sessions')
-    if (isTauri) {
-      await deviceStore.clearToken()
-    }
     setAuthHeader(null)
 
-    // Clear all cached user data + the wrapped seed envelope and
-    // device-id in localStorage. Without this, the next user to sign
-    // in on the same browser would see the previous user's seed:
-    // everything would decrypt with the wrong personal key and the
-    // stale-device banner would trigger on every session.
-    clearAllUserCaches()
+    await clearAllUserCaches()
     const identityStore = useIdentityStore()
     await identityStore.clear()
 
@@ -199,7 +174,9 @@ function authService() {
     const t = translate
     const confirmed = await appService.confirmSignOut({
       title: t('palette.commands.signOut.confirmTitle'),
-      description: t('palette.commands.signOut.confirmDescription'),
+      description: useSyncStore().hasWork
+        ? t('palette.commands.signOut.confirmUnsynced')
+        : t('palette.commands.signOut.confirmDescription'),
       destructive: true,
       continueText: t('palette.commands.signOut.name'),
     })
@@ -437,7 +414,6 @@ function authService() {
   }
 
   return {
-    loadToken,
     getAuthenticatedUser,
     getPermissions,
     verifyEmail,

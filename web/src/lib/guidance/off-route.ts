@@ -77,6 +77,8 @@ export class OffRouteDetector {
   private offRoute = false
   private strikes = 0
   private rejoinStreak = 0
+  /** Closest the traveller has come to the route while inside the departure grace. */
+  private departureOffset = Infinity
   private options: OffRouteOptions
 
   constructor(options?: Partial<OffRouteOptions>) {
@@ -98,7 +100,7 @@ export class OffRouteDetector {
   }
 
   update(input: OffRouteInput): boolean {
-    const { courseLimit, minCourseSpeed, departureGrace, departureReach, rejoinFraction, minStrikes } = this.options
+    const { accuracyMargin, courseLimit, minCourseSpeed, departureGrace, departureReach, rejoinFraction, minStrikes } = this.options
     const radius = this.radius(input)
 
     if (this.offRoute) {
@@ -112,8 +114,12 @@ export class OffRouteDetector {
     }
 
     if (input.s < departureGrace && input.offset <= departureReach) {
-      this.strikes = 0
-      return false
+      this.departureOffset = Math.min(this.departureOffset, input.offset)
+      // Heading away from the start isn't departure noise: the route begins behind the traveller.
+      if (input.offset <= this.departureOffset + Math.max(accuracyMargin, input.accuracy)) {
+        this.strikes = 0
+        return false
+      }
     }
 
     const wrongCourse =
@@ -143,5 +149,6 @@ export class OffRouteDetector {
     this.offRoute = false
     this.strikes = 0
     this.rejoinStreak = 0
+    this.departureOffset = Infinity
   }
 }

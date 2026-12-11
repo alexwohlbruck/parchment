@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { translate } from '@/lib/i18n'
 import {
   checkHasLocalIdentity,
   fetchIdentityFromServer,
@@ -599,10 +600,7 @@ export const useIdentityStore = defineStore('identity', () => {
       return { success: false, error: 'No local seed to rotate' }
     }
     if (isStale.value) {
-      return {
-        success: false,
-        error: 'Your keys changed on another device. Unlock them here first.',
-      }
+      return { success: false, error: translate('friends.rotateKeys.errors.staleKeys') }
     }
     const friendsStore = useFriendsStore()
     await friendsStore.loadAll().catch(() => {})

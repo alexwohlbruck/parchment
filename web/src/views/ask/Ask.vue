@@ -12,7 +12,6 @@ import { PermissionId } from '@/types/auth.types'
 import { useAskHistoryService } from '@/services/ask/ask-history.service'
 import { useAskPreferencesStore } from '@/stores/preferences/ask-preferences.store'
 import { useOpenRouterConnect } from '@/services/ask/openrouter-connect.service'
-import { isTauri } from '@/lib/platform/tauri'
 import { useMapService } from '@/services/map/map.service'
 import { usePlaceService } from '@/services/place/place.service'
 import { getPlaceRoute } from '@/lib/place/place-route'
@@ -291,7 +290,7 @@ onUnmounted(() => {
           :description="access.reason === 'quota-exceeded' ? t('ask.quota.upgrade') : t('ask.locked.description')"
         />
         <div class="flex items-center gap-2">
-          <Button v-if="!isTauri" @click="connectOpenRouter">
+          <Button @click="connectOpenRouter">
             {{ t('ask.connect.action') }}
           </Button>
           <Button

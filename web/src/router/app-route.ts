@@ -60,6 +60,7 @@ export enum AppRoute {
   LOOKOUT = 'lookout',
   FRIEND_DETAIL = 'friend-detail',
   TRACKER_DETAIL = 'tracker-detail',
+  DEVICE_DETAIL = 'device-detail',
   TRANSIT_ROUTE = 'transit-route',
   DASHBOARD = 'dashboard',
   TIMELINE = 'timeline',

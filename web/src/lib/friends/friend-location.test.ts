@@ -4,6 +4,7 @@ import {
   isLocationStale,
   isNewerSample,
   isValidLocationData,
+  visibleOnMap,
 } from './friend-location'
 
 describe('isLocationStale', () => {
@@ -51,5 +52,18 @@ describe('isNewerSample', () => {
 
   test('an unparseable timestamp is ignored', () => {
     expect(isNewerSample(t, new Date('nope'))).toBe(false)
+  })
+})
+
+describe('visibleOnMap', () => {
+  const locations = [{ friendHandle: 'Ann@x' }, { friendHandle: 'bob@x' }]
+  const onRequest = new Set(['ann@x'])
+
+  test('hides friends who share only on request', () => {
+    expect(visibleOnMap(locations, onRequest, null).map((l) => l.friendHandle)).toEqual(['bob@x'])
+  })
+
+  test('shows the one whose page is open', () => {
+    expect(visibleOnMap(locations, onRequest, 'ann@X')).toHaveLength(2)
   })
 })

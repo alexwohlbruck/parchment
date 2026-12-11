@@ -2,11 +2,14 @@ import type { Router } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth.store'
 import { isChunkLoadError } from '@/lib/network-errors'
+import { formatLinkPath } from '@/lib/links/link-format'
 
 import { AppRoute } from './app-route'
 
 export function installGuards(router: Router) {
   router.beforeEach(async (to, from) => {
+    const formatted = formatLinkPath(to.fullPath)
+    if (formatted) return formatted
     const authStore = useAuthStore()
     // The offline fallback is a dead end to return to after signing in — it
     // only makes sense alongside the route that failed.

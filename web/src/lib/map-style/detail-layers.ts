@@ -133,6 +133,19 @@ export function golfPinOpacity(standing: boolean): any {
 export const OBJECT_FLAT_LAYERS = [TREE_LAYER, TREE_ROW_LAYER, FURNITURE_LAYER]
 
 /**
+ * The first label layer the 3D objects must stay behind: the first symbol layer
+ * past the last flat form of those objects. Undefined (on top) if the style has none.
+ */
+export function objectLabelAnchor(layers: readonly { id: string; type: string }[]): string | undefined {
+  let after = -1
+  layers.forEach((layer, i) => {
+    if (OBJECT_FLAT_LAYERS.includes(layer.id)) after = i
+  })
+  if (after < 0) return undefined
+  return layers.slice(after + 1).find(layer => layer.type === 'symbol')?.id
+}
+
+/**
  * The flat form's opacity ramp, so the 3D form can put it back.
  *
  * Hiding the circles has to be done with paint rather than `visibility`: a

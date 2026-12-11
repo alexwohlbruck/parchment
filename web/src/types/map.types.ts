@@ -7,7 +7,7 @@ import type {
 import { LayerType, MapEngine } from '@server/types/layers.types'
 import type { ClientRow } from '@/types/row.types'
 import type { Serialized } from '@server/types/wire.types'
-import { Map as MaplibreMap } from 'maplibre-gl'
+import type { Map as MaplibreMap } from 'maplibre-gl'
 import type { Image } from 'mapillary-js'
 import { Place } from '@/types/place.types'
 import type { IndoorFocus } from '@/lib/indoor/indoor-venue'
@@ -239,6 +239,8 @@ export type MapEvents = {
   contextmenu: {
     lngLat: LngLat
     point: { x: number; y: number }
+    /** `touch`, `pen` or `mouse` when the browser says which input opened it. */
+    pointerType: string | null
   }
   // TODO: Fold this into 'click' event
   'click:friend-marker': {
@@ -246,6 +248,9 @@ export type MapEvents = {
   }
   'click:tracker-marker': {
     trackerId: string
+  }
+  'click:device-marker': {
+    deviceId: string
   }
   indoor: IndoorFocus
   /** Credits the 3D imagery on screen requires, or null while none is drawn. */
@@ -284,18 +289,6 @@ export enum MapboxLayerType {
   HILLSHADE = 'hillshade',
   BACKGROUND = 'background',
   SKY = 'sky',
-}
-
-export enum MaplibreLayerType {
-  SYMBOL = 'symbol',
-  RASTER = 'raster',
-  FILL = 'fill',
-  LINE = 'line',
-  CIRCLE = 'circle',
-  HEATMAP = 'heatmap',
-  FILL_EXTRUSION = 'fill-extrusion',
-  HILLSHADE = 'hillshade',
-  BACKGROUND = 'background',
 }
 
 /**

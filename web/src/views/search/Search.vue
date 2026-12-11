@@ -93,7 +93,7 @@ let filtersRestored = false
 const unlistedHoursBreak = computed(() =>
   searchStore.unlistedHoursStart === null
     ? null
-    : { index: searchStore.unlistedHoursStart, title: 'Hours not listed' },
+    : { index: searchStore.unlistedHoursStart, title: t('search.hours.notListed') },
 )
 
 function filtersToQuery(): Record<string, string | undefined> {
@@ -466,7 +466,7 @@ async function performSearch(opts: { refit?: boolean } = {}) {
   } catch (error) {
     console.error('Search error:', error)
     searchStore.setSearchError(
-      error instanceof Error ? error.message : 'Search failed',
+      error instanceof Error ? error.message : t('search.error.description'),
     )
     searchStore.setSearchResults([])
   } finally {
@@ -637,7 +637,7 @@ watch(
           <span v-if="searchType === 'category'">{{ categoryTitle }}</span>
           <span v-else-if="searchType === 'brand'">{{ brandTitle }}</span>
           <span v-else-if="route.query.overpassQuery">Advanced Search</span>
-          <span v-else>Search Results</span>
+          <span v-else>{{ t('search.results.title') }}</span>
         </h2>
         <div class="flex items-center gap-2 text-sm text-muted-foreground">
           <!-- Brands have a real, cheap total; category/text results paginate on
@@ -651,7 +651,7 @@ watch(
             class="flex items-center gap-1 text-primary text-xs"
           >
             <Spinner class="size-2.5" />
-            <span>Updating…</span>
+            <span>{{ t('search.results.updating') }}</span>
           </div>
         </div>
       </div>
@@ -682,10 +682,10 @@ watch(
         !searchStore.hasResults
       "
       tone="error"
-      title="Search Error"
+      :title="t('search.error.title')"
       :description="searchStore.searchError"
     >
-      <Button size="sm" variant="outline" @click="performSearch">Try Again</Button>
+      <Button size="sm" variant="outline" @click="performSearch">{{ t('offline.retry') }}</Button>
     </EmptyState>
 
     <FindOnWebRow

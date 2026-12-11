@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Parchment</string>
+    <string name="server_add_placeholder" translatable="false">http://parchment-server:5000</string>
+</resources>

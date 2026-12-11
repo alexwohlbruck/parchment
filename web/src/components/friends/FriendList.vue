@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
@@ -13,7 +14,10 @@ import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useRemoveFriend } from '@/composables/friends/useRemoveFriend'
 import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { appEventBus } from '@/lib/event-bus'
+import { usePrimaryNotice } from '@/composables/devices/usePrimaryNotice'
+import { useDevicesStore } from '@/stores/devices/devices.store'
 import FriendCard from './FriendCard.vue'
+import FriendKeysUnreadableAlert from './FriendKeysUnreadableAlert.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { UserPlus, Users, Shield } from 'lucide-vue-next'
@@ -23,6 +27,7 @@ import { TransitionFade } from '@morev/vue-transitions'
 const { t } = useI18n()
 
 const friendsStore = useFriendsStore()
+const pinsStore = useFriendKeyPinsStore()
 const { removeFriend } = useRemoveFriend()
 const identityStore = useIdentityStore()
 const locationService = useLocationService()
@@ -49,6 +54,7 @@ watch(
   friends,
   async newFriends => {
     if (newFriends.length > 0 && isSetupComplete.value) {
+      void pinsStore.checkAll(newFriends)
       await loadLocationConfigs()
     }
   },
@@ -105,6 +111,9 @@ const hasAnyLocationSharing = computed(() =>
   Object.values(locationConfigs).some(c => isShareActive(c, now.value)),
 )
 
+const devicesStore = useDevicesStore()
+const { sharedFrom } = usePrimaryNotice()
+
 function handleLocationConfigChanged({
   friendHandle,
   ...state
@@ -116,6 +125,7 @@ onMounted(() => {
   appEventBus.on('location-config:changed', handleLocationConfigChanged)
   if (isSetupComplete.value) {
     friendLocations.fetchLocations()
+    if (!devicesStore.loaded) devicesStore.load().catch(() => undefined)
   }
 })
 
@@ -171,6 +181,8 @@ onUnmounted(() => {
          tab already labels this section. The Add-Friend action sits as
          a compact right-aligned button with the count beside it. -->
     <template v-else>
+      <FriendKeysUnreadableAlert />
+
       <div class="flex flex-col gap-2">
         <FriendCard
           v-for="friend in friends"
@@ -205,6 +217,7 @@ onUnmounted(() => {
             <p class="text-xs">
               {{ t('friends.e2ee.description') }}
             </p>
+            <p v-if="sharedFrom" class="text-xs mt-1">{{ sharedFrom }}</p>
           </div>
         </Alert>
       </TransitionFade>

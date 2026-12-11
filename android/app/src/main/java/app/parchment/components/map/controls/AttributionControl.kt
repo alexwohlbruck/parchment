@@ -1,0 +1,66 @@
+package app.parchment.components.map.controls
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.parchment.R
+import org.maplibre.android.maps.AttributionDialogManager
+import org.maplibre.android.maps.MapLibreMap
+
+/**
+ * The map's attribution ("i") as one of the map controls: a small `surfaceContainer` disc at the controls' elevation with
+ * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens MapLibre's attributions dialog.
+ */
+@Composable
+fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val dialog = remember(map) { AttributionDialogManager(context, map) }
+    DisposableEffect(dialog) { onDispose { dialog.onStop() } }
+    val label = stringResource(R.string.map__controls__mapInfo)
+    Box(
+        modifier
+            .minimumInteractiveComponentSize()
+            .clip(CircleShape)
+            .clickable(onClickLabel = label, role = Role.Button) { dialog.onClick(view) }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            modifier = Modifier.size(32.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shadowElevation = 3.dp,
+        ) {
+            val ink = MaterialTheme.colorScheme.onSurfaceVariant
+            Box(contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(20.dp)) {
+                    val x = size.width / 2
+                    drawCircle(ink, 1.5.dp.toPx(), Offset(x, 5.dp.toPx()))
+                    drawLine(ink, Offset(x, 8.75.dp.toPx()), Offset(x, 15.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                }
+            }
+        }
+    }
+}

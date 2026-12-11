@@ -4,6 +4,7 @@ import {
   parseDirectionsQuery,
   directionsQueryEquals,
   shareableWaypointId,
+  startsHere,
 } from './directions-url'
 
 describe('directions-url', () => {
@@ -122,5 +123,12 @@ describe('shareableWaypointId', () => {
     expect(shareableWaypointId({ id: 'shared-wp-0' })).toBeUndefined()
     // A bookmark id is a bare uuid — private to the user who saved it.
     expect(shareableWaypointId({ id: 'vAzo3WtqLXuZu7Oe4FW6ok6a' })).toBeUndefined()
+  })
+
+  it('reads a leading here as the person’s location, keeping later ids in step', () => {
+    const query = { wp: ['here', '35.3,-80.7,Stadium'], wpid: ['', 'osm/way/1'] } as never
+    expect(startsHere(query)).toBe(true)
+    expect(parseDirectionsQuery(query)!.waypoints).toEqual([{ lat: 35.3, lng: -80.7, label: 'Stadium', id: 'osm/way/1' }])
+    expect(startsHere({ wp: ['35.3,-80.7', 'here'] } as never)).toBe(false)
   })
 })

@@ -18,13 +18,7 @@ const errorToast = vi.fn()
 const toast = vi.fn()
 const openExternalLink = vi.fn()
 
-const environment = vi.hoisted(() => ({ isTauri: false }))
 vi.mock('@/lib/api', () => ({}))
-vi.mock('@/lib/platform/tauri', () => ({
-  get isTauri() {
-    return environment.isTauri
-  },
-}))
 vi.mock('@/lib/toast', () => ({
   toast: Object.assign((...args: unknown[]) => toast(...args), {
     error: (...args: unknown[]) => errorToast(...args),
@@ -177,7 +171,6 @@ describe('FeedbackDialog board selection', () => {
 
 describe('FeedbackDialog portal login', () => {
   beforeEach(() => {
-    environment.isTauri = false
     openExternalLink.mockClear()
     portalLoginEnabled.value = true
     createFeedbackPortalLogin.mockReset()
@@ -192,22 +185,6 @@ describe('FeedbackDialog portal login', () => {
     portalLoginEnabled.value = false
     const w = await mountOpen()
     expect(w.text()).not.toContain('feedback.openBoard')
-  })
-
-  it('opens the system browser on native apps without creating a web tab', async () => {
-    environment.isTauri = true
-    const open = vi.spyOn(window, 'open')
-    const w = await mountOpen()
-    await w
-      .findAll('button')
-      .find(b => b.text() === 'feedback.openBoard')!
-      .trigger('click')
-    await nextTick()
-    expect(open).not.toHaveBeenCalled()
-    expect(openExternalLink).toHaveBeenCalledWith(
-      'https://feedback.example.com/auth/widget-handoff?ott=once',
-    )
-    open.mockRestore()
   })
 
   it('reserves a tab during the click and navigates it after signing in', async () => {

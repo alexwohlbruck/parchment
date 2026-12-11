@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest'
 import { buildNavRoute, pointAt } from './nav-route'
 import { GuidanceEngine } from './guidance-engine'
 import { DEFAULT_OFF_ROUTE_OPTIONS, OffRouteDetector, offRouteOptionsFor, type OffRouteInput } from './off-route'
-import { polyline } from '@/test/fixtures/guidance/nav-routes'
+import { cityDrive, polyline } from '@/test/fixtures/guidance/nav-routes'
 import { projectLatLng } from '@/lib/geo/geodesy'
 
 const onRoute: OffRouteInput = { offset: 0, accuracy: 5, speed: 1.4, courseError: 0, s: 200, distanceToManeuver: 100 }
@@ -49,6 +49,13 @@ describe('OffRouteDetector', () => {
     expect(fixesToLeave('driving', { s: 0, offset: 2000 })).toBe(2)
   })
 
+  test('the departure grace ends once the traveller heads away from the start', () => {
+    const detector = new OffRouteDetector(offRouteOptionsFor('driving'))
+    const at = (offset: number) => detector.update({ ...onRoute, s: 0, offset, speed: 11, courseError: 100 })
+    expect([60, 55, 70, 60].map(at)).toEqual([false, false, false, false])
+    expect([85, 100].map(at)).toEqual([false, true])
+  })
+
   test('walking back along the route counts, a sideways course does not', () => {
     expect(fixesToLeave('walking', { courseError: 170 })).toBe(6)
     expect(fixesToLeave('walking', { courseError: 90 })).toBeNull()
@@ -79,5 +86,24 @@ describe('GuidanceEngine off-route by mode', () => {
 
   test('the same walk on a driving route takes 50 m to leave it', () => {
     expect(secondsToLeave('driving')).toBeGreaterThanOrEqual(36)
+  })
+
+  test('a driver who keeps going after a wrong turn leaves the new route within about 50 m', () => {
+    const route = buildNavRoute([cityDrive()])
+    const engine = new GuidanceEngine(route)
+    let t = 0
+    for (let s = 0; s <= 300; s += 11) engine.pushFix({ t: ++t, position: pointAt(route, s), accuracy: 5, speed: 11, heading: 0 })
+    let position = pointAt(route, 300)
+    const metresToLeave = () => {
+      for (let metres = 11; metres <= 300; metres += 11) {
+        position = projectLatLng(position, 11, 270, 1)
+        engine.pushFix({ t: ++t, position, accuracy: 5, speed: 11, heading: 270 })
+        if (engine.isOffRoute) return metres
+      }
+      return null
+    }
+    expect(metresToLeave()).toBeLessThanOrEqual(55)
+    engine.setRoute(buildNavRoute([{ mode: 'driving', geometry: polyline([[180, 300], [90, 500]], position) }]))
+    expect(metresToLeave()).toBeLessThanOrEqual(55)
   })
 })

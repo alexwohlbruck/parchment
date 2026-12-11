@@ -1,0 +1,50 @@
+import CoreGraphics
+import Testing
+@testable import Parchment
+
+struct WideLayoutTests {
+    private typealias Metrics = FloatingSheetMetrics
+
+    @Test func regularWidthIsWide() {
+        #expect(LayoutMode(regularWidth: true) == .wide)
+        #expect(LayoutMode(regularWidth: false) == .phone)
+    }
+
+    @Test(arguments: [(1376.0, 375.0), (1100.0, 375.0), (1032.0, 320.0), (694.0, 320.0)])
+    func cardIsAppleMapsWidthForTheWindow(_ window: CGFloat, _ width: CGFloat) {
+        #expect(Metrics.width(window: window) == width)
+    }
+
+    @Test func halfIsMeasuredWhenKnownAndKeptBetweenPeekAndFull() {
+        #expect(Metrics.Heights(peek: 72, half: 300, available: 900).half == 300)
+        #expect(Metrics.Heights(peek: 72, half: nil, available: 900).half == 450)
+        #expect(Metrics.Heights(peek: 72, half: 2000, available: 900).half == 900)
+        #expect(Metrics.Heights(peek: 72, half: 10, available: 900).half == 72)
+    }
+
+    @Test func aDragSettlesOnTheNearestHeight() {
+        let heights = Metrics.Heights(peek: 72, half: 400, available: 900)
+        #expect(heights.settle(projected: 100) == .peek)
+        #expect(heights.settle(projected: 520) == .half)
+        #expect(heights.settle(projected: 1200) == .full)
+    }
+
+    @Test func detentsStepWithinRange() {
+        #expect(Metrics.Detent.peek.raised == .half)
+        #expect(Metrics.Detent.full.raised == .full)
+        #expect(Metrics.Detent.peek.lowered == .peek)
+    }
+
+    @Test func mapClearsTheCardFromBelowAtPeekAndBesideItWhenTaller() {
+        #expect(Metrics.mapPadding(.peek, height: 72, width: 320, safeLeading: 0, safeBottom: 20) == .init(leading: 0, bottom: 104))
+        #expect(Metrics.mapPadding(.half, height: 400, width: 320, safeLeading: 0, safeBottom: 20) == .init(leading: 344, bottom: 0))
+        #expect(Metrics.mapPadding(.full, height: 900, width: 375, safeLeading: 10, safeBottom: 20) == .init(leading: 409, bottom: 0))
+    }
+
+    @Test func zoomButtonsDefaultToTheLayoutUntilChosen() {
+        #expect(LayoutMode.wide.zoomControlShown(chosen: nil))
+        #expect(!LayoutMode.phone.zoomControlShown(chosen: nil))
+        #expect(LayoutMode.phone.zoomControlShown(chosen: true))
+        #expect(!LayoutMode.wide.zoomControlShown(chosen: false))
+    }
+}

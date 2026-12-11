@@ -18,9 +18,7 @@ export {
 export { buildRoadsOnlyStyle } from './roads-only'
 export {
   BUILDING_HEIGHT_PROPERTY,
-  BUILDING_HEIGHT_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
-  BUILDING_BASE_EXPRESSION,
   BUILDING_MIN_HEIGHT_PROPERTY,
 } from './building-paint'
 export { layerGroups } from './layer-groups'

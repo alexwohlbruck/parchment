@@ -1,6 +1,7 @@
 import type { ResponseError } from '@/lib/network-errors'
 import { createSharedComposable } from '@vueuse/core'
 import { useArchiveService } from '@/services/library/archive.service'
+import { useAppService } from '@/services/app.service'
 import { toast } from '@/lib/toast'
 import { api } from '@/lib/api'
 import { isOffline } from '@/lib/connectivity'
@@ -45,7 +46,7 @@ export const useRoutesService = createSharedComposable(() => {
 
   function getRouteDisplayName(route: Route | null | undefined): string {
     if (!route) return ''
-    return route.name || 'Untitled route'
+    return route.name || t('library.entities.routes.untitled')
   }
 
   async function buildMetadataEnvelope(
@@ -367,7 +368,7 @@ export const useRoutesService = createSharedComposable(() => {
           t('offline.sync.labels.delete', { name: existing?.name ?? '' }),
         )
       }
-      toast.success('Route deleted')
+      toast.success(t('library.routeDetail.deleted'))
       return true
     }
 
@@ -377,7 +378,7 @@ export const useRoutesService = createSharedComposable(() => {
       const deleted = existing?.body ? existing : await fetchRouteById(id)
       await replayDelete(id)
       if (deleted?.body) recordDelete(id, paramsOf(deleted))
-      else toast.success('Route deleted')
+      else toast.success(t('library.routeDetail.deleted'))
       return true
     } catch (error) {
       if (isRetriableNetworkError(getNetworkErrorKind(error))) {
@@ -386,6 +387,19 @@ export const useRoutesService = createSharedComposable(() => {
       toast.error('Failed to delete route', { cause: error })
       return false
     }
+  }
+
+  async function confirmAndDeleteRoute(id: string): Promise<boolean> {
+    const confirmed = await useAppService().confirm({
+      title: t('library.dialog.deleteRoute.title', {
+        name: getRouteDisplayName(routesStore.getRouteById(id)),
+      }),
+      description: t('library.dialog.deleteRoute.description'),
+      continueText: t('general.delete'),
+      cancelText: t('general.cancel'),
+      destructive: true,
+    })
+    return confirmed && deleteRoute(id)
   }
 
   function setArchived(id: string, archived: boolean) {
@@ -417,9 +431,9 @@ export const useRoutesService = createSharedComposable(() => {
     } catch (caught) {
       const err = caught as ResponseError
       if (err?.response?.status === 400) {
-        toast.error('Private (end-to-end encrypted) routes can’t be shared by link', { cause: err })
+        toast.error(t('library.routeDetail.linkPrivate'), { cause: err })
       } else {
-        toast.error('Failed to create share link', { cause: err })
+        toast.error(t('library.routeDetail.linkCreateFailed'), { cause: err })
       }
       return null
     }
@@ -434,7 +448,7 @@ export const useRoutesService = createSharedComposable(() => {
       }
       return true
     } catch (error) {
-      toast.error('Failed to revoke share link', { cause: error })
+      toast.error(t('library.routeDetail.linkRevokeFailed'), { cause: error })
       return false
     }
   }
@@ -461,6 +475,7 @@ export const useRoutesService = createSharedComposable(() => {
     createRoute,
     updateRoute,
     deleteRoute,
+    confirmAndDeleteRoute,
     setArchived,
     createShareLink,
     revokeShareLink,

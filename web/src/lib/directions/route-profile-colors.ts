@@ -19,7 +19,7 @@ export type RouteProfileType =
   | 'infrastructure'
 
 export interface ProfileCategory {
-  label: string
+  labelKey: string
   color: string
   caseColor: string // darker variant for map outline / case layer
   group: string
@@ -28,7 +28,7 @@ export interface ProfileCategory {
 /** Metadata for each profile tab */
 export interface ProfileTabDef {
   id: RouteProfileType
-  label: string
+  labelKey: string
   /** Which travel modes show this tab */
   modes: TravelMode[]
 }
@@ -38,58 +38,58 @@ export interface ProfileTabDef {
  * include the current travel mode.
  */
 export const PROFILE_TABS: ProfileTabDef[] = [
-  { id: 'stress',  label: 'Comfort', modes: ['cycling'] as TravelMode[] },
-  { id: 'infrastructure', label: 'Infrastructure', modes: ['cycling'] as TravelMode[] },
-  { id: 'surface', label: 'Surface',       modes: ['cycling', 'walking', 'driving'] as TravelMode[] },
-  { id: 'incline', label: 'Incline',       modes: ['cycling', 'walking'] as TravelMode[] },
+  { id: 'stress', labelKey: 'directions.colorBy.profiles.stress', modes: ['cycling'] as TravelMode[] },
+  { id: 'infrastructure', labelKey: 'directions.colorBy.profiles.infrastructure', modes: ['cycling'] as TravelMode[] },
+  { id: 'surface', labelKey: 'directions.colorBy.profiles.surface', modes: ['cycling', 'walking', 'driving'] as TravelMode[] },
+  { id: 'incline', labelKey: 'directions.colorBy.profiles.incline', modes: ['cycling', 'walking'] as TravelMode[] },
 ]
 
 export const SURFACE_CATEGORIES: Record<string, ProfileCategory> = {
-  paved_smooth: { label: 'Paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
-  paved: { label: 'Paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
-  paved_rough: { label: 'Rough paved', color: '#e97f00', caseColor: '#a54100', group: 'rough' },
-  compacted: { label: 'Compacted', color: '#e97f00', caseColor: '#a54100', group: 'rough' },
-  gravel: { label: 'Gravel', color: '#f86f3b', caseColor: '#b12b00', group: 'unpaved' },
-  dirt: { label: 'Dirt', color: '#f86f3b', caseColor: '#b12b00', group: 'unpaved' },
-  path: { label: 'Path', color: '#b33c2c', caseColor: '#761408', group: 'trail' },
-  impassable: { label: 'Impassable', color: '#b33c2c', caseColor: '#761408', group: 'trail' },
-  unknown: { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
+  paved_smooth: { labelKey: 'directions.colorBy.surface.paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
+  paved: { labelKey: 'directions.colorBy.surface.paved', color: '#7ca06a', caseColor: '#426330', group: 'paved' },
+  paved_rough: { labelKey: 'directions.colorBy.surface.roughPaved', color: '#e97f00', caseColor: '#a54100', group: 'rough' },
+  compacted: { labelKey: 'directions.colorBy.surface.compacted', color: '#e97f00', caseColor: '#a54100', group: 'rough' },
+  gravel: { labelKey: 'directions.colorBy.surface.gravel', color: '#f86f3b', caseColor: '#b12b00', group: 'unpaved' },
+  dirt: { labelKey: 'directions.colorBy.surface.dirt', color: '#f86f3b', caseColor: '#b12b00', group: 'unpaved' },
+  path: { labelKey: 'directions.colorBy.surface.path', color: '#b33c2c', caseColor: '#761408', group: 'trail' },
+  impassable: { labelKey: 'directions.colorBy.surface.impassable', color: '#b33c2c', caseColor: '#761408', group: 'trail' },
+  unknown: { labelKey: 'directions.colorBy.unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
 export const INCLINE_CATEGORIES: Record<string, ProfileCategory> = {
-  steep_up:     { label: 'Steep uphill',     color: '#b33c2c', caseColor: '#761408', group: 'steep_up' },
-  moderate_up:  { label: 'Uphill',           color: '#f86f3b', caseColor: '#b12b00', group: 'moderate_up' },
-  gentle_up:    { label: 'Gentle uphill',    color: '#e97f00', caseColor: '#a54100', group: 'gentle_up' },
-  flat:         { label: 'Flat',             color: '#a3c095', caseColor: '#7ca06a', group: 'flat' },
-  gentle_down:  { label: 'Gentle downhill',  color: '#7ca06a', caseColor: '#426330', group: 'gentle_down' },
-  moderate_down:{ label: 'Downhill',         color: '#426330', caseColor: '#314d21', group: 'moderate_down' },
-  steep_down:   { label: 'Steep downhill',   color: '#314d21', caseColor: '#223815', group: 'steep_down' },
-  unknown:      { label: 'Unknown',          color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
+  steep_up:     { labelKey: 'directions.colorBy.incline.steepUp', color: '#b33c2c', caseColor: '#761408', group: 'steep_up' },
+  moderate_up:  { labelKey: 'directions.colorBy.incline.up', color: '#f86f3b', caseColor: '#b12b00', group: 'moderate_up' },
+  gentle_up:    { labelKey: 'directions.colorBy.incline.gentleUp', color: '#e97f00', caseColor: '#a54100', group: 'gentle_up' },
+  flat:         { labelKey: 'directions.colorBy.incline.flat', color: '#a3c095', caseColor: '#7ca06a', group: 'flat' },
+  gentle_down:  { labelKey: 'directions.colorBy.incline.gentleDown', color: '#7ca06a', caseColor: '#426330', group: 'gentle_down' },
+  moderate_down:{ labelKey: 'directions.colorBy.incline.down', color: '#426330', caseColor: '#314d21', group: 'moderate_down' },
+  steep_down:   { labelKey: 'directions.colorBy.incline.steepDown', color: '#314d21', caseColor: '#223815', group: 'steep_down' },
+  unknown:      { labelKey: 'directions.colorBy.unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
 // Coloured from the bike suitability ramp, at a score inside each band, so
 // the legend matches the map layer. Kept under the 'stress' id internally.
 
-const suitabilityCategory = (label: string, group: string, score: number): ProfileCategory => ({
-  label, group, color: bikeSuitabilityColor(score), caseColor: bikeSuitabilityColor(score, 0.35),
+const suitabilityCategory = (labelKey: string, group: string, score: number): ProfileCategory => ({
+  labelKey, group, color: bikeSuitabilityColor(score), caseColor: bikeSuitabilityColor(score, 0.35),
 })
 
 export const STRESS_CATEGORIES: Record<string, ProfileCategory> = {
-  very_high: suitabilityCategory('Very comfortable', 'very_high', 90),
-  high:      suitabilityCategory('Comfortable', 'high', 72),
-  moderate:  suitabilityCategory('Moderate', 'moderate', 57),
-  low:       suitabilityCategory('Stressful', 'low', 40),
-  very_low:  suitabilityCategory('Very stressful', 'very_low', 15),
-  unknown:   { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
+  very_high: suitabilityCategory('directions.colorBy.stress.veryComfortable', 'very_high', 90),
+  high:      suitabilityCategory('directions.colorBy.stress.comfortable', 'high', 72),
+  moderate:  suitabilityCategory('directions.colorBy.stress.moderate', 'moderate', 57),
+  low:       suitabilityCategory('directions.colorBy.stress.stressful', 'low', 40),
+  very_low:  suitabilityCategory('directions.colorBy.stress.veryStressful', 'very_low', 15),
+  unknown:   { labelKey: 'directions.colorBy.unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
 export const INFRASTRUCTURE_CATEGORIES: Record<string, ProfileCategory> = {
-  path:      { label: 'Bike path', color: '#1f8a5b', caseColor: '#0f5536', group: 'path' },
-  protected: { label: 'Protected lane', color: '#2fa36f', caseColor: '#17673f', group: 'protected' },
-  lane:      { label: 'Bike lane', color: '#62c08f', caseColor: '#2f7f55', group: 'lane' },
-  shared:    { label: 'Shared', color: '#a3cdb6', caseColor: '#5d8a72', group: 'shared' },
-  none:      { label: 'Mixed traffic', color: '#8f969c', caseColor: '#565c61', group: 'none' },
-  unknown:   { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
+  path:      { labelKey: 'directions.colorBy.infrastructure.path', color: '#1f8a5b', caseColor: '#0f5536', group: 'path' },
+  protected: { labelKey: 'directions.colorBy.infrastructure.protected', color: '#2fa36f', caseColor: '#17673f', group: 'protected' },
+  lane:      { labelKey: 'directions.colorBy.infrastructure.lane', color: '#62c08f', caseColor: '#2f7f55', group: 'lane' },
+  shared:    { labelKey: 'directions.colorBy.infrastructure.shared', color: '#a3cdb6', caseColor: '#5d8a72', group: 'shared' },
+  none:      { labelKey: 'directions.colorBy.infrastructure.none', color: '#8f969c', caseColor: '#565c61', group: 'none' },
+  unknown:   { labelKey: 'directions.colorBy.unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' },
 }
 
 const FACILITY_GROUPS: Record<string, string> = {
@@ -174,7 +174,7 @@ export function getEdgeCategory(
     case 'infrastructure':
       return getInfrastructureCategory(edge.bikeFacility)
     default:
-      return { label: 'Unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' }
+      return { labelKey: 'directions.colorBy.unknown', color: '#c1a57b', caseColor: '#a18559', group: 'unknown' }
   }
 }
 

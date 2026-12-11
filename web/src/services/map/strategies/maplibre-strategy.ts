@@ -1,4 +1,5 @@
 import { MOON_ATTRIBUTION } from '@/lib/map-globe/moon'
+import { eventPointerType } from '@/lib/map/interaction/placement-mode'
 import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 import { CLOUDS_ATTRIBUTION } from '@/lib/map-globe/clouds'
 import { attachPoiElevation } from '@/services/map/poi-elevation.service'
@@ -68,7 +69,7 @@ import {
 
 import { mapEventBus } from '@/lib/event-bus'
 import { mapPoiClickPolicy } from '@/lib/map/interaction/map-poi-interaction'
-import { mapboxLayerToMaplibreLayer } from '@/lib/map/style/mapbox-style-compat'
+import { maplibreOverlayConfiguration } from '@/lib/layers/overlay-layers'
 import { parsePlanetilerOsmId } from '@/lib/map/interaction/osm-feature-id'
 import { useMapStore } from '@/stores/map/map.store'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
@@ -88,8 +89,6 @@ import {
   layerGroups,
   maplibreProjection,
   MAX_PITCH,
-  BUILDING_HEIGHT_EXPRESSION,
-  BUILDING_BASE_EXPRESSION,
   BUILDING_ROOF_EDGE_LAYER,
   type FlavorId,
 } from '@/lib/map-style'
@@ -97,6 +96,8 @@ import { imageryStyle, isImageryStyleId, photorealisticSource, type ImagerySourc
 import type { PhotorealisticLayer } from '@/lib/imagery/photorealistic-layer'
 import { apiFetchAuth } from '@/lib/api'
 import { isTransitPoi } from '@/lib/map-style/transit-poi.mjs'
+import { basemapGroup, labelGroups } from '@/lib/map-style/layer-groups'
+import { buildings3dPaint } from '@/lib/map-style/building-paint'
 import { combineFilters } from '@/lib/map-style/combine-filters'
 import { registerPoiBadges, type BadgeHost } from '@/lib/map-style/poi-badge'
 import { ISOLATED_COLLISION_LAYERS } from '@/lib/map-style/poi-dots'
@@ -111,6 +112,7 @@ import {
 } from '@/services/map/barrelman-buildings.service'
 import {
   OBJECT_FLAT_LAYERS,
+  objectLabelAnchor,
   GOLF_PIN_LAYER,
   golfPinOpacity,
   golfFlagStanding,
@@ -156,7 +158,6 @@ import {
   DECIDUOUS,
   MIDSUMMER,
   dayOfYear,
-  rampAt,
   seasonRamps,
   yearAt,
 } from '@/lib/map-objects/seasons'
@@ -164,7 +165,8 @@ import { objectPalette } from '@/lib/map-objects/object-palette'
 import { LandmarkLayer } from '@/lib/map-objects/landmarks/landmark-layer'
 import { GROUND_LAYERS, baseGroundColor, groundColor, type GroundLayer } from '@/lib/map-style/seasonal-ground'
 import { themeEngraved, themeShading } from '@/lib/map-style/themes'
-import { INSIDE_STATE, landmarkFlavor, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replaceablePaint, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { INSIDE_STATE, REPLACEABLE_SOURCE_LAYERS, REPLACED_STATE, replacedIds } from '@/lib/map-objects/landmarks/landmarks'
+import { seasonalLandmarkFlavor } from '@/lib/map-objects/landmarks/landmark-flavor'
 import { FURNITURE_OBJECTS } from '@/lib/map-objects/kinds/furniture'
 import {
   terrainSource,
@@ -190,7 +192,7 @@ import {
 import { shadowStrength } from '@/lib/map/lighting/shadow-mode'
 import { setFrameTaskBudget } from '@/lib/map/rendering/frame-task'
 import { onViewSettled } from '@/lib/map/camera/view-settled'
-import { streetViewPaint, themedStreetViewLayer } from '@/lib/street-view/street-view-paint'
+import { streetViewPaint } from '@/lib/street-view/street-view-paint'
 /** Milliseconds of each frame the map's background tasks share, at rest and while the camera moves. */
 const RESTING_TASK_BUDGET = 4
 const MOVING_TASK_BUDGET = 2
@@ -210,18 +212,8 @@ const DECK_BEDS = 'deck-beds'
 /** Longest the object models wait for the first tiles; see `firstTilesLaidOut`. */
 const FIRST_TILES_WAIT_MS = 3000
 
-/**
- * The first label layer the 3D objects must stay behind: the first symbol layer
- * past the last flat form of those objects. Undefined (on top) if the style has none.
- */
 function firstLabelLayer(map: MaplibreMap): string | undefined {
-  const layers = map.getStyle()?.layers ?? []
-  let after = -1
-  layers.forEach((layer, i) => {
-    if (OBJECT_FLAT_LAYERS.includes(layer.id)) after = i
-  })
-  if (after < 0) return undefined
-  return layers.slice(after + 1).find(layer => layer.type === 'symbol')?.id
+  return objectLabelAnchor(map.getStyle()?.layers ?? [])
 }
 
 /**
@@ -554,7 +546,7 @@ export class MaplibreStrategy extends MapStrategy {
     })
     this.mapInstance.on('contextmenu', e => {
       e.preventDefault()
-      this.emitContextMenu(e.lngLat, e.point)
+      this.emitContextMenu(e.lngLat, e.point, eventPointerType(e.originalEvent))
     })
 
     this.mapInstance.on('click', 'mapillary-image', e => {
@@ -593,25 +585,24 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   setPoiLabels(value: boolean) {
-    this.setLayerGroupVisibility('poi', [...layerGroups.poi, ...layerGroups.detailLabels], value)
+    this.setLayerGroupVisibility('poi', labelGroups.poi, value)
   }
 
   setRoadLabels(value: boolean) {
-    this.setLayerGroupVisibility('roadLabels', layerGroups.roadLabels, value)
+    this.setLayerGroupVisibility('roadLabels', labelGroups.roadLabels, value)
   }
 
   setTransitLabels(value: boolean) {
-    this.setLayerGroupVisibility('transit', layerGroups.transit, value)
+    this.setLayerGroupVisibility('transit', labelGroups.transit, value)
   }
 
   setPlaceLabels(value: boolean) {
-    this.setLayerGroupVisibility('placeLabels', layerGroups.placeLabels, value)
+    this.setLayerGroupVisibility('placeLabels', labelGroups.placeLabels, value)
   }
 
   setBasemapGroup(name: string, value: boolean) {
-    const ids = (layerGroups as Record<string, string | string[]>)[name]
-    if (!Array.isArray(ids)) return
-    this.setLayerGroupVisibility(name, ids, value)
+    const ids = basemapGroup(name)
+    if (ids) this.setLayerGroupVisibility(name, ids, value)
   }
 
   setIndoorMaps(value: boolean) {
@@ -688,32 +679,10 @@ export class MaplibreStrategy extends MapStrategy {
     const buildingLayerId = layerGroups.building3d
     if (!this.mapInstance.getLayer(buildingLayerId)) return
 
-    if (value) {
-      // Restore exactly what the style defines, zoom ramp included, rather
-      // than a literal height that would skip the grow-in.
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-height',
-        replaceablePaint('fill-extrusion', 'fill-extrusion-height', BUILDING_HEIGHT_EXPRESSION),
-      )
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-base',
-        BUILDING_BASE_EXPRESSION,
-      )
-    } else {
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-height',
-        // Still a zoom curve: a feature state written before the tiles are laid out again is read through the old one's shape.
-        replaceablePaint('fill-extrusion', 'fill-extrusion-height', ['interpolate', ['linear'], ['zoom'], 14, 0, 14.4, 0]),
-      )
-      this.mapInstance.setPaintProperty(
-        buildingLayerId,
-        'fill-extrusion-base',
-        0,
-      )
-    }
+    // On restores exactly what the style defines, zoom ramp included, so the grow-in survives.
+    const paint = buildings3dPaint(value)
+    this.mapInstance.setPaintProperty(buildingLayerId, 'fill-extrusion-height', paint['fill-extrusion-height'])
+    this.mapInstance.setPaintProperty(buildingLayerId, 'fill-extrusion-base', paint['fill-extrusion-base'])
     this.map3dBuildings = value
     this.applyBuildingShade()
     this.poiElevation?.refresh()
@@ -1012,12 +981,7 @@ export class MaplibreStrategy extends MapStrategy {
 
   /** The landmarks' flavor in this map style: their trees the object layer's and their lawns the basemap's grass, both in the plants' season. */
   private landmarkFlavor(flavor: FlavorId) {
-    const style = this.options.mapStyle
-    const year = this.plantYear()
-    const leaves = Object.entries(seasonRamps(flavor, this.seasons)).flatMap(([role, ramp]) =>
-      [[role, rampAt(ramp, year, 0).color], [`${role}-alt`, rampAt(ramp, year, 1).color]])
-    const grass = this.seasons ? groundColor('Grass', flavor, year, style) : baseGroundColor('Grass', flavor, style)
-    return landmarkFlavor(flavor, style, { ...objectPalette(flavor), ...Object.fromEntries(leaves) }, grass)
+    return seasonalLandmarkFlavor(flavor, this.options.mapStyle, this.seasons, this.plantYear())
   }
 
   private deckPalette(flavor: FlavorId) {
@@ -1790,7 +1754,7 @@ export class MaplibreStrategy extends MapStrategy {
   }
 
   private toMaplibreConfiguration(layer: Layer): any {
-    return (mapboxLayerToMaplibreLayer(themedStreetViewLayer(layer, primaryTextHex), this.options.theme === MapTheme.DARK) as any).configuration
+    return maplibreOverlayConfiguration(layer, { dark: this.options.theme === MapTheme.DARK, primary: primaryTextHex }) as any
   }
 
   /** Each overlay as `addLayer` drew it, so a theme switch can repaint it without a style reload. */

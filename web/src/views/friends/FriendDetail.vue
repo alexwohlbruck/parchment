@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +17,11 @@ import { useSyncFriendKeys } from '@/composables/friends/useSyncFriendKeys'
 import { useAppService } from '@/services/app.service'
 import { useLocationService } from '@/services/friends/location-share.service'
 import { useLocationShare } from '@/composables/friends/useLocationShare'
+import { useLocationRequest } from '@/composables/friends/useLocationRequest'
+import { usePrimaryNotice } from '@/composables/devices/usePrimaryNotice'
+import { useDevicesStore } from '@/stores/devices/devices.store'
+import { appEventBus } from '@/lib/event-bus'
+import { Spinner } from '@/components/ui/spinner'
 import { isShareActive } from '@server/lib/location/location-share'
 import {
   formatShareStatus,
@@ -27,6 +32,7 @@ import { formatClock } from '@/lib/directions/trip-display'
 import ShareDurationMenu from '@/components/friends/ShareDurationMenu.vue'
 import LocationShareToggle from '@/components/friends/LocationShareToggle.vue'
 import UserAvatar from '@/components/identity/UserAvatar.vue'
+import FriendKeysUnreadableAlert from '@/components/friends/FriendKeysUnreadableAlert.vue'
 import { friendDisplayName } from '@/lib/identity/display-name'
 import { AppRoute } from '@/router/app-route'
 import { Button } from '@/components/ui/button'
@@ -138,10 +144,31 @@ const isOnOtherServer = computed(
     !!friend.value &&
     isRemoteHandle(friend.value.friendHandle, handleDomain(identityStore.handle ?? '')),
 )
+
+const onRequest = computed(() => !!friend.value?.locationOnRequest)
+const devicesStore = useDevicesStore()
+const { sharedFrom } = usePrimaryNotice()
+const locationRequest = useLocationRequest({
+  handle: friendHandle,
+  lastFixAt: computed(() => friendLocation.value?.updatedAt),
+  enabled: computed(() => !!friend.value && !isOnOtherServer.value),
+})
+const { updating } = locationRequest
+const showUnavailable = computed(
+  () => onRequest.value && locationRequest.missed.value && !friendLocation.value && !updating.value,
+)
+
+function handleLocationConfigChanged({
+  friendHandle: handle,
+  ...state
+}: { friendHandle: string } & LocationShareState) {
+  if (handle === friendHandle.value) locationConfig.value = state
+}
 const pin = computed(() =>
   friend.value ? pinsStore.statusFor(friend.value.friendHandle) : undefined,
 )
 const keysChanged = computed(() => pin.value?.status === 'mismatch')
+const keysUnreadable = computed(() => pin.value?.status === 'unreadable')
 const safetyNumber = computed(() => {
   const mine = signingPublicKey.value
   const theirs = friend.value?.friendSigningKey
@@ -168,7 +195,7 @@ async function trustNewKeys() {
     appService.toast.success(t('friends.detail.keysTrusted'))
     await friendLocations.fetchLocations()
   } catch (error) {
-    appService.toast.error(t('friends.detail.syncFailed'), { cause: error })
+    appService.toast.error(t('friends.detail.trustFailed'), { cause: error })
   }
 }
 
@@ -254,9 +281,21 @@ onMounted(async () => {
   await loadLocationConfig()
   await friendLocations.fetchLocations()
   isLoading.value = false
+  friendLocations.revealedHandle.value = friendHandle.value
+  locationRequest.open()
+  if (!devicesStore.loaded) devicesStore.load().catch(() => undefined)
 
   // Center map on friend's location when detail opens
   centerMapOnFriend()
+})
+
+appEventBus.on('location-config:changed', handleLocationConfigChanged)
+
+onUnmounted(() => {
+  appEventBus.off('location-config:changed', handleLocationConfigChanged)
+  friendLocations.revealedHandle.value = null
+  // An on-request friend's fix is for this page only.
+  if (onRequest.value) friendLocations.removeLocation(friendHandle.value)
 })
 
 // Redirect if friend not found after loading
@@ -274,7 +313,12 @@ watch([isLoading, friend], ([loading, f]) => {
     </div>
   </div>
 
-  <div v-else-if="friend" class="min-h-full flex flex-col">
+  <div
+    v-else-if="friend"
+    class="min-h-full flex flex-col"
+    @pointerdown.passive="locationRequest.interact"
+    @wheel.passive="locationRequest.interact"
+  >
     <div class="flex-1 pt-2 pb-4">
       <div class="px-4">
 
@@ -295,21 +339,29 @@ watch([isLoading, friend], ([loading, f]) => {
       </div>
 
       <!-- Status pill -->
-      <div v-if="friendLocation" class="mt-2.5">
-        <div
+      <div v-if="friendLocation || updating" class="mt-2.5">
+        <button
+          type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium"
-          :class="isLocationFresh
+          :class="isLocationFresh || updating
             ? 'bg-forest-500/10 text-forest-700 dark:text-forest-400'
             : 'bg-amber-500/10 text-amber-700 dark:text-amber-400'"
+          @click="locationRequest.open"
         >
-          <div
-            class="size-1.5 rounded-full"
-            :class="isLocationFresh ? 'bg-forest-500' : 'bg-amber-500'"
-          />
-          {{ isLocationFresh ? t('friends.detail.recentlySeen') : t('friends.detail.lastSeen') }}
-          &middot;
-          {{ lastSeenAgo }}
-        </div>
+          <template v-if="updating">
+            <Spinner class="size-3" />
+            {{ t('friends.detail.updating') }}
+          </template>
+          <template v-else>
+            <div
+              class="size-1.5 rounded-full"
+              :class="isLocationFresh ? 'bg-forest-500' : 'bg-amber-500'"
+            />
+            {{ isLocationFresh ? t('friends.detail.recentlySeen') : t('friends.detail.lastSeen') }}
+            &middot;
+            {{ lastSeenAgo }}
+          </template>
+        </button>
       </div>
 
       <!-- Action buttons -->
@@ -349,6 +401,8 @@ watch([isLoading, friend], ([loading, f]) => {
       </div>
     </div>
 
+    <FriendKeysUnreadableAlert class="mb-4" />
+
     <div
       v-if="keysChanged"
       class="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 space-y-2.5"
@@ -371,6 +425,10 @@ watch([isLoading, friend], ([loading, f]) => {
         {{ t('friends.detail.trustNewKeys') }}
       </Button>
     </div>
+
+    <p v-if="showUnavailable" class="mb-3 text-center text-xs text-muted-foreground">
+      {{ t('friends.looks.unavailable', { name: displayName }) }}
+    </p>
 
     <!-- Location details -->
     <template v-if="friendLocation">
@@ -415,6 +473,9 @@ watch([isLoading, friend], ([loading, f]) => {
             </span>
           </div>
         </div>
+        <p v-if="onRequest" class="text-xs text-muted-foreground">
+          {{ t('friends.looks.theyllKnow', { name: displayName }) }}
+        </p>
       </div>
     </template>
 
@@ -443,7 +504,7 @@ watch([isLoading, friend], ([loading, f]) => {
             </button>
           </ShareDurationMenu>
           <p v-else class="text-xs text-muted-foreground">{{ sharingStatus }}</p>
-          <p class="text-xs text-muted-foreground">{{ t('friends.sharing.fromApp') }}</p>
+          <p v-if="isSharing && sharedFrom" class="text-xs text-muted-foreground">{{ sharedFrom }}</p>
         </div>
       </div>
       <LocationShareToggle
@@ -474,7 +535,7 @@ watch([isLoading, friend], ([loading, f]) => {
             <KeyIcon class="size-3.5 text-muted-foreground" />
             <p class="font-medium text-sm">{{ t('friends.detail.security') }}</p>
           </div>
-          <div v-if="safetyNumber && !keysChanged" class="space-y-1">
+          <div v-if="safetyNumber && !keysChanged && !keysUnreadable" class="space-y-1">
             <p class="text-[10px] text-muted-foreground">{{ t('friends.detail.safetyNumber') }}</p>
             <p class="font-mono text-sm tabular-nums">{{ safetyNumber }}</p>
             <p class="text-[10px] text-muted-foreground">

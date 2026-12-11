@@ -78,7 +78,7 @@ const displayName = computed(() => {
   const first = me.value.firstName ?? ''
   const last = me.value.lastName ?? ''
   const joined = `${first} ${last}`.trim()
-  return joined.length > 0 ? joined : 'Set your name'
+  return joined.length > 0 ? joined : t('settings.account.user.setName')
 })
 
 const nameDirty = computed(() => {
@@ -126,11 +126,12 @@ async function saveName() {
       })
     }
     isEditingName.value = false
-    toast.success('Name updated')
+    toast.success(t('general.saved'))
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Could not update your name'
-    toast.error('Could not update your name', { description: message })
+    toast.error(t('settings.account.user.nameFailed'), {
+      description: err instanceof Error ? err.message : undefined,
+      cause: err,
+    })
   } finally {
     isSavingName.value = false
   }
@@ -184,7 +185,7 @@ async function saveName() {
               size="icon"
               variant="ghost"
               :icon="Pencil"
-              aria-label="Edit name"
+              :aria-label="t('general.edit')"
               @click="startEditName"
             />
           </div>
@@ -194,7 +195,7 @@ async function saveName() {
             <Input
               v-model="firstNameInput"
               :aria-label="t('onboarding.profile.firstName')"
-              placeholder="First name"
+              :placeholder="t('onboarding.profile.firstName')"
               class="w-32"
               :disabled="isSavingName"
               @keyup.enter="saveName"
@@ -203,7 +204,7 @@ async function saveName() {
             <Input
               v-model="lastNameInput"
               :aria-label="t('onboarding.profile.lastName')"
-              placeholder="Last name"
+              :placeholder="t('onboarding.profile.lastName')"
               class="w-32"
               :disabled="isSavingName"
               @keyup.enter="saveName"
@@ -224,7 +225,7 @@ async function saveName() {
               :disabled="isSavingName"
               @click="cancelEditName"
             >
-              Cancel
+              {{ t('general.cancel') }}
             </Button>
           </div>
 
@@ -233,7 +234,7 @@ async function saveName() {
             variant="destructive-outline"
             @click="authService.confirmAndSignOut()"
           >
-            Sign out
+            {{ t('palette.commands.signOut.name') }}
           </Button>
         </div>
       </SettingsSection>

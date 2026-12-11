@@ -19,6 +19,7 @@
  */
 
 import { BlobUnreadableError, loadBlob, saveBlob } from '@/services/identity/personal-blob.service'
+import { readSealed, removeSealed, writeSealed } from '@/services/storage/local-vault.service'
 import {
   getNetworkErrorKind,
   isRetriableNetworkError,
@@ -62,8 +63,8 @@ export interface RecentsStore<T> {
   clear(userId: string): Promise<void>
   /** Force any pending flush now (e.g. from a beforeunload handler). */
   flush(): Promise<void>
-  /** Test hook — resets all module-level state. */
-  _resetForTest(): void
+  /** Drop everything held for the account, in memory and on disk. */
+  close(): void
 }
 
 export function createRecentsStore<T>(
@@ -80,26 +81,15 @@ export function createRecentsStore<T>(
    */
   const localKey = `recents-${config.blobType}`
 
-  function readLocal(userId: string): T[] | null {
-    try {
-      const raw = localStorage.getItem(localKey)
-      if (!raw) return null
-      const parsed = JSON.parse(raw) as { userId?: string; entries?: T[] }
-      return parsed?.userId === userId ? (parsed.entries ?? null) : null
-    } catch {
-      return null
-    }
+  function readLocal(userId: string): Promise<T[] | null> {
+    return readSealed<T[]>(userId, localKey, parsed => {
+      const legacy = parsed as { userId?: string; entries?: T[] } | null
+      return legacy?.userId === userId ? (legacy.entries ?? null) : null
+    })
   }
 
   function writeLocal(userId: string): void {
-    try {
-      localStorage.setItem(
-        localKey,
-        JSON.stringify({ userId, entries: cache ?? [] }),
-      )
-    } catch {
-      // Quota or private mode — the server blob still holds the truth.
-    }
+    void writeSealed(userId, localKey, cache ?? [])
   }
 
   let cache: T[] | null = null // oldest → newest
@@ -137,9 +127,10 @@ export function createRecentsStore<T>(
     // Seed from the local mirror first, so recents render immediately and
     // survive a hydrate that can't reach the server.
     if (!cache || loadedForUserId !== userId) {
-      const mirrored = readLocal(userId)
+      const mirrored = await readLocal(userId)
       if (mirrored) {
-        cache = mirrored
+        const recorded = loadedForUserId === userId && cache ? cache : []
+        cache = cap(dedupeByIdentity([...mirrored, ...recorded]))
         loadedForUserId = userId
       }
     }
@@ -243,17 +234,11 @@ export function createRecentsStore<T>(
     })
   }
 
-  function _resetForTest() {
+  function close() {
     cache = null
     loadedForUserId = null
     hydratedFromServer = false
-    // The local mirror is part of the store's state — leaving it behind
-    // would seed the next test with the previous one's entries.
-    try {
-      localStorage.removeItem(localKey)
-    } catch {
-      /* no storage in this environment */
-    }
+    removeSealed(localKey)
     if (flushTimer) {
       clearTimeout(flushTimer)
       flushTimer = null
@@ -261,5 +246,5 @@ export function createRecentsStore<T>(
     pendingUserId = null
   }
 
-  return { hydrate, record, list: snapshot, retain, clear, flush, _resetForTest }
+  return { hydrate, record, list: snapshot, retain, clear, flush, close }
 }

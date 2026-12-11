@@ -1,0 +1,10 @@
+*.xcodeproj/
+Parchment/Info.plist
+build/
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate
+Parchment/Parchment.entitlements
+ParchmentWidgets/Info.plist
+ParchmentWidgets/ParchmentWidgets.entitlements

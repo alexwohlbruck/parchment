@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
-vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
-vi.mock('@/lib/api', () => ({ isTauri: false }))
-
 import { startPositionSource } from './position-source'
 
 function motionEvent(accelerationIncludingGravity: object | null) {
@@ -20,7 +17,7 @@ describe('startPositionSource motion', () => {
 
   test('hands the engine accelerometer and gyro readings in device axes', () => {
     const onMotion = vi.fn()
-    const source = startPositionSource({ onFix: () => {}, onMotion }, 1000)
+    const source = startPositionSource({ onFix: () => {}, onMotion })
     window.dispatchEvent(motionEvent({ x: 0.1, y: -0.2, z: 9.8 }))
     source.stop()
     expect(onMotion).toHaveBeenCalledOnce()
@@ -32,7 +29,7 @@ describe('startPositionSource motion', () => {
 
   test('skips readings without an accelerometer and stops listening with its owner', () => {
     const onMotion = vi.fn()
-    const source = startPositionSource({ onFix: () => {}, onMotion }, 1000)
+    const source = startPositionSource({ onFix: () => {}, onMotion })
     window.dispatchEvent(motionEvent(null))
     source.stop()
     window.dispatchEvent(motionEvent({ x: 0, y: 0, z: 9.8 }))

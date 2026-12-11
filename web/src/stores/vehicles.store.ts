@@ -15,6 +15,7 @@ import {
 import type { UserVehicle, LocationStaleness } from '@/types/trip.types'
 import type { MapEvents } from '@/types/map.types'
 import { getRoutingMode } from '@/lib/transit/vehicle-mode-mapping'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export interface VehiclePickSession {
   handler: ((data: MapEvents['click']) => void) | null
@@ -133,6 +134,11 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     return vehicle
   }
 
+  function clear() {
+    vehicles.value = []
+    error.value = null
+  }
+
   return {
     vehicles,
     loading,
@@ -148,5 +154,12 @@ export const useVehiclesStore = defineStore('vehicles', () => {
     deleteVehicle,
     setActiveVehicle,
     updateVehicleLocation,
+    clear,
   }
 })
+
+export const vehiclesAccountScope: AccountScope = {
+  storageKeys: ['vehicles'],
+  storeId: useVehiclesStore.$id,
+  clear: () => useVehiclesStore().clear(),
+}

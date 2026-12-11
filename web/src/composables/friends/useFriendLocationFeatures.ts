@@ -59,7 +59,7 @@ function friendLocationFeatures() {
 
     return {
       type: 'FeatureCollection',
-      features: friendLocations.locations.value
+      features: friendLocations.mapLocations.value
         .filter(location => !wanted || wanted.has(location.friendHandle))
         .map(location => ({
           type: 'Feature' as const,

@@ -23,7 +23,8 @@ import {
   ZoomInIcon,
 } from 'lucide-vue-next'
 
-const { controlSettings } = storeToRefs(useMapStore())
+const mapStore = useMapStore()
+const { controlSettings } = storeToRefs(mapStore)
 
 type ToggleableControl = 'zoom' | 'locate' | 'weather' | 'camera'
 
@@ -55,9 +56,10 @@ function setControlShown(control: ToggleableControl, shown: boolean) {
 
     <SettingsItem
       :title="$t('settings.mapSettings.controls.compass')"
+      sync-key="app.map.compass"
       :icon="CompassIcon"
     >
-      <Select v-model="controlSettings.compass">
+      <Select :model-value="controlSettings.compass" @update:model-value="mapStore.chooseCompass($event as typeof controlSettings.compass)">
         <SelectTrigger class="w-fit">
           <SelectValue />
         </SelectTrigger>

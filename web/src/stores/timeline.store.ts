@@ -15,6 +15,7 @@ import type {
   LocationHistory,
   LocationHistoryEntry,
 } from '@server/types/location-history.types'
+import type { AccountScope } from '@/types/account-scope.types'
 
 const CACHE_LIMIT = 8
 
@@ -116,3 +117,8 @@ export const useTimelineStore = defineStore('timeline', () => {
     clear,
   }
 })
+
+export const timelineAccountScope: AccountScope = {
+  storeId: useTimelineStore.$id,
+  clear: () => useTimelineStore().clear(),
+}

@@ -1,0 +1,45 @@
+name: MapLibre Native fork
+description: >-
+  Restores the fork's prebuilt engine from cache or its GitHub release into ../maplibre-native/dist-parchment,
+  where ios/project.yml and the Android build look for it. Reports ready=false while the app pins a local .dev build.
+inputs:
+  platform:
+    description: ios or android
+    required: true
+outputs:
+  ready:
+    description: Whether the engine is in place
+    value: ${{ steps.pin.outputs.ready }}
+  maven:
+    description: The local Maven repo holding the Android engine
+    value: ${{ steps.pin.outputs.dir }}/dist-parchment/android/maven
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned engine version
+      id: pin
+      shell: bash
+      run: |
+        version=$(sed -n 's/^maplibre *= *"\(.*\)"/\1/p' android/gradle/libs.versions.toml)
+        dir=$(cd .. && pwd)/maplibre-native
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        if [[ "$version" == *.dev ]]; then
+          echo "ready=false" >> "$GITHUB_OUTPUT"
+          echo "::warning::libs.versions.toml pins the local engine build $version, which CI can't download. Pin a released fork version (docs/native/release.md)."
+        else
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Cache the engine
+      if: steps.pin.outputs.ready == 'true'
+      id: cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.pin.outputs.dir }}/dist-parchment/${{ inputs.platform }}
+        key: maplibre-native-${{ inputs.platform }}-${{ steps.pin.outputs.version }}
+
+    - name: Download the engine
+      if: steps.pin.outputs.ready == 'true' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: scripts/native/fetch-maplibre-native.sh "${{ inputs.platform }}" "${{ steps.pin.outputs.dir }}"

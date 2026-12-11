@@ -10,7 +10,10 @@ import {
   waypointRole,
 } from './waypoint-time'
 import type { WaypointTimeConstraint } from '@/types/map.types'
+import en from '@/lib/i18n/en-US.json'
+import { translator } from '@/test/fixtures/guidance/nav-routes'
 
+const t = translator(en)
 const at = (time: string) => dayjs(`2026-01-15T${time}`)
 
 describe('waypointRole', () => {
@@ -45,9 +48,9 @@ describe('formatDwell', () => {
 
 describe('constraintSummary', () => {
   it('states the rider\'s own instruction', () => {
-    expect(constraintSummary({ mode: 'departAfter', time: at('13:30').toISOString() }, null, at('09:00')))
+    expect(constraintSummary({ mode: 'departAfter', time: at('13:30').toISOString() }, null, t, at('09:00')))
       .toEqual({ text: 'From 1:30 PM', tone: 'set' })
-    expect(constraintSummary({ mode: 'arriveBy', time: at('13:30').toISOString() }, null, at('09:00')))
+    expect(constraintSummary({ mode: 'arriveBy', time: at('13:30').toISOString() }, null, t, at('09:00')))
       .toEqual({ text: 'By 1:30 PM', tone: 'set' })
   })
 
@@ -55,18 +58,19 @@ describe('constraintSummary', () => {
     const summary = constraintSummary(
       { mode: 'departAfter', time: at('13:30').add(1, 'week').toISOString() },
       null,
+      t,
       at('13:30'),
     )
     expect(summary).toEqual({ text: 'From 22 Jan, 1:30 PM', tone: 'set' })
   })
 
   it('shows a stay when that is all that was asked for', () => {
-    expect(constraintSummary({ mode: 'departAfter', dwellTime: 30 } as never, null))
+    expect(constraintSummary({ mode: 'departAfter', dwellTime: 30 } as never, null, t))
       .toEqual({ text: '30 min', tone: 'set' })
   })
 
   it('falls back to what the trip implies, quietly', () => {
-    expect(constraintSummary(null, at('13:29').toDate()))
+    expect(constraintSummary(null, at('13:29').toDate(), t))
       .toEqual({ text: '1:29 PM', tone: 'derived' })
   })
 
@@ -74,13 +78,14 @@ describe('constraintSummary', () => {
     const summary = constraintSummary(
       { mode: 'departAfter', time: at('14:00').toISOString() },
       at('13:29').toDate(),
+      t,
       at('09:00'),
     )
     expect(summary).toEqual({ text: 'From 2:00 PM', tone: 'set' })
   })
 
   it('has nothing to say when neither exists', () => {
-    expect(constraintSummary(null, null)).toBeNull()
+    expect(constraintSummary(null, null, t)).toBeNull()
   })
 })
 
@@ -88,36 +93,36 @@ describe('constraintWarning', () => {
   const now = at('12:00')
 
   it('passes a workable constraint', () => {
-    expect(constraintWarning({ time: at('13:00'), dwellMinutes: null, now })).toBeNull()
+    expect(constraintWarning({ time: at('13:00'), dwellMinutes: null, now }, t)).toBeNull()
   })
 
   it('catches a time already gone', () => {
-    expect(constraintWarning({ time: at('11:00'), dwellMinutes: null, now }))
+    expect(constraintWarning({ time: at('11:00'), dwellMinutes: null, now }, t))
       .toBe('That time has passed.')
   })
 
   it('counts the previous stop\'s stay before deciding this one is early', () => {
     const previous = { mode: 'departAfter' as const, time: at('12:30').toISOString(), dwellTime: 45 }
-    expect(constraintWarning({ time: at('13:00'), dwellMinutes: null, previous, now }))
+    expect(constraintWarning({ time: at('13:00'), dwellMinutes: null, previous, now }, t))
       .toBe("The stop before this one isn't free until 1:15 PM.")
-    expect(constraintWarning({ time: at('13:30'), dwellMinutes: null, previous, now }))
+    expect(constraintWarning({ time: at('13:30'), dwellMinutes: null, previous, now }, t))
       .toBeNull()
   })
 
   it('ignores a next stop the rider can simply wait at', () => {
     const next = { mode: 'departAfter' as const, time: at('14:00').toISOString() }
-    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 90, next, now })).toBeNull()
+    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 90, next, now }, t)).toBeNull()
   })
 
   it('counts this stop\'s stay before deciding the next one is missed', () => {
     const next = { mode: 'arriveBy' as const, time: at('14:00').toISOString() }
-    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 30, next, now })).toBeNull()
-    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 90, next, now }))
+    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 30, next, now }, t)).toBeNull()
+    expect(constraintWarning({ time: at('13:00'), dwellMinutes: 90, next, now }, t))
       .toBe('Leaving at 2:30 PM misses the next stop.')
   })
 
   it('reports nothing when only a stay is being set', () => {
-    expect(constraintWarning({ time: null, dwellMinutes: 30, now })).toBeNull()
+    expect(constraintWarning({ time: null, dwellMinutes: 30, now }, t)).toBeNull()
   })
 })
 
@@ -188,7 +193,7 @@ describe('a schedule down a multi-stop trip', () => {
       expect(constraintWarning({
         time: dayjs(stop.time), dwellMinutes: stop.dwellTime ?? null,
         previous: stops[i - 1], next: stops[i + 1], now,
-      })).toBeNull()
+      }, t)).toBeNull()
     })
   })
 
@@ -202,7 +207,7 @@ describe('a schedule down a multi-stop trip', () => {
     expect(constraintWarning({
       time: dayjs(stops[1].time), dwellMinutes: null,
       previous: stops[0], next: stops[2], now,
-    })).toContain("isn't free until")
+    }, t)).toContain("isn't free until")
   })
 
   it('catches a stay that runs into the next stop', () => {
@@ -211,6 +216,6 @@ describe('a schedule down a multi-stop trip', () => {
       previous: { mode: 'departAfter', time: at('13:00').toISOString() },
       next: { mode: 'arriveBy', time: at('14:00').toISOString() },
       now,
-    })).toContain('misses the next stop')
+    }, t)).toContain('misses the next stop')
   })
 })

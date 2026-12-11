@@ -3,7 +3,8 @@ import OnboardingHeader from './OnboardingHeader.vue'
 import { computed, inject, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
-import { useThemeStore, allColors } from '@/stores/theme.store'
+import { useThemeStore } from '@/stores/theme.store'
+import { ACCENT_COLORS } from '@/lib/theme/themes'
 import { useAppStore } from '@/stores/app.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useCommandStore } from '@/stores/command/command.store'
@@ -133,7 +134,7 @@ onMounted(() => {
       </p>
       <div class="flex flex-wrap gap-3 rounded-2xl border bg-muted/20 p-4">
         <button
-          v-for="color in allColors"
+          v-for="color in ACCENT_COLORS"
           :key="color"
           class="size-8 rounded-full transition-all duration-150 flex items-center justify-center cursor-pointer"
           :class="[

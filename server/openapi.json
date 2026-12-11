@@ -28815,9 +28815,10 @@
           "Layers"
         ],
         "summary": "Get default layer templates",
+        "description": "Public. Signed in, every default template; signed out, only the keyless satellite imagery sources and their group, so a signed-out map can draw Hybrid and Aerial.",
         "responses": {
           "200": {
-            "description": "Every default layer and group template",
+            "description": "The default layer and group templates, with tile URLs resolved for this server",
             "content": {
               "application/json": {
                 "schema": {
@@ -35647,6 +35648,193 @@
             }
           }
         }
+      }
+    },
+    "/link-preview/": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The shared link, on the web app’s origin",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "url",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLink-preview",
+        "tags": [
+          "Public"
+        ],
+        "summary": "Link preview card for a shared web link",
+        "description": "The Open Graph and Twitter card for a place, directions, public route, canvas or collection link, read by the web host when a link-preview crawler asks for the page. Private or unknown items get a generic card that names nothing. Answers in the `Accept-Language` language. No session; rate-limited per IP."
       }
     },
     "/location/e2ee/config": {

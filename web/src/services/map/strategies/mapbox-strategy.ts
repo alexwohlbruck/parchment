@@ -1,4 +1,5 @@
 import { MapStrategy } from '@/services/map/strategies/map-strategy'
+import { eventPointerType } from '@/lib/map/interaction/placement-mode'
 import { onRotationGestureSettled } from '@/lib/map/camera/rotation-gesture'
 // `IndoorControl` is only reachable through the default export — mapbox-gl's
 // typings don't re-export the experimental indoor API as a named binding.
@@ -184,7 +185,7 @@ export class MapboxStrategy extends MapStrategy {
     this.mapInstance.on('click', e => this.emitDebouncedClick(e))
     this.mapInstance.on('contextmenu', e => {
       e.preventDefault()
-      this.emitContextMenu(e.lngLat, e.point)
+      this.emitContextMenu(e.lngLat, e.point, eventPointerType(e.originalEvent))
     })
 
     // Touch-and-hold for mobile context menu
@@ -259,7 +260,7 @@ export class MapboxStrategy extends MapStrategy {
           const rect = canvas.getBoundingClientRect()
           const x = this.touchStartPoint.x - rect.left
           const y = this.touchStartPoint.y - rect.top
-          this.emitContextMenu(this.mapInstance.unproject([x, y]), { x, y })
+          this.emitContextMenu(this.mapInstance.unproject([x, y]), { x, y }, 'touch')
         }
         this.longPressTimer = null
       }, LONG_PRESS_DURATION)

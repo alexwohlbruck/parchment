@@ -14,11 +14,24 @@ import {
   distancePx,
   formatMeasureDistance,
   formatMeasureArea,
+  isClosedPath,
 } from '@/lib/measure/measure'
 import type { LngLat } from '@/types/map.types'
 import { haversineMeters } from '@/lib/geo/geo-line'
 
 describe('measure', () => {
+  describe('isClosedPath', () => {
+    const a = { lng: 0, lat: 0 } as LngLat
+    const b = { lng: 1, lat: 0 } as LngLat
+    const c = { lng: 1, lat: 1 } as LngLat
+
+    test('needs three points ending on the first', () => {
+      expect(isClosedPath([a, a])).toBe(false)
+      expect(isClosedPath([a, b, c])).toBe(false)
+      expect(isClosedPath([a, b, c, { lng: 1e-10, lat: 0 } as LngLat])).toBe(true)
+    })
+  })
+
   describe('pathLengthMeters', () => {
     test('sums segment lengths for multiple points', () => {
       const a: LngLat = { lng: 0, lat: 0 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { nextMeasurePoints } from './measure-click'
+import { measureCrosshairAction, nextMeasurePoints } from './measure-click'
+import { TOUCH_THRESHOLDS } from './measure'
 import type { LngLat } from '@/types/map.types'
 
 /**
@@ -67,5 +68,45 @@ describe('nextMeasurePoints', () => {
     const before = [...OPEN]
     nextMeasurePoints(OPEN, click(0.5, 0), project, false)
     expect(OPEN).toEqual(before)
+  })
+})
+
+describe('measureCrosshairAction', () => {
+  const TRIANGLE = [at(0, 0), at(1, 0), at(1, 1)]
+  const CLOSED = [...TRIANGLE, at(0, 0)]
+
+  it('adds a point away from the path', () => {
+    expect(measureCrosshairAction(OPEN, click(5, 5), project)).toEqual({
+      kind: 'add',
+      next: [...OPEN, at(5, 5)],
+    })
+  })
+
+  it('closes the loop near the first point', () => {
+    const action = measureCrosshairAction(TRIANGLE, click(0.05, 0.05), project)
+    expect(action.kind).toBe('close')
+    expect(action.next).toEqual([...TRIANGLE, at(0, 0)])
+  })
+
+  it('reaches further for the first point with touch thresholds', () => {
+    expect(measureCrosshairAction(TRIANGLE, click(0, 0.18), project).kind).toBe('add')
+    expect(measureCrosshairAction(TRIANGLE, click(0, 0.18), project, TOUCH_THRESHOLDS).kind).toBe('close')
+  })
+
+  it('reopens a closed loop at the first point', () => {
+    expect(measureCrosshairAction(CLOSED, click(0, 0), project)).toEqual({
+      kind: 'open',
+      next: TRIANGLE,
+    })
+  })
+
+  it('inserts on an edge of a closed loop', () => {
+    const action = measureCrosshairAction(CLOSED, click(0.5, 0), project)
+    expect(action.kind).toBe('add')
+    expect(action.next).toHaveLength(5)
+  })
+
+  it('does nothing inside a closed loop off its edges', () => {
+    expect(measureCrosshairAction(CLOSED, click(0.8, 0.3), project)).toEqual({ kind: 'none', next: null })
   })
 })

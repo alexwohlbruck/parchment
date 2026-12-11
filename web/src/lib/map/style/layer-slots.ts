@@ -159,6 +159,19 @@ export function slotBeforeId(
   return undefined
 }
 
+/** The slots an overlay template can name; `route` is left out, being for trip lines drawn at runtime. */
+export const OVERLAY_SLOTS = ['bottom', 'middle', 'top', 'poi', 'grade', 'bridge', 'tunnel'] as const
+export type OverlaySlot = (typeof OVERLAY_SLOTS)[number]
+
+/** Every slot with a fixed anchor in a basemap: the overlay slots, and `route` as it sits before any transit mounts. */
+const ANCHORED_SLOTS = [...OVERLAY_SLOTS, 'route'] as const
+type AnchoredSlot = (typeof ANCHORED_SLOTS)[number]
+
+/** Each slot's `beforeId` in a style, null where the slot means the top of the stack. */
+export function slotAnchors(layers: readonly StyleLayer[]): Record<AnchoredSlot, string | null> {
+  return Object.fromEntries(ANCHORED_SLOTS.map(slot => [slot, slotBeforeId(layers, slot) ?? null])) as Record<AnchoredSlot, string | null>
+}
+
 /** The nearest slot Mapbox Standard has, for the names it does not know. */
 export const mapboxSlot = (slot: string | undefined) =>
   slot === 'tunnel'

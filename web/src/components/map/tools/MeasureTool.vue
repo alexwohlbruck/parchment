@@ -12,16 +12,12 @@ import MeasureReadout from './MeasureReadout.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
-import {
-  pathLengthMeters,
-  polygonAreaSquareMeters,
-  findSegmentToInsert,
-  shouldCloseLoop,
-  distancePx,
-  INSERT_THRESHOLD_PX,
-  CLOSE_LOOP_THRESHOLD_PX,
-  VERTEX_NEAR_PX,
-} from '@/lib/measure/measure'
+import MapCrosshair from './MapCrosshair.vue'
+import { Button } from '@/components/ui/button'
+import { Undo2Icon } from 'lucide-vue-next'
+import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
+import { pathLengthMeters, polygonAreaSquareMeters } from '@/lib/measure/measure'
+import { measureCrosshairAction, nextMeasurePoints } from '@/lib/measure/measure-click'
 import { measureAnnotation } from '@/lib/canvas/measurement-annotations'
 import { storeToRefs } from 'pinia'
 import { useThemeStore } from '@/stores/theme.store'
@@ -45,7 +41,7 @@ const mapStore = useMapStore()
 const mapToolsStore = useMapToolsStore()
 const themeStore = useThemeStore()
 const { t } = useI18n()
-const { measurePoints, isMeasureClosed } = storeToRefs(mapToolsStore)
+const { measurePoints, isMeasureClosed, canUndo } = storeToRefs(mapToolsStore)
 
 /** Current drag position (updates live so distance/area recompute during drag). */
 const draggingState = ref<{ index: number; lngLat: LngLat } | null>(null)
@@ -322,70 +318,58 @@ function removePointAt(index: number) {
   pushMeasureState(next)
 }
 
-function handleMapClick(data: {
-  lngLat: LngLat
-  point: { x: number; y: number }
-}) {
-  const points = measurePoints.value
-  const project = (lngLat: LngLat) => mapService.project(lngLat)
-  const click = { lngLat: data.lngLat, point: data.point }
+const {
+  enabled: crosshairOn,
+  target: crosshairTarget,
+  thresholds: crosshairThresholds,
+  container: mapContainer,
+} = useMapCrosshair(isActive)
+const project = (lngLat: LngLat) => mapService.project(lngLat)
 
-  if (!project(data.lngLat)) {
-    pushMeasureState([...points, data.lngLat])
-    return
-  }
-
-  if (isMeasureClosed.value) {
-    const insert = findSegmentToInsert(
-      points,
-      click,
-      project,
-      INSERT_THRESHOLD_PX,
-    )
-    if (insert) {
-      const startPx = project(points[insert.segmentIndex])
-      const endPx = project(points[insert.segmentIndex + 1])
-      const insertPx = project(insert.point)
-      const nearStart =
-        startPx && insertPx && distancePx(insertPx, startPx) < VERTEX_NEAR_PX
-      const nearEnd =
-        endPx && insertPx && distancePx(insertPx, endPx) < VERTEX_NEAR_PX
-      if (!nearStart && !nearEnd) {
-        const next = [...points]
-        next.splice(insert.segmentIndex + 1, 0, insert.point)
-        pushMeasureState(next)
-      }
-    }
-    return
-  }
-
-  const insert = findSegmentToInsert(
-    points,
+function handleMapClick(click: { lngLat: LngLat; point: { x: number; y: number } }) {
+  const next = nextMeasurePoints(
+    measurePoints.value,
     click,
     project,
-    INSERT_THRESHOLD_PX,
+    isMeasureClosed.value,
+    crosshairThresholds.value,
   )
-  if (insert) {
-    const startPx = project(points[insert.segmentIndex])
-    const endPx = project(points[insert.segmentIndex + 1])
-    const insertPx = project(insert.point)
-    const nearStart =
-      startPx && insertPx && distancePx(insertPx, startPx) < VERTEX_NEAR_PX
-    const nearEnd =
-      endPx && insertPx && distancePx(insertPx, endPx) < VERTEX_NEAR_PX
-    if (!nearStart && !nearEnd) {
-      const next = [...points]
-      next.splice(insert.segmentIndex + 1, 0, insert.point)
-      pushMeasureState(next)
-      return
-    }
-  }
-  if (shouldCloseLoop(points, click, project, CLOSE_LOOP_THRESHOLD_PX)) {
-    pushMeasureState([...points, { ...points[0] }])
-    return
-  }
-  pushMeasureState([...points, data.lngLat])
+  if (next) pushMeasureState(next)
 }
+
+const crosshairAction = computed(() => {
+  const target = crosshairTarget.value
+  return target
+    ? measureCrosshairAction(measurePoints.value, target, project, crosshairThresholds.value)
+    : null
+})
+
+const CROSSHAIR_LABELS = {
+  add: 'measure.addPoint',
+  none: 'measure.addPoint',
+  close: 'library.routeBuilder.closeLoop',
+  open: 'measure.openLoop',
+} as const
+
+function placeAtCrosshair() {
+  const next = crosshairAction.value?.next
+  if (next) pushMeasureState(next)
+}
+
+const guideFrom = computed(() => {
+  const points = measurePoints.value
+  if (!crosshairTarget.value || !points.length || isMeasureClosed.value) return null
+  return project(points[points.length - 1])
+})
+
+const announcement = computed(() => {
+  const points = measurePoints.value
+  if (points.length < 2) return ''
+  const closed = isMeasureClosed.value
+  return closed
+    ? `${t('measure.area')}, ${formatArea(polygonAreaSquareMeters(points))}`
+    : `${t('measure.distance')}, ${formatDistance(pathLengthMeters(points))}`
+})
 
 useUndoScope({ undo: measureUndo, redo: measureRedo }, isActive)
 
@@ -434,37 +418,57 @@ onUnmounted(() => {
     v-if="isActive"
     :title="t('measure.title')"
     :close-label="t('measure.close')"
+    :announcement="announcement"
     @close="closeMeasure"
   >
     <template #header-actions>
       <UnitSystemToggle v-model="measureUnitSystem" />
+      <Button
+        v-if="crosshairOn"
+        variant="ghost"
+        size="icon"
+        class="size-9 shrink-0"
+        :aria-label="t('general.undo')"
+        :disabled="!canUndo"
+        @click="measureUndo"
+      >
+        <Undo2Icon class="size-5" />
+      </Button>
     </template>
-    <template v-if="measurePoints.length >= 2">
-      <div class="flex flex-col gap-1.5">
-        <MeasureReadout
-          v-if="areaHint"
-          prominent
-          :label="t('measure.area')"
-          :value="areaHint"
-          :cycle-label="t('measure.cycleUnit')"
-          @cycle="cycleArea(areaSquareMeters)"
-        />
-        <MeasureReadout
-          :prominent="!areaHint"
-          :label="t(isMeasureClosed ? 'measure.perimeter' : 'measure.distance')"
-          :value="distanceHint"
-          :cycle-label="t('measure.cycleUnit')"
-          @cycle="cycleDistance(totalDistanceMeters)"
-        />
-      </div>
-      <MeasureExportActions
-        :annotations="measuredMarks"
-        :name="t('measure.title')"
+    <div v-if="measurePoints.length >= 2" class="flex flex-col gap-1.5">
+      <MeasureReadout
+        v-if="areaHint"
+        prominent
+        :label="t('measure.area')"
+        :value="areaHint"
+        :cycle-label="t('measure.cycleUnit')"
+        @cycle="cycleArea(areaSquareMeters)"
       />
-    </template>
+      <MeasureReadout
+        :prominent="!areaHint"
+        :label="t(isMeasureClosed ? 'measure.perimeter' : 'measure.distance')"
+        :value="distanceHint"
+        :cycle-label="t('measure.cycleUnit')"
+        @cycle="cycleDistance(totalDistanceMeters)"
+      />
+    </div>
     <p v-else class="m-0 text-[13px] leading-[1.4] text-muted-foreground">
       {{ t('measure.empty') }}
     </p>
+    <MapCrosshair
+      v-if="crosshairOn"
+      :container="mapContainer"
+      :point="crosshairTarget?.point ?? null"
+      :guide-from="guideFrom"
+      :label="t(CROSSHAIR_LABELS[crosshairAction?.kind ?? 'none'])"
+      :disabled="!crosshairAction?.next"
+      @place="placeAtCrosshair"
+    />
+    <MeasureExportActions
+      v-if="measurePoints.length >= 2"
+      :annotations="measuredMarks"
+      :name="t('measure.title')"
+    />
   </MeasureToolPanel>
 </template>
 

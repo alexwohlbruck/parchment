@@ -1,0 +1,155 @@
+{
+  "description": "Parchment's documented link format (docs/native/features/23-platform-integrations.md, 23j), read by the web, iOS and Android link parsers. `input` is a link as another app sends it; `path` is the web path it opens. Values in `path` are percent-encoded except A-Z a-z 0-9 - . _ ~ and the comma; coordinates keep the digits the link gave. `wp=here` is the person's location. Any other Parchment path opens as it is.",
+  "links": [
+    {
+      "name": "directions to a point, from here",
+      "input": "https://map.parchment.app/dir/?api=1&destination=35.2271,-80.8431",
+      "path": "/directions?wp=here&wp=35.2271,-80.8431"
+    },
+    {
+      "name": "directions with an origin and a travel mode",
+      "input": "https://map.parchment.app/dir/?api=1&origin=35.2,-80.8&destination=35.3,-80.7&travelmode=walking",
+      "path": "/directions?wp=35.2,-80.8&wp=35.3,-80.7&mode=walking"
+    },
+    {
+      "name": "directions through waypoints by bike",
+      "input": "https://map.parchment.app/dir/?api=1&origin=35.2,-80.8&destination=35.3,-80.7&waypoints=35.25,-80.75%7C35.26,-80.74&travelmode=bicycling",
+      "path": "/directions?wp=35.2,-80.8&wp=35.25,-80.75&wp=35.26,-80.74&wp=35.3,-80.7&mode=cycling"
+    },
+    {
+      "name": "a named destination",
+      "input": "https://map.parchment.app/dir/?api=1&destination=35.2255,-80.8528,Bank%20of%20America%20Stadium&travelmode=transit",
+      "path": "/directions?wp=here&wp=35.2255,-80.8528,Bank%20of%20America%20Stadium&mode=transit"
+    },
+    {
+      "name": "spaces around the comma and an upper-case mode",
+      "input": "https://map.parchment.app/dir/?api=1&destination=35.2271,%20-80.8431&travelmode=DRIVING",
+      "path": "/directions?wp=here&wp=35.2271,-80.8431&mode=driving"
+    },
+    {
+      "name": "a destination named only in words searches for it",
+      "input": "https://map.parchment.app/dir/?api=1&destination=Central+Park",
+      "path": "/search?q=Central%20Park"
+    },
+    {
+      "name": "an origin in words starts from here",
+      "input": "https://map.parchment.app/dir/?api=1&origin=Home&destination=35.3,-80.7",
+      "path": "/directions?wp=here&wp=35.3,-80.7"
+    },
+    {
+      "name": "waypoints in words are left out",
+      "input": "https://map.parchment.app/dir/?api=1&destination=35.3,-80.7&waypoints=Charlotte%7C35.25,-80.75",
+      "path": "/directions?wp=here&wp=35.25,-80.75&wp=35.3,-80.7"
+    },
+    {
+      "name": "an unknown travel mode is ignored",
+      "input": "https://map.parchment.app/dir/?api=1&destination=35.3,-80.7&travelmode=flying",
+      "path": "/directions?wp=here&wp=35.3,-80.7"
+    },
+    {
+      "name": "a coordinate out of range is searched as text",
+      "input": "https://map.parchment.app/dir/?api=1&destination=95,-200",
+      "path": "/search?q=95,-200"
+    },
+    {
+      "name": "directions with nothing filled in",
+      "input": "https://map.parchment.app/dir/?api=1",
+      "path": "/directions"
+    },
+    {
+      "name": "directions without the trailing slash or api",
+      "input": "https://map.parchment.app/dir?destination=35.3,-80.7",
+      "path": "/directions?wp=here&wp=35.3,-80.7"
+    },
+    {
+      "name": "search",
+      "input": "https://map.parchment.app/search/?api=1&query=coffee%20near%20me",
+      "path": "/search?q=coffee%20near%20me"
+    },
+    {
+      "name": "search with an empty query",
+      "input": "https://map.parchment.app/search/?api=1&query=",
+      "path": "/search"
+    },
+    {
+      "name": "search with non-ASCII text",
+      "input": "https://map.parchment.app/search/?api=1&query=caf%C3%A9",
+      "path": "/search?q=caf%C3%A9"
+    },
+    {
+      "name": "a named place at a point",
+      "input": "https://map.parchment.app/place/?api=1&query=Romare%20Bearden%20Park&ll=35.2246,-80.8459",
+      "path": "/place/location/Romare%20Bearden%20Park/35.2246/-80.8459"
+    },
+    {
+      "name": "a point",
+      "input": "https://map.parchment.app/place/?api=1&ll=35.2246,-80.8459",
+      "path": "/place/coords/35.2246/-80.8459"
+    },
+    {
+      "name": "a point given as the query",
+      "input": "https://map.parchment.app/place/?api=1&query=35.2246,-80.8459",
+      "path": "/place/coords/35.2246/-80.8459"
+    },
+    {
+      "name": "a place named only in words searches for it",
+      "input": "https://map.parchment.app/place/?api=1&query=Discovery+Place+Science",
+      "path": "/search?q=Discovery%20Place%20Science"
+    },
+    {
+      "name": "a map view",
+      "input": "https://map.parchment.app/@35.2271,-80.8431,14z",
+      "path": "/place/coords/35.2271/-80.8431"
+    },
+    {
+      "name": "a map view with a fractional zoom",
+      "input": "https://map.parchment.app/@-33.8568,151.2153,15.5z",
+      "path": "/place/coords/-33.8568/151.2153"
+    },
+    {
+      "name": "the app scheme, with the section as the host",
+      "input": "parchment://dir/?api=1&destination=35.3,-80.7&travelmode=walking",
+      "path": "/directions?wp=here&wp=35.3,-80.7&mode=walking"
+    },
+    {
+      "name": "the app scheme, with an empty host",
+      "input": "parchment:///search/?api=1&query=pizza",
+      "path": "/search?q=pizza"
+    },
+    {
+      "name": "the app scheme, a map view",
+      "input": "parchment://@35.2271,-80.8431,12z",
+      "path": "/place/coords/35.2271/-80.8431"
+    },
+    {
+      "name": "the app scheme, any web path",
+      "input": "parchment://place/coords/35.1/-80.9",
+      "path": "/place/coords/35.1/-80.9"
+    },
+    {
+      "name": "the app scheme, the start",
+      "input": "parchment://",
+      "path": "/"
+    },
+    {
+      "name": "a web page opens as it is",
+      "input": "https://map.parchment.app/library/collections",
+      "path": "/library/collections"
+    },
+    {
+      "name": "Parchment's own search link is not rewritten",
+      "input": "https://map.parchment.app/search?q=tacos&lat=35.2&lng=-80.8",
+      "path": "/search?q=tacos&lat=35.2&lng=-80.8"
+    },
+    {
+      "name": "Parchment's own directions link is not rewritten",
+      "input": "https://map.parchment.app/directions?wp=35.2,-80.8,Home&mode=walking",
+      "path": "/directions?wp=35.2,-80.8,Home&mode=walking"
+    },
+    {
+      "name": "the web origin",
+      "input": "https://map.parchment.app",
+      "path": "/"
+    }
+  ]
+}

@@ -3,7 +3,6 @@ import { onMounted, ref, h, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
-import UAParser from 'ua-parser-js'
 import { storeToRefs } from 'pinia'
 import { ColumnDef } from '@tanstack/vue-table'
 
@@ -11,6 +10,7 @@ import { useAppService } from '@/services/app.service'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { toast } from '@/lib/toast'
+import { sessionDevice, sessionDeviceLabel } from '@/lib/auth/session-device'
 
 import { Session as OriginalSession } from '@/types/session.types'
 import { Button } from '@/components/ui/button'
@@ -30,18 +30,11 @@ onMounted(authService.getSessions)
 
 const { sessions: originalSessions } = storeToRefs(authStore)
 
-function parseUAString(session: OriginalSession) {
-  return {
-    ...session,
-    userAgentParsed: session.userAgent ? new UAParser(session.userAgent) : null,
-  }
-}
+type Session = OriginalSession & { device: ReturnType<typeof sessionDevice> }
 
-type Session = ReturnType<typeof parseUAString>
-
-const sessions = computed(() => {
-  return originalSessions.value.map(parseUAString)
-})
+const sessions = computed<Session[]>(() =>
+  originalSessions.value.map(session => ({ ...session, device: sessionDevice(session.userAgent) })),
+)
 
 const columns = computed<ColumnDef<Session>[]>(() => {
   const baseColumns: ColumnDef<Session>[] = [
@@ -50,13 +43,7 @@ const columns = computed<ColumnDef<Session>[]>(() => {
       header: t('settings.auth.sessions.columns.device'),
       meta: { compact: 'title' },
       cell: ({ row }) => {
-        const parsed = row.original.userAgentParsed
-        const osName = parsed?.getOS().name
-        const browserName = parsed?.getBrowser().name
-        // Collapse the noisy vendor/model/OS-version line into a clean
-        // "macOS · Chrome" style summary. Apple pins OS version on the
-        // web anyway, so showing the exact version is misleading.
-        const label = [osName, browserName].filter(Boolean).join(' · ') || t('settings.auth.sessions.unknownDevice')
+        const label = sessionDeviceLabel(row.original.device) || t('settings.auth.sessions.unknownDevice')
         const isCurrent = row.original.current
         return h('div', { class: 'flex items-center gap-2' }, [
           h('span', {}, label),
@@ -106,9 +93,8 @@ const columns = computed<ColumnDef<Session>[]>(() => {
 
 async function deleteSession(sessionId: Session['id']) {
   const session = sessions.value.find(session => session.id === sessionId)!
-  const parsed = session.userAgentParsed
-  const browser = parsed?.getBrowser().name ?? t('settings.auth.sessions.thisBrowser')
-  const osName = parsed?.getOS().name ?? t('settings.auth.sessions.thisDeviceFallback')
+  const browser = session.device.browser ?? t('settings.auth.sessions.thisBrowser')
+  const osName = session.device.os ?? t('settings.auth.sessions.thisDeviceFallback')
   const isCurrent = session.current
 
   const confirmed = await appService.confirm({

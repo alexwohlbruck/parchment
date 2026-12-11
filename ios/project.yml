@@ -1,0 +1,428 @@
+name: Parchment
+options:
+  bundleIdPrefix: app
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  GRDB:
+    url: https://github.com/groue/GRDB.swift
+    exactVersion: 7.12.0
+  NeuralVoices:
+    path: Packages/NeuralVoices
+  Clipper2:
+    path: Packages/Clipper2
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    DEVELOPMENT_TEAM: QPNGAD5BD2
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # 20h push: YES once Push Notifications (`aps-environment`) and `com.apple.developer.location.push` are granted
+    # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
+    PARCHMENT_PUSH: "NO"
+    PARCHMENT_LOCATION_PUSH: "NO"
+
+targets:
+  Parchment:
+    type: application
+    platform: iOS
+    sources:
+      - path: Parchment
+        excludes:
+          - Info.plist
+    dependencies:
+      - target: ParchmentKit
+        embed: true
+      - target: ParchmentWidgets
+        embed: true
+      - target: ParchmentShare
+        embed: true
+      - target: ParchmentLocationPush
+        embed: true
+      - target: ParchmentNotificationService
+        embed: true
+      - package: GRDB
+      - package: NeuralVoices
+      - package: Clipper2
+      # The fork's prebuilt engine; see ~/Documents/code/maplibre-native/FORK.md.
+      - framework: ../../maplibre-native/dist-parchment/ios/MapLibre.xcframework
+        embed: true
+    preBuildScripts:
+      - name: Export strings
+        script: exec "$SRCROOT/scripts/export-strings.sh"
+        basedOnDependencyAnalysis: false
+      - name: Bundle basemap styles
+        script: exec "$SRCROOT/scripts/bundle-basemap.sh"
+        basedOnDependencyAnalysis: false
+    entitlements:
+      path: Parchment/Parchment.entitlements
+      properties:
+        com.apple.developer.associated-domains:
+          - webcredentials:map.parchment.app
+          - applinks:map.parchment.app
+        com.apple.security.application-groups: [group.app.parchment]
+        # The app's own group first, so items written without a group (identity keys) stay app-only.
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: Parchment/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        ParchmentPush: $(PARCHMENT_PUSH)
+        ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
+        # Written by scripts/export-native-strings.ts from the web's locales.
+        CFBundleLocalizations: [en, es]
+        UILaunchScreen: {}
+        UIAppFonts:
+          - lucide.ttf
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Stage Manager and Split View want every window shape on iPad (24b).
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # Localised from the web's systemPermissions.* keys in InfoPlist.xcstrings.
+        NSLocationWhenInUseUsageDescription: Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Parchment uses your location in the background only for what you turn on: saving your location history to your own tracker, and sharing your location with friends you choose."
+        NSLocationTemporaryUsageDescriptionDictionary:
+          Guidance: Turn-by-turn directions need your precise location to follow the road.
+        NSCameraUsageDescription: Parchment uses the camera to scan the code your other device shows.
+        NSMotionUsageDescription: Parchment uses motion to keep your position steady in tunnels and when the signal drops.
+        UIBackgroundModes: [location, audio]
+        # Offline maps' downloads, which the system shows with the area's name and percent (21b).
+        BGTaskSchedulerPermittedIdentifiers: [app.parchment.offline.download.*]
+        NSSupportsLiveActivities: true
+        # The CarPlay scenes beside SwiftUI's window (14h): the car screen, the instrument cluster and the Dashboard.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          CPSupportsInstrumentClusterNavigationScene: true
+          CPSupportsDashboardNavigationScene: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
+            CPTemplateApplicationInstrumentClusterSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationInstrumentClusterScene
+                UISceneConfigurationName: CarPlayCluster
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ClusterSceneDelegate
+            CPTemplateApplicationDashboardSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationDashboardScene
+                UISceneConfigurationName: CarPlayDashboard
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).DashboardSceneDelegate
+        # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
+        CADisableMinimumFrameDurationOnPhone: true
+        # Titles are keys in InfoPlist.xcstrings; the frequents are added at runtime (QuickActions).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: app.parchment.search
+            UIApplicationShortcutItemTitle: ShortcutSearch
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///search
+          - UIApplicationShortcutItemType: app.parchment.directions
+            UIApplicationShortcutItemTitle: ShortcutDirections
+            UIApplicationShortcutItemIconSymbolName: arrow.triangle.turn.up.right.diamond.fill
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///directions
+        CFBundleURLTypes:
+          - CFBundleURLName: app.parchment
+            CFBundleURLSchemes: [parchment]
+        MKDirectionsApplicationSupportedModes:
+          - MKDirectionsModeCar
+          - MKDirectionsModePedestrian
+          - MKDirectionsModeBike
+          - MKDirectionsModeBus
+          - MKDirectionsModeSubway
+          - MKDirectionsModeTrain
+          - MKDirectionsModeStreetCar
+          - MKDirectionsModeFerry
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: MKDirectionsRequest
+            LSItemContentTypes: [com.apple.maps.directionsrequest]
+          # Map files open as a new canvas (MapFileOpener).
+          - CFBundleTypeName: Map file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx, com.google.earth.kml, com.google.earth.kmz, public.geojson]
+        LSSupportsOpeningDocumentsInPlace: false
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPS Exchange Format
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+          - UTTypeIdentifier: com.google.earth.kml
+            UTTypeDescription: Keyhole Markup Language
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kml]
+              public.mime-type: [application/vnd.google-earth.kml+xml]
+          - UTTypeIdentifier: com.google.earth.kmz
+            UTTypeDescription: Keyhole Markup Language archive
+            UTTypeConformsTo: [com.pkware.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kmz]
+              public.mime-type: [application/vnd.google-earth.kmz]
+          - UTTypeIdentifier: public.geojson
+            UTTypeDescription: GeoJSON
+            UTTypeConformsTo: [public.json, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [geojson]
+              public.mime-type: [application/geo+json]
+        # Handoff of place, directions and canvas pages (HandoffActivity).
+        NSUserActivityTypes: [app.parchment.page]
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment
+        PRODUCT_NAME: Parchment
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
+        # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
+        CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
+
+  ParchmentKit:
+    type: framework
+    platform: iOS
+    sources:
+      - path: ParchmentKit
+      # Intent titles resolve in the framework's own bundle.
+      - path: Parchment/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.kit
+        PRODUCT_NAME: ParchmentKit
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEFINES_MODULE: YES
+
+  ParchmentWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentWidgets
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentWidgets/ParchmentWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSWidgetWantsLocation: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
+        PRODUCT_NAME: ParchmentWidgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  ParchmentShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentShare
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentShare/ParchmentShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentShare/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule: >-
+              SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment,
+              ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.vcard"
+              || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text").@count >= 1).@count >= 1
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
+        PRODUCT_NAME: ParchmentShare
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  # 20h: answers a friend's request or a locate without launching the app. Needs `com.apple.developer.location.push`
+  # (requested from Apple) in its entitlements before a device build can use it; see docs/native/features/20h.
+  ParchmentLocationPush:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentLocationPush
+        excludes:
+          - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
+      - path: Parchment/services/devices/LocationPushCache.swift
+      - path: Parchment/Localizable.xcstrings
+      - path: Parchment/lib/identity/DeviceEncryption.swift
+      - path: Parchment/lib/identity/FriendShare.swift
+      - path: Parchment/lib/identity/FriendEncryption.swift
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
+      - path: Parchment/lib/friends/LocationData.swift
+      - path: Parchment/lib/devices/RequestFix.swift
+      - path: Parchment/services/devices/RequestLedger.swift
+      - path: Parchment/services/devices/OneShotLocator.swift
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentLocationPush/ParchmentLocationPush.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentLocationPush/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.location.push.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LocationPushService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.location-push
+        PRODUCT_NAME: ParchmentLocationPush
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  # 20h-d: names the friend in a look notification.
+  ParchmentNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentNotificationService
+        excludes:
+          - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
+      - path: Parchment/services/devices/LocationPushCache.swift
+      - path: Parchment/Localizable.xcstrings
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentNotificationService/ParchmentNotificationService.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.notification-service
+        PRODUCT_NAME: ParchmentNotificationService
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  ParchmentTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [ParchmentTests]
+    dependencies:
+      - target: Parchment
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.tests
+        BUNDLE_LOADER: $(TEST_HOST)
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
+
+  ParchmentUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ParchmentUITests]
+    dependencies:
+      - target: Parchment
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.uitests
+        TEST_TARGET_NAME: Parchment
+
+schemes:
+  Parchment:
+    build:
+      targets:
+        Parchment: all
+        ParchmentTests: [test]
+        ParchmentUITests: [test]
+    test:
+      targets: [ParchmentTests, ParchmentUITests]

@@ -119,6 +119,7 @@ const entries = computed<TimelineEntry[]>(() => {
       time: last?.endTime ?? props.endTime ?? null,
       ...display(last?.end?.place ?? null, last?.end?.label || translate('directions.leg.destination')),
     }),
+    stopLabel: translate('directions.waypointName.stop'),
   })
 })
 
@@ -437,10 +438,10 @@ const legKey = (entry: TimelineEntry) => {
                 class="flex items-baseline justify-between gap-2 border-t pt-2"
               >
                 <span class="text-[13px] font-semibold">
-                  {{ formatRentalFare(entry.segment.sharedMobilityDetails.pricing) }}
+                  {{ formatRentalFare(entry.segment.sharedMobilityDetails.pricing, translate) }}
                 </span>
                 <span class="text-xs text-muted-foreground text-right">
-                  {{ formatFareBreakdown(entry.segment.sharedMobilityDetails.pricing) }}
+                  {{ formatFareBreakdown(entry.segment.sharedMobilityDetails.pricing, translate) }}
                 </span>
               </div>
               <a

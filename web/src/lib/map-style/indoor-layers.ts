@@ -579,3 +579,10 @@ export function securityHatch(flavor: FlavorId, ratio: number) {
   }
   return { image: ctx.getImageData(0, 0, size, size), options: { pixelRatio: ratio } }
 }
+
+/** The indoor images the style names but the sprite does not carry, by id; null for any other id. */
+export function indoorImage(id: string, ratio: number) {
+  if (id === INDOOR_GATE_PLATE) return gatePlate(ratio)
+  if (id.startsWith(INDOOR_HATCH_PREFIX)) return securityHatch(id.slice(INDOOR_HATCH_PREFIX.length) as FlavorId, ratio)
+  return null
+}

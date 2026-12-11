@@ -6,6 +6,7 @@ import { CategoryResult } from '@/types/search.types'
 import { useAppDataCache } from '@/lib/storage/app-data-cache'
 import { withoutReplacedPresets } from '@server/lib/category/place-groups'
 import { scoreCategory } from '@/lib/search/category-score'
+import type { AccountScope } from '@/types/account-scope.types'
 
 // Bump when CategoryResult schema changes
 const SCHEMA_VERSION = 5
@@ -113,3 +114,8 @@ export const useCategoryStore = defineStore('category', () => {
     init,
   }
 })
+
+export const categoryAccountScope: AccountScope = {
+  storeId: useCategoryStore.$id,
+  clear: () => useCategoryStore().clearCache(),
+}

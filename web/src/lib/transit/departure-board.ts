@@ -1,7 +1,8 @@
 import type { ServiceAlert } from '@/types/transit.types'
 import type { DepCard, DepartureOption } from '@/lib/transit/departure-board.types'
 import type { DepartureReachability } from '@/lib/transit/transit-reachability'
-import { DELAY_NOTICE_SEC } from '@/lib/transit/transit-departures'
+import { DELAY_NOTICE_SEC, delayPhrase } from '@/lib/transit/transit-departures'
+import type { Translate } from '@/lib/i18n/translate.types'
 import { splitFeedId } from '@/lib/transit/transit-alerts'
 import {
   depCountdown,
@@ -178,6 +179,7 @@ export function departureCard(
   state: DepartureReachability,
   nowMs: number,
   alert: ServiceAlert | undefined,
+  t: Translate,
   doubtful = false,
 ): DepCard {
   const planned = isCurrentDeparture(segment, dep.ms)
@@ -189,10 +191,9 @@ export function departureCard(
   const hurry = state === 'hurry'
   const cancelled = dep.cancelled === true
   const mayNotRun = doubtful && !departed && !cancelled
-  const { lead, sub } = depCountdown(dep.ms, nowMs)
-  const arriving = !departed && !cancelled && lead === 'now'
-  const name = dep.route?.shortName ?? segment.lineName
-  const switchTo = `Switch to the ${name} at ${dep.label}`
+  const { lead, sub, now } = depCountdown(dep.ms, nowMs, t)
+  const arriving = !departed && !cancelled && now
+  const named = { line: dep.route?.shortName ?? segment.lineName, time: dep.label }
 
   // Only worth showing the timetable alongside the prediction when they
   // actually disagree — otherwise every live card grows a redundant second time.
@@ -204,11 +205,7 @@ export function departureCard(
   const scheduledSub = offSchedule
     ? formatClockCompact(new Date(dep.scheduledMs!))
     : undefined
-  const delayPhrase = offSchedule
-    ? delaySec! > 0
-      ? `${Math.round(delaySec! / 60)} min late`
-      : `${Math.round(-delaySec! / 60)} min early`
-    : null
+  const delay = offSchedule ? delayPhrase(delaySec, t) : null
 
   return {
     planned,
@@ -231,19 +228,19 @@ export function departureCard(
     // hovers one, and always says the run is still selectable — the badges
     // are a read on your chances, not a refusal.
     title: cancelled
-      ? `Cancelled — the ${name} at ${dep.label} isn't running`
+      ? t('directions.departure.title.cancelled', named)
       : mayNotRun
-        ? `May not run — a later ${name} is being tracked but this one isn't`
+        ? t('directions.departure.title.mayNotRun', named)
       : planned
-        ? joinStatus('Planned departure', delayPhrase)
+        ? joinStatus(t('directions.departure.title.planned'), delay)
         : departed
-          ? `Departed at ${dep.label}`
+          ? t('directions.departure.title.departed', named)
           : unreachable
-            ? `You may miss this one — the ${name} leaves at ${dep.label}, sooner than you can reach the stop. Pick it anyway if you're closer than we think`
+            ? t('directions.departure.title.unreachable', named)
             : run
-              ? `Catchable if you run — the ${name} leaves at ${dep.label}`
+              ? t('directions.departure.title.run', named)
               : hurry
-              ? `Catchable if you hurry — the ${name} leaves at ${dep.label}`
-              : joinStatus(switchTo, delayPhrase),
+              ? t('directions.departure.title.hurry', named)
+              : joinStatus(t('directions.departure.title.switchTo', named), delay),
   }
 }

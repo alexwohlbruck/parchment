@@ -2,6 +2,7 @@ import * as turf from '@turf/turf'
 import convert from 'convert'
 import type { LngLat } from '@/types/map.types'
 import { haversineMeters } from '@/lib/geo/geo-line'
+import type { PlacementMode } from '@/lib/map/interaction/placement-mode'
 
 export type UnitSystem = 'metric' | 'imperial'
 
@@ -225,6 +226,38 @@ export const CLOSE_LOOP_THRESHOLD_PX = 12
 
 /** Pixel distance below which insert point is considered "on" an existing vertex (reject insert) */
 export const VERTEX_NEAR_PX = 8
+
+export interface MeasureThresholds {
+  insertPx: number
+  closePx: number
+  vertexPx: number
+}
+
+export const POINTER_THRESHOLDS: MeasureThresholds = {
+  insertPx: INSERT_THRESHOLD_PX,
+  closePx: CLOSE_LOOP_THRESHOLD_PX,
+  vertexPx: VERTEX_NEAR_PX,
+}
+
+/** A fingertip covers more than a cursor, so edges and the first point pick up from further away. */
+export const TOUCH_THRESHOLDS: MeasureThresholds = {
+  insertPx: 16,
+  closePx: 22,
+  vertexPx: VERTEX_NEAR_PX,
+}
+
+export function measureThresholds(mode: PlacementMode): MeasureThresholds {
+  return mode === 'crosshair' ? TOUCH_THRESHOLDS : POINTER_THRESHOLDS
+}
+
+/** A closed path repeats its first point at the end. */
+export function isClosedPath(points: LngLat[]): boolean {
+  if (points.length < 3) return false
+  const first = points[0]
+  const last = points[points.length - 1]
+  const tol = 1e-9
+  return Math.abs(first.lng - last.lng) < tol && Math.abs(first.lat - last.lat) < tol
+}
 
 /** If click is near any segment (within thresholdPx), return { segmentIndex, point }; else null */
 export function findSegmentToInsert(

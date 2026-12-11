@@ -5,23 +5,18 @@ seed K_m) on user-owned devices. Losing the seed means losing access to
 all E2EE'd data. This document describes the four recovery tiers, in
 order of preference.
 
-## Tier 1: OS keychain (desktop Tauri)
+## Tier 1: Device storage
 
-**Default on macOS, Windows, and Linux.** On first setup, the seed is
-written to the native OS keychain via the `keyring` Rust crate wrapper
-(see `server`-style note: actually this lives in
-`web/src-tauri/src/keychain.rs`). Service name: `app.parchment`.
+The seed is kept on the device as a v2 envelope wrapped under a
+server-held per-device secret (`parchment-seed-wrap-v1`).
 
-- macOS: Apple Keychain, hardware-backed on Secure-Enclave Macs.
-- Windows: Credential Manager.
-- Linux: libsecret / Secret Service.
+- Browser: `localStorage`. See `web/src/lib/identity/key-storage.ts`.
+- iOS: the Keychain, this device only, not synchronised.
+- Android: app storage encrypted under a non-exportable Keystore key.
 
-Relock follows the OS login. First access on macOS pops the standard
-"allow app to access keychain" prompt — Always Allow silences it.
-
-If the OS keychain is unavailable (misconfigured build, mobile Tauri
-webview, pure browser) the client falls through to localStorage. See
-`web/src/lib/identity/key-storage.ts`.
+"Sign out of all devices" rotates every device secret, so every stored
+envelope becomes unreadable and the user unlocks again through a lower
+tier.
 
 ## Tier 2: Passkey-PRF wrapped K_m slots
 

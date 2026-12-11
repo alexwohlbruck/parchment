@@ -66,7 +66,7 @@ export function recentPlaceIdentity(e: RecentPlaceEntry): string {
 }
 
 /** Build a compact recent-place entry from a resolved (possibly partial) place. */
-export function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | null {
+export function toRecentPlaceEntry(place: Partial<Place>, untitled: string): RecentPlaceEntry | null {
   if (!place.id) return null
 
   const named = place.name?.value ?? null
@@ -77,7 +77,7 @@ export function toRecentPlaceEntry(place: Partial<Place>): RecentPlaceEntry | nu
       ? `${center.lat.toFixed(4)}, ${center.lng.toFixed(4)}`
       : undefined
 
-  const title = named || address || coordLabel || 'Location'
+  const title = named || address || coordLabel || untitled
   const subtitle = named
     ? address || undefined
     : place.description?.value || undefined

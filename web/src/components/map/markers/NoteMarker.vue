@@ -26,7 +26,7 @@ const emit = defineEmits<{
       :class="[isHovered ? 'scale-[1.3] shadow-lg' : '']"
       :style="{ backgroundColor: 'hsl(var(--primary))' }"
     >
-      <MessageSquareIcon class="text-white dark:text-[#0C0C0C] size-3" />
+      <MessageSquareIcon class="text-primary-foreground size-3" />
     </div>
     <CheckCircleIcon
       v-if="note.status === 'closed'"

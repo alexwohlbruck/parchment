@@ -20,6 +20,7 @@ import {
 } from '@/lib/search/search-filters'
 import type { ChipOption } from '@/components/ui/chip'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps<{
   filterDefs: FilterDef[]
@@ -45,6 +46,8 @@ interface FilterChip {
   def: FilterDef
 }
 
+const { t } = useI18n()
+
 const sortOpen = ref(false)
 const filterOpen = ref(false)
 
@@ -60,7 +63,7 @@ const sortMenuItems = computed<MenuItemDefinition[]>(() =>
 
 const sortLabel = computed(() => {
   const selected = props.sortOptions.find(s => s.id === props.sortBy)
-  return selected?.label ?? 'Sort'
+  return selected?.label ?? t('search.sort.title')
 })
 
 const menuFilterDefs = computed(() => props.filterDefs.filter(def => def.type !== 'custom'))
@@ -215,7 +218,7 @@ function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boo
       <ResponsiveDropdown
         :items="sortMenuItems"
         :open="sortOpen"
-        title="Sort"
+        :title="t('search.sort.title')"
         content-class="w-40"
         @update:open="sortOpen = $event"
       >
@@ -242,7 +245,7 @@ function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boo
       >
         <LocateFixedIcon v-if="searchContext === 'nearby'" class="size-3.5" />
         <MapIcon v-else class="size-3.5" />
-        <span>{{ searchContext === 'nearby' ? 'Near me' : 'This area' }}</span>
+        <span>{{ t(searchContext === 'nearby' ? 'search.context.nearMe' : 'search.context.thisArea') }}</span>
       </Button>
 
       <HoursFilter
@@ -257,7 +260,7 @@ function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boo
         v-if="menuFilterDefs.length > 0"
         :items="filterMenuItems"
         :open="filterOpen"
-        title="Filters"
+        :title="t('search.filters.title')"
         content-class="w-48"
         @update:open="filterOpen = $event"
       >
@@ -269,7 +272,7 @@ function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boo
             @click="open"
           >
             <SlidersHorizontalIcon class="size-3.5" />
-            <span>Filters</span>
+            <span>{{ t('search.filters.title') }}</span>
             <Badge
               v-if="activeFilterCount > 0"
               variant="primary"
@@ -300,7 +303,7 @@ function isOptionSelected(def: FilterDef, optionValue: ChipOption['value']): boo
         class="text-xs text-muted-foreground hover:text-foreground transition-colors px-1 cursor-pointer"
         @click="clearAllFilters"
       >
-        Clear all
+        {{ t('search.filters.clearAll') }}
       </button>
     </div>
   </div>

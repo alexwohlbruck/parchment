@@ -1,0 +1,238 @@
+package app.parchment.stores.library
+
+import app.parchment.services.sync.MutationContext
+import app.parchment.stores.SyncStore
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+import android.util.Log
+import app.parchment.lib.api.ApiException
+import app.parchment.lib.library.PublicLinkKind
+import app.parchment.lib.library.publicLinkUrl
+import app.parchment.lib.sync.optimisticWrite
+import app.parchment.lib.time.isoString
+import app.parchment.services.library.RouteRepository
+import app.parchment.services.library.RoutesService
+import app.parchment.services.storage.AccountScoped
+import app.parchment.services.storage.AccountSession
+import app.parchment.services.system.AppStrings
+import app.parchment.stores.HistoryStore
+import app.parchment.types.SavedRoute
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * The web's routes.store.ts with the read paths of routes.service.ts: painted from the account database (envelopes
+ * only), hydrated in memory, and refetched on appear and on foreground, since routes have no realtime events.
+ */
+class RoutesStore(
+    private val service: RoutesService,
+    private val history: HistoryStore,
+    private val strings: AppStrings,
+    private val sync: SyncStore? = null,
+) : AccountScoped {
+    private var session: AccountSession? = null
+    private var repository: RouteRepository? = null
+    private var inFlight: CompletableDeferred<Unit>? = null
+
+    private val _routes = MutableStateFlow<List<SavedRoute>>(emptyList())
+    val routes: StateFlow<List<SavedRoute>> = _routes.asStateFlow()
+
+    private val _fetching = MutableStateFlow(false)
+    val fetching: StateFlow<Boolean> = _fetching.asStateFlow()
+
+    override suspend fun open(account: AccountSession) {
+        session = account
+        val repository = RouteRepository(account).also { this.repository = it }
+        _routes.value = repository.load().map { service.hydrate(it, account.account.userId) }
+    }
+
+    override fun close() {
+        session = null
+        repository = null
+        inFlight = null
+        _routes.value = emptyList()
+        _fetching.value = false
+    }
+
+    fun get(id: String): SavedRoute? = _routes.value.firstOrNull { it.id == id }
+
+    /** One fetch at a time; a failure keeps what's painted. */
+    suspend fun refresh() {
+        inFlight?.let { return it.await() }
+        val session = session ?: return
+        val done = CompletableDeferred<Unit>().also { inFlight = it }
+        _fetching.value = true
+        try {
+            val fetched = service.list(session.server, session.account.userId)
+            if (session !== this.session) return
+            _routes.value = fetched
+            session.persist("routes") { repository?.replaceAll(fetched) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't fetch routes", e)
+        } finally {
+            if (session === this.session) _fetching.value = false
+            inFlight = null
+            done.complete(Unit)
+        }
+    }
+
+    /** A route's page: the fresh row, the cached one when offline, or null when it's gone. */
+    suspend fun fetch(id: String): SavedRoute? {
+        val session = session ?: return null
+        val fetched = try {
+            service.fetch(session.server, session.account.userId, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't fetch route $id", e)
+            return get(id)
+        }
+        if (session !== this.session) return null
+        if (fetched == null) remove(id) else upsert(fetched)
+        return fetched
+    }
+
+    suspend fun delete(id: String): Boolean {
+        val session = session ?: return false
+        return try {
+            val online: suspend () -> Unit = { service.delete(session.server, id) }
+            val existing = get(id)
+            sync?.queueing(online) {
+                val payload = buildJsonObject {
+                    put("id", id)
+                    put("previous", existing?.let { routeJson.encodeToJsonElement(SavedRoute.serializer(), it) } ?: JsonNull)
+                }
+                sync.enqueue(DELETE, payload, strings.t("offline.sync.labels.delete", mapOf("name" to displayName(existing))))
+            } ?: online()
+            remove(id)
+            history.show(strings.t("library.routeDetail.deleted"))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't delete route $id", e)
+            history.error(strings.t("library.routeDetail.deleteFailed"))
+            false
+        }
+    }
+
+    /** Optimistic, through `/archive`, with undo (`archive.service.ts`). */
+    suspend fun setArchived(id: String, archived: Boolean) {
+        try {
+            applyArchived(id, archived)
+            history.record(
+                strings.t(if (archived) "services.archive.archived" else "services.archive.unarchived"),
+                strings.t(if (archived) "services.archive.unarchived" else "services.archive.archived"),
+                undo = { applyArchived(id, !archived) },
+                redo = { applyArchived(id, archived) },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't archive route $id", e)
+            history.error(strings.t("services.archive.error"))
+        }
+    }
+
+    private suspend fun applyArchived(id: String, archived: Boolean) {
+        val session = session ?: return
+        optimisticWrite(
+            snapshot = get(id)?.archivedAt,
+            apply = { setArchivedAt(id, if (archived) isoString(System.currentTimeMillis()) else null) },
+            request = { service.setArchived(session.server, id, archived) },
+            restore = { setArchivedAt(id, it) },
+            applyAnswer = { setArchivedAt(id, it.archivedAt) },
+        )
+    }
+
+    /** The route's link, created when it has none (the same token comes back when it has). Null after a failure notice. */
+    suspend fun shareLink(id: String): String? {
+        val session = session ?: return null
+        val current = get(id) ?: return null
+        current.publicToken?.let { return publicLinkUrl(session.server, PublicLinkKind.Route, it) }
+        return try {
+            val token = service.createLink(session.server, id).publicToken
+            upsert(current.copy(publicToken = token, isPublic = true))
+            publicLinkUrl(session.server, PublicLinkKind.Route, token)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't create route $id's link", e)
+            history.error(strings.t(if ((e as? ApiException)?.status == 400) "library.routeDetail.linkPrivate" else "library.routeDetail.linkCreateFailed"))
+            null
+        }
+    }
+
+    suspend fun turnOffLink(id: String) {
+        val session = session ?: return
+        val current = get(id) ?: return
+        try {
+            service.revokeLink(session.server, id)
+            upsert(current.copy(publicToken = null, isPublic = false))
+            history.show(strings.t("library.routeDetail.linkOff"))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't turn off route $id's link", e)
+            history.error(strings.t("library.routeDetail.linkRevokeFailed"))
+        }
+    }
+
+    fun displayName(route: SavedRoute?): String = when {
+        route == null -> ""
+        else -> route.name?.takeIf { it.isNotEmpty() } ?: strings.t("library.entities.routes.untitled")
+    }
+
+    /** An archive Ask made on the server (`archived` event), shown at once rather than waiting for realtime. */
+    fun followArchived(id: String, archived: Boolean) = setArchivedAt(id, if (archived) java.time.Instant.now().toString() else null)
+
+    private fun setArchivedAt(id: String, archivedAt: String?) {
+        get(id)?.let { upsert(it.copy(archivedAt = archivedAt)) }
+    }
+
+    private fun upsert(route: SavedRoute) {
+        _routes.update { list ->
+            val index = list.indexOfFirst { it.id == route.id }
+            if (index < 0) listOf(route) + list else list.toMutableList().also { it[index] = route }
+        }
+        val session = session ?: return
+        session.persist("route") { repository?.upsert(route) }
+    }
+
+    private fun remove(id: String) {
+        _routes.update { list -> list.filterNot { it.id == id } }
+        val session = session ?: return
+        session.persist("route") { repository?.remove(id) }
+    }
+
+    suspend fun replayDelete(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        service.delete(session.server, ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return))
+    }
+
+    /** Puts back the route as it was before a queued delete the server refused. */
+    fun rollbackRestore(snapshot: JsonElement?) {
+        val previous = (snapshot as? JsonObject)?.let { runCatching { routeJson.decodeFromJsonElement(SavedRoute.serializer(), it) }.getOrNull() } ?: return
+        upsert(previous)
+    }
+
+    companion object {
+        const val DELETE = "route:delete"
+        private val routeJson = Json { ignoreUnknownKeys = true }
+
+        const val TAG = "RoutesStore"
+    }
+}

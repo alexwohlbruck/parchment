@@ -55,28 +55,23 @@ export function parseCuisines(cuisine: string | undefined): string[] | null {
     .map(c => c.charAt(0).toUpperCase() + c.slice(1))
 }
 
+export type WifiAccess = 'available' | 'free' | 'customers' | 'paid'
+
 export function getWifiStatus(tags: Record<string, string | undefined>) {
   const access = tags.internet_access
-  const ssid = tags['internet_access:ssid']
-  const fee = tags['internet_access:fee']
-  const password = tags['internet_access:password']
-
   if (!access || access === 'no') return null
 
-  let label = 'WiFi available'
-
-  if (access === 'free' || fee === 'no') {
-    label = 'Free WiFi available'
-  } else if (access === 'customers') {
-    label = 'WiFi for customers'
-  } else if (fee === 'yes') {
-    label = 'Paid WiFi available'
-  }
+  const fee = tags['internet_access:fee']
+  const kind: WifiAccess =
+    access === 'free' || fee === 'no' ? 'free'
+    : access === 'customers' ? 'customers'
+    : fee === 'yes' ? 'paid'
+    : 'available'
 
   return {
-    label,
-    ssid,
-    password,
+    labelKey: `place.details.wifi.${kind}`,
+    ssid: tags['internet_access:ssid'],
+    password: tags['internet_access:password'],
   }
 }
 

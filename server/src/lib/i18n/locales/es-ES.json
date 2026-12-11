@@ -556,5 +556,23 @@
   },
   "push": {
     "lookGeneric": "Un amigo ha consultado tu ubicación"
+  },
+  "linkPreview": {
+    "app": {
+      "title": "Parchment",
+      "description": "Mapas, rutas y transporte público, con tus lugares en privado"
+    },
+    "private": {
+      "title": "Compartido en Parchment",
+      "description": "Abre este enlace para verlo en Parchment"
+    },
+    "droppedPin": "Marcador",
+    "place": "Un lugar en Parchment",
+    "directions": "Cómo llegar",
+    "directionsTo": "Cómo llegar a {{place}}",
+    "fromTo": "De {{from}} a {{to}}",
+    "route": "Una ruta en Parchment",
+    "collection": "Una colección de lugares en Parchment",
+    "canvas": "Un mapa hecho en Parchment"
   }
 }

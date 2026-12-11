@@ -1,0 +1,149 @@
+import Foundation
+import Observation
+
+/// The navigation state: which route is open, and in which container.
+@Observable
+final class Router {
+    static let shared = Router()
+
+    /// What sits under the sheets: the map, or a full-screen route.
+    private(set) var base: AppRoute = .map
+    /// The content sheet's views, its root first. Empty when the sheet is closed.
+    var contentStack: [AppRoute] = []
+    /// Settings' pages past its root, while Settings is open.
+    var settingsPath: [AppRoute] = []
+    private(set) var isSettingsOpen = false
+    /// Guidance or the route preview, over whatever was open, which going back returns to.
+    private(set) var immersive: AppRoute?
+    /// Street view, over everything else, which closing returns to.
+    private(set) var street: AppRoute?
+
+    var route: AppRoute {
+        if isSettingsOpen { return settingsPath.last ?? .settings }
+        return street ?? immersive ?? contentStack.last ?? base
+    }
+
+    var isContentOpen: Bool { !contentStack.isEmpty }
+
+    /// Whether going back lands on another content view, rather than closing the sheet.
+    var canGoBack: Bool { contentStack.count > 1 }
+
+    init() {
+        #if DEBUG
+        if let url = LaunchOptions.url {
+            open(url)
+        } else if let path = LaunchOptions.route.flatMap({ Self.debugRoutes[$0] }) {
+            open(path)
+        }
+        #endif
+    }
+
+    func open(_ path: String) {
+        push(RouteParser.route(from: path))
+    }
+
+    /// Like the web's `router.push`: a content view opened from another stacks on it.
+    func push(_ next: AppRoute) {
+        if case .street = next {
+            closeSettings()
+            street = next
+            return
+        }
+        street = nil
+        if next.container == .immersive {
+            closeSettings()
+            immersive = next
+            return
+        }
+        immersive = nil
+        switch next.container {
+        case .contentSheet:
+            closeSettings()
+            base = .map
+            if contentStack.last != next { contentStack.append(next) }
+        case .settingsDialog:
+            contentStack = []
+            base = .map
+            settingsPath = next.settingsPath
+            isSettingsOpen = true
+        case .dashboard, .hiddenUI, .page, .immersive:
+            contentStack = []
+            closeSettings()
+            base = next == .signin ? .map : next
+        }
+    }
+
+    /// Swaps the current content view, as switching a tab does.
+    func replace(with next: AppRoute) {
+        guard immersive == nil, isContentOpen else { return push(next) }
+        contentStack[contentStack.count - 1] = next
+    }
+
+    /// Rewrites a place view's query in place, as the web's `router.replace` of the query: no history entry and no
+    /// reload, since a query never changes which place a route names.
+    func setQuery(_ query: PlaceQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route) else { return }
+        contentStack[index] = contentStack[index].with(query)
+    }
+
+    /// Rewrites Directions' or a trip page's query in place, as `writeUrlState` replaces it: no history entry.
+    func setQuery(_ query: DirectionsQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route) else { return }
+        switch contentStack[index] {
+        case .directions: contentStack[index] = .directions(query)
+        case .trip(let id, _): contentStack[index] = .trip(id: id, query: query)
+        default: break
+        }
+    }
+
+    /// Rewrites a line page's direction or followed run in place, as the web replaces its query.
+    func setQuery(_ query: TransitRouteQuery, for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route), case .transitRoute(let feedId, let routeId, _) = contentStack[index]
+        else { return }
+        contentStack[index] = .transitRoute(feedId: feedId, routeId: routeId, query: query)
+    }
+
+    /// Rewrites a search view's filter params in place, as `syncFiltersToUrl` replaces the query.
+    func setFilterParams(_ params: [String: String], for route: AppRoute) {
+        guard let index = contentStack.lastIndex(of: route), case .searchResults(var query) = contentStack[index] else { return }
+        query.filterParams = params
+        contentStack[index] = .searchResults(query)
+    }
+
+    func back() {
+        if street != nil {
+            street = nil
+            return
+        }
+        if immersive != nil {
+            immersive = nil
+            return
+        }
+        guard canGoBack else { return home() }
+        contentStack.removeLast()
+    }
+
+    func home() {
+        push(.map)
+    }
+
+    private func closeSettings() {
+        isSettingsOpen = false
+        settingsPath = []
+    }
+}
+
+#if DEBUG
+private extension Router {
+    /// `--route` names from the shell and auth specs.
+    static let debugRoutes = [
+        "settings": "/settings",
+        "appearance": "/settings/appearance",
+        "account": "/settings/account",
+        "passkeys": "/settings/account#passkeys",
+        "identity-setup": "/settings/account",
+        "identity-restore": "/settings/account",
+        "identity-words": "/settings/account",
+    ]
+}
+#endif

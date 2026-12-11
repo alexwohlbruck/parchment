@@ -1,0 +1,40 @@
+package app.parchment.lib.transit
+
+import app.parchment.lib.i18n.Translate
+import app.parchment.types.TransitDeparture
+import app.parchment.types.TransitRoute
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.Instant
+
+class DepartureCountdownTest {
+    private val t = Translate { key, _, _ -> key }
+    private val route = TransitRoute(id = "r", shortName = "Blue", color = "0055aa", textColor = "ffffff", type = 0)
+    private val departsAt = Instant.parse("2026-12-10T12:00:00Z")
+    private fun departure(realtime: Boolean = true) = TransitDeparture(departureAt = departsAt.toString(), realTime = realtime, route = route)
+
+    @Test
+    fun `a run with a time counts down and ends two minutes after it leaves`() {
+        val countdown = departureCountdown(route, "I-485", departure(), "7th St", "/place/node/1", departsAt.toEpochMilli() - 300_000, t)!!
+        assertEquals("Blue", countdown.line)
+        assertEquals(departsAt.toEpochMilli(), countdown.departureMs)
+        assertEquals(departsAt.toEpochMilli() + 120_000, countdown.endsAtMs)
+        assertEquals(420_000, countdown.timeoutMs(departsAt.toEpochMilli() - 300_000))
+        assertEquals(0, countdown.timeoutMs(departsAt.toEpochMilli() + 500_000))
+    }
+
+    @Test
+    fun `a run without a time, or one long gone, has no countdown`() {
+        assertNull(departureCountdown(route, "I-485", TransitDeparture(route = route), "7th St", null, 0, t))
+        assertNull(departureCountdown(route, "I-485", departure(), "7th St", null, departsAt.toEpochMilli() + 120_000, t))
+    }
+
+    @Test
+    fun `the card says live, scheduled, or departed`() {
+        val live = departureCountdown(route, "I-485", departure(), "7th St", null, 0, t)!!
+        assertEquals(CountdownText("I-485", "7th St", "platform.departure.live"), countdownText(live, 0, t))
+        assertEquals("platform.departure.scheduled", countdownText(live.copy(realtime = false), 0, t).status)
+        assertEquals("platform.departure.departed", countdownText(live, departsAt.toEpochMilli(), t).status)
+    }
+}

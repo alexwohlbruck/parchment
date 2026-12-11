@@ -7,6 +7,7 @@ import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.shade
 import app.parchment.lib.directions.getTravelModeCaseColor
 import app.parchment.lib.directions.getTravelModeColor
+import app.parchment.lib.library.ArrowPiece
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression.get
 import org.maplibre.android.style.layers.LineLayer
@@ -22,7 +23,7 @@ import org.maplibre.geojson.Point
 // The read-only half of the web's services/layers/markers/route-builder-layer.ts, for a saved route's page.
 
 /** A saved route's line, `[lng, lat]` pairs, in its mode's colours. */
-data class RouteLineDrawing(val geometry: List<List<Double>>, val mode: String)
+data class RouteLineDrawing(val geometry: List<List<Double>>, val mode: String, val arrows: List<ArrowPiece> = emptyList())
 
 private const val SOURCE = "route-builder-line"
 private const val CASE_LAYER = "route-builder-line-case"
@@ -48,6 +49,8 @@ internal fun RouteLineEffect(state: MapCanvasState) {
         style.removeLayer(CASE_LAYER)
         style.ensureLayer(line(CASE_LAYER, getTravelModeCaseColor(drawing.mode), 8f))
         style.ensureLayer(line(LINE_LAYER, getTravelModeColor(drawing.mode), 5f))
+        style.drawRouteArrows("route-builder", drawing.arrows, ROUTE_ARROWS_BELOW)
+        state.routeLinesDrawn++
 
         val renderer = MarkerRenderer(context)
         val handle = "#%06x".format(PaletteHue.Cobalt.shade(500) and 0xFFFFFF)
@@ -77,6 +80,7 @@ private fun line(id: String, color: String, width: Float) = LineLayer(id, SOURCE
 )
 
 private fun Style.clearRouteLine() {
+    clearRouteArrows("route-builder")
     removeLayer(ENDS_LAYER)
     removeLayer(LINE_LAYER)
     removeLayer(CASE_LAYER)

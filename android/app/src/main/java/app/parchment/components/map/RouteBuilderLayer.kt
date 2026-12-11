@@ -66,6 +66,8 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import app.parchment.lib.library.routeArrowPieces
+import app.parchment.lib.library.segmentGeometry
 import kotlin.math.roundToInt
 
 // The route builder on the map (`route-builder-layer.ts`): the line as style layers, straight legs dashed; the
@@ -77,7 +79,10 @@ private const val SOURCE = "route-builder-edit-line"
 private const val CASE_LAYER = "route-builder-edit-line-case"
 private const val LINE_LAYER = "route-builder-edit-line-main"
 private const val STRAIGHT_LAYER = "route-builder-edit-line-straight"
+private const val ARROWS = "route-builder-edit"
 private val HIT = 44.dp
+
+
 
 /** One piece per leg when the path's legs match the points, so straight legs can be drawn apart. */
 private fun legs(state: RouteBuilderState): List<Pair<List<List<Double>>, Boolean>> {
@@ -86,9 +91,7 @@ private fun legs(state: RouteBuilderState): List<Pair<List<List<Double>>, Boolea
     val segments = state.path?.segments.orEmpty()
     val straight = waypoints.drop(1).map { it.pathMode == STRAIGHT }
     if (segments.size == waypoints.size - 1) {
-        return segments.mapIndexed { i, segment ->
-            ((segment as? JsonObject)?.get("geometry") as? JsonArray).orEmpty().map { p -> (p as JsonArray).map { it.jsonPrimitive.doubleOrNull ?: 0.0 } } to straight[i]
-        }
+        return segments.mapIndexed { i, segment -> segmentGeometry(segment) to straight[i] }
     }
     if (state.path == null) return waypoints.zipWithNext { a, b -> listOf(listOf(a.lng, a.lat), listOf(b.lng, b.lat)) }.zip(straight)
     return listOf(state.geometry to false)
@@ -99,8 +102,10 @@ private fun legs(state: RouteBuilderState): List<Pair<List<List<Double>>, Boolea
 internal fun RouteBuilderLineEffect(state: MapCanvasState) {
     val builder by LocalAppContainer.current.routeBuilderStore.state.collectAsStateWithLifecycle()
     val drawn = if (builder.active) legs(builder) else emptyList()
-    LaunchedEffect(state.loadedStyle, drawn, builder.mode) {
+    val arrows = if (builder.active) routeArrowPieces(builder.path?.segments.orEmpty().map(::segmentGeometry), builder.waypoints, builder.geometry) else emptyList()
+    LaunchedEffect(state.loadedStyle, drawn, arrows, builder.mode) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
+        style.clearRouteArrows(ARROWS)
         listOf(STRAIGHT_LAYER, LINE_LAYER, CASE_LAYER).forEach(style::removeLayer)
         if (drawn.isEmpty()) return@LaunchedEffect run { style.removeSource(SOURCE) }
         val features = FeatureCollection.fromFeatures(drawn.filter { it.first.size >= 2 }.map { (leg, straight) ->
@@ -112,6 +117,8 @@ internal fun RouteBuilderLineEffect(state: MapCanvasState) {
         style.ensureLayer(line(LINE_LAYER, color, 5f).withFilter(Expression.neq(Expression.get("straight"), Expression.literal(true))))
         style.ensureLayer(line(STRAIGHT_LAYER, color, 5f).withFilter(Expression.eq(Expression.get("straight"), Expression.literal(true)))
             .withProperties(PropertyFactory.lineDasharray(arrayOf(1.2f, 0.8f)), PropertyFactory.lineCap(Property.LINE_CAP_BUTT)))
+        style.drawRouteArrows(ARROWS, arrows, ROUTE_ARROWS_BELOW)
+        state.routeLinesDrawn++
     }
 }
 
@@ -128,6 +135,7 @@ internal fun LayerPreviewEffect(state: MapCanvasState) {
     val store = LocalAppContainer.current.layerPreviewStore
     val preview by store.preview.collectAsStateWithLifecycle()
     var drawn by remember { mutableStateOf<app.parchment.stores.library.LayerPreview?>(null) }
+    LaunchedEffect(store) { store.fits.collect { state.fitBounds(it, maxZoom = 22.0) } }
     LaunchedEffect(state.loadedStyle, preview) {
         val style = state.loadedStyle?.style ?: return@LaunchedEffect
         fun clear() {

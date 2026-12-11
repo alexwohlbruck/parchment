@@ -1118,6 +1118,14 @@ struct MapCanvas: UIViewRepresentable {
             applyFrameCap()
         }
 
+        #if DEBUG
+        private lazy var frameStats = LaunchOptions.frameStats ? FrameStatsLog() : nil
+
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool, renderingStats: MLNRenderingStats) {
+            frameStats?.add(renderingStats)
+        }
+        #endif
+
         func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {
             photorealisticMark.show(credits: credits)
         }

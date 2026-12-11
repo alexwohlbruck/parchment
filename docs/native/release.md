@@ -1,0 +1,148 @@
+# Releasing the native apps
+
+The native iOS and Android apps ship from the same release as everything else. `deploy.sh` stamps their versions,
+merging `dev` into `main` tags the release, and `release.yml` calls `native-release.yml`. That workflow builds both
+apps, signs them, and uploads them to TestFlight and the Play internal track, using the release's CHANGELOG section
+as the notes.
+
+Pull requests that touch `ios/`, `android/`, the web's i18n JSON or the string export run `native-tests.yml`: the
+native strings check, the Android unit tests and lint, and the iOS unit tests.
+
+## Turning it on
+
+The release jobs are off until the repository variable `NATIVE_RELEASE` is `true` (Settings → Secrets and variables →
+Actions → Variables). Before turning it on:
+
+1. Publish a release of the MapLibre Native fork and pin it (below). Until then the PR checks skip the builds with a
+   warning, and the release jobs fail.
+2. Add the secrets below.
+3. Make sure the App Store Connect app `app.parchment` and the Play app `app.parchment` both exist. They do already,
+   from the Tauri apps.
+
+`NATIVE_PLAY_TRACK` (a variable) overrides the Play track, `internal` by default.
+
+## Versions
+
+`deploy.sh` stamps every app from one version:
+
+| File | Field | Value for `0.28.11-1` |
+|---|---|---|
+| `ios/project.yml` | `MARKETING_VERSION` | `0.28.11` (the App Store takes no hotfix suffix) |
+| `ios/project.yml` | `CURRENT_PROJECT_VERSION` | `10028111` |
+| `android/app/build.gradle.kts` | `versionName` | `0.28.11-1` |
+| `android/app/build.gradle.kts` | `versionCode` | `10028111` |
+
+The build number is the Tauri `versionCode` formula (`major·100000 + minor·1000 + patch·10 + hotfix`) plus
+10,000,000, and always at least one above the number already stamped. The offset exists because the native and Tauri
+apps share `app.parchment` on both stores: one release uploads a build of each, and they can't share a number. It also
+means a native build always outranks a Tauri one, which is what should happen as the native apps replace Tauri.
+
+## The map engine
+
+Both apps link our MapLibre Native fork (`alexwohlbruck/maplibre-native`). Locally it comes from a sibling checkout's
+`dist-parchment/`. CI downloads it from a GitHub release of the fork instead, through
+`scripts/native/fetch-maplibre-native.sh` and the `.github/actions/maplibre-native` action, which caches it by version.
+
+The version is `maplibre` in `android/gradle/libs.versions.toml`, and it picks the fork release tagged
+`parchment-v<version>`. The local default, `13.8.0-parchment.dev`, can't be downloaded.
+
+### What the fork must publish
+
+For each version, a GitHub release on the fork tagged `parchment-v<version>` (for example
+`parchment-v13.8.0-parchment.1`), with these assets:
+
+| Asset | Contents | Made by |
+|---|---|---|
+| `MapLibre.xcframework.zip` | The iOS xcframework at the zip's root | `scripts/parchment/build-ios.sh --release` |
+| `MapLibre.xcframework.zip.checksum` | Its SHA-256, as `swift package compute-checksum` prints | the same script |
+| `maplibre-android-maven.zip` | A Maven repo with `org/maplibre/gl/android-sdk-opengl/<version>/` at the zip's root | `scripts/parchment/build-android.sh` with `VERSION_NAME=<version>`, release build type |
+
+From the fork checkout:
+
+```sh
+version=13.8.0-parchment.1
+scripts/parchment/build-ios.sh --release
+VERSION_NAME=$version scripts/parchment/build-android.sh   # with its release build type and LTO on
+(cd dist-parchment/android/maven && zip -qr ../maplibre-android-maven.zip org)
+gh release create "parchment-v$version" --title "Parchment engine $version" \
+  dist-parchment/ios/MapLibre.xcframework.zip \
+  dist-parchment/ios/MapLibre.xcframework.zip.checksum \
+  dist-parchment/android/maplibre-android-maven.zip
+```
+
+Then set `maplibre = "13.8.0-parchment.1"` in `libs.versions.toml`. To build locally against the same version, build
+the fork with that `VERSION_NAME`, or download the release into the sibling checkout with
+`scripts/native/fetch-maplibre-native.sh all ../maplibre-native`.
+
+## Secrets
+
+Add these under Settings → Secrets and variables → Actions → Secrets.
+
+### iOS
+
+| Secret | What it is |
+|---|---|
+| `ASC_KEY_ID` | The App Store Connect API key's ID. Falls back to `APPLE_API_KEY`, which the Tauri jobs already use |
+| `ASC_ISSUER_ID` | The key's issuer ID. Falls back to `APPLE_API_ISSUER` |
+| `ASC_KEY_P8` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all. Falls back to `APPLE_API_KEY_CONTENT` |
+| `IOS_SIGNING_P12_BASE64` | Optional. A `.p12` of the team's Apple Development and Apple Distribution identities, base64 |
+| `IOS_SIGNING_P12_PASSWORD` | The password set when exporting that `.p12` |
+
+**The API key.** App Store Connect → Users and Access → Integrations → App Store Connect API → Team Keys → generate a
+key with the **Admin** role. Admin lets Xcode create provisioning profiles and use cloud-managed distribution
+certificates. Download the `.p8` (it can only be downloaded once). The key ID is in the table, the issuer ID above it.
+
+**The certificates.** Without them, Xcode's automatic signing creates certificates through the API key on every run,
+and the team's certificate limit fills up. To avoid that: on a Mac signed in to the team, open Keychain Access, select
+the "Apple Development" and "Apple Distribution" certificates for team QPNGAD5BD2 with their private keys, export
+them as one `.p12` with a password, then `base64 -i Certificates.p12 | pbcopy`.
+
+The archive signs with automatic signing, creating profiles for the app and its extensions (`app.parchment`,
+`.kit`, `.widgets`, `.share`, `.location-push`, `.notification-service`). Each of those App IDs must exist with its
+capabilities (App Groups `group.app.parchment`, Associated Domains, Keychain Sharing) in Certificates, Identifiers &
+Profiles. Xcode registers missing ones, but a capability that needs Apple's approval, such as CarPlay navigation or
+location push, has to be granted first.
+
+### Android
+
+| Secret | What it is |
+|---|---|
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` | The Play upload keystore (`.jks`), base64 |
+| `ANDROID_UPLOAD_KEYSTORE_PASSWORD` | The keystore's password |
+| `ANDROID_UPLOAD_KEY_ALIAS` | The upload key's alias in it |
+| `ANDROID_UPLOAD_KEY_PASSWORD` | The upload key's password |
+| `ANDROID_GOOGLE_SERVICES_JSON` | Optional. `google-services.json` for push (FCM). Without it the build ships with push off |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | The Play service account's JSON key, shared with the Tauri job |
+
+**The upload key.** Play App Signing holds the key users' devices see; CI signs with the upload key Play has on record
+for `app.parchment`. Use the existing one (Play Console → the app → Test and release → App integrity → App signing
+shows its fingerprint), or create one and register it there with "Request upload key reset":
+
+```sh
+keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+base64 -i upload.jks | pbcopy
+```
+
+The release build reads it from `PARCHMENT_UPLOAD_KEYSTORE`, `PARCHMENT_UPLOAD_KEYSTORE_PASSWORD`,
+`PARCHMENT_UPLOAD_KEY_ALIAS` and `PARCHMENT_UPLOAD_KEY_PASSWORD`. Without them `bundleRelease` writes an unsigned
+bundle. Passkeys check the app's signing certificate against `web/public/.well-known/assetlinks.json`, which must list
+the Play app signing key's SHA-256.
+
+**The service account.** Google Cloud console → IAM → Service accounts → create one, then Keys → Add key → JSON. In
+the Play Console → Users and permissions → invite its email with "Release to testing tracks" (and "Release to
+production" if `NATIVE_PLAY_TRACK` is ever `production`) for the app.
+
+## Release notes
+
+Both stores get the newest released section of `CHANGELOG.md` as plain text, through `scripts/changelog.sh latest
+--plain <limit>`, which keeps whole lines within the limit:
+
+- TestFlight's "What to Test", 4000 characters, set after upload by `scripts/native/testflight-notes.ts` through the
+  App Store Connect API. It waits up to 30 minutes for the build to appear.
+- Play's "What's new", 500 characters. Put the notable changes first.
+
+## Running it again
+
+A failed native job doesn't block the other release jobs. Re-run it from the workflow run, or dispatch Tag Release
+with `force` for a version whose tag exists. An upload that already went through fails on the rerun, because the store
+already has that build number; bump with `deploy.sh hotfix` instead.

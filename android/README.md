@@ -61,7 +61,7 @@ Every route opens in the container the web's mobile layout gives it (`Route.cont
 
 ## Map
 
-The engine is our fork of MapLibre Native (`org.maplibre.gl:android-sdk-opengl`), from the local Maven repo its `scripts/parchment/build-android.sh` writes to `~/Documents/code/maplibre-native/dist-parchment/android/maven`; pass `-Pparchment.maplibreMaven=<dir>` to use another.
+The engine is our fork of MapLibre Native (`org.maplibre.gl:android-sdk-opengl`), from the local Maven repo its `scripts/parchment/build-android.sh` writes to `~/Documents/code/maplibre-native/dist-parchment/android/maven`; pass `-Pparchment.maplibreMaven=<dir>` to use another. CI downloads a fork release instead; releases go to Play from CI ([release](../docs/native/release.md)).
 
 The basemap is the web's own style, exported by `bun run export:styles` in `web/` (see `docs/native/features/03-basemap.md`). The `exportMapStyles` Gradle task reruns it when its inputs change, and `bundleMapStyles` copies the styles, sprites, globe, relief and Latin glyphs into the APK under `assets/web/`, so the first launch works offline. `services/map/BasemapStyleService` loads the variant for the map settings, theme and server, and refreshes it from the web origin's `manifest.json` each time the app comes to the foreground. `LocalWebFileInterceptor`, on the engine's OkHttp client, answers requests for files the device has.
 

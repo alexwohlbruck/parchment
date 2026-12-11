@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  crosshairAction,
   isComplete,
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
@@ -17,5 +18,16 @@ describe('tool rules', () => {
   it('knows how many clicks each tool needs', () => {
     expect(isComplete('polygon', TOOL_MINIMUM.polygon)).toBe(true)
     expect(isComplete('polygon', TOOL_MINIMUM.polygon - 1)).toBe(false)
+  })
+})
+
+describe('crosshairAction', () => {
+  it('names what Add point does at the crosshair', () => {
+    expect(crosshairAction('line', 2, false)).toBe('addPoint')
+    expect(crosshairAction('polygon', 3, true)).toBe('close')
+    expect(crosshairAction('line', 3, true)).toBe('addPoint')
+    expect(crosshairAction('circle', 0, false)).toBe('setCenter')
+    expect(crosshairAction('circle', 1, false)).toBe('setRadius')
+    expect(crosshairAction('isochrone', 0, false)).toBe('startHere')
   })
 })

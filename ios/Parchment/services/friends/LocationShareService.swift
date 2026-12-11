@@ -27,6 +27,15 @@ struct LocationShareService {
         var forFriendHandle: String
         var encryptedLocation: String
         var nonce: String
+        /// The request this answers, required while the user lets friends check only on request.
+        var requestId: String?
+    }
+
+    /// One item of `POST /location/e2ee/update`'s answer.
+    nonisolated struct BroadcastResult: Decodable, Equatable, Sendable {
+        var friendHandle: String
+        var stored: Bool
+        var reason: String?
     }
 
     func configs(server: URL? = nil) async throws -> [Config] {
@@ -57,9 +66,33 @@ struct LocationShareService {
         try await api.delete("location/e2ee/config/\(friendHandle)")
     }
 
-    func update(_ locations: [Outgoing], server: URL? = nil) async throws {
+    func update(_ locations: [Outgoing], server: URL? = nil) async throws -> [BroadcastResult] {
         struct Body: Encodable { var locations: [Outgoing] }
-        try await api.post("location/e2ee/update", body: Body(locations: locations), server: server)
+        struct Response: Decodable { var results: [BroadcastResult] }
+        let response: Response = try await api.post("location/e2ee/update", body: Body(locations: locations), server: server)
+        return response.results
+    }
+
+    /// Asks a friend's primary for a fresh fix. Over the per-viewer limit the server answers 429, read as `throttled`.
+    func request(_ friendHandle: String, reason: RequestAnswer.Reason) async throws -> RequestAnswer {
+        struct Body: Encodable { var friendHandle: String; var reason: RequestAnswer.Reason }
+        do {
+            return try await api.post("location/e2ee/request", body: Body(friendHandle: friendHandle, reason: reason))
+        } catch let error as ApiError where error.statusCode == 429 {
+            return .throttled()
+        }
+    }
+
+    nonisolated struct Settings: Codable, Equatable, Sendable {
+        var notifyOnLook: Bool
+    }
+
+    func settings() async throws -> Settings {
+        try await api.get("location/e2ee/settings")
+    }
+
+    func setNotifyOnLook(_ on: Bool) async throws -> Settings {
+        try await api.put("location/e2ee/settings", body: Settings(notifyOnLook: on))
     }
 
     func friendLocations() async throws -> [EncryptedLocation] {

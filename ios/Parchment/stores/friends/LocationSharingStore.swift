@@ -17,6 +17,9 @@ final class LocationSharingStore: AccountScoped {
     private(set) var background: BackgroundLocationSteps.Authorization = .notDetermined
     /// A 30 s clock for time-left labels and expiry.
     private(set) var tick = Date.now
+    /// "Let me know when friends check my location" (20h-d): no broadcasts, only answers to requests.
+    private(set) var notifyOnLook = false
+    private(set) var notificationsOff = false
 
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var poll: Timer?
@@ -39,6 +42,9 @@ final class LocationSharingStore: AccountScoped {
         broadcaster.recipients = { [weak self] in await self?.recipients() ?? [] }
         broadcaster.send = { [service] rows in try await service.update(rows) }
         broadcaster.onAuthorizationChange = { [weak self] in self?.authorizationChanged() }
+        broadcaster.onNotPrimary = { DevicesStore.shared.refusedNotPrimary() }
+        broadcaster.onSent = { location, still in DevicesStore.shared.report(location, still: still) }
+        broadcaster.pushRoute = { DevicesStore.shared.hasPushRoute }
     }
 
     var activeConfigs: [LocationShareService.Config] { configs.filter { $0.isActive(now: tick) } }
@@ -76,8 +82,62 @@ final class LocationSharingStore: AccountScoped {
     }
     #endif
 
+    // MARK: Primary and on-request (20h)
+
+    /// The primary moved to or away from this device.
+    func primaryChanged() { apply() }
+
+    /// This device just became primary: Always is asked for when a share is on, then the broadcaster starts and
+    /// friends get a fix.
+    func becamePrimary() async {
+        let permission = BackgroundLocationPermission.shared
+        if !activeConfigs.isEmpty, permission.authorization != .always {
+            _ = await permission.request(.sharing)
+            background = permission.authorization
+        }
+        apply()
+        broadcaster.broadcastNow()
+    }
+
+    func setNotifyOnLook(_ on: Bool) async {
+        let previous = notifyOnLook
+        notifyOnLook = on
+        apply()
+        do {
+            notifyOnLook = try await service.setNotifyOnLook(on).notifyOnLook
+        } catch {
+            notifyOnLook = previous
+            apply()
+            return BannerStore.shared.error(ErrorMessage.describe(error))
+        }
+        if on { notificationsOff = !(await LookNotifications.requestAuthorization()) }
+        apply()
+    }
+
+    func applySettings(notifyOnLook on: Bool) {
+        notifyOnLook = on
+        apply()
+    }
+
+    /// Answers a request: one fix to every active share, or only to the viewers while the user lets friends check on
+    /// request, each item naming the request.
+    func answer(_ fix: LocationData, viewers: [String], requestId: String) async {
+        guard DevicesStore.shared.isThisPrimary else { return }
+        var targets = await recipients()
+        if notifyOnLook {
+            let asked = Set(viewers.map(Handle.canonical))
+            targets = targets.filter { asked.contains(Handle.canonical($0.handle)) }
+        }
+        guard !targets.isEmpty else { return }
+        try? await broadcaster.sendOnce(fix, to: targets, requestId: requestId)
+    }
+
+    var latestFix: LocationData? { broadcaster.latest }
+    var isStill: Bool { broadcaster.isStillNow }
+
     func close() {
         broadcaster.stop()
+        LocationPushCache.clear()
         poll?.invalidate()
         clock?.invalidate()
         poll = nil
@@ -86,6 +146,8 @@ final class LocationSharingStore: AccountScoped {
         configs = []
         saving = []
         locationDenied = false
+        notifyOnLook = false
+        notificationsOff = false
         #if DEBUG
         if LaunchOptions.friendsFixture { installFixture() }
         #endif
@@ -105,6 +167,7 @@ final class LocationSharingStore: AccountScoped {
         guard let account, friends.canReadSocial, let fresh = try? await service.configs(server: account.server),
               scope.isCurrent(account)
         else { return }
+        if let settings = try? await service.settings(), scope.isCurrent(account) { notifyOnLook = settings.notifyOnLook }
         setConfigs(fresh.filter { $0.isActive() })
     }
 
@@ -171,9 +234,30 @@ final class LocationSharingStore: AccountScoped {
 
     private func apply() {
         let run = account != nil && identity.status == .ready && !activeConfigs.isEmpty && background != .denied
-            && background != .notDetermined
+            && background != .notDetermined && DevicesStore.shared.isThisPrimary && !notifyOnLook
+        writePushCache()
         guard run else { return broadcaster.stop() }
         broadcaster.start(always: background == .always)
+    }
+
+    /// Rewritten whenever shares, pins, friends or the primary change, for the push extensions. Only once push is
+    /// granted, so the seed never reaches the shared keychain group before something there needs it.
+    private func writePushCache() {
+        guard PushRegistration.pushEnabled || PushRegistration.locationPushEnabled else { return }
+        guard let account, let handle = identity.handle, let seed = identity.readableSeed else { return LocationPushCache.clear() }
+        let active = Set(activeConfigs.map { Handle.canonical($0.friendHandle) })
+        Task {
+            var entries: [LocationPushCache.Friend] = []
+            for friend in friends.friends {
+                let shared = active.contains(Handle.canonical(friend.friendHandle))
+                let key = shared ? await pins.trustedKeys(friend)?.encryptionKey : nil
+                entries.append(.init(handle: friend.friendHandle, name: friend.friendName, encryptionKey: key))
+            }
+            let devices = DevicesStore.shared
+            let cache = LocationPushCache(server: account.server, userId: account.userId, handle: handle, deviceId: devices.currentId,
+                                          isPrimary: devices.isThisPrimary, notifyOnLook: notifyOnLook, friends: entries)
+            try? LocationPushCache.write(cache, seed: seed)
+        }
     }
 
     private func authorizationChanged() {
@@ -184,13 +268,13 @@ final class LocationSharingStore: AccountScoped {
         apply()
     }
 
-    private var sender: LocationBroadcaster.Sender? {
+    var sender: LocationBroadcaster.Sender? {
         guard let handle = identity.handle, let key = identity.keys?.signingPrivateKey else { return nil }
         return LocationBroadcaster.Sender(handle: handle, signingPrivateKey: key)
     }
 
     /// Friends with an active share whose keys pass the pin check; cached friends fall back to their pins.
-    private func recipients() async -> [LocationBroadcaster.Recipient] {
+    func recipients() async -> [LocationBroadcaster.Recipient] {
         let active = Set(activeConfigs.map { Handle.canonical($0.friendHandle) })
         var out: [LocationBroadcaster.Recipient] = []
         for friend in friends.friends where active.contains(Handle.canonical(friend.friendHandle)) {
@@ -237,6 +321,11 @@ final class LocationSharingStore: AccountScoped {
         events.register("location-broadcast", [
             "friendship:created": refresh,
             "friendship:removed": refresh,
+            "location-share:changed": refresh,
+            "location-settings:changed": { payload in
+                guard let on = payload["notifyOnLook"]?.boolValue else { return }
+                LocationSharingStore.shared.applySettings(notifyOnLook: on)
+            },
             RealtimeEvents.reconnected: refresh,
         ])
     }

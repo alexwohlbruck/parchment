@@ -2,10 +2,6 @@
 
 ### Added
 
-* See your phones and tablets on the map with your friends, and tap one to open it.
-* See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
-* Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
-* New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
 * Other apps and automations can open Parchment on the web with Google Maps-style links for directions, search, a place or a map view.
 * Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
 

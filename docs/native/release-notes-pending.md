@@ -4,6 +4,11 @@ Changelog bullets for the iPhone and Android apps, held back from `CHANGELOG.md`
 
 ### Added
 
+* See your phones and tablets on the map with your friends, and tap one to open it.
+* See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
+* Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
+* New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
+
 * iPad and Android tablets: guidance keeps the next turn and your trip in a column beside the map, with larger turn and speed signs.
 * iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
 * iPhone: count down to a departure on the Lock Screen from any departure row.

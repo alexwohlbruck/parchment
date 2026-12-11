@@ -15,6 +15,9 @@ public nonisolated struct WidgetFeed: Codable, Equatable, Sendable {
     public var wantToGoList: String?
     public var wantToGo: [WantToGoPlace] = []
     public var wantToGoAt: Date?
+    /// Friends sharing their location, as of `friendsAt`.
+    public var friends: [WidgetFriend] = []
+    public var friendsAt: Date?
 
     public init() {}
 }

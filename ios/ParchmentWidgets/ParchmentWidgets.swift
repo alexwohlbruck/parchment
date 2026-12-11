@@ -10,6 +10,7 @@ struct ParchmentWidgets: WidgetBundle {
         NearbyDeparturesWidget()
         LineStatusWidget()
         WantToGoWidget()
+        FriendsWidget()
         DirectionsHomeControl()
         SearchControl()
     }

@@ -18,6 +18,10 @@ final class WidgetFeedService {
     private static let wantToGoPlaces = 12
     /// Pixels on the long side, enough for a large widget at 3×.
     private static let photoSide: CGFloat = 720
+    private static let avatarSide: CGFloat = 180
+    private static let friendsMaxAge: TimeInterval = 5 * 60
+    /// Further than this from where their place was looked up, a friend's place is looked up again.
+    private static let friendMoved: Double = 300
 
     private var running: Task<Void, Never>?
 
@@ -31,6 +35,7 @@ final class WidgetFeedService {
             await refreshPatterns(&feed)
             await refreshLines(&feed)
             await refreshWantToGo(&feed)
+            await refreshFriends(&feed)
             guard feed != before, AccountScope.shared.current != nil else { return }
             try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
@@ -39,7 +44,8 @@ final class WidgetFeedService {
 
     func wipe() {
         running?.cancel()
-        WidgetFeedFile.read().wantToGo.compactMap(\.photo).forEach(AppGroup.remove)
+        let feed = WidgetFeedFile.read()
+        (feed.wantToGo.compactMap(\.photo) + feed.friends.compactMap(\.avatar)).forEach(AppGroup.remove)
         WidgetFeedFile.clear()
         BulletIndexService.clear()
     }
@@ -97,7 +103,7 @@ final class WidgetFeedService {
             let open = hours.isOpen24_7 ? [WantToGoPlace.Span(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(8 * 86_400))]
                 : WantToGo.spans(hours.regularHours.map { ($0.day, $0.open, $0.close) }, timeZone: zone, from: now)
             guard !open.isEmpty else { continue }
-            let photo = await savePhoto(PlaceDetails.galleryPhotos(place).first?.url, id: bookmark.id)
+            let photo = await savePhoto(PlaceDetails.galleryPhotos(place).first?.url, name: "want-to-go-\(bookmark.id).jpg")
             places.append(WantToGoPlace(id: bookmark.id, name: bookmark.name, path: RouteParser.path(for: route), coordinates: point,
                                         photo: photo, open: open))
         }
@@ -106,16 +112,47 @@ final class WidgetFeedService {
         feed.wantToGoAt = now
     }
 
+    /// Friends move: read whenever the app comes back, no more than every 5 minutes. A friend's place is looked up
+    /// again only once they've moved.
+    private func refreshFriends(_ feed: inout WidgetFeed, now: Date = .now) async {
+        if let at = feed.friendsAt, now.timeIntervalSince(at) < Self.friendsMaxAge { return }
+        let store = FriendLocationsStore.shared
+        await store.hydrate()
+        await store.fetch()
+        let server = AccountScope.shared.current?.server
+        let previous = Dictionary(feed.friends.map { ($0.handle, $0) }, uniquingKeysWith: { a, _ in a })
+        var friends: [WidgetFriend] = []
+        for entry in store.locations.values {
+            let point = Coordinates(lat: entry.location.lat, lng: entry.location.lng)
+            let before = previous[entry.friendHandle]
+            var place = before.flatMap { $0.coordinates.meters(to: point) < Self.friendMoved ? $0.place : nil }
+            if place == nil, let found = (try? await PlaceService.shared.reverseGeocode(point)) ?? nil {
+                place = found.address?.value.neighborhood?.nilIfEmpty ?? found.address?.value.locality
+            }
+            let friend = FriendsStore.shared.friend(handle: entry.friendHandle)
+            var avatar = before?.avatar
+            if avatar == nil { avatar = await saveAvatar(friend?.pictureURL(server: server), handle: entry.friendHandle) }
+            friends.append(WidgetFriend(handle: entry.friendHandle, name: entry.displayName, initials: Friendship.initials(entry.displayName),
+                                        color: ThemeColor.hex(PeopleColor.name(for: entry.friendHandle)), avatar: avatar,
+                                        coordinates: point, updatedAt: entry.updatedAt, place: place))
+        }
+        feed.friends = friends.sorted { $0.name < $1.name }
+        feed.friendsAt = now
+    }
+
+    private func saveAvatar(_ url: URL?, handle: String) async -> String? {
+        await savePhoto(url?.absoluteString, name: "friend-\(handle).jpg", side: Self.avatarSide)
+    }
+
     /// A widget-sized copy of the photo in the App Group; widgets can't load from the network.
-    private func savePhoto(_ url: String?, id: String) async -> String? {
+    private func savePhoto(_ url: String?, name: String, side: CGFloat = photoSide) async -> String? {
         guard let url = url.flatMap(URL.init(string:)), let (data, _) = try? await URLSession.shared.data(from: url),
               let image = UIImage(data: data) else { return nil }
-        let scale = min(1, Self.photoSide / max(image.size.width, image.size.height))
+        let scale = min(1, side / max(image.size.width, image.size.height))
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-        let name = "want-to-go-\(id).jpg"
         try? AppGroup.write(jpeg, to: name)
         return name
     }

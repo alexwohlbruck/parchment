@@ -40,6 +40,9 @@ struct DeviceList: View {
     }
 
     @ViewBuilder private func actions(_ device: DeviceView) -> some View {
+        if let point = device.location?.coordinates {
+            Button("friends.devices.showOnMap", systemImage: "mappin.and.ellipse") { MapStore.shared.frame(.fly(point, zoom: 15)) }
+        }
         Button("friends.devices.update", systemImage: "arrow.clockwise") { Task { await store.locate(device.id) } }
         Button("friends.devices.remove", systemImage: "trash", role: .destructive) { removing = device }
     }

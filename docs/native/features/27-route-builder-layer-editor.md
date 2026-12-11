@@ -28,12 +28,10 @@ This feature clones:
 
 | What | Waits for | Why |
 |---|---|---|
-| Route insights: elevation and surface charts and the highlight on the line (`RouteInsights`) | Route insights | A chart feature of its own; the builder shows the totals only |
-| Direction chevrons and the out-and-back arrows on the builder's line | Route insights | Symbol images along a line; the line, dashes and turnaround markers ship |
-| Saving a route offline (the `route:create` and `route:update` queue) | Offline maps (21e) | 21e queues deletes only. A save without a connection says `library.routeBuilder.errors.saveFailed` |
-| Flying to a new layer's data (`resolveSourceBounds`) | Layer editor follow-up | The preview draws where the camera is |
-| The layer editor on a canvas (`?canvas=`, the canvas Add menu's *Design a layer*) and as a new imagery source (`?imagery=1`) | Canvas editor follow-up | The editor writes library layers only |
-| Drawing custom library layers on the map outside the editor | Map style and layers follow-up | The apps draw template overlays and imagery only (09); a custom layer shows on the map only while it's open in the editor |
+| The insights' climb list and cue sheet (`RouteClimbList`, `RouteCueSheet`, `detectClimbs`) and the climb highlight on the line | Route insights follow-up | 27b ships the chart, its profiles, the figures and the surface bar |
+| The layer editor as a new imagery source (`?imagery=1`) | Satellite imagery follow-up | 27b adds the canvas mode only |
+
+Built in 27b (below): insights, direction arrows, offline route saves, flying to a new layer's data, the editor on a canvas, and custom layers on the map.
 
 ## Route builder
 
@@ -198,6 +196,42 @@ The editor binds to a `LayerDraft`, not the stored configuration: library fields
 - **Edit:** `PUT /library/layers/:id` with the fields.
 - Says `layers.editor.saved` or `.created` with the name, then returns to the Layers tab. A failure says `.saveFailed`.
 
+## 27b · Route extras and custom layers
+
+### Custom layers on the map (`initializeLayers`, `isOverlayLayer`, maplibre `addLayer`)
+
+- Every custom library layer that isn't a non-overlay type (friends, trackers, notes, imagery) and whose `engine` is empty or names `maplibre` draws as a style overlay, from its own `configuration` (the editor writes MapLibre layers with the source inlined). They go after the template overlays, in the library's order, each before its `slot`'s anchor or on top without one, as the web does. A layer naming a source the style lacks is skipped.
+- Visibility is the layer's `visible` with the device override, switched from the Layers sheet like any row.
+- **Layers sheet:** custom ungrouped layers are rows; a custom group is one row whose expanded options are its layers and groups, each with its own switch, by order then name (`groupNode`). The `drawableTemplates` filter applies to templates only.
+- While a saved layer is open in the editor, the map hides it and draws the preview in its place.
+- `fadeBasemap` does nothing on MapLibre (`setMapColorTheme` is a no-op there), so the apps don't fade either.
+
+### Layer editor follow-ups
+
+- **Fly to the data** (`useLayerPreview.fitToData`, `lib/layers/editor/bounds.ts`, `resolveSpecBounds`): once per distinct source (`sourceDataKey`: kind, mode, URL, tiles, pasted data, corners), the preview fits the source's bounds: declared `bounds`, else inline GeoJSON measured, a GeoJSON URL fetched and measured, image corners, or a TileJSON URL's `bounds`. Bare tile templates give nothing. Bounds spanning 340° or more are ignored. Skipped when the draft moved on or the preview went off while fetching. No max zoom.
+- **On a canvas** (`?canvas=<id>`): the canvas Add menu's *Bring in data* group gains *Design a layer* (`canvases.add.options.style.title`, a pen), and a style layer's row menu gains *Edit* (`canvases.layers.edit`). Save writes `{ id: <cl id or the edited one>, kind: 'style', name, icon, visible, configuration, engine }` into `body.layers` (appended or replaced) through the canvas's body save, queued offline like any body save. Says `layers.editor.addedToCanvas` for a new one. The imagery option is hidden.
+
+### Route insights (`RouteInsights.vue`, `ElevationChart.vue`, `RouteProfileStats.vue`, `useRouteInsightsLayer`)
+
+- On a route's page (in the stats card) and in the builder, whenever the line has two points.
+- **Data:** distances along the line (turf's radius), the profile from the vertices with an elevation, the legs' edges placed on the whole line (`routeEdges`: offset and stretched by measured over engine length).
+- **Header** (when the profile has edges): the summary (`profileSummary`), up to four dots of `NN% category`, and the profile menu (`directions.colorBy.label`) when more than one fits the mode: incline, plus surface, comfort and infrastructure for cycling, surface for walking and driving. Without edges only incline. Opens on incline.
+- **Chart:** 120 pt, the profile cut into runs by the covering edge, each a 2.5 pt line over a 20 % fill in the category's colour (unknown takes the accent); the domain padded 12 %. Chips: the highest elevation top left, `0` and the length along the bottom. A drag scrubs: a rule, a callout with distance, elevation and each profile's category (incline with its grade), and a point on the map.
+- **Figures:** Highest, Lowest, Steepest (`library.routeInsights.*`, steepest over 100 m of the 150 m-smoothed profile), then the surface bar and legend: paved, unpaved, unknown (`library.routeInsights.surfaces.*`, `.share`). The web's card now reads these keys too.
+- **Map:** `route-insights-profile` (line 5, `line-gradient` from `routeGradientStops`, under the line's arrows) whenever a profile is active, and `route-insights-hover` (white circle 6, stroke 3 in the mode colour). The climb highlight waits with the climb list.
+
+### Direction arrows (`route-builder-layer.ts`)
+
+- A `<prefix>-symbols` source of one piece per leg when there's a leg per pair of points (a leg retraced elsewhere in the route, by its 5-decimal waypoint pair either way round, is emitted once and marked `bidir`), else the whole line one way.
+- `<prefix>-line-oneway` (Lucide `chevron-right`) and `<prefix>-line-bidir` (Lucide `move-horizontal`): line placement, spacing 85, icons map-aligned, never kept upright, overlapping. The images are 22 pt, white over a 30 % black halo (4 / 2.5 stroke).
+- On the builder's line and on a saved route's line.
+
+### Offline route saves (`route-mutations.ts`)
+
+- **Create** offline or on a retriable failure: the route is kept under an `offline-` id with its body (a private route's body in memory only), and `route:create { tempId, params: { mode, scheme, isPublic, name, description, icon, iconColor, body } }` is queued (`offline.sync.labels.create`). Replay mints the row, seals and fills it, maps the id and swaps the row.
+- **Update** offline: the edit shows at once; `route:update { id, updates, previous }` replays every field in the route's scheme; a refusal restores `previous`.
+- Deleting a route that only exists offline cancels its queued create. A refresh keeps offline rows the server doesn't have yet.
+
 ## Data
 
 ### Endpoints
@@ -294,6 +328,8 @@ Under `/tmp/parchment-native/27/`, light and dark, phone and tablet, the same na
 - `layer-import` — Import from a style with candidates
 - `layer-preview` — a previewed raster layer on the map
 
+27b, under `/tmp/parchment-native/27b/` with `ios-` / `android-` and `light`/`dark`, `phone`/`tablet` prefixes: `builder-arrows`, `builder-insights`, `route-page`, `route-insights` (iOS), `import-dialog`, `layer-saved`, `layer-preview` (Android), `layers-sheet-custom`.
+
 ## Platform differences
 
 - **Mode control:** iOS a segmented `Picker`; Android a `SingleChoiceSegmentedButtonRow`. The web uses tabs.
@@ -314,7 +350,11 @@ Under `/tmp/parchment-native/27/`, light and dark, phone and tablet, the same na
 - **iOS: built.** Route logic in `lib/library/RouteWaypoints`, `RoutePathJoin`, `RouteLegs`, `RouteImport`, `RoutePreferences` and `lib/directions/TripPath`; `RouteSnappingService.path`; `RouteBuilderStore` (history, routing, labels, save, Directions); `RoutesService`/`RoutesStore` `create` and `update` with sealed metadata and the private body, Undo and Redo on update; `RouteBuilderView`, `RouteSaveSheet`, `RouteImportSheet`; `RouteBuilderMapLayers` (line, dashed straight legs, handles painted on an overlay view, point menu, handle and line drags). Entry points: the Routes tab's add menu and empty-state action, and *Edit* in a route's menu. Layer editor: `LayerDraft`, `StyleCatalogue`, `StyleImport`; `LayerEditorView` with Source, Style (catalogue sections, system colour picker, sliders, expressions as JSON) and Options; `LayerStyleImportSheet`; `LayerPreviewStore` with `LayerPreviewLayers` drawing the draft under the `route` slot and keeping the last good preview; *New layer*, a custom row's tap and *Edit layer*. 36 unit tests.
 - **Android: built.** The same logic in `lib/library` and `lib/directions/TripPath.kt`, `RouteSnappingService.path`, `RouteBuilderStore`, `RoutesStore.create`/`update`, `RouteBuilder` with `RouteSaveDialog` and `RouteImportDialog`, `RouteBuilderLayer.kt` (line effect, handles with midpoint handles, layer preview effect), `LayerEditor` with `LayerEditorForms.kt`, the same entry points. 21 unit tests.
 - **Seen live:** both apps against a throwaway stand-in that answered the session, routes and layers from memory and sent routing, geocoding and tiles to production with no session. A three-point walking route snapped in Charlotte; cycling re-routed; the point menu, Out & back with its turnaround marker, and the save sheet; a new raster layer's Source, Style and Options; Import from a style listing three layers with warnings; an existing layer (OpenTopoMap) previewed on the map. Light and dark, phone and tablet, in `/tmp/parchment-native/27/`.
-- **Not run live:** saving a route (the stand-in has no identity, so sealing has no seed); saving a layer; GPX/KML import through the picker (the logic is unit-tested; the dialog wasn't shot); undo and redo keys from a hardware keyboard; the iPad Import from a style shot (the test couldn't reach the button in the floating card).
+- **Not run live:** saving a route (the stand-in has no identity, so sealing has no seed); saving a layer; GPX/KML import through the picker (the logic is unit-tested; the dialog wasn't shot); undo and redo keys from a hardware keyboard; the iPad Import from a style shot (the test couldn't reach the button in the floating card). Saves and the import dialog were run in 27b, below.
+- **27b, iOS: built.** `OverlayLayers.custom` into the style with the templates; custom rows and groups in `SelectorNodes`; `LayerBounds` and `LayerBoundsService` with the preview's fly-to and the edited layer hidden; `.layerEditorNew(canvas:)` / `.layerEditor(id:canvas:)`, `CanvasStyleLayer`, `CanvasesStore.saveStyleLayer`, *Design a layer* and a style layer's *Edit*; `RouteTrack`, `ElevationProfile`, `SurfaceBreakdown`, `RouteInsightsView` (Swift Charts), `RouteInsightsStore` with an owner so a closing page leaves the next one's line, `RouteInsightsLayers`; `RouteArrows` and `RouteArrowLayers` on both lines; `RouteParams` with `route:create` and `route:update`. Debug launch options `-fixture-seed` and `-route-import`, and `RouteExtrasScreenshots`.
+- **27b, Android: built.** The same in `customOverlays` and `rememberMapStyleSource`, `LayersMapTab` custom rows, `LayerBounds.kt` and `LayerBoundsService`, `Route.LayerEditorNew(canvas)` / `LayerEditor(id, canvas)`, `CanvasStyleLayer`, `RouteTrack.kt`, `ElevationProfile.kt`, `RouteInsights` (a Compose canvas), a stacked `RouteInsightsStore` (the page under a closing builder shows its line again), `RouteInsightsEffect`, `RouteArrowLayer`, `RouteParams` and the queue handlers. Fixed on the way: the GPX/KML reader threw on every device, since Android's XML parser has no `disallow-doctype-decl` feature; it now refuses doctypes itself, and `file://` URIs are read without a provider query. Debug extras `fixture-seed` and `route-import`.
+- **27b, seen live:** both apps against a throwaway stand-in (not committed) that answered the session, routes, layers and canvases from memory, forwarded GETs and `POST /directions/` to production with no credentials, and answered every other write itself; a fixture seed sealed the writes. A cycling route drawn in Charlotte saved (`POST` then `PUT` with a sealed metadata envelope), reopened on its page with the chart, figures, surface bar, profile line and arrows; an edit saved in place (Android); a raster layer (`tile.openstreetmap.org`) saved, listed in the Layers sheet and drawn over the map; the GPX import confirmation opened. Screenshots in `/tmp/parchment-native/27b/`.
+- **27b, not run live:** a save made offline and replayed (queue logic unit-tested); the canvas *Design a layer* save (no canvas on the stand-in); flying to data (TileJSON and GeoJSON URLs unit-tested; the shot layer used bare tiles); the iPad layer save (the test can't reach the editor's fields in the floating card); Android tablet shots are a phone emulator resized to 1600 × 2560, not a tablet AVD, and its taps missed the framed route.
 
 ## Open questions
 

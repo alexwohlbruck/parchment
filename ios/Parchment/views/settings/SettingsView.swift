@@ -162,8 +162,11 @@ private struct RootChrome: ViewModifier {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: Text("settings.search.placeholder"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+                // The Mac's Settings window closes from its title bar.
+                if !AppPlatform.isMac {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { dismiss() }
+                    }
                 }
             }
     }

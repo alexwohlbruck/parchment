@@ -4,18 +4,30 @@ import SwiftUI
 /// the card in View.
 struct AppCommands: Commands {
     var body: some Commands {
-        CommandMenu("navigation.title") { items(.navigation) }
-        CommandMenu("map.title") { items(.map) }
-        CommandGroup(after: .sidebar) { items(.view) }
+        #if targetEnvironment(macCatalyst)
+        // One map window: the router and the map are app-wide, so a second window would only mirror the first.
+        CommandGroup(replacing: .newItem) {}
+        CommandGroup(replacing: .appSettings) { buttons(Hotkey.items(inMac: .app)) }
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            buttons(Hotkey.items(inMac: .edit))
+        }
+        CommandGroup(before: .sidebar) { buttons(Hotkey.items(inMac: .view)) }
+        CommandMenu("navigation.goMenu") { buttons(Hotkey.items(inMac: .go)) }
+        #else
+        CommandMenu("navigation.title") { buttons(Hotkey.items(in: .navigation)) }
+        CommandMenu("map.title") { buttons(Hotkey.items(in: .map)) }
+        CommandGroup(after: .sidebar) { buttons(Hotkey.items(in: .view)) }
+        #endif
     }
 
-    private func items(_ menu: Hotkey.Menu) -> some View {
-        ForEach(Hotkey.items(in: menu), id: \.self) { shortcut in
-            if shortcut == .gotoDashboard { Divider() }
+    private func buttons(_ shortcuts: [Hotkey]) -> some View {
+        ForEach(shortcuts, id: \.self) { shortcut in
+            if [.gotoDashboard, .zoomIn, .locate].contains(shortcut) { Divider() }
             Button(LocalizedStringKey(label(shortcut))) { HotkeyService.run(shortcut) }
                 .keyboardShortcut(shortcut.combo.keyEquivalent, modifiers: shortcut.combo.modifiers.eventModifiers)
                 .disabled(!HotkeyService.isEnabled(shortcut))
-            if shortcut == .directions || shortcut == .gotoOfflineMaps { Divider() }
+            if [.directions, .gotoOfflineMaps, .resetNorth].contains(shortcut) { Divider() }
         }
     }
 

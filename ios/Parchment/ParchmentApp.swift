@@ -39,10 +39,16 @@ struct ParchmentApp: App {
                     if let path = SpotlightIndex.path(activity) { Router.shared.open(path) }
                 }
         }
+        .handlesExternalEvents(matching: ["*"])
         .commands {
             UndoCommands()
             AppCommands()
         }
+
+        #if targetEnvironment(macCatalyst)
+        WindowGroup(id: SettingsWindow.id) { SettingsWindow() }
+            .handlesExternalEvents(matching: [])
+        #endif
     }
 }
 

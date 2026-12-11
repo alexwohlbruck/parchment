@@ -26,6 +26,13 @@ The script regenerates the project only when `project.yml` or the file list chan
 
 `--url` takes any web path, parsed by `lib/router/RouteParser`, and opens it in its container: the content sheet, Settings, full screen, or Not found for anything else. Debug routes: `signin`, `signin-code`, `signin-servers`, `settings`, `appearance`, `passkeys`. `--session-token` signs in for that launch without storing the token; a server that rejects it signs you straight out, so point `--server` at one that isn't running to render signed-in screens.
 
+The Mac app is a Mac Catalyst build of the same target and needs the engine's `maccatalyst` slice (`build-ios.sh --maccatalyst` in the fork). Signing for the Mac isn't set up, so build it ad-hoc and run it from DerivedData; debug builds take the same launch arguments, plus `-window-snapshot name.png` to render the window into the app's temporary directory:
+
+```sh
+xcodebuild -project Parchment.xcodeproj -scheme Parchment -destination 'platform=macOS,variant=Mac Catalyst,arch=arm64' \
+  -derivedDataPath build/DerivedData-mac CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= build
+```
+
 Run the unit tests with `xcodebuild test -project Parchment.xcodeproj -scheme Parchment -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:ParchmentTests`, or ⌘U in Xcode. SwiftUI menus can't be opened from code, so the account menu screenshot comes from a UI test: add `-only-testing:ParchmentUITests` and set `TEST_RUNNER_SCREENSHOT_PATH=/tmp/light-account-menu.png`.
 
 Debug builds talk to `http://localhost:5000` by default and release builds to `https://api.parchment.app`. Switch servers on the sign-in screen. Each server keeps its own session in the Keychain.

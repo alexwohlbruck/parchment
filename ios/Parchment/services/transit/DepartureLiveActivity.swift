@@ -1,4 +1,6 @@
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import Foundation
 import ParchmentKit
 
@@ -12,6 +14,11 @@ enum DepartureLiveActivity {
         var path: String
     }
 
+    #if targetEnvironment(macCatalyst)
+    static let isAvailable = false
+    static func start(_ run: TransitDeparture, route: TransitDeparture.Route, headsign: String, at stop: Stop, now: Date = .now) {}
+    static func endOverdue(now: Date = .now) {}
+    #else
     static var isAvailable: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
 
     private static var ending: Task<Void, Never>?
@@ -47,4 +54,5 @@ enum DepartureLiveActivity {
             Task { await activity.end(nil, dismissalPolicy: .immediate) }
         }
     }
+    #endif
 }

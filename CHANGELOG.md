@@ -25,6 +25,8 @@
 * iPhone: continue a place, directions or canvas on your Mac or iPad with Handoff.
 * iPhone: Visual Intelligence finds your saved places in what the camera or a screenshot shows.
 * New app icon, with dark and tinted versions on iPhone and a themed icon on Android.
+* Mac: Parchment runs as a Mac app, with a menu bar, a toolbar, a side panel you can widen and Settings in its own window.
+* Android laptops and Chromebooks: the app opens in a laptop-sized window, and guidance stays in the window instead of shrinking to picture-in-picture.
 * See your other phones and tablets on the map with your friends, and tap one to open it.
 * See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.

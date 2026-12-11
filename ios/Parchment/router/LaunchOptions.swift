@@ -62,6 +62,9 @@ enum LaunchOptions {
     /// Opens the weather details once the first reading arrives (25).
     static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
     /// Logs the engine's frame times and draw calls once a second under `ParchmentFrames`.
+    /// `name.png`: renders each window into the app's temporary directory after 8 s and logs the paths, for screenshots
+    /// where the screen can't be captured (a locked Mac, 24g).
+    static var windowSnapshot: String? { UserDefaults.standard.string(forKey: "window-snapshot") }
     static var frameStats: Bool { UserDefaults.standard.string(forKey: "frame-stats") == "on" }
     /// The OpenStreetMap account reads as connected, and note and quick edit writes answer locally without a request (26).
     static var osmFixture: Bool { UserDefaults.standard.bool(forKey: "osm-fixture") }

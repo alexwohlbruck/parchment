@@ -16,7 +16,7 @@ struct TimelineView: View {
         content
             .navigationTitle("timeline.title")
             .toolbar {
-                if isActive && !LocationRecordingStore.shared.settings.enabled {
+                if isActive && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("locationRecording.timelineEntry", systemImage: "record.circle") {

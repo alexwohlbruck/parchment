@@ -37,6 +37,8 @@
 * Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
 * iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
 * Android: canvases get a Select tool, and data sources show their names and descriptions.
+* iPhone and Android: manage API keys and connected apps, and set up integrations, from Settings.
+* iPhone and Android: admins can invite people and manage users, roles and permissions from Settings.
 
 ### Changed
 
@@ -51,6 +53,7 @@
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
 * Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
 * Opening a map file while signed out now says you need to sign in.
+* Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
 
 ## [0.28.10] - 2026-12-08
 

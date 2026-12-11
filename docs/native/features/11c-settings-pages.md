@@ -39,7 +39,7 @@ Pages are listed by `SettingsIndex.groups` (11). The admin pages are under Admin
 
 | Page | Listed when | Actions gated by |
 |---|---|---|
-| Connections | always | — (Create key's No rate limit switch: `access_tokens:unlimited`) |
+| Connections | always | — (Create key's No rate limit switch: `access-tokens:unlimited`) |
 | Integrations | `integrations:read:user` | `integrations:write:user` to open the editor |
 | System integrations | `integrations:read:system` or `integrations:write:system` | `integrations:write:system` |
 | Users & Roles | any of `users:read`, `roles:read`, `permissions:read` | Users section: `users:read`; Invite: `users:create`; Edit: `users:update`; Delete: `users:delete` (never yourself). Roles: `roles:read`; Create: `roles:create`; Edit and toggles: `roles:write`; Delete: `roles:delete`. Permissions: `permissions:read` |
@@ -213,6 +213,11 @@ Each built page against its web page. Pages and sections owned by another featur
 |---|---|---|
 | Settings search | Only Account, Behavior and Appearance were searchable on iOS, and Android missed Ask; nothing reached Connections, Integrations, Users, Behavior's Location sharing or Account's Identity and Security | Add every section the apps render to `shippedSections` on both: `account.identity`, `account.security`, `behavior.location-sharing`, Navigation's (as Android has), `ask.ask`, `ask.ask-data`, `ask.ask-history`, `ask.ask-key`, `connections.*`, `integrations.integrations`, `system-integrations.system-integrations`, `users.*` |
 | Ask (iOS) | Section ids were `data`, `history`, `key`, so a search result and `/settings/ask#ask-data` didn't land | Use the web's ids: `ask-data`, `ask-history`, `ask-key` |
+| Ask (both) | `/settings/ask#<section>` dropped the section: the route had none | `AskSettings` carries the section; Android scrolls to it and flashes it, as Behavior does |
+| Navigation (iOS) | The guidance section's id was `turn-by-turn`, not the web's `guidance` | Renamed |
+| Account (iOS) | Identity and Encryption keys had no ids to land on | `identity`, `security` |
+| Behavior (Android) | The landing list skipped Location sharing, so `#units` and `#home-screen` scrolled one section short | Added `location-sharing` |
+| Connections, Integrations | `/settings/connections#<section>` and `?capability=` / `?integration=` were dropped | Carried by the routes; Timeline's "Set up" opens Integrations filtered to Location history, Ask's "Add a key" at OpenRouter |
 | Users & Roles | Placeholder list | This phase |
 
 The other built pages match the web's sections, except what *Platform differences* in 11, 14d, 14e and 19 already record.
@@ -323,7 +328,31 @@ Phone and tablet, light and dark, with `--admin-fixture`. Shots in `/tmp/parchme
 - **Capability chips** are only in the Filter menu on iOS; Android shows filter chips per group, as Google apps filter lists.
 - **OpenStreetMap connect** opens the web's flow in the in-app browser until OSM editing brings the app's own.
 - **Developer** has only Navigation simulation and About this page (*Scope*).
-- **Successes are silent on iOS** where the list shows the change (iOS has no toasts); Android confirms with a snackbar, as the web's toasts.
+- **Confirmations** are the app's banner on iOS (`BannerStore`) and a snackbar on Android, as the web's toasts.
+- **More users** load as the iOS list scrolls to its end; Android shows a More row at the end, since its settings sections draw as one block.
+- **Developer's playback speed** multiplies route time on iOS (`--simulate`'s meaning) and a 50 km/h drive on Android (`SimulatedLocation` takes metres a second).
+- **A permission's roles** open their role from the row's context menu on iOS; on Android the row only toggles.
+
+## As built
+
+**iOS** (`views/settings/pages/`, `components/admin/`, `components/integrations/`, `components/settings/connections/`):
+
+- Pages: `ConnectionsPage`, `IntegrationCatalogView` (both scopes), `UsersPage`, `UserDetail`, `RolesPage`, `RoleDetail`, `PermissionsPage`, `PermissionDetail`, `DeveloperPage` (whole file in `#if DEBUG`). Editors: `AccessTokenCreator`, `IntegrationEditor`, `InviteUserSheet`, `UserEditor`, `RoleEditor`; `TypeToConfirm`, `ChecklistRow`, `LoadStateRow`.
+- Logic in `lib/`: `settings/AdminAccess`, `admin/AdminForms`, `integrations/IntegrationCatalog`, `IntegrationSchemas`, `IntegrationForm`, `auth/AccessTokenFormat`. Services: `user/AdminService`, `integrations/IntegrationsService`, `auth/AccessTokenService`, picked by `settings/SettingsBackends`.
+- `Router.push` sends a settings route the user may not open to Not found. `AppRoute.developer` and its parser, path, container and page cases are all `#if DEBUG`; the Release configuration builds without them.
+- Developer's switch is `DeveloperSettings` (debug only), read by `GuidanceStore` where `--simulate` was.
+- Debug launch options: `-admin-fixture YES`, `-settings-sheet new-key|invite|edit|create|editor:<id>`.
+
+**Android** (`views/settings/pages/`, `components/admin/`, `components/integrations/`, `components/settings/connections/`):
+
+- The same pages and editors; editors are full-screen dialogs (`components/settings/EditorDialog`).
+- `RouteContent` draws Not found for a settings route the user may not open. `DeveloperPage` lives in `src/debug`; `src/release` (shared with `profile` through `sourceSets`) has a stub that draws nothing, and `RoutePath.parse` defaults `includeDeveloper` to `BuildConfig.DEBUG`.
+- Developer's switch is `stores/developer/DeveloperSettings`, applied at launch in debug builds only.
+- Debug launch options: `--ez admin-fixture true`, `--es settings-sheet …`.
+
+**Both:** `ConfiguredIntegration` gained `id`, `userId` and `updatedAt`; the editor writes `IntegrationsStore`'s degraded marks and refreshes the configured list through `LayersStore`.
+
+**Not run live:** every write (create, update, delete, invite, test, revoke, blob sealing) ran only against the fixture; nothing was written to production. The OSM connect hand-off to the web and the API docs link were not opened. On iPad, a deep link to a nested settings page (`/settings/roles/<id>`, and the existing `/settings/account#passkeys`) doesn't open Settings at all; this predates 11c (24b's split view).
 
 ## Known gaps
 

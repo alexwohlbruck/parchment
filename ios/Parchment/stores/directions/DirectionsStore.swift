@@ -135,11 +135,14 @@ final class DirectionsStore {
 
     // MARK: Opening
 
-    /// Restores the inputs a link carries; false when it carries no valid stop.
+    /// Restores the inputs a link carries; false when it carries no valid stop. A first stop of `here` is the current location.
     @discardableResult
     func apply(_ query: DirectionsUrlQuery) -> Bool {
         guard let parsed = DirectionsUrl.parse(query) else { return false }
         var stops = Waypoints.sharedLink(parsed.waypoints)
+        if query.wp.first?.trimmingCharacters(in: .whitespaces).lowercased() == LinkFormat.hereWaypoint {
+            stops.insert(currentLocationStop() ?? Waypoint(), at: 0)
+        }
         while stops.count < 2 { stops.append(Waypoint()) }
         waypoints = stops
         if let mode = parsed.mode {

@@ -14,6 +14,10 @@ struct AppView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The Mac window's card width and page, brought back when the window is (24g).
+    @SceneStorage("cardWidth") private var macCardWidth = Double(FloatingSheetMetrics.regularWidth)
+    @SceneStorage("cardPath") private var restoredPath = ""
+    @SceneStorage("cardDetent") private var restoredDetent = FloatingSheetMetrics.Detent.peek.rawValue
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
@@ -63,6 +67,7 @@ struct AppView: View {
                     .onChange(of: cardTrailing, initial: true) { _, trailing in MapStore.shared.floatingCardTrailing = trailing }
                     .onChange(of: commands.cardToggleRequest) { toggleCard() }
                     .onChange(of: isCardRaised, initial: true) { _, raised in commands.isCardRaised = raised }
+                    .modifier(MacMapWindow(path: $restoredPath, detent: $restoredDetent, cardDetent: $cardDetent))
             } else if router.route.isPublicLink {
                 PublicLinkShell()
             } else {
@@ -76,6 +81,7 @@ struct AppView: View {
             #if DEBUG
             LaunchTiming.mark("app appeared")
             launchPalette()
+            WindowSnapshot.scheduleIfRequested()
             if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif
             ThemeStore.shared.apply()
@@ -130,7 +136,11 @@ struct AppView: View {
         LayoutMode(regularWidth: sizeClass == .regular, compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window))
     }
 
-    private var cardWidth: CGFloat { FloatingSheetMetrics.width(window: window, layout: layout) }
+    private var cardWidth: CGFloat {
+        AppPlatform.isMac
+            ? FloatingSheetMetrics.resizedWidth(macCardWidth, window: window.width)
+            : FloatingSheetMetrics.width(window: window, layout: layout)
+    }
 
     /// The wide layout's floating card at the bottom-leading corner; hidden with the sheets on immersive routes.
     @ViewBuilder
@@ -139,6 +149,9 @@ struct AppView: View {
             let margin = FloatingSheetMetrics.margin
             FloatingSheet(detent: $cardDetent, width: cardWidth,
                           available: max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2), onHeight: { cardHeight = $0 })
+                .overlay(alignment: .bottomTrailing) {
+                    if AppPlatform.isMac { CardResizeHandle(width: $macCardWidth, window: window.width).frame(height: cardHeight) }
+                }
                 .padding(margin)
                 .padding(.bottom, keyboardCover)
                 // On the card rather than the root, whose phone sheet would block a second presentation there.
@@ -149,10 +162,10 @@ struct AppView: View {
                         .syncQueueSheet()
                         .aboutSheet()
                 }
-                .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
-                .mapToolSheet(when: !router.isSettingsOpen)
-                .syncQueueSheet(when: !router.isSettingsOpen)
-                .aboutSheet(when: !router.isSettingsOpen)
+                .droppedPinCard(when: !router.isSettingsInline && MapToolsStore.shared.activeTool == .none)
+                .mapToolSheet(when: !router.isSettingsInline)
+                .syncQueueSheet(when: !router.isSettingsInline)
+                .aboutSheet(when: !router.isSettingsInline)
         }
     }
 
@@ -169,7 +182,7 @@ struct AppView: View {
     }
 
     private var wideSettingsPresented: Binding<Bool> {
-        Binding(get: { layout.usesCard && router.isSettingsOpen }, set: { if !$0 { router.home() } })
+        Binding(get: { layout.usesCard && router.isSettingsInline }, set: { if !$0 { router.home() } })
     }
 
     /// The route, the content stack and the search query live in the router and stores, so only the height maps
@@ -266,5 +279,74 @@ struct AppView: View {
         #endif
         // A launch that opens a routed view keeps the sheet down, as the web's `startIndex`.
         return AppStore.shared.homeSheetStart == .library && Router.shared.route == .map ? .half : .peek
+    }
+}
+
+/// The Mac card's trailing edge, dragged to widen or narrow it as Maps' sidebar (24g).
+private struct CardResizeHandle: View {
+    @Binding var width: Double
+    var window: CGFloat
+    @State private var dragStart: Double?
+
+    var body: some View {
+        Capsule()
+            .fill(.secondary.opacity(0.5))
+            .frame(width: 4, height: 36)
+            .frame(maxHeight: .infinity)
+            .frame(width: 12)
+            .contentShape(.rect)
+            .hoverEffect(.highlight)
+            .offset(x: 6)
+            .gesture(DragGesture(minimumDistance: 1)
+                .onChanged { drag in
+                    let start = dragStart ?? width
+                    dragStart = start
+                    width = resized(start + drag.translation.width)
+                }
+                .onEnded { _ in dragStart = nil })
+            .accessibilityElement()
+            .accessibilityLabel("navigation.panelWidth")
+            .accessibilityValue(Text(verbatim: "\(Int(width))"))
+            .accessibilityAdjustableAction { direction in
+                width = resized(width + (direction == .increment ? 40 : -40))
+            }
+    }
+
+    private func resized(_ value: Double) -> Double {
+        Double(FloatingSheetMetrics.resizedWidth(value, window: window))
+    }
+}
+
+/// The Mac's map window (24g): its minimum size and toolbar, Settings opening in its own window, and the page and card
+/// height saved as they change and reopened when the window comes back.
+private struct MacMapWindow: ViewModifier {
+    @Binding var path: String
+    @Binding var detent: Int
+    @Binding var cardDetent: FloatingSheetMetrics.Detent
+    @State private var restored = false
+    @Environment(\.openWindow) private var openWindow
+    private let router = Router.shared
+
+    func body(content: Content) -> some View {
+        if AppPlatform.isMac {
+            content
+                .macWindow(minimum: CGSize(width: 800, height: 600), toolbar: true)
+                .onChange(of: router.isSettingsOpen, initial: true) { _, open in
+                    if open, router.settingsHasOwnWindow, !SettingsWindow.isOpen { openWindow(id: SettingsWindow.id) }
+                }
+                .onAppear(perform: restore)
+                .onChange(of: WindowRestore.path(for: router.route)) { _, next in if restored { path = next ?? "" } }
+                .onChange(of: cardDetent) { _, next in if restored { detent = next.rawValue } }
+        } else {
+            content
+        }
+    }
+
+    private func restore() {
+        defer { restored = true }
+        guard !restored else { return }
+        if let saved = FloatingSheetMetrics.Detent(rawValue: detent) { cardDetent = saved }
+        // A launch that opens a link or a debug route keeps that page.
+        if !path.isEmpty, router.route == .map { router.open(path) }
     }
 }

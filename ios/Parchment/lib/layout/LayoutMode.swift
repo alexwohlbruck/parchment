@@ -68,6 +68,15 @@ nonisolated enum FloatingSheetMetrics {
         return min(width, max(CompactWidth.minimum, window.width / 2 - margin))
     }
 
+    /// The Mac's card is a panel the user widens by its trailing edge, as Maps' sidebar (24g), never over 40 % of the
+    /// window.
+    static let resizableRange: ClosedRange<CGFloat> = 300...560
+
+    static func resizedWidth(_ width: CGFloat, window: CGFloat) -> CGFloat {
+        let widest = min(resizableRange.upperBound, max(resizableRange.lowerBound, window * 0.4))
+        return min(max(width, resizableRange.lowerBound), widest)
+    }
+
     enum Detent: Int, CaseIterable, Comparable, Sendable {
         case peek, half, full
 

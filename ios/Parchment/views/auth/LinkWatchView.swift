@@ -37,7 +37,7 @@ struct LinkWatchView: View {
         return Form {
             Section {
                 TextField("watch.link.codeLabel", text: $model.code)
-                    .font(.title2.monospaced())
+                    .font(.title3)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .submitLabel(.continue)

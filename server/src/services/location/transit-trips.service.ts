@@ -5,6 +5,7 @@ import {
   isTransitCandidate,
   serviceWeekShift,
   shiftItinerary,
+  thinTrace,
   type TransitMatch,
 } from '../../lib/location/transit-trip-classifier'
 import { TransitPriority } from '../../lib/transit/request-gate'
@@ -70,7 +71,7 @@ async function matchTrip(
   const startTime = Date.parse(segment.startTime)
   const endTime = Date.parse(segment.endTime)
   const timed = await loadTrace({ start: new Date(startTime), end: new Date(endTime) }).catch(() => [])
-  const trace: LocationTracePoint[] = timed.length >= 2 ? timed : segment.geometry
+  const trace: LocationTracePoint[] = thinTrace(timed.length >= 2 ? timed : segment.geometry)
   if (trace.length < 2) return null
 
   const from = trace[0]

@@ -4,6 +4,7 @@ import {
   isTransitCandidate,
   serviceWeekShift,
   shiftItinerary,
+  thinTrace,
 } from './transit-trip-classifier'
 import { flatMeters } from '../geo/flat-distance'
 import { TravelMode } from '../../types/unified-routing.types'
@@ -338,5 +339,29 @@ describe('serviceWeekShift', () => {
     )
     expect(shifted.legs[0].startTime).toBe(iso(at('16:50:00')))
     expect(shifted.endTime).toBe(iso(at('16:57:00')))
+  })
+})
+
+describe('thinTrace', () => {
+  test('keeps short traces whole and thins long ones to the cap, ending on the last fix', () => {
+    const trace = Array.from({ length: 1801 }, (_, i) => ({ lat: 40 + i * 1e-5, lng: -74, time: i * 1000 }))
+    expect(thinTrace(trace.slice(0, 600))).toHaveLength(600)
+    const thinned = thinTrace(trace)
+    expect(thinned.length).toBeLessThanOrEqual(601)
+    expect(thinned[thinned.length - 1]).toBe(trace[1800])
+  })
+
+  test('the subway ride is still found after thinning a 1 Hz trace', () => {
+    const dense = subwayTrace().flatMap((p, i, all) => {
+      const next = all[i + 1]
+      if (!next || flatMeters(p, next) > 200) return [p]
+      return Array.from({ length: 10 }, (_, k) => ({
+        lat: p.lat + ((next.lat - p.lat) * k) / 10,
+        lng: p.lng + ((next.lng - p.lng) * k) / 10,
+        time: p.time! + ((next.time! - p.time!) * k) / 10,
+      }))
+    })
+    const match = classifyTransitTrip({ ...subwaySegment, trace: thinTrace(dense, 60), itineraries: [subwayItinerary] })
+    expect(match?.legs.map((l) => l.line.name)).toEqual(['2', 'R'])
   })
 })

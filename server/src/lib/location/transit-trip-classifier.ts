@@ -63,6 +63,13 @@ export interface TransitMatch {
   geometry: Coordinate[]
 }
 
+/** Every nth fix, keeping the last, so a dense trace costs at most `max` fixes to score. */
+export function thinTrace(trace: LocationTracePoint[], max = 600): LocationTracePoint[] {
+  if (trace.length <= max) return trace
+  const stride = Math.ceil(trace.length / max)
+  return trace.filter((_, i) => i % stride === 0 || i === trace.length - 1)
+}
+
 /** Trips whose recorded mode can't be taken at its word. */
 export function isTransitCandidate(segment: LocationHistorySegment): boolean {
   if (segment.distance < T.minDistanceM || segment.duration < T.minDurationS) return false

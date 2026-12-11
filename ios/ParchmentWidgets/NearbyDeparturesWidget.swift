@@ -141,7 +141,7 @@ private struct StationsMap: View {
                         if let here, frame.contains(here, margin: 0) {
                             PositionDot().position(map.point(here, in: geometry.size))
                         }
-                        MapCredit(text: map.snapshot.attribution ?? MapAttribution.fallback, trailing: 8)
+                        MapCredit(text: map.snapshot.attribution ?? WidgetAttribution.fallback, trailing: 8)
                     }
                 }
             }

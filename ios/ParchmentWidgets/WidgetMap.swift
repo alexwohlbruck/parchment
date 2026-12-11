@@ -22,7 +22,7 @@ struct WidgetMapImage {
         return CGPoint(x: p.x * size.width, y: p.y * size.height)
     }
 
-    var credit: MapCredit { MapCredit(text: snapshot.attribution ?? MapAttribution.fallback) }
+    var credit: MapCredit { MapCredit(text: snapshot.attribution ?? WidgetAttribution.fallback) }
 }
 
 /// The map's providers in small type in the bottom-trailing corner, shortened to OpenStreetMap alone where the whole
@@ -36,7 +36,7 @@ struct MapCredit: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             line(text)
-            line(MapAttribution.fallback)
+            line(WidgetAttribution.fallback)
         }
         .padding(.trailing, trailing)
         .padding(.bottom, 3)

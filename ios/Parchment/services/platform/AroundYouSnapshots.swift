@@ -32,7 +32,7 @@ enum AroundYouSnapshots {
         guard let json = BasemapStyleService.shared.style(for: selection, decks: false) else { return nil }
         let url = FileManager.default.temporaryDirectory.appending(path: "around-you-\(dark ? "dark" : "light").json")
         guard (try? json.write(to: url, atomically: true, encoding: .utf8)) != nil else { return nil }
-        return (url, MapAttribution.short(styleJSON: json))
+        return (url, WidgetAttribution.short(styleJSON: json))
     }
 
     private static func snapshot(style: URL, frame: MapFrame, scale: CGFloat) async -> UIImage? {

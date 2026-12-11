@@ -2,7 +2,7 @@ import Foundation
 
 /// The short credit line a map snapshot carries in place of the engine's full attribution, in the form Android's
 /// snapshotter shortens to: the linked providers only, "© OpenStreetMap / MapTiler / Mapterhorn".
-public nonisolated enum MapAttribution {
+public nonisolated enum WidgetAttribution {
     public static let fallback = "© OpenStreetMap"
 
     /// From a style JSON's sources, in the file's order (a decoded dictionary would lose it).

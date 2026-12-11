@@ -135,7 +135,7 @@ struct RouteParserTests {
         .searchResults(SearchQuery(categoryId: "amenity/cafe", categoryName: "Cafe", categoryIconCategory: "food_and_drink")),
         .ask(AskQuery(question: "Is it open?", skill: "hours", thread: "th")), .connectOpenrouter,
         .library(tab: .collections), .library(tab: .routes), .library(tab: .layers), .library(tab: .canvases), .library(tab: .trips),
-        .libraryArchive(kind: .layers), .layerEditorNew, .layerEditor(id: "l1"), .canvasEditor(id: "c1"),
+        .libraryArchive(kind: .layers), .layerEditorNew(), .layerEditor(id: "l1"), .layerEditorNew(canvas: "c1"), .layerEditor(id: "cl1", canvas: "c1"), .canvasEditor(id: "c1"),
         .canvasPublic(token: "tok"), .routePublic(token: "tok"), .collectionPublic(token: "tok"), .collection(id: "c1"),
         .routeBuilder, .routeBuilderEdit(id: "r1"), .routeDetail(id: "r1"),
         .settings, .account(), .account(section: "user"), .passkeys, .sessions, .behavior(),

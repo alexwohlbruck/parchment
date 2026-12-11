@@ -63,6 +63,12 @@ fun RouteList() {
             readRouteFile(context, uri).onSuccess { imported = it }.onFailure { importFailed((it as? RouteImportFailure)?.key ?: "library.routeImport.failed") }
         }
     }
+    val launchImport = app.parchment.router.LocalLaunchOptions.current.routeImport
+    LaunchedEffect(launchImport) {
+        val path = launchImport ?: return@LaunchedEffect
+        readRouteFile(context, android.net.Uri.fromFile(java.io.File(path))).onSuccess { imported = it }
+            .onFailure { importFailed((it as? RouteImportFailure)?.key ?: "library.routeImport.failed") }
+    }
     imported?.let { track -> RouteImportDialog(track, onDismiss = { imported = null }) { imported = null; navigator.navigate(Route.RouteBuilder) } }
 
     LazyColumn(Modifier.fillMaxWidth()) {

@@ -1,0 +1,312 @@
+package app.parchment.components.library.routes
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.LocalAppContainer
+import app.parchment.components.directions.cssColor
+import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.PROFILE_TABS
+import app.parchment.lib.directions.ProfilePoint
+import app.parchment.lib.directions.RouteEdgeSegment
+import app.parchment.lib.directions.RouteProfileType
+import app.parchment.lib.directions.SurfaceKind
+import app.parchment.lib.directions.SurfaceShare
+import app.parchment.lib.directions.cumulativeDistances
+import app.parchment.lib.directions.edgesForProfile
+import app.parchment.lib.directions.elevationDomain
+import app.parchment.lib.directions.elevationProfile
+import app.parchment.lib.directions.elevationRange
+import app.parchment.lib.directions.findEdgeIndex
+import app.parchment.lib.directions.getEdgeCategory
+import app.parchment.lib.directions.getTravelModeColor
+import app.parchment.lib.directions.maxGrade
+import app.parchment.lib.directions.nearestPoint
+import app.parchment.lib.directions.pointAlong
+import app.parchment.lib.directions.profileRuns
+import app.parchment.lib.directions.profileStats
+import app.parchment.lib.directions.profileSummary
+import app.parchment.lib.directions.routeEdges
+import app.parchment.lib.directions.routeGradientStops
+import app.parchment.lib.directions.surfaceBreakdown
+import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.lib.units.formatDistance
+import app.parchment.lib.units.formatElevation
+import app.parchment.stores.library.RouteInsightsProfile
+import app.parchment.stores.UnitSystem
+import kotlinx.serialization.json.JsonObject
+import kotlin.math.roundToInt
+
+private val CHART_HEIGHT = 120.dp
+
+/**
+ * `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile,
+ * scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface bar.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segments: List<JsonObject>, mode: String, modifier: Modifier = Modifier) {
+    val container = LocalAppContainer.current
+    val store = container.routeInsightsStore
+    val t = rememberTranslate()
+    val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
+    val metric = unitSystem == UnitSystem.Metric
+    val owner = remember { Any() }
+
+    val distances = remember(geometry) { cumulativeDistances(geometry) }
+    val total = distances.lastOrNull() ?: 0.0
+    val data = remember(geometry, elevation) { elevationProfile(geometry, elevation) }
+    val edges = remember(segments, distances) { routeEdges(segments, distances) }
+    // `visibleTabs`: the mode's profiles; without edges only incline, which reads the elevation.
+    val profiles = PROFILE_TABS.filter { mode in it.modes }.map { it.id }.let { tabs -> if (edges.isEmpty()) tabs.filter { it == RouteProfileType.Incline } else tabs }
+    var chosen by remember { mutableStateOf(RouteProfileType.Incline) }
+    val profile = if (chosen in profiles) chosen else profiles.firstOrNull() ?: RouteProfileType.Incline
+    val profileEdges = remember(profile, edges, data) { edgesForProfile(profile, edges, data) }
+    var scrub by remember { mutableStateOf<Double?>(null) }
+    val color = getTravelModeColor(mode)
+
+    LaunchedEffect(geometry, profileEdges, profile, color) {
+        store.show(owner, if (profile in profiles && profileEdges.isNotEmpty() && total > 0 && geometry.size > 1) {
+            RouteInsightsProfile(geometry, routeGradientStops(profileEdges, total, profile, color, false), color)
+        } else null)
+    }
+    LaunchedEffect(scrub) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } }
+    DisposableEffect(Unit) { onDispose { store.clear(owner) } }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (profileEdges.isNotEmpty()) {
+            val stats = remember(profileEdges, profile) { profileStats(profileEdges, profile) }
+            Row(verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(profileSummary(stats, profile, t), style = MaterialTheme.typography.titleSmall)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        stats.take(4).forEach { stat -> Dot(cssColor(stat.color), "${stat.percentage}% ${t(stat.labelKey).lowercase()}") }
+                    }
+                }
+                if (profiles.size > 1) ProfileMenu(profile, profiles, t) { chosen = it }
+            }
+        }
+        if (data.size > 1) ElevationChart(data, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t)
+        Figures(data, surfaceBreakdown(edges, total), metric, t)
+    }
+}
+
+@Composable
+private fun ProfileMenu(profile: RouteProfileType, profiles: List<RouteProfileType>, t: app.parchment.lib.i18n.Translate, choose: (RouteProfileType) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val label = t("directions.colorBy.label")
+    Box {
+        TextButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = label }) {
+            Text(t(PROFILE_TABS.first { it.id == profile }.labelKey))
+            LucideIcon("ChevronsUpDown", 16.dp, Modifier.padding(start = 4.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            profiles.forEach { id ->
+                DropdownMenuItem(text = { Text(t(PROFILE_TABS.first { it.id == id }.labelKey)) }, onClick = { open = false; choose(id) },
+                    trailingIcon = { if (id == profile) LucideIcon("Check", 18.dp) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ElevationChart(
+    data: List<ProfilePoint>,
+    profile: RouteProfileType,
+    profileEdges: List<RouteEdgeSegment>,
+    edges: List<RouteEdgeSegment>,
+    profiles: List<RouteProfileType>,
+    metric: Boolean,
+    scrub: Double?,
+    onScrub: (Double?) -> Unit,
+    t: app.parchment.lib.i18n.Translate,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val rule = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
+    val length = data.last().distance
+    val (low, high) = remember(data) { elevationDomain(data) }
+    val range = remember(data) { elevationRange(data) }
+    // Unknown categories take the accent, as the web's `hsl(var(--primary))`; neighbouring runs of one colour draw as one.
+    val runs = remember(data, profileEdges, profile, accent) {
+        profileRuns(data, profileEdges).fold(mutableListOf<Pair<Color, List<ProfilePoint>>>()) { out, run ->
+            val category = profileEdges.getOrNull(run.edgeIndex)?.let { getEdgeCategory(profile, it) }
+            val color = if (category == null || category.group == "unknown") accent else cssColor(category.color)
+            if (out.lastOrNull()?.first == color) out[out.size - 1] = color to (out.last().second + run.points.drop(1)) else out += color to run.points
+            out
+        }
+    }
+    val description = t("library.routeInsights.chart")
+    val value = range?.let { "${formatElevation(it.first, metric)} – ${formatElevation(it.second, metric)}" }.orEmpty()
+    Box(
+        Modifier.fillMaxWidth().height(CHART_HEIGHT).clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .semantics { contentDescription = description; stateDescription = value }
+            .pointerInput(length) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    onScrub((down.position.x / size.width).coerceIn(0f, 1f) * length)
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        onScrub((change.position.x / size.width).coerceIn(0f, 1f) * length)
+                        change.consume()
+                    } while (change.pressed)
+                    onScrub(null)
+                }
+            },
+    ) {
+        Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+            fun x(d: Double) = (d / length * size.width).toFloat()
+            fun y(e: Double) = (size.height - (e - low) / (high - low) * size.height).toFloat()
+            for ((color, points) in runs) {
+                val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.distance), y(p.elevation)) else lineTo(x(p.distance), y(p.elevation)) } }
+                val fill = Path().apply {
+                    addPath(line)
+                    lineTo(x(points.last().distance), size.height)
+                    lineTo(x(points.first().distance), size.height)
+                    close()
+                }
+                drawPath(fill, color.copy(alpha = 0.2f))
+                drawPath(line, color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            scrub?.let { drawLine(rule, Offset(x(it), 0f), Offset(x(it), size.height), 1.dp.toPx()) }
+        }
+        range?.let { Chip(formatElevation(it.second, metric), Modifier.align(Alignment.TopStart).padding(8.dp)) }
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(6.dp)) {
+            Chip("0")
+            Spacer(Modifier.weight(1f))
+            Chip(formatDistance(length, metric))
+        }
+        scrub?.let { distance -> Callout(distance, data, profiles, edges, metric, t, Modifier.align(Alignment.TopCenter).padding(top = 6.dp)) }
+    }
+}
+
+@Composable
+private fun Chip(text: String, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
+        Text(text, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+    }
+}
+
+/** The scrubbed point: distance and elevation, then each profile's category there. */
+@Composable
+private fun Callout(
+    distance: Double,
+    data: List<ProfilePoint>,
+    profiles: List<RouteProfileType>,
+    edges: List<RouteEdgeSegment>,
+    metric: Boolean,
+    t: app.parchment.lib.i18n.Translate,
+    modifier: Modifier,
+) {
+    Surface(modifier, shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 2.dp) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(formatDistance(distance, metric), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                nearestPoint(data, distance)?.let { Text(formatElevation(it.elevation, metric), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium) }
+            }
+            for (tab in profiles) {
+                val tabEdges = edgesForProfile(tab, edges, data)
+                val edge = tabEdges.getOrNull(findEdgeIndex(tabEdges, distance)) ?: continue
+                val category = getEdgeCategory(tab, edge)
+                if (category.group == "unknown") continue
+                val grade = edge.averageSlope?.takeIf { tab == RouteProfileType.Incline }
+                    ?.let { " · " + (if (it > 0) "+" else "") + "%.1f%%".format(it) }.orEmpty()
+                Dot(cssColor(category.color), t(category.labelKey) + grade)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dot(color: Color, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(6.dp).background(color, CircleShape))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun Figures(data: List<ProfilePoint>, surfaces: List<SurfaceShare>, metric: Boolean, t: app.parchment.lib.i18n.Translate) {
+    elevationRange(data)?.let { (low, high) ->
+        Row(Modifier.fillMaxWidth()) {
+            Figure(t("library.routeInsights.highest"), formatElevation(high, metric))
+            Figure(t("library.routeInsights.lowest"), formatElevation(low, metric))
+            Figure(t("library.routeInsights.steepest"), "${maxGrade(data).roundToInt()}%")
+        }
+    }
+    if (surfaces.isEmpty()) return
+    val colors = mapOf(
+        SurfaceKind.Paved to MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+        SurfaceKind.Unpaved to cssColor("#f59e0b"),
+        SurfaceKind.Unknown to MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f),
+    )
+    fun share(s: SurfaceShare) = t("library.routeInsights.share", mapOf(
+        "percent" to "${maxOf(1, (s.share * 100).roundToInt())}%",
+        "surface" to t("library.routeInsights.surfaces.${s.kind.id}").lowercase(),
+    ))
+    val description = surfaces.joinToString(", ", transform = ::share)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).semantics { contentDescription = description }) {
+            val full = maxWidth
+            Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                surfaces.forEach { Box(Modifier.width(full * it.share.toFloat()).height(6.dp).background(colors.getValue(it.kind))) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { surfaces.forEach { Dot(colors.getValue(it.kind), share(it)) } }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Figure(label: String, value: String) {
+    Column(Modifier.weight(1f)) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"), fontWeight = FontWeight.Medium, maxLines = 1)
+    }
+}

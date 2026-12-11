@@ -119,7 +119,11 @@ struct RouteBuilderView: View {
                 ZStack(alignment: .topTrailing) {
                     if let path = store.path {
                         RouteStatsCard(stats: RouteBody.Stats(distance: path.stats.distance, duration: path.stats.duration,
-                                                              elevationGain: path.stats.elevationGain, elevationLoss: path.stats.elevationLoss))
+                                                              elevationGain: path.stats.elevationGain, elevationLoss: path.stats.elevationLoss),
+                                       insights: path.geometry.count > 1
+                                           ? RouteInsightsView(geometry: path.geometry, elevation: path.elevation, segments: path.segments,
+                                                               mode: store.mode)
+                                           : nil)
                     } else {
                         Text(verbatim: "—").font(.title2.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(16)
                             .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))

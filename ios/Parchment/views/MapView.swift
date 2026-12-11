@@ -122,7 +122,9 @@ struct MapView: View {
 
     private var routeLine: RouteLineDrawing? {
         guard !RouteBuilderStore.shared.isActive, let route = RoutesStore.shared.openRoute, let body = RouteEnvelope.body(route) else { return nil }
-        return RouteLineDrawing(geometry: body.geometry, mode: route.mode)
+        let legs = RouteArrows.legs(body.segments)
+        return RouteLineDrawing(geometry: body.geometry, mode: route.mode,
+                                arrows: RouteArrows.pieces(legs: legs, waypoints: body.waypoints, geometry: body.geometry))
     }
 
     private var flavor: MapFlavor { colorScheme == .dark ? .dark : .light }
@@ -150,7 +152,7 @@ struct MapView: View {
                 overlays: styles.overlays(),
                 flavor: flavor,
                 server: servers.selected
-            )
+            ) + OverlayLayers.custom(layers.library, server: servers.selected)
         )
     }
 
@@ -161,7 +163,8 @@ struct MapView: View {
             indoor: settings.indoorMaps,
             buildings3d: settings.buildings3d,
             shadows: settings.shadows,
-            overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible) }, uniquingKeysWith: { $1 }),
+            overlays: Dictionary(basemap.overlays.map { ($0.id, $0.visible && $0.id != LayerPreviewStore.shared.hiddenLayerId) },
+                                 uniquingKeysWith: { $1 }),
             dayNight: dayNight,
             time: mapTime.time,
             isLiveTime: mapTime.isLive

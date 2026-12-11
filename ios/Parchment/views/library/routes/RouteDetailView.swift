@@ -74,7 +74,10 @@ struct RouteDetailView: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             } else {
-                RouteStatsCard(stats: RouteEnvelope.stats(saved))
+                RouteStatsCard(stats: RouteEnvelope.stats(saved), insights: RouteEnvelope.body(saved).flatMap { body in
+                    body.geometry.count > 1
+                        ? RouteInsightsView(geometry: body.geometry, elevation: body.elevation, segments: body.segments, mode: saved.mode) : nil
+                })
                 actionsRow(saved)
             }
         }
@@ -177,6 +180,8 @@ struct RouteDetailView: View {
 /// `RouteProfileStats`: the distance first and largest, then the time, climb and descent that aren't zero.
 struct RouteStatsCard: View {
     let stats: RouteBody.Stats
+    /// The route's charts, inside the card under the figures (`RouteInsights`).
+    var insights: RouteInsightsView?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -194,6 +199,7 @@ struct RouteStatsCard: View {
                 }
                 .foregroundStyle(.secondary)
             }
+            if let insights { insights.padding(.top, 4) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)

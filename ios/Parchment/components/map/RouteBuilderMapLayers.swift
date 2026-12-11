@@ -9,6 +9,7 @@ import UIKit
 @MainActor
 final class RouteBuilderMapLayers: NSObject {
     private enum Id {
+        static let prefix = "route-builder-edit"
         static let source = "route-builder-edit-line"
         static let caseLayer = "route-builder-edit-line-case", line = "route-builder-edit-line-main"
         static let straight = "route-builder-edit-line-straight"
@@ -35,11 +36,14 @@ final class RouteBuilderMapLayers: NSObject {
     private var drag: Drag?
     private var dragAt: [Double]?
     private var drawn: Drawn?
+    /// After the line is drawn again, for layers that sit among its layers.
+    var onDraw: (() -> Void)?
 
     private struct Drawn: Equatable {
         var legs: [[[Double]]]
         var straight: [Bool]
         var mode: String
+        var arrows: [RouteArrows.Piece]
     }
 
     init(store: RouteBuilderStore = .shared) {
@@ -91,16 +95,17 @@ final class RouteBuilderMapLayers: NSObject {
     private var lineDrawing: Drawn? {
         let waypoints = store.waypoints
         guard waypoints.count >= 2 else { return nil }
-        let segments = store.path?.segments ?? []
-        if segments.count == waypoints.count - 1 {
-            let legs = segments.map { ($0["geometry"]?.arrayValue ?? []).map { $0.arrayValue?.compactMap(\.numberValue) ?? [] } }
-            return Drawn(legs: legs, straight: waypoints.dropFirst().map { $0.pathMode == RouteWaypoints.straight }, mode: store.mode)
+        let legs = RouteArrows.legs(store.path?.segments ?? [])
+        let arrows = RouteArrows.pieces(legs: legs, waypoints: waypoints, geometry: store.geometry)
+        let straight = waypoints.dropFirst().map { $0.pathMode == RouteWaypoints.straight }
+        if legs.count == waypoints.count - 1 {
+            return Drawn(legs: legs, straight: straight, mode: store.mode, arrows: arrows)
         }
         if store.path == nil {
             return Drawn(legs: zip(waypoints, waypoints.dropFirst()).map { [[$0.lng, $0.lat], [$1.lng, $1.lat]] },
-                         straight: waypoints.dropFirst().map { $0.pathMode == RouteWaypoints.straight }, mode: store.mode)
+                         straight: straight, mode: store.mode, arrows: arrows)
         }
-        return Drawn(legs: [store.geometry], straight: [false], mode: store.mode)
+        return Drawn(legs: [store.geometry], straight: [false], mode: store.mode, arrows: arrows)
     }
 
     private func drawLine(_ next: Drawn?) {
@@ -110,6 +115,7 @@ final class RouteBuilderMapLayers: NSObject {
             if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
         }
         if let source = style.source(withIdentifier: Id.source) { style.removeSource(source) }
+        RouteArrowLayers.remove(prefix: Id.prefix, from: style)
         guard let next else { return }
         let features = zip(next.legs, next.straight).compactMap { leg, straight -> MLNPolylineFeature? in
             var coordinates = leg.filter { $0.count >= 2 }.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
@@ -128,6 +134,8 @@ final class RouteBuilderMapLayers: NSObject {
         straight.lineDashPattern = NSExpression(forConstantValue: [1.2, 0.8])
         straight.lineCap = NSExpression(forConstantValue: "butt")
         insert(straight, in: style)
+        RouteArrowLayers.add(next.arrows, prefix: Id.prefix, to: style, below: anchor.flatMap(style.layer(withIdentifier:)))
+        onDraw?()
     }
 
     private func line(_ id: String, _ source: MLNSource, color: UIColor, width: Double, filter: NSPredicate?) -> MLNLineStyleLayer {

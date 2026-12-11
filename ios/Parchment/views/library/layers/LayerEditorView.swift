@@ -23,8 +23,20 @@ struct LayerEditorView: View {
     private let preview = LayerPreviewStore.shared
     private let router = Router.shared
 
-    private var id: String? { if case .layerEditor(let id) = route { id } else { nil } }
-    private var existing: UserLayer? { id.flatMap { id in layers.userLayers.first { $0.id == id } } }
+    private var id: String? { if case .layerEditor(let id, _) = route { id } else { nil } }
+    /// The canvas the layer is designed for, instead of the library.
+    private var canvasId: String? {
+        switch route {
+        case .layerEditorNew(let canvas), .layerEditor(_, let canvas): canvas
+        default: nil
+        }
+    }
+    private var existing: UserLayer? { canvasId == nil ? id.flatMap { id in layers.userLayers.first { $0.id == id } } : nil }
+    private var canvasLayer: [String: JSONValue]? {
+        guard let canvasId, let id, let canvas = CanvasesStore.shared.canvas(canvasId) else { return nil }
+        return CanvasStyleLayer.find(id, in: canvas.body)
+    }
+    private var isEditing: Bool { existing != nil || canvasLayer != nil }
     private var isDirty: Bool { draft != pristine }
 
     var body: some View {
@@ -54,7 +66,7 @@ struct LayerEditorView: View {
             .padding(.vertical, 8)
             .background(.bar)
         }
-        .navigationTitle(Text(existing != nil ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle"))
+        .navigationTitle(Text(isEditing ? "layers.editor.editTitle" : draft.type == LayerDraft.imagery ? "layers.editor.newImageryTitle" : "layers.editor.newTitle"))
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isDirty)
         .toolbar {
@@ -92,11 +104,11 @@ struct LayerEditorView: View {
                 tab = .style
             }
         }
-        .task(id: existing?.id ?? "new") { load() }
+        .task(id: existing?.id ?? canvasLayer?["id"]?.stringValue ?? "new") { load() }
         .task(id: PreviewKey(draft: draft, on: previewing)) {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            preview.show(previewing ? draft : nil)
+            preview.show(previewing ? draft : nil, hiding: canvasId == nil ? existing?.layer.configuration?["id"]?.stringValue : nil)
         }
         .onDisappear { if !router.contentStack.contains(route) { preview.clear() } }
     }
@@ -108,10 +120,10 @@ struct LayerEditorView: View {
 
     /// The layer list arrives on its own on a cold start, so the row is read again when it appears.
     private func load() {
-        let key = existing?.id ?? "new"
+        let key = (existing?.id ?? canvasLayer.flatMap { $0["id"]?.stringValue }) ?? "new"
         guard loadedId != key else { return }
         loadedId = key
-        draft = existing.map { LayerDraft(layer: $0.row) } ?? LayerDraft.new()
+        draft = (existing?.row ?? canvasLayer).map { LayerDraft(layer: $0) } ?? LayerDraft.new()
         pristine = draft
     }
 
@@ -143,7 +155,7 @@ struct LayerEditorView: View {
     private var options: some View {
         let isImagery = draft.type == LayerDraft.imagery
         Section {
-            if draft.source.kind == "raster", [LayerDraft.custom, LayerDraft.imagery].contains(draft.type) {
+            if canvasId == nil, draft.source.kind == "raster", [LayerDraft.custom, LayerDraft.imagery].contains(draft.type) {
                 Toggle(isOn: Binding(get: { isImagery }, set: { draft.type = $0 ? LayerDraft.imagery : LayerDraft.custom })) {
                     Text("layers.editor.options.imagery")
                     Text("layers.editor.options.imageryHint")
@@ -197,15 +209,26 @@ struct LayerEditorView: View {
         Task {
             defer { saving = false }
             let name = fields["name"]?.stringValue ?? ""
-            if await LayerEditsStore.shared.save(fields, editing: existing) {
+            let wasEditing = isEditing
+            if await write(fields) {
                 pristine = draft
-                BannerStore.shared.show(t(existing != nil ? "layers.editor.saved" : "layers.editor.created", ["name": name]))
+                let key = wasEditing ? "layers.editor.saved" : canvasId != nil ? "layers.editor.addedToCanvas" : "layers.editor.created"
+                BannerStore.shared.show(t(key, ["name": name]))
                 preview.clear()
                 router.back()
             } else {
                 message = String(localized: "layers.editor.saveFailed")
             }
         }
+    }
+}
+
+extension LayerEditorView {
+    /// Into the canvas's stack when one sent us here, else the library.
+    fileprivate func write(_ fields: [String: JSONValue]) async -> Bool {
+        guard let canvasId else { return await LayerEditsStore.shared.save(fields, editing: existing) }
+        let layer = CanvasStyleLayer.make(id: id ?? CanvasBody.newId("cl"), fields: fields)
+        return await CanvasesStore.shared.saveStyleLayer(layer, to: canvasId) != .failed
     }
 }
 

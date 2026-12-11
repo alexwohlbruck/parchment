@@ -54,7 +54,7 @@ data class PickerItem(val id: String, val name: String, val icon: String?, val i
 
 private val ADD_GROUPS = listOf(
     "canvases.add.groups.yours" to listOf("collection" to "Bookmark", "route" to "Route", "library" to "Layers", "people" to "Users"),
-    "canvases.add.groups.data" to listOf("sources" to "Database"),
+    "canvases.add.groups.data" to listOf("sources" to "Database", "style" to "PenLine"),
 )
 
 /** The stack's Add a layer button and its menu (`addMenuItems`), in two labelled sections. */

@@ -122,6 +122,10 @@ data class LaunchOptions(
     val itemIconGallery: Boolean = false,
     val routeBulletGallery: Boolean = false,
     val sessionToken: String? = null,
+    /** `--es fixture-seed <64 hex>`: a seed held for this launch with no server check, so library writes seal against a stand-in. */
+    val fixtureSeed: ByteArray? = null,
+    /** `--es route-import <path>`: a GPX, KML or KMZ file the Routes tab opens as if just picked. */
+    val routeImport: String? = null,
     /** `--es onboarding <step id>` opens onboarding on that step, whatever the server says (28a screenshots). */
     val onboarding: app.parchment.lib.onboarding.OnboardingStep? = null,
     val server: String? = null,
@@ -233,6 +237,9 @@ data class LaunchOptions(
                 routeBulletGallery = routeName == "route-bullets",
                 about = intent.getStringExtra("about"),
                 sessionToken = intent.getStringExtra("session-token"),
+                fixtureSeed = intent.getStringExtra("fixture-seed")?.takeIf { it.length == 64 }
+                    ?.chunked(2)?.map { it.toInt(16).toByte() }?.toByteArray(),
+                routeImport = intent.getStringExtra("route-import"),
                 onboarding = app.parchment.lib.onboarding.OnboardingStep.fromId(intent.getStringExtra("onboarding")),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),

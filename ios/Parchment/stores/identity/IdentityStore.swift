@@ -138,6 +138,13 @@ final class IdentityStore: AccountScoped {
         recoveryWordsRemindAfter = (try? await account.database.setting(Key.remindAfter)).flatMap(Self.storedDate)
         securityLoaded = true
         if let adopted = adoptedSecurity { adoptSecurity(adopted) }
+        #if DEBUG
+        if let fixture = LaunchOptions.fixtureSeed {
+            seed = fixture
+            keys = try? KeyDerivation.keys(seed: fixture)
+            return
+        }
+        #endif
         initializing = Task { await initialize(account) }
     }
 

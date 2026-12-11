@@ -101,4 +101,15 @@ class GeoReadTest {
     fun appliesTheSizeCeiling() {
         assertError("tooLarge") { importGeoText("{}", MAX_IMPORT_BYTES + 1L, "a.geojson") }
     }
+
+    @Test
+    fun `a GPX with a doctype is refused`() {
+        val gpx = "<?xml version=\"1.0\"?><!DOCTYPE gpx [<!ENTITY x \"y\">]><gpx><trk><trkseg><trkpt lat=\"1\" lon=\"2\"/></trkseg></trk></gpx>"
+        try {
+            importGeoBytes(gpx.toByteArray(), "a.gpx")
+            fail("expected the doctype to be refused")
+        } catch (e: GeoImportError) {
+            assertEquals("badGpx", e.message)
+        }
+    }
 }

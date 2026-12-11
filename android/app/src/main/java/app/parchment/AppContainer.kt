@@ -669,7 +669,8 @@ class AppContainer(context: Context) {
     val routeSnapping = app.parchment.services.directions.RouteSnappingService(directionsService)
     val routeBuilderStore = app.parchment.stores.library.RouteBuilderStore(scope, routeSnapping, placeService::reverseGeocode,
         { app.parchment.lib.search.getSearchResultName(it) }, routesStore)
-    val layerPreviewStore = app.parchment.stores.library.LayerPreviewStore()
+    val routeInsightsStore = app.parchment.stores.library.RouteInsightsStore()
+    val layerPreviewStore = app.parchment.stores.library.LayerPreviewStore(scope, app.parchment.services.layers.LayerBoundsService(http))
     val directionsStore = DirectionsStore(
         scope,
         directionsService,

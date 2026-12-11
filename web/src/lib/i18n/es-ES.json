@@ -1753,6 +1753,18 @@
       "linkRevokeFailed": "No se pudo desactivar el enlace para compartir",
       "deleteFailed": "No se pudo eliminar esta ruta"
     },
+    "routeInsights": {
+      "chart": "Altitud a lo largo de la ruta",
+      "highest": "Más alto",
+      "lowest": "Más bajo",
+      "steepest": "Más empinado",
+      "surfaces": {
+        "paved": "Asfaltado",
+        "unpaved": "Sin asfaltar",
+        "unknown": "Desconocido"
+      },
+      "share": "{percent} {surface}"
+    },
     "routeImport": {
       "draw": "Dibujar una ruta",
       "action": "Importar GPX o KML",

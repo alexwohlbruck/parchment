@@ -35,6 +35,12 @@ fun LayerLibrary.rootOf(layer: Layer): String {
     return id
 }
 
+/** The user's own layers the map draws (`isOverlayLayer`), each already a MapLibre layer with its source inlined. */
+fun LayerLibrary.customOverlays(): List<Layer> = layers.filter { layer ->
+    layer.custom && layer.type !in LayerType.NON_OVERLAY && layer.configuration != null &&
+        (layer.engine.isNullOrEmpty() || MAPLIBRE in layer.engine)
+}
+
 /** The library's layers drawn as style overlays, Day & night included, in the order the API lists them. */
 fun LayerLibrary.overlayLayers(drawable: Set<String> = DRAWABLE_TEMPLATES): List<Layer> = layers.filter { layer ->
     layer.type !in LayerType.NON_OVERLAY &&

@@ -375,9 +375,9 @@ private fun TextControl(property: StyleProperty, value: JsonElement?, set: (Json
 
 /** Options: satellite imagery, the layer menu, the basemap fade, engines, the filter and the raw paint and layout. */
 @Composable
-fun LayerOptionsForm(draft: LayerDraft, onChange: (LayerDraft) -> Unit) {
+fun LayerOptionsForm(draft: LayerDraft, canBeImagery: Boolean = true, onChange: (LayerDraft) -> Unit) {
     val imagery = draft.type == LAYER_TYPE_IMAGERY
-    if (draft.source.kind == "raster" && draft.type in setOf(LAYER_TYPE_CUSTOM, LAYER_TYPE_IMAGERY)) {
+    if (canBeImagery && draft.source.kind == "raster" && draft.type in setOf(LAYER_TYPE_CUSTOM, LAYER_TYPE_IMAGERY)) {
         SwitchRow(t("layers.editor.options.imagery"), t("layers.editor.options.imageryHint"), imagery) { onChange(draft.copy(type = if (it) LAYER_TYPE_IMAGERY else LAYER_TYPE_CUSTOM)) }
     }
     if (!imagery) {

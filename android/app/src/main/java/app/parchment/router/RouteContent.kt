@@ -82,7 +82,7 @@ fun RouteContent(route: Route) {
         is Route.ConnectOpenRouter -> ConnectOpenRouter(route)
         is Route.Library -> Library(route)
         is Route.LibraryArchive -> Archive(route)
-        Route.LayerEditorNew, is Route.LayerEditor -> LayerEditor(route)
+        is Route.LayerEditorNew, is Route.LayerEditor -> LayerEditor(route)
         is Route.CanvasEditor -> CanvasEditor(route)
         is Route.CanvasPublic -> PublicCanvas(route)
         is Route.RoutePublic -> PublicRoute(route)

@@ -1,5 +1,7 @@
 package app.parchment.views.library.routes
 
+import app.parchment.components.library.routes.RouteInsights
+import kotlinx.serialization.json.JsonObject
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -269,6 +271,9 @@ private fun Stats() {
                     stats.elevationGain?.let { Stat("ArrowUpRight", formatElevation(it, metric)) }
                     stats.elevationLoss?.let { Stat("ArrowDownRight", formatElevation(it, metric)) }
                 }
+            }
+            state.path?.takeIf { it.geometry.size > 1 }?.let { path ->
+                RouteInsights(path.geometry, path.elevation, path.segments.mapNotNull { it as? JsonObject }, state.mode, Modifier.padding(top = 4.dp))
             }
             state.error?.let { Text(t("library.routeBuilder.errors.$it"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         }

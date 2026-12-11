@@ -196,6 +196,11 @@ final class MapStore {
         engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: framingCover)
     }
 
+    /// Fits a layer's data, however close that is (`fitBounds` with no max zoom).
+    func fit(_ bounds: PlaceGeometry.Bounds, duration: Double = 0.9) {
+        engine?.frame(.fit(bounds, maxZoom: 22, duration: duration), sheetCover: framingCover)
+    }
+
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
     func fit(_ points: [Coordinates], maxZoom: Double, duration: Double = 1) {
         guard let first = points.first else { return }

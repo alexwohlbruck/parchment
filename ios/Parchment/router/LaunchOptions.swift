@@ -15,6 +15,13 @@ enum LaunchOptions {
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// A GPX, KML or KMZ file the Routes tab opens as if just picked, for the import confirmation's screenshots.
+    static var routeImport: String? { UserDefaults.standard.string(forKey: "route-import") }
+    /// A hex seed held for this launch with no server check, so library writes seal against a stand-in server.
+    static var fixtureSeed: Data? {
+        guard let hex = UserDefaults.standard.string(forKey: "fixture-seed"), hex.count == 64 else { return nil }
+        return Data((0..<32).compactMap { UInt8(hex.dropFirst($0 * 2).prefix(2), radix: 16) })
+    }
     /// Opens onboarding on this step (`welcome`, `profile`, `theme`, `recovery-key`, `passkey`, `openstreetmap`), whatever
     /// the server says (28a screenshots).
     static var onboarding: String? { UserDefaults.standard.string(forKey: "onboarding") }

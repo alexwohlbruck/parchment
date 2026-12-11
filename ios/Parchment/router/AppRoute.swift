@@ -24,8 +24,9 @@ enum AppRoute: Hashable {
     /// `/library` itself redirects to its first tab, so every library route is a tab.
     case library(tab: LibraryKind)
     case libraryArchive(kind: LibraryKind)
-    case layerEditorNew
-    case layerEditor(id: String)
+    /// `canvas` writes the layer into that canvas instead of the library (`?canvas=`).
+    case layerEditorNew(canvas: String? = nil)
+    case layerEditor(id: String, canvas: String? = nil)
     case canvasEditor(id: String)
     case canvasPublic(token: String)
     case routePublic(token: String)

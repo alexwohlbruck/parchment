@@ -1,8 +1,8 @@
 import Foundation
 import ParchmentKit
 
-/// Every queued write type, registered at launch (`mutation-handlers.ts`). Route creates and edits and canvas creates
-/// register once the apps can make them offline.
+/// Every queued write type, registered at launch (`mutation-handlers.ts`). Canvas creates register once the apps can
+/// make them offline.
 enum MutationHandlers {
     static func registerAll(registry: MutationRegistry = .shared) {
         registry.register("canvas:saveBody", MutationHandler(
@@ -32,6 +32,14 @@ enum MutationHandlers {
             rollback: { canvases.rollbackRestore($0["previous"]) }
         ))
         let routes = RoutesStore.shared
+        registry.register("route:create", MutationHandler(
+            execute: { try await routes.replayCreate($0, context: $1) },
+            rollback: { routes.rollbackCreate($0) }
+        ))
+        registry.register("route:update", MutationHandler(
+            execute: { try await routes.replayUpdate($0, resolveId: $1.resolveId) },
+            rollback: { routes.rollbackRestore($0["previous"]) }
+        ))
         registry.register("route:delete", MutationHandler(
             execute: { try await routes.replayDelete($0, resolveId: $1.resolveId) },
             rollback: { routes.rollbackRestore($0["previous"]) }

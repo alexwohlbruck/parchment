@@ -15,7 +15,11 @@ import android.util.Log
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.library.PublicLinkKind
 import app.parchment.lib.library.publicLinkUrl
+import app.parchment.lib.library.RouteParams
+import app.parchment.lib.sync.keepOfflineRows
+import app.parchment.lib.sync.newOfflineId
 import app.parchment.lib.sync.optimisticWrite
+import app.parchment.lib.sync.replaceOfflineRow
 import app.parchment.lib.time.isoString
 import app.parchment.services.library.RouteRepository
 import app.parchment.services.library.RoutesService
@@ -77,7 +81,7 @@ class RoutesStore(
         try {
             val fetched = service.list(session.server, session.account.userId)
             if (session !== this.session) return
-            _routes.value = fetched
+            _routes.value = keepOfflineRows(_routes.value, fetched) { it.id }
             session.persist("routes") { repository?.replaceAll(fetched) }
         } catch (e: CancellationException) {
             throw e
@@ -112,6 +116,8 @@ class RoutesStore(
             val online: suspend () -> Unit = { service.delete(session.server, id) }
             val existing = get(id)
             sync?.queueing(online) {
+                // A route that only ever existed on this device just goes.
+                if (sync.cancelPendingCreate(CREATE, id)) return@queueing
                 val payload = buildJsonObject {
                     put("id", id)
                     put("previous", existing?.let { routeJson.encodeToJsonElement(SavedRoute.serializer(), it) } ?: JsonNull)
@@ -130,16 +136,48 @@ class RoutesStore(
         }
     }
 
-    /** Saves a drawn route (`createRoute`); throws when it can't, so the builder can say so. */
+    /**
+     * Saves a drawn route (`createRoute`); throws when it can't, so the builder can say so. Offline it's kept under an
+     * offline id and the create replays on reconnect.
+     */
     suspend fun create(mode: String, scheme: String, metadata: JsonObject, body: JsonObject): SavedRoute {
         val session = session ?: error("Signed out")
-        val route = service.create(session.server, session.account.userId, seedForWriting(), mode, scheme, metadata, body)
-        if (session === this.session) upsert(route)
-        return route
+        val seed = seedForWriting()
+        val params = RouteParams(mode, scheme, metadata, body)
+        val online: suspend () -> SavedRoute = {
+            service.create(session.server, session.account.userId, seed, mode, scheme, metadata, body).also { if (session === this.session) upsert(it) }
+        }
+        return sync?.queueing(online) {
+            val local = params.local(newOfflineId(), isoString(System.currentTimeMillis()))
+            sync.enqueue(CREATE, buildJsonObject { put("tempId", local.id); put("params", params.json()) }, label("create", local.name))
+            upsert(local)
+            local
+        } ?: online()
     }
 
-    /** Saves an edited route in place (`updateRoute`), with Undo and Redo back to what it was. */
+    /** Saves an edited route in place (`updateRoute`), with Undo and Redo back to what it was. Offline the edit shows at once and replays. */
     suspend fun update(route: SavedRoute, mode: String, metadata: JsonObject, body: JsonObject): SavedRoute {
+        val online: suspend () -> SavedRoute = { updateOnline(route, mode, metadata, body) }
+        return sync?.queueing(online) {
+            val params = RouteParams(mode, route.scheme, metadata, body)
+            val local = params.local(route.id, isoString(System.currentTimeMillis()))
+                .copy(createdAt = route.createdAt, archivedAt = route.archivedAt, publicToken = route.publicToken, isPublic = route.isPublic,
+                    metadataEncrypted = route.metadataEncrypted, bodyEncrypted = route.bodyEncrypted)
+            val payload = buildJsonObject {
+                put("id", route.id)
+                put("updates", params.json())
+                put("previous", routeJson.encodeToJsonElement(SavedRoute.serializer(), route))
+            }
+            sync.enqueue(UPDATE, payload, label("update", local.name))
+            upsert(local)
+            local
+        } ?: online()
+    }
+
+    private fun label(action: String, name: String?) =
+        strings.t("offline.sync.labels.$action", mapOf("name" to (name ?: strings.t("library.entities.routes.untitled"))))
+
+    private suspend fun updateOnline(route: SavedRoute, mode: String, metadata: JsonObject, body: JsonObject): SavedRoute {
         val previousMetadata = buildJsonObject {
             route.name?.let { put("name", it) }
             route.description?.let { put("description", it) }
@@ -255,6 +293,33 @@ class RoutesStore(
         session.persist("route") { repository?.remove(id) }
     }
 
+    /** `route:create`: the real create, then the offline row swapped for the server's. */
+    suspend fun replayCreate(payload: JsonElement, ctx: MutationContext) {
+        val session = session ?: return
+        val tempId = payload.jsonObject["tempId"]?.jsonPrimitive?.content ?: return
+        val params = RouteParams.from(payload.jsonObject["params"] as? JsonObject) ?: return
+        val created = service.create(session.server, session.account.userId, seedForWriting(), params.mode, params.scheme, params.metadata, params.body)
+        ctx.mapId(tempId, created.id)
+        if (session !== this.session) return
+        _routes.value = replaceOfflineRow(_routes.value, tempId, created) { it.id }
+        session.persist("route") {
+            repository?.remove(tempId)
+            repository?.upsert(created)
+        }
+    }
+
+    fun rollbackCreate(payload: JsonElement) {
+        payload.jsonObject["tempId"]?.jsonPrimitive?.content?.let(::remove)
+    }
+
+    /** `route:update`: every field again, in the route's own scheme. */
+    suspend fun replayUpdate(payload: JsonElement, ctx: MutationContext) {
+        val id = ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return)
+        val params = RouteParams.from(payload.jsonObject["updates"] as? JsonObject) ?: return
+        val current = get(id) ?: SavedRoute(id = id, scheme = params.scheme)
+        write(current.copy(scheme = params.scheme), params.mode, params.metadata, params.body)
+    }
+
     suspend fun replayDelete(payload: JsonElement, ctx: MutationContext) {
         val session = session ?: return
         service.delete(session.server, ctx.resolveId(payload.jsonObject["id"]?.jsonPrimitive?.content ?: return))
@@ -267,6 +332,8 @@ class RoutesStore(
     }
 
     companion object {
+        const val CREATE = "route:create"
+        const val UPDATE = "route:update"
         const val DELETE = "route:delete"
         private val routeJson = Json { ignoreUnknownKeys = true }
 

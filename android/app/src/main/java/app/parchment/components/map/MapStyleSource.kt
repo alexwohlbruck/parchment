@@ -16,6 +16,7 @@ import app.parchment.lib.imagery.imageryLayers
 import app.parchment.lib.layers.LayerLibrary
 import app.parchment.lib.layers.basemapGroupVisibility
 import app.parchment.lib.layers.overlayLayerId
+import app.parchment.lib.layers.customOverlays
 import app.parchment.lib.layers.overlayLayers
 import app.parchment.lib.layers.resolveOverlayPlaceholders
 import app.parchment.lib.layers.RuntimeLayer
@@ -80,6 +81,7 @@ fun rememberMapStyleSource(
     val server by container.serverStore.selected.collectAsStateWithLifecycle()
     val variant = settings.variant(dark, basemap)
     val overlayIds = library.overlayLayers().map { it.id }
+    val custom = library.customOverlays().map { it.id to it.configuration!! }
     val dayNightDrawn = DAYNIGHT_TEMPLATE_ID in overlayIds
     val currentLibrary by rememberUpdatedState(library)
     var built by remember { mutableStateOf<BuiltStyle?>(null) }
@@ -118,11 +120,12 @@ fun rememberMapStyleSource(
     }
 
     var overlays by remember { mutableStateOf<Pair<BuiltStyle, List<Pair<String, RuntimeLayer>>>?>(null) }
-    LaunchedEffect(built, overlayIds, server) {
+    LaunchedEffect(built, overlayIds, custom, server) {
         val built = built ?: return@LaunchedEffect
         overlays = built to withContext(Dispatchers.Default) {
             val configurations = overlayIds.filter { it != DAYNIGHT_TEMPLATE_ID }
-                .mapNotNull { id -> built.style.overlays[id]?.let { id to resolveOverlay(it, server) } }
+                .mapNotNull { id -> built.style.overlays[id]?.let { id to resolveOverlay(it, server) } } +
+                custom.map { (id, configuration) -> id to resolveOverlay(configuration, server) }
             val layers = runtimeOverlays(configurations.map { it.second }, built.anchors, built.sourceIds).associateBy { it.id }
             configurations.mapNotNull { (templateId, configuration) -> overlayLayerId(configuration)?.let(layers::get)?.let { templateId to it } }
         }
@@ -156,6 +159,6 @@ private fun resolveOverlay(configuration: JsonObject, server: String): JsonObjec
     Json.parseToJsonElement(resolveOverlayPlaceholders(configuration.toString(), server, LocalDate.now())).jsonObject
 
 /** Whether each style layer the settings and the library switch shows: labels, indoor, basemap groups and overlays. */
-fun layerVisibility(source: MapStyleSource, settings: MapSettings, library: LayerLibrary): Map<String, Boolean> =
+fun layerVisibility(source: MapStyleSource, settings: MapSettings, library: LayerLibrary, hidden: String? = null): Map<String, Boolean> =
     groupedLayerVisibility(source.layerGroups, settings.labels, settings.indoorMaps, basemapGroupVisibility(library)) +
-        source.overlayLayerIds.mapNotNull { (templateId, layerId) -> library.layer(templateId)?.let { layerId to it.visible } }
+        source.overlayLayerIds.mapNotNull { (templateId, layerId) -> library.layer(templateId)?.let { layerId to (it.visible && templateId != hidden) } }

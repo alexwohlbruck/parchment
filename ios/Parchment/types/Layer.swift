@@ -101,6 +101,8 @@ nonisolated struct Layer: Identifiable, Hashable, Sendable {
     var configuration: JSONValue?
     /// The user's own layer, not a template (`origin: 'custom'`).
     var isCustom = false
+    /// The engines it draws on; empty means every engine.
+    var engines: [String] = []
 }
 
 /// A layer group with the user's state applied, as the web's `LayerGroup`.
@@ -135,7 +137,8 @@ nonisolated struct UserLayer: Identifiable, Hashable, Sendable {
               showInLayerSelector: row["showInLayerSelector"]?.boolValue ?? true, visible: row["visible"]?.boolValue ?? true,
               order: row["order"]?.numberValue ?? 0, groupId: row["groupId"]?.stringValue, isSubLayer: row["isSubLayer"]?.boolValue ?? false,
               integrationId: row["integrationId"]?.stringValue, archivedAt: row["archivedAt"]?.stringValue,
-              configuration: row["configuration"], isCustom: true)
+              configuration: row["configuration"], isCustom: true,
+              engines: (row["engine"]?.arrayValue ?? []).compactMap(\.stringValue))
     }
 
     /// Its own fields without its identity, to make it again (`newLayerOf`).

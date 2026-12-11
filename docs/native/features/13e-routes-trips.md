@@ -29,8 +29,8 @@ Drawing and editing routes is the Route builder feature. Opening a trip, and get
 |---|---|---|
 | Drawing a route, editing one (`/routes/new`, `/routes/:id/edit`), importing GPX or KML (`RouteImportDialog`) | Route builder | Built in [27](27-route-builder-layer-editor.md) |
 | The route page's Directions button (`builder.toDirections`), and Start | Directions, Guidance | Start is disabled on the web too ("coming soon") |
-| The route page's insights: elevation and surface charts and their map highlight (`RouteInsights`, `useRouteInsightsLayer`) | Route builder | Shares the builder's profile code |
-| Direction chevrons and straight-line segments on the route line | Route builder | |
+| The route page's insights: elevation and surface charts and their map highlight (`RouteInsights`, `useRouteInsightsLayer`) | Route builder | Built in [27](27-route-builder-layer-editor.md) (27b) |
+| Direction chevrons and straight-line segments on the route line | Route builder | Built in [27](27-route-builder-layer-editor.md) (27b) |
 | Opening a trip (`/directions/trip/:id?…&st=`), its leg chips (`TripLegChips`), saving a trip, sharing a trip (`useTripShare`, a planned-trip snapshot) | Directions | The trip page and its snapshots are Directions |
 | "Copy share link", Share, Turn off link, `/r/:token` | 13h | Public links |
 

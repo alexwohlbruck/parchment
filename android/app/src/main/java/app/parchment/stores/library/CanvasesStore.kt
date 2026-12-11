@@ -157,6 +157,12 @@ class CanvasesStore(
         }
     }
 
+    /** Writes a designed layer into the canvas's stack; offline it waits in the queue like any body save. */
+    suspend fun saveStyleLayer(layer: JsonObject, canvasId: String): BodySave {
+        val body = get(canvasId)?.body ?: return BodySave.Failed
+        return saveBody(canvasId, app.parchment.lib.canvas.CanvasStyleLayer.upsert(layer, body))
+    }
+
     private suspend fun saveLocally(canvas: SavedCanvas, body: JsonObject, payload: JsonObject): BodySave {
         val queue = queue ?: return BodySave.Failed
         upsert(canvas.copy(body = body, bodyEncrypted = (payload["bodyEncrypted"] as? JsonPrimitive)?.content ?: canvas.bodyEncrypted, updatedAt = isoString(System.currentTimeMillis())))

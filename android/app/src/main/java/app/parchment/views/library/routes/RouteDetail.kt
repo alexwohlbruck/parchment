@@ -57,7 +57,10 @@ import app.parchment.lib.library.routeBody
 import app.parchment.lib.library.routeDirectionsMode
 import app.parchment.lib.library.routeGpx
 import app.parchment.lib.library.routeModeIcon
+import app.parchment.components.library.routes.RouteInsights
+import app.parchment.lib.library.routeArrowPieces
 import app.parchment.lib.library.routeStats
+import app.parchment.lib.library.segmentGeometry
 import app.parchment.lib.units.formatDistance
 import app.parchment.lib.units.formatElevation
 import app.parchment.router.LocalAppNavigator
@@ -91,7 +94,9 @@ fun RouteDetail(route: Route.RouteDetail) {
     val geometry = body?.geometry?.takeIf { it.size > 1 }
 
     DisposableEffect(geometry, saved?.mode) {
-        map.routeLine = geometry?.let { RouteLineDrawing(it, saved!!.mode) }
+        map.routeLine = geometry?.let { line ->
+            RouteLineDrawing(line, saved!!.mode, routeArrowPieces(body.segments.map(::segmentGeometry), body.waypoints, line))
+        }
         onDispose { map.routeLine = null }
     }
     LaunchedEffect(route.id, geometry != null) {
@@ -164,6 +169,9 @@ internal fun StatsCard(saved: SavedRoute, body: RouteBody?) {
                 Stat("Clock", longDuration(stats.duration))
                 stats.elevationGain?.takeIf { it != 0.0 }?.let { Stat("ArrowUpRight", formatElevation(it, metric)) }
                 stats.elevationLoss?.takeIf { it != 0.0 }?.let { Stat("ArrowDownRight", formatElevation(it, metric)) }
+            }
+            body?.geometry?.takeIf { it.size > 1 }?.let { line ->
+                RouteInsights(line, body.elevation, body.segments, saved.mode, Modifier.padding(top = 4.dp))
             }
         }
     }

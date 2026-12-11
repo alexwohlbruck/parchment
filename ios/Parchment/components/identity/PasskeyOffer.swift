@@ -24,7 +24,7 @@ struct PasskeyOffer<Header: View>: View {
                     .font(.footnote)
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+                    .insetCard()
                 if let existing {
                     LabeledContent {
                         Image(systemName: "person.badge.key.fill").foregroundStyle(.tint)
@@ -34,7 +34,7 @@ struct PasskeyOffer<Header: View>: View {
                         Text("settings.identity.recoveryKey.passkeyOffer.existingHint")
                     }
                     .padding(12)
-                    .background(.fill.tertiary, in: .rect(cornerRadius: 12))
+                    .insetCard()
                 }
                 if let error {
                     Text(error).font(.footnote).foregroundStyle(.red)

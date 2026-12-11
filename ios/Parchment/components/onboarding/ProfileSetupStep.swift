@@ -153,7 +153,7 @@ struct FieldGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12))
+            .insetCard()
     }
 }
 

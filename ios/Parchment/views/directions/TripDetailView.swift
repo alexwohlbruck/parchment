@@ -351,12 +351,7 @@ struct TripDetailView: View {
             startButton(trip, now: now).padding(.top, 10)
             if let blocker = GuidanceStarter.shared.activeBlocker { LocationBlockedNotice(blocker: blocker).padding(.top, 4) }
             if let note = transit.switchedNote {
-                Label(note, systemImage: "arrow.triangle.2.circlepath")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                InlineNotice(verbatim: note, systemImage: "arrow.triangle.2.circlepath")
                     .padding(.top, 8)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }

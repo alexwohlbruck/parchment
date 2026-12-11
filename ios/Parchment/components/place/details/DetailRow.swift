@@ -214,7 +214,7 @@ struct PlaceSection<Content: View>: View {
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
         }
     }
 }

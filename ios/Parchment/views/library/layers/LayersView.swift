@@ -58,7 +58,6 @@ struct LayersView: View {
                 } actions: {
                     Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
                 }
             } else {
                 ContentUnavailableView(String(localized: "layers.empty.message"), systemImage: "folder")

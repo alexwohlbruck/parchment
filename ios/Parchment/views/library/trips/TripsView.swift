@@ -50,7 +50,6 @@ struct TripsView: View {
                     } actions: {
                         Button("offline.retry") { Task { await store.refresh() } }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 } else {
                     ContentUnavailableView {
@@ -60,7 +59,6 @@ struct TripsView: View {
                     } actions: {
                         Button("directions.planRoute") { router.push(.directions()) }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 }
             } else if !query.isEmpty {

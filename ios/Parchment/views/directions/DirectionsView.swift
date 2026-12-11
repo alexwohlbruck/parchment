@@ -235,11 +235,7 @@ struct DirectionsView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 120)
         } else if store.offline && store.hasFilledStop {
-            ContentUnavailableView {
-                Label("offline.emptyState.title", systemImage: "wifi.slash")
-            } actions: {
-                Button("offline.retry") { store.plan() }.buttonStyle(.bordered)
-            }
+            OfflineListState(retry: { store.plan() })
         } else if store.tripsFilteredOut {
             emptyMessage("directions.noTrips")
         } else if store.trips != nil && store.hasFilledStop {
@@ -280,13 +276,7 @@ struct DirectionsView: View {
     }
 
     private func timezoneNotice(_ warning: TimezoneWarning) -> some View {
-        Label(t("directions.timezoneOffset", ["offset": warning.offsetDifferenceText]), systemImage: "clock")
-            .font(.footnote)
-            .foregroundStyle(.orange)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.orange.opacity(0.12), in: .rect(cornerRadius: 10, style: .continuous))
+        InlineNotice(verbatim: t("directions.timezoneOffset", ["offset": warning.offsetDifferenceText]), systemImage: "clock", tint: .orange)
             .padding(.horizontal, Self.inset)
     }
 

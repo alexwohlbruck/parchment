@@ -22,7 +22,6 @@ struct LibraryEmptyState: View {
                 if let action {
                     Button(t("library.empty.action", ["entitySingular": singular]).capitalizedFirst, systemImage: "plus", action: action)
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
                 }
             }
         case .noMatch(let clear):
@@ -31,7 +30,6 @@ struct LibraryEmptyState: View {
             } actions: {
                 Button("general.clearSearch", action: clear)
                     .buttonStyle(.bordered)
-                    .controlSize(.small)
             }
         case .message(let systemImage, let title):
             ContentUnavailableView(title, systemImage: systemImage)

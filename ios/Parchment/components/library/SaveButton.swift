@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The place's Save button (`PlaceActions.vue`): Save, or Saved with the one collection's icon or a count, opening
@@ -36,7 +37,7 @@ struct SaveButton: View {
             ItemIcon(look: CollectionDisplay.icon(collection), size: .xxs, shape: .circle)
         } else if ids.count > 1 {
             Text(verbatim: "\(ids.count)")
-                .font(.system(size: 10, weight: .bold))
+                .scaledFont(10, weight: .bold, relativeTo: .caption2, cap: .accessibility1)
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)

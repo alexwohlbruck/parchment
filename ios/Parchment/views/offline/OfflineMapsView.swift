@@ -21,7 +21,6 @@ struct OfflineMapsView: View {
             }
         }
         .navigationTitle("offlineMaps.title")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !store.regions.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {

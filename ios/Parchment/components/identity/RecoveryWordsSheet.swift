@@ -281,7 +281,7 @@ private struct RestoreWordsStep: View {
                     .autocorrectionDisabled()
                     .privacySensitive()
                     .padding(12)
-                    .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                    .insetCard()
             }
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red)
@@ -420,7 +420,7 @@ private struct ResetVerifyStep: View {
                     .keyboardType(.numberPad)
                     .textContentType(.oneTimeCode)
                     .padding(12)
-                    .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                    .insetCard()
                     .onChange(of: code) { _, value in code = String(value.filter(\.isNumber).prefix(8)) }
             case nil:
                 StepTitle(title: "settings.identity.recoveryKey.reset.verifyTitle", description: "")

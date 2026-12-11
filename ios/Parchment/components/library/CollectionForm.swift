@@ -119,7 +119,7 @@ struct PrivacyPicker: View {
                     PrivacyOption(scheme: option, selected: scheme == option, enabled: enabled)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(12)
-                        .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
+                        .insetCard()
                         .overlay {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .strokeBorder(scheme == option ? Theme.primary : .clear, lineWidth: 2)

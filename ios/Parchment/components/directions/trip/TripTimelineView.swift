@@ -309,7 +309,7 @@ private struct HandoffRow: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color(.secondarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
         }
         .padding(.bottom, 12)
         .background(alignment: .leading) { RailBackground(above: above, below: below, nodeY: 22) }

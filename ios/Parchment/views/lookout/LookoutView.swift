@@ -36,7 +36,6 @@ struct LookoutView: View {
         .safeAreaBar(edge: .top) { picker }
         .refreshable { await refresh() }
         .navigationTitle("lookout.title")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $adding) { AddFriendSheet() }
         .sheet(item: $identityFlow, onDismiss: { Task { await refresh() } }) { RecoveryWordsSheet(mode: $0) }

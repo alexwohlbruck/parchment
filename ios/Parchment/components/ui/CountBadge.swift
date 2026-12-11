@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// A small count after a label, as `CountBadge.vue`.
@@ -6,7 +7,7 @@ struct CountBadge: View {
 
     var body: some View {
         Text(verbatim: count)
-            .font(.system(size: 10, weight: .bold))
+            .scaledFont(10, weight: .bold, relativeTo: .caption2, cap: .accessibility2)
             .monospacedDigit()
             .contentTransition(.numericText())
             .animation(.smooth, value: count)

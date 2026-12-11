@@ -83,7 +83,7 @@ struct DepartureBoardView: View {
             .monospacedDigit()
             .frame(width: 78)
             .padding(.vertical, 10)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
             .overlay {
                 if card.planned {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)

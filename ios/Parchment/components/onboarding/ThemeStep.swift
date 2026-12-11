@@ -43,7 +43,7 @@ struct ThemeStep: View {
                     }
                 }
                 .padding(16)
-                .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12))
+                .insetCard()
             }
             section("onboarding.theme.modeLabel") {
                 Picker("onboarding.theme.modeLabel", selection: $theme.colorScheme) {

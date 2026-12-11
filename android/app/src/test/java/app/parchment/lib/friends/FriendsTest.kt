@@ -78,10 +78,10 @@ class FriendsTest {
     }
 
     @Test
-    fun staleAfterTenMinutesAndNewerIncludesEqual() {
+    fun staleAfterThirtyMinutesAndNewerIncludesEqual() {
         val now = 10_000_000L
-        assertFalse(FriendLocation.isStale(now - 600_000, now))
-        assertTrue(FriendLocation.isStale(now - 601_000, now))
+        assertFalse(FriendLocation.isStale(now - 1_800_000, now))
+        assertTrue(FriendLocation.isStale(now - 1_801_000, now))
         assertTrue(FriendLocation.isNewerSample(null, now))
         assertTrue(FriendLocation.isNewerSample(now, now))
         assertFalse(FriendLocation.isNewerSample(now, now - 1))

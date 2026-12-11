@@ -83,7 +83,8 @@
     "comingSoon": "Coming soon",
     "retry": "Retry",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "openInNewWindow": "Open in new window"
   },
   "history": {
     "undone": "Undone",
@@ -3176,6 +3177,11 @@
         "reroute": "Can't reroute without a connection"
       },
       "stoppedForOther": "Directions stopped when another app started navigating"
+    },
+    "otherWindow": {
+      "title": "Already navigating in another window",
+      "moveHere": "Navigate here instead",
+      "show": "Show that window"
     }
   },
   "attribution": {

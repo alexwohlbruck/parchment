@@ -82,7 +82,8 @@
     "comingSoon": "Próximamente",
     "retry": "Reintentar",
     "moveUp": "Subir",
-    "moveDown": "Bajar"
+    "moveDown": "Bajar",
+    "openInNewWindow": "Abrir en una ventana nueva"
   },
   "history": {
     "undone": "Deshecho",
@@ -3174,6 +3175,11 @@
         "reroute": "No se puede recalcular sin conexión"
       },
       "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar"
+    },
+    "otherWindow": {
+      "title": "Ya estás navegando en otra ventana",
+      "moveHere": "Navegar aquí",
+      "show": "Mostrar esa ventana"
     }
   },
   "attribution": {

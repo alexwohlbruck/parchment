@@ -335,7 +335,7 @@ final class GuidanceStore {
         turnAround = puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil
         guard status != .arrived, status != .away else { return publish() }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
-                                           zoom: MapStore.shared.engine?.cameraState?.zoom)
+                                           zoom: WindowRegistry.shared.guidanceScope.map.engine?.cameraState?.zoom)
 
         if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)

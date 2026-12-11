@@ -1949,6 +1949,10 @@
       "walking": "Caminaste {distance}",
       "transit": "Viajaste en transporte {distance}"
     },
+    "ride": {
+      "stations": "{from} → {to}",
+      "label": "Viajaste en la {lines} de {from} a {to}"
+    },
     "lessThanMinute": "<1min",
     "visits": {
       "count": "Has estado aquí una vez | Has estado aquí {n} veces",

@@ -4267,6 +4267,8 @@
     <string name="timeline__noIntegration__title">Connect a location tracker</string>
     <string name="timeline__placeCount">{n} place | {n} places</string>
     <string name="timeline__previous">Previous</string>
+    <string name="timeline__ride__label">Rode the {lines} from {from} to {to}</string>
+    <string name="timeline__ride__stations">{from} → {to}</string>
     <string name="timeline__stats__distance">Distance</string>
     <string name="timeline__stats__moving">Moving</string>
     <string name="timeline__stats__places">Places</string>

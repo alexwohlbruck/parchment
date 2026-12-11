@@ -1949,6 +1949,10 @@
       "walking": "Walked {distance}",
       "transit": "Rode transit {distance}"
     },
+    "ride": {
+      "stations": "{from} → {to}",
+      "label": "Rode the {lines} from {from} to {to}"
+    },
     "lessThanMinute": "<1m",
     "visits": {
       "count": "You've visited once | You've visited {n} times",

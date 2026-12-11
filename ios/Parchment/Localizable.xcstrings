@@ -72540,6 +72540,40 @@
         }
       }
     },
+    "timeline.ride.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rode the {lines} from {from} to {to}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajaste en la {lines} de {from} a {to}"
+          }
+        }
+      }
+    },
+    "timeline.ride.stations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} → {to}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} → {to}"
+          }
+        }
+      }
+    },
     "timeline.stats.distance": {
       "extractionState": "manual",
       "localizations": {

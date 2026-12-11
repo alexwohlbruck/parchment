@@ -4,6 +4,7 @@ import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
 import app.parchment.lib.identity.DeviceEncryption
 import app.parchment.lib.time.parseIsoMillis
+import app.parchment.types.Coordinates
 import kotlinx.serialization.Serializable
 
 // The web's lib/devices/devices.ts: opening, ordering and freshness rules for the Devices tab.
@@ -70,7 +71,20 @@ object Devices {
     fun sorted(devices: List<DeviceView>): List<DeviceView> =
         devices.sortedWith(compareBy<DeviceView> { if (it.isCurrent) 0 else if (it.isPrimary) 1 else 2 }.thenByDescending { it.lastSeenAt ?: 0L })
 
-    fun isFresh(device: DeviceView, now: Long) = device.locationUpdatedAt?.let { now - it < FRESH_MS } == true
+    fun isFresh(device: DeviceView, now: Long) = device.locationUpdatedAt?.let { isFresh(it, now) } == true
+
+    fun isFresh(reportedAt: Long, now: Long) = now - reportedAt < FRESH_MS
+
+    /**
+     * The user's other devices with a location; the one in hand is the location dot. With the Friends layer off and the
+     * Devices tab closed, only the device whose page is open.
+     */
+    fun markers(devices: List<DeviceView>, showAll: Boolean, openDeviceId: String?): List<DeviceMarker> = devices.mapNotNull { device ->
+        val location = device.location ?: return@mapNotNull null
+        val updatedAt = device.locationUpdatedAt ?: return@mapNotNull null
+        if (device.isCurrent || !(showAll || device.id == openDeviceId)) return@mapNotNull null
+        DeviceMarker(device.id, device.isTablet, device.info?.name?.takeIf { it.isNotEmpty() }, location.coordinates, updatedAt)
+    }
 
     fun isPrimaryQuiet(primary: DeviceView, now: Long) = primary.lastSeenAt?.let { now - it >= PRIMARY_QUIET_MS } ?: true
 
@@ -98,3 +112,6 @@ object Devices {
         return if (model.startsWith(manufacturer, ignoreCase = true)) model else "$maker $model"
     }
 }
+
+/** One of the user's devices on the map; [name] is null until it is sealed. */
+data class DeviceMarker(val id: String, val isTablet: Boolean, val name: String?, val coordinates: Coordinates, val updatedAt: Long)

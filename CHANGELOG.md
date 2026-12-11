@@ -6,6 +6,12 @@
 
 ### Fixed
 
+## [0.28.13] - 2026-12-11
+
+### Fixed
+
+* Station boards list Metro-North and other numbered trains by departure time, not by train number.
+
 ## [0.28.12] - 2026-12-11
 
 ### Added

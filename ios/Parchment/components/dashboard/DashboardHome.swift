@@ -42,7 +42,7 @@ struct DashboardHome: View {
     /// Ask sits between Directions and Lookout while it's offered.
     private var navigationTiles: [DashboardTile] {
         [DashboardTile(title: "directions.title", systemImage: "location.north", color: .forest, route: .directions())]
-            + (AskStore.shared.isOffered ? [DashboardTile(title: "ask.title", systemImage: "bubble.left.and.text.bubble.right", color: .teal, route: .ask())] : [])
+            + (DashboardTileStatus.askOffered ? [DashboardTile(title: "ask.title", systemImage: "bubble.left.and.text.bubble.right", color: .teal, route: DashboardTileStatus.askRoute)] : [])
             + Self.otherNavigationTiles
     }
 
@@ -203,22 +203,48 @@ struct DashboardHome: View {
             SectionHeader(title: title)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: tileColumns), spacing: 8) {
                 ForEach(tiles) { tile in
+                    let status = DashboardTileStatus.status(for: tile.route)
                     Button { router.push(tile.route) } label: {
                         HStack(spacing: 12) {
                             ItemIcon(systemImage: tile.systemImage, color: tile.color)
-                            // One word never breaks mid-word in the iPad card's narrower columns.
-                            Text(tile.title)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(.primary)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                                .minimumScaleFactor(0.75)
+                                .overlay(alignment: .topTrailing) {
+                                    if let status { TileStatusBadge(status: status, tint: tile.color.ghost.foreground).offset(x: 5, y: -5) }
+                                }
+                            VStack(alignment: .leading, spacing: 1) {
+                                // One word never breaks mid-word in the iPad card's narrower columns.
+                                Text(tile.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                    .minimumScaleFactor(0.75)
+                                if let status {
+                                    Text(verbatim: DashboardTileStatus.text(status))
+                                        .font(.caption)
+                                        .foregroundStyle(status.error ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                                        .contentTransition(.numericText())
+                                }
+                            }
                             Spacer(minLength: 0)
                         }
                         .padding(12)
+                        .overlay(alignment: .bottom) {
+                            if let percent = status?.percent, status?.indicator == .progress {
+                                ProgressView(value: Double(percent), total: 100)
+                                    .tint(tile.color.ghost.foreground)
+                                    .padding(.horizontal, 16)
+                                    .padding(.bottom, 5)
+                            }
+                        }
                         .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(tile.title))
+                    .accessibilityValue(status.map(DashboardTileStatus.text) ?? "")
+                    .accessibilityAddTraits(.isButton)
+                    .animation(.default, value: status)
                     .hoverEffect(.highlight)
                     .contentShape(.hoverEffect, .rect(cornerRadius: 16, style: .continuous))
                 }

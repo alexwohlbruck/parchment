@@ -36,6 +36,8 @@ enum LaunchOptions {
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
     /// Timeline and place visits answer from fixture data, with no tracker or request.
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
+    /// The dashboard tiles' statuses from a scenario: `busy`, `settled` or `failed` (30).
+    static var tileStatusFixture: String? { UserDefaults.standard.string(forKey: "tile-status-fixture") }
     /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
     static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
     /// A fixture admin holding every permission, with users, roles, integrations and keys from `AdminFixture` (11c).

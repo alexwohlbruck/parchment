@@ -8,6 +8,7 @@ import type {
   LocationHistoryEntry,
   LocationHistorySegment,
   LocationHistoryStop,
+  LocationTracePoint,
 } from '../../../types/location-history.types'
 
 /** `GET /api/v1/timeline?start_at&end_at&distance_unit=km` */
@@ -111,6 +112,10 @@ export interface DawarichTrackFeature {
     dominant_mode: string | null
     dominant_mode_emoji?: string
   }
+}
+
+function toNumber(value: unknown): number {
+  return value == null || value === '' ? NaN : Number(value)
 }
 
 const KM_TO_M = 1000
@@ -254,6 +259,33 @@ export class DawarichAdapter {
         instanceUrlHash: this.hashInstanceUrl(instanceUrl),
       },
     }
+  }
+
+  /**
+   * `/api/v1/points` rows into timed fixes. Versions differ: coordinates as numbers or strings,
+   * or only a WKT `lonlat`; `timestamp` in epoch seconds. Rows without both are dropped.
+   */
+  toTracePoints(rows: unknown): LocationTracePoint[] {
+    if (!Array.isArray(rows)) return []
+    const out: LocationTracePoint[] = []
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue
+      const r = row as Record<string, unknown>
+      let lat = toNumber(r.latitude ?? r.lat)
+      let lng = toNumber(r.longitude ?? r.lon ?? r.lng)
+      if ((!Number.isFinite(lat) || !Number.isFinite(lng)) && typeof r.lonlat === 'string') {
+        const m = /POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)/i.exec(r.lonlat)
+        if (m) {
+          lng = Number(m[1])
+          lat = Number(m[2])
+        }
+      }
+      const seconds = toNumber(r.timestamp)
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(seconds)) continue
+      if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue
+      out.push({ lat, lng, time: seconds * 1000 })
+    }
+    return out
   }
 
   toStop(entry: DawarichTimelineVisitEntry): LocationHistoryStop | null {

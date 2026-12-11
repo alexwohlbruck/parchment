@@ -10,6 +10,7 @@ import {
   reportIntegrationFailure,
   reportIntegrationSuccess,
 } from '../integrations/core/integration-health.service'
+import { labelTransitTrips } from './transit-trips.service'
 
 /** No provider is registered to answer location history. */
 export class LocationHistoryUnavailable extends Error {}
@@ -57,9 +58,11 @@ export function fetchLocationHistory(
   credentials: IntegrationCredentials,
   request: LocationHistoryRequest,
 ) {
-  return callProvider(userId, 'location-history fetch failed', (provider) =>
-    provider.getLocationHistory(credentials, request),
-  )
+  return callProvider(userId, 'location-history fetch failed', async (provider) => {
+    const history = await provider.getLocationHistory(credentials, request)
+    if (!provider.getTrace) return history
+    return labelTransitTrips(userId, history, (range) => provider.getTrace!(credentials, range))
+  })
 }
 
 export function fetchPlaceVisitHistory(

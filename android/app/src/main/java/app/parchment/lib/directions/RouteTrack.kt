@@ -51,22 +51,68 @@ fun pointAlong(geometry: List<List<Double>>, distances: List<Double>, distance: 
     return listOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 }
 
-/** Every leg's edges, by distance along the whole line, each leg's engine distances stretched onto the drawn line. */
-fun routeEdges(segments: List<JsonObject>, distances: List<Double>): List<RouteEdgeSegment> {
-    if (distances.isEmpty()) return emptyList()
+/** The part of the line between two distances along it. */
+fun sliceAlong(geometry: List<List<Double>>, distances: List<Double>, from: Double, to: Double): List<List<Double>> {
+    val start = pointAlong(geometry, distances, from) ?: return emptyList()
+    val end = pointAlong(geometry, distances, to) ?: return emptyList()
+    return listOf(start) + geometry.filterIndexed { i, _ -> distances[i] > from && distances[i] < to } + listOf(end)
+}
+
+/** Where a leg starts on the joined line, and how its engine distances stretch onto it. */
+private data class LegSpan(val offset: Double, val scale: Double)
+
+private fun legSpans(segments: List<JsonObject>, distances: List<Double>): List<LegSpan> {
+    if (distances.isEmpty()) return segments.map { LegSpan(0.0, 1.0) }
     var vertex = 0
-    return segments.flatMap { segment ->
+    return segments.map { segment ->
         val count = (segment["geometry"] as? JsonArray)?.size ?: 0
         val first = minOf(vertex, distances.size - 1)
         val last = minOf(maxOf(vertex + count - 1, 0), distances.size - 1)
         vertex += count
         val measured = distances[last] - distances[first]
         val length = (segment["distance"] as? JsonPrimitive)?.doubleOrNull ?: 0.0
-        val scale = if (length > 0 && measured > 0) measured / length else 1.0
-        val offset = distances[first]
+        LegSpan(distances[first], if (length > 0 && measured > 0) measured / length else 1.0)
+    }
+}
+
+/** Every leg's edges, by distance along the whole line. */
+fun routeEdges(segments: List<JsonObject>, distances: List<Double>): List<RouteEdgeSegment> {
+    if (distances.isEmpty()) return emptyList()
+    val spans = legSpans(segments, distances)
+    return segments.flatMapIndexed { i, segment ->
+        val (offset, scale) = spans[i]
         (segment["edges"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { raw ->
             val edge = edge(raw)
             edge.copy(startDistance = offset + edge.startDistance * scale, endDistance = offset + edge.endDistance * scale)
         }
     }
 }
+
+/** A turn on a saved route, [startDistance] metres along the whole line. */
+data class RouteCue(
+    val type: String,
+    val text: String,
+    val coordinate: List<Double>,
+    val startDistance: Double,
+    val modifier: String? = null,
+    val exitNumber: Int? = null,
+)
+
+/** The whole route's turns, without the arrive and start cues where one leg hands over to the next. */
+fun routeCues(segments: List<JsonObject>, distances: List<Double>): List<RouteCue> {
+    val spans = legSpans(segments, distances)
+    return segments.flatMapIndexed { i, segment ->
+        (segment["cues"] as? JsonArray).orEmpty().mapNotNull { raw ->
+            val cue = raw as? JsonObject ?: return@mapNotNull null
+            val type = cue.string("type") ?: return@mapNotNull null
+            val coordinate = (cue["coordinate"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
+                ?.takeIf { it.size >= 2 } ?: return@mapNotNull null
+            if ((type == "destination" && i < segments.lastIndex) || (type == "start" && i > 0)) return@mapNotNull null
+            val along = (cue["startDistance"] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+            RouteCue(type, cue.string("text").orEmpty(), coordinate, spans[i].offset + along * spans[i].scale,
+                cue.string("modifier"), (cue["exitNumber"] as? JsonPrimitive)?.doubleOrNull?.toInt())
+        }
+    }
+}
+
+private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content

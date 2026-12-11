@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.28.10"
+    "version": "0.28.11"
   },
   "tags": [
     {
@@ -35800,7 +35800,7 @@
           "Location"
         ],
         "summary": "Broadcast encrypted location to friends",
-        "description": "Only the user's primary device may send friends its location. Every other session's items are refused with `not-primary`. Items for a friend whose share has expired are refused with `expired`. While the sender has \"Let me know when friends check my location\" on, an item is stored only when its `requestId` names an open request from that friend; others are refused with `on-request`, and an answered location is held 5 min after the friend's last request.",
+        "description": "Once the user has a primary device, only it may send friends its location; every other session's items are refused with `not-primary`. A user with no devices yet can share from any session, as clients did before devices existed. Items for a friend whose share has expired are refused with `expired`. While the sender has \"Let me know when friends check my location\" on, an item is stored only when its `requestId` names an open request from that friend; others are refused with `on-request`, and an answered location is held 5 min after the friend's last request.",
         "requestBody": {
           "required": true,
           "content": {

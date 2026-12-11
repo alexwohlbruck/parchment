@@ -108,6 +108,8 @@ import app.parchment.components.map.markers.TrackerMarkers
 import app.parchment.components.map.markers.NoteMarkers
 import app.parchment.components.map.markers.CentrePin
 import app.parchment.components.vehicles.VehiclePickBanner
+import app.parchment.components.vehicles.VehiclePickCrosshair
+import app.parchment.components.vehicles.VehiclePickPlaceButton
 import app.parchment.components.guidance.GuidanceResumeOffer
 import androidx.compose.animation.core.animateDpAsState
 import app.parchment.components.guidance.RETURN_BAR_INSET
@@ -272,6 +274,7 @@ fun MapScreen(
         MapToolOverlay(mapCanvasState, toolsUi)
         app.parchment.components.map.RouteBuilderOverlay(mapCanvasState)
         RouteBuilderCrosshair(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
+        VehiclePickCrosshair(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
         val mapStart = with(LocalDensity.current) { if (wide) mapCanvasState.startPadding.toDp() else 0.dp }
         Box(Modifier.fillMaxSize().padding(start = mapStart)) {
             SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar + offerInset))
@@ -416,6 +419,7 @@ fun MapScreen(
         MapToolsHost(mapCanvasState, toolsUi, containerHeight)
         MapToolPlaceButton(toolsUi, mapCanvasState, containerHeight)
         RouteBuilderPlaceButton(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
+        VehiclePickPlaceButton(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
         MapContextMenuHost(mapCanvasState, pinSheetState) { row, menu ->
             val placement = if (menu.presentation == ContextPresentation.Pointer) PlacementMode.Tap else PlacementMode.Crosshair
             toolsUi.controller.openFromMenu(row, menu.spot.point, ScreenPoint(menu.x.toDouble(), menu.y.toDouble()), placement)

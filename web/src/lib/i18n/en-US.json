@@ -4481,7 +4481,8 @@
         "viewProfile": "View OSM profile",
         "configureOAuthApp": "Configure OAuth application on OSM server",
         "devCallbackInstructions": "This deployment can't be redirected back to. After authorizing, copy the URL OpenStreetMap lands on and run window.__osmDevCallback('URL') in the console",
-        "manualCallbackNoCode": "That URL has no authorization code in it — copy the whole address, including everything after the ?"
+        "manualCallbackNoCode": "That URL has no authorization code in it — copy the whole address, including everything after the ?",
+        "connect": "Connect"
       },
       "viewDocs": "View documentation",
       "degraded": {
@@ -4489,6 +4490,84 @@
         "hint": "Requests to this service are failing. Check its connection settings.",
         "bannerTitle": "{names} isn't responding | Some integrations aren't responding: {names}",
         "bannerBody": "Check that the service is running, then open it below and test the connection. | Check that the services are running, then open them below and test their connections."
+      },
+      "fields": {
+        "apiKey": {
+          "label": "API key"
+        },
+        "mapKey": {
+          "label": "MAP_KEY"
+        },
+        "accessToken": {
+          "label": "Access token"
+        },
+        "apiToken": {
+          "label": "API token"
+        },
+        "host": {
+          "label": "Host"
+        },
+        "url": {
+          "label": "Instance URL"
+        },
+        "model": {
+          "label": "Model",
+          "description": "Any OpenRouter model id that supports tools"
+        },
+        "whitelabelUrl": {
+          "label": "White-label site",
+          "description": "Your booking site, where guests check out"
+        },
+        "widgetSecret": {
+          "label": "Widget signing secret",
+          "description": "Optional. Turns on sign-in to the feedback portal. Copy it from Quackback Settings → Widget → Install."
+        },
+        "server": {
+          "label": "Server",
+          "description": "Which OpenStreetMap instance to connect to",
+          "values": {
+            "production": "Production",
+            "sandbox": "Sandbox",
+            "custom": "Custom"
+          }
+        },
+        "customServerUrl": {
+          "label": "Custom server URL"
+        },
+        "clientId": {
+          "label": "Client ID"
+        },
+        "clientSecret": {
+          "label": "Client secret"
+        },
+        "redirectUri": {
+          "label": "Redirect URI",
+          "description": "Must match the redirect URI registered in your OSM OAuth app. OSM requires HTTPS."
+        },
+        "routingHost": {
+          "label": "Routing host",
+          "description": "Another Barrelman to route through. The host above answers when it can't."
+        },
+        "routingApiKey": {
+          "label": "Routing API key",
+          "description": "The routing host's API key, if it differs"
+        },
+        "endpoint": {
+          "label": "Endpoint"
+        },
+        "dataset": {
+          "label": "Dataset"
+        },
+        "signerClientId": {
+          "label": "Signer client ID",
+          "description": "Lets people sign in with Mangrove to write reviews."
+        }
+      },
+      "validation": {
+        "required": "Required",
+        "url": "Enter a valid URL",
+        "https": "Use an https URL",
+        "hostOrKey": "Enter a host or an API key"
       }
     },
     "system-integrations": {
@@ -4497,13 +4576,63 @@
     "users": {
       "title": "Users & Roles",
       "users": {
-        "title": "Users"
+        "title": "Users",
+        "invite": "Invite user",
+        "inviteAction": "Send invite",
+        "inviteFailed": "Couldn't send the invite",
+        "email": "Email",
+        "emailInvalid": "Enter a valid email",
+        "status": {
+          "invited": "Invited"
+        },
+        "sessions": "{count} session | {count} sessions",
+        "empty": "No users",
+        "notFound": "User not found",
+        "thisUser": "this user",
+        "editTitle": "Edit {name}",
+        "updated": "User updated",
+        "updateFailed": "Couldn't update the user",
+        "deleteTitle": "Delete {name}?",
+        "deleteDescription": "This permanently removes the user and signs them out everywhere.",
+        "deleted": "User deleted",
+        "deleteFailed": "Couldn't delete the user"
       },
       "roles": {
-        "title": "Roles"
+        "title": "Roles",
+        "create": "Create role",
+        "created": "Role created",
+        "idPreview": "ID: {id}",
+        "duplicate": "A role with this ID already exists",
+        "system": "System",
+        "custom": "Custom",
+        "editTitle": "Edit role",
+        "updated": "Role updated",
+        "updateFailed": "Couldn't update the role",
+        "deleteTitle": "Delete \"{name}\"?",
+        "deleteDescription": "This permanently removes the role. | This permanently removes the role from {count} user. | This permanently removes the role from {count} users.",
+        "deleted": "Role deleted",
+        "deleteFailed": "Couldn't delete the role",
+        "notFound": "Role not found",
+        "adminAll": "Administrators have every permission",
+        "systemLocked": "Built-in roles can't be changed",
+        "saveFailed": "Couldn't change the role's permissions",
+        "assignedUsers": "Assigned users"
       },
       "permissions": {
-        "title": "Permissions"
+        "title": "Permissions",
+        "rolesHint": "Roles that include this permission. Built-in roles can't be changed.",
+        "notFound": "Permission not found"
+      },
+      "confirmTyping": "Type {value} to confirm",
+      "detail": {
+        "id": "ID",
+        "created": "Created",
+        "sessions": "Sessions",
+        "noRoles": "No roles",
+        "permissions": "Effective permissions",
+        "permissionCount": "{count} permission | {count} permissions",
+        "filterPermissions": "Filter permissions",
+        "noPermissions": "No permissions"
       }
     },
     "roles": {

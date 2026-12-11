@@ -27,9 +27,12 @@ const statusText = computed(() => {
 
 <template>
   <Card
-    class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+    class="relative overflow-hidden p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
   >
-    <ItemIcon :icon="icon" :color="color" size="sm" variant="ghost" />
+    <div class="relative shrink-0">
+      <ItemIcon :icon="icon" :color="color" size="sm" variant="ghost" />
+      <TileStatusIndicator v-if="status" :status="status" />
+    </div>
     <div class="flex flex-col min-w-0">
       <span class="font-medium text-sm">{{ label }}</span>
       <span
@@ -39,7 +42,13 @@ const statusText = computed(() => {
       >{{ statusText }}</span>
       <span v-else-if="detail" class="text-xs text-muted-foreground">{{ detail }}</span>
     </div>
-    <TileStatusIndicator v-if="status && status.indicator !== 'none'" :status="status" />
     <slot />
+    <div
+      v-if="status?.indicator === 'progress'"
+      class="absolute inset-x-4 bottom-1.5 h-1 overflow-hidden rounded-full bg-primary/15"
+      aria-hidden="true"
+    >
+      <div class="h-full rounded-full bg-primary transition-[width] duration-500" :style="{ width: `${status.percent ?? 0}%` }" />
+    </div>
   </Card>
 </template>

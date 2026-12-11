@@ -3242,6 +3242,7 @@
     <string name="powerSaver__autoOn__extreme" formatted="false">Battery at {percent}%, so extreme battery saver is on</string>
     <string name="powerSaver__autoOn__normal" formatted="false">Battery at {percent}%, so battery saver is on</string>
     <string name="powerSaver__indicator">Battery saver is on</string>
+    <string name="powerSaver__system">Your phone\'s battery saver is on, so the map uses less power</string>
     <string name="profileMenu__accountAndSettings">Account and settings</string>
     <string name="profileMenu__apiDocs">API docs</string>
     <string name="profileMenu__docs">Docs</string>

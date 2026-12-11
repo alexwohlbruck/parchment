@@ -1,5 +1,9 @@
 package app.parchment
 
+import kotlinx.coroutines.flow.StateFlow
+import app.parchment.lib.guidance.FreeMode
+import app.parchment.services.weather.WeatherService
+import app.parchment.stores.weather.WeatherStore
 import androidx.core.app.NotificationManagerCompat
 import app.parchment.lib.identity.Handle
 import app.parchment.services.devices.DevicesService
@@ -369,6 +373,7 @@ class AppContainer(context: Context) {
     private val sessionCache = StoredSessionCache(storage)
     private val userCache = UserCacheService(realtime, accountScope, authService, deviceStore, sessionCache) { mangroveStore.revoke(it) }
     val placeService = PlaceService(api, scope)
+    val weatherStore = WeatherStore(WeatherService(api))
     val arrivalPointsService = ArrivalPointsService(api)
 
     /** `bootstrapAuthenticatedUser`, in the web's order, for the features the app has. */
@@ -555,6 +560,8 @@ class AppContainer(context: Context) {
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
     )
+    /** The free-roam mode last started, which My location offers first. */
+    val freeRoamMode: StateFlow<FreeMode> = storage.state(FREE_ROAM_MODE) { id -> FreeMode.entries.find { it.id == id } ?: FreeMode.Driving }
     /** The traveller's facing each frame, from the route, the course and the compass. */
     val facingService = FacingService(guidanceStore, compassService).also { facing ->
         scope.launch { guidanceStore.state.map { it.isActive }.distinctUntilChanged().collect(facing::guiding) }

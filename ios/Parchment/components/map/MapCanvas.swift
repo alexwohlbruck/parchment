@@ -816,6 +816,9 @@ struct MapCanvas: UIViewRepresentable {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
             }
+            if !isGuidanceDecluttered, userDotHit(at: point, in: mapView) {
+                return Router.shared.route == .myLocation ? () : Router.shared.push(.myLocation)
+            }
             if let onVehicleTap = TransitRouteStore.shared.onVehicleTap,
                let id = transitVehicles.vehicleId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return onVehicleTap(id)
@@ -835,6 +838,13 @@ struct MapCanvas: UIViewRepresentable {
             if tappedPoi == nil, streetView.openPhoto(at: point, hitSize: PoiTap.hitSize) { return }
             guard let (poi, point) = tappedPoi else { return }
             PlaceService.shared.openPoi(poi, at: point)
+        }
+
+        /// A tap on the location dot opens My location, as `user-location-layer.ts`.
+        private func userDotHit(at point: CGPoint, in mapView: MLNMapView) -> Bool {
+            guard mapView.showsUserLocation, let coordinate = mapView.userLocation?.location?.coordinate else { return false }
+            let dot = mapView.convert(coordinate, toPointTo: mapView)
+            return hypot(dot.x - point.x, dot.y - point.y) <= PoiTap.hitSize / 2 + 8
         }
 
         /// The basemap POI under a tap, with the point it sits at.

@@ -9,6 +9,8 @@ struct PlacePanel: View {
     /// Only device data shows, from a saved area or a local seed (21c).
     var shownOffline = false
     let route: AppRoute
+    /// Stands in for the place's header, actions and pinned title, as `PlacePanel.vue`'s slots (My location).
+    var slots: PlacePanelSlots?
     let onRetry: () -> Void
 
     @State private var isAddressExpanded = Self.launchExpanded("address")
@@ -26,12 +28,14 @@ struct PlacePanel: View {
     @State private var backgroundedAt: Date?
     @Environment(\.scenePhase) private var scenePhase
 
-    init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, shownOffline: Bool = false, route: AppRoute, onRetry: @escaping () -> Void) {
+    init(place: Place?, loading: Bool, failure: PlaceStore.Failure?, shownOffline: Bool = false, route: AppRoute,
+         slots: PlacePanelSlots? = nil, onRetry: @escaping () -> Void) {
         self.place = place
         self.loading = loading
         self.failure = failure
         self.shownOffline = shownOffline
         self.route = route
+        self.slots = slots
         self.onRetry = onRetry
         let tab = route.placeQuery?.tab
         _pendingTab = State(initialValue: tab)
@@ -57,7 +61,7 @@ struct PlacePanel: View {
                 unavailable
             }
         }
-        .navigationTitle(place.map(PlaceHeader.title) ?? "")
+        .navigationTitle(slots?.title ?? place.map(PlaceHeader.title) ?? "")
         .toolbar(place == nil ? .automatic : .hidden, for: .navigationBar)
         .environment(\.copyText) { text, message in
             UIPasteboard.general.string = text
@@ -80,9 +84,14 @@ struct PlacePanel: View {
             LazyVStack(alignment: .leading, spacing: Self.blockSpacing) {
                 VStack(alignment: .leading, spacing: 0) {
                     if shownOffline { OfflineDataNotice(text: "offlineMaps.notice.place").padding(.bottom, 12) }
-                    PlaceHeader(place: place)
-                    if let stopBoard { stationLines(stopBoard).padding(.top, 8) }
-                    PlaceActions(place: place, route: route).padding(.top, 16)
+                    if let slots {
+                        slots.header
+                        slots.actions.padding(.top, 16)
+                    } else {
+                        PlaceHeader(place: place)
+                        if let stopBoard { stationLines(stopBoard).padding(.top, 8) }
+                        PlaceActions(place: place, route: route).padding(.top, 16)
+                    }
                 }
                 .padding(.horizontal, Self.inset)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { bottom in
@@ -128,7 +137,7 @@ struct PlacePanel: View {
         }
         // The name stays at the top as the card scrolls under it, behind the system's scroll edge.
         .safeAreaBar(edge: .top) {
-            PlaceTitleRow(title: PlaceHeader.title(place))
+            PlaceTitleRow(title: slots?.title ?? PlaceHeader.title(place))
                 .padding(.horizontal, Self.inset)
                 .padding(.top, 12)
                 .padding(.bottom, 4)
@@ -344,4 +353,11 @@ enum PlaceTab: String {
 private struct RelatedGroupEntry: Equatable {
     var tab: String
     var group: RelatedPlacesStore.Group
+}
+
+/// What a page built on the place panel shows in place of the place's own header and actions.
+struct PlacePanelSlots {
+    var title: String
+    var header: AnyView
+    var actions: AnyView
 }

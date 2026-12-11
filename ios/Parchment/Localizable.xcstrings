@@ -55001,6 +55001,23 @@
         }
       }
     },
+    "powerSaver.system": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your phone's battery saver is on, so the map uses less power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ahorro de batería del teléfono está activado, así que el mapa consume menos energía"
+          }
+        }
+      }
+    },
     "profileMenu.accountAndSettings": {
       "extractionState": "manual",
       "localizations": {

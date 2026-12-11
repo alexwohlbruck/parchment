@@ -1,5 +1,7 @@
 package app.parchment.views.map
 
+import app.parchment.components.power.BatterySaverControl
+import app.parchment.components.weather.WeatherControl
 import app.parchment.LocalAppContainer
 import androidx.compose.runtime.DisposableEffect
 import app.parchment.components.ui.HoverTooltip
@@ -253,13 +255,17 @@ fun MapScreen(
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
         val chromeVisible by remember(wide) { derivedStateOf { alpha() > 0f } }
 
-        // Weather and the battery saver will sit here, as on the web.
-        Row(
-            Modifier
+        // `Map.vue`'s top-left corner: weather, then the battery saver.
+        if (chromeVisible) Column(
+            chrome
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp, start = CONTROL_MARGIN),
-        ) {}
+                .padding(top = 8.dp + topBar + offerInset, start = CONTROL_MARGIN + mapStart),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            WeatherControl(mapCanvasState)
+            BatterySaverControl()
+        }
         val zoomShown = !screen.narrow && LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(mode.wide) == ZoomVisibility.Always
         if (chromeVisible) Column(
             chrome

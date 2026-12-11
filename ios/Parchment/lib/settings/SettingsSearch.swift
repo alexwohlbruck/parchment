@@ -82,7 +82,6 @@ nonisolated enum SettingsSearch {
         "settings.mapSettings.controls.scale",
         "settings.mapSettings.controls.streetView",
         "settings.mapSettings.controls.locate",
-        "settings.mapSettings.controls.weather",
         "settings.mapSettings.controls.camera",
     ]
 

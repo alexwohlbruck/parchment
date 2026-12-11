@@ -5445,7 +5445,8 @@
     "autoOn": {
       "normal": "Battery at {percent}%, so battery saver is on",
       "extreme": "Battery at {percent}%, so extreme battery saver is on"
-    }
+    },
+    "system": "Your phone's battery saver is on, so the map uses less power"
   },
   "geoFile": {
     "export": "Export",

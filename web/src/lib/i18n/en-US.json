@@ -2185,6 +2185,11 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "status": {
+      "thinking": "Thinking…",
+      "answerReady": "Answer ready",
+      "invitations": "1 invitation | {count} invitations"
+    },
     "yourPlaces": {
       "title": "Frequents",
       "add": "Add frequent",

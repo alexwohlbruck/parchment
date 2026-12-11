@@ -2178,6 +2178,11 @@
   },
   "dashboard": {
     "title": "Panel",
+    "status": {
+      "thinking": "Pensando…",
+      "answerReady": "Respuesta lista",
+      "invitations": "1 invitación | {count} invitaciones"
+    },
     "yourPlaces": {
       "title": "Frecuentes",
       "add": "Añadir frecuente",

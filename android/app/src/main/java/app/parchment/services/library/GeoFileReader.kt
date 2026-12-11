@@ -15,7 +15,8 @@ suspend fun readGeoFile(context: Context, uri: Uri): GeoImportResult = withConte
     val resolver = context.contentResolver
     var name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
     var size = -1L
-    resolver.query(uri, null, null, null, null)?.use { c ->
+    // A file:// URI has no provider to ask; its name is its path.
+    if (uri.scheme == "content") resolver.query(uri, null, null, null, null)?.use { c ->
         if (c.moveToFirst()) {
             c.getColumnIndex(OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { name = c.getString(it) ?: name }
             c.getColumnIndex(OpenableColumns.SIZE).takeIf { it >= 0 }?.let { size = c.getLong(it) }

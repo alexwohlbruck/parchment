@@ -2,6 +2,14 @@
 
 ### Added
 
+### Changed
+
+### Fixed
+
+## [0.29.0] - 2026-12-11
+
+### Added
+
 * Apple Watch and Wear OS: Parchment on your wrist. It signs in from your phone or with a code, and shows travel times to Home, Work and your saved places.
 * Apple Watch and Wear OS: pick a place, see how long it takes by foot, bike, transit or car, and start directions on your phone with one tap.
 * Apple Watch and Wear OS: follow your phone's directions on your wrist, with a tap before each turn and Mute and End at hand.

@@ -9,7 +9,7 @@ public enum AppInfo {
     public static let userAgent = "\(nameShort)/\(version) (iOS \(UIDevice.current.systemVersion); \(modelIdentifier))"
 
     /// The hardware model, e.g. `iPhone17,1`; the simulator reports the device it stands in for.
-    private static var modelIdentifier: String {
+    public static var modelIdentifier: String {
         if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
         var system = utsname()
         uname(&system)

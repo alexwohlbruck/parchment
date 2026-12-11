@@ -167,6 +167,7 @@ sealed interface Route {
     data class QuickEditElement(val type: String, val id: String) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
     data object Lookout : Route { override val name = AppRoute.LOOKOUT }
     data class FriendDetail(val handle: String) : Route { override val name = AppRoute.FRIEND_DETAIL }
+    data class DeviceDetail(val id: String) : Route { override val name = AppRoute.DEVICE_DETAIL }
     data class TrackerDetail(val id: String) : Route { override val name = AppRoute.TRACKER_DETAIL }
     data class TransitRoute(val feedId: String, val routeId: String, val query: TransitRouteQuery = TransitRouteQuery()) : Route {
         override val name = AppRoute.TRANSIT_ROUTE

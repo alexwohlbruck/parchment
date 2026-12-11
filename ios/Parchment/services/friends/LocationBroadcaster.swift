@@ -20,9 +20,15 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
     /// Who to send to right now, with their trusted keys.
     var recipients: () async -> [Recipient] = { [] }
     var sender: () -> Sender? = { nil }
-    var send: ([LocationShareService.Outgoing]) async throws -> Void = { _ in }
+    var send: ([LocationShareService.Outgoing]) async throws -> [LocationShareService.BroadcastResult] = { _ in [] }
     /// Authorization fell below Always while running in the background.
     var onAuthorizationChange: () -> Void = {}
+    /// The server refused because another device is the primary.
+    var onNotPrimary: () -> Void = {}
+    /// A broadcast went out; the device's own report rides on it.
+    var onSent: (LocationData, _ still: Bool) -> Void = { _, _ in }
+    /// The device can be woken for a fix, so a still phone refreshes less (20h *Relaxed cadence*).
+    var pushRoute: () -> Bool = { false }
 
     private let manager = CLLocationManager()
     private let activity = CMMotionActivityManager()
@@ -128,7 +134,7 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
             manager.distanceFilter = FriendLocation.minBroadcastDistance
         } else if isStill || saving {
             manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
-            manager.distanceFilter = Self.stillRadius
+            manager.distanceFilter = pushRoute() ? FriendLocation.relaxedStillDistanceFilter : FriendLocation.stillDistanceFilter
         } else {
             manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             manager.distanceFilter = Self.stillRadius
@@ -182,22 +188,36 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
 
     private func gate(_ fix: LocationData) -> Bool {
         isRunning && !inFlight
-            && FriendLocation.shouldBroadcast(fix.coordinates, now: .now, retryAt: retryAt, lastTime: lastTime, lastPosition: lastPosition)
+            && FriendLocation.shouldBroadcast(fix.coordinates, now: .now, retryAt: retryAt, lastTime: lastTime, lastPosition: lastPosition,
+                                              pushRoute: pushRoute())
     }
 
     private func broadcast() async {
-        guard var location = fix, let sender = sender(), !inFlight else { return }
+        guard let location = fix, !inFlight else { return }
         inFlight = true
         defer { inFlight = false }
         let task = UIApplication.shared.beginBackgroundTask(withName: "location-share")
         defer { if task != .invalid { UIApplication.shared.endBackgroundTask(task) } }
         let targets = await recipients()
         guard !targets.isEmpty else { return mark(location) }
-        let device = UIDevice.current
-        if device.batteryLevel >= 0 {
-            location.battery = Double(device.batteryLevel)
-            location.batteryCharging = device.batteryState == .charging || device.batteryState == .full
+        do {
+            try await sendOnce(location, to: targets)
+            mark(location)
+            failures = 0
+            retryAt = nil
+            onSent(location, isStill)
+        } catch {
+            failures += 1
+            retryAt = Date.now.addingTimeInterval(FriendLocation.backoff(failures: failures))
         }
+    }
+
+    /// One fix to these friends, sealed once each. Answers to a request carry its id. A `not-primary` refusal stops
+    /// the broadcaster.
+    func sendOnce(_ fix: LocationData, to targets: [Recipient], requestId: String? = nil) async throws {
+        guard let sender = sender() else { return }
+        var location = fix
+        DevicesStore.addBattery(&location)
         let plaintext = location.jsonText
         let rows: [LocationShareService.Outgoing] = targets.compactMap { target in
             let sentAt = ISODate.format(.now)
@@ -205,18 +225,18 @@ final class LocationBroadcaster: NSObject, @preconcurrency CLLocationManagerDele
             guard let blob = try? FriendShare.encrypt(plaintext, signingPrivateKey: sender.signingPrivateKey,
                                                       recipientEncryptionKey: target.encryptionKey, binding: binding)
             else { return nil }
-            return LocationShareService.Outgoing(forFriendHandle: target.handle, encryptedLocation: blob, nonce: sentAt)
+            return LocationShareService.Outgoing(forFriendHandle: target.handle, encryptedLocation: blob, nonce: sentAt, requestId: requestId)
         }
-        do {
-            if !rows.isEmpty { try await send(rows) }
-            mark(location)
-            failures = 0
-            retryAt = nil
-        } catch {
-            failures += 1
-            retryAt = Date.now.addingTimeInterval(FriendLocation.backoff(failures: failures))
+        guard !rows.isEmpty else { return }
+        let results = try await send(rows)
+        if results.contains(where: { $0.reason == "not-primary" }) {
+            stop()
+            onNotPrimary()
         }
     }
+
+    var isStillNow: Bool { isStill }
+    var latest: LocationData? { fix }
 
     private func mark(_ location: LocationData) {
         lastTime = .now

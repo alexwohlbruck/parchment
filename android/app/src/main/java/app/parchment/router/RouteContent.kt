@@ -9,6 +9,7 @@ import app.parchment.views.auth.OAuthConsent
 import app.parchment.views.dashboard.Dashboard
 import app.parchment.views.directions.Directions
 import app.parchment.views.directions.TripDetail
+import app.parchment.views.devices.DeviceDetail
 import app.parchment.views.friends.FriendDetail
 import app.parchment.views.guidance.Guidance
 import app.parchment.views.guidance.RoutePreview
@@ -108,6 +109,7 @@ fun RouteContent(route: Route) {
         is Route.QuickEditElement -> QuickEditElement(route)
         Route.Lookout -> Lookout(route)
         is Route.FriendDetail -> FriendDetail(route)
+        is Route.DeviceDetail -> DeviceDetail(route)
         is Route.TrackerDetail -> VehicleDetail(route)
         is Route.TransitRoute -> TransitRouteDetail(route)
         Route.Dashboard -> Dashboard(route)

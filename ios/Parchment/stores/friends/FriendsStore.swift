@@ -251,8 +251,19 @@ final class FriendsStore: AccountScoped {
             "friend-invitation:rejected": run { await $0.loadInvitations() },
             "friend-invitation:cancelled": run { await $0.loadInvitations() },
             "user:profile-updated": run { await $0.load() },
+            "location-settings:changed": { payload in
+                guard let sender = payload["senderHandle"]?.stringValue, let onRequest = payload["locationOnRequest"]?.boolValue else { return }
+                store().setOnRequest(sender, onRequest)
+            },
             RealtimeEvents.reconnected: run { await $0.loadAll() },
         ])
+    }
+
+    /// A friend turned "Let me know when friends check my location" on or off; on, their marker goes at once.
+    func setOnRequest(_ handle: String, _ onRequest: Bool) {
+        let key = Handle.canonical(handle)
+        friends = friends.map { Handle.canonical($0.friendHandle) == key ? { var f = $0; f.locationOnRequest = onRequest; return f }($0) : $0 }
+        if onRequest { FriendLocationsStore.shared.remove(handle) }
     }
 
     #if DEBUG

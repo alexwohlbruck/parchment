@@ -64,7 +64,23 @@ data class EncryptedLocation(
 data class EncryptedLocations(val locations: List<EncryptedLocation> = emptyList())
 
 @Serializable
-data class OutgoingLocation(val forFriendHandle: String, val encryptedLocation: String, val nonce: String)
+data class OutgoingLocation(
+    val forFriendHandle: String,
+    val encryptedLocation: String,
+    val nonce: String,
+    /** The request this answers, required while the user lets friends check only on request. */
+    val requestId: String? = null,
+)
+
+/** One item of `POST /location/e2ee/update`'s answer. */
+@Serializable
+data class BroadcastResult(val friendHandle: String, val stored: Boolean, val reason: String? = null)
+
+@Serializable
+data class BroadcastResults(val results: List<BroadcastResult> = emptyList())
+
+@Serializable
+data class LocationSharingSettings(val notifyOnLook: Boolean = false)
 
 @Serializable
 data class PendingRevocation(val id: String = "", val peerHandle: String, val createdAt: String? = null)

@@ -33,8 +33,12 @@ enum LaunchOptions {
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
     /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
     static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
-    /// Opens Lookout on this tab: `friends`, `trackers` or `invitations`.
+    /// Opens Lookout on this tab: `friends`, `devices`, `trackers` or `invitations`.
     static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
+    /// With the friends fixture, the Devices tab's state: `secondary` (this phone isn't primary) or `no-primary`.
+    static var devicesFixture: String? { UserDefaults.standard.string(forKey: "devices-fixture") }
+    /// With the friends fixture, a friend detail shows "Updating…" as if a request were in flight.
+    static var requestFixture: Bool { UserDefaults.standard.bool(forKey: "request-fixture") }
     /// Holds live markers' pulses at their first frame, for screenshots.
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).

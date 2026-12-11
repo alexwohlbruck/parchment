@@ -14,6 +14,7 @@ enum RealtimeBootstrap {
         FriendsStore.register(events: events)
         FriendLocationsStore.register(events: events)
         LocationSharingStore.register(events: events)
+        DevicesStore.register(events: events)
     }
 
     #if DEBUG

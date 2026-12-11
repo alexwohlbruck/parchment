@@ -40,6 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 
 /** Whether the device lets Parchment share at all, only while it runs, or after it's closed too. */
 enum class SharingPermission { Denied, WhileUsing, Always }
@@ -79,6 +82,19 @@ class LocationSharingStore(
     private val _permission = MutableStateFlow(SharingPermission.Denied)
     val permission: StateFlow<SharingPermission> = _permission.asStateFlow()
 
+    /** "Let me know when friends check my location" (20h-d): no broadcasts, only answers to requests. */
+    private val _notifyOnLook = MutableStateFlow(false)
+    val notifyOnLook: StateFlow<Boolean> = _notifyOnLook.asStateFlow()
+
+    private val _notificationsOff = MutableStateFlow(false)
+    val notificationsOff: StateFlow<Boolean> = _notificationsOff.asStateFlow()
+
+    /** Only the primary broadcasts; set by the container from the devices store. */
+    var isPrimary: () -> Boolean = { true }
+
+    /** Asks for notifications as the setting turns on; true when they're allowed. */
+    var requestNotifications: suspend () -> Boolean = { true }
+
     /** A 30 s clock for time-left labels, staleness and expiry. */
     private val _tick = MutableStateFlow(System.currentTimeMillis())
     val tick: StateFlow<Long> = _tick.asStateFlow()
@@ -101,7 +117,7 @@ class LocationSharingStore(
             else LocationBroadcaster.Sender(handle, identity.keysForWriting().signing.privateKey)
         }
         broadcaster.recipients = ::recipients
-        broadcaster.send = { rows -> session?.let { service.update(it.server, rows) } }
+        broadcaster.send = { rows -> session?.let { service.update(it.server, rows) }.orEmpty() }
     }
 
     fun active(now: Long = _tick.value): List<ShareConfig> = _configs.value.filter { isActive(it, now) }
@@ -135,6 +151,8 @@ class LocationSharingStore(
         _configs.value = fixture.orEmpty()
         _saving.value = emptySet()
         _locationDenied.value = false
+        _notifyOnLook.value = false
+        _notificationsOff.value = false
     }
 
     /** On every foreground: the permission may have changed in Settings. */
@@ -160,7 +178,55 @@ class LocationSharingStore(
         } catch (_: Exception) {
             return
         }
-        if (session === this.session) setConfigs(fresh.filter { isActive(it) })
+        if (session !== this.session) return
+        runCatching { service.settings(session.server) }.getOrNull()?.let { _notifyOnLook.value = it.notifyOnLook }
+        setConfigs(fresh.filter { isActive(it) })
+    }
+
+    // Primary and on-request (20h)
+
+    /** Asks a friend's primary for a fresh fix. */
+    suspend fun request(handle: String, reason: String): app.parchment.lib.friends.RequestAnswer {
+        val session = session ?: throw IllegalStateException("No account")
+        return service.request(session.server, handle, reason)
+    }
+
+    /** The primary moved to or away from this device. */
+    fun primaryChanged() = apply()
+
+    /** This device just became primary: friends get a fix at once. Background location is the caller's next ask. */
+    fun becamePrimary() {
+        apply()
+        broadcaster.broadcastNow()
+    }
+
+    suspend fun setNotifyOnLook(on: Boolean) {
+        val session = session
+        val previous = _notifyOnLook.value
+        _notifyOnLook.value = on
+        apply()
+        if (fixture != null || session == null) return
+        try {
+            _notifyOnLook.value = service.setNotifyOnLook(session.server, on).notifyOnLook
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _notifyOnLook.value = previous
+            apply()
+            return onError(e)
+        }
+        if (on) _notificationsOff.value = !requestNotifications()
+        apply()
+    }
+
+    /**
+     * Answers a request: one fix to every active share, or only to the viewers while the user lets friends check on
+     * request, each item naming the request.
+     */
+    suspend fun answer(fix: app.parchment.lib.friends.LocationData, viewers: List<String>, requestId: String) {
+        var targets = recipients()
+        if (_notifyOnLook.value) targets = targets.filter { target -> viewers.any { Handle.same(it, target.handle) } }
+        if (targets.isNotEmpty()) runCatching { broadcaster.sendOnce(fix, targets, requestId) }
     }
 
     /**
@@ -247,7 +313,7 @@ class LocationSharingStore(
 
     private fun apply() {
         val run = fixture == null && session != null && identity.state.value.status == IdentityStatus.Ready &&
-            active().isNotEmpty() && _permission.value != SharingPermission.Denied
+            active().isNotEmpty() && _permission.value != SharingPermission.Denied && isPrimary() && !_notifyOnLook.value
         if (run) {
             broadcaster.start()
             BackgroundLocationService.startSharing(context, active().size, sticky = _permission.value == SharingPermission.Always)
@@ -312,7 +378,18 @@ class LocationSharingStore(
 
     override fun handlers(): Map<String, RealtimeHandler> {
         val refresh: RealtimeHandler = { _ -> scope.launch { refresh() } }
-        return mapOf("friendship:created" to refresh, "friendship:removed" to refresh, RealtimeEvents.RECONNECTED to refresh)
+        return mapOf(
+            "friendship:created" to refresh,
+            "friendship:removed" to refresh,
+            "location-share:changed" to refresh,
+            "location-settings:changed" to { payload ->
+                ((payload as? JsonObject)?.get("notifyOnLook") as? JsonPrimitive)?.booleanOrNull?.let {
+                    _notifyOnLook.value = it
+                    apply()
+                }
+            },
+            RealtimeEvents.RECONNECTED to refresh,
+        )
     }
 
     companion object {

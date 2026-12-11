@@ -6,11 +6,20 @@ nonisolated enum FriendLocation {
     static let minBroadcastInterval: TimeInterval = 2
     static let minBroadcastDistance = 3.0
     static let stationaryRefresh: TimeInterval = 5 * 60
+    /// With a push route a still phone refreshes less, since a friend can ask for a fix (20h *Relaxed cadence*).
+    static let relaxedStationaryRefresh: TimeInterval = 15 * 60
     static let heartbeat: TimeInterval = 60
     static let maxResendFixAge: TimeInterval = 30 * 60
     static let maxBroadcastBackoff: TimeInterval = 5 * 60
-    /// Twice the stationary refresh.
-    static let staleAfter: TimeInterval = 2 * stationaryRefresh
+    /// Twice the relaxed refresh, read by every viewer.
+    static let staleAfter: TimeInterval = 30 * 60
+    /// The iOS still tier's distance filter, without and with a push route.
+    static let stillDistanceFilter = 10.0
+    static let relaxedStillDistanceFilter = 50.0
+
+    static func stationaryRefresh(pushRoute: Bool) -> TimeInterval {
+        pushRoute ? relaxedStationaryRefresh : stationaryRefresh
+    }
 
     static func isStale(_ updatedAt: Date, now: Date) -> Bool {
         now.timeIntervalSince(updatedAt) > staleAfter
@@ -28,12 +37,13 @@ nonisolated enum FriendLocation {
     }
 
     /// `shouldBroadcast` without its in-flight and enabled checks.
-    static func shouldBroadcast(_ fix: Coordinates, now: Date, retryAt: Date?, lastTime: Date?, lastPosition: Coordinates?) -> Bool {
+    static func shouldBroadcast(_ fix: Coordinates, now: Date, retryAt: Date?, lastTime: Date?, lastPosition: Coordinates?,
+                                pushRoute: Bool = false) -> Bool {
         if let retryAt, now < retryAt { return false }
         guard let lastTime, let lastPosition else { return true }
         let elapsed = now.timeIntervalSince(lastTime)
         if elapsed < minBroadcastInterval { return false }
-        if elapsed >= stationaryRefresh { return true }
+        if elapsed >= stationaryRefresh(pushRoute: pushRoute) { return true }
         return haversineMeters(lastPosition, fix) >= minBroadcastDistance
     }
 

@@ -23,6 +23,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
+        firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -68,6 +69,8 @@ android {
 }
 
 dependencies {
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -252,4 +255,26 @@ androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleMapStyles, BundleMapStyles::outputDir)
     }
+}
+
+/**
+ * FCM (20h-b) from `app/google-services.json`, read here rather than through the google-services plugin. Without the
+ * file every field is empty and the app runs with push off.
+ */
+fun firebaseFields(): Map<String, String> {
+    val file = project.file("google-services.json")
+    val empty = mapOf("FCM_PROJECT_ID" to "", "FCM_APP_ID" to "", "FCM_API_KEY" to "", "FCM_SENDER_ID" to "")
+    if (!file.exists()) return empty
+    @Suppress("UNCHECKED_CAST")
+    val json = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    val info = json["project_info"] as Map<String, Any?>
+    val client = (json["client"] as List<Map<String, Any?>>).firstOrNull() ?: return empty
+    val appId = (client["client_info"] as Map<String, Any?>)["mobilesdk_app_id"] as String
+    val apiKey = ((client["api_key"] as List<Map<String, Any?>>).first())["current_key"] as String
+    return mapOf(
+        "FCM_PROJECT_ID" to info["project_id"] as String,
+        "FCM_APP_ID" to appId,
+        "FCM_API_KEY" to apiKey,
+        "FCM_SENDER_ID" to info["project_number"] as String,
+    )
 }

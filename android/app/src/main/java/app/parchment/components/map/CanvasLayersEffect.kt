@@ -81,7 +81,7 @@ internal fun CanvasLayersEffect(state: MapCanvasState, key: String) {
     val points by container.privatePointsStore.points.collectAsStateWithLifecycle()
     val routes by container.routesStore.routes.collectAsStateWithLifecycle()
     val library by container.layersStore.library.collectAsStateWithLifecycle()
-    val people by container.friendLocationsStore.positions.collectAsStateWithLifecycle()
+    val people by container.friendLocationsStore.mapPositions.collectAsStateWithLifecycle()
     val mounted = remember { object { var value: Mounted? = null } }
     val fonts = remember(state.loadedStyle) {
         state.loadedStyle?.style?.json?.let { json -> basemapPoiLook(json)?.layout?.get("text-font")?.let { lenientFonts(it.toString()) } }

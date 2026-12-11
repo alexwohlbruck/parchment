@@ -983,6 +983,61 @@
         "signature": "jy6MgkrHBFMMg3ByP+gUrb3+xXAnaJ1bf1BtpCHu0PdUj3y5o4osUHBHMJWXJl+/7fUSvsZGJB76MnNhojSYAw==",
         "verified": true
       }
+    },
+    {
+      "name": "device location report",
+      "kind": "device-record",
+      "input": {
+        "record": "device-location",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "deviceId": "00000000-0000-4000-8000-000000000001",
+        "nonce": "2026-01-02T03:04:05.000Z",
+        "value": {
+          "lat": 40.7128,
+          "lng": -74.006,
+          "accuracy": 12,
+          "timestamp": 1767323045000
+        },
+        "random": [
+          "303132333435363738393a3b"
+        ]
+      },
+      "expected": {
+        "key": "10159080a925dd4d3aaca565af0c0edb088f1248dc328f334235540a350cf4ea",
+        "envelope": "AgEwMTIzNDU2Nzg5Ojux/34snFGDQzMlecNjdfS6byQ4V108EFw0n7cuMkXh/wQ3Q0YsYF4y/pIcvAvpBOv7zR2JDebinfEpBo6EAIAYA8ah4YvN2QfmiWZo0w9VPFrdXlFx",
+        "opened": {
+          "lat": 40.7128,
+          "lng": -74.006,
+          "accuracy": 12,
+          "timestamp": 1767323045000
+        }
+      }
+    },
+    {
+      "name": "device name and model",
+      "kind": "device-record",
+      "input": {
+        "record": "device-info",
+        "seed": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "userId": "user-test-alice",
+        "deviceId": "00000000-0000-4000-8000-000000000001",
+        "value": {
+          "name": "Sam's Pixel",
+          "model": "Google Pixel 9"
+        },
+        "random": [
+          "3132333435363738393a3b3c"
+        ]
+      },
+      "expected": {
+        "key": "10159080a925dd4d3aaca565af0c0edb088f1248dc328f334235540a350cf4ea",
+        "envelope": "AgExMjM0NTY3ODk6OzyIXLmUNRDwSXt17BGNWn68GWSc+5EwxpdeKPec/fFFOHet5VNwcSo3xdW0FZjLfFEl5hB91CaIzY3fxs9HRcY=",
+        "opened": {
+          "name": "Sam's Pixel",
+          "model": "Google Pixel 9"
+        }
+      }
     }
   ]
 }

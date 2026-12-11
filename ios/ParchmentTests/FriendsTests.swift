@@ -57,10 +57,10 @@ struct FriendsTests {
         #expect(LocationData(json: "{\"lat\":-90,\"lng\":180,\"timestamp\":0}") != nil)
     }
 
-    @Test func staleAfterTenMinutesAndNewerIncludesEqual() {
+    @Test func staleAfterThirtyMinutesAndNewerIncludesEqual() {
         let now = Date(timeIntervalSince1970: 10_000)
-        #expect(!FriendLocation.isStale(now.addingTimeInterval(-600), now: now))
-        #expect(FriendLocation.isStale(now.addingTimeInterval(-601), now: now))
+        #expect(!FriendLocation.isStale(now.addingTimeInterval(-1800), now: now))
+        #expect(FriendLocation.isStale(now.addingTimeInterval(-1801), now: now))
         #expect(FriendLocation.isNewerSample(nil, now))
         #expect(FriendLocation.isNewerSample(now, now))
         #expect(!FriendLocation.isNewerSample(now, now.addingTimeInterval(-1)))

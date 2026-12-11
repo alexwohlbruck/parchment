@@ -58,5 +58,7 @@ nonisolated enum RealtimeEvent {
         "preferences:updated",
         "integration:updated", "integration:degraded", "integration:recovered",
         "subscription:updated", "transit:vehicles",
+        "device:updated", "device:removed", "device:primary-changed", "location:requested",
+        "location-share:changed", "location-settings:changed",
     ]
 }

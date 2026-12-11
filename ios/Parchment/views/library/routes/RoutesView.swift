@@ -45,20 +45,30 @@ struct RoutesView: View {
         .routeActions(actions)
         .fileImporter(isPresented: $picking, allowedContentTypes: RouteImportSheet.types) { result in
             guard case .success(let url) = result else { return }
-            Task {
-                switch await RouteImportSheet.read(url) {
-                case .success(let track): imported = ImportedTrack(track: track)
-                case .failure(let failure): BannerStore.shared.error(String(localized: failure.key))
-                }
-            }
+            Task { await open(url) }
         }
         .sheet(item: $imported) { item in
             RouteImportSheet(track: item.track) { router.push(.routeBuilder) }
         }
-        .task { await store.refresh() }
+        .task {
+            #if DEBUG
+            if let path = LaunchOptions.routeImport, !LaunchOptions.consumed("route-import") {
+                await LaunchOptions.settle()
+                await open(URL(fileURLWithPath: path))
+            }
+            #endif
+            await store.refresh()
+        }
         .refreshable { await store.refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await store.refresh() } }
+        }
+    }
+
+    private func open(_ url: URL) async {
+        switch await RouteImportSheet.read(url) {
+        case .success(let track): imported = ImportedTrack(track: track)
+        case .failure(let failure): BannerStore.shared.error(String(localized: failure.key))
         }
     }
 

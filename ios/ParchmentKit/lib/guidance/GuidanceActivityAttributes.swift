@@ -1,4 +1,4 @@
-#if !targetEnvironment(macCatalyst)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
 #endif
 import Foundation
@@ -88,6 +88,6 @@ public nonisolated struct GuidanceActivityAttributes: Codable {
 }
 
 // Live Activities aren't on the Mac.
-#if !targetEnvironment(macCatalyst)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 nonisolated extension GuidanceActivityAttributes: ActivityAttributes {}
 #endif

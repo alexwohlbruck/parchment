@@ -1,0 +1,67 @@
+package app.parchment.lib.watch
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** The phone's guidance as the watch mirrors it (31c), in the banner's own words. */
+@Serializable
+data class WatchGuidanceState(
+    val active: Boolean,
+    val mode: String = "driving",
+    val destinationName: String? = null,
+    val headline: String,
+    val road: String? = null,
+    val distanceText: String? = null,
+    val distanceMeters: Double? = null,
+    /** A `ManeuverKind` id, drawn from the shared glyph paths. */
+    val maneuverIcon: String? = null,
+    val nextHeadline: String? = null,
+    val nextDistanceText: String? = null,
+    val nextManeuverIcon: String? = null,
+    val arrivalTime: String? = null,
+    val remainingText: String? = null,
+    /** Percent travelled, 0–100. */
+    val progress: Int? = null,
+    val transit: WatchTransit? = null,
+    val muted: Boolean = false,
+    val offRoute: Boolean = false,
+    val rerouting: Boolean = false,
+    val arrived: Boolean = false,
+    val cue: WatchCue? = null,
+    val sentAt: Long,
+)
+
+/** A transit stage: [departureAt] counts down on the watch, so the phone needn't resend every minute. */
+@Serializable
+data class WatchTransit(
+    val stage: String,
+    val line: WatchLine? = null,
+    val departureAt: Long? = null,
+    val stopsLeft: Int? = null,
+    val boardStop: String? = null,
+    val alightStop: String? = null,
+)
+
+@Serializable
+data class WatchLine(val name: String, val colour: String? = null, val textColour: String? = null, val mode: String? = null)
+
+@Serializable
+enum class CueKind {
+    @SerialName("prepare") Prepare,
+    @SerialName("now") Now,
+    @SerialName("arrive") Arrive,
+    @SerialName("getOff") GetOff,
+    @SerialName("reroute") Reroute,
+}
+
+@Serializable
+enum class CueTurn {
+    @SerialName("left") Left,
+    @SerialName("right") Right,
+    @SerialName("straight") Straight,
+    @SerialName("uturn") UTurn,
+    @SerialName("other") Other,
+}
+
+@Serializable
+data class WatchCue(val kind: CueKind, val turn: CueTurn = CueTurn.Other, val id: String)

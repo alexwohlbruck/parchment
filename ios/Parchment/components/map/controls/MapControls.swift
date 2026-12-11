@@ -19,41 +19,40 @@ struct MapControls: View {
 
     /// The web's desktop corners: zoom and compass at the top trailing corner, street view, layers and locate at the
     /// bottom trailing one. The card holds the bottom-leading corner.
+    ///
+    /// No `GlassEffectContainer`: these controls come and go, and iOS 26 traps (`SDFLayer.finishUpdatingStyle`) when
+    /// glass joins a container beside glass that didn't change.
     private var wide: some View {
-        GlassEffectContainer {
-            VStack(alignment: .trailing, spacing: 8) {
-                if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
-                CompassControl()
-                Spacer(minLength: 0)
-                StreetViewControl()
-                LayerControl()
-                LocateControl()
-            }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .overlay(alignment: .topLeading) { topLeading }
+        VStack(alignment: .trailing, spacing: 8) {
+            if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
+            CompassControl()
+            Spacer(minLength: 0)
+            StreetViewControl()
+            LayerControl()
+            LocateControl()
         }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .overlay(alignment: .topLeading) { topLeading }
         .padding(.horizontal, 16)
         .padding(.top, map.topInset + 12)
         .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
     }
 
     private var phone: some View {
-        GlassEffectContainer {
-            HStack(alignment: .top) {
-                // The clock holds the status bar's leading side, so this corner starts under it.
-                topLeading.padding(.top, map.topInset)
+        HStack(alignment: .top) {
+            // The clock holds the status bar's leading side, so this corner starts under it.
+            topLeading.padding(.top, map.topInset)
+            Spacer()
+            VStack(alignment: .trailing) {
+                if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
+                CompassControl()
                 Spacer()
-                VStack(alignment: .trailing) {
-                    if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
-                    CompassControl()
-                    Spacer()
-                    VStack(spacing: 8) {
-                        StreetViewControl()
-                        LayerControl()
-                        LocateControl()
-                    }
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
+                VStack(spacing: 8) {
+                    StreetViewControl()
+                    LayerControl()
+                    LocateControl()
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
             }
         }
         .padding(.horizontal, 16)

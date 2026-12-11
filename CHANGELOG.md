@@ -96,6 +96,7 @@
 * Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
 * Station boards list Metro-North and other numbered trains by departure time, not by train number.
 * iPhone and Android: an address link opens the address instead of a missing-page notice.
+* iPhone and iPad: the app no longer crashes on every launch after the map was left tilted or rotated.
 
 ## [0.28.10] - 2026-12-08
 

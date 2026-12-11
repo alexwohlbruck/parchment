@@ -98,6 +98,29 @@ It first appeared after a simulated guidance run, and later after a transit line
 
 The simulator log also shows SwiftUI's "Invalid frame dimension (negative or non-finite)" fault just before it. `TripResults.timeline` builds frames from `viewport - inset` before `viewport` is measured, which is one candidate. Not fixed here: this pass was presentation only, and the trigger isn't confirmed. It needs its own investigation.
 
+#### Cause (fixed on `fix/ios-glass-launch-crash`)
+
+- **The trap.** `SDFLayer.finishUpdatingStyle` + 1244 is SwiftUI's check that the glass layer holds at least as many elements as it was told to draw (iOS 26.2, simulator runtime 23C54).
+  - The layer's update loop stops early at the first element whose contents didn't change, but still passes the full element count on.
+  - Glass that joins a `GlassEffectContainer` takes the last slot. If it joins after an unchanged element, the layer holds fewer elements than the count, and the check traps.
+- **What set it off.**
+  - `MapControls` put every map control in one container. At launch, the weather chip fades in once its reading arrives.
+  - Caught in lldb: the container became one 370 × 759 pt layer with 4 elements. The loop stopped at element 2 with 3 stored, and the check trapped.
+  - The compass must already be showing for this, so the right-hand column has three elements at launch.
+- **Why it survived everything but a reinstall.** The saved camera (`map-camera` in the app's preferences) brings back a tilted or rotated map, so every launch starts with the compass up. Removing files from the container doesn't clear preferences that `cfprefsd` still holds in memory; a reinstall does.
+  - In that state, 14 of 14 plain launches crashed. Deleting only `map-camera` stopped it; the guidance snapshot and the selected mode made no difference.
+  - Guidance (pitched camera) and a transit line page leave the camera tilted, which is why the crash appeared after them.
+  - It's a race between the weather reply and the controls settling, so other states crash only sometimes.
+- **Fixes.**
+  - `MapControls` has no shared container. Its controls come and go, so each has its own glass.
+  - `GuidanceMapButtons` changes one button between camera mode and Resume, instead of swapping two.
+  - `TripResults` lays out the timeline only once it has a width, which ends the "Invalid frame dimension" faults.
+- **Checked.**
+  - With the stuck preferences, the unfixed build crashed on every plain launch; the fixed build stayed up on 10 of 10.
+  - `GlassRelaunchTests` (a tilted map, and guidance cut short, each followed by 10 relaunches) passes on the fixed build from the stuck state and caught the crash on the unfixed one.
+  - The transit UNC Charlotte trip, followed by relaunches, crashed before; after the fix, 12 of 12 launches stayed up.
+- **Android isn't affected.** It restores the same camera, but its controls are Material surfaces with no glass renderer.
+
 ### Tests
 
 `ParchmentTests`: 2,289 passed, including the new `AddressLinesTests.rowsPromoteTheCityWithoutAStreet`, with the same suite skipped as before. No UI test depends on the labels or layouts that changed. `bun scripts/export-native-strings.ts --check` passes with the 2 new keys.

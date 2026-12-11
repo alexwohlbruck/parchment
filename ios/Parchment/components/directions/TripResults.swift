@@ -23,7 +23,9 @@ struct TripResults: View {
         let sections = sections
         Group {
             switch view {
-            case .timeline: timeline(sections)
+            // The timeline's columns are cut from the measured width, so it waits for one.
+            case .timeline where viewport > 0: timeline(sections)
+            case .timeline: Color.clear.frame(height: 1)
             case .list: list(sections)
             }
         }

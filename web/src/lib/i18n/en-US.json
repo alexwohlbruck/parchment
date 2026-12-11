@@ -5451,6 +5451,7 @@
     "defaultEditComment": "Update {name}",
     "connectTitle": "Connect your OpenStreetMap account",
     "connectDescription": "Quick edits are published under your own OpenStreetMap account. Connect it once in settings to start editing the map.",
+    "connectHereDescription": "Quick edits and notes are published under your own OpenStreetMap account. Connect it once to start editing the map.",
     "connectAction": "Connect account",
     "rawKey": "key",
     "rawValue": "value",

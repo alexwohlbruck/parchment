@@ -3307,6 +3307,7 @@
     <string name="quickEdit__conflictError">This place changed on OpenStreetMap while you were editing. The latest version has been reloaded.</string>
     <string name="quickEdit__connectAction">Connect account</string>
     <string name="quickEdit__connectDescription">Quick edits are published under your own OpenStreetMap account. Connect it once in settings to start editing the map.</string>
+    <string name="quickEdit__connectHereDescription">Quick edits and notes are published under your own OpenStreetMap account. Connect it once to start editing the map.</string>
     <string name="quickEdit__connectTitle">Connect your OpenStreetMap account</string>
     <string name="quickEdit__defaultAddComment">Add {name}</string>
     <string name="quickEdit__defaultEditComment">Update {name}</string>

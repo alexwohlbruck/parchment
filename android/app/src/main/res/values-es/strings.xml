@@ -3288,6 +3288,7 @@
     <string name="quickEdit__conflictError">Este lugar cambió en OpenStreetMap mientras lo editabas. Se ha cargado la versión más reciente.</string>
     <string name="quickEdit__connectAction">Conectar cuenta</string>
     <string name="quickEdit__connectDescription">Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.</string>
+    <string name="quickEdit__connectHereDescription">Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.</string>
     <string name="quickEdit__connectTitle">Conecta tu cuenta de OpenStreetMap</string>
     <string name="quickEdit__defaultAddComment">Añadir {name}</string>
     <string name="quickEdit__defaultEditComment">Actualizar {name}</string>

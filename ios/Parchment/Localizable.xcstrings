@@ -56106,6 +56106,23 @@
         }
       }
     },
+    "quickEdit.connectHereDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick edits and notes are published under your own OpenStreetMap account. Connect it once to start editing the map."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa."
+          }
+        }
+      }
+    },
     "quickEdit.connectTitle": {
       "extractionState": "manual",
       "localizations": {

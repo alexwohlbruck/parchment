@@ -5394,6 +5394,7 @@
     "defaultEditComment": "Actualizar {name}",
     "connectTitle": "Conecta tu cuenta de OpenStreetMap",
     "connectDescription": "Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.",
+    "connectHereDescription": "Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.",
     "connectAction": "Conectar cuenta",
     "rawKey": "clave",
     "rawValue": "valor",

@@ -1,9 +1,6 @@
 package app.parchment.services.widgets
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.core.graphics.scale
 import app.parchment.AppContainer
 import app.parchment.lib.place.galleryPhotos
 import app.parchment.lib.place.getPlaceRouteFromExternalIds
@@ -16,10 +13,7 @@ import app.parchment.lib.widgets.wantToGoCollection
 import app.parchment.services.system.lastKnownLocation
 import app.parchment.types.Coordinates
 import app.parchment.lib.geo.distanceMeters
-import java.net.URL
 import java.time.ZoneId
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Want to go's side of the refresh job (23i): the places to try near the last fix, with hours and a photo, once a day. */
 object WantToGoRefresh {
@@ -45,21 +39,8 @@ object WantToGoRefresh {
             val open = if (hours.isOpen24x7) listOf(OpenSpan(nowMs - 3_600_000L, nowMs + 8 * 86_400_000L))
             else openSpans(hours.regularHours.map { Triple(it.day, it.open, it.close) }, zone, nowMs)
             if (open.isEmpty()) return@mapNotNull null
-            WantToGoPlace(bookmark.id, bookmark.name, RoutePath.format(route), bookmark.lat, bookmark.lng, savePhoto(container, galleryPhotos(place).firstOrNull()?.url, bookmark.id), open)
+            WantToGoPlace(bookmark.id, bookmark.name, RoutePath.format(route), bookmark.lat, bookmark.lng, WidgetPictures.save(container, galleryPhotos(place).firstOrNull()?.url, "want-to-go-${bookmark.id}.jpg", PHOTO_SIDE), open)
         }
         container.widgetStore.update { it.copy(wantToGoList = container.collectionsStore.displayName(list), wantToGo = places, wantToGoAtMs = nowMs) }
-    }
-
-    /** A widget-sized copy of the photo in the app's files; widgets can't load from the network. */
-    private suspend fun savePhoto(container: AppContainer, url: String?, id: String): String? = url?.let {
-        withContext(Dispatchers.IO) {
-            WidgetTransit.attempt {
-                val bitmap = URL(it).openStream().use(BitmapFactory::decodeStream) ?: return@attempt null
-                val scale = minOf(1f, PHOTO_SIDE.toFloat() / maxOf(bitmap.width, bitmap.height))
-                val name = "want-to-go-$id.jpg"
-                container.widgetStore.picture(name).outputStream().use { out -> bitmap.scale((bitmap.width * scale).toInt(), (bitmap.height * scale).toInt()).compress(Bitmap.CompressFormat.JPEG, 82, out) }
-                name
-            }
-        }
     }
 }

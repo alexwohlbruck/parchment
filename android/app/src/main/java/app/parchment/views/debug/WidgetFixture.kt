@@ -10,6 +10,7 @@ import app.parchment.lib.widgets.LeavePlan
 import app.parchment.lib.widgets.LeaveRide
 import app.parchment.lib.widgets.OpenSpan
 import app.parchment.lib.widgets.WantToGoPlace
+import app.parchment.lib.widgets.WidgetFriend
 import app.parchment.lib.widgets.LineProblem
 import app.parchment.lib.widgets.WatchedLine
 import app.parchment.lib.widgets.NearbyCache
@@ -97,6 +98,13 @@ object WidgetFixture {
             it.copy(
                 leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at)), lines = lines, linesAtMs = now, problems = problems, problemsAtMs = now,
                 wantToGoList = "Want to go", wantToGo = wantToGo(container, now), wantToGoAtMs = now,
+                friends = listOf(
+                    WidgetFriend("sam", "Sam Rivera", "SR", "cobalt", lat = 35.2152, lng = -80.8560, updatedAtMs = now - 4 * 60_000L, place = "Dilworth"),
+                    WidgetFriend("jo", "Jo Park", "JP", "coral", lat = 35.2271, lng = -80.8431, updatedAtMs = now - 12 * 60_000L, place = "Uptown"),
+                    WidgetFriend("ada", "Ada Okafor", "AO", "forest", lat = 35.2460, lng = -80.8070, updatedAtMs = now - 35 * 60_000L, place = "NoDa"),
+                    WidgetFriend("lee", "Lee Chen", "LC", "violet", lat = 35.1520, lng = -80.8270, updatedAtMs = now - 90 * 60_000L, place = "SouthPark"),
+                ),
+                friendsAtMs = now,
             )
         }
         container.platformSnapshot.useFixture(PlatformSnapshot(true, listOf(home, work, stop)))

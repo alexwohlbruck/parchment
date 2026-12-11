@@ -3112,6 +3112,8 @@
     <string name="place__transit__followRun">Seguir este trayecto</string>
     <string name="place__transit__followedRun">Hacia {destination}</string>
     <string name="place__transit__followedRunUnknown">Este {type}</string>
+    <string name="place__transit__lineUnavailable">Línea no disponible</string>
+    <string name="place__transit__lineUnavailableDescription">No pudimos cargar esta línea</string>
     <string name="place__transit__live">EN VIVO</string>
     <string name="place__transit__loadingMore">Cargando…</string>
     <string name="place__transit__min">min</string>

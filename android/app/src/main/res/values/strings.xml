@@ -3131,6 +3131,8 @@
     <string name="place__transit__followRun">Follow this run</string>
     <string name="place__transit__followedRun">To {destination}</string>
     <string name="place__transit__followedRunUnknown">This {type}</string>
+    <string name="place__transit__lineUnavailable">Line unavailable</string>
+    <string name="place__transit__lineUnavailableDescription">We couldn\'t load this line</string>
     <string name="place__transit__live">LIVE</string>
     <string name="place__transit__loadingMore">Loading…</string>
     <string name="place__transit__min">min</string>

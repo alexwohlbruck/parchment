@@ -3292,7 +3292,9 @@
       "operatedBy": "Operated by {agency}",
       "providedBy": "Transit information provided by {agency}",
       "toStop": "To {stop}",
-      "routeNotFound": "Route not found"
+      "routeNotFound": "Route not found",
+      "lineUnavailable": "Line unavailable",
+      "lineUnavailableDescription": "We couldn't load this line"
     },
     "header": {
       "showMore": "Show more",

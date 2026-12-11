@@ -81,6 +81,8 @@
 
 ### Fixed
 
+* iPhone and Android: Aerial no longer shows a black wedge at the horizon, and the sky draws above it as on the web.
+* iPhone and Android: 3D buildings keep their walls and shadows at street level during guidance, and photorealistic 3D no longer disappears in some tilted views.
 * Android: opening a GPX or KML file as a route no longer fails on every file.
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * iPhone: departure times no longer wrap or cut off mid-number, and the directions toolbar fits small phones.

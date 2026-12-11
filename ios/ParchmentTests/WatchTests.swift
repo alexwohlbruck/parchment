@@ -16,7 +16,7 @@ private func context(favourites: Int = 0, friends: Int = 0, recents: Int = 0) ->
         },
         recents: (0..<recents).map { .init(kind: .place, title: "Recent \($0)", coordinates: here) },
         friends: (0..<friends).map {
-            .init(handle: "friend\($0)@parchment.app", name: "Friend \($0)", coordinates: here, accuracy: 12, updatedAt: .now,
+            .init(handle: "friend\($0)@parchment.app", name: "Friend \($0)", coordinates: here, accuracy: 12, updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
                   place: "Midtown Manhattan", battery: 0.5)
         },
         sentAt: Date(timeIntervalSince1970: 1_800_000_000)

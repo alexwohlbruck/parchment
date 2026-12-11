@@ -22,6 +22,8 @@
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
 * iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
+* CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
+* CarPlay: Home and Work on the Dashboard open their route in one tap.
 
 ### Changed
 

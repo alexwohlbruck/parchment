@@ -90,7 +90,7 @@
 * Mac: the map's own controls are your account, map modes, location, zoom and the compass, with nothing repeated in the toolbar.
 * Mac and iPad: choose whether trackpad scrolling moves or zooms the map, in Settings under Behavior.
 * Android: your trackpad scrolling choice now syncs with your other devices.
-* iPhone and Android: the trip strip is cleaner, with dashed walks, matching ends, and line bullets that stay clear of your position during guidance.
+* The trip strip is cleaner, with dashed walks, matching ends, and line bullets that stay clear of your position during guidance.
 
 ### Fixed
 

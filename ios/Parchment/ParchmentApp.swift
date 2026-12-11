@@ -29,6 +29,7 @@ struct ParchmentApp: App {
         WindowGroup {
             AppView()
                 .modifier(LaunchDynamicType())
+                .modifier(PageHandoff())
                 .onOpenURL(perform: PlatformLinks.open)
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                     if let url = activity.webpageURL { PlatformLinks.open(url) }
@@ -59,6 +60,17 @@ final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
         guard identifier == OfflinePackageDownloader.identifier else { return completionHandler() }
         OfflinePackageDownloader.shared.backgroundCompletion = completionHandler
         OfflinePackageDownloader.shared.start()
+    }
+}
+
+/// The open place, directions or canvas page, for a Mac or iPad to continue in the browser.
+private struct PageHandoff: ViewModifier {
+    func body(content: Content) -> some View {
+        let url = HandoffLinks.webpageURL(for: Router.shared.route, server: ServerStore.shared.selected)
+        content.userActivity(HandoffLinks.activityType, isActive: url != nil) { activity in
+            activity.webpageURL = url
+            activity.isEligibleForHandoff = true
+        }
     }
 }
 

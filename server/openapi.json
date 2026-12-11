@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.28.11"
+    "version": "0.29.0"
   },
   "tags": [
     {
@@ -4419,7 +4419,7 @@
         "tags": [
           "Auth"
         ],
-        "description": "Sign out a user.",
+        "description": "Sign out a user. Ends the calling session and any watch sessions it signed in. A watch calls this to sign out on its own.",
         "responses": {
           "204": {
             "description": "Done; no body"
@@ -4495,6 +4495,35 @@
                       "type": "null"
                     }
                   ]
+                },
+                "platform": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "default": "watchos",
+                      "description": "Set only on a paired watch's session.",
+                      "type": "string",
+                      "enum": [
+                        "watchos",
+                        "wearos"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "model": {
+                  "nullable": true,
+                  "anyOf": [
+                    {
+                      "description": "The watch model; set only on a paired watch's session.",
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4503,7 +4532,9 @@
                 "createdAt",
                 "expiresAt",
                 "ipv4",
-                "userAgent"
+                "userAgent",
+                "platform",
+                "model"
               ]
             },
             "content": {
@@ -4576,6 +4607,35 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "platform": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "default": "watchos",
+                            "description": "Set only on a paired watch's session.",
+                            "type": "string",
+                            "enum": [
+                              "watchos",
+                              "wearos"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "The watch model; set only on a paired watch's session.",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4584,7 +4644,9 @@
                       "createdAt",
                       "expiresAt",
                       "ipv4",
-                      "userAgent"
+                      "userAgent",
+                      "platform",
+                      "model"
                     ]
                   }
                 }
@@ -4658,6 +4720,35 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "platform": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "default": "watchos",
+                            "description": "Set only on a paired watch's session.",
+                            "type": "string",
+                            "enum": [
+                              "watchos",
+                              "wearos"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "The watch model; set only on a paired watch's session.",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4666,7 +4757,9 @@
                       "createdAt",
                       "expiresAt",
                       "ipv4",
-                      "userAgent"
+                      "userAgent",
+                      "platform",
+                      "model"
                     ]
                   }
                 }
@@ -4740,6 +4833,35 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "platform": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "default": "watchos",
+                            "description": "Set only on a paired watch's session.",
+                            "type": "string",
+                            "enum": [
+                              "watchos",
+                              "wearos"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "nullable": true,
+                        "anyOf": [
+                          {
+                            "description": "The watch model; set only on a paired watch's session.",
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
@@ -4748,7 +4870,9 @@
                       "createdAt",
                       "expiresAt",
                       "ipv4",
-                      "userAgent"
+                      "userAgent",
+                      "platform",
+                      "model"
                     ]
                   }
                 }
@@ -4761,7 +4885,7 @@
           "Auth"
         ],
         "summary": "Get all sessions for current user",
-        "description": "Each `id` is a hash of the session, never the session token itself."
+        "description": "Each `id` is a hash of the session, never the session token itself. A paired watch's session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session."
       }
     },
     "/auth/sessions/all": {
@@ -4839,6 +4963,345 @@
                 },
                 "required": [
                   "deviceId"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/companion": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthSessionsCompanion",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create a session for a paired watch",
+        "description": "Called by the phone app to sign its paired watch in. The new session is a child of the caller's: revoking or signing out the phone's session signs the watch out too. Companion sessions can't create further companion sessions.\n\nBearer only; no cookie is set. One live session per `deviceId`: a new one revokes the old. Answers 403 when the caller is a companion session, an API token or an OAuth token. Limited to 10 an hour per user; past that it returns 429 with `Retry-After`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  },
+                  "appVersion": {
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "description": "The watch app version.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId",
+                  "appVersion"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  },
+                  "appVersion": {
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "description": "The watch app version.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId",
+                  "appVersion"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  },
+                  "appVersion": {
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "description": "The watch app version.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId",
+                  "appVersion"
                 ]
               }
             }
@@ -4941,7 +5404,7 @@
           "Auth"
         ],
         "summary": "Delete a session",
-        "description": "Takes the `id` returned by `GET /auth/sessions`.",
+        "description": "Takes the `id` returned by `GET /auth/sessions`. Ending a session also ends the watch sessions it signed in.",
         "responses": {
           "204": {
             "description": "Done; no body"
@@ -5572,6 +6035,1468 @@
             "description": "Done; no body"
           }
         }
+      }
+    },
+    "/data/integration-icons/{file}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "A logo slug with `.svg` (a mask path) or `.png` (white, 96 px)",
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "file",
+            "required": true
+          }
+        ],
+        "operationId": "getDataIntegration-iconsByFile",
+        "tags": [
+          "System"
+        ],
+        "summary": "An integration logo",
+        "responses": {
+          "200": {}
+        }
+      }
+    },
+    "/auth/device-codes/": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deviceCode": {
+                      "description": "Secret the watch polls `POST /auth/device-codes/token` with. Never shown.",
+                      "type": "string"
+                    },
+                    "userCode": {
+                      "description": "Shown on the watch in two groups of three, for the user to enter at `verificationUri`.",
+                      "type": "string"
+                    },
+                    "verificationUri": {
+                      "description": "Where the user enters the code: `https://map.parchment.app/link` on the hosted service.",
+                      "type": "string"
+                    },
+                    "interval": {
+                      "description": "Seconds to wait between polls.",
+                      "type": "number"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until both codes expire.",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "deviceCode",
+                    "userCode",
+                    "verificationUri",
+                    "interval",
+                    "expiresIn"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deviceCode": {
+                      "description": "Secret the watch polls `POST /auth/device-codes/token` with. Never shown.",
+                      "type": "string"
+                    },
+                    "userCode": {
+                      "description": "Shown on the watch in two groups of three, for the user to enter at `verificationUri`.",
+                      "type": "string"
+                    },
+                    "verificationUri": {
+                      "description": "Where the user enters the code: `https://map.parchment.app/link` on the hosted service.",
+                      "type": "string"
+                    },
+                    "interval": {
+                      "description": "Seconds to wait between polls.",
+                      "type": "number"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until both codes expire.",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "deviceCode",
+                    "userCode",
+                    "verificationUri",
+                    "interval",
+                    "expiresIn"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deviceCode": {
+                      "description": "Secret the watch polls `POST /auth/device-codes/token` with. Never shown.",
+                      "type": "string"
+                    },
+                    "userCode": {
+                      "description": "Shown on the watch in two groups of three, for the user to enter at `verificationUri`.",
+                      "type": "string"
+                    },
+                    "verificationUri": {
+                      "description": "Where the user enters the code: `https://map.parchment.app/link` on the hosted service.",
+                      "type": "string"
+                    },
+                    "interval": {
+                      "description": "Seconds to wait between polls.",
+                      "type": "number"
+                    },
+                    "expiresIn": {
+                      "description": "Seconds until both codes expire.",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "deviceCode",
+                    "userCode",
+                    "verificationUri",
+                    "interval",
+                    "expiresIn"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthDevice-codes",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Start signing a watch in with a code",
+        "description": "RFC 8628 device authorization for a watch with no phone to sign it in. Needs no session. Both codes expire after 10 minutes. The user code is 6 characters from an alphabet without `0`, `O`, `1`, `I` or `L`. Limited to 10 a minute per IP address; past that it returns 429 with `Retry-After`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "platform": {
+                    "default": "watchos",
+                    "description": "The watch platform.",
+                    "type": "string",
+                    "enum": [
+                      "watchos",
+                      "wearos"
+                    ]
+                  },
+                  "model": {
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The watch model, e.g. `Watch7,5` or `Pixel Watch 3`.",
+                    "type": "string"
+                  },
+                  "deviceId": {
+                    "format": "uuid",
+                    "description": "The watch's own device id. A new session for it replaces the old one.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "platform",
+                  "model",
+                  "deviceId"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/device-codes/token": {
+      "post": {
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The watch's bearer token. Send it as `Authorization: Bearer`.",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "sessionId": {
+                      "description": "The session as `GET /auth/sessions` lists it, never the token.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "expiresAt",
+                    "sessionId"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthDevice-codesToken",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Poll for a watch session",
+        "description": "Poll every 5 seconds (the `interval` from `POST /auth/device-codes`) until the code is approved, denied or expired. Needs no session. Each error carries `code`:\n\n- `428 authorization_pending`: nobody has entered the code yet; poll again after the interval.\n- `429 slow_down`: polled sooner than the interval. Clients must back off: add 5 seconds to their interval for the rest of this code.\n- `410 expired`: the code expired, or its session was already collected. Start again with a new code.\n- `403 denied`: the user declined.\n\nOnce approved, answers 200 with the watch's session exactly once. The session is a child of the approver's: ending that session ends the watch's too.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceCode": {
+                    "maxLength": 128,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceCode"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceCode": {
+                    "maxLength": 128,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceCode"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceCode": {
+                    "maxLength": 128,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "deviceCode"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/device-codes/{userCode}": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The 6-character code the watch shows; spaces, dashes and case are ignored.",
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "userCode",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "platform": {
+                      "default": "watchos",
+                      "type": "string",
+                      "enum": [
+                        "watchos",
+                        "wearos"
+                      ]
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "platform",
+                    "model",
+                    "createdAt"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "platform": {
+                      "default": "watchos",
+                      "type": "string",
+                      "enum": [
+                        "watchos",
+                        "wearos"
+                      ]
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "platform",
+                    "model",
+                    "createdAt"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "platform": {
+                      "default": "watchos",
+                      "type": "string",
+                      "enum": [
+                        "watchos",
+                        "wearos"
+                      ]
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "anyOf": [
+                        {
+                          "type": "Date"
+                        },
+                        {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        {
+                          "format": "date",
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "platform",
+                    "model",
+                    "createdAt"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getAuthDevice-codesByUserCode",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Look up a watch sign-in code",
+        "description": "What is asking to sign in with this code, for the approval page to show. 404 when the code is wrong, expired, or already approved or denied. Lookups, approvals and denials share a limit of 20 a minute per user."
+      }
+    },
+    "/auth/device-codes/{userCode}/approve": {
+      "post": {
+        "parameters": [
+          {
+            "description": "The 6-character code the watch shows; spaces, dashes and case are ignored.",
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "userCode",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {},
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthDevice-codesByUserCodeApprove",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Approve a watch sign-in code",
+        "description": "Signs the watch in as a child of the caller's session: ending that session ends the watch's too. The watch collects its session on its next poll. 403 when the caller is itself a watch session or a token; 404 when the code is wrong, expired, or already used."
+      }
+    },
+    "/auth/device-codes/{userCode}/deny": {
+      "post": {
+        "parameters": [
+          {
+            "description": "The 6-character code the watch shows; spaces, dashes and case are ignored.",
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "in": "path",
+            "name": "userCode",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {},
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postAuthDevice-codesByUserCodeDeny",
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Decline a watch sign-in code",
+        "description": "The watch is told `denied` on its next poll. 404 when the code is wrong, expired, or already used."
       }
     },
     "/device-transfer": {
@@ -36492,6 +38417,7 @@
           "Location"
         ],
         "summary": "Location history for a time range",
+        "description": "Stops and trips in order, plus daily distance totals. A trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: \"transit\"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.",
         "responses": {
           "200": {}
         }

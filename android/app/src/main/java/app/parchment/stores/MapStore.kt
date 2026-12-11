@@ -51,7 +51,11 @@ data class MapSettings(
     val streetView: String? = null,
     /** `controlSettings.zoom`; null until the user picks one, so the layout's default holds. */
     val zoom: String? = null,
+    /** `controlSettings.weather`: `always` or `never`. Kept on the device, as on the web. */
+    val weather: String = "always",
 ) {
+    val weatherShown get() = weather != "never"
+
     val compassVisibility get() = CompassVisibility.from(compass)
 
     fun zoomVisibility(wide: Boolean) = ZoomVisibility.from(zoom, wide)

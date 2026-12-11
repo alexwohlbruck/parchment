@@ -151,6 +151,15 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                         syncPath = "app.map.zoom",
                     ),
                     menuRow(
+                        R.string.settings__mapSettings__controls__weather, R.drawable.ic_partly_cloudy_day,
+                        options = listOf(
+                            "always" to stringResource(R.string.settings__mapSettings__controls__visibility__always),
+                            "never" to stringResource(R.string.settings__mapSettings__controls__visibility__never),
+                        ),
+                        selected = settings.weather,
+                        onSelect = { id -> mapStore.update { it.copy(weather = id) } },
+                    ),
+                    menuRow(
                         R.string.settings__mapSettings__controls__compass, R.drawable.ic_explore,
                         options = CompassVisibility.entries.map { it.id to stringResource(it.label) },
                         selected = settings.compassVisibility.id,

@@ -19,6 +19,7 @@ import app.parchment.components.command.paletteAvailable
 import app.parchment.lib.ask.OpenRouterPkce
 import app.parchment.lib.guidance.PipPhase
 import app.parchment.lib.guidance.SimulationScript
+import app.parchment.lib.guidance.pipOnLeave
 import app.parchment.lib.guidance.pipPhase
 import app.parchment.lib.router.RoutePath
 import app.parchment.lib.router.publicLinkTarget
@@ -26,6 +27,7 @@ import app.parchment.router.LaunchOptions
 import app.parchment.router.Route
 import app.parchment.services.guidance.GuidanceNotification
 import app.parchment.services.guidance.GuidancePip
+import app.parchment.services.platform.isLaptop
 import app.parchment.services.library.MapFileOpener
 import app.parchment.services.platform.PlatformIntents
 import app.parchment.services.system.shortcutGroups
@@ -139,16 +141,17 @@ class MainActivity : ComponentActivity() {
         openPathFrom(intent)
     }
 
-    /** Guidance shrinks into picture-in-picture on leaving the app; arriving opens it full screen, ending closes it. */
+    /** Guidance shrinks into picture-in-picture on leaving the app (not on a laptop); arriving opens it full screen, ending closes it. */
     private fun watchPictureInPicture(container: AppContainer) {
         val store = container.guidanceStore
+        val laptop = isLaptop()
         lifecycleScope.launch {
             combine(store.state.map(::pipPhase), container.navigationPreferencesStore.guidance, container.pipPreview) { phase, _, preview ->
                 (if (preview != null) PipPhase.Guiding else phase) to store.isMuted
             }
                 .distinctUntilChanged()
                 .collect { (phase, muted) ->
-                    setPictureInPictureParams(GuidancePip.params(this@MainActivity, phase == PipPhase.Guiding, muted, container.strings))
+                    setPictureInPictureParams(GuidancePip.params(this@MainActivity, pipOnLeave(phase, laptop), muted, container.strings))
                     if (!isInPictureInPictureMode) return@collect
                     when (phase) {
                         PipPhase.Arrived -> startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))

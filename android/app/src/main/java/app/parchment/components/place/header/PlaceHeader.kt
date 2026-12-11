@@ -1,5 +1,9 @@
 package app.parchment.components.place.header
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.parchment.components.ui.NegativeColor
+import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.draw.drawWithContent
@@ -31,8 +35,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ButtonDefaults
@@ -44,11 +46,9 @@ import app.parchment.components.place.reviews.StarRating
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -106,8 +106,6 @@ private fun Modifier.onFirstLine() = layout { measurable, constraints ->
 
 /** The palette colours the open status is drawn in. */
 internal val forest500 = Color(PaletteHue.Forest.shade(500))
-internal val forest600 = Color(PaletteHue.Forest.shade(600))
-internal val coral500 = Color(PaletteHue.Coral.shade(500))
 internal val compass500 = Color(PaletteHue.Compass.shade(500))
 
 /**
@@ -178,8 +176,8 @@ fun PlaceHeader(
                             fontWeight = FontWeight.Medium,
                             color = when {
                                 permanentlyClosed -> secondary
-                                status.isOpen -> forest600
-                                else -> coral500
+                                status.isOpen -> PositiveColor
+                                else -> NegativeColor
                             },
                         ),
                     ) { append(text.text) }

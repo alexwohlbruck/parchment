@@ -1,5 +1,7 @@
 package app.parchment.components.identity
 
+import app.parchment.components.ui.OnWarningContainer
+import app.parchment.components.ui.WarningContainer
 import app.parchment.components.ui.rememberSharedAxisX
 import android.os.Build
 import android.view.WindowManager

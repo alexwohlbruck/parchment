@@ -1,7 +1,9 @@
 package app.parchment.components.transit.departures
 
-import app.parchment.components.ui.t
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.PositiveColor
+import app.parchment.components.ui.t
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.DropdownMenuItem
@@ -31,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
@@ -44,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import app.parchment.components.place.header.forest600
 import app.parchment.components.transit.bullets.BulletSize
 import app.parchment.components.transit.bullets.StationRouteBullet
 import app.parchment.components.ui.rememberReduceMotion
@@ -57,7 +57,7 @@ import app.parchment.types.TransitRoute
 import java.time.Instant
 
 /** Green, the palette's open colour, as the header marks a place open and Google Maps a live time. */
-internal val LiveGreen: Color get() = forest600
+internal val LiveGreen: Color get() = PositiveColor
 
 /**
  * One route and direction as Google Maps lists a station's departures: the line's bullet, the headsign with the

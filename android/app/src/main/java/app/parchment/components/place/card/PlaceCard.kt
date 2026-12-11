@@ -1,5 +1,8 @@
 package app.parchment.components.place.card
 
+import androidx.compose.runtime.getValue
+import app.parchment.components.ui.NegativeColor
+import app.parchment.components.ui.PositiveColor
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,8 +33,6 @@ import app.parchment.components.transit.bullets.StationRouteBullet
 import app.parchment.lib.search.placeTransitLine
 import app.parchment.lib.search.toRoute
 import app.parchment.R
-import app.parchment.components.place.header.coral500
-import app.parchment.components.place.header.forest600
 import app.parchment.components.place.reviews.starColor
 import app.parchment.components.library.BadgedIcon
 import app.parchment.components.library.iconPackOf
@@ -131,8 +131,8 @@ private fun PlaceRowContent(place: Place, route: PlaceRoute?, modifier: Modifier
                     item.placeType?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = muted, maxLines = 1) }
                     if (item.openState != null || item.hoursText != null) {
                         val color = when (item.openState) {
-                            OpenState.Open -> forest600
-                            OpenState.Closed -> coral500
+                            OpenState.Open -> PositiveColor
+                            OpenState.Closed -> NegativeColor
                             null -> muted
                         }
                         Text(

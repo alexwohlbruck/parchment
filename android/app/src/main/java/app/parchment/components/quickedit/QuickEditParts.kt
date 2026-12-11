@@ -1,5 +1,9 @@
 package app.parchment.components.quickedit
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.parchment.components.ui.WarningColor
+import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,11 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,8 +90,8 @@ fun QuickEditHeader(title: String, preset: PresetSummary?, brandLogo: String?, c
         when {
             brandLogo != null -> BrandLogo(brandLogo, title)
             preset != null -> PresetIcon(preset)
-            else -> Box(Modifier.size(32.dp).background(Color(0xFF059669), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+            else -> Box(Modifier.size(32.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(16.dp))
             }
         }
         Column(Modifier.weight(1f)) {
@@ -443,11 +445,10 @@ private fun TagPairRow(
 /** `DuplicateList.vue`: places like this one already nearby, each with a way to edit it instead. */
 @Composable
 fun DuplicateList(candidates: List<DuplicateCandidate>, edit: (DuplicateCandidate) -> Unit) {
-    val warning = Color(0xFFF59E0B)
-    OutlinedCard(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, warning.copy(alpha = 0.5f))) {
+    OutlinedCard(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, WarningColor.copy(alpha = 0.5f))) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = warning, modifier = Modifier.size(18.dp))
+                Icon(painterResource(R.drawable.ic_warning), contentDescription = null, tint = WarningColor, modifier = Modifier.size(18.dp))
                 Text(t("quickEdit.duplicatesTitle"), style = MaterialTheme.typography.titleSmall)
             }
             Text(t("quickEdit.duplicatesHint"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -491,7 +492,7 @@ private fun TagChangeRow(change: TagChange) {
         Text("${change.key}:", style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
         change.from?.let { Text(it, style = style, textDecoration = TextDecoration.LineThrough, color = if (change.to == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
         if (change.from != null && change.to != null) Text("→", style = style, color = MaterialTheme.colorScheme.outline)
-        change.to?.let { Text(it, style = style, color = Color(0xFF16A34A)) }
+        change.to?.let { Text(it, style = style, color = PositiveColor) }
     }
 }
 

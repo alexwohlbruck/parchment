@@ -1,8 +1,9 @@
 import ParchmentKit
 import SwiftUI
 
-/// `CanvasToolbar.vue`: the floating tool bar over the map while a canvas is open, with its options row and hint
-/// above it. Line, Shape and Text hold groups of tools behind one button that remembers the last one used.
+/// `CanvasToolbar.vue`: the floating tool bar over the map while a canvas is open, with the armed tool's style at its
+/// end and Done beside it while a shape is drawn. Line, Shape and Text hold groups of tools behind one button that
+/// remembers the last one used. Undo and Redo live in the editor sheet's bar.
 struct CanvasToolbarOverlay: View {
     @Environment(MapStore.self) private var map
     private let canvases = CanvasMapStore.shared
@@ -35,74 +36,62 @@ struct CanvasToolbar: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            if let key = drawing.hintKey {
+            if let key = drawing.hintKey, !drawing.placesByCrosshair {
                 Text(LocalizedStringKey(key))
                     .font(.footnote)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .glassEffect(.regular.interactive(), in: .capsule)
+                    .glassEffect(.regular, in: .capsule)
                     .accessibilityAddTraits(.updatesFrequently)
                     .transition(motion)
                     .onAppear { UIAccessibility.post(notification: .announcement, argument: t(key)) }
             }
-            if drawing.drawing != nil || showsDestination {
-                CanvasToolOptions(editor: editor).transition(motion)
-            }
-            ViewThatFits(in: .horizontal) {
-                bar
-                ScrollView(.horizontal) { bar.padding(.horizontal, 8) }.scrollIndicators(.never)
+            HStack(spacing: 8) {
+                ViewThatFits(in: .horizontal) {
+                    bar
+                    ScrollView(.horizontal) { bar }.scrollIndicators(.never).clipShape(.capsule)
+                }
+                if drawing.inProgress { done.transition(.scale.combined(with: .opacity)) }
             }
         }
         .padding(.horizontal, 8)
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.25), value: drawing.tool)
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.25), value: drawing.inProgress)
         .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.25), value: drawing.hintKey)
         .background { CanvasShortcuts(editor: editor) }
     }
 
     private var motion: AnyTransition { reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity) }
 
-    private var showsDestination: Bool { !editor.body.groups.isEmpty && !drawing.inProgress }
-
     private var bar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                ForEach(CanvasDrawingStore.Slot.allCases, id: \.self) { slot in
-                    CanvasToolSlot(slot: slot, drawing: drawing)
-                }
+        HStack(spacing: 0) {
+            ForEach(CanvasDrawingStore.Slot.allCases, id: \.self) { slot in
+                CanvasToolSlot(slot: slot, drawing: drawing)
             }
-            .padding(.horizontal, 4)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            HStack(spacing: 0) {
-                toolButton(symbol: "arrow.uturn.backward", label: "canvases.toolbar.undoEdit", enabled: editor.canUndo) { editor.undo() }
-                if drawing.inProgress {
-                    toolButton(symbol: "checkmark", label: "general.done", enabled: drawing.canFinish, prominent: true) {
-                        drawing.finish()
-                        Haptics.play(.success)
-                    }
-                } else {
-                    toolButton(symbol: "arrow.uturn.forward", label: "canvases.toolbar.redoEdit", enabled: editor.canRedo) { editor.redo() }
-                }
+            if CanvasStyleButton.applies(to: drawing.drawing) {
+                Divider().frame(height: 24).padding(.horizontal, 2)
+                CanvasStyleButton(editor: editor).transition(.opacity)
             }
-            .padding(.horizontal, 4)
-            .glassEffect(.regular.interactive(), in: .capsule)
         }
+        .padding(.horizontal, 4)
+        .glassEffect(.regular.interactive(), in: .capsule)
         .fixedSize()
     }
 
-    private func toolButton(symbol: String, label: LocalizedStringKey, enabled: Bool, prominent: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .scaledFont(17, weight: prominent ? .semibold : .regular, relativeTo: .body, cap: .xxxLarge)
-                .foregroundStyle(prominent ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
-                .frame(width: 32, height: 32)
-                .background { if prominent { Circle().fill(Theme.primary) } }
-                .frame(width: Self.buttonWidth, height: 44)
-                .contentShape(.rect)
+    private var done: some View {
+        Button {
+            drawing.finish()
+            Haptics.play(.success)
+        } label: {
+            Image(systemName: "checkmark")
+                .scaledFont(17, weight: .semibold, relativeTo: .body, cap: .xxxLarge)
+                .frame(width: 30, height: 30)
         }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.35)
-        .accessibilityLabel(Text(label))
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .tint(Theme.primary)
+        .disabled(!drawing.canFinish)
+        .accessibilityLabel(Text("general.done"))
     }
 }
 

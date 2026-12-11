@@ -17,6 +17,7 @@ struct LayerEditorView: View {
     @State private var importing = false
     @State private var confirmingDiscard = false
     @State private var message: String?
+    @State private var pickingIcon = false
 
     private let layers = LayersStore.shared
     private let preview = LayerPreviewStore.shared
@@ -44,7 +45,7 @@ struct LayerEditorView: View {
         .environment(\.defaultMinListRowHeight, 44)
         .safeAreaInset(edge: .top, spacing: 0) {
             Picker(selection: $tab) {
-                ForEach(Tab.allCases, id: \.self) { tab in Text(LocalizedStringKey("layers.editor.tabs.\(tab.rawValue)")).tag(tab) }
+                ForEach(Tab.allCases, id: \.self) { tab in Text(verbatim: t("layers.editor.tabs.\(tab.rawValue)")).tag(tab) }
             } label: {
                 EmptyView()
             }
@@ -74,6 +75,7 @@ struct LayerEditorView: View {
                     Button("general.save", action: save).buttonStyle(.borderedProminent)
                 }
             }
+            SheetCloseRoom()
         }
         .confirmationDialog(Text("general.unsavedChanges.title"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button("general.unsavedChanges.discard", role: .destructive) { router.back() }
@@ -116,15 +118,22 @@ struct LayerEditorView: View {
     private var identity: some View {
         Section {
             HStack(spacing: 12) {
-                NavigationLink {
-                    IconPicker(look: Binding(get: { IconLook(icon: draft.icon ?? "Layers3", iconPack: .lucide, color: "cobalt") },
-                                             set: { draft.icon = $0.icon }),
-                               showsColors: false, lucideOnly: true)
-                } label: {
+                Button { pickingIcon = true } label: {
                     ItemIcon(look: IconLook(icon: draft.icon ?? "Layers3", iconPack: .lucide, color: "cobalt"), size: .sm, variant: .ghost)
                 }
-                .fixedSize()
+                .buttonStyle(.borderless)
                 .accessibilityLabel(Text("layers.meta.fields.icon"))
+                .sheet(isPresented: $pickingIcon) {
+                    NavigationStack {
+                        IconPicker(look: Binding(get: { IconLook(icon: draft.icon ?? "Layers3", iconPack: .lucide, color: "cobalt") },
+                                                 set: { draft.icon = $0.icon; pickingIcon = false }),
+                                   showsColors: false, lucideOnly: true)
+                            .navigationTitle(Text("layers.meta.fields.icon"))
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(role: .close) { pickingIcon = false } } }
+                    }
+                    .presentationDetents([.medium, .large])
+                }
                 TextField("layers.editor.namePlaceholder", text: $draft.name)
             }
         }
@@ -180,7 +189,7 @@ struct LayerEditorView: View {
         message = nil
         if let issue = draft.issues.first {
             tab = issue.onSourceTab ? .source : .options
-            message = String(localized: String.LocalizationValue("layers.editor.errors.\(issue.message)"))
+            message = t("layers.editor.errors.\(issue.message)")
             return
         }
         saving = true

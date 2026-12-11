@@ -230,9 +230,14 @@ private struct RouteBuilderOptions: View {
         }
     }
 
+    @ViewBuilder
     private func toggle(_ key: LocalizedStringKey, _ symbol: String, _ isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) { Label(key, systemImage: symbol) }
-            .toggleStyle(.button)
-            .buttonStyle(.bordered)
+        let button = Button { isOn.wrappedValue.toggle() } label: { Label(key, systemImage: symbol) }
+            .accessibilityAddTraits(isOn.wrappedValue ? .isSelected : [])
+        if isOn.wrappedValue {
+            button.buttonStyle(.borderedProminent)
+        } else {
+            button.buttonStyle(.bordered).tint(.secondary)
+        }
     }
 }

@@ -25,7 +25,7 @@ struct LayerStyleForm: View {
                     }
                 } label: {
                     HStack {
-                        Text(LocalizedStringKey("layers.editor.sections.\(section)")).font(.headline)
+                        Text(verbatim: t("layers.editor.sections.\(section)")).font(.headline)
                         let set = properties.filter { value($0) != nil }.count
                         if set > 0 {
                             Text(set, format: .number).font(.caption.monospacedDigit()).foregroundStyle(.secondary)

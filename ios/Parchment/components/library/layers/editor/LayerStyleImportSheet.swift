@@ -41,7 +41,7 @@ struct LayerStyleImportSheet: View {
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.never)
                         if let errorKey {
-                            Text(LocalizedStringKey("layers.editor.import.errors.\(errorKey)")).font(.footnote).foregroundStyle(.red)
+                            Text(verbatim: t("layers.editor.import.errors.\(errorKey)")).font(.footnote).foregroundStyle(.red)
                         }
                     } footer: {
                         Text("layers.editor.import.description")
@@ -67,7 +67,7 @@ struct LayerStyleImportSheet: View {
                 Text(verbatim: candidate.kind).font(.caption.monospaced()).foregroundStyle(.secondary)
             }
             ForEach(candidate.warnings, id: \.self) { warning in
-                Label(LocalizedStringKey("layers.editor.import.warnings.\(warning)"), systemImage: "exclamationmark.triangle")
+                Label(t("layers.editor.import.warnings.\(warning)"), systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }

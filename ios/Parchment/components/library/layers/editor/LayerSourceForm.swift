@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// `SourceForm.vue`: where the layer's data comes from. The source type comes first because it decides everything
@@ -15,7 +16,7 @@ struct LayerSourceForm: View {
         Section {
             Picker(selection: Binding(get: { source.kind }, set: { draft.setSourceKind($0) })) {
                 ForEach(StyleCatalogue.shared.sourceKinds, id: \.self) { kind in
-                    Label(LocalizedStringKey("layers.editor.source.kinds.\(kind)"), systemImage: Self.symbols[kind] ?? "square").tag(kind)
+                    Label(t("layers.editor.source.kinds.\(kind)"), systemImage: Self.symbols[kind] ?? "square").tag(kind)
                 }
             } label: {
                 Text("layers.editor.source.type")
@@ -24,13 +25,13 @@ struct LayerSourceForm: View {
             let modes = LayerDraft.modes(source.kind)
             if modes.count > 1 {
                 Picker(selection: $draft.source.mode) {
-                    ForEach(modes, id: \.self) { mode in Text(LocalizedStringKey("layers.editor.source.modes.\(mode)")).tag(mode) }
+                    ForEach(modes, id: \.self) { mode in Text(verbatim: t("layers.editor.source.modes.\(mode)")).tag(mode) }
                 } label: {
                     Text("layers.editor.source.address")
                 }
             }
         } footer: {
-            Text(LocalizedStringKey("layers.editor.source.hints.\(source.kind)"))
+            Text(verbatim: t("layers.editor.source.hints.\(source.kind)"))
         }
         address
         extras
@@ -38,7 +39,7 @@ struct LayerSourceForm: View {
         if kinds.count > 1 {
             Section {
                 Picker(selection: $draft.kind) {
-                    ForEach(kinds, id: \.self) { kind in Text(LocalizedStringKey("layers.meta.fields.type.values.\(kind)")).tag(kind) }
+                    ForEach(kinds, id: \.self) { kind in Text(verbatim: t("layers.meta.fields.type.values.\(kind)")).tag(kind) }
                 } label: {
                     Text("layers.editor.layerType")
                 }
@@ -57,7 +58,7 @@ struct LayerSourceForm: View {
             Section("layers.editor.source.tiles") {
                 ForEach(source.tiles.indices, id: \.self) { index in
                     HStack {
-                        urlField(LocalizedStringKey("https://example.com/{z}/{x}/{y}.png"), $draft.source.tiles[index])
+                        urlField(t("https://example.com/{z}/{x}/{y}.png"), $draft.source.tiles[index])
                         if source.tiles.count > 1 {
                             Button(role: .destructive) {
                                 draft.source.tiles.remove(at: index)
@@ -81,8 +82,8 @@ struct LayerSourceForm: View {
                     .textInputAutocapitalization(.never)
             }
         } else {
-            Section(LocalizedStringKey("layers.editor.source.urlLabel.\(source.kind)")) {
-                urlField(LocalizedStringKey("layers.editor.source.urlPlaceholder.\(source.kind)"), $draft.source.url)
+            Section(t("layers.editor.source.urlLabel.\(source.kind)")) {
+                urlField(t("layers.editor.source.urlPlaceholder.\(source.kind)"), $draft.source.url)
             }
         }
     }
@@ -131,7 +132,7 @@ struct LayerSourceForm: View {
         }
     }
 
-    private func urlField(_ placeholder: LocalizedStringKey, _ text: Binding<String>) -> some View {
+    private func urlField(_ placeholder: String, _ text: Binding<String>) -> some View {
         TextField(placeholder, text: text)
             .font(.footnote.monospaced())
             .keyboardType(.URL)

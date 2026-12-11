@@ -127,6 +127,9 @@ final class MapStore {
     /// Past half the screen the map is being read, not navigated, so its controls step aside.
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
 
+    /// Too little map shows to aim at, as with a sheet at full height.
+    var isMapMostlyHidden: Bool { visibleArea.height < screenHeight / 4 }
+
     @ObservationIgnored weak var engine: MapEngine?
     /// Called when the camera comes to rest, with whether the user moved it.
     @ObservationIgnored var onCameraIdle: ((_ byUser: Bool) -> Void)?

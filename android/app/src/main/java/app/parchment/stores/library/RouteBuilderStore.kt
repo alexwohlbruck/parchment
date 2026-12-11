@@ -1,5 +1,6 @@
 package app.parchment.stores.library
 
+import app.parchment.lib.map.interaction.PlacementMode
 import android.util.Log
 import app.parchment.lib.directions.TripPath
 import app.parchment.lib.library.RoutePreferences
@@ -45,6 +46,8 @@ data class RouteBuilderState(
     val intent: BuilderIntent = BuilderIntent(),
     /** How new legs are drawn: a drawing setting, kept out of history. */
     val followRoads: Boolean = true,
+    /** How a new point goes down: under the crosshair with Add point for touch, where the mouse clicks otherwise. */
+    val placement: PlacementMode = PlacementMode.Crosshair,
     /** The name a saved or imported route brings, offered when saving. */
     val draftName: String = "",
     val path: TripPath? = null,
@@ -115,6 +118,8 @@ class RouteBuilderStore(
     }
 
     fun setFollowRoads(on: Boolean) = _state.update { it.copy(followRoads = on) }
+
+    fun setPlacement(mode: PlacementMode) = _state.update { if (it.placement == mode) it else it.copy(placement = mode) }
 
     // History
 

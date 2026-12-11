@@ -38,7 +38,7 @@ struct MapView: View {
                     .animation(.smooth, value: showsControls)
             }
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
-            .overlay { ZStack { RegionFrame(); MapToolPlacingButton(); CanvasToolbarOverlay() }.ignoresSafeArea() }
+            .overlay { ZStack { RegionFrame(); MapToolPlacingButton(); RouteBuilderPlacementButton(); CanvasToolbarOverlay() }.ignoresSafeArea() }
             .overlay { StreetImageryPeek() }
             .overlay(alignment: .topLeading) { CanvasLegend().padding(.leading, 12).padding(.top, MapStore.shared.topInset + 8).ignoresSafeArea() }
             .overlay { SearchThisAreaButton().ignoresSafeArea() }

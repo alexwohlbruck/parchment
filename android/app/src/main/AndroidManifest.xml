@@ -150,6 +150,14 @@
             android:exported="false"
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
+        <!-- 20h: FCM's locate, look and shares messages. Inert until the build has google-services.json. -->
+        <service
+            android:name=".services.devices.ParchmentMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <service
             android:name=".services.platform.DirectionsHomeTile"
             android:exported="true"

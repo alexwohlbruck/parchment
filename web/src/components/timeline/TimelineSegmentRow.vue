@@ -7,7 +7,9 @@ import { getModeIcon } from '@/components/directions/travel-mode-icons'
 import { getTravelModeColor } from '@/lib/directions/travel-mode-colors'
 import { formatDurationCompact } from '@/lib/time-format'
 import { distancePrecision, segmentModeKey } from '@/lib/timeline/timeline-days'
+import { rideSummary } from '@/lib/timeline/timeline-transit'
 import { useUnits } from '@/composables/useUnits'
+import RouteBullet from '@/components/transit/bullets/RouteBullet.vue'
 
 const props = defineProps<{
   segment: LocationHistorySegment
@@ -18,12 +20,18 @@ const props = defineProps<{
 const { t } = useI18n()
 const { formatDistance } = useUnits()
 
-const title = computed(() =>
-  t(`timeline.modes.${segmentModeKey(props.segment.mode)}`, {
-    distance: formatDistance(props.segment.distance, {
-      precision: distancePrecision(props.segment.distance),
-    }),
+const distance = computed(() =>
+  formatDistance(props.segment.distance, {
+    precision: distancePrecision(props.segment.distance),
   }),
+)
+
+const ride = computed(() => rideSummary(props.segment))
+
+const title = computed(() =>
+  ride.value
+    ? t('timeline.ride.stations', { from: ride.value.from, to: ride.value.to })
+    : t(`timeline.modes.${segmentModeKey(props.segment.mode)}`, { distance: distance.value }),
 )
 
 const startLabel = computed(() => {
@@ -44,10 +52,25 @@ const startLabel = computed(() => {
         :style="{ color: getTravelModeColor(segment.mode) }"
       />
     </span>
-    <div class="px-2 py-2">
-      <div class="text-sm text-muted-foreground leading-snug">{{ title }}</div>
+    <div
+      class="px-2 py-2"
+      :aria-label="ride ? t('timeline.ride.label', { lines: ride.lines, from: ride.from, to: ride.to }) : undefined"
+    >
+      <div class="flex items-center gap-1.5 text-sm text-muted-foreground leading-snug">
+        <template v-if="ride">
+          <RouteBullet
+            v-for="(leg, i) in ride.legs"
+            :key="i"
+            :label="leg.line.name"
+            :color="leg.line.color"
+            :text-color="leg.line.textColor"
+            aria-hidden="true"
+          />
+        </template>
+        <span class="min-w-0 truncate">{{ title }}</span>
+      </div>
       <div class="text-xs text-muted-foreground/80 tabular-nums mt-0.5">
-        {{ startLabel }} · {{ formatDurationCompact(segment.duration) }}
+        {{ startLabel }} · {{ formatDurationCompact(segment.duration) }}<template v-if="ride"> · {{ distance }}</template>
       </div>
     </div>
   </li>

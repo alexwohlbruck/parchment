@@ -4,8 +4,9 @@ import Observation
 import ParchmentKit
 import WidgetKit
 
-/// Keeps the App Group snapshot, Spotlight and the widgets in step with the open account: rebuilt 2 s after the Library
-/// changes, wiped when the account closes, without network or location. Also commits the share extension's saves.
+/// Keeps the App Group snapshot, Spotlight, the quick actions and the widgets in step with the open account: rebuilt 2 s
+/// after the Library changes, wiped when the account closes, without network or location. Also commits the share
+/// extension's saves.
 @MainActor
 final class PlatformSnapshotService {
     static let shared = PlatformSnapshotService()
@@ -17,6 +18,14 @@ final class PlatformSnapshotService {
     private var started = false
     private var pending: Task<Void, Never>?
     private var written: PlatformSnapshot?
+    private var indexed: Indexed?
+
+    /// What Spotlight holds, so an unchanged Library isn't indexed again.
+    private struct Indexed: Equatable {
+        var places: [PlatformSnapshot.Place]
+        var collections: [String]
+        var entries: [SpotlightEntries.Entry]
+    }
 
     func start() {
         guard !started else { return }
@@ -48,12 +57,16 @@ final class PlatformSnapshotService {
         var collections: [Collection]
         var units: UnitSystem
         var mode: String
+        var routes: [SavedRoute]
+        var canvases: [SavedCanvas]
+        var searches: [RecentSearchEntry]
     }
 
     private var inputs: Inputs {
         Inputs(account: AccountScope.shared.current, bookmarks: BookmarksStore.shared.bookmarks,
                collections: CollectionsStore.shared.collections, units: AppStore.shared.unitSystem,
-               mode: DirectionsStore.shared.selectedMode)
+               mode: DirectionsStore.shared.selectedMode, routes: RoutesStore.shared.routes, canvases: CanvasesStore.shared.canvases,
+               searches: RecentsStore.shared.searches.newestFirst)
     }
 
     private func schedule() {
@@ -74,23 +87,32 @@ final class PlatformSnapshotService {
             bookmarks: inputs.bookmarks, collections: inputs.collections,
             labels: .init(frequent: { t(Frequents.meta($0).labelKey) }, collection: { CollectionDisplay.title($0) })
         )
-        guard snapshot != written else { return }
-        do {
-            try PlatformSnapshotFile.write(snapshot)
-        } catch {
-            return
+        if snapshot != written {
+            do {
+                try PlatformSnapshotFile.write(snapshot)
+            } catch {
+                return
+            }
+            written = snapshot
+            WidgetCenter.shared.reloadAllTimelines()
+            ParchmentAppShortcuts.updateAppShortcutParameters()
         }
-        written = snapshot
-        WidgetCenter.shared.reloadAllTimelines()
-        ParchmentAppShortcuts.updateAppShortcutParameters()
+        let collections = inputs.collections.filter { !$0.isArchived && !$0.locked }
+        let next = Indexed(places: snapshot.places, collections: collections.map(\.id),
+                           entries: SpotlightEntries.make(routes: inputs.routes, canvases: inputs.canvases, searches: inputs.searches))
+        guard next != indexed else { return }
         try? await Task.sleep(for: Self.spotlightDelay)
-        guard !Task.isCancelled, written == snapshot else { return }
-        await SpotlightIndex.replace(places: snapshot.places, collections: inputs.collections.filter { !$0.isArchived && !$0.locked })
+        guard !Task.isCancelled else { return }
+        indexed = next
+        QuickActions.update(snapshot)
+        await SpotlightIndex.replace(places: snapshot.places, collections: collections, entries: next.entries)
     }
 
     private func wipe() {
         guard written != nil || PlatformSnapshotFile.read() != nil else { return }
         written = nil
+        indexed = nil
+        QuickActions.update(nil)
         PlatformSnapshotFile.clear()
         PendingSharesFile.clear()
         WidgetCenter.shared.reloadAllTimelines()

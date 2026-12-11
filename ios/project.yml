@@ -98,6 +98,18 @@ targets:
         NSSupportsLiveActivities: true
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
+        # Titles are keys in InfoPlist.xcstrings; the frequents are added at runtime (QuickActions).
+        UIApplicationShortcutItems:
+          - UIApplicationShortcutItemType: app.parchment.search
+            UIApplicationShortcutItemTitle: ShortcutSearch
+            UIApplicationShortcutItemIconSymbolName: magnifyingglass
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///search
+          - UIApplicationShortcutItemType: app.parchment.directions
+            UIApplicationShortcutItemTitle: ShortcutDirections
+            UIApplicationShortcutItemIconSymbolName: arrow.triangle.turn.up.right.diamond.fill
+            UIApplicationShortcutItemUserInfo:
+              link: parchment:///directions
         CFBundleURLTypes:
           - CFBundleURLName: app.parchment
             CFBundleURLSchemes: [parchment]

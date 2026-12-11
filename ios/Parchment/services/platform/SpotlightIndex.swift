@@ -2,19 +2,22 @@ import CoreSpotlight
 import Foundation
 import ParchmentKit
 
-/// Saved places and collections in Spotlight, on this device only: names, addresses and collection names, never notes.
-/// Places are indexed as `PlaceEntity`, which `OpenPlaceIntent` opens; a collection's identifier is the path it opens.
+/// Saved places, collections, routes, canvases and recent searches in Spotlight, on this device only: names, addresses
+/// and collection names, never notes. Places are indexed as `PlaceEntity`, which `OpenPlaceIntent` opens; every other
+/// item's identifier is the path it opens.
 enum SpotlightIndex {
     /// Places indexed as plain items before they were entities.
     private static let legacyPlacesDomain = "app.parchment.places"
     private static let collectionsDomain = "app.parchment.collections"
+    private static let domains = [legacyPlacesDomain, collectionsDomain] + SpotlightEntries.Kind.allCases.map(domain)
 
-    static func replace(places: [PlatformSnapshot.Place], collections: [Collection]) async {
+    static func replace(places: [PlatformSnapshot.Place], collections: [Collection], entries: [SpotlightEntries.Entry] = []) async {
         let index = CSSearchableIndex.default()
         try? await index.deleteAppEntities(ofType: PlaceEntity.self)
-        try? await index.deleteSearchableItems(withDomainIdentifiers: [legacyPlacesDomain, collectionsDomain])
+        try? await index.deleteSearchableItems(withDomainIdentifiers: domains)
         if !places.isEmpty { try? await index.indexAppEntities(places.map(PlaceEntity.init)) }
-        if !collections.isEmpty { try? await index.indexSearchableItems(collections.map(item)) }
+        let items = collections.map(item) + entries.map(item)
+        if !items.isEmpty { try? await index.indexSearchableItems(items) }
     }
 
     static func removeAll() async {
@@ -36,4 +39,13 @@ enum SpotlightIndex {
         return CSSearchableItem(uniqueIdentifier: RouteParser.path(for: .collection(id: collection.id)), domainIdentifier: collectionsDomain,
                                 attributeSet: attributes)
     }
+
+    private static func item(_ entry: SpotlightEntries.Entry) -> CSSearchableItem {
+        let attributes = CSSearchableItemAttributeSet(contentType: .content)
+        attributes.title = entry.title
+        attributes.contentDescription = String(localized: String.LocalizationValue(entry.kind.labelKey))
+        return CSSearchableItem(uniqueIdentifier: entry.path, domainIdentifier: domain(entry.kind), attributeSet: attributes)
+    }
+
+    nonisolated private static func domain(_ kind: SpotlightEntries.Kind) -> String { "app.parchment.\(kind.rawValue)" }
 }

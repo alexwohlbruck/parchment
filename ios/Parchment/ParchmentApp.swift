@@ -46,6 +46,13 @@ struct ParchmentApp: App {
 
 /// System callbacks SwiftUI has no scene API for.
 final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+        if session.role == .windowApplication { configuration.delegateClass = ParchmentSceneDelegate.self }
+        return configuration
+    }
+
     /// A relaunch for the offline packages' background session: recreate it and let it report in.
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {

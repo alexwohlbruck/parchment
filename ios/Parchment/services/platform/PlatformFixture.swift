@@ -34,12 +34,21 @@ enum PlatformFixture {
         ]
     )
 
+    static let entries: [SpotlightEntries.Entry] = [
+        .init(path: "/routes/fixture-greenway", title: "Hudson River Greenway loop", kind: .route),
+        .init(path: "/canvases/fixture-brooklyn", title: "Weekend in Brooklyn", kind: .canvas),
+        .init(path: "/search?q=ramen", title: "ramen", kind: .recent),
+    ]
+
     static func install() {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()
-            Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }
+            Task {
+                QuickActions.update(snapshot)
+                await SpotlightIndex.replace(places: snapshot.places, collections: [], entries: entries)
+            }
         }
         if let kinds = LaunchOptions.activityPreview, !LaunchOptions.consumed("activity-preview") {
             endActivities()

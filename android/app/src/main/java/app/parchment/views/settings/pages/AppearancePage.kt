@@ -6,7 +6,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -20,6 +27,9 @@ import app.parchment.R
 import app.parchment.lib.i18n.t
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ZoomVisibility
+import app.parchment.lib.map.TrackpadScroll
+import app.parchment.components.ui.rememberHasPointerDevice
+import app.parchment.components.command.rememberPaletteAvailable
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.lib.map.ShadowMode
 import app.parchment.components.settings.SettingsPage
@@ -139,35 +149,41 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
             )
         }
         item {
-            SettingsSection(
-                flash = target == "controls",
-                title = stringResource(R.string.settings__mapSettings__controls__title),
-                rows = listOf(
-                    menuRow(
-                        R.string.settings__mapSettings__controls__zoom, R.drawable.ic_add,
-                        options = ZoomVisibility.entries.map { it.id to stringResource(it.label) },
-                        selected = settings.zoomVisibility(LocalLayoutMode.current.wide).id,
-                        onSelect = { id -> mapStore.update { it.copy(zoom = id) } },
-                        syncPath = "app.map.zoom",
-                    ),
-                    menuRow(
-                        R.string.settings__mapSettings__controls__weather, R.drawable.ic_partly_cloudy_day,
-                        options = listOf(
-                            "always" to stringResource(R.string.settings__mapSettings__controls__visibility__always),
-                            "never" to stringResource(R.string.settings__mapSettings__controls__visibility__never),
+            val pointerSettings = rememberHasPointerDevice() || rememberPaletteAvailable()
+            Column {
+                SettingsSection(
+                    flash = target == "controls",
+                    title = stringResource(R.string.settings__mapSettings__controls__title),
+                    rows = listOf(
+                        menuRow(
+                            R.string.settings__mapSettings__controls__zoom, R.drawable.ic_add,
+                            options = ZoomVisibility.entries.map { it.id to stringResource(it.label) },
+                            selected = settings.zoomVisibility(LocalLayoutMode.current.wide).id,
+                            onSelect = { id -> mapStore.update { it.copy(zoom = id) } },
+                            syncPath = "app.map.zoom",
                         ),
-                        selected = settings.weather,
-                        onSelect = { id -> mapStore.update { it.copy(weather = id) } },
+                        menuRow(
+                            R.string.settings__mapSettings__controls__weather, R.drawable.ic_partly_cloudy_day,
+                            options = listOf(
+                                "always" to stringResource(R.string.settings__mapSettings__controls__visibility__always),
+                                "never" to stringResource(R.string.settings__mapSettings__controls__visibility__never),
+                            ),
+                            selected = settings.weather,
+                            onSelect = { id -> mapStore.update { it.copy(weather = id) } },
+                        ),
+                        menuRow(
+                            R.string.settings__mapSettings__controls__compass, R.drawable.ic_explore,
+                            options = CompassVisibility.entries.map { it.id to stringResource(it.label) },
+                            selected = settings.compassVisibility.id,
+                            onSelect = { id -> mapStore.update { it.copy(compass = id) } },
+                            syncPath = "app.map.compass",
+                        ),
                     ),
-                    menuRow(
-                        R.string.settings__mapSettings__controls__compass, R.drawable.ic_explore,
-                        options = CompassVisibility.entries.map { it.id to stringResource(it.label) },
-                        selected = settings.compassVisibility.id,
-                        onSelect = { id -> mapStore.update { it.copy(compass = id) } },
-                        syncPath = "app.map.compass",
-                    ),
-                ),
-            )
+                )
+                if (pointerSettings) {
+                    TrackpadScrollItem(settings.trackpadScrolling) { choice -> mapStore.update { it.copy(trackpadScroll = choice.id) } }
+                }
+            }
         }
         item {
             SettingsSection(
@@ -212,6 +228,32 @@ private val ZoomVisibility.label
     get() = when (this) {
         ZoomVisibility.Always -> R.string.settings__mapSettings__controls__visibility__always
         ZoomVisibility.Never -> R.string.settings__mapSettings__controls__visibility__never
+    }
+
+@Composable
+private fun TrackpadScrollItem(selected: TrackpadScroll, onSelect: (TrackpadScroll) -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings__mapSettings__controls__trackpadScroll)) },
+        leadingContent = { Icon(painterResource(R.drawable.ic_touchpad_mouse), contentDescription = null) },
+        supportingContent = {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                TrackpadScroll.entries.forEachIndexed { index, choice ->
+                    SegmentedButton(
+                        selected = choice == selected,
+                        onClick = { onSelect(choice) },
+                        shape = SegmentedButtonDefaults.itemShape(index, TrackpadScroll.entries.size),
+                        label = { Text(stringResource(choice.label)) },
+                    )
+                }
+            }
+        },
+    )
+}
+
+private val TrackpadScroll.label
+    get() = when (this) {
+        TrackpadScroll.Pan -> R.string.settings__mapSettings__controls__trackpadScrollValues__pan
+        TrackpadScroll.Zoom -> R.string.settings__mapSettings__controls__trackpadScrollValues__zoom
     }
 
 private val CompassVisibility.label

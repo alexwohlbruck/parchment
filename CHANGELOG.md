@@ -61,6 +61,7 @@
 * iPhone and Android: admins can invite people and manage users, roles and permissions from Settings.
 * iPhone and Android: see OpenStreetMap notes on the map, read and reply to them, mark them resolved, and leave a new note from a long press.
 * iPhone and Android: suggest edits to a place's details on OpenStreetMap, mark a closed business, or add a missing place from a long press.
+* Android with a mouse or trackpad: choose whether two-finger trackpad scrolling moves or zooms the map, and the scroll wheel now zooms in smaller, smoother steps.
 
 ### Changed
 

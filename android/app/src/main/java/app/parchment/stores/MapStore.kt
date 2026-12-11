@@ -6,6 +6,7 @@ import app.parchment.lib.imagery.DEFAULT_IMAGERY_STACK
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.ShadowMode
+import app.parchment.lib.map.TrackpadScroll
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.Basemap
@@ -53,7 +54,11 @@ data class MapSettings(
     val zoom: String? = null,
     /** `controlSettings.weather`: `always` or `never`. Kept on the device, as on the web. */
     val weather: String = "always",
+    /** What a trackpad's two-finger scroll does; kept on the device, which owns the trackpad. */
+    val trackpadScroll: String = TrackpadScroll.Pan.id,
 ) {
+    val trackpadScrolling get() = TrackpadScroll.from(trackpadScroll)
+
     val weatherShown get() = weather != "never"
 
     val compassVisibility get() = CompassVisibility.from(compass)

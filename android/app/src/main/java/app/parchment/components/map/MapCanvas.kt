@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -817,6 +818,8 @@ fun MapCanvas(
     val powerSave = rememberPowerSaveMode()
     val thermal = rememberThermalTier()
     val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
+    val mapSettings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
+    SideEffect { mapView.trackpadScroll = mapSettings.trackpadScrolling }
     LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d, carConnected) {
         val map = state.map ?: return@LaunchedEffect
         frameCap.carConnected = carConnected
@@ -1022,6 +1025,25 @@ fun MapCanvas(
                     ModifierDrag.Tilt -> CameraUpdateFactory.tiltTo((camera.tilt - dy * DRAG_DEGREES_PER_PX).coerceIn(0.0, map.maxPitch))
                 }
                 map.moveCamera(moved)
+            }
+            fun pointerGesture() {
+                state.gestureSinceIdle = true
+                state.onUserGesture?.invoke()
+            }
+            mapView.onPointerZoom = { levels, x, y ->
+                val held = map.projection.fromScreenLocation(PointF(x, y))
+                // zoomBy(_, Point) re-centres on the point rather than holding it, so the map is shifted back after.
+                map.moveCamera(CameraUpdateFactory.zoomBy(levels))
+                // Off the globe there's no point to hold, so the zoom stays about the centre.
+                if (held.latitude.isFinite() && abs(held.latitude) < 85) {
+                    val moved = map.projection.toScreenLocation(held)
+                    if (moved.x.isFinite() && moved.y.isFinite()) map.scrollBy(x - moved.x, y - moved.y)
+                }
+                pointerGesture()
+            }
+            mapView.onPointerPan = { dx, dy ->
+                map.scrollBy(dx, dy)
+                pointerGesture()
             }
             mapView.onSecondaryClick = { x, y ->
                 val latLng = map.projection.fromScreenLocation(PointF(x, y))

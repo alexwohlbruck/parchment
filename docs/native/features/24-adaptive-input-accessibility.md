@@ -14,6 +14,7 @@ This is not a native-only feature. The web has the wide layout, the hotkeys and 
 | **24d** · Foldables, small and unusual screens | Hinge-aware layouts, tabletop and book postures, state kept across fold and unfold. Plus every screen that isn't a typical phone or tablet: small phones, Display Zoom and largest display size, narrow split-screen and Slide Over windows, flip-phone cover screens, landscape phones, dual-screen devices. See *24d · Screen matrix* | 24b |
 | **24e** · Guidance dash | The web's `GuidanceDashLayout` on iPad and Android tablets, which 14e lists as not built on either platform | 24b's size classes, and 14e/14g |
 | **24f** · Command palette | The web's ⌘K palette (`CommandPalette.vue`, `command.service.ts`, `useContextualCommands.ts`): commands, contextual commands, arguments, places, recents, settings search and Ask, on iPad and Android tablets, Chromebooks and desktop windows whenever a hardware keyboard is attached or the window is wide. Hidden on phones | 24c's shortcut table and key handling |
+| **24g** · Mac and laptops | Parchment as a real Mac app (Mac Catalyst) and on Android laptops (Googlebook, Chromebook, desktop windowing): windows, menu bar, toolbar, trackpad, keyboard-first, laptop-sized layouts. See *24g · Mac and laptops* | 24b, 24c, 24f |
 
 Each phase is built one platform item at a time and committed separately, iOS and Android in step, as the parity process requires.
 
@@ -1082,3 +1083,35 @@ Reuse the web's `palette.*` keys (placeholder, categories, commands, arguments).
 6. **The dash follows the web's width-only rule,** not 14e's "landscape" note, so a portrait iPad gets the dash.
 7. **Guidance announcements only replace a muted voice,** so screen-reader users never hear a prompt twice.
 8. **13 new strings** (24a *Copy*). The web should adopt the pan and move keys as follow-ups.
+
+
+# Phase 24g · Mac and laptops
+
+The iPad and Android tablet layouts (24b) with keyboard, pointer and the command palette (24c, 24f) are the base. This phase makes Parchment feel native on a Mac and on Android laptops rather than a tablet app in a window.
+
+## Mac
+
+**Approach:** a Mac Catalyst build of the iOS app, idiom *Optimize Interface for Mac*, so controls render at Mac sizes and the app gets a real menu bar, windows and toolbar. The *iPad app on Mac* route (no work) is the fallback while Catalyst is built; it must at least launch and work on Apple silicon (`Designed for iPad` destination kept enabled).
+
+- **Engine:** the fork's `build-ios.sh` adds a `maccatalyst` slice to `MapLibre.xcframework` (Metal is the same as iOS). The release pipeline publishes it in the same zip.
+- **Windows:** multiple windows (the scene setup from 14h already allows them); minimum 800 × 600; full screen; window restores its route and card state. The wide layout (24b) with the floating card is the Mac layout; the card is a sidebar-width panel at the leading edge, resizable by dragging its edge, as Maps on Mac.
+- **Menu bar:** File (New Window, Close), Edit (Undo/Redo from 18c, Copy, Find → search), View (map styles, layers, zoom, Show Sidebar, Enter Full Screen), Go (Search, Directions, Library, Lookout, My location), Window, Help; the 24c shortcut table fills it. Settings opens with ⌘, in its own window.
+- **Toolbar:** a unified toolbar with the search field, Directions and the layers button, as Maps on Mac.
+- **Pointer and trackpad:** hover everywhere (24c), right-click menus, pinch and rotate on the trackpad, two-finger scroll pans, ⌥-drag rotates, ⇧-drag tilts.
+- **Platform services:** notifications through `UNUserNotificationCenter`; widgets on the Mac desktop (WidgetKit runs on macOS for Catalyst apps' extensions where supported); Handoff with iPhone and the web (23h); Spotlight (23e); location via Core Location with the Mac's own permission prompt.
+- **Not on Mac:** Live Activities, CarPlay, picture-in-picture, Control Center controls, location recording in the background; hide their UI.
+
+## Android laptops (Googlebook, Chromebook, desktop windowing)
+
+- **Window:** resizable desktop windows from 280 dp (24d) to full screen, caption-bar insets, keeping state across resize (24b). Default launch size 1280 × 800 dp.
+- **Input:** keyboard first: focus on search at launch when a keyboard is attached, the full shortcut table in the system shortcuts helper, Tab and arrow focus everywhere (24c); mouse and touchpad: hover, right-click menus, wheel zoom, touchpad pinch and rotate, scroll without resizing sheets.
+- **Layout:** the wide layout with the floating card, map controls in the web's desktop corners; Settings as list–detail; the command palette always available.
+- **Platform services:** notifications, widgets on ChromeOS's desktop if supported, App Links and the share sheet, location via the platform.
+- **Not on laptops:** Android Auto, picture-in-picture during guidance (a laptop isn't driven with), the Quick Settings tile where the platform has none.
+
+## Acceptance
+
+1. Mac: the Catalyst app launches, signs in with a passkey, draws the 3D map at 60 fps on an M-series Mac, and every menu command works; ⌘N opens a second window with its own route.
+2. Mac: resizing from 800 × 600 to full screen keeps the card and route; trackpad pinch, rotate and scroll behave as Maps on Mac.
+3. Android laptop (ChromeOS emulator or an Android desktop-mode emulator): launches at 1280 × 800 with search focused when a keyboard is attached; resizing to 280 dp and back keeps state; Ctrl+K and the shortcuts helper work.
+4. Shots: `24g-mac-<screen>-<light|dark>`, `24g-laptop-<screen>-<light|dark>`.

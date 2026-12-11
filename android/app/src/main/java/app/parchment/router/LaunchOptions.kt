@@ -171,6 +171,8 @@ data class LaunchOptions(
     val adminFixture: Boolean = false,
     /** `--es settings-sheet new-key|invite|edit|create|editor:<integration id>` opens that editor once its page loads. */
     val settingsSheet: String? = null,
+    /** `--ez osm-fixture true`: the OpenStreetMap account reads as connected and note and quick edit writes answer locally (26). */
+    val osmFixture: Boolean = false,
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
     /** `--es tile-status-fixture busy|settled|failed`: the dashboard tiles' statuses from a scenario (30). */
@@ -263,6 +265,7 @@ data class LaunchOptions(
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
                 adminFixture = intent.getBooleanExtra("admin-fixture", false),
                 settingsSheet = intent.getStringExtra("settings-sheet"),
+                osmFixture = intent.getBooleanExtra("osm-fixture", false),
                 askFixture = intent.getStringExtra("ask-fixture"),
                 tileStatusFixture = intent.getStringExtra("tile-status-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),

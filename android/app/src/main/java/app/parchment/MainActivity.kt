@@ -15,20 +15,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
-import app.parchment.components.command.paletteAvailable
-import app.parchment.lib.ask.OpenRouterPkce
-import app.parchment.lib.guidance.PipPhase
 import app.parchment.lib.guidance.SimulationScript
-import app.parchment.lib.guidance.pipPhase
-import app.parchment.lib.router.RoutePath
-import app.parchment.lib.router.publicLinkTarget
 import app.parchment.router.LaunchOptions
+import app.parchment.lib.router.publicLinkTarget
+import app.parchment.lib.router.RoutePath
+import app.parchment.lib.ask.OpenRouterPkce
+import app.parchment.services.osm.OsmAccountService
 import app.parchment.router.Route
+import app.parchment.services.platform.PlatformIntents
+import app.parchment.services.library.MapFileOpener
+import app.parchment.services.system.shortcutGroups
+import app.parchment.components.command.paletteAvailable
+import app.parchment.lib.guidance.PipPhase
+import app.parchment.lib.guidance.pipPhase
 import app.parchment.services.guidance.GuidanceNotification
 import app.parchment.services.guidance.GuidancePip
-import app.parchment.services.library.MapFileOpener
-import app.parchment.services.platform.PlatformIntents
-import app.parchment.services.system.shortcutGroups
 import app.parchment.stores.HistoryStore
 import app.parchment.stores.developer.DeveloperSettings
 import kotlinx.coroutines.flow.combine
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
         }
         if (launch.friendsFixture) app.parchment.views.debug.FriendsFixture.install(container, devices = launch.devicesFixture)
         if (launch.adminFixture) app.parchment.views.debug.AdminFixture.install(container)
+        if (launch.osmFixture) container.osmAccount.fixture = app.parchment.views.debug.OsmFixture
         if (launch.widgetFixture) app.parchment.views.debug.WidgetFixture.install(container)
         launch.frequentsFixture?.let { container.bookmarksStore.fixture = app.parchment.views.debug.FrequentsFixture.bookmarks(it) }
         launch.notificationFixture?.let { app.parchment.views.debug.NotificationFixture.post(this, container, it) }
@@ -165,7 +167,7 @@ class MainActivity : ComponentActivity() {
         RoutePath.parse(path, includeDeveloper = false)?.let { (application as ParchmentApp).container.incomingRoute.value = it }
     }
 
-    /** An App Link, OpenRouter's sign-in coming back, a `geo:` URI or another maps app's link. */
+    /** An App Link, OpenRouter's or OpenStreetMap's sign-in coming back, a `geo:` URI or another maps app's link. */
     private fun openLinkFrom(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         val container = (application as ParchmentApp).container
@@ -177,6 +179,11 @@ class MainActivity : ComponentActivity() {
         if (Uri.parse(url).path == OpenRouterPkce.CALLBACK_PATH) {
             val uri = Uri.parse(url)
             container.incomingRoute.value = Route.ConnectOpenRouter(uri.getQueryParameter("code"), uri.getQueryParameter("state"))
+            return
+        }
+        if (Uri.parse(url).path == OsmAccountService.CALLBACK_PATH) {
+            val uri = Uri.parse(url)
+            container.completeOsmConnect(uri.getQueryParameter("status"), uri.getQueryParameter("message"))
             return
         }
         publicLinkTarget(url, container.serverStore.selected.value)?.let {

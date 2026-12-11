@@ -95,9 +95,11 @@ object RoutePath {
         Route.SystemIntegrations -> "/settings/system-integrations"
         Route.Developer -> "/settings/developer"
         is Route.Note -> path("note", route.id)
-        Route.NoteCreate -> "/note/create"
-        Route.QuickEditNew -> "/edit/new"
-        is Route.QuickEditElement -> path("edit", route.type, route.id)
+        is Route.NoteCreate -> "/note/create" + queryString(
+            "lat" to route.lat?.toString(), "lng" to route.lng?.toString(), "text" to route.text, "place" to route.place,
+        )
+        is Route.QuickEditNew -> "/edit/new" + queryString("lat" to route.lat?.toString(), "lng" to route.lng?.toString(), "place" to route.place)
+        is Route.QuickEditElement -> path("edit", route.type, route.id) + queryString("place" to route.place)
         Route.Lookout -> "/lookout"
         is Route.FriendDetail -> path("lookout", "friend", route.handle)
         is Route.DeviceDetail -> path("lookout", "device", route.id)
@@ -165,10 +167,10 @@ object RoutePath {
                 s[2], s[3],
                 TransitRouteQuery(query["direction"]?.ifEmpty { null }, query["trip"]?.ifEmpty { null }, query["vehicle"]?.ifEmpty { null }),
             )
-            at("note", "create") -> Route.NoteCreate
+            at("note", "create") -> Route.NoteCreate(query["lat"]?.toDoubleOrNull(), query["lng"]?.toDoubleOrNull(), query["text"], query["place"])
             at("note", null) -> Route.Note(s[1])
-            at("edit", "new") -> Route.QuickEditNew
-            at("edit", null, null) -> quickEditElement(s[1], s[2])
+            at("edit", "new") -> Route.QuickEditNew(query["lat"]?.toDoubleOrNull(), query["lng"]?.toDoubleOrNull(), query["place"])
+            at("edit", null, null) -> quickEditElement(s[1], s[2], query["place"])
             at("library") -> Route.Library(LibraryKind.Collections)
             at("library", "archive", null) -> libraryKind(s[2])?.let(Route::LibraryArchive)
             at("library", "collections", null) -> Route.Collection(s[2])
@@ -239,8 +241,8 @@ object RoutePath {
     private val DIGITS = Regex("\\d+")
 
     /** `/edit/:type(node|way|relation)/:id(\d+)` */
-    private fun quickEditElement(type: String, id: String) =
-        if (type in OSM_ELEMENT_TYPES && id.matches(DIGITS)) Route.QuickEditElement(type, id) else null
+    private fun quickEditElement(type: String, id: String, place: String?) =
+        if (type in OSM_ELEMENT_TYPES && id.matches(DIGITS)) Route.QuickEditElement(type, id, place) else null
 
     private fun libraryKind(segment: String) = LibraryKind.entries.find { it.segment == segment }
 

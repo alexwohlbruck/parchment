@@ -180,6 +180,11 @@ import app.parchment.stores.DeviceIdStore
 import app.parchment.stores.HistoryStore
 import app.parchment.stores.LayerAppearanceStore
 import app.parchment.stores.LayersStore
+import app.parchment.stores.notes.NotesStore
+import app.parchment.stores.map.CentrePinStore
+import app.parchment.services.osm.NotesService
+import app.parchment.services.osm.OsmAccountService
+import app.parchment.services.osm.QuickEditService
 import app.parchment.stores.MapStore
 import app.parchment.stores.MapTimeStore
 import app.parchment.stores.NoticeAction
@@ -500,6 +505,11 @@ class AppContainer(context: Context) {
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
     val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
+    val notesStore = NotesStore(File(context.cacheDir, "notes-cache.json"))
+    val centrePinStore = CentrePinStore()
+    val osmAccount = OsmAccountService(api, integrationsStore, layersStore, notesStore) { serverStore.selected.value }
+    val notesService = NotesService(api, notesStore, osmAccount)
+    val quickEditService = QuickEditService(api, osmAccount, placeService)
     val timelineService = TimelineService(api)
     val timelineStore = TimelineStore(
         scope, timelineService, integrationsStore::dawarichCredentials,
@@ -813,6 +823,20 @@ class AppContainer(context: Context) {
     }
 
     fun showError(error: Throwable) = historyStore.error(errorMessage(error, devicesContext.resources))
+
+    /** OpenStreetMap's sign-in came back through `/oauth/osm.html` (26). */
+    fun completeOsmConnect(status: String?, message: String?) {
+        scope.launch {
+            try {
+                osmAccount.complete(status, message)
+                historyStore.show(strings.t("settings.integrations.osm.connected"))
+            } catch (e: OsmAccountService.Failure) {
+                historyStore.error(e.serverMessage ?: strings.t("settings.integrations.osm.authError"))
+            } catch (e: java.io.IOException) {
+                historyStore.error(strings.t("settings.integrations.osm.authError"))
+            }
+        }
+    }
 
     /** Re-sends the FCM token and its `locate` capability; the relaxed cadence follows it. */
     suspend fun refreshPush() {

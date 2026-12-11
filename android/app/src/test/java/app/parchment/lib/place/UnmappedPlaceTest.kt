@@ -1,5 +1,6 @@
 package app.parchment.lib.place
 
+import app.parchment.router.Route
 import app.parchment.types.AttributedValue
 import app.parchment.types.Coordinates
 import app.parchment.types.Place
@@ -20,8 +21,21 @@ class UnmappedPlaceTest {
 
     @Test
     fun `reads the site and the place it replaces`() {
-        assertEquals(UnmappedPlace(false, "dyadcoffee.com", null), unmappedPlace(place("""{"noteText":"x"}""")))
-        assertEquals(UnmappedPlace(true, "dyadcoffee.com", "Old Cafe"), unmappedPlace(place("""{"opensSoon":true,"replaces":{"formerName":"Old Cafe","type":"node","id":1}}""")))
+        val point = Coordinates(35.2, -80.8)
+        assertEquals(UnmappedPlace(false, "dyadcoffee.com", null, "web/1", point, null, "x"), unmappedPlace(place("""{"noteText":"x"}""")))
+        assertEquals(
+            UnmappedPlace(true, "dyadcoffee.com", "Old Cafe", "web/1", point, "node" to "1"),
+            unmappedPlace(place("""{"opensSoon":true,"replaces":{"formerName":"Old Cafe","type":"node","id":1}}""")),
+        )
+    }
+
+    @Test
+    fun `adds a new place, or updates the one it replaces, and tells mappers with its note`() {
+        val adds = unmappedPlace(place("""{"noteText":"Dyad Coffee opened here"}"""))!!
+        assertEquals(Route.QuickEditNew(35.2, -80.8, "web/1"), adds.addRoute)
+        assertEquals(Route.NoteCreate(35.2, -80.8, "Dyad Coffee opened here", "web/1"), adds.noteRoute)
+        val updates = unmappedPlace(place("""{"replaces":{"type":"way","id":42}}"""))!!
+        assertEquals(Route.QuickEditElement("way", "42", "web/1"), updates.addRoute)
     }
 
     @Test

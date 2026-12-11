@@ -99,6 +99,8 @@ import app.parchment.components.map.OffscreenMarkerHint
 import app.parchment.components.map.markers.DeviceMarkers
 import app.parchment.components.map.markers.FriendMarkers
 import app.parchment.components.map.markers.TrackerMarkers
+import app.parchment.components.map.markers.NoteMarkers
+import app.parchment.components.map.markers.CentrePin
 import app.parchment.components.vehicles.VehiclePickBanner
 import app.parchment.components.guidance.GuidanceResumeOffer
 import androidx.compose.animation.core.animateDpAsState
@@ -238,6 +240,8 @@ fun MapScreen(
         TrackerMarkers(mapCanvasState)
         DeviceMarkers(mapCanvasState)
         FriendMarkers(mapCanvasState)
+        NoteMarkers(mapCanvasState)
+        CentrePin(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)
         app.parchment.components.map.RouteBuilderOverlay(mapCanvasState)

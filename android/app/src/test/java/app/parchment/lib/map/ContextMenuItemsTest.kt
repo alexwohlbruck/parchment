@@ -29,8 +29,8 @@ class ContextMenuItemsTest {
     }
 
     @Test fun `swaps the directions items for Add stop when multistop`() {
-        assertEquals(listOf(ContextMenuItem.DirectionsFrom, ContextMenuItem.DirectionsTo, ContextMenuItem.Measure(false)), sections()[1])
-        assertEquals(listOf(ContextMenuItem.AddStop, ContextMenuItem.Measure(false)), sections(multistop = true)[1])
+        assertEquals(listOf(ContextMenuItem.DirectionsFrom, ContextMenuItem.DirectionsTo, ContextMenuItem.AddNote, ContextMenuItem.Measure(false)), sections()[1])
+        assertEquals(listOf(ContextMenuItem.AddStop, ContextMenuItem.AddNote, ContextMenuItem.Measure(false)), sections(multistop = true)[1])
         assertEquals(ContextMenuItem.Measure(true), contextMenuSections(ContextSpot(point), false, measuring = true)[1].last())
     }
 

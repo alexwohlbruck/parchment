@@ -2,8 +2,7 @@ package app.parchment.lib.layers
 
 /**
  * The top-level groups and ungrouped layers this app can draw. A row outside it is left out of the
- * layers sheet, so a switch never does nothing; OSM notes, Wildfires and Mapbox traffic each need a
- * renderer of their own.
+ * layers sheet, so a switch never does nothing; Wildfires and Mapbox traffic each need a renderer of their own.
  */
 val DRAWABLE_TEMPLATES = setOf(
     "default:group:cycling",
@@ -18,9 +17,10 @@ val DRAWABLE_TEMPLATES = setOf(
 
 const val FRIENDS_LAYER = "default:friends-locations"
 const val TRACKERS_LAYER = "default:trackers-locations"
+const val NOTES_LAYER = "default:osm-notes"
 
-/** Rows the layers sheet offers: the overlays, and Friends and Trackers, which draw themselves as markers. */
-val SELECTABLE_TEMPLATES = DRAWABLE_TEMPLATES + FRIENDS_LAYER + TRACKERS_LAYER
+/** Rows the layers sheet offers: the overlays, and Friends, Trackers and OSM notes, which draw themselves as markers. */
+val SELECTABLE_TEMPLATES = DRAWABLE_TEMPLATES + FRIENDS_LAYER + TRACKERS_LAYER + NOTES_LAYER
 
 private const val MAPLIBRE = "maplibre"
 

@@ -164,9 +164,14 @@ sealed interface Route {
     data object Developer : Route { override val name = AppRoute.DEVELOPER }
 
     data class Note(val id: String) : Route { override val name = AppRoute.NOTE }
-    data object NoteCreate : Route { override val name = AppRoute.NOTE_CREATE }
-    data object QuickEditNew : Route { override val name = AppRoute.QUICK_EDIT_NEW }
-    data class QuickEditElement(val type: String, val id: String) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
+    /** `/note/create?lat&lng&text&place`: the point, text to start from, and the place found on the web it's about. */
+    data class NoteCreate(val lat: Double? = null, val lng: Double? = null, val text: String? = null, val place: String? = null) : Route {
+        override val name = AppRoute.NOTE_CREATE
+    }
+    data class QuickEditNew(val lat: Double? = null, val lng: Double? = null, val place: String? = null) : Route {
+        override val name = AppRoute.QUICK_EDIT_NEW
+    }
+    data class QuickEditElement(val type: String, val id: String, val place: String? = null) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
     data object Lookout : Route { override val name = AppRoute.LOOKOUT }
     data class FriendDetail(val handle: String) : Route { override val name = AppRoute.FRIEND_DETAIL }
     data class DeviceDetail(val id: String) : Route { override val name = AppRoute.DEVICE_DETAIL }

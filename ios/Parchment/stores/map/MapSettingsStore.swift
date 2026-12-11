@@ -36,6 +36,7 @@ final class MapSettingsStore {
         static let compass = "map-compass"
         static let compassChosen = "map-compass-chosen"
         static let zoomControl = "map-control-zoom"
+        static let weatherControl = "map-control-weather"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -82,6 +83,9 @@ final class MapSettingsStore {
     /// `controlSettings.zoom`, nil until chosen so the layout's default applies. Only a chosen value syncs.
     var zoomControl: ControlVisibility? { didSet { defaults.set(zoomControl?.rawValue, forKey: Key.zoomControl) } }
 
+    /// `controlSettings.weather`: Always or Never. Kept on the device, as on the web.
+    var weatherControl: ControlVisibility { didSet { defaults.set(weatherControl.rawValue, forKey: Key.weatherControl) } }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -112,6 +116,7 @@ final class MapSettingsStore {
         compassChosen = defaults.object(forKey: Key.compassChosen) as? Bool ?? (compass != .whileRotating)
         streetViewControl = defaults.string(forKey: Key.streetViewControl).flatMap(ControlVisibility.init)
         zoomControl = defaults.string(forKey: Key.zoomControl).flatMap(ControlVisibility.init)
+        weatherControl = defaults.string(forKey: Key.weatherControl).flatMap(ControlVisibility.init) ?? .always
     }
 
     func showsZoomControl(_ layout: LayoutMode, narrow: Bool = false) -> Bool {

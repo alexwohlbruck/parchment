@@ -58,6 +58,35 @@ export interface Locale {
   androidQualifier: string | null
 }
 
+/** Keys repeated within one object, which `JSON.parse` silently collapses to the last copy (a text merge can leave them). */
+export function duplicateKeys(json: string): string[] {
+  const found: string[] = []
+  const stack: { keys: Set<string>; path: string }[] = []
+  let pending = ''
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i]
+    if (c === '"') {
+      let end = i + 1
+      while (json[end] !== '"') end += json[end] === '\\' ? 2 : 1
+      const text = JSON.parse(json.slice(i, end + 1)) as string
+      let next = end + 1
+      while (/\s/.test(json[next] ?? '')) next++
+      const top = stack[stack.length - 1]
+      if (json[next] === ':' && top) {
+        if (top.keys.has(text)) found.push(top.path + text)
+        top.keys.add(text)
+        pending = top.path + text + '.'
+      }
+      i = end
+    } else if (c === '{') {
+      stack.push({ keys: new Set(), path: pending })
+    } else if (c === '}') {
+      stack.pop()
+    }
+  }
+  return found
+}
+
 export function flatten(tree: unknown, prefix = '', out: Messages = {}, errors: string[] = []): Messages {
   for (const [key, value] of Object.entries(tree as Record<string, unknown>)) {
     const path = prefix ? `${prefix}.${key}` : key
@@ -241,7 +270,9 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   const warnings: string[] = []
   const messages: Record<string, Messages> = {}
   for (const tag of tags) {
-    messages[tag] = flatten(JSON.parse(readFileSync(join(i18nDir, `${tag}.json`), 'utf8')), '', {}, errors)
+    const json = readFileSync(join(i18nDir, `${tag}.json`), 'utf8')
+    for (const key of duplicateKeys(json)) errors.push(`${tag}.json repeats ${key}`)
+    messages[tag] = flatten(JSON.parse(json), '', {}, errors)
   }
   const baseKeys = Object.keys(messages[baseTag]).sort()
 

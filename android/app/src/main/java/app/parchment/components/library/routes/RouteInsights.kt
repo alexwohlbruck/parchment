@@ -57,7 +57,27 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.directions.cssColor
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.directions.ManeuverIcon
+import app.parchment.lib.directions.Climb
+import app.parchment.lib.directions.ClimbCategory
 import app.parchment.lib.directions.PROFILE_TABS
+import app.parchment.lib.directions.RouteCue
+import app.parchment.lib.directions.detectClimbs
+import app.parchment.lib.directions.maneuverKind
+import app.parchment.lib.directions.routeCues
+import app.parchment.lib.directions.sliceAlong
+import app.parchment.router.LocalMapCanvasState
+import app.parchment.types.GeometryBounds
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
 import app.parchment.lib.directions.ProfilePoint
 import app.parchment.lib.directions.RouteEdgeSegment
 import app.parchment.lib.directions.RouteProfileType
@@ -91,8 +111,9 @@ import kotlin.math.roundToInt
 private val CHART_HEIGHT = 120.dp
 
 /**
- * `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile,
- * scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface bar.
+ * `RouteInsights.vue` with `ElevationChart.vue`, `RouteProfileStats.vue`, `RouteClimbList.vue` and `RouteCueSheet.vue`:
+ * the elevation chart coloured by a profile, scrubbed to a point on the map, the highest, lowest and steepest figures and
+ * the surface bar, then the climbs and the turns.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -115,13 +136,22 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
     val profileEdges = remember(profile, edges, data) { edgesForProfile(profile, edges, data) }
     var scrub by remember { mutableStateOf<Double?>(null) }
     val color = getTravelModeColor(mode)
+    val climbs = remember(data) { detectClimbs(data) }
+    val cues = remember(segments, distances) { routeCues(segments, distances) }
+    var selectedClimb by remember(geometry) { mutableStateOf<Int?>(null) }
+    var pinned by remember(geometry) { mutableStateOf<List<Double>?>(null) }
+    val map = LocalMapCanvasState.current
 
     LaunchedEffect(geometry, profileEdges, profile, color) {
         store.show(owner, if (profile in profiles && profileEdges.isNotEmpty() && total > 0 && geometry.size > 1) {
             RouteInsightsProfile(geometry, routeGradientStops(profileEdges, total, profile, color, false), color)
         } else null)
     }
-    LaunchedEffect(scrub) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } }
+    LaunchedEffect(scrub, pinned) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } ?: pinned }
+    LaunchedEffect(selectedClimb, climbs) {
+        val climb = selectedClimb?.let(climbs::getOrNull)
+        store.highlight.value = climb?.let { sliceAlong(geometry, distances, it.startDistance, it.endDistance) }
+    }
     DisposableEffect(Unit) { onDispose { store.clear(owner) } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,8 +167,115 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
                 if (profiles.size > 1) ProfileMenu(profile, profiles, t) { chosen = it }
             }
         }
-        if (data.size > 1) ElevationChart(data, mode, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t)
+        if (data.size > 1) ElevationChart(data, mode, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t, climbs, selectedClimb)
         Figures(data, surfaceBreakdown(edges, total), metric, t)
+        if (climbs.isNotEmpty()) ClimbList(climbs, selectedClimb, metric, t) { index ->
+            selectedClimb = index.takeIf { it != selectedClimb }
+            val climb = selectedClimb?.let(climbs::getOrNull) ?: return@ClimbList
+            val stretch = sliceAlong(geometry, distances, climb.startDistance, climb.endDistance)
+            map.fitBounds(GeometryBounds(stretch.minOf { it[1] }, stretch.minOf { it[0] }, stretch.maxOf { it[1] }, stretch.maxOf { it[0] }), 22.0)
+        }
+        if (cues.isNotEmpty()) TurnList(cues, metric, t) { cue ->
+            pinned = cue.coordinate
+            val (lng, lat) = cue.coordinate
+            map.fitBounds(GeometryBounds(lat, lng, lat, lng), 17.0)
+        }
+    }
+}
+
+/** A climb's category as the chart and the list label it. */
+private fun categoryLabel(climb: Climb, t: app.parchment.lib.i18n.Translate) = when (val category = climb.category) {
+    null -> null
+    ClimbCategory.HC -> t("library.routeInsights.categoryHC")
+    else -> t("library.routeInsights.category", mapOf("category" to category.id))
+}
+
+@Composable
+private fun SectionTitle(title: String, count: Int, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text("$count", style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun ClimbList(climbs: List<Climb>, selected: Int?, metric: Boolean, t: app.parchment.lib.i18n.Translate, onPick: (Int) -> Unit) {
+    Column(Modifier.padding(top = 4.dp)) {
+        SectionTitle(t("library.routeInsights.climbs"), climbs.size, Modifier.padding(bottom = 2.dp))
+        climbs.forEachIndexed { index, climb ->
+            val picked = index == selected
+            val tnum = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (picked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
+                    .selectable(picked, role = Role.Button) { onPick(index) }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        t("library.routeInsights.climb", mapOf("distance" to formatDistance(climb.length, metric), "grade" to "%.1f%%".format(climb.averageGrade))),
+                        style = tnum, fontWeight = FontWeight.Medium, maxLines = 1,
+                    )
+                    Text(
+                        t("library.routeInsights.climbDetail", mapOf(
+                            "gain" to formatElevation(climb.gain, metric),
+                            "grade" to "${climb.maxGrade.roundToInt()}%",
+                            "distance" to formatDistance(climb.startDistance, metric),
+                        )),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    )
+                }
+                categoryLabel(climb, t)?.let { label ->
+                    Surface(shape = CircleShape, color = if (picked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = if (picked) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant) {
+                        Text(label, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TurnList(cues: List<RouteCue>, metric: Boolean, t: app.parchment.lib.i18n.Translate, onPick: (RouteCue) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 180f else 0f, label = "turns-chevron")
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .clickable(onClickLabel = t(if (open) "general.collapse" else "general.expand"), role = Role.Button) { open = !open }
+                .heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionTitle(t("library.routeInsights.turns"), cues.size, Modifier.weight(1f).semantics { heading() })
+            LucideIcon("ChevronDown", 18.dp, Modifier.rotate(turn), tint = muted)
+        }
+        AnimatedVisibility(open) {
+            Column {
+                cues.forEachIndexed { index, cue ->
+                    val since = if (index > 0) cue.startDistance - cues[index - 1].startDistance else null
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onPick(cue) }
+                            .heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ManeuverIcon(maneuverKind(cue.type, cue.modifier), Modifier.size(20.dp), cue.exitNumber, tint = muted)
+                        Text(cue.text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Column(horizontalAlignment = Alignment.End) {
+                            since?.let { Text(formatDistance(it, metric), style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")) }
+                            Text(formatDistance(cue.startDistance, metric), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = muted)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -172,8 +309,12 @@ private fun ElevationChart(
     scrub: Double?,
     onScrub: (Double?) -> Unit,
     t: app.parchment.lib.i18n.Translate,
+    climbs: List<Climb>,
+    selectedClimb: Int?,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val bandColor = MaterialTheme.colorScheme.onSurface
+    val bandLabelStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
     val rule = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
     val length = data.last().distance
     val (low, high) = remember(data) { elevationDomain(data) }
@@ -227,6 +368,16 @@ private fun ElevationChart(
                         drawLine(grid, Offset(0f, y(e)), Offset(plotPx, y(e)), 0.5.dp.toPx(), pathEffect = dash)
                         drawText(label, topLeft = Offset(plotPx + 6.dp.toPx(), (y(e) - label.size.height / 2f).coerceIn(0f, size.height - label.size.height)))
                     }
+                }
+                climbs.forEachIndexed { index, climb ->
+                    val picked = index == selectedClimb
+                    val left = x(climb.startDistance)
+                    val width = maxOf(1f, x(climb.endDistance) - left)
+                    drawRect(bandColor.copy(alpha = if (picked) 0.12f else 0.04f), Offset(left, 0f), androidx.compose.ui.geometry.Size(width, size.height))
+                    val label = categoryLabel(climb, t) ?: return@forEachIndexed
+                    if (width < 18.dp.toPx()) return@forEachIndexed
+                    val text = measurer.measure(label, bandLabelStyle.copy(color = if (picked) bandColor else bandColor.copy(alpha = 0.6f)))
+                    drawText(text, topLeft = Offset(left + (width - text.size.width) / 2f, 4.dp.toPx()))
                 }
                 for ((color, points) in runs) {
                     val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.distance), y(p.elevation)) else lineTo(x(p.distance), y(p.elevation)) } }

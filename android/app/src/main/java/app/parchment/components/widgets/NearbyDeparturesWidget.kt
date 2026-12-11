@@ -59,7 +59,8 @@ import java.util.Date
  * line and direction; large adds Around you's map with the stations on it. Tapping a line opens its station; tapping the station's name fetches again.
  */
 class NearbyDeparturesWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, LARGE))
+    // Exact, so the large size's map is as tall as its real width needs.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val container = context.container

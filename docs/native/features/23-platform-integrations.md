@@ -14,6 +14,7 @@ Each phase is built and reviewed on its own, on both platforms together where it
 | 23d | Home and lock screen widgets | ✓ | ✓ | 23w, 13c, 15 |
 | 23e | Shortcuts, intents, Spotlight, Control Center, Quick Settings tile | ✓ | ✓ | 23w, 13c; *Share my location* waits on 20/22 |
 | 23f | Opening locations from other apps, share targets | ✓ | ✓ | 23w (iOS extension), 13b |
+| 23j | Deep links: association files shipped, `parchment://` on Android, a documented link format, link previews, smart banners | ✓ | ✓ | 23f |
 | 23i | Widgets, second round: Leave by, Nearby departures, Around you, Friends, Line status, Want to go, Your week (replaces Trip time and Directions home) | ✓ | ✓ | 23d, 20, 18, 15 |
 | 23h | More system hooks: icon quick actions, PiP guidance, system search, text selection, map files, Handoff, contacts, Visual Intelligence, themed icons | ✓ | ✓ | 23e, 23f, 17 |
 | 23g | Later: not built here | | | |
@@ -318,6 +319,23 @@ Leave by: reload when the chosen plan's departure passes or every 15 min, whiche
 3. Around you's snapshot matches the app's map style in light and dark, and friend avatars sit on their positions.
 4. No widget appears in `dumpsys location` or iOS location usage as requesting updates.
 5. Shots for every widget and size, light and dark, Android with two wallpapers: `23i-<widget>-<size>-<light|dark>`.
+
+## 23j · Deep links
+
+23f made every web path open the same screen in the apps (iOS universal links and `parchment://`, Android App Links, `geo:` and Maps links). This phase closes the gaps so any link, from anywhere, lands in the right place on whichever client the person has.
+
+| Item | What | Where |
+|---|---|---|
+| **Ship the association files** | Deploy the extended `apple-app-site-association` (every routed path) and check `assetlinks.json` lists the release and debug signing fingerprints for `app.parchment` and `app.parchment.debug`. Validate with Apple's AASA validator and `adb shell pm verify-app-links --re-verify app.parchment` | `web/public/.well-known/` (web deploy) |
+| **`parchment://` on Android** | The same custom scheme iOS has, routed through `RouteParser.kt`, so Shortcuts-style automation (Tasker, launchers, NFC tags) and other apps can open any screen | Manifest, `MainActivity` |
+| **A link format other apps can build** | Documented, stable query links that work on web and both apps, modelled on Google's Maps URLs: `/dir/?api=1&origin=&destination=&waypoints=&travelmode=driving\|walking\|bicycling\|transit`, `/search/?api=1&query=`, `/place/?api=1&query=&ll=`, `/@lat,lng,zoomz`. Same parameters accepted under `parchment://`. Parsing lives once per client (`lib/links/`) with a shared test table | web router, `RouteParser` on both apps, docs |
+| **One path for every internal link** | Notifications, widgets, Live Activities, shortcuts, Spotlight, Handoff and share links all build the same web paths, so a link copied from any of them works everywhere | audit only |
+| **Link previews** | Place, route, canvas and collection share links render Open Graph and Twitter cards (title, address or summary, a static map image) so they look right in Messages, Slack and social apps; private items show a generic card | server-rendered meta for crawlers |
+| **Smart banners** (when the apps are in the stores) | iOS Smart App Banner (`apple-itunes-app` with `app-argument` set to the current path) and an Android install prompt on the web, hidden once the app is installed | web `index.html` |
+
+**Not doing:** App Clips and Instant Apps (a full app install is a better first run for an end-to-end encrypted library), deferred deep links through a third-party service (universal links already fall back to the web page).
+
+**Acceptance:** each link form in the shared table opens the same screen on web, iOS (`xcrun simctl openurl`) and Android (`adb shell am start -d`); a shared place link pasted into Messages shows its card; `pm verify-app-links` reports `verified`.
 
 ## 23h · More system hooks
 

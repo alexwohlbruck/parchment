@@ -80,16 +80,21 @@ fun isMapLink(url: String): Boolean {
 }
 
 /**
- * A link to one of Parchment's own web pages, on Production's origin or [selected] server's: the route it names, with
- * its query and section. Null for another site, or a path the app doesn't route.
+ * A `parchment://` link, or a link to one of Parchment's own web pages on Production's origin or [selected] server's:
+ * the route it names, with its query and section, in the documented link format too. A path the app doesn't route is
+ * [Route.NotFound]; null for another site.
  */
-fun appLinkRoute(url: String, selected: String): Route? {
-    val uri = runCatching { URI(url) }.getOrNull() ?: return null
-    if (uri.scheme != "https" && uri.scheme != "http") return null
-    publicLinkServer("${uri.scheme}://${uri.authority}", selected) ?: return null
-    val path = uri.rawPath.orEmpty().ifEmpty { "/" } + (uri.rawQuery?.let { "?$it" } ?: "") + (uri.rawFragment?.let { "#$it" } ?: "")
-    return RoutePath.parse(path, includeDeveloper = false).takeIf { it !is Route.NotFound }
+fun parchmentLinkRoute(url: String, selected: String): Route? {
+    if (!url.startsWith("${LinkFormat.SCHEME}:", ignoreCase = true)) {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        if (uri.scheme != "https" && uri.scheme != "http") return null
+        publicLinkServer("${uri.scheme}://${uri.authority}", selected) ?: return null
+    }
+    return RoutePath.parse(LinkFormat.path(url), includeDeveloper = false)
 }
+
+/** As [parchmentLinkRoute], but null for a path the app doesn't route, so the link stays in the browser. */
+fun appLinkRoute(url: String, selected: String): Route? = parchmentLinkRoute(url, selected)?.takeIf { it !is Route.NotFound }
 
 /** The first link in shared text, as apps share a place: its name, then the link. */
 fun firstLink(text: String): String? = Regex("""(https?://|geo:)[^\s<>"]+""").find(text)?.value?.trimEnd('.', ',', ')')

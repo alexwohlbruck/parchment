@@ -145,8 +145,13 @@ fun DashboardHome(
     /** Opens what search picked or committed, ending search. */
     onSearchOpen: (Route) -> Unit,
     onNavigate: (Route) -> Unit,
-    account: @Composable (size: Dp) -> Unit,
+    /** The sync and account controls beside search; null where the desktop sidebar's footer holds them. */
+    account: (@Composable (size: Dp) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** The Navigation tiles; the desktop sidebar carries them instead, as the web's desktop does. */
+    showNavigation: Boolean = true,
+    /** The search row and its suggestions; the desktop list pane puts Material's docked search bar above instead. */
+    showSearch: Boolean = true,
 ) {
     val routes = rememberSearchRoutes()
     val searchHeight = rememberSearchHeight()
@@ -155,14 +160,14 @@ fun DashboardHome(
     val scope = rememberCoroutineScope()
     val searchBack = rememberPredictiveBack(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
-        SearchRow(
+        if (showSearch) SearchRow(
             search,
             onFocus = onSearchFocus,
             onSubmit = { text -> if (text.isNotBlank()) onSearchOpen(routes.query(text)) },
             account = account,
             modifier = Modifier.padding(DASHBOARD_INSET),
         )
-        if (search.active) {
+        if (showSearch && search.active) {
             SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { scope.launch { onSearchOpen(routes.suggestion(it)) } }, Modifier.weight(1f).predictiveBackCollapse(searchBack))
             return@Column
         }
@@ -185,7 +190,7 @@ fun DashboardHome(
                 FrequentPlacesRow(Modifier.bleed(DASHBOARD_INSET), contentPadding = PaddingValues(horizontal = DASHBOARD_INSET))
             }
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered, statuses.askRoute), statuses, onNavigate)
+                if (showNavigation) TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered, statuses.askRoute), statuses, onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -198,7 +203,7 @@ private fun SearchRow(
     search: SearchSession,
     onFocus: () -> Unit,
     onSubmit: (String) -> Unit,
-    account: @Composable (size: Dp) -> Unit,
+    account: (@Composable (size: Dp) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val height = rememberSearchHeight()
@@ -211,7 +216,7 @@ private fun SearchRow(
         horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f), keycap = !narrow)
-        if (!search.active) {
+        if (!search.active && account != null) {
             SyncStatusChip()
             account(height)
         }

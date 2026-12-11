@@ -37,7 +37,10 @@ import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.components.ui.Avatar
 import app.parchment.lib.AppInfo
 
-/** The account button and its menu: who is signed in, Settings, About, and Sign out. */
+/**
+ * The account button and its menu: who is signed in, Settings, About, and Sign out. [anchor] replaces the avatar button,
+ * as the desktop sidebar's account row does; it gets the action that opens the menu.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountDropdown(
@@ -45,6 +48,7 @@ fun AccountDropdown(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     initiallyOpen: Boolean = false,
+    anchor: (@Composable (open: () -> Unit) -> Unit)? = null,
 ) {
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
     val about = LocalAppContainer.current.aboutStore
@@ -55,7 +59,7 @@ fun AccountDropdown(
     val description = stringResource(R.string.profileMenu__accountAndSettings)
 
     Box(modifier) {
-        IconButton(
+        if (anchor != null) anchor { expanded = true } else IconButton(
             onClick = { expanded = true },
             modifier = Modifier.size(size).semantics { contentDescription = description },
         ) {

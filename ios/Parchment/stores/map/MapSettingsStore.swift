@@ -30,6 +30,7 @@ final class MapSettingsStore {
         static let indoorMaps = "map-indoor-maps"
         static let northUpSnap = "map-north-up-snap"
         static let gridSnapMode = "map-grid-snap-mode"
+        static let pointerGestures = "map-pointer-gestures"
         static let startupLocation = "map-startup-location"
         static let locateFlySpeed = "map-locate-fly-speed"
         static let satelliteImagery = "map-satellite-imagery"
@@ -68,6 +69,7 @@ final class MapSettingsStore {
     var indoorMaps: Bool { didSet { defaults.set(indoorMaps, forKey: Key.indoorMaps) } }
     var northUpSnap: Bool { didSet { defaults.set(northUpSnap, forKey: Key.northUpSnap) } }
     var gridSnapMode: GridSnapMode { didSet { defaults.set(gridSnapMode.rawValue, forKey: Key.gridSnapMode) } }
+    var pointerGestures: PointerGestures { didSet { defaults.set(pointerGestures.rawValue, forKey: Key.pointerGestures) } }
     var startupLocation: StartupLocation { didSet { defaults.set(startupLocation.rawValue, forKey: Key.startupLocation) } }
     var locateFlySpeed: LocateFlySpeed { didSet { defaults.set(locateFlySpeed.rawValue, forKey: Key.locateFlySpeed) } }
     /// The aerial imagery, top first. Synced from the account; the apps have no editor for it yet.
@@ -108,6 +110,7 @@ final class MapSettingsStore {
         indoorMaps = flag(Key.indoorMaps)
         northUpSnap = flag(Key.northUpSnap)
         gridSnapMode = defaults.string(forKey: Key.gridSnapMode).flatMap(GridSnapMode.init) ?? .northUp
+        pointerGestures = defaults.string(forKey: Key.pointerGestures).flatMap(PointerGestures.init) ?? .natural
         startupLocation = defaults.string(forKey: Key.startupLocation).flatMap(StartupLocation.init) ?? .lastVisited
         locateFlySpeed = defaults.string(forKey: Key.locateFlySpeed).flatMap(LocateFlySpeed.init) ?? .normal
         satelliteImagery = defaults.stringArray(forKey: Key.satelliteImagery) ?? ImageryStack.defaultStack

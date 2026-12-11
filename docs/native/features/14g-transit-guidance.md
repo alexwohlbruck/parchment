@@ -19,7 +19,7 @@ It clones:
 6. **Run picker** (`RunPicker`, `useRunChoices`): up to 8 runs, including getting off early and walking.
 7. **Missed** (`MissedRecovery`, `lib/guidance/missed-recovery.ts`): pending; retimed (the same line's next run taken automatically, `GET /transit/departures`); or choose. **Find another way** replans from your position to the end in `multi` and replaces the route with `/directions?…`.
 8. **Better itinerary** (`useBetterItinerary`, `lib/guidance/better-itinerary.ts`): for a transit-only remainder, every 120 s `POST /directions/` with `selectedMode: transit`; offer one that gains at least 3 min and 10 %, with a 12 s countdown; never while riding, missed or recovering. Takes precedence over faster-route offers (14f).
-9. **Live timeline** in the menu (`LiveTripTimeline`) for trips with more than one segment.
+9. **Live timeline** in the menu (`LiveTripTimeline`) for legs with more than one segment: 14e's full live timeline (*Guidance view → Live timeline*). For a ride it adds: the ride's stops open by themselves once the riding stage starts, faded up to the last stop reached, that stop in medium weight, the traveller's vehicle pinned between stop dots by `rideStops` distances (folded stops pin to the fold), and a ride behind the traveller shown with every stop passed. Waiting at the stop keeps the ride as planned, with the traveller at its boarding stop.
 10. **Return bar** while riding shows the line's bullet and the stage text.
 11. **Transit announcements** (`transit-announcement.ts`): boarding, stops left, get off, missed, vehicle question, station step.
 
@@ -72,6 +72,7 @@ Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.
 | `dark-guidance-transit-riding` | as above, dark |
 | `light-guidance-transit-station` | a station step |
 | `light-guidance-transit-missed` | missed, retimed |
+| `light-guidance-timeline-transit` | riding, menu expanded: the ride's stops open with the passed ones faded (14e's shot) |
 
 ## Platform differences
 
@@ -112,7 +113,7 @@ Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.
 - **Android: missed** retimes onto the line's next run as one row ("Next 16 in 9m", "arrive 3:00 PM (+13 min)") with Other routes beside it, or offers a clearly sooner plan or a list to choose from. Find another way works as on iOS.
 - **Android: station steps** show as a filled primary card: the step icon, the floor change, the step, "2/4 · 30 m to go", and Next or Done.
 - **Android: better itinerary offer** uses the faster-route card ("Arrive 5m sooner", "Take the Gold", Switch, a 12 s ring) and shows in its place; the ring runs only while the app is open.
-- **Android: the live timeline** is a compact rail list in the expanded menu, not the trip page's timeline.
+- **Both: the live timeline** is the trip page's timeline in its live mode (14e). It replaced Android's compact rail list and iOS's planned-only timeline with a dot, which didn't show each leg's steps, the current street, the passed stops or the completed rows.
 - **Android: entrance and door signs** (`Fixture dots`, `Fixtures`, `Indoor fixtures`) hide while guiding and come back for a station step, where they mark the way. The web shows them throughout; this is a change for it to follow.
 - **Android: notification** shows the line's bullet and the stage text. The get-off prompt is a heads-up on the high-importance "Get-off alerts" channel (`guidance.background.alertChannel.*`), posted only when the app isn't in front.
 - **Android screenshots:** earlier set (`light-guidance-transit-riding`, `dark-guidance-transit-riding`). This pass: `light-guidance-transit-approach`, `dark-guidance-transit-approach`, `light-guidance-transit-missed` (with before shots), on real LYNX plans from production. Then, on the LYNX 501 from uptown to Scaleybark: `light-guidance-transit-waiting` (the stop and time now wrap to two lines rather than cutting the time), `light-guidance-transit-vehicle` (the vehicle question, from `--es transit-scenario vehicle`), `light-guidance-transit-timeline` (the live timeline in the menu), `light-guidance-transit-notification` (now on a default-importance silent channel, so it sits at the top of the shade expanded with End and Mute instead of folded under Silent), and `light-guidance-transit-getoff` (the get-off heads-up in the tertiary banner). Not shot: a station step, which needs a rail plan with an entrance walk.

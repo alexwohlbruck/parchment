@@ -133,23 +133,8 @@ update_package_json() {
     sed_inplace "s/\"version\": \".*\"/\"version\": \"$version\"/" "$file"
 }
 
-# Function to update version in tauri.conf.json
-update_tauri_conf() {
-    local version=$1
-    local file="web/src-tauri/tauri.conf.json"
-    sed_inplace "s/\"version\": \".*\"/\"version\": \"$version\"/" "$file"
-}
-
-# Function to update version in Cargo.toml
-update_cargo_toml() {
-    local version=$1
-    local file="web/src-tauri/Cargo.toml"
-    sed_inplace '/^\[package\]/,/^\[/ s/^version = ".*"/version = "'$version'"/' "$file"
-}
-
-# Compute Android versionCode from version (must increase every Play Store upload)
-# Supports hotfix suffix: 0.1.1-2 -> 0*10000 + 1*100 + 1 = 101, then +2 for hotfix
-version_to_android_version_code() {
+# Encode a version as an increasing integer. Supports a hotfix suffix: 0.1.1-2 -> 1012.
+version_to_build_code() {
     local version=$1
     parse_version "$version"
     IFS='.' read -r -a parts <<< "$VERSION_BASE"
@@ -160,34 +145,14 @@ version_to_android_version_code() {
     echo $(( major * 100000 + minor * 1000 + patch * 10 + hotfix ))
 }
 
-# Update Android versionCode in tauri.conf.json (Play Store requires it to always increase)
-update_tauri_android_version_code() {
-    local version=$1
-    local file="web/src-tauri/tauri.conf.json"
-    local computed
-    computed=$(version_to_android_version_code "$version")
-    local current=0
-    if grep -q '"versionCode"' "$file" 2>/dev/null; then
-        current=$(grep '"versionCode"' "$file" | sed 's/.*"versionCode": *\([0-9]*\).*/\1/')
-    fi
-    local code
-    if [ "$computed" -gt "$(( current + 1 ))" ] 2>/dev/null; then
-        code=$computed
-    else
-        code=$(( current + 1 ))
-    fi
-    sed_inplace 's/"versionCode": [0-9]*/"versionCode": '"$code"'/' "$file"
-    echo "Android versionCode set to $code (from version $version)"
-}
-
-# The native apps share app.parchment with the Tauri apps on both stores, so their build numbers sit above every
-# Tauri versionCode; otherwise the same release would upload two builds with one number.
+# app.parchment on both stores already holds builds from the retired Tauri apps, numbered by version_to_build_code
+# alone. The offset keeps every native build number above them.
 NATIVE_BUILD_OFFSET=10000000
 
-# Native build number: the Tauri formula plus the offset, always above the one already stamped.
+# Native build number: the version code plus the offset, always above the one already stamped.
 native_build_number() {
     local version=$1 current=$2
-    local computed=$(( NATIVE_BUILD_OFFSET + $(version_to_android_version_code "$version") ))
+    local computed=$(( NATIVE_BUILD_OFFSET + $(version_to_build_code "$version") ))
     if [ "$computed" -gt "$current" ]; then echo "$computed"; else echo $(( current + 1 )); fi
 }
 
@@ -402,12 +367,9 @@ echo "Release title set to: $RELEASE_TITLE"
 # Write release title to file (used by release.yml for GitHub Release name)
 echo "$RELEASE_TITLE" > RELEASE_TITLE
 
-# Update all version numbers in repo (including Android versionCode for Play Store)
+# Update all version numbers in repo, including the native build numbers
 update_package_json "$NEW_VERSION" "web/package.json"
 update_package_json "$NEW_VERSION" "server/package.json"
-update_tauri_conf "$NEW_VERSION"
-update_cargo_toml "$NEW_VERSION"
-update_tauri_android_version_code "$NEW_VERSION"
 update_ios_project_version "$NEW_VERSION"
 update_android_gradle_version "$NEW_VERSION"
 
@@ -425,7 +387,7 @@ else
 fi
 
 # Stage version files and commit
-VERSION_FILES="web/package.json server/package.json web/src-tauri/tauri.conf.json web/src-tauri/Cargo.toml ios/project.yml android/app/build.gradle.kts CHANGELOG.md RELEASE_TITLE"
+VERSION_FILES="web/package.json server/package.json ios/project.yml android/app/build.gradle.kts CHANGELOG.md RELEASE_TITLE"
 git add $VERSION_FILES 2>/dev/null || true
 
 if ! git status --short $VERSION_FILES 2>/dev/null | grep -q .; then

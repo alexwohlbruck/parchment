@@ -1,3 +1,4 @@
+import CoreLocation
 @preconcurrency import MapLibre
 import UIKit
 
@@ -47,12 +48,18 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         guard dy != 0 else { return }
         let levels = (dy > 0 ? 1 : -1) * Self.levelsPerNotch
         let zoom = min(max(mapView.zoomLevel + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
-        let anchor = recognizer.location(in: mapView)
-        let frame = mapView.bounds.inset(by: mapView.contentInset)
-        let scale = pow(2, zoom - mapView.zoomLevel)
-        let center = CGPoint(x: anchor.x + (frame.midX - anchor.x) / scale, y: anchor.y + (frame.midY - anchor.y) / scale)
+        guard zoom != mapView.zoomLevel else { return }
         MapStore.shared.isFollowingUser = false
-        mapView.setCenter(mapView.convert(center, toCoordinateFrom: mapView), zoomLevel: zoom, animated: !MapMotion.reduced)
+        let anchor = recognizer.location(in: mapView)
+        let target = mapView.convert(anchor, toCoordinateFrom: mapView)
+        mapView.setZoomLevel(zoom, animated: false)
+        // Off the globe or above the horizon there's no point to hold, so the zoom stays about the centre.
+        guard CLLocationCoordinate2DIsValid(target), abs(target.latitude) < 85 else { return }
+        let moved = mapView.convert(target, toPointTo: mapView)
+        guard moved.x.isFinite, moved.y.isFinite else { return }
+        let frame = mapView.bounds.inset(by: mapView.contentInset)
+        let center = CGPoint(x: frame.midX + moved.x - anchor.x, y: frame.midY + moved.y - anchor.y)
+        mapView.setCenter(mapView.convert(center, toCoordinateFrom: mapView), animated: false)
     }
 
     @objc private func dragged(_ recognizer: UIPanGestureRecognizer) {

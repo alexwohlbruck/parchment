@@ -3,6 +3,7 @@ import ActivityKit
 import AppIntents
 import Foundation
 import ParchmentKit
+import UIKit
 import WidgetKit
 
 /// Sample data for the platform screenshots: a snapshot around Grand Central on production's public endpoints, and
@@ -77,6 +78,32 @@ enum PlatformFixture {
         ]
     }
 
+    /// Places near Grand Central, open now, with drawn stand-in photos.
+    private static func wantToGo(now: Date) -> [WantToGoPlace] {
+        let places: [(String, String, Double, Double, Double, [UIColor], String)] = [
+            ("cafe", "Joe Coffee", 40.7547, -73.9780, 5, [.brown, .orange], "cup.and.saucer.fill"),
+            ("ramen", "Totto Ramen", 40.7563, -73.9855, 3, [.systemRed, .systemOrange], "fork.knife"),
+            ("books", "Kinokuniya", 40.7540, -73.9840, 2.5, [.systemTeal, .systemBlue], "books.vertical.fill"),
+            ("park", "Bryant Park", 40.7536, -73.9832, 6, [.systemGreen, .systemMint], "leaf.fill"),
+        ]
+        return places.map { id, name, lat, lng, hours, colors, symbol in
+            let file = "want-to-go-\(id).jpg"
+            let size = CGSize(width: 600, height: 600)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+                let gradient = CGGradient(colorsSpace: nil, colors: colors.map(\.cgColor) as CFArray, locations: nil)!
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+                let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 160))?
+                    .withTintColor(.white.withAlphaComponent(0.35), renderingMode: .alwaysOriginal)
+                glyph?.draw(at: CGPoint(x: 300 - (glyph?.size.width ?? 0) / 2, y: 260 - (glyph?.size.height ?? 0) / 2))
+            }
+            try? AppGroup.write(jpeg, to: file)
+            return WantToGoPlace(id: id, name: name, path: "/place/coords/\(lat)/\(lng)", coordinates: Coordinates(lat: lat, lng: lng), photo: file,
+                                 open: [.init(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(hours * 3600))])
+        }
+    }
+
     static func install() {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
@@ -85,6 +112,8 @@ enum PlatformFixture {
             feed.lines = [("4", "00933C"), ("5", "00933C"), ("6", "00933C"), ("7", "B933AD"), ("S", "808183")].map {
                 WatchedLine(feedId: "nyct", routeId: $0.0, name: $0.0, bullet: LineBullet(label: $0.0, color: $0.1))
             }
+            feed.wantToGoList = "Want to go"
+            feed.wantToGo = wantToGo(now: .now)
             try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()

@@ -9,6 +9,7 @@ struct ParchmentWidgets: WidgetBundle {
         LeaveByWidget()
         NearbyDeparturesWidget()
         LineStatusWidget()
+        WantToGoWidget()
         DirectionsHomeControl()
         SearchControl()
     }

@@ -1,5 +1,6 @@
 import Foundation
 import ParchmentKit
+import UIKit
 import WidgetKit
 
 /// Fills the widgets' feed (`WidgetFeed`) with what only the app can work out, when the app comes to the front and
@@ -14,6 +15,9 @@ final class WidgetFeedService {
 
     /// The lines ridden change rarely: read again once a day.
     private static let linesMaxAge: TimeInterval = 24 * 3600
+    private static let wantToGoPlaces = 12
+    /// Pixels on the long side, enough for a large widget at 3×.
+    private static let photoSide: CGFloat = 720
 
     private var running: Task<Void, Never>?
 
@@ -26,6 +30,7 @@ final class WidgetFeedService {
             feed.trips = upcomingTrips()
             await refreshPatterns(&feed)
             await refreshLines(&feed)
+            await refreshWantToGo(&feed)
             guard feed != before, AccountScope.shared.current != nil else { return }
             try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
@@ -34,6 +39,7 @@ final class WidgetFeedService {
 
     func wipe() {
         running?.cancel()
+        WidgetFeedFile.read().wantToGo.compactMap(\.photo).forEach(AppGroup.remove)
         WidgetFeedFile.clear()
         BulletIndexService.clear()
     }
@@ -69,6 +75,49 @@ final class WidgetFeedService {
                                    bullet: LineBullet(label: segment.lineName ?? "", color: segment.lineColor, textColor: segment.lineTextColor,
                                                       shape: segment.lineShape))
             }
+    }
+
+    /// Hours change rarely: the places are read again once a day, or when the app is far from where it last read them.
+    private func refreshWantToGo(_ feed: inout WidgetFeed, now: Date = .now) async {
+        if let at = feed.wantToGoAt, now.timeIntervalSince(at) < Self.linesMaxAge { return }
+        let collections = CollectionsStore.shared.collections.filter { !$0.isArchived && !$0.locked }
+        let bookmarks = BookmarksStore.shared
+        guard let list = WantToGo.collection(collections, name: CollectionDisplay.title, icon: { $0.icon },
+                                             count: { bookmarks.inCollection($0.id).count }) else { return }
+        let here = LocationService.shared.coordinates
+        let saved = bookmarks.inCollection(list.id).filter { $0.frequentType == nil && $0.coordinates != nil }
+            .sorted { a, b in here.map { a.coordinates!.meters(to: $0) < b.coordinates!.meters(to: $0) } ?? false }
+            .prefix(Self.wantToGoPlaces)
+        var places: [WantToGoPlace] = []
+        for bookmark in saved {
+            guard let route = PlaceRoute.route(externalIds: bookmark.externalIds), let point = bookmark.coordinates,
+                  let place = try? await PlaceService.shared.details(for: route),
+                  let hours = place.openingHours?.value, !hours.isPermanentlyClosed, !hours.isTemporarilyClosed else { continue }
+            let zone = place.timezone.flatMap(TimeZone.init(identifier:)) ?? .current
+            let open = hours.isOpen24_7 ? [WantToGoPlace.Span(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(8 * 86_400))]
+                : WantToGo.spans(hours.regularHours.map { ($0.day, $0.open, $0.close) }, timeZone: zone, from: now)
+            guard !open.isEmpty else { continue }
+            let photo = await savePhoto(PlaceDetails.galleryPhotos(place).first?.url, id: bookmark.id)
+            places.append(WantToGoPlace(id: bookmark.id, name: bookmark.name, path: RouteParser.path(for: route), coordinates: point,
+                                        photo: photo, open: open))
+        }
+        feed.wantToGoList = CollectionDisplay.title(list)
+        feed.wantToGo = places
+        feed.wantToGoAt = now
+    }
+
+    /// A widget-sized copy of the photo in the App Group; widgets can't load from the network.
+    private func savePhoto(_ url: String?, id: String) async -> String? {
+        guard let url = url.flatMap(URL.init(string:)), let (data, _) = try? await URLSession.shared.data(from: url),
+              let image = UIImage(data: data) else { return nil }
+        let scale = min(1, Self.photoSide / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+        let name = "want-to-go-\(id).jpg"
+        try? AppGroup.write(jpeg, to: name)
+        return name
     }
 
     private func refreshPatterns(_ feed: inout WidgetFeed, now: Date = .now) async {

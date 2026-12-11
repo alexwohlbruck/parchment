@@ -11,6 +11,10 @@ public nonisolated struct WidgetFeed: Codable, Equatable, Sendable {
     /// The lines on the saved stops and saved trips, for Line status.
     public var lines: [WatchedLine] = []
     public var linesAt: Date?
+    /// The list Want to go draws from, and its places near where the app last was.
+    public var wantToGoList: String?
+    public var wantToGo: [WantToGoPlace] = []
+    public var wantToGoAt: Date?
 
     public init() {}
 }

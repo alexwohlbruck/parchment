@@ -122,6 +122,10 @@ data class ConfiguredIntegration(
     val capabilities: List<IntegrationCapability>? = null,
     /** A `user-e2ee` record's config, sealed under the personal key as the blob `integration-config:<id>`. */
     val encryptedConfig: String? = null,
+    val id: String? = null,
+    /** Set on a user's own record; null at the system scope. */
+    val userId: String? = null,
+    val updatedAt: String? = null,
 ) {
     fun isActive(capability: String) = capabilities?.firstOrNull { it.id == capability }?.active == true
 }

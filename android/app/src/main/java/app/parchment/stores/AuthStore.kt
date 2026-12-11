@@ -59,6 +59,9 @@ class AuthStore(
     private var adopted: String? = null
     private var sessionJob: Job? = null
 
+    /** A debug launch's stand-in account, signed in with no session and kept through server changes. */
+    private var fixture: Pair<User, Set<String>>? = null
+
     init {
         api.onUnauthorized = { server -> storage.scope.launch { unauthorized(server) } }
         storage.scope.launch {
@@ -114,6 +117,20 @@ class AuthStore(
         }
     }
 
+    /** `--ez admin-fixture true` (debug): signs in [user] with [permissions], with no request. */
+    fun useFixture(user: User, permissions: Set<String>) {
+        fixture = user to permissions
+        applyFixture()
+    }
+
+    private fun applyFixture() {
+        val (user, permissions) = fixture ?: return
+        sessionJob?.cancel()
+        _me.value = user
+        _permissions.value = permissions
+        _signedIn.value = true
+    }
+
     private fun start(server: String, signedIn: SignedIn) {
         sessions.setToken(server, signedIn.token)
         sessionCache.saveUser(server, signedIn.user)
@@ -136,6 +153,7 @@ class AuthStore(
         adopted = server
         sessionJob?.cancel()
         clearState()
+        if (fixture != null) return applyFixture()
         if (sessions.token(server) == null) return
         _signedIn.value = true
         val cached = sessionCache.user(server)
@@ -201,6 +219,7 @@ class AuthStore(
     }
 
     private fun unauthorized(server: String) {
+        if (fixture != null) return
         if (server != adopted) return sessions.clearToken(server)
         endSession(server)
     }

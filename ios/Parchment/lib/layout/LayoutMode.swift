@@ -1,16 +1,50 @@
 import CoreGraphics
 
-/// Phone sheets or the wide layout's floating card, from the window's horizontal size class (24b).
+/// The shell's layout, chosen from the window alone (24b, 24d): phone sheets; the floating card on a phone on its side;
+/// the floating card with the desktop controls on regular width.
 nonisolated enum LayoutMode: Sendable {
-    case phone, wide
+    case phone, landscape, wide
 
-    init(regularWidth: Bool) {
-        self = regularWidth ? .wide : .phone
+    /// Under this height a window is a phone on its side, whatever its width class.
+    static let compactHeight: CGFloat = 480
+
+    init(regularWidth: Bool, compactHeight: Bool = false) {
+        self = compactHeight ? .landscape : regularWidth ? .wide : .phone
     }
 
-    /// The zoom buttons show on wide layouts until the user picks, as the web's desktop default.
-    func zoomControlShown(chosen: Bool?) -> Bool {
-        chosen ?? (self == .wide)
+    /// A window shorter than it is wide and under 480 tall: a phone on its side.
+    static func isCompactHeight(_ window: CGSize) -> Bool {
+        window.height > 0 && window.height < compactHeight && window.width > window.height
+    }
+
+    /// The bottom-leading floating card instead of the phone sheets.
+    var usesCard: Bool { self != .phone }
+
+    /// The zoom buttons show on wide layouts until the user picks, as the web's desktop default; a narrow window has
+    /// no room for them.
+    func zoomControlShown(chosen: Bool?, narrow: Bool = false) -> Bool {
+        !narrow && (chosen ?? (self == .wide))
+    }
+}
+
+/// The phone rules for small, zoomed and narrow windows (24d).
+nonisolated enum CompactWidth {
+    /// The narrowest window the layout supports.
+    static let minimum: CGFloat = 280
+    /// Below this the dashboard's tiles take one column and the map controls drop to one column of three.
+    static let narrow: CGFloat = 340
+    /// The search field never gets narrower than this beside the sync chip and the avatar.
+    static let searchFieldMinimum: CGFloat = 160
+
+    static func isNarrow(_ width: CGFloat) -> Bool { width > 0 && width < narrow }
+
+    static func tileColumns(narrow: Bool, accessibilitySize: Bool) -> Int {
+        accessibilitySize || narrow ? 1 : 2
+    }
+
+    /// A narrow window shows the compass only while the map is turned.
+    static func compassVisibility(_ visibility: CompassVisibility, narrow: Bool) -> CompassVisibility {
+        narrow && visibility == .always ? .whileRotating : visibility
     }
 }
 
@@ -25,6 +59,13 @@ nonisolated enum FloatingSheetMetrics {
 
     static func width(window: CGFloat) -> CGFloat {
         window >= regularWindow ? regularWidth : compactWidth
+    }
+
+    /// A phone on its side keeps the card to the leading side, leaving at least as much map beside it.
+    static func width(window: CGSize, layout: LayoutMode) -> CGFloat {
+        let width = width(window: window.width)
+        guard layout == .landscape else { return width }
+        return min(width, max(CompactWidth.minimum, window.width / 2 - margin))
     }
 
     enum Detent: Int, CaseIterable, Comparable, Sendable {

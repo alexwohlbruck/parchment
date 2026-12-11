@@ -117,6 +117,8 @@
 * Mac and iPad: the app no longer crashes when it opens with the layer picker showing.
 * Apple Watch: the Start button no longer covers the transit line on a route's overview.
 * Signing a watch in on the web shows its Sign in button and a clear message when there have been too many tries.
+* iPhone, Mac and Android: the map's ground stays sharp at street level when the device is warm or saving power.
+* Labels no longer start at half size when a map opens zoomed in.
 
 ## [0.28.13] - 2026-12-11
 

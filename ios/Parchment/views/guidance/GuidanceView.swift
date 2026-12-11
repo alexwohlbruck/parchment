@@ -164,7 +164,7 @@ struct GuidanceView: View {
 
     /// The wide layout's dash: the banner and the sheet in a leading column, the map beside it.
     private var dash: some View {
-        GuidanceDashLayout(panels: panels, ceiling: bannerBottom) {
+        GuidanceDashLayout(panels: panels) {
             bannerStack
         } speed: { roomy in
             SpeedPanel(store: store, dash: roomy)

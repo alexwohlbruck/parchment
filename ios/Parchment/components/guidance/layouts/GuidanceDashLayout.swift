@@ -5,8 +5,6 @@ import SwiftUI
 /// corner and the road-name pill centred in the map beside the column.
 struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, Sheet: View>: View {
     @Bindable var panels: GuidancePanels
-    /// The banner's bottom edge in window points: the open card stops short of it.
-    let ceiling: CGFloat
     @ViewBuilder var banner: Banner
     @ViewBuilder var speed: (_ roomy: Bool) -> Speed
     @ViewBuilder var buttons: (_ roomy: Bool) -> Buttons
@@ -14,6 +12,8 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
     @ViewBuilder var sheet: Sheet
 
     @State private var dragOffset: CGFloat = 0
+    /// The bottom of the banner and its chips in window points: the open card stops short of it.
+    @State private var ceiling: CGFloat = 0
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -33,6 +33,7 @@ struct GuidanceDashLayout<Banner: View, Speed: View, Buttons: View, Road: View, 
                 Color.clear
                 banner
                     .frame(width: width)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { ceiling = $0 }
                     .padding(.leading, Self.inset)
                     .padding(.top, Self.inset)
                 VStack(alignment: .leading, spacing: 12) {

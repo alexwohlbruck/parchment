@@ -207,6 +207,10 @@ function goToDirections() {
   }
 }
 
+const saveLabel = computed(() =>
+  store.editingRouteId ? 'library.routeBuilder.save.changes' : 'library.routeBuilder.save.route',
+)
+
 const saveOpen = ref(false)
 const saveName = ref('')
 const saveDescription = ref('')
@@ -240,7 +244,7 @@ async function confirmSave() {
   <PanelLayout>
     <div class="flex items-center justify-between mb-3">
       <h1 class="text-xl font-semibold">
-        {{ store.editingRouteId ? 'Edit route' : 'Create a route' }}
+        {{ t(store.editingRouteId ? 'library.routeBuilder.title.edit' : 'library.routeBuilder.title.create') }}
       </h1>
       <Button variant="ghost" size="icon" :aria-label="t('general.close')" @click="close">
         <XIcon class="size-4" />
@@ -357,8 +361,7 @@ async function confirmSave() {
     <!-- Stats card -->
     <div class="rounded-lg border p-3 mb-3">
       <div v-if="!canRoute" class="text-sm text-muted-foreground text-center py-3">
-        Tap the map to drop points. The route snaps to {{ mode }} paths between
-        them.
+        {{ t('library.routeBuilder.hint') }}
       </div>
       <template v-else>
         <div class="flex items-baseline gap-3 flex-wrap">
@@ -411,10 +414,10 @@ async function confirmSave() {
         :disabled="!canRoute"
         @click="goToDirections"
       >
-        Directions
+        {{ t('directions.title') }}
       </Button>
       <Button class="flex-1" :disabled="!canRoute" @click="openSave">
-        {{ store.editingRouteId ? 'Save changes' : 'Save route' }}
+        {{ t(saveLabel) }}
       </Button>
     </div>
 
@@ -423,22 +426,22 @@ async function confirmSave() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {{ store.editingRouteId ? 'Save changes' : 'Save route' }}
+            {{ t(saveLabel) }}
           </DialogTitle>
           <DialogDescription>
-            Give your route a name so you can find it later.
+            {{ t('library.routeBuilder.save.description') }}
           </DialogDescription>
         </DialogHeader>
         <div class="space-y-3">
           <Input
             v-model="saveName"
-            placeholder="Route name"
+            :placeholder="t('library.routeBuilder.save.namePlaceholder')"
             autofocus
             @keydown.enter="confirmSave"
           />
           <Textarea
             v-model="saveDescription"
-            placeholder="Description (optional)"
+            :placeholder="t('library.routeBuilder.save.descriptionPlaceholder')"
             rows="3"
           />
           <label
@@ -446,9 +449,9 @@ async function confirmSave() {
             class="flex items-center justify-between gap-3 rounded-md border p-2.5"
           >
             <span class="text-sm">
-              <span class="font-medium">Private route</span>
+              <span class="font-medium">{{ t('library.routeBuilder.save.private') }}</span>
               <span class="block text-xs text-muted-foreground">
-                End-to-end encrypted. Can't be shared by link.
+                {{ t('library.routeBuilder.save.privateHint') }}
               </span>
             </span>
             <Switch
@@ -458,9 +461,10 @@ async function confirmSave() {
           </label>
         </div>
         <DialogFooter>
-          <Button variant="ghost" @click="saveOpen = false">Cancel</Button>
+          <Button variant="ghost" @click="saveOpen = false">{{ t('general.cancel') }}</Button>
           <Button :disabled="!saveName.trim() || saving" @click="confirmSave">
-            {{ saving ? 'Saving…' : 'Save' }}
+            <Spinner v-if="saving" class="size-3.5" />
+            {{ t('general.save') }}
           </Button>
         </DialogFooter>
       </DialogContent>

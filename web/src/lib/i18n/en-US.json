@@ -1511,6 +1511,25 @@
         "straightToHere": "Straight line to here",
         "roadsToHere": "Follow roads to here",
         "remove": "Remove point"
+      },
+      "title": {
+        "create": "Create a route",
+        "edit": "Edit route"
+      },
+      "hint": "Tap the map to drop points. The route follows paths between them.",
+      "save": {
+        "route": "Save route",
+        "changes": "Save changes",
+        "description": "Give your route a name so you can find it later.",
+        "namePlaceholder": "Route name",
+        "descriptionPlaceholder": "Description (optional)",
+        "private": "Private route",
+        "privateHint": "End-to-end encrypted. Can't be shared by link."
+      },
+      "errors": {
+        "noRoute": "Couldn't update the route. Try moving a point",
+        "failed": "Couldn't find a route. Try again",
+        "saveFailed": "Couldn't save the route"
       }
     },
     "title": "Library",

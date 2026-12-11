@@ -1502,6 +1502,25 @@
         "straightToHere": "Línea recta hasta aquí",
         "roadsToHere": "Seguir calles hasta aquí",
         "remove": "Quitar punto"
+      },
+      "title": {
+        "create": "Crear una ruta",
+        "edit": "Editar ruta"
+      },
+      "hint": "Toca el mapa para añadir puntos. La ruta sigue los caminos entre ellos.",
+      "save": {
+        "route": "Guardar ruta",
+        "changes": "Guardar cambios",
+        "description": "Ponle nombre a tu ruta para encontrarla después.",
+        "namePlaceholder": "Nombre de la ruta",
+        "descriptionPlaceholder": "Descripción (opcional)",
+        "private": "Ruta privada",
+        "privateHint": "Cifrada de extremo a extremo. No se puede compartir por enlace."
+      },
+      "errors": {
+        "noRoute": "No se pudo actualizar la ruta. Prueba a mover un punto",
+        "failed": "No se encontró una ruta. Inténtalo de nuevo",
+        "saveFailed": "No se pudo guardar la ruta"
       }
     },
     "title": "Biblioteca",

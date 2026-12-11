@@ -193,7 +193,7 @@ final class GuidanceStore {
         GuidanceSnapshot.write(next)
         startTicker()
         #if DEBUG
-        if let speed = LaunchOptions.simulate { replay(route, speed: speed) }
+        if let speed = DeveloperSettings.shared.replaySpeed { replay(route, speed: speed) }
         #endif
     }
 

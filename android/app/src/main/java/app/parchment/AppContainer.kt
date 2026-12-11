@@ -110,6 +110,7 @@ import app.parchment.services.map.BasemapStyleService
 import app.parchment.services.map.BundledWebFiles
 import app.parchment.services.map.DayNightImages
 import app.parchment.services.map.LocalWebFileInterceptor
+import app.parchment.services.map.PhotorealisticAuthInterceptor
 import app.parchment.services.map.MapEngineAssets
 import app.parchment.services.map.StyleCache
 import app.parchment.services.place.PlaceService
@@ -359,6 +360,7 @@ class AppContainer(context: Context) {
         .addInterceptor(OfflineStyleInterceptor(offlineFiles))
         .addInterceptor(LocalWebFileInterceptor(ServerPreset.entries.map { it.webOrigin }.toSet()) { path -> basemapStyleService.find(path) ?: offlineGlyphs.find(path) })
         .addInterceptor(offlineGlyphs.offlineFallback)
+        .addInterceptor(PhotorealisticAuthInterceptor({ api.baseUrl }, deviceStore::token))
         .build()
 
     val tileSampleService = TileSampleService(http)

@@ -126,6 +126,8 @@ data class LaunchOptions(
     val objectsOff: Boolean = false,
     val layers: LayersPreview = LayersPreview(),
     val overlays: OverlaysPreview = OverlaysPreview(),
+    /** `--es imagery default:imagery-google-3d,default:imagery-usgs`: the satellite imagery stack for this launch, never saved. */
+    val imagery: List<String>? = null,
     val accent: AccentChoice? = null,
     val dataLayer: DataLayerDebug = DataLayerDebug(),
     /** `identity-setup`, `identity-restore` and `identity-words` open that sheet over Settings → Account. */
@@ -226,6 +228,7 @@ data class LaunchOptions(
                 objectsOff = intent.getStringExtra("objects") == "off",
                 layers = layersPreview(intent),
                 overlays = OverlaysPreview.parse(intent.getStringExtra("overlays")),
+                imagery = intent.getStringExtra("imagery")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() },
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
                 dataLayer = DataLayerDebug(
                     realtimeLog = intent.getBooleanExtra("realtime-log", false),

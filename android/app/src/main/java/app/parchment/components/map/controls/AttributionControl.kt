@@ -3,10 +3,12 @@ package app.parchment.components.map.controls
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -29,17 +33,32 @@ import org.maplibre.android.maps.MapLibreMap
 
 /**
  * The map's attribution ("i") as one of the map controls: a small `surfaceContainer` disc at the controls' elevation with
- * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens MapLibre's attributions dialog.
+ * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens MapLibre's attributions dialog. With [googleMark],
+ * Google's mark sits beside it, as the Map Tiles API's policies require while Photorealistic 3D Tiles draw.
  */
 @Composable
-fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier) {
+fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier, googleMark: Boolean = false) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        AttributionButton(map)
+        if (googleMark) {
+            Text(
+                "Google",
+                style = MaterialTheme.typography.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 4f)),
+                color = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttributionButton(map: MapLibreMap) {
     val context = LocalContext.current
     val view = LocalView.current
     val dialog = remember(map) { AttributionDialogManager(context, map) }
     DisposableEffect(dialog) { onDispose { dialog.onStop() } }
     val label = stringResource(R.string.map__controls__mapInfo)
     Box(
-        modifier
+        Modifier
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
             .clickable(onClickLabel = label, role = Role.Button) { dialog.onClick(view) }

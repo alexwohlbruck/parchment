@@ -46,6 +46,8 @@ enum LaunchOptions {
     static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
     /// Opens the weather details once the first reading arrives (25).
     static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
+    /// Logs the engine's frame times and draw calls once a second under `ParchmentFrames`.
+    static var frameStats: Bool { UserDefaults.standard.string(forKey: "frame-stats") == "on" }
     /// Holds live markers' pulses at their first frame, for screenshots.
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).

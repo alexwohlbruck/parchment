@@ -132,7 +132,7 @@ struct MapView: View {
     }
 
     private var imagery: [ImagerySource] {
-        ImageryStack.resolve(settings.satelliteImagery, layers: ImageryStack.available(layers.library.layers))
+        ImageryStack.resolve(settings.satelliteImagery, layers: ImageryStack.available(layers.library.layers, photorealistic: SatelliteImageryPage.photorealistic))
     }
 
     /// Hybrid and Aerial draw Standard while no imagery resolves, without overwriting the stored choice.

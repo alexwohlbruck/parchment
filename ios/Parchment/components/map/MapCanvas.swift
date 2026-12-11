@@ -39,6 +39,7 @@ struct MapCanvas: UIViewRepresentable {
 
     func makeUIView(context: Context) -> CanvasMapView {
         MLNOfflineStorage.shared.delegate = BasemapAssetTransform.shared
+        MapRequestAuth.shared.install()
         let view = CanvasMapView(frame: .zero)
         view.delegate = context.coordinator
         view.onResize = { [weak coordinator = context.coordinator] in coordinator?.viewDidResize() }
@@ -59,6 +60,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
         context.coordinator.mapTools.install(on: view)
+        context.coordinator.photorealisticMark.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
@@ -158,6 +160,7 @@ struct MapCanvas: UIViewRepresentable {
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         let mapTools = MapToolLayers()
+        let photorealisticMark = PhotorealisticMark()
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
@@ -198,6 +201,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func load(_ selection: BasemapSelection) {
+            MapRequestAuth.shared.update(server: selection.server, token: ApiClient.shared.sessionToken(for: selection.server))
             let decks = Decks3d.wanted(terrain: terrainOn, objects: objectsOn && selection.variant.basemap == .standard)
             guard selection.loaded != basemap?.loaded || decks != styleHasDecks,
                   let mapView,
@@ -1126,6 +1130,18 @@ struct MapCanvas: UIViewRepresentable {
             dayNight.setMoving(true)
             transitNetwork.cameraWillMove()
             applyFrameCap()
+        }
+
+        #if DEBUG
+        private lazy var frameStats = LaunchOptions.frameStats ? FrameStatsLog() : nil
+
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool, renderingStats: MLNRenderingStats) {
+            frameStats?.add(renderingStats)
+        }
+        #endif
+
+        func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {
+            photorealisticMark.show(credits: credits)
         }
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {

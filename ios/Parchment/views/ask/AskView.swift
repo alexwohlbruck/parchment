@@ -22,7 +22,6 @@ struct AskView: View {
     var body: some View {
         content
             .navigationTitle("ask.title")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar { SheetCloseRoom() }
             .sheet(item: $browsing) { SafariView(url: $0.url).ignoresSafeArea() }
             .task(id: query) { await start() }

@@ -5,7 +5,7 @@ import android.content.Intent
 import app.parchment.AppContainer
 import app.parchment.MainActivity
 import app.parchment.lib.links.LinkTarget
-import app.parchment.lib.links.appLinkRoute
+import app.parchment.lib.links.parchmentLinkRoute
 import app.parchment.lib.links.geoTarget
 import app.parchment.lib.links.isMapLink
 import app.parchment.lib.links.mapLinkTarget
@@ -82,8 +82,8 @@ object PlatformIntents {
     }
 
     /**
-     * A link from another app (23f): a `geo:` URI, a Google or Apple Maps link (read by the server), or one of
-     * Parchment's own pages. False when it's none of these; one that names nothing says so.
+     * A link from another app (23f, 23j): a `geo:` URI, a Google or Apple Maps link (read by the server), or a
+     * `parchment://` link or one of Parchment's own pages. False when it's none of these; one that names nothing says so.
      */
     fun openLink(url: String, container: AppContainer): Boolean {
         val unsupported = { container.historyStore.error(container.strings.t("platform.links.unsupported")) }
@@ -92,9 +92,19 @@ object PlatformIntents {
             isMapLink(url) -> container.scope.launch {
                 container.mapLinks.resolve(url)?.let(::mapLinkTarget)?.let { open(container, it) } ?: unsupported()
             }
-            else -> appLinkRoute(url, container.serverStore.selected.value)?.let { container.incomingRoute.value = it } ?: return false
+            else -> parchmentLinkRoute(url, container.serverStore.selected.value)?.let { openRoute(container, it) } ?: return false
         }
         return true
+    }
+
+    /** A link to a page this build doesn't have opens the map and says so, as Maps apps do. */
+    private fun openRoute(container: AppContainer, route: Route) {
+        if (route is Route.NotFound) {
+            container.incomingRoute.value = Route.Map
+            container.historyStore.show(container.strings.t("platform.links.notFound"))
+        } else {
+            container.incomingRoute.value = route
+        }
     }
 
     fun open(container: AppContainer, target: LinkTarget) = when (target) {

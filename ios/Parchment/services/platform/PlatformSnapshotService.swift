@@ -88,6 +88,7 @@ final class PlatformSnapshotService {
             bookmarks: inputs.bookmarks, collections: inputs.collections,
             labels: .init(frequent: { t(Frequents.meta($0).labelKey) }, collection: { CollectionDisplay.title($0) })
         )
+        WatchLinkService.shared.publish(snapshot)
         if snapshot != written {
             do {
                 try PlatformSnapshotFile.write(snapshot)
@@ -111,6 +112,7 @@ final class PlatformSnapshotService {
     }
 
     private func wipe() {
+        WatchLinkService.shared.accountClosed()
         guard written != nil || PlatformSnapshotFile.read() != nil else { return }
         written = nil
         indexed = nil

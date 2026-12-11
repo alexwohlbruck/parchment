@@ -17,6 +17,7 @@ struct ParchmentApp: App {
         #else
         PlatformSnapshotService.shared.start()
         #endif
+        WatchLinkService.shared.start()
         AppIntentLinks.open = PlatformLinks.open
         GuidanceActivityActions.end = { GuidanceStore.shared.stop() }
         GuidanceActivityActions.toggleMute = {

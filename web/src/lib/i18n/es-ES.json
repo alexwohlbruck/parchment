@@ -6066,5 +6066,64 @@
     "location": {
       "notPrimary": "Tu ubicación se comparte desde otro dispositivo"
     }
+  },
+  "watch": {
+    "signIn": {
+      "title": "Inicia sesión para ver tus lugares y rutas",
+      "onPhone": "Inicia sesión en tu teléfono",
+      "useCode": "Usar un código",
+      "codeHint": "Ve a map.parchment.app/link e introduce este código",
+      "finishOnPhone": "Termina en tu teléfono",
+      "fromPhone": "Iniciando sesión como {handle}",
+      "expired": "Este código ha caducado",
+      "newCode": "Obtener un código nuevo",
+      "phoneNotification": "Inicia sesión para usar Parchment en tu reloj"
+    },
+    "link": {
+      "title": "Iniciar sesión en un reloj",
+      "codeLabel": "Código de tu reloj",
+      "confirm": "¿Iniciar sesión en Parchment en tu {device}?",
+      "done": "Tu reloj ha iniciado sesión",
+      "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo"
+    },
+    "companion": {
+      "needed": "Abre Parchment en tu teléfono para ver tus lugares",
+      "update": "Actualiza Parchment en tu teléfono"
+    },
+    "home": {
+      "noPlaces": "Guarda lugares en tu teléfono para verlos aquí"
+    },
+    "account": {
+      "signedInAs": "Sesión iniciada como {handle}"
+    },
+    "route": {
+      "startOnPhone": "Empieza en tu teléfono"
+    },
+    "guidance": {
+      "phoneAway": "Teléfono fuera de alcance",
+      "needsPhone": "Abre Parchment en tu teléfono para empezar",
+      "then": "Luego {road}"
+    },
+    "departure": {
+      "countDown": "Cuenta atrás"
+    },
+    "leaveBy": {
+      "notify": "Sal ya hacia {place} · {plan}"
+    },
+    "offline": {
+      "times": "Los tiempos necesitan conexión",
+      "search": "La búsqueda necesita conexión"
+    },
+    "settings": {
+      "haptics": "Tocar mi muñeca antes de girar",
+      "leaveBy": "Recordarme cuándo salir"
+    },
+    "sessions": {
+      "appleWatch": "Apple Watch",
+      "wearOs": "Reloj Wear OS"
+    },
+    "store": {
+      "name": "Parchment"
+    }
   }
 }

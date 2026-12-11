@@ -6066,5 +6066,64 @@
     "location": {
       "notPrimary": "Your location is shared from another device"
     }
+  },
+  "watch": {
+    "signIn": {
+      "title": "Sign in to see your places and directions",
+      "onPhone": "Sign in on your phone",
+      "useCode": "Use a code",
+      "codeHint": "Go to map.parchment.app/link and enter this code",
+      "finishOnPhone": "Finish on your phone",
+      "fromPhone": "Signing in as {handle}",
+      "expired": "This code has expired",
+      "newCode": "Get a new code",
+      "phoneNotification": "Sign in to use Parchment on your watch"
+    },
+    "link": {
+      "title": "Sign in on a watch",
+      "codeLabel": "Code from your watch",
+      "confirm": "Sign in to Parchment on your {device}?",
+      "done": "Your watch is signed in",
+      "invalid": "That code didn't work. Check it and try again"
+    },
+    "companion": {
+      "needed": "Open Parchment on your phone to see your places",
+      "update": "Update Parchment on your phone"
+    },
+    "home": {
+      "noPlaces": "Save places on your phone to see them here"
+    },
+    "account": {
+      "signedInAs": "Signed in as {handle}"
+    },
+    "route": {
+      "startOnPhone": "Start on your phone"
+    },
+    "guidance": {
+      "phoneAway": "Phone out of reach",
+      "needsPhone": "Open Parchment on your phone to start",
+      "then": "Then {road}"
+    },
+    "departure": {
+      "countDown": "Count down"
+    },
+    "leaveBy": {
+      "notify": "Leave now for {place} · {plan}"
+    },
+    "offline": {
+      "times": "Times need a connection",
+      "search": "Search needs a connection"
+    },
+    "settings": {
+      "haptics": "Tap my wrist before turns",
+      "leaveBy": "Remind me when to leave"
+    },
+    "sessions": {
+      "appleWatch": "Apple Watch",
+      "wearOs": "Wear OS watch"
+    },
+    "store": {
+      "name": "Parchment"
+    }
   }
 }

@@ -83,6 +83,8 @@ enum LaunchOptions {
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).
     static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
+    /// Sends the Apple Watch a fixed context and guidance state, e.g. `home` or `guidance-walk` (31).
+    static var watchFixture: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
     /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.

@@ -22,9 +22,16 @@ extension UIColor {
 }
 
 extension Color {
+    #if os(watchOS)
+    /// The watch is always dark.
+    public init(light: UIColor, dark: UIColor) {
+        self.init(uiColor: dark)
+    }
+    #else
     public init(light: UIColor, dark: UIColor) {
         self.init(uiColor: UIColor { @Sendable traits in traits.userInterfaceStyle == .dark ? dark : light })
     }
+    #endif
 }
 
 public nonisolated func hslToRGB(hue: Double, saturation: Double, lightness: Double) -> (Double, Double, Double) {

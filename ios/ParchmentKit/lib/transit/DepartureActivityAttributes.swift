@@ -1,4 +1,4 @@
-#if !targetEnvironment(macCatalyst)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
 #endif
 import AppIntents
@@ -52,7 +52,7 @@ public nonisolated struct DepartureActivityAttributes: Codable {
 }
 
 // Live Activities aren't on the Mac.
-#if !targetEnvironment(macCatalyst)
+#if os(iOS) && !targetEnvironment(macCatalyst)
 nonisolated extension DepartureActivityAttributes: ActivityAttributes {}
 
 public struct EndDepartureCountdownIntent: LiveActivityIntent {

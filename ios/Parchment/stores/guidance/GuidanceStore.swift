@@ -210,6 +210,7 @@ final class GuidanceStore {
         stationGuide.reset()
         background.stop()
         liveActivity.end(immediately: true)
+        WatchLinkService.shared.guidanceEnded()
         voice?.stopped()
         GuidanceSnapshot.clear()
         RoutePrefetchService.shared.stop()
@@ -455,6 +456,11 @@ final class GuidanceStore {
             }
         }
         liveActivity.update(content)
+        let then = summary?.then.map {
+            ($0.instruction.kind.rawValue, GuidanceText.nextRoad(session.route, $0, s: puck?.s ?? 0, destination: session.destination))
+        }
+        WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
+                                                then: then)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {
@@ -946,6 +952,7 @@ final class GuidanceStore {
         content.road = puck.flatMap { GuidanceText.road(GuidanceDisplay.roadLabel(line, $0.s)) }
         content.remaining = DurationFormat.long(Date.now.timeIntervalSince(roam.startedAt))
         liveActivity.update(content)
+        WatchLinkService.shared.publishGuidance(content, destination: t("guidance.free.title.\(roam.mode.rawValue)"), mode: roam.mode.rawValue)
     }
 
     // MARK: Lanes

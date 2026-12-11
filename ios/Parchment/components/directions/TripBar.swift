@@ -2,14 +2,16 @@ import ParchmentKit
 import SwiftUI
 
 /// One trip on the shared time axis, as `TripBar.vue`: rides as capsules in their colour with a bullet or icon at
-/// their start, walks as ticks, waits as dots, a hollow start and a solid end.
+/// their start, walks as a faint dashed track, waits as the bare hairline, and matching rings at the ends.
 struct TripBar: View {
     let trip: TripOption
     /// Points from the axis start to this trip's start and end.
     let start: CGFloat
     let end: CGFloat
-    /// The live marker, in points from this bar's start; bullets keep clear of it.
+    /// The live marker, in points from this bar's start; bullets keep clear of it and what lies past it is veiled.
     var marker: CGFloat? = nil
+    /// What the bar sits on: fills the end rings and the veil.
+    var background = Color(.systemBackground)
 
     static let height: CGFloat = 28
 
@@ -21,22 +23,23 @@ struct TripBar: View {
             Canvas { context, size in
                 let mid = size.height / 2
                 context.fill(Path(CGRect(x: 0, y: mid - 0.5, width: size.width, height: 1)), with: .color(.secondary.opacity(0.25)))
-                for segment in trip.segments {
-                    let x0 = CGFloat(scale(segment.startTime))
-                    let x1 = CGFloat(scale(segment.endTime))
-                    if segment.mode != "walking" || walkingOnly {
-                        let rect = CGRect(x: x0, y: mid - 4, width: max(x1 - x0, 4), height: 8)
-                        context.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(color(segment)))
-                    } else {
-                        drawWalk(segment, from: x0, to: x1, mid: mid, in: &context)
-                    }
+                let rides = trip.segments.filter { $0.mode != "walking" || walkingOnly }
+                for segment in trip.segments where segment.mode == "walking" && !walkingOnly {
+                    drawWalk(segment, from: CGFloat(scale(segment.startTime)), to: CGFloat(scale(segment.endTime)), mid: mid, in: &context)
                 }
-                let startDot = CGRect(x: -5, y: mid - 5, width: 10, height: 10)
-                context.fill(Path(ellipseIn: startDot), with: .color(Color(.systemBackground)))
-                context.stroke(Path(ellipseIn: startDot.insetBy(dx: 1, dy: 1)), with: .color(.secondary), lineWidth: 2)
-                let endDot = CGRect(x: size.width - 5, y: mid - 5, width: 10, height: 10)
-                context.fill(Path(ellipseIn: endDot), with: .color(.white))
-                context.fill(Path(ellipseIn: endDot.insetBy(dx: 1.5, dy: 1.5)), with: .color(Theme.primary))
+                for segment in rides {
+                    let x0 = CGFloat(scale(segment.startTime))
+                    let rect = CGRect(x: x0, y: mid - 3, width: max(CGFloat(scale(segment.endTime)) - x0, 4), height: 6)
+                    context.fill(Path(roundedRect: rect, cornerRadius: 3), with: .color(color(segment)))
+                }
+                for x in [0, size.width] {
+                    let dot = CGRect(x: x - 5, y: mid - 5, width: 10, height: 10)
+                    context.fill(Path(ellipseIn: dot), with: .color(background))
+                    context.stroke(Path(ellipseIn: dot.insetBy(dx: 1, dy: 1)), with: .color(.secondary), lineWidth: 1.5)
+                }
+                if let marker {
+                    context.fill(Path(CGRect(x: marker, y: 0, width: size.width + 5 - marker, height: size.height)), with: .color(background.opacity(0.55)))
+                }
             }
             ForEach(trip.segments.filter { $0.mode != "walking" || walkingOnly }) { segment in
                 RideBadgeLayout(start: CGFloat(scale(segment.startTime)), end: CGFloat(scale(segment.endTime)), marker: marker) {
@@ -67,24 +70,14 @@ struct TripBar: View {
         Color(css: TravelModeColors.segmentColor(mode: segment.mode, lineColor: segment.lineColor))
     }
 
-    /// A tick a minute (fewer when they'd touch), then the wait folded onto the walk's end as dots.
+    /// The walk as a faint dashed track, stopping where a wait folded onto its end begins.
     private func drawWalk(_ segment: TimelineSegment, from x0: CGFloat, to x1: CGFloat, mid: CGFloat, in context: inout GraphicsContext) {
         let wait = segment.waitSeconds ?? 0
         let walkEnd = wait >= 30 && segment.duration > 0 ? x0 + (x1 - x0) * CGFloat(1 - wait / segment.duration) : x1
-        let tick = Color.secondary.opacity(0.6)
-        let minutes = max(1, Int((TripDisplay.movingDuration(duration: segment.duration, waitSeconds: segment.waitSeconds) / 60).rounded()))
-        let span = walkEnd - x0
-        let count = max(1, min(minutes, Int(span / 5)))
-        for i in 0..<count {
-            let x = x0 + span * (CGFloat(i) + 0.5) / CGFloat(count)
-            context.fill(Path(roundedRect: CGRect(x: x - 1.25, y: mid - 4.5, width: 2.5, height: 9), cornerRadius: 1.25), with: .color(tick))
-        }
-        guard walkEnd < x1 else { return }
-        let dots = max(1, min(Int(wait / 60), Int((x1 - walkEnd) / 5)))
-        for i in 0..<dots {
-            let x = walkEnd + (x1 - walkEnd) * (CGFloat(i) + 0.5) / CGFloat(dots)
-            context.fill(Path(ellipseIn: CGRect(x: x - 1.25, y: mid - 1.25, width: 2.5, height: 2.5)), with: .color(tick))
-        }
+        var path = Path()
+        path.move(to: CGPoint(x: x0, y: mid))
+        path.addLine(to: CGPoint(x: walkEnd, y: mid))
+        context.stroke(path, with: .color(.secondary.opacity(0.5)), style: StrokeStyle(lineWidth: 2, dash: [3, 3]))
     }
 }
 

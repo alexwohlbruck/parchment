@@ -410,6 +410,9 @@
     <string name="colors__sky">Cielo</string>
     <string name="colors__teal">Verde azulado</string>
     <string name="colors__violet">Violeta</string>
+    <string name="dashboard__status__answerReady">Respuesta lista</string>
+    <string name="dashboard__status__invitations">1 invitación | {count} invitaciones</string>
+    <string name="dashboard__status__thinking">Pensando…</string>
     <string name="dashboard__title">Panel</string>
     <string name="dashboard__yourPlaces__add">Añadir frecuente</string>
     <string name="dashboard__yourPlaces__change">Cambiar lugar</string>

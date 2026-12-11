@@ -70,6 +70,10 @@ nonisolated struct ConfiguredIntegration: Codable, Hashable, Sendable {
     var capabilities: [Capability]?
     /// A `user-e2ee` record's config, sealed under the personal key as the blob `integration-config:<id>`.
     var encryptedConfig: String?
+    var id: String? = nil
+    /// Set on a user's own record; nil at the system scope.
+    var userId: String? = nil
+    var updatedAt: String? = nil
 
     func isActive(_ capability: String) -> Bool {
         capabilities?.first { $0.id == capability }?.active ?? false

@@ -43,6 +43,12 @@ final class AuthStore {
         restore(for: server)
 
         #if DEBUG
+        if LaunchOptions.adminFixture {
+            isSignedIn = true
+            me = AdminFixture.me
+            permissions = AdminFixture.allPermissions
+            return
+        }
         if !isSignedIn, let token = LaunchOptions.sessionToken {
             api.setSessionToken(token, for: server)
             isSignedIn = true
@@ -68,6 +74,9 @@ final class AuthStore {
     /// Only the server's verdict ends a session, so an offline launch keeps you signed in.
     func refresh() async {
         guard isSignedIn else { return }
+        #if DEBUG
+        if LaunchOptions.adminFixture { return }
+        #endif
         let server = server
         do {
             guard let user = try await service.currentUser() else { return end() }
@@ -154,6 +163,9 @@ final class AuthStore {
     /// A 401 from any other server changes nothing.
     private func unauthorized(by server: URL) {
         guard server == self.server, isSignedIn else { return }
+        #if DEBUG
+        if LaunchOptions.adminFixture { return }
+        #endif
         end()
     }
 

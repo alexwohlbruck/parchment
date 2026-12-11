@@ -33,6 +33,8 @@ enum LaunchOptions {
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
     /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
     static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
+    /// A fixture admin holding every permission, with users, roles, integrations and keys from `AdminFixture` (11c).
+    static var adminFixture: Bool { UserDefaults.standard.bool(forKey: "admin-fixture") }
     /// Opens Lookout on this tab: `friends`, `devices`, `trackers` or `invitations`.
     static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
     /// With the friends fixture, the Devices tab's state: `secondary` (this phone isn't primary) or `no-primary`.

@@ -10,6 +10,7 @@ import app.parchment.views.NotFound
 import app.parchment.views.ViewUnavailable
 import app.parchment.views.ask.Ask
 import app.parchment.views.ask.ConnectOpenRouter
+import app.parchment.views.auth.LinkWatch
 import app.parchment.views.auth.OAuthConsent
 import app.parchment.views.dashboard.Dashboard
 import app.parchment.views.devices.DeviceDetail
@@ -71,6 +72,7 @@ fun RouteContent(route: Route) {
         Route.Map, Route.Signin, is Route.Street -> Unit
         is Route.Offline -> ViewUnavailable(route)
         is Route.OAuthConsent -> OAuthConsent(route)
+        is Route.LinkWatch -> LinkWatch(route)
         is PlaceRoute -> Place(route)
         Route.MyLocation -> MyLocation(route)
         is Route.Directions -> Directions(route)

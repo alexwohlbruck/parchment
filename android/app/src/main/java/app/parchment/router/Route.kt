@@ -62,6 +62,7 @@ sealed interface Route {
     data class Offline(val from: String? = null) : Route { override val name = AppRoute.OFFLINE }
     data object Signin : Route { override val name = AppRoute.SIGNIN }
     data class OAuthConsent(val query: kotlin.collections.Map<String, String> = emptyMap()) : Route { override val name = AppRoute.OAUTH_CONSENT }
+    data class LinkWatch(val code: String? = null) : Route { override val name = AppRoute.LINK_WATCH }
     data object Map : Route { override val name = AppRoute.MAP }
     data class Place(val type: String, val id: String, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
         override val name = AppRoute.PLACE
@@ -194,7 +195,7 @@ val Route.container: RouteContainer
         Route.Map, Route.Signin -> RouteContainer.Dashboard
         Route.Guidance, Route.RoutePreview -> RouteContainer.Immersive
         is Route.Street -> RouteContainer.HiddenUi
-        is Route.OAuthConsent, is Route.NotFound -> RouteContainer.Page
+        is Route.OAuthConsent, is Route.LinkWatch, is Route.NotFound -> RouteContainer.Page
         Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.SatelliteImagery, Route.Users,
         is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
         is Route.NavigationSettings, is Route.AskSettings, is Route.Connections, is Route.Integrations,

@@ -92,6 +92,7 @@
                 <data android:pathPrefix="/offline-maps" />
                 <data android:pathPrefix="/street/" />
                 <data android:path="/connect/openrouter" />
+                <data android:path="/link" />
                 <data android:path="/oauth/osm.html" />
             </intent-filter>
             <intent-filter>

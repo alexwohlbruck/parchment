@@ -42,6 +42,8 @@ struct CanvasRename: Identifiable {
     var name: String
 }
 
+/// One row of the stack: its glyph, name and second line, at most one inline control, and the rest of its actions
+/// in the context menu.
 private struct CanvasRowShell<Leading: View, Trailing: View, Menu: View>: View {
     let id: String
     let title: String
@@ -53,21 +55,16 @@ private struct CanvasRowShell<Leading: View, Trailing: View, Menu: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            leading
+            leading.frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: title).lineLimit(1)
                 if let subtitle {
                     Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             Spacer(minLength: 0)
             trailing
-            SwiftUI.Menu { menu } label: {
-                Image(systemName: "ellipsis").frame(width: 32, height: 32).contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("general.more"))
         }
         .padding(.vertical, 3)
         .frame(minHeight: 44)
@@ -88,7 +85,7 @@ private struct VisibilityButton: View {
 
     var body: some View {
         Button(action: toggle) {
-            Image(systemName: visible ? "eye" : "eye.slash").frame(width: 32, height: 32).contentShape(.rect)
+            Image(systemName: visible ? "eye" : "eye.slash").frame(width: 44, height: 44).contentShape(.rect)
         }
         .buttonStyle(.borderless)
         .foregroundStyle(visible ? .secondary : .tertiary)
@@ -125,7 +122,6 @@ struct CanvasLayerRow: View {
             Image(systemName: CanvasLayerNames.symbol(layer.kind))
                 .scaledFont(15, relativeTo: .subheadline)
                 .foregroundStyle(.secondary)
-                .frame(width: 24)
         } trailing: {
             VisibilityButton(visible: layer.visible) { editor.setVisible(layer.id, !layer.visible) }
         } menu: {
@@ -160,7 +156,7 @@ struct CanvasGroupRow: View {
     var body: some View {
         CanvasRowShell(id: group.id, title: group.name, subtitle: editor.destination == group.id ? String(localized: "canvases.groups.drawingHere") : nil,
                        editor: editor) {
-            Image(systemName: "folder").scaledFont(15, relativeTo: .subheadline).foregroundStyle(.secondary).frame(width: 24)
+            Image(systemName: "folder").scaledFont(15, relativeTo: .subheadline).foregroundStyle(.secondary)
         } trailing: {
             VisibilityButton(visible: group.visible) { editor.setVisible(group.id, !group.visible) }
         } menu: {
@@ -183,13 +179,9 @@ struct CanvasAnnotationRow: View {
         CanvasRowShell(id: annotation.id, title: name, subtitle: subtitle, editor: editor) {
             AnnotationToolGlyph(tool: annotation.tool, color: annotation.color)
         } trailing: {
-            Button { editor.zoom(to: annotation.id) } label: {
-                Image(systemName: "scope").frame(width: 32, height: 32).contentShape(.rect)
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(.secondary)
-            .accessibilityLabel(Text("canvases.annotations.zoomTo"))
+            EmptyView()
         } menu: {
+            Button("canvases.annotations.zoomTo", systemImage: "scope") { editor.zoom(to: annotation.id) }
             Button("canvases.annotations.rename", systemImage: "pencil") {
                 renaming = CanvasRename(id: annotation.id, title: "canvases.annotations.rename", name: annotation.label ?? "")
             }

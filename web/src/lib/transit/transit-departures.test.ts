@@ -140,6 +140,17 @@ describe('groupDepartures', () => {
     expect(groupDepartures([noShort], NOW, OPTS)[0].routeKey).toBe('Red Line')
   })
 
+  it('lists a feed that names its trains by departure, not by number', () => {
+    const train = (line: string, number: string, minutes: number) =>
+      dep(number, 'Stamford', minutes, { route: { id: line, shortName: number, color: 'EE0034' } } as Partial<TransitDeparture>)
+    const board = groupDepartures(
+      [train('3', '1504', 21), train('1', '703', 7), train('3', '1306', 28), train('3', '1404', 0), train('2', '501', 10)],
+      NOW,
+      OPTS,
+    )
+    expect(board.map(group => group.routeKey)).toEqual(['1404', '703', '501', '1504', '1306'])
+  })
+
   it('does not mutate the input', () => {
     const departures = [dep('4', 'Uptown', 9), dep('4', 'Uptown', 2)]
     const before = [...departures]

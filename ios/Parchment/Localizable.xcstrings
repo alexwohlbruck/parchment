@@ -14956,7 +14956,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Estás seguro de que quieres eliminar a {name} como amigo? Esto también detendrá todo el intercambio de ubicación."
+            "value": "Ninguno de los dos verá ya la ubicación del otro."
           }
         }
       }
@@ -35696,7 +35696,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+            "value": "Sus lugares siguen guardados. Las personas con las que la compartiste pierden el acceso."
           }
         }
       }
@@ -35713,7 +35713,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar Colección"
+            "value": "¿Eliminar «{name}»?"
           }
         }
       }

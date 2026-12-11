@@ -1646,8 +1646,8 @@
         "description": "Modificar detalles del marcador"
       },
       "deleteCollection": {
-        "title": "Eliminar Colección",
-        "description": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+        "title": "¿Eliminar «{name}»?",
+        "description": "Sus lugares siguen guardados. Las personas con las que la compartiste pierden el acceso."
       },
       "deleteRoute": {
         "title": "¿Eliminar «{name}»?",
@@ -2126,7 +2126,7 @@
       "encryptionKey": "Clave de cifrado",
       "signingKey": "Clave de firma",
       "removeFriend": "Eliminar amigo",
-      "removeConfirmation": "¿Estás seguro de que quieres eliminar a {name} como amigo? Esto también detendrá todo el intercambio de ubicación.",
+      "removeConfirmation": "Ninguno de los dos verá ya la ubicación del otro.",
       "syncKeys": "Sincronizar claves",
       "syncingKeys": "Sincronizando claves…",
       "keysSynced": "Claves sincronizadas",

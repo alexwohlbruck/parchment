@@ -28,6 +28,8 @@ struct VoicePage: View {
                 } listen: {
                     GuidanceVoiceController.shared.preview(sample, source: VoiceSelection.source(installed, language: language, deviceChoice: nil, cloudChoice: nil))
                 }
+            } footer: {
+                Text("guidance.settings.voice.pickerDescription")
             }
             Section {
                 Button { showingSteps = true } label: {

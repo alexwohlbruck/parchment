@@ -13,6 +13,7 @@ vi.mock('@/composables/friends/useFriendLocations', () => ({
 vi.mock('@/router', () => ({ default: { push: vi.fn() } }))
 
 import { TrackerLocationsLayer } from './tracker-locations-layer'
+import { DeviceLocationsLayer } from './device-locations-layer'
 import { WaypointsLayer } from './waypoints-layer'
 import { TripStopsLayer } from './trip-stops-layer'
 import { TripInstructionsLayer } from './trip-instructions-layer'
@@ -29,6 +30,7 @@ describe('marker layers', () => {
 
   it.each([
     ['tracker', () => new TrackerLocationsLayer()],
+    ['device', () => new DeviceLocationsLayer()],
     ['waypoint', () => new WaypointsLayer()],
     ['waypoint', () => new TripStopsLayer()],
     ['instructionPoint', () => new TripInstructionsLayer()],

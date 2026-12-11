@@ -14,6 +14,7 @@ import { TripInstructionsLayer } from '@/services/layers/markers/trip-instructio
 import { TripStopsLayer } from '@/services/layers/markers/trip-stops-layer'
 import { UserLocationLayer } from '@/services/layers/markers/user-location-layer'
 import { TrackerLocationsLayer } from '@/services/layers/markers/tracker-locations-layer'
+import { DeviceLocationsLayer } from '@/services/layers/markers/device-locations-layer'
 import { TransitVehiclesLayer } from '@/services/layers/features/transit-vehicles-layer'
 import {
   RouteBuilderLayer,
@@ -38,6 +39,7 @@ export function useMarkerLayersService() {
   let tripStopsLayer: TripStopsLayer | null = null
   let userLocationLayer: UserLocationLayer | null = null
   let trackerLocationsLayer: TrackerLocationsLayer | null = null
+  let deviceLocationsLayer: DeviceLocationsLayer | null = null
   let transitVehiclesLayer: TransitVehiclesLayer | null = null
   let routeBuilderLayer: RouteBuilderLayer | null = null
   let routeBuilderLineLayer: RouteBuilderLineLayer | null = null
@@ -64,6 +66,7 @@ export function useMarkerLayersService() {
     tripStopsLayer = new TripStopsLayer()
     userLocationLayer = new UserLocationLayer()
     trackerLocationsLayer = new TrackerLocationsLayer()
+    deviceLocationsLayer = new DeviceLocationsLayer()
     transitVehiclesLayer = new TransitVehiclesLayer()
     routeBuilderLayer = new RouteBuilderLayer()
     routeBuilderLineLayer = new RouteBuilderLineLayer(mapStrategy)
@@ -107,6 +110,7 @@ export function useMarkerLayersService() {
     tripStopsLayer.initialize(markerAPI)
     userLocationLayer.initialize(markerAPI)
     trackerLocationsLayer.initialize(markerAPI)
+    deviceLocationsLayer.initialize(markerAPI)
     transitVehiclesLayer.initialize(markerAPI)
     transitVehiclesLayer.setGetBounds(() => mapStrategy.getBounds())
     routeBuilderLayer.initialize(markerAPI)
@@ -197,6 +201,7 @@ export function useMarkerLayersService() {
     tripStopsLayer?.destroy()
     userLocationLayer?.destroy()
     trackerLocationsLayer?.destroy()
+    deviceLocationsLayer?.destroy()
     transitVehiclesLayer?.destroy()
     routeBuilderLayer?.destroy()
     routeBuilderLineLayer?.destroy()
@@ -208,6 +213,7 @@ export function useMarkerLayersService() {
     tripStopsLayer = null
     userLocationLayer = null
     trackerLocationsLayer = null
+    deviceLocationsLayer = null
     transitVehiclesLayer = null
     routeBuilderLayer = null
     routeBuilderLineLayer = null

@@ -18,6 +18,10 @@ export const useDevicesStore = defineStore('devices', () => {
   const push = ref<PushAvailability>({ ios: false, android: false })
   const loaded = ref(false)
   const locating = shallowRef<Record<string, RequestAnswer>>({})
+  /** The Devices tab is open, so every device is on the map. */
+  const listOpen = ref(false)
+  /** The device whose page is open, drawn even with the Friends layer off. */
+  const openDeviceId = ref<string | null>(null)
 
   const sorted = computed(() => sortDevices(devices.value))
   const primary = computed(() => devices.value.find((d) => d.isPrimary) ?? null)
@@ -93,6 +97,8 @@ export const useDevicesStore = defineStore('devices', () => {
     push.value = { ios: false, android: false }
     locating.value = {}
     loaded.value = false
+    listOpen.value = false
+    openDeviceId.value = null
   }
 
   return {
@@ -102,6 +108,8 @@ export const useDevicesStore = defineStore('devices', () => {
     push,
     loaded,
     locating,
+    listOpen,
+    openDeviceId,
     load,
     upsert,
     forget,

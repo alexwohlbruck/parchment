@@ -435,7 +435,9 @@ private fun Editor(id: String) {
         },
         zoomTo = { zoomTo(it) },
         move = { entry, group, index -> model.edit(moveInStack(body, entry, group, index)) },
-        editLayer = { page = EditorPage.LayerSettings(it.id) },
+        editLayer = { layer ->
+            if (layer.kind == "style") navigator.navigate(Route.LayerEditor(layer.id, id)) else page = EditorPage.LayerSettings(layer.id)
+        },
         showTable = { page = EditorPage.Table(it.id) },
     )
     fun choose(kind: String) {
@@ -445,6 +447,7 @@ private fun Editor(id: String) {
             boundsOf(positions)?.let(::frame)
             return
         }
+        if (kind == "style") return navigator.navigate(Route.LayerEditorNew(id))
         page = if (kind == "sources") EditorPage.Sources else EditorPage.Picker(kind)
     }
 

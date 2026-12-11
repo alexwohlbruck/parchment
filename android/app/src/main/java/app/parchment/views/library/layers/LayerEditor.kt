@@ -52,7 +52,10 @@ import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
+import app.parchment.lib.canvas.CanvasStyleLayer
+import app.parchment.lib.canvas.newCanvasId
 import app.parchment.lib.layers.LAYER_TYPE_IMAGERY
+import app.parchment.stores.library.BodySave
 import app.parchment.lib.layers.LayerDraft
 import app.parchment.lib.layers.UserLayer
 import app.parchment.lib.layers.candidateToDraft
@@ -76,8 +79,13 @@ fun LayerEditor(route: Route) {
     val preview = container.layerPreviewStore
     val scope = rememberCoroutineScope()
     val id = (route as? Route.LayerEditor)?.id
+    // The canvas the layer is designed for, instead of the library.
+    val canvasId = (route as? Route.LayerEditor)?.canvas ?: (route as? Route.LayerEditorNew)?.canvas
     val userLayers by container.layersStore.userLayersFlow.collectAsStateWithLifecycle()
-    val existing: UserLayer? = id?.let { i -> userLayers.firstOrNull { it.id == i } }
+    val canvases by container.canvasesStore.canvases.collectAsStateWithLifecycle()
+    val existing: UserLayer? = if (canvasId == null) id?.let { i -> userLayers.firstOrNull { it.id == i } } else null
+    val canvasLayer = canvasId?.let { c -> id?.let { CanvasStyleLayer.find(it, canvases.firstOrNull { it.id == c }?.body) } }
+    val editing = existing != null || canvasLayer != null
     var draft by remember { mutableStateOf(LayerDraft.new()) }
     var pristine by remember { mutableStateOf(LayerDraft.new()) }
     var loaded by remember { mutableStateOf<String?>(null) }
@@ -90,16 +98,17 @@ fun LayerEditor(route: Route) {
     var message by remember { mutableStateOf<String?>(null) }
     val previewError by preview.error.collectAsStateWithLifecycle()
 
-    LaunchedEffect(existing?.id ?: "new") {
-        val key = existing?.id ?: "new"
-        if (loaded == key) return@LaunchedEffect
-        loaded = key
-        draft = existing?.let { LayerDraft.fromLayer(rowJson.encodeToJsonElement(UserLayer.serializer(), it).jsonObject) } ?: LayerDraft.new()
+    val loadKey = existing?.id ?: canvasLayer?.let { id } ?: "new"
+    LaunchedEffect(loadKey) {
+        if (loaded == loadKey) return@LaunchedEffect
+        loaded = loadKey
+        draft = existing?.let { LayerDraft.fromLayer(rowJson.encodeToJsonElement(UserLayer.serializer(), it).jsonObject) }
+            ?: canvasLayer?.let(LayerDraft::fromLayer) ?: LayerDraft.new()
         pristine = draft
     }
     LaunchedEffect(draft, previewing) {
         delay(300)
-        preview.show(draft.takeIf { previewing })
+        preview.show(draft.takeIf { previewing }, hiding = existing?.id)
     }
     DisposableEffect(Unit) { onDispose { preview.clear() } }
     val dirty = draft != pristine
@@ -115,7 +124,8 @@ fun LayerEditor(route: Route) {
         saving = true
         val fields = draft.withGeneratedIds(id ?: "layer-${System.currentTimeMillis()}").layerFields()
         scope.launch {
-            val ok = container.layerEditsStore.save(fields, existing)
+            val ok = if (canvasId == null) container.layerEditsStore.save(fields, existing)
+            else container.canvasesStore.saveStyleLayer(CanvasStyleLayer.make(id ?: newCanvasId("cl"), fields), canvasId) != BodySave.Failed
             saving = false
             if (!ok) {
                 message = container.strings.t("layers.editor.saveFailed")
@@ -123,7 +133,8 @@ fun LayerEditor(route: Route) {
             }
             pristine = draft
             val name = draft.name.trim()
-            container.historyStore.show(container.strings.t(if (existing != null) "layers.editor.saved" else "layers.editor.created", mapOf("name" to name)))
+            val key = if (editing) "layers.editor.saved" else if (canvasId != null) "layers.editor.addedToCanvas" else "layers.editor.created"
+            container.historyStore.show(container.strings.t(key, mapOf("name" to name)))
             navigator.back()
         }
     }
@@ -131,7 +142,7 @@ fun LayerEditor(route: Route) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                t(if (existing != null) "layers.editor.editTitle" else if (draft.type == LAYER_TYPE_IMAGERY) "layers.editor.newImageryTitle" else "layers.editor.newTitle"),
+                t(if (editing) "layers.editor.editTitle" else if (draft.type == LAYER_TYPE_IMAGERY) "layers.editor.newImageryTitle" else "layers.editor.newTitle"),
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
             )
             val previewLabel = t(if (previewing) "layers.editor.previewOn" else "layers.editor.previewOff")
@@ -161,7 +172,7 @@ fun LayerEditor(route: Route) {
             when (tab) {
                 EditorTab.Source -> LayerSourceForm(draft, { draft = it }, onImport = { importing = true })
                 EditorTab.Style -> LayerStyleForm(draft) { draft = it }
-                EditorTab.Options -> LayerOptionsForm(draft) { draft = it }
+                EditorTab.Options -> LayerOptionsForm(draft, canBeImagery = canvasId == null) { draft = it }
             }
         }
     }

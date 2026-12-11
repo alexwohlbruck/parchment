@@ -172,7 +172,7 @@ private fun NewMenu(onNewGroup: () -> Unit) {
                 leadingIcon = { LucideIcon("Layers", 20.dp, tint = LocalContentColor.current) },
                 onClick = {
                     open = false
-                    navigator.navigate(app.parchment.router.Route.LayerEditorNew)
+                    navigator.navigate(app.parchment.router.Route.LayerEditorNew())
                 },
             )
             DropdownMenuItem(

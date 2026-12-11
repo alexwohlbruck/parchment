@@ -162,9 +162,10 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val guidanceStore = container.guidanceStore
     val isGuiding by remember { guidanceStore.state.map { it.route != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
-    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep) {
+    val previewHidden by container.layerPreviewStore.hiddenLayerId.collectAsStateWithLifecycle()
+    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep, previewHidden) {
         val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
-        withGuidanceFixtures(source?.let { layerVisibility(it, shown, library) }.orEmpty(), isGuiding, stationStep)
+        withGuidanceFixtures(source?.let { layerVisibility(it, shown, library, previewHidden) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {

@@ -65,8 +65,8 @@ object RoutePath {
         is Route.ConnectOpenRouter -> "/connect/openrouter" + queryString("code" to route.code, "state" to route.state)
         is Route.Library -> path("library", route.tab.segment)
         is Route.LibraryArchive -> path("library", "archive", route.kind.segment)
-        Route.LayerEditorNew -> "/layers/new"
-        is Route.LayerEditor -> path("layers", route.id, "edit")
+        is Route.LayerEditorNew -> "/layers/new" + queryString("canvas" to route.canvas)
+        is Route.LayerEditor -> path("layers", route.id, "edit") + queryString("canvas" to route.canvas)
         is Route.CanvasEditor -> path("canvases", route.id)
         is Route.CanvasPublic -> path("c", route.token)
         is Route.RoutePublic -> path("r", route.token)
@@ -173,8 +173,8 @@ object RoutePath {
             at("library", "archive", null) -> libraryKind(s[2])?.let(Route::LibraryArchive)
             at("library", "collections", null) -> Route.Collection(s[2])
             at("library", null) -> libraryKind(s[1])?.let(Route::Library)
-            at("layers", "new") -> Route.LayerEditorNew
-            at("layers", null, "edit") -> Route.LayerEditor(s[1])
+            at("layers", "new") -> Route.LayerEditorNew(query["canvas"])
+            at("layers", null, "edit") -> Route.LayerEditor(s[1], query["canvas"])
             at("canvases", null) -> Route.CanvasEditor(s[1])
             at("c", null) -> Route.CanvasPublic(s[1])
             at("r", null) -> Route.RoutePublic(s[1])

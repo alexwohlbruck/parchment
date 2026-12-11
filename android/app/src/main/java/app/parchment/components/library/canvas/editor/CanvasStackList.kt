@@ -266,7 +266,7 @@ private fun LayerRow(layer: CanvasLayer, modifier: Modifier, handle: Modifier, a
                 VisibilityButton(layer.visible) { actions.toggleVisible(layer.id) }
                 RowMenu(listOfNotNull(
                     MenuItem(t("canvases.layers.rename"), "Pencil") { renaming = true },
-                    actions.editLayer?.takeIf { layer.kind == "data" }?.let { edit -> MenuItem(t("canvases.layers.edit"), "SlidersHorizontal") { edit(layer) } },
+                    actions.editLayer?.takeIf { layer.kind == "data" || layer.kind == "style" }?.let { edit -> MenuItem(t("canvases.layers.edit"), "SlidersHorizontal") { edit(layer) } },
                     actions.showTable?.takeIf { layer.kind == "data" && layer.url == null }?.let { show -> MenuItem(t("canvases.table.open"), "Table") { show(layer) } },
                     MenuItem(t("canvases.layers.remove"), "Trash2", destructive = true) { actions.removeLayer(layer.id) },
                 ))

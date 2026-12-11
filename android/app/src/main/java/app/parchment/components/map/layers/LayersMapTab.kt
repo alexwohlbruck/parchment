@@ -135,20 +135,34 @@ private fun mapLayerNodes(
         SelectorNode("basemap-labels", labels.labels, "Type", settings.roadLabels || settings.placeLabels, mapStore::setLabels),
     )
     for (item in library.mainItems) {
-        if (!showAll && item.id !in SELECTABLE_TEMPLATES) continue
+        if (!showAll && !item.custom && item.id !in SELECTABLE_TEMPLATES) continue
         when (item) {
             is LayerGroup -> {
                 val node = findGroupNode(item.id, library.tree) ?: continue
                 if (!node.group.showInLayerSelector || library.groupTotalLayerCount(item.id) == 0) continue
-                nodes += builtInLayerNode(container, node, transitFilters.takeIf { item.id == TRANSIT_GROUP_ID }.orEmpty(), setExpanded)
+                nodes += if (item.custom) customGroupNode(container, node)
+                else builtInLayerNode(container, node, transitFilters.takeIf { item.id == TRANSIT_GROUP_ID }.orEmpty(), setExpanded)
             }
             is Layer -> {
                 if (item.groupId != null || !item.showInLayerSelector) continue
-                nodes += SelectorNode(item.id, item.name, item.icon, item.visible, { container.layersStore.setLayerVisible(item.id, it) })
+                nodes += layerNode(container, item)
             }
         }
     }
     return nodes
+}
+
+private fun layerNode(container: AppContainer, layer: Layer) =
+    SelectorNode(layer.id, layer.name, layer.icon, layer.visible, { container.layersStore.setLayerVisible(layer.id, it) })
+
+/** The user's own group (`groupNode`): its layers and groups as rows, by order, then name. */
+private fun customGroupNode(container: AppContainer, node: GroupTreeNode): SelectorNode {
+    val children = (node.layers.filter { it.showInLayerSelector }.map { it.order to layerNode(container, it) } +
+        node.children.map { it.group.order to customGroupNode(container, it) })
+        .sortedWith(compareBy<Pair<Double, SelectorNode>> { it.first }.thenBy { it.second.name })
+        .map { it.second }
+    return SelectorNode(node.id, node.group.name, node.group.icon, node.group.visible,
+        { container.layersStore.setGroupVisible(node.id, it) }, children = children)
 }
 
 /** A built-in group is one switch: its children become appearances and filters rather than rows. */

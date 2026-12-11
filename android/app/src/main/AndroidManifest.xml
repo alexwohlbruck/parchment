@@ -52,7 +52,8 @@
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize">
-            <layout android:minWidth="280dp" android:minHeight="320dp" />
+            <!-- A laptop opens a desktop window at 1280 × 800 dp (24g); it resizes down to 280 dp (24d). -->
+            <layout android:defaultWidth="1280dp" android:defaultHeight="800dp" android:minWidth="280dp" android:minHeight="320dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

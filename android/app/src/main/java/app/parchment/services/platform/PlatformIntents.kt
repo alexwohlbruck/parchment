@@ -9,6 +9,8 @@ import app.parchment.lib.links.appLinkRoute
 import app.parchment.lib.links.geoTarget
 import app.parchment.lib.links.isMapLink
 import app.parchment.lib.links.mapLinkTarget
+import app.parchment.lib.links.SelectionTarget
+import app.parchment.lib.links.selectionTarget
 import app.parchment.lib.platform.SnapshotPlace
 import kotlinx.coroutines.launch
 import app.parchment.router.Route
@@ -28,6 +30,7 @@ object PlatformIntents {
     private const val EXTRA_LABEL = "label"
     private const val EXTRA_LAT = "lat"
     private const val EXTRA_LNG = "lng"
+    private const val EXTRA_QUERY = "query"
 
     private fun activity(context: Context, action: String) =
         Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -43,6 +46,9 @@ object PlatformIntents {
 
     fun search(context: Context): Intent = activity(context, ACTION_SEARCH)
 
+    /** Text selected in another app: searched for, or opened when it's a link. */
+    fun searchSelection(context: Context, text: String): Intent = search(context).putExtra(EXTRA_QUERY, text)
+
     fun openPath(context: Context, path: String): Intent =
         activity(context, Intent.ACTION_VIEW).putExtra(MainActivity.EXTRA_OPEN_PATH, path)
 
@@ -52,9 +58,13 @@ object PlatformIntents {
     /** Opens what [intent] asks for; false when it isn't one of ours. */
     fun handle(context: Context, intent: Intent, container: AppContainer): Boolean {
         when (intent.action) {
-            ACTION_SEARCH -> {
-                container.incomingRoute.value = Route.Map
-                container.searchRequested.value = true
+            ACTION_SEARCH -> when (val target = selectionTarget(intent.getStringExtra(EXTRA_QUERY))) {
+                is SelectionTarget.Link -> if (!openLink(target.url, container)) container.incomingRoute.value = Route.SearchResults(query = target.url)
+                is SelectionTarget.Search -> container.incomingRoute.value = Route.SearchResults(query = target.query)
+                null -> {
+                    container.incomingRoute.value = Route.Map
+                    container.searchRequested.value = true
+                }
             }
             ACTION_DIRECTIONS_HOME -> container.platformSnapshot.snapshot.value.home
                 ?.let { openDirections(container, it.id, it.label, it.lat, it.lng) }

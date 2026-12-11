@@ -57,9 +57,7 @@ import app.parchment.lib.canvas.geometryPositions
 import app.parchment.lib.canvas.librarySourceLayer
 import app.parchment.lib.geofile.GeoImportError
 import app.parchment.lib.geofile.GeoImportResult
-import app.parchment.lib.geofile.MAX_IMPORT_BYTES
 import app.parchment.lib.geofile.baseName
-import app.parchment.lib.geofile.importGeoText
 import kotlinx.serialization.json.JsonArray
 import app.parchment.lib.canvas.groupOptions
 import app.parchment.lib.canvas.TOOL_STYLE_OPTIONS
@@ -453,20 +451,7 @@ private fun Editor(id: String) {
         reading = "file"
         scope.launch {
             runCatching {
-                withContext(Dispatchers.IO) {
-                    val resolver = context.contentResolver
-                    var name = uri.lastPathSegment ?: "file"
-                    var size = -1L
-                    resolver.query(uri, null, null, null, null)?.use { c ->
-                        if (c.moveToFirst()) {
-                            c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME).takeIf { it >= 0 }?.let { name = c.getString(it) ?: name }
-                            c.getColumnIndex(android.provider.OpenableColumns.SIZE).takeIf { it >= 0 }?.let { size = c.getLong(it) }
-                        }
-                    }
-                    if (size > MAX_IMPORT_BYTES) throw GeoImportError("tooLarge")
-                    val text = resolver.openInputStream(uri)?.use { it.readBytes().decodeToString() } ?: throw GeoImportError("failed")
-                    importGeoText(text, if (size >= 0) size else text.length.toLong(), name)
-                }
+                app.parchment.services.library.readGeoFile(context, uri)
             }.onSuccess(::addImported).onFailure(::importError)
             reading = null
         }
@@ -519,7 +504,7 @@ private fun Editor(id: String) {
             shown == EditorPage.Sources -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 CanvasSourcesPage(reading, back = { page = EditorPage.Stack }, SourcesActions(
                     addSource = { source -> addLayerJson(librarySourceLayer(source, source.name)) },
-                    openFile = { openFile.launch(arrayOf("application/geo+json", "application/vnd.google-earth.kml+xml", "application/gpx+xml", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream", "text/plain", "text/xml", "application/xml")) },
+                    openFile = { openFile.launch(arrayOf("application/geo+json", "application/vnd.google-earth.kml+xml", "application/vnd.google-earth.kmz", "application/gpx+xml", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream", "text/plain", "text/xml", "application/xml")) },
                     importUrl = { url ->
                         reading = "url"
                         scope.launch {

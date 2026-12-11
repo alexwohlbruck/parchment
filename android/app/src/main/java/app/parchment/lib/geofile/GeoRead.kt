@@ -18,7 +18,7 @@ class GeoImportError(val key: String) : Exception(key)
 
 data class GeoImportResult(val collection: JsonObject, val format: GeoFormat, val filename: String, val properties: List<String>)
 
-private val EXTENSION_FORMATS = mapOf("json" to GeoFormat.GeoJson, "geojson" to GeoFormat.GeoJson, "kml" to GeoFormat.Kml, "gpx" to GeoFormat.Gpx, "csv" to GeoFormat.Csv, "tsv" to GeoFormat.Csv)
+private val EXTENSION_FORMATS = mapOf("json" to GeoFormat.GeoJson, "geojson" to GeoFormat.GeoJson, "kml" to GeoFormat.Kml, "kmz" to GeoFormat.Kml, "gpx" to GeoFormat.Gpx, "csv" to GeoFormat.Csv, "tsv" to GeoFormat.Csv)
 
 fun formatFromFilename(filename: String): GeoFormat? = EXTENSION_FORMATS[filename.substringAfterLast('.', "").lowercase()]
 
@@ -265,3 +265,20 @@ fun importGeoText(text: String, byteSize: Long, filename: String): GeoImportResu
     if (result.collection.toString().length > MAX_IMPORT_BYTES) throw GeoImportError("tooLarge")
     return result
 }
+
+/** A file's bytes: a KMZ is unzipped to the KML inside it, then read as [importGeoText] reads text. */
+fun importGeoBytes(bytes: ByteArray, filename: String): GeoImportResult {
+    if (bytes.size > MAX_IMPORT_BYTES) throw GeoImportError("tooLarge")
+    if (!filename.lowercase().endsWith(".kmz")) return importGeoText(bytes.decodeToString(), bytes.size.toLong(), filename)
+    val kml = firstZipEntry(bytes, "kml") ?: throw GeoImportError("badKml")
+    return importGeoBytes(kml, baseName(filename) + ".kml")
+}
+
+/** The first entry of a zip archive whose name ends in [extension], outside macOS's resource fork folder. */
+fun firstZipEntry(archive: ByteArray, extension: String): ByteArray? = runCatching {
+    java.util.zip.ZipInputStream(archive.inputStream()).use { zip ->
+        generateSequence { zip.nextEntry }
+            .firstOrNull { !it.isDirectory && it.name.lowercase().endsWith(".$extension") && !it.name.startsWith("__MACOSX/") }
+            ?.let { zip.readBytes() }
+    }
+}.getOrNull()

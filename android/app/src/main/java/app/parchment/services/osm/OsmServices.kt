@@ -35,6 +35,7 @@ interface OsmWriteFixture {
     fun created(lat: Double, lng: Double, text: String): OsmNote
     fun applying(action: String, text: String?, status: String?, note: OsmNote): OsmNote
     fun submitted(input: SubmitEditInput): SubmitEditResult
+    val duplicates: List<DuplicateCandidate>
 }
 
 /**
@@ -123,7 +124,7 @@ class QuickEditService(private val api: ApiClient, private val account: OsmAccou
 
     suspend fun element(type: String, id: Long): OsmElementResponse = api.get("osm/element/$type/$id")
 
-    suspend fun duplicates(lat: Double, lng: Double, presetId: String): List<DuplicateCandidate> = runCatching {
+    suspend fun duplicates(lat: Double, lng: Double, presetId: String): List<DuplicateCandidate> = account.fixture?.duplicates ?: runCatching {
         api.get<Results>("osm/duplicates" + queryString("lat" to lat.toString(), "lng" to lng.toString(), "presetId" to presetId)).results
     }.getOrDefault(emptyList())
 

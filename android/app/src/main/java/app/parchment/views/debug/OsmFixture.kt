@@ -1,6 +1,7 @@
 package app.parchment.views.debug
 
 import app.parchment.services.osm.OsmWriteFixture
+import app.parchment.types.DuplicateCandidate
 import app.parchment.types.OsmNote
 import app.parchment.types.OsmNoteComment
 import app.parchment.types.SubmitEditInput
@@ -34,6 +35,11 @@ object OsmFixture : OsmWriteFixture {
             listOf(OsmNoteComment("2026-04-16 00:56:36 UTC", 12_370_548, "mapper_clt", "opened", "The coffee shop here moved across the street")),
             "2026-04-16 00:56:36 UTC",
         ),
+    )
+
+    override val duplicates = listOf(
+        DuplicateCandidate("node/11050048012", "Dyad Coffee", "Coffeehouse", 35.2347412, -80.8215861, 4.0),
+        DuplicateCandidate("node/13735258392", null, "Cafe", 35.2349, -80.8219, 38.0),
     )
 
     override fun created(lat: Double, lng: Double, text: String) =

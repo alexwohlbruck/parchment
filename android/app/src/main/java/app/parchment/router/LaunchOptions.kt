@@ -173,6 +173,8 @@ data class LaunchOptions(
     val settingsSheet: String? = null,
     /** `--ez osm-fixture true`: the OpenStreetMap account reads as connected and note and quick edit writes answer locally (26). */
     val osmFixture: Boolean = false,
+    /** `--es osm-expand features,all,closed,query:caf,preset:amenity/cafe`: quick edit states for the 26 screenshots. */
+    val osmExpand: Set<String> = emptySet(),
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
     /** `--es tile-status-fixture busy|settled|failed`: the dashboard tiles' statuses from a scenario (30). */
@@ -266,6 +268,7 @@ data class LaunchOptions(
                 adminFixture = intent.getBooleanExtra("admin-fixture", false),
                 settingsSheet = intent.getStringExtra("settings-sheet"),
                 osmFixture = intent.getBooleanExtra("osm-fixture", false),
+                osmExpand = intent.list("osm-expand").toSet(),
                 askFixture = intent.getStringExtra("ask-fixture"),
                 tileStatusFixture = intent.getStringExtra("tile-status-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),
@@ -327,3 +330,6 @@ private fun layersPreview(intent: Intent): LayersPreview {
 }
 
 val LocalLaunchOptions = staticCompositionLocalOf { LaunchOptions() }
+
+/** The value after `<name>:` in `osm-expand`. */
+fun LaunchOptions.osmExpandValue(name: String): String? = osmExpand.firstOrNull { it.startsWith("$name:") }?.removePrefix("$name:")

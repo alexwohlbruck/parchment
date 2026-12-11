@@ -64,6 +64,8 @@ import app.parchment.lib.i18n.t
 import app.parchment.lib.quickedit.FieldGroups
 import app.parchment.lib.quickedit.FieldWidget
 import app.parchment.lib.quickedit.TagEdits
+import app.parchment.router.LocalLaunchOptions
+import app.parchment.router.osmExpandValue
 import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.BrandChoice
@@ -124,7 +126,8 @@ fun BrandLogo(url: String?, name: String) {
 @Composable
 fun PresetPicker(geometry: String?, onSelect: (PresetSummary) -> Unit, onSelectBrand: (BrandChoice) -> Unit) {
     val service = LocalAppContainer.current.quickEditService
-    var query by rememberSaveable { mutableStateOf("") }
+    val launchQuery = LocalLaunchOptions.current.osmExpandValue("query").orEmpty()
+    var query by rememberSaveable { mutableStateOf(launchQuery) }
     var results by remember { mutableStateOf(PresetSearchResults()) }
     var searching by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -212,7 +215,7 @@ fun QuickEditForm(
         }
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         sections.filter { it.id != FieldGroups.SectionId.Basics }.forEach { section ->
-            FormSection(t(section.id.titleKey), SECTION_ICONS[section.id] ?: "List", FieldGroups.preview(section, tags), section.filled) {
+            FormSection(section.id.key, t(section.id.titleKey), SECTION_ICONS[section.id] ?: "List", FieldGroups.preview(section, tags), section.filled) {
                 if (section.id == FieldGroups.SectionId.Features) {
                     FeatureChips(section.fields, tags, set)
                 } else {
@@ -220,15 +223,16 @@ fun QuickEditForm(
                 }
             }
         }
-        FormSection(t("quickEdit.allTags"), "Tag", "", tags.size) { RawTagEditor(tags, set) }
+        FormSection("all", t("quickEdit.allTags"), "Tag", "", tags.size) { RawTagEditor(tags, set) }
         SubmitSection(sandbox, submitLabel, "Send", submitting, enabled = tags.isNotEmpty(), submit)
     }
 }
 
 /** `FormSection.vue`: icon, title and, while closed, what's inside or how many; tapping opens it. */
 @Composable
-fun FormSection(title: String, icon: String, preview: String, filled: Int, content: @Composable () -> Unit) {
-    var open by rememberSaveable(title) { mutableStateOf(false) }
+fun FormSection(id: String, title: String, icon: String, preview: String, filled: Int, content: @Composable () -> Unit) {
+    val launchOpen = id in LocalLaunchOptions.current.osmExpand
+    var open by rememberSaveable(id) { mutableStateOf(launchOpen) }
     Column {
         CompactListRow(
             headline = { Text(title) },
@@ -474,7 +478,7 @@ fun ClosedForm(name: String, tags: Map<String, String>, closedTags: Map<String, 
         Text(t("quickEdit.closed.title", mapOf("name" to name)), style = MaterialTheme.typography.titleSmall)
         Text(t("quickEdit.closed.description"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton(onClick = replaced, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) { Text(t("quickEdit.closed.replaced")) }
-        FormSection(t("quickEdit.closed.tagChanges"), "Tag", "", diff.size) { diff.forEach { TagChangeRow(it) } }
+        FormSection("changes", t("quickEdit.closed.tagChanges"), "Tag", "", diff.size) { diff.forEach { TagChangeRow(it) } }
         SubmitSection(sandbox, t("quickEdit.closed.submit"), "DoorClosed", submitting, enabled = true, submit)
     }
 }

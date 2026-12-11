@@ -39,6 +39,7 @@ import app.parchment.lib.quickedit.TagEdits
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
+import app.parchment.router.osmExpandValue
 import app.parchment.types.Coordinates
 import app.parchment.types.DuplicateCandidate
 import app.parchment.types.EditablePreset
@@ -94,8 +95,10 @@ fun QuickEditNew(route: Route.QuickEditNew) {
         }
         onDispose { container.centrePinStore.hide(route) }
     }
+    val launchPreset = app.parchment.router.LocalLaunchOptions.current.osmExpandValue("preset")
     LaunchedEffect(route) {
         config = container.osmAccount.serverConfig()
+        launchPreset?.let { choose(PresetSummary(it), null) }
         val placeId = route.place ?: return@LaunchedEffect
         val unmapped = service.webPlace(placeId)?.unmapped as? JsonObject ?: return@LaunchedEffect
         draft = unmappedTags(unmapped)

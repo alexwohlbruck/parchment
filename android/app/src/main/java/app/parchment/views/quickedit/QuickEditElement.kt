@@ -86,7 +86,8 @@ fun QuickEditElement(route: Route.QuickEditElement) {
     var preset by remember(route) { mutableStateOf<EditablePreset?>(null) }
     var tags by remember(route) { mutableStateOf(emptyMap<String, String>()) }
     var pending by remember(route) { mutableStateOf(false) }
-    var mode by remember(route) { mutableStateOf(Mode.Form) }
+    val launchClosed = "closed" in app.parchment.router.LocalLaunchOptions.current.osmExpand
+    var mode by remember(route) { mutableStateOf(if (launchClosed) Mode.Closed else Mode.Form) }
     var submitting by remember { mutableStateOf(false) }
     var brandLogo by remember(route) { mutableStateOf<String?>(null) }
     var config by remember { mutableStateOf<OsmServerConfig?>(null) }

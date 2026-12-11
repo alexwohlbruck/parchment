@@ -47,6 +47,14 @@ enum LaunchOptions {
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.
     static var frequentsFixture: Int? { UserDefaults.standard.object(forKey: "frequents-fixture").map { _ in UserDefaults.standard.integer(forKey: "frequents-fixture") } }
+    /// The CarPlay app opens its route preview to `lat,lng,name` once it connects (14h screenshots).
+    static var carDestination: (Coordinates, String)? {
+        guard let parts = UserDefaults.standard.string(forKey: "car-destination")?.split(separator: ",", maxSplits: 2), parts.count == 3,
+              let lat = Double(parts[0]), let lng = Double(parts[1]) else { return nil }
+        return (Coordinates(lat: lat, lng: lng), String(parts[2]))
+    }
+    /// With `car-destination`, starts its first route once the preview shows.
+    static var carStart: Bool { UserDefaults.standard.bool(forKey: "car-start") }
     private static var used: Set<String> = []
 
     /// True after the first ask, so a launch action runs once.

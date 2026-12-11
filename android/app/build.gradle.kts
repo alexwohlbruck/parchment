@@ -113,6 +113,8 @@ dependencies {
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.appsearch)
     implementation(libs.androidx.appsearch.platform.storage)
+    implementation(libs.androidx.car.app)
+    implementation(libs.androidx.car.app.projected)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)

@@ -36,6 +36,8 @@ import app.parchment.lib.map.ThermalTier
 import app.parchment.lib.map.isLowEndDevice
 import app.parchment.lib.map.mapPlacementIntervalMs
 import app.parchment.lib.map.mapRenderQuality
+import app.parchment.lib.map.lowered
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.lib.map.thermalTierOf
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -791,8 +793,10 @@ fun MapCanvas(
     val frameCap = remember(mapView) { FrameCap(mapView, lowEnd = context.isLowEndDevice()) }
     val powerSave = rememberPowerSaveMode()
     val thermal = rememberThermalTier()
-    LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d) {
+    val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
+    LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d, carConnected) {
         val map = state.map ?: return@LaunchedEffect
+        frameCap.carConnected = carConnected
         frameCap.guiding = state.guidance != null
         frameCap.powerSave = powerSave
         frameCap.thermal = thermal
@@ -1203,6 +1207,7 @@ private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
     var powerSave = false
     var thermal = ThermalTier.Nominal
     var heavy3d = false
+    var carConnected = false
     private var applied: Int? = null
 
     fun apply() {
@@ -1214,6 +1219,7 @@ private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
             thermal = thermal,
             lowEnd = lowEnd,
             heavy3d = heavy3d,
+            carConnected = carConnected,
         )
         if (fps == applied) return
         applied = fps
@@ -1224,7 +1230,8 @@ private class FrameCap(private val view: MapView, private val lowEnd: Boolean) {
     private var appliedPlacementMs: Long? = null
 
     fun applyQuality(map: MapLibreMap) {
-        val quality = mapRenderQuality(powerSave, lowEnd, thermal)
+        val phone = mapRenderQuality(powerSave, lowEnd, thermal)
+        val quality = if (carConnected) phone.lowered() else phone
         if (quality != appliedQuality) {
             appliedQuality = quality
             map.setRenderQuality(

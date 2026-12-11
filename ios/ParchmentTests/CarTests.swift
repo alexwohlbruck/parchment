@@ -1,0 +1,186 @@
+import CarPlay
+import Foundation
+import Testing
+@testable import Parchment
+@testable import ParchmentKit
+
+struct CarManeuverTests {
+    private func step(_ type: String, _ modifier: String? = nil, exit: Int? = nil) -> NavInstruction {
+        var instruction = GuidanceFixtures.instruction(type, GuidanceFixtures.origin, modifier: modifier)
+        instruction.exitNumber = exit
+        return instruction
+    }
+
+    @Test func turnsMapByDirectionAndSharpness() {
+        #expect(CarManeuvers.type(step("turn", "left")) == .leftTurn)
+        #expect(CarManeuvers.type(step("turn", "sharp right")) == .sharpRightTurn)
+        #expect(CarManeuvers.type(step("turn", "slight left")) == .slightLeftTurn)
+        #expect(CarManeuvers.type(step("turn", "u-turn")) == .uTurn)
+        #expect(CarManeuvers.type(step("continue", "slight right")) == .keepRight)
+        #expect(CarManeuvers.type(step("continue")) == .followRoad)
+        #expect(CarManeuvers.type(step("new name", "straight")) == .followRoad)
+    }
+
+    @Test func roundaboutsCarryTheirExitUpTo19() {
+        #expect(CarManeuvers.type(step("roundabout", "right", exit: 1)) == .roundaboutExit1)
+        #expect(CarManeuvers.type(step("roundabout", "right", exit: 3)) == .roundaboutExit3)
+        #expect(CarManeuvers.type(step("roundabout", "right", exit: 19)) == .roundaboutExit19)
+        #expect(CarManeuvers.type(step("roundabout", "right", exit: 20)) == .enterRoundabout)
+        #expect(CarManeuvers.type(step("roundabout", "right")) == .enterRoundabout)
+        #expect(CarManeuvers.type(step("exit roundabout", "right")) == .exitRoundabout)
+    }
+
+    @Test func rampsForksEndsAndArrivalsKeepTheirSide() {
+        #expect(CarManeuvers.type(step("off ramp", "slight right")) == .highwayOffRampRight)
+        #expect(CarManeuvers.type(step("off ramp")) == .offRamp)
+        #expect(CarManeuvers.type(step("on ramp", "left")) == .onRamp)
+        #expect(CarManeuvers.type(step("fork", "slight left")) == .keepLeft)
+        #expect(CarManeuvers.type(step("end of road", "right")) == .rightTurnAtEnd)
+        #expect(CarManeuvers.type(step("destination", "left")) == .arriveAtDestinationLeft)
+        #expect(CarManeuvers.type(step("destination")) == .arriveAtDestination)
+        #expect(CarManeuvers.type(step("depart")) == .startRoute)
+    }
+
+    @Test func exitLabelIsTheRefElseTheNumberButNeverARoundaboutExit() {
+        var ramp = step("off ramp", "right", exit: 12)
+        #expect(CarManeuvers.exitLabel(ramp) == "12")
+        ramp.exitRef = "12A"
+        #expect(CarManeuvers.exitLabel(ramp) == "12A")
+        #expect(CarManeuvers.exitLabel(step("roundabout", "right", exit: 2)) == nil)
+    }
+
+    @Test func instructionVariantsShortenToTheRoad() {
+        let variants = CarManeuvers.instructionVariants(road: "Main Street", action: "Turn left")
+        #expect(variants.count == 2)
+        #expect(variants.last == "Main Street")
+        #expect(variants[0].contains("Main Street") && variants[0].count > variants[1].count)
+        #expect(CarManeuvers.instructionVariants(road: nil, action: "Turn left") == ["Turn left"])
+    }
+}
+
+struct CarLaneTests {
+    @Test func lanesThatLeadOnAreGoodAndThePlannersPickPreferred() {
+        let plan = LanePlan(lanes: [
+            Lane(arrows: [.left], valid: true, recommended: true),
+            Lane(arrows: [.left, .through], valid: true, recommended: false),
+            Lane(arrows: [.through], valid: false, recommended: false),
+            Lane(arrows: [.right], valid: false, recommended: false),
+        ])
+        let lanes = CarManeuvers.lanes(plan, kind: .left)
+        #expect(lanes.map(\.status) == [.preferred, .good, .notGood, .notGood])
+        #expect(lanes[0] == CarLane(angles: [], highlighted: -90, status: .preferred))
+        #expect(lanes[1] == CarLane(angles: [0], highlighted: -90, status: .good))
+        #expect(lanes[2] == CarLane(angles: [0], highlighted: nil, status: .notGood))
+        #expect(lanes[3] == CarLane(angles: [90], highlighted: nil, status: .notGood))
+    }
+
+    @Test func aBendUsesTheThroughLaneWhenNoSlightArrowIsPainted() {
+        let plan = LanePlan(lanes: [Lane(arrows: [.through, .right], valid: true, recommended: true)])
+        #expect(CarManeuvers.lanes(plan, kind: .slightRight) == [CarLane(angles: [90], highlighted: 0, status: .preferred)])
+    }
+}
+
+struct CarEstimateTests {
+    private let planned = Date(timeIntervalSince1970: 10_000)
+
+    @Test func timeColourFollowsHowLateTheArrivalRuns() {
+        let now = Date(timeIntervalSince1970: 9_000)
+        #expect(CarEstimates.timeColor(remainingSeconds: 1_000, plannedArrival: planned, now: now) == .onTime)
+        #expect(CarEstimates.timeColor(remainingSeconds: 1_000 + 4 * 60, plannedArrival: planned, now: now) == .onTime)
+        #expect(CarEstimates.timeColor(remainingSeconds: 1_000 + 5 * 60, plannedArrival: planned, now: now) == .late)
+        #expect(CarEstimates.timeColor(remainingSeconds: 1_000 + 15 * 60, plannedArrival: planned, now: now) == .veryLate)
+        #expect(CarEstimates.timeColor(remainingSeconds: 99_999, plannedArrival: nil, now: now) == .onTime)
+    }
+
+    @Test func distancesUseTheBannersRoundingAndUnits() {
+        #expect(CarEstimates.displayed(640, metric: false) == Measurement(value: 0.4, unit: .miles))
+        #expect(CarEstimates.displayed(80, metric: false) == Measurement(value: 260, unit: .feet))
+        #expect(CarEstimates.displayed(1_520, metric: true) == Measurement(value: 1.5, unit: .kilometers))
+        #expect(CarEstimates.displayed(233, metric: true) == Measurement(value: 250, unit: .meters))
+    }
+
+    @Test func anUpdateIsSentOnlyWhenTheShownMinuteOrDistanceChanges() {
+        let a = CarEstimates.shown(remainingSeconds: 600, remainingMeters: 8_000, metric: true)
+        let b = CarEstimates.shown(remainingSeconds: 590, remainingMeters: 7_990, metric: true)
+        let c = CarEstimates.shown(remainingSeconds: 560, remainingMeters: 7_990, metric: true)
+        let d = CarEstimates.shown(remainingSeconds: 590, remainingMeters: 7_400, metric: true)
+        #expect(a == b)
+        #expect(a != c)
+        #expect(a != d)
+    }
+}
+
+struct CarPlacesTests {
+    private func bookmark(_ id: String, frequent: String?, lat: Double? = 35.2) -> Bookmark {
+        var row: [String: JSONValue] = ["id": .string(id), "name": .string(id), "lng": .number(-80.8)]
+        if let lat { row["lat"] = .number(lat) }
+        if let frequent { row["frequentType"] = .string(frequent) }
+        return Bookmark(json: .object(row))!
+    }
+
+    @Test func frequentsListHomeWorkSchoolThenCustomInSavedOrder() {
+        let places = CarPlaces.frequents([
+            bookmark("gym", frequent: "custom"), bookmark("school", frequent: "school"), bookmark("plain", frequent: nil),
+            bookmark("work", frequent: "work"), bookmark("cafe", frequent: "custom"), bookmark("home", frequent: "home"),
+            bookmark("nowhere", frequent: "custom", lat: nil),
+        ])
+        #expect(places.map(\.id) == ["home", "work", "school", "gym", "cafe"])
+    }
+
+    @Test func recentsAreNewestFirstPlacesOnly() {
+        let entry = { (id: String, at: Double) in
+            RecentPlaceEntry(["id": .string(id), "title": .string(id), "at": .number(at), "lat": .number(35), "lng": .number(-80)])
+        }
+        let recents = CarPlaces.recents([entry("old", 1), entry("transit-route/blue", 3), entry("new", 2)])
+        #expect(recents.map(\.id) == ["new", "old"])
+    }
+
+    @Test func signedOutAndLockedReplaceTheLibrarySectionsWithOneLine() {
+        let place = CarPlace(id: "p", title: "P", coordinates: GuidanceFixtures.origin)
+        let collection = CarPlaces.Collection(id: "c", name: "C", look: IconLook(icon: nil, iconPack: .lucide, color: "cobalt"))
+        let open = CarPlaces.sections(library: .open, frequents: [place], recents: [place], collections: [collection])
+        #expect(open == [.frequents([place]), .recents([place]), .collections([collection])])
+        let signedOut = CarPlaces.sections(library: .signedOut, frequents: [place], recents: [place], collections: [collection])
+        #expect(signedOut.count == 2)
+        #expect(signedOut[1] == .recents([place]))
+        if case .message = signedOut[0] {} else { Issue.record("expected the signed-out line first") }
+        let empty = CarPlaces.sections(library: .open, frequents: [], recents: [], collections: [])
+        #expect(empty.count == 1)
+    }
+}
+
+struct CarRouteTests {
+    private func drive(_ id: String, seconds: Double, streets: [(String, Double)]) -> TripOption {
+        let steps: [JSONValue] = streets.map { name, meters in
+            .object(["type": .string("turn"), "streetName": .string(name), "distance": .number(meters),
+                     "coordinate": .object(["lat": .number(35), "lng": .number(-80)])])
+        }
+        var trip = GuidanceFixtures.trip([GuidanceFixtures.segment("driving", raw: ["instructions": .array(steps)])])
+        trip.id = id
+        trip.totalDuration = seconds
+        return trip
+    }
+
+    @Test func viaIsTheLongestNamedRoad() {
+        #expect(CarRoutes.viaStreet(drive("a", seconds: 600, streets: [("Elm", 300), ("I-77", 9_000), ("Elm", 400)])) == "I-77")
+        #expect(CarRoutes.viaStreet(drive("b", seconds: 600, streets: [])) == nil)
+    }
+
+    @Test func choicesAreAtMostThreeDrivesFastestFirst() {
+        var walk = GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])
+        walk.totalDuration = 10
+        let trips = [drive("slow", seconds: 1_500, streets: []), walk, drive("fast", seconds: 900, streets: []),
+                     drive("mid", seconds: 1_200, streets: []), drive("slowest", seconds: 2_000, streets: [])]
+        let choices = CarRoutes.choices(trips, metric: true)
+        #expect(choices.map(\.trip.id) == ["fast", "mid", "slow"])
+        #expect(choices[0].comparison != choices[1].comparison)
+    }
+
+    @Test func aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
+        let park = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("walking")])
+        let ride = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("transit")])
+        #expect(CarRoutes.isDrive(park))
+        #expect(!CarRoutes.isDrive(ride))
+        #expect(!CarRoutes.isDrive(GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])))
+    }
+}

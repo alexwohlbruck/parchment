@@ -240,6 +240,7 @@ import app.parchment.stores.guidance.DockWatchSession
 import app.parchment.stores.guidance.GuidanceSnapshot
 import app.parchment.stores.guidance.GuidancePermissionStore
 import app.parchment.stores.guidance.GuidanceStore
+import app.parchment.services.car.CarPlanner
 import app.parchment.stores.guidance.RoutePreviewStore
 import app.parchment.stores.preferences.NavigationPreferencesStore
 
@@ -579,9 +580,20 @@ class AppContainer(context: Context) {
 
     val dockWatch = DockWatchSession(scope, guidanceStore, source = { dockSource }, premium = premiumNavigation)
 
+    /** A car screen shows Parchment (14h): the phone's map holds 30 fps and drops a render tier. */
+    val carConnected = MutableStateFlow(false)
+
+    /** Driving plans for the car screen, apart from the phone's Directions (14h). */
+    val carPlanner by lazy { CarPlanner(context.applicationContext, this) }
+
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double, script: SimulationScript? = null) {
         guidanceDevice.simulation = SimulatedLocation(scope, speedMps, script) { guidanceStore.state.value.route?.points }
+    }
+
+    /** Ends a car test drive's simulation when its car session goes. */
+    fun stopSimulatingGuidance() {
+        guidanceDevice.simulation = null
     }
 
     /** Debug builds: stages [kind]'s transit state on the next guided trip, as `--es transit-scenario` asks. */

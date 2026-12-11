@@ -44,7 +44,8 @@ fun thermalTierOf(
 /**
  * The most frames a second the map may draw. A capable, cool device unlocks the display's own rate during gestures
  * and flights when heavy 3D terrain is off; 3D terrain caps at 60 to avoid overheating even while plugged in.
- * Battery saver or hot thermals hold 60 under a finger and 30 otherwise.
+ * Battery saver or hot thermals hold 60 under a finger and 30 otherwise. With a car screen connected, the phone's map
+ * holds 30 whenever no finger is on it.
  */
 fun mapFrameCap(
     moving: Boolean,
@@ -54,11 +55,29 @@ fun mapFrameCap(
     thermal: ThermalTier = ThermalTier.Nominal,
     lowEnd: Boolean = false,
     heavy3d: Boolean = false,
+    carConnected: Boolean = false,
 ): Int = when {
     powerSave || thermal == ThermalTier.Hot -> if (gesture) POWER_SAVE_GESTURE_FPS else POWER_SAVE_FPS
+    carConnected && !gesture -> POWER_SAVE_FPS
     thermal == ThermalTier.Warm || lowEnd || heavy3d -> STANDARD_FPS
     !gesture && (guiding || !moving) -> STANDARD_FPS
     else -> DISPLAY_RATE
+}
+
+/**
+ * The car screen's map (14h): never the display's rate, since head units run at 60 Hz or less. Following drops to 30
+ * when warm, as does heavy 3D; battery saver or hot thermals hold 30.
+ */
+fun carFrameCap(
+    gesture: Boolean,
+    guiding: Boolean,
+    powerSave: Boolean,
+    thermal: ThermalTier = ThermalTier.Nominal,
+    heavy3d: Boolean = false,
+): Int = when {
+    powerSave || thermal == ThermalTier.Hot -> POWER_SAVE_FPS
+    thermal == ThermalTier.Warm && ((guiding && !gesture) || heavy3d) -> POWER_SAVE_FPS
+    else -> STANDARD_FPS
 }
 
 /** How finely the engine draws, as the fork's `MapLibreMap.RENDER_QUALITY_*`. */
@@ -78,6 +97,13 @@ fun mapRenderQuality(
     lowEnd || thermal == ThermalTier.Warm -> RenderQuality.Balanced
     else -> RenderQuality.High
 }
+
+/** The car screen's map: balanced at most, battery under battery saver or hot thermals. */
+fun carRenderQuality(powerSave: Boolean, thermal: ThermalTier = ThermalTier.Nominal): RenderQuality =
+    if (powerSave || thermal == ThermalTier.Hot) RenderQuality.Battery else RenderQuality.Balanced
+
+/** One tier down, for the phone's map while a car screen draws too. */
+fun RenderQuality.lowered(): RenderQuality = if (this == RenderQuality.High) RenderQuality.Balanced else RenderQuality.Battery
 
 /** Milliseconds between symbol-placement passes during motion. */
 fun mapPlacementIntervalMs(

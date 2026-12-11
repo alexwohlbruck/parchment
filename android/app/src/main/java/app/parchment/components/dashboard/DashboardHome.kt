@@ -253,6 +253,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                 .onPreviewKeyEvent { event -> searchFieldKey(event, search, focusManager) }
                 .focusRequester(search.focus)
                 .onFocusChanged {
+                    search.hasFocus = it.isFocused
                     if (it.isFocused && !search.focusQuietly) search.active = true
                     search.focusQuietly = false
                 },

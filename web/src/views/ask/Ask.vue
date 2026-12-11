@@ -233,6 +233,7 @@ watch(showHistory, show => {
 })
 
 onMounted(async () => {
+  askStore.enter()
   document.addEventListener('search-result-click', onMarkerClick)
   if (props.thread) {
     openThread(props.thread)
@@ -244,6 +245,8 @@ onMounted(async () => {
     loadingAccess.value = false
   } else if (isCurrent(props.question)) {
     searchStore.setSearchResults(citedPlaces.value)
+    const trip = askStore.current?.trip
+    if (trip) tripPreview.preview(askStore.exchanges.length - 1, trip)
     loadingAccess.value = false
   } else {
     start(props.question)
@@ -251,8 +254,8 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  askStore.leave()
   document.removeEventListener('search-result-click', onMarkerClick)
-  askService.cancel()
   searchStore.clearSearchResults()
 })
 </script>

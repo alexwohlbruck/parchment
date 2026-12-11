@@ -72,4 +72,34 @@ describe('ask store', () => {
     store.start('fresh', { followUp: false })
     expect(store.exchanges.map(e => e.question)).toEqual(['fresh'])
   })
+
+  it('reports a question that ends while Ask is closed, until Ask opens', () => {
+    const store = useAskStore()
+    store.enter()
+    store.start('coffee near me', { followUp: false })
+    store.leave()
+    store.apply({ type: 'answer', text: 'Try Devoción.', places: [] })
+    store.apply({ type: 'done' })
+    expect(store.unseen).toBe('done')
+
+    store.enter()
+    expect(store.unseen).toBeNull()
+  })
+
+  it('keeps a failure unseen when the stream closes after it', () => {
+    const store = useAskStore()
+    store.start('coffee near me', { followUp: false })
+    store.fail("Couldn't answer that")
+    store.apply({ type: 'done' })
+    expect(store.unseen).toBe('error')
+    expect(store.current?.status).toBe('error')
+  })
+
+  it('reports nothing for a question answered on screen', () => {
+    const store = useAskStore()
+    store.enter()
+    store.start('coffee near me', { followUp: false })
+    store.apply({ type: 'done' })
+    expect(store.unseen).toBeNull()
+  })
 })

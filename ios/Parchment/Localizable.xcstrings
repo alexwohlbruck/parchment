@@ -37964,6 +37964,40 @@
         }
       }
     },
+    "library.routeInsights.category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat {category}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat. {category}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.categoryHC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HC"
+          }
+        }
+      }
+    },
     "library.routeInsights.chart": {
       "extractionState": "manual",
       "localizations": {
@@ -37977,6 +38011,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altitud a lo largo de la ruta"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} at {grade}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} al {grade}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climbDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+{gain} · up to {grade} · at {distance}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+{gain} · hasta {grade} · a {distance}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climbs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Climbs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subidas"
           }
         }
       }
@@ -38096,6 +38181,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin asfaltar"
+          }
+        }
+      }
+    },
+    "library.routeInsights.turns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giros"
           }
         }
       }

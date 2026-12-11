@@ -31,10 +31,9 @@ A whole-app pass over the Android app (December 2026) against Google Maps and th
 
 ## Not changed, and why
 
-- **Onboarding passkey and recovery-words steps** put their buttons inline, while the other steps pin Continue in a bottom bar. Those steps are shared with the identity dialogs in Settings, so moving the buttons means splitting their layout from their logic. That belongs with a change to 13, not here.
+- **Onboarding passkey and recovery-words steps** put their buttons inline. Fixed in the second pass, below.
 - **Tablet search position:** Google Maps puts search at the top start on tablets. Ours keeps the dashboard at the bottom start, as the web does. Changing it is a layout decision for 24, not a polish fix.
-- **Place, search results, guidance, route preview and transit lines weren't shot with data.** The local API wasn't running. Production answers only signed-in requests, and the brief rules out a production session. These screens were reviewed in code against 10, 14 and 15. Their spacing was set in those features' own design passes.
-- **Widgets** can't be added to the launcher without a manual drag, so they weren't shot. Their colours come from Glance's dynamic scheme.
+- **Place, search results, guidance, route preview, transit lines and widgets** weren't shot with data in this pass. The second pass shot them, below.
 - **Out of scope** (another agent): the route builder, layer editor, route pages and charts, and the Library Routes tab.
 
 ## Shots
@@ -45,3 +44,49 @@ Before and after shots are in `/tmp/parchment-native/design-android/{before,afte
 - `light-directions`, `dark-directions`: filled stop fields and plain toolbar icons
 - `light-onb-profile`: tonal photo button
 - `small-lookout`: sharing time under the title at 360 dp
+
+# Second pass: screens with data
+
+The screens the first pass could only read in code, shot with real data on the same emulator and compared with Google Maps.
+
+**Method.** A throwaway local proxy stood in for the API. It faked the session (an onboarded user), refused every write with a 405, and forwarded read-only GETs to production without credentials, recording each answer so later launches replayed it. It also allowed the two POSTs that only read: the trip plan (`/directions`) and category search (`/search/category`). Guidance used the simulator (`--es simulate`, `--es simulate-script end:…`). Widgets used the debug `WidgetGalleryActivity` on its two test wallpapers. The guidance notification came from a simulated drive and the `nyc-riding` fixture. The proxy was deleted afterwards.
+
+## Findings
+
+| Area | Screen | Issue | Fix |
+|---|---|---|---|
+| Directions | Trip page (route preview), every mode | Back and Close were filled discs in a row of their own above the duration, which the first pass had removed from every other sheet | The trip route sets `headerControls`. Back and Close are standard icon buttons at the end of the duration row, after Share and Save, and stay pinned with it. Loading and gone states get the same controls in a row of their own |
+| Place | Parks, stations, anything with a Wikipedia summary | The summary clamped at about 6 lines with a fade, which pushed Directions below the half-height sheet | Clamped to 3 lines with an ellipsis, then Show more (10 *Platform differences*) |
+| Place | Website row | The full URL (`https://bryantpark.org/`) | The bare domain, as Google Maps lists it: `websiteLabel` drops the scheme, `www.` and the trailing slash. The tap and copy keep the full URL |
+| Transit | Station departures board | Every line had a heading row (bullet and name) and then a row for its one direction, so a Metro-North board spent 2 rows on each train | A line that runs one way and has no alert is one row: bullet, headsign with the line name under it, times. Lines with several directions or an alert keep their heading. About twice as many departures fit on a screen |
+| Guidance | Arrival | The sheet opened onto the trip's options (Search along route, Routes, Steps, map view, sound) under the arrival card | Once arrived, the panel closes and the sheet holds only the arrival card with Done |
+| Widgets | Your week, dark | The empty-day marks stayed light at night while the ring's track darkened | Both use one track colour that follows night mode |
+| Onboarding | Recovery words and passkey steps | Their buttons sat inline mid-screen while every other step pins its action in a bottom bar | The steps describe their buttons (`StepActions`: primary, secondary, dismiss) and hand body and buttons to a `StepFrame`. Settings' identity dialogs use `StackedStepFrame`, which lays them out as before. Onboarding pins Skip and the primary action in its bottom bar and keeps an alternative ("Add new instead") at the end of the body |
+
+## Checked and left alone
+
+- **Search:** suggestions (brands, category chips, places) and results (category, open status, address and phone lines) read like Google Maps' lists. The category chips are data-coloured, which 00c allows.
+- **Place header and details** on a café, a park with photos and hours (Bryant Park), a station and an address: name, category, status, actions, tabs, photo strip and 48 dp detail rows match 10's metrics.
+- **Directions list** for drive, walk, bike and transit: set in the first pass and in 14's own design pass.
+- **Guidance:** the next-turn card, the speed limit and speed, the road pill, the map buttons, the live trip timeline sheet and transit guidance's catch card and race bar. The timeline keeps the current step in view while moving, so dragging the list doesn't scroll it.
+- **Transit line page:** a segmented direction toggle and the stop rail with transfer bullets. Close to Google Maps' line view.
+- **Notifications:** the drive and transit guidance notifications use the system template with the progress bar, End and Mute, tinted by the scheme.
+- **Material You:** with Wallpaper colours on the green and the purple test wallpapers, in light and dark, the place sheet, buttons, tabs, map controls and widgets all change tint. Only the open-status colour and data colours stay fixed, as 00c allows.
+- **Widgets:** Leave by, Nearby departures, Line status, Around you, Want to go, Friends and Your week on both wallpapers. Your week's bars are travel-mode data colours.
+
+## Not changed, and why
+
+- **Station board order:** groups follow the board's route order, so Metro-North trains, which each have their own short name, sort by train number rather than by time. That's board logic from 15, not presentation.
+- **Map buildings in guidance** look washed out at street level in 3D. That's the engine's rendering, not app UI.
+- **Still not shot:** the bike and walk trip pages (only drive and transit were opened), a real address page from search (`/place/provider/pelias/…` stayed on the splash; an address from coordinates was shot instead), and widgets on a real launcher (the gallery hosts them at launcher cell sizes).
+
+## Shots
+
+In `/tmp/parchment-native/design-android-2/{before,after}/`, under the same names. Pairs:
+
+- `light-trip-driving`: Back and Close in the duration row
+- `light-place-park`, `light-park-full`: 3-line summary, bare-domain website
+- `light-stop-board-2`: one-row departures
+- `light-guide-arrival`: arrival card only
+- `light-onb-recovery`, `light-onb-passkey`: bottom bar. `light-identity-setup`: the Settings dialog, unchanged
+- Before only: search, search results, every directions mode, guidance (drive, transit, timeline sheet), line page, widgets on both wallpapers in light and dark (`*-widgets-wp1`, `*-widgets-wp2`), Material You (`*-you-wp1-park`, `*-you-wp2-park`), and both notifications

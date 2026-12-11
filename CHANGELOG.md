@@ -61,6 +61,7 @@
 ### Changed
 
 * Android: sheets keep Back and Close in the title row, Directions has lighter stop fields, and status colours follow your theme.
+* Android: station boards fit twice as many departures, place summaries are shorter so Directions stays in reach, and arriving shows only your destination.
 * Ask keeps working on a question after you close it, and its dashboard tile tells you when the answer is ready.
 * iPhone and Android: the app opens on the Parchment mark in light or dark, then fades into the map once it's drawn, with no blank screen in between.
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.

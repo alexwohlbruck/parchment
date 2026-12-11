@@ -137,7 +137,7 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val objects3d = settings.objects3d && !launch.objectsOff
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
     val imagery = remember(settings.satelliteImagery, library, permissions) {
-        resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
+        resolveImageryStack(launch.imagery ?: settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
     }
     val basemap = drawnBasemap(launch.overlays.basemap ?: settings.storedBasemap, imagery)
     val source = rememberMapStyleSource(

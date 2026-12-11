@@ -50,8 +50,8 @@ class DesktopShellTest {
     }
 
     @Test fun navigationStartsAsTheDrawerFromTheLargeWindowClass() {
-        assertFalse(sidebarExpandedByDefault(1199f))
-        assertTrue(sidebarExpandedByDefault(1200f))
+        assertFalse(sidebarExpandedByDefault(1599f))
+        assertTrue(sidebarExpandedByDefault(1600f))
     }
 
     @Test fun selectionFollowsTheOpenViewsModule() {

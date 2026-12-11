@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
@@ -118,7 +119,7 @@ fun DesktopNavigation(
         return
     }
 
-    PermanentDrawerSheet(windowInsets = WindowInsets.safeDrawing) {
+    PermanentDrawerSheet(Modifier.width(DrawerWidth), windowInsets = WindowInsets.safeDrawing) {
         Row(
             Modifier.fillMaxWidth().padding(NavigationDrawerItemDefaults.ItemPadding),
             verticalAlignment = Alignment.CenterVertically,
@@ -194,3 +195,6 @@ private fun DrawerRecents(onNavigate: (Route) -> Unit) {
         )
     }
 }
+
+/** Narrower than the sheet's 360 dp default, as Gmail's and Files' drawers, so the map keeps its room. */
+private val DrawerWidth = 256.dp

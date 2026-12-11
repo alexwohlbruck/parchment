@@ -25,6 +25,7 @@ import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.defaultDragHandleSemantics
+import androidx.compose.material3.adaptive.layout.PaneExpansionAnchor
 import androidx.compose.material3.adaptive.layout.rememberPaneExpansionState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -155,7 +156,11 @@ fun DesktopShell(
                     )
                 }
             },
-            paneExpansionState = rememberPaneExpansionState(value),
+            paneExpansionState = rememberPaneExpansionState(
+                keyProvider = value,
+                anchors = PanelAnchors,
+                initialAnchoredIndex = 0,
+            ),
             paneExpansionDragHandle = { expansion ->
                 val interaction = remember { MutableInteractionSource() }
                 VerticalDragHandle(
@@ -171,6 +176,10 @@ fun DesktopShell(
         )
     }
 }
+
+/** The panel opens at the web's sheet width and snaps to half the window when dragged wider. */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private val PanelAnchors = listOf(PaneExpansionAnchor.Offset.fromStart(340.dp), PaneExpansionAnchor.Proportion(0.5f))
 
 /** The dashboard at the list pane's root; a view opened from it slides in over it, with back and close in its header. */
 @Composable

@@ -26,8 +26,8 @@ data class InputEnvironment(
     }
 }
 
-/** Material's large window class: from here the navigation starts as the drawer, below it as the rail so the map keeps its room. */
-const val SIDEBAR_EXPANDED_MIN_WINDOW_DP = 1200f
+/** Material's extra-large window class: from here the navigation starts as the drawer, below it as the rail so the map keeps its room. */
+const val SIDEBAR_EXPANDED_MIN_WINDOW_DP = 1600f
 
 fun sidebarExpandedByDefault(windowWidthDp: Float): Boolean = windowWidthDp >= SIDEBAR_EXPANDED_MIN_WINDOW_DP
 

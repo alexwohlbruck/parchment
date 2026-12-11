@@ -238,6 +238,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Pixels the guidance dash's column covers at the start edge (24e), which guidance cameras and fits frame beside. */
     var guidanceStartPadding by mutableIntStateOf(0)
 
+    /** Pixels the desktop sidebar and panel always cover at the start edge (24g), which the attribution sits past. */
+    var shellStartPadding by mutableIntStateOf(0)
+
     /** Whether the open view's sheet or panel has settled and the map's padding beneath it is final, for framing. */
     val framingReady: Boolean get() = contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
 
@@ -1175,7 +1178,7 @@ fun MapCanvas(
             val density = LocalDensity.current
             // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
             val card = if (wide) floatingCard.end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
-            val start = maxOf(card, with(density) { state.guidanceStartPadding.toDp() } + ATTRIBUTION_MARGIN)
+            val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
             val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
             AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark = meshCredits.isNotEmpty())
         }

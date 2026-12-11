@@ -175,13 +175,7 @@ struct CanvasAnnotationRow: View {
 
     var body: some View {
         CanvasRowShell(id: annotation.id, title: name, subtitle: subtitle, editor: editor) {
-            Image(systemName: CanvasLayerNames.symbol(annotation.tool))
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 16, height: 16)
-                .background(Color(uiColor: UIColor(css: CSSColor(ThemeColor.hex(annotation.color ?? AnnotationStyle.defaultColor)) ?? CSSColor("#3B82F6")!)),
-                            in: .rect(cornerRadius: 4))
-                .frame(width: 24)
+            AnnotationToolGlyph(tool: annotation.tool, color: annotation.color)
         } trailing: {
             Button { editor.zoom(to: annotation.id) } label: {
                 Image(systemName: "scope").frame(width: 32, height: 32).contentShape(.rect)

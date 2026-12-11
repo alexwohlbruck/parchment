@@ -90,13 +90,7 @@ struct PublicCanvasView: View {
                     ForEach(marks) { mark in
                         Button { inspect(mark) } label: {
                             HStack(spacing: 12) {
-                                Image(systemName: CanvasLayerNames.symbol(mark.tool))
-                                    .font(.system(size: 9, weight: .bold))
-                                    .foregroundStyle(.white)
-                                    .frame(width: 16, height: 16)
-                                    .background(Color(uiColor: UIColor(css: CSSColor(ThemeColor.hex(mark.color ?? AnnotationStyle.defaultColor)) ?? CSSColor("#3B82F6")!)),
-                                                in: .rect(cornerRadius: 4))
-                                    .frame(width: 24)
+                                AnnotationToolGlyph(tool: mark.tool, color: mark.color)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(verbatim: mark.label ?? "").foregroundStyle(.primary).lineLimit(1)
                                     Text(t("canvases.toolbar.tools.\(mark.tool.rawValue)")).font(.subheadline).foregroundStyle(.secondary)

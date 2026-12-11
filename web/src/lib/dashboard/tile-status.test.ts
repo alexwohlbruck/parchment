@@ -33,7 +33,7 @@ describe('offlineMapsStatus', () => {
     expect(offlineMapsStatus([area('failed', 100, 100, 2), area('failed', 100, 50, 1)])).toEqual({
       indicator: 'none',
       error: true,
-      text: { key: 'offlineMaps.region.failed', count: 3 },
+      text: { key: 'dashboard.status.notSaved', count: 3 },
     })
   })
 
@@ -50,7 +50,7 @@ describe('askStatus', () => {
 
   it('says an answer that finished elsewhere is ready, or that it failed', () => {
     expect(askStatus({ running: false, unseen: 'done' })?.text.key).toBe('dashboard.status.answerReady')
-    expect(askStatus({ running: false, unseen: 'error' })).toMatchObject({ error: true, text: { key: 'ask.error' } })
+    expect(askStatus({ running: false, unseen: 'error' })).toMatchObject({ error: true, text: { key: 'dashboard.status.notAnswered' } })
     expect(askStatus({ running: false, unseen: null })).toBeNull()
   })
 })
@@ -66,7 +66,7 @@ describe('lookoutStatus', () => {
   it('shows sharing as live, with the friend count', () => {
     expect(lookoutStatus({ invitations: 0, sharingWith: 3 })).toEqual({
       indicator: 'live',
-      text: { key: 'friends.sharing.activeCount', count: 3, params: { n: 3 } },
+      text: { key: 'dashboard.status.sharing', count: 3 },
     })
     expect(lookoutStatus({ invitations: 0, sharingWith: 0 })).toBeNull()
   })
@@ -83,7 +83,7 @@ describe('libraryStatus', () => {
   it('counts only the tile’s own changes', () => {
     expect(libraryStatus(queue, 'collections')).toEqual({
       indicator: 'none',
-      text: { key: 'offline.sync.pendingCount', count: 2, params: { count: 2 } },
+      text: { key: 'dashboard.status.pending', count: 2 },
     })
     expect(libraryStatus(queue, 'routes')).toBeNull()
   })

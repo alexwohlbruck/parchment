@@ -45,7 +45,7 @@ export function offlineMapsStatus(areas: OfflineAreaProgress[]): TileStatus | nu
     return { indicator: 'none', text: { key: 'offlineMaps.region.paused', params: { percent: overallPercent(paused) } } }
   }
   const failed = areas.filter(area => area.status === 'failed').reduce((sum, area) => sum + area.failed, 0)
-  if (failed) return { indicator: 'none', error: true, text: { key: 'offlineMaps.region.failed', count: failed } }
+  if (failed) return { indicator: 'none', error: true, text: { key: 'dashboard.status.notSaved', count: failed } }
   return null
 }
 
@@ -55,7 +55,7 @@ export type AskUnseen = 'done' | 'error' | null
 export function askStatus({ running, unseen }: { running: boolean; unseen: AskUnseen }): TileStatus | null {
   if (running) return { indicator: 'spinner', text: { key: 'dashboard.status.thinking' } }
   if (unseen === 'done') return { indicator: 'dot', text: { key: 'dashboard.status.answerReady' } }
-  if (unseen === 'error') return { indicator: 'none', error: true, text: { key: 'ask.error' } }
+  if (unseen === 'error') return { indicator: 'none', error: true, text: { key: 'dashboard.status.notAnswered' } }
   return null
 }
 
@@ -65,7 +65,7 @@ export function lookoutStatus({ invitations, sharingWith = 0 }: { invitations: n
     return { indicator: 'dot', text: { key: 'dashboard.status.invitations', count: invitations } }
   }
   if (sharingWith > 0) {
-    return { indicator: 'live', text: { key: 'friends.sharing.activeCount', count: sharingWith, params: { n: sharingWith } } }
+    return { indicator: 'live', text: { key: 'dashboard.status.sharing', count: sharingWith } }
   }
   return null
 }
@@ -91,5 +91,5 @@ export function libraryStatus(queue: QueuedChange[], tile: LibraryQueueTile): Ti
     return { indicator: 'none', error: true, text: { key: 'offline.sync.failed' } }
   }
   if (!mine.length) return null
-  return { indicator: 'none', text: { key: 'offline.sync.pendingCount', count: mine.length, params: { count: mine.length } } }
+  return { indicator: 'none', text: { key: 'dashboard.status.pending', count: mine.length } }
 }

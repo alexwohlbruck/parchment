@@ -2188,7 +2188,11 @@
     "status": {
       "thinking": "Thinking…",
       "answerReady": "Answer ready",
-      "invitations": "1 invitation | {count} invitations"
+      "invitations": "1 invitation | {count} invitations",
+      "sharing": "Sharing with 1 | Sharing with {count}",
+      "pending": "1 to sync | {count} to sync",
+      "notSaved": "Couldn't save all",
+      "notAnswered": "Couldn't answer"
     },
     "yourPlaces": {
       "title": "Frequents",

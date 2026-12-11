@@ -412,6 +412,10 @@
     <string name="colors__violet">Violet</string>
     <string name="dashboard__status__answerReady">Answer ready</string>
     <string name="dashboard__status__invitations">1 invitation | {count} invitations</string>
+    <string name="dashboard__status__notAnswered">Couldn\'t answer</string>
+    <string name="dashboard__status__notSaved">Couldn\'t save all</string>
+    <string name="dashboard__status__pending">1 to sync | {count} to sync</string>
+    <string name="dashboard__status__sharing">Sharing with 1 | Sharing with {count}</string>
     <string name="dashboard__status__thinking">Thinking…</string>
     <string name="dashboard__title">Dashboard</string>
     <string name="dashboard__yourPlaces__add">Add frequent</string>

@@ -7005,6 +7005,74 @@
         }
       }
     },
+    "dashboard.status.notAnswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo responder"
+          }
+        }
+      }
+    },
+    "dashboard.status.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save all"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó todo"
+          }
+        }
+      }
+    },
+    "dashboard.status.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 to sync | {count} to sync"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 por sincronizar | {count} por sincronizar"
+          }
+        }
+      }
+    },
+    "dashboard.status.sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing with 1 | Sharing with {count}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartiendo con 1 | Compartiendo con {count}"
+          }
+        }
+      }
+    },
     "dashboard.status.thinking": {
       "extractionState": "manual",
       "localizations": {

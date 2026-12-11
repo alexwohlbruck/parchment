@@ -159,6 +159,8 @@ object RoutePath {
             at("navigate") -> Route.Guidance
             at("navigate", "preview") -> Route.RoutePreview
             at("place", "provider", null, null) -> Route.PlaceProvider(s[2], s[3], placeQuery(query))
+            // A Pelias id holds slashes (`openaddresses:address:us/ny/…`), which a link may leave unencoded.
+            s.size > 4 && s.take(2).matches("place", "provider") -> Route.PlaceProvider(s[2], s.drop(3).joinToString("/"), placeQuery(query))
             at("place", "location", null, null, null) -> coordinates(s[3], s[4])?.let { (lat, lng) -> Route.PlaceLocation(s[2], lat, lng, placeQuery(query)) }
             at("place", "coords", null, null) -> coordinates(s[2], s[3])?.let { (lat, lng) -> Route.PlaceCoords(lat, lng, placeQuery(query)) }
             at("place", null, null) -> Route.Place(s[1], s[2], placeQuery(query))

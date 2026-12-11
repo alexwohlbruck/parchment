@@ -113,6 +113,8 @@ struct RouteParserTests {
         ("/settings/navigation#vehicles", .navigationSettings(section: "vehicles")),
         ("/Directions/", .directions()),
         ("https://map.parchment.app/lookout/friend/magellan", .friendDetail(handle: "magellan")),
+        ("/place/provider/pelias/openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa",
+         .placeProvider(provider: "pelias", placeId: "openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa")),
     ])
     func parsesParams(path: String, route: AppRoute) {
         #expect(RouteParser.route(from: path) == route)
@@ -128,7 +130,7 @@ struct RouteParserTests {
 
     @Test(arguments: [
         AppRoute.map, .signin, .oauthConsent(query: ["client_id": "app"]), .offline(from: "/timeline"),
-        .place(type: "node", id: "1"), .placeProvider(provider: "google", placeId: "a b"),
+        .place(type: "node", id: "1"), .placeProvider(provider: "google", placeId: "a b"), .placeProvider(provider: "pelias", placeId: "oa:address:us/ny:1"),
         .placeLocation(name: "Café / Bar", lat: 35.5, lng: -80), .placeCoords(lat: 1.25, lng: 2),
         .myLocation, .street(id: "s1"), .directions(), .trip(id: "t1"), .guidance, .routePreview,
         .searchResults(SearchQuery(query: "tacos & more", overpassQuery: "node[amenity]")),

@@ -129,6 +129,10 @@ enum RouteParser {
         if p.match("navigate", "preview") != nil { return .routePreview }
         let place = PlaceQuery(tab: p.query["tab"], complex: p.query["complex"] != nil)
         if let m = p.match("place", "provider", ":", ":") { return .placeProvider(provider: m[0], placeId: m[1], query: place) }
+        // A Pelias id holds slashes (`openaddresses:address:us/ny/…`), which a link may leave unencoded.
+        if p.segments.count > 4, p.segments[0].lowercased() == "place", p.segments[1].lowercased() == "provider" {
+            return .placeProvider(provider: p.segments[2], placeId: p.segments.dropFirst(3).joined(separator: "/"), query: place)
+        }
         if let m = p.match("place", "location", ":", ":", ":") {
             guard let lat = Double(m[1]), let lng = Double(m[2]) else { return nil }
             return .placeLocation(name: m[0], lat: lat, lng: lng, query: place)

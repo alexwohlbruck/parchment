@@ -119,6 +119,13 @@ class RoutePathTest {
     }
 
     @Test
+    fun `an address link keeps the slashes in its Pelias id`() {
+        val address = Route.PlaceProvider("pelias", "openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa")
+        assertEquals(address, RoutePath.parse("/place/provider/pelias/openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa"))
+        assertEquals(address, RoutePath.parse(RoutePath.format(address)))
+    }
+
+    @Test
     fun `the users page's sections open their own pages`() {
         assertEquals(Route.Roles, RoutePath.parse("/settings/users#roles"))
         assertEquals(Route.Permissions, RoutePath.parse("/settings/users#permissions"))

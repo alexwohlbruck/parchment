@@ -200,7 +200,7 @@ Dawarich picks a trip's mode from speed and the phone's motion data, and a subwa
 
 **Wire:** a relabelled segment has `mode: transit` and `transitLegs: LocationHistoryTransitLeg[]`, each `{ line: { name, color, textColor, routeType }, from, to: { name, coordinate }, startTime, endTime, geometry }`. Its `geometry` is snapped: the trace up to the boarding stop, the legs' route shapes, then the trace from the alighting stop.
 
-**Cost:** one points request and one transit query per checked trip, low priority on Barrelman's gate, with a 10 s budget for the whole response; answers are cached per user and trip for 12 hours. Any failure leaves the trip as Dawarich had it.
+**Cost:** one points request and one transit query per checked trip, low priority on Barrelman's gate, with a 10 s budget for the whole response; answers are cached in server memory, never on disk, per user and trip for 12 hours. Any failure leaves the trip as Dawarich had it.
 
 **Rows:** a trip with `transitLegs` shows the lines' bullets (the app's route bullet, small) before `timeline.ride.stations` ("Atlantic Av–Barclays Ctr → 25 St"), the first leg's boarding stop to the last leg's alighting stop. The second line adds ` · ` and the distance. Its accessibility label is `timeline.ride.label` ("Rode the R from … to …"). A transit trip without legs keeps `timeline.modes.transit`.
 

@@ -9,6 +9,8 @@ data class IntegrationDefinition(
     val id: String,
     val name: String,
     val color: String? = null,
+    /** The logo's slug, served at `/data/integration-icons/<icon>.png`; null draws the initial. */
+    val icon: String? = null,
     val paid: Boolean? = null,
     val cloud: Boolean? = null,
     val scope: List<IntegrationScope> = emptyList(),
@@ -20,6 +22,14 @@ data class IntegrationDefinition(
     /** The scheme the editor writes with; only single-scheme integrations exist today. */
     val scheme: String get() = supportedSchemes?.firstOrNull() ?: "server-key"
     val isOAuth: Boolean get() = authType == "oauth2"
+
+    /** The white 96 px logo, which the tile tints. */
+    fun iconUrl(server: String): String? = icon?.let { iconBase?.invoke(it) ?: "${server.trimEnd('/')}/data/integration-icons/$it.png" }
+
+    companion object {
+        /** Debug fixtures read logos from the app's assets, with no server running. */
+        @Volatile var iconBase: ((String) -> String)? = null
+    }
 }
 
 @Serializable

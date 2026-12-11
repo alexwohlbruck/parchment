@@ -14,7 +14,7 @@ import org.junit.Test
 class IntegrationCatalogTest {
     private fun definition(id: String, scope: List<IntegrationScope> = listOf(IntegrationScope.SYSTEM), capabilities: List<String> = listOf("search"),
                            paid: Boolean = false, schemes: List<String>? = null) =
-        IntegrationDefinition(id, id.replaceFirstChar { it.uppercase() }, null, paid, false, scope, capabilities, "apiKeySchema", null, schemes)
+        IntegrationDefinition(id, id.replaceFirstChar { it.uppercase() }, paid = paid, cloud = false, scope = scope, capabilities = capabilities, configSchema = "apiKeySchema", supportedSchemes = schemes)
 
     private fun record(integrationId: String, user: String? = null, active: Boolean = true, updated: String? = null) =
         ConfiguredIntegration(integrationId, capabilities = listOf(IntegrationCapability("search", active)), id = "r-$integrationId-$user", userId = user, updatedAt = updated)

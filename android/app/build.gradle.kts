@@ -256,11 +256,21 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+/** The server's integration logos, for debug fixtures that run with no server (`--ez admin-fixture true`). */
+val fixtureIntegrationIcons = tasks.register<Sync>("fixtureIntegrationIcons") {
+    from(repo.dir("server/data/integration-icons")) { include("*.png"); into("integration-icons") }
+    into(layout.buildDirectory.dir("generated/fixtureAssets"))
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleMapStyles, BundleMapStyles::outputDir)
+        if (variant.buildType == "debug") {
+            variant.sources.assets?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/fixtureAssets").get().asFile.path)
+        }
     }
 }
+tasks.named("preBuild") { dependsOn(fixtureIntegrationIcons) }
 
 /**
  * FCM (20h-b) from `app/google-services.json`, read here rather than through the google-services plugin. Without the

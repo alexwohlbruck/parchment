@@ -61,12 +61,13 @@ class AdminFixture private constructor() : AdminService, IntegrationsService, Ac
             container.accessTokenService = fixture
             container.authStore.useFixture(me, permissionList.map { it.id }.toSet())
             degraded.forEach(container.integrationsStore::markDegraded)
+            IntegrationDefinition.iconBase = { "file:///android_asset/integration-icons/$it.png" }
         }
 
         private fun definition(
             id: String, name: String, color: String, scope: List<IntegrationScope>, capabilities: List<String>, schema: String,
-            paid: Boolean = false, cloud: Boolean = false, auth: String? = null, schemes: List<String>? = null,
-        ) = IntegrationDefinition(id, name, color, paid, cloud, scope, capabilities, schema, auth, schemes)
+            paid: Boolean = false, cloud: Boolean = false, auth: String? = null, schemes: List<String>? = null, icon: String? = null,
+        ) = IntegrationDefinition(id, name, color, icon, paid, cloud, scope, capabilities, schema, auth, schemes)
 
         private fun record(id: String, integrationId: String, userId: String?, capabilities: Map<String, Boolean>, updated: String, config: Map<String, String>) =
             ConfiguredIntegration(
@@ -120,15 +121,15 @@ class AdminFixture private constructor() : AdminService, IntegrationsService, Ac
     private val definitions = listOf(
         definition("barrelman", "Barrelman", "#7C3AED", listOf(IntegrationScope.SYSTEM), listOf("search", "autocomplete", "geocoding", "routing"), "barrelmanSchema"),
         definition("dawarich", "Dawarich", "#0EA5E9", listOf(IntegrationScope.USER), listOf("locationHistory"), "dawarichSchema", schemes = listOf("user-e2ee")),
-        definition("esri", "Esri", "#2563EB", listOf(IntegrationScope.SYSTEM), listOf("mapLayer"), "esriSchema", paid = true, cloud = true),
-        definition("google-maps", "Google Maps", "#16A34A", listOf(IntegrationScope.SYSTEM), listOf("search", "placeInfo", "reviews"), "googleMapsSchema", paid = true, cloud = true),
-        definition("graphhopper", "GraphHopper", "#65A30D", listOf(IntegrationScope.SYSTEM), listOf("routing"), "graphhopperSchema"),
-        definition("mapillary", "Mapillary", "#059669", listOf(IntegrationScope.SYSTEM), listOf("streetView"), "mapillarySchema", cloud = true),
+        definition("esri", "Esri", "#2563EB", listOf(IntegrationScope.SYSTEM), listOf("mapLayer"), "esriSchema", paid = true, cloud = true, icon = "esri"),
+        definition("google-maps", "Google Maps", "#16A34A", listOf(IntegrationScope.SYSTEM), listOf("search", "placeInfo", "reviews"), "googleMapsSchema", paid = true, cloud = true, icon = "googlemaps"),
+        definition("graphhopper", "GraphHopper", "#65A30D", listOf(IntegrationScope.SYSTEM), listOf("routing"), "graphhopperSchema", icon = "openstreetmap"),
+        definition("mapillary", "Mapillary", "#059669", listOf(IntegrationScope.SYSTEM), listOf("streetView"), "mapillarySchema", cloud = true, icon = "mapillary"),
         definition("openrouter", "OpenRouter", "#475569", listOf(IntegrationScope.USER, IntegrationScope.SYSTEM), listOf("languageModel"), "openrouterSchema", paid = true, cloud = true),
-        definition("openstreetmap-account", "OpenStreetMap", "#7EBC6F", listOf(IntegrationScope.USER), listOf("mapLayer"), "openstreetmapOAuthSchema", auth = "oauth2"),
+        definition("openstreetmap-account", "OpenStreetMap", "#7EBC6F", listOf(IntegrationScope.USER), listOf("mapLayer"), "openstreetmapOAuthSchema", auth = "oauth2", icon = "openstreetmap"),
         definition("openweathermap", "OpenWeatherMap", "#EA580C", listOf(IntegrationScope.SYSTEM), listOf("weather"), "apiKeySchema", cloud = true),
         definition("transitland", "Transitland", "#DB2777", listOf(IntegrationScope.SYSTEM), listOf("transitRouting"), "transitlandSchema", cloud = true),
-        definition("wikipedia", "Wikipedia", "#525252", listOf(IntegrationScope.SYSTEM), listOf("placeInfo"), "wikipediaSchema", cloud = true),
+        definition("wikipedia", "Wikipedia", "#525252", listOf(IntegrationScope.SYSTEM), listOf("placeInfo"), "wikipediaSchema", cloud = true, icon = "wikipedia"),
     )
 
     private val records = mutableListOf(

@@ -6,7 +6,6 @@ import app.parchment.components.ui.NegativeColor
 import app.parchment.components.ui.PositiveColor
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.draw.drawWithContent
 import app.parchment.components.transit.bullets.StationRouteBullet
 import app.parchment.components.transit.bullets.dimmedBullet
 import app.parchment.components.transit.bullets.rememberOpenTransitLine
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
@@ -52,18 +50,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -91,7 +86,8 @@ import java.util.Locale
 
 /** Geometry words a place's type can fall back to, which say nothing about it. */
 private val GEOMETRY_TYPES = setOf("Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi")
-private val DESCRIPTION_CLAMP = 128.dp
+/** Google Maps keeps a place's summary short so the actions stay in reach. */
+private const val DESCRIPTION_LINES = 3
 private val LOGO_SIZE = 32.dp
 private val NAME_LINE = 32.dp
 private val NAME_GAP = 4.dp
@@ -225,30 +221,17 @@ private fun Logo(url: String) {
 private fun Description(text: String, modifier: Modifier = Modifier) {
     var expanded by rememberSaveable(text) { mutableStateOf(false) }
     var overflows by remember(text) { mutableStateOf(false) }
-    val density = LocalDensity.current
-    val clampPx = with(density) { DESCRIPTION_CLAMP.toPx() }
-    val fade = MaterialTheme.colorScheme.surfaceContainerLow
     Column(modifier) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            onTextLayout = { if (!expanded) overflows = it.size.height >= clampPx || it.hasVisualOverflow },
+            maxLines = if (expanded) Int.MAX_VALUE else DESCRIPTION_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
             modifier = Modifier
                 .fillMaxWidth()
-                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
-                .then(if (expanded) Modifier else Modifier.heightIn(max = DESCRIPTION_CLAMP))
-                .then(
-                    if (overflows && !expanded) {
-                        Modifier.drawWithContent {
-                            drawContent()
-                            val h = 32.dp.toPx()
-                            drawRect(Brush.verticalGradient(listOf(Color.Transparent, fade), startY = size.height - h, endY = size.height))
-                        }
-                    } else {
-                        Modifier
-                    },
-                ),
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),
         )
         if (overflows) {
             // The chevron lines up with the description's leading edge rather than the button's padding.

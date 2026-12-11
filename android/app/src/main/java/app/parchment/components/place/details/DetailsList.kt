@@ -57,6 +57,7 @@ import app.parchment.lib.place.getTimezoneDifference
 import app.parchment.lib.place.getWifiStatus
 import app.parchment.lib.place.parseCuisines
 import app.parchment.lib.place.placeWebsites
+import app.parchment.lib.place.websiteLabel
 import app.parchment.lib.place.plusCode
 import app.parchment.lib.safeHref
 import app.parchment.types.DisplayChip
@@ -130,7 +131,7 @@ fun DetailsList(place: Place, handlers: DetailHandlers, onSearch: (DisplayChip) 
         if (hours != null) HoursRow(place, hours, t, osmUrl, handlers)
         phone?.let { DetailRow(R.drawable.ic_call, it, link = "tel:$it", actions = copyActions(it, R.string.place__details__phoneNumber, osmUrl, t), handlers = handlers) }
         websites.forEach { url ->
-            DetailRow(R.drawable.ic_public, url, link = url, external = true, actions = copyActions(url, R.string.place__details__website, osmUrl, t), handlers = handlers)
+            DetailRow(R.drawable.ic_public, websiteLabel(url), link = url, external = true, actions = copyActions(url, R.string.place__details__website, osmUrl, t), handlers = handlers)
         }
         email?.let { DetailRow(R.drawable.ic_mail, it, link = "mailto:$it", actions = copyActions(it, R.string.place__details__emailAddress, osmUrl, t), handlers = handlers) }
     }

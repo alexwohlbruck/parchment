@@ -6062,74 +6062,26 @@
       "finishOnPhone": "Finish on your phone",
       "fromPhone": "Signing in as {handle}",
       "expired": "This code has expired",
-      "denied": "Sign-in was declined",
-      "newCode": "Get a new code"
-    },
-    "companion": {
-      "needed": "Open Parchment on your phone to see your places",
-      "update": "Update Parchment on your phone"
-    },
-    "home": {
-      "saved": "Saved places",
-      "noPlaces": "Save places on your phone to see them here"
-    },
-    "account": {
-      "signedInAs": "Signed in as {handle}"
-    },
-    "route": {
-      "startOnPhone": "Start on your phone"
-    },
-    "guidance": {
-      "phoneAway": "Phone out of reach",
-      "needsPhone": "Open Parchment on your phone to start"
-    },
-    "offline": {
-      "times": "Times need a connection"
+      "newCode": "Get a new code",
+      "phoneNotification": "Sign in to use Parchment on your watch",
+      "denied": "Sign-in was declined"
     },
     "link": {
       "title": "Sign in on a watch",
       "codeLabel": "Code from your watch",
       "confirm": "Sign in to Parchment on your {device}?",
-      "signIn": "Sign in",
       "done": "Your watch is signed in",
       "invalid": "That code didn't work. Check it and try again",
+      "signIn": "Sign in",
       "failed": "Couldn't sign your watch in. Try again"
-    },
-    "sessions": {
-      "appleWatch": "Apple Watch",
-      "wearOs": "Wear OS watch"
-    }
-  },
-  "errors": {
-    "location": {
-      "notPrimary": "Your location is shared from another device"
-    }
-  },
-  "watch": {
-    "signIn": {
-      "title": "Sign in to see your places and directions",
-      "onPhone": "Sign in on your phone",
-      "useCode": "Use a code",
-      "codeHint": "Go to map.parchment.app/link and enter this code",
-      "finishOnPhone": "Finish on your phone",
-      "fromPhone": "Signing in as {handle}",
-      "expired": "This code has expired",
-      "newCode": "Get a new code",
-      "phoneNotification": "Sign in to use Parchment on your watch"
-    },
-    "link": {
-      "title": "Sign in on a watch",
-      "codeLabel": "Code from your watch",
-      "confirm": "Sign in to Parchment on your {device}?",
-      "done": "Your watch is signed in",
-      "invalid": "That code didn't work. Check it and try again"
     },
     "companion": {
       "needed": "Open Parchment on your phone to see your places",
       "update": "Update Parchment on your phone"
     },
     "home": {
-      "noPlaces": "Save places on your phone to see them here"
+      "noPlaces": "Save places on your phone to see them here",
+      "saved": "Saved places"
     },
     "account": {
       "signedInAs": "Signed in as {handle}"
@@ -6162,6 +6114,11 @@
     },
     "store": {
       "name": "Parchment"
+    }
+  },
+  "errors": {
+    "location": {
+      "notPrimary": "Your location is shared from another device"
     }
   }
 }

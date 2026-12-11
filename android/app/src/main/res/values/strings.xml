@@ -4296,11 +4296,14 @@
     <string name="watch__guidance__phoneAway">Phone out of reach</string>
     <string name="watch__guidance__then">Then {road}</string>
     <string name="watch__home__noPlaces">Save places on your phone to see them here</string>
+    <string name="watch__home__saved">Saved places</string>
     <string name="watch__leaveBy__notify">Leave now for {place} · {plan}</string>
     <string name="watch__link__codeLabel">Code from your watch</string>
     <string name="watch__link__confirm">Sign in to Parchment on your {device}?</string>
     <string name="watch__link__done">Your watch is signed in</string>
+    <string name="watch__link__failed">Couldn\'t sign your watch in. Try again</string>
     <string name="watch__link__invalid">That code didn\'t work. Check it and try again</string>
+    <string name="watch__link__signIn">Sign in</string>
     <string name="watch__link__title">Sign in on a watch</string>
     <string name="watch__offline__search">Search needs a connection</string>
     <string name="watch__offline__times">Times need a connection</string>
@@ -4310,6 +4313,7 @@
     <string name="watch__settings__haptics">Tap my wrist before turns</string>
     <string name="watch__settings__leaveBy">Remind me when to leave</string>
     <string name="watch__signIn__codeHint">Go to map.parchment.app/link and enter this code</string>
+    <string name="watch__signIn__denied">Sign-in was declined</string>
     <string name="watch__signIn__expired">This code has expired</string>
     <string name="watch__signIn__finishOnPhone">Finish on your phone</string>
     <string name="watch__signIn__fromPhone">Signing in as {handle}</string>

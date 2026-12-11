@@ -73033,6 +73033,23 @@
         }
       }
     },
+    "watch.home.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugares guardados"
+          }
+        }
+      }
+    },
     "watch.leaveBy.notify": {
       "extractionState": "manual",
       "localizations": {
@@ -73101,6 +73118,23 @@
         }
       }
     },
+    "watch.link.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign your watch in. Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
+          }
+        }
+      }
+    },
     "watch.link.invalid": {
       "extractionState": "manual",
       "localizations": {
@@ -73114,6 +73148,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ese código no funcionó. Revísalo e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "watch.link.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión"
           }
         }
       }
@@ -73267,6 +73318,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ve a map.parchment.app/link e introduce este código"
+          }
+        }
+      }
+    },
+    "watch.signIn.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was declined"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha rechazado el inicio de sesión"
           }
         }
       }

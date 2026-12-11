@@ -138,10 +138,10 @@ struct DeviceDisc: View {
 
     var body: some View {
         Image(systemName: device.systemImage)
-            .font(.system(size: size * 0.42))
-            .foregroundStyle(fresh ? Color(.systemBackground) : .secondary)
+            .font(.system(size: size * 0.42, weight: .medium))
+            .foregroundStyle(fresh ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .frame(width: size, height: size)
-            .background(fresh ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.fill.tertiary), in: Circle())
+            .background(fresh ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.tertiary), in: Circle())
             .padding(size * 0.08)
             .overlay {
                 if let battery = device.location?.battery {

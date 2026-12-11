@@ -112,7 +112,7 @@ struct DeviceDetailView: View {
                 .buttonStyle(.glassProminent)
                 .disabled(device.location == nil || device.isCurrent)
                 Button { Task { await store.locate(device.id) } } label: {
-                    Label("friends.devices.update", systemImage: "arrow.clockwise").lineLimit(1).frame(maxWidth: .infinity)
+                    Text("friends.devices.update").lineLimit(1).minimumScaleFactor(0.85).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
                 .disabled(store.isUpdating(device.id, now: sharing.tick))

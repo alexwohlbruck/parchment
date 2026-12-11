@@ -122,4 +122,10 @@ enum LaunchOptions {
         return (parts[0], parts[1])
     }
 }
+#else
+/// Release builds read no launch arguments; these are the defaults for the few options release code checks.
+enum LaunchOptions {
+    static let lookoutTab: String? = nil
+    static let freezeMotion = false
+}
 #endif

@@ -6,7 +6,7 @@ Native SwiftUI app (Swift 6, iOS 26). The web app in `web/src` is the reference 
 
 Requires Xcode 26, [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) and Bun. The `.xcodeproj` is generated from `project.yml` and not committed.
 
-The map engine is our MapLibre Native fork, prebuilt: `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`, so check the fork out next to this repo and build its `dist-parchment` first. Pre-build steps export the strings (see below) and, in `scripts/bundle-basemap.sh`, runs `bun run export:styles` in `web/` when the export is missing or older than its sources, then copies the styles, the Latin glyph ranges of the fonts they name and the globe relief into the app under `basemap/`.
+The map engine is our MapLibre Native fork, prebuilt: `project.yml` links `../../maplibre-native/dist-parchment/ios/MapLibre.xcframework`, so check the fork out next to this repo and build its `dist-parchment` first. CI downloads a fork release instead; releases go to TestFlight from CI ([release](../docs/native/release.md)). Pre-build steps export the strings (see below) and, in `scripts/bundle-basemap.sh`, runs `bun run export:styles` in `web/` when the export is missing or older than its sources, then copies the styles, the Latin glyph ranges of the fonts they name and the globe relief into the app under `basemap/`.
 
 ```sh
 scripts/preview.sh                                   # build, install, launch in the iPhone 17 Pro simulator

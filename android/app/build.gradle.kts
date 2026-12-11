@@ -27,6 +27,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // The Play upload key, from the release workflow; without it bundleRelease writes an unsigned bundle.
+        System.getenv("PARCHMENT_UPLOAD_KEYSTORE")?.let { keystore ->
+            create("upload") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("PARCHMENT_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PARCHMENT_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("PARCHMENT_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -34,6 +46,7 @@ android {
             ndk { abiFilters += "arm64-v8a" }
         }
         release {
+            signingConfig = signingConfigs.findByName("upload")
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

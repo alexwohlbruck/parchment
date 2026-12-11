@@ -57,6 +57,9 @@ import { useRouteBuilderStore } from '@/stores/library/route-builder.store'
 import { useRouteBuilderService } from '@/services/library/route-builder.service'
 import { useRoutesService } from '@/services/library/routes.service'
 import { useMapListener } from '@/composables/map/useMapListener'
+import { usePlacementCrosshair } from '@/composables/map/useMapCrosshair'
+import { useMapService } from '@/services/map/map.service'
+import MapCrosshair from '@/components/map/placement/MapCrosshair.vue'
 import { useUnits } from '@/composables/useUnits'
 import { AppRoute } from '@/router/app-route'
 import type { RouteBicycleType, RouteMode } from '@/types/routes.types'
@@ -131,6 +134,19 @@ useMapListener(
 )
 
 useUndoScope({ undo: store.undo, redo: store.redo })
+
+const mapService = useMapService()
+const crosshair = usePlacementCrosshair(computed(() => true))
+
+const crosshairGuideFrom = computed(() => {
+  const last = store.waypoints.at(-1)
+  return crosshair.target.value && last && !isClosedLoop.value ? mapService.project(last) : null
+})
+
+function addAtCrosshair() {
+  const target = crosshair.target.value
+  if (target) builder.addWaypointAt(target.lngLat)
+}
 
 onMounted(async () => {
   const imported = store.pendingImport
@@ -404,6 +420,16 @@ async function confirmSave() {
           :mode="mode"
         />
       </template>
+    </div>
+
+    <div v-if="crosshair.enabled.value" class="mb-2">
+      <MapCrosshair
+        :container="crosshair.container.value"
+        :point="crosshair.target.value?.point ?? null"
+        :guide-from="crosshairGuideFrom"
+        :label="t('measure.addPoint')"
+        @place="addAtCrosshair"
+      />
     </div>
 
     <!-- Primary actions -->

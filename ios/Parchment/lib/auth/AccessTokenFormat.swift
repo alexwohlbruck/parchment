@@ -6,7 +6,7 @@ enum AccessTokenFormat {
     static func usage(_ token: AccessTokenSummary, now: Date = .now, translate: (String, [String: Any]) -> String = { t($0, $1) }) -> String {
         let scopes = token.scopes.map { translate("settings.auth.scopes.\($0).title", [:]) }.joined(separator: ", ")
         let used = token.lastUsedAt.flatMap(ISODate.parse).map {
-            translate("settings.auth.tokens.lastUsed", ["when": RelativeDateTimeFormatter().localizedString(for: $0, relativeTo: now)])
+            translate("settings.auth.tokens.lastUsed", ["when": TimeAgo.format($0, now: now)])
         } ?? translate("settings.auth.tokens.neverUsed", [:])
         let expiry = token.expiresAt.flatMap(ISODate.parse).map {
             translate("settings.auth.tokens.expires", ["date": $0.formatted(date: .abbreviated, time: .omitted)])

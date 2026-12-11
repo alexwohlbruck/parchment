@@ -31,6 +31,7 @@ This feature clones:
 | Route insights: elevation and surface charts and the highlight on the line (`RouteInsights`) | Route insights | A chart feature of its own; the builder shows the totals only |
 | Direction chevrons and the out-and-back arrows on the builder's line | Route insights | Symbol images along a line; the line, dashes and turnaround markers ship |
 | Saving a route offline (the `route:create` and `route:update` queue) | Offline maps (21e) | 21e queues deletes only. A save without a connection says `library.routeBuilder.errors.saveFailed` |
+| Flying to a new layer's data (`resolveSourceBounds`) | Layer editor follow-up | The preview draws where the camera is |
 | The layer editor on a canvas (`?canvas=`, the canvas Add menu's *Design a layer*) and as a new imagery source (`?imagery=1`) | Canvas editor follow-up | The editor writes library layers only |
 | Drawing custom library layers on the map outside the editor | Map style and layers follow-up | The apps draw template overlays and imagery only (09); a custom layer shows on the map only while it's open in the editor |
 
@@ -298,13 +299,22 @@ Under `/tmp/parchment-native/27/`, light and dark, phone and tablet, the same na
 - **Mode control:** iOS a segmented `Picker`; Android a `SingleChoiceSegmentedButtonRow`. The web uses tabs.
 - **Options:** iOS bordered toggle buttons in a scrolling row and a `Menu` for Bike; Android `FilterChip`s and a dropdown chip, as M3 does for filters.
 - **Shaping actions:** iOS a row of borderless icon buttons; Android `IconButton`s. Tooltips are accessibility labels (and the pointer's hover title).
-- **Point menu:** iOS an edit menu (`UIEditMenuInteraction`) at the handle; Android a `DropdownMenu` at the handle. The web uses a popover.
+- **Point menu:** iOS an edit menu (`UIEditMenuInteraction`) at the handle; Android a `DropdownMenu` at the handle, headed by the point's label. The web uses a popover. iOS's edit menu has no title line, so the label isn't shown there.
+- **Adding a via-point:** iOS drags the line itself, as the web does. Android shows a small handle at each leg's midpoint and drags that, since a Compose overlay can't take a drag that starts on the map without blocking the map's own pan.
 - **Save:** a sheet with a form on iOS and an `AlertDialog`-style dialog on Android, in place of the web's dialog.
 - **Import:** the system document picker (`.fileImporter` / `OpenDocument`) feeding a confirmation sheet or dialog.
 - **Layer editor tabs:** iOS a segmented `Picker` under the header; Android `PrimaryTabRow`. Sections are `DisclosureGroup`s on iOS and expandable rows on Android.
 - **Colour property:** the system colour picker (`ColorPicker`) on iOS; on Android a hex field with a swatch, since Compose has no system colour picker.
 - **Unsaved changes:** iOS asks with a confirmation dialog on back; Android with an `AlertDialog`, through predictive back.
 - **KMZ:** the apps read `.kmz` for route import as well, since the shared file reader does.
+
+## As built
+
+- **Shared:** `scripts/export-native-style-catalogue.ts` writes the web's style catalogue into both apps. The web's builder page and save dialog now read the new `library.routeBuilder.*` keys.
+- **iOS: built.** Route logic in `lib/library/RouteWaypoints`, `RoutePathJoin`, `RouteLegs`, `RouteImport`, `RoutePreferences` and `lib/directions/TripPath`; `RouteSnappingService.path`; `RouteBuilderStore` (history, routing, labels, save, Directions); `RoutesService`/`RoutesStore` `create` and `update` with sealed metadata and the private body, Undo and Redo on update; `RouteBuilderView`, `RouteSaveSheet`, `RouteImportSheet`; `RouteBuilderMapLayers` (line, dashed straight legs, handles painted on an overlay view, point menu, handle and line drags). Entry points: the Routes tab's add menu and empty-state action, and *Edit* in a route's menu. Layer editor: `LayerDraft`, `StyleCatalogue`, `StyleImport`; `LayerEditorView` with Source, Style (catalogue sections, system colour picker, sliders, expressions as JSON) and Options; `LayerStyleImportSheet`; `LayerPreviewStore` with `LayerPreviewLayers` drawing the draft under the `route` slot and keeping the last good preview; *New layer*, a custom row's tap and *Edit layer*. 36 unit tests.
+- **Android: built.** The same logic in `lib/library` and `lib/directions/TripPath.kt`, `RouteSnappingService.path`, `RouteBuilderStore`, `RoutesStore.create`/`update`, `RouteBuilder` with `RouteSaveDialog` and `RouteImportDialog`, `RouteBuilderLayer.kt` (line effect, handles with midpoint handles, layer preview effect), `LayerEditor` with `LayerEditorForms.kt`, the same entry points. 21 unit tests.
+- **Seen live:** both apps against a throwaway stand-in that answered the session, routes and layers from memory and sent routing, geocoding and tiles to production with no session. A three-point walking route snapped in Charlotte; cycling re-routed; the point menu, Out & back with its turnaround marker, and the save sheet; a new raster layer's Source, Style and Options; Import from a style listing three layers with warnings; an existing layer (OpenTopoMap) previewed on the map. Light and dark, phone and tablet, in `/tmp/parchment-native/27/`.
+- **Not run live:** saving a route (the stand-in has no identity, so sealing has no seed); saving a layer; GPX/KML import through the picker (the logic is unit-tested; the dialog wasn't shot); undo and redo keys from a hardware keyboard; the iPad Import from a style shot (the test couldn't reach the button in the floating card).
 
 ## Open questions
 

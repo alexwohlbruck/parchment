@@ -3,6 +3,8 @@
 ### Added
 
 * Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.
+* iPhone and Android: draw a route on the map, edit a saved one, or open a GPX or KML track as a new route.
+* iPhone and Android: make and edit your own map layers from tile URLs, GeoJSON or a pasted style, previewed on the map as you go.
 * iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
 * iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.
 * iPhone and Android: a leaf at the top of the map shows when your phone's battery saver is on.

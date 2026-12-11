@@ -27,7 +27,7 @@ Drawing and editing routes is the Route builder feature. Opening a trip, and get
 
 | What | Waits for | Why |
 |---|---|---|
-| Drawing a route, editing one (`/routes/new`, `/routes/:id/edit`), importing GPX or KML (`RouteImportDialog`) | Route builder | The builder: snapping, waypoints, turnarounds, the line editor |
+| Drawing a route, editing one (`/routes/new`, `/routes/:id/edit`), importing GPX or KML (`RouteImportDialog`) | Route builder | Built in [27](27-route-builder-layer-editor.md) |
 | The route page's Directions button (`builder.toDirections`), and Start | Directions, Guidance | Start is disabled on the web too ("coming soon") |
 | The route page's insights: elevation and surface charts and their map highlight (`RouteInsights`, `useRouteInsightsLayer`) | Route builder | Shares the builder's profile code |
 | Direction chevrons and straight-line segments on the route line | Route builder | |

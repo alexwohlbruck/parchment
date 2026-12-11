@@ -2211,6 +2211,8 @@
     "maximize": "Maximizar",
     "showPanel": "Mostrar panel",
     "hidePanel": "Ocultar panel",
+    "goMenu": "Ir",
+    "panelWidth": "Ancho del panel",
     "toggle": "Alternar navegación",
     "toggleDescription": "Alternar la barra lateral de navegación entre minimizada y expandida"
   },

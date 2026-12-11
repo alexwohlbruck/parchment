@@ -40633,6 +40633,23 @@
         }
       }
     },
+    "navigation.goMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir"
+          }
+        }
+      }
+    },
     "navigation.hidePanel": {
       "extractionState": "manual",
       "localizations": {
@@ -40680,6 +40697,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimizar"
+          }
+        }
+      }
+    },
+    "navigation.panelWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panel width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho del panel"
           }
         }
       }

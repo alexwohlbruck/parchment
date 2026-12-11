@@ -2218,6 +2218,8 @@
     "maximize": "Maximize",
     "showPanel": "Show panel",
     "hidePanel": "Hide panel",
+    "goMenu": "Go",
+    "panelWidth": "Panel width",
     "toggle": "Toggle navigation",
     "toggleDescription": "Toggle the navigation sidebar between minimized and expanded"
   },

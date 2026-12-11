@@ -2394,9 +2394,11 @@
     <string name="messages__what3wordsCopied">what3words address copied to clipboard</string>
     <string name="myLocation__accuracy">Within {distance}</string>
     <string name="myLocation__title">My location</string>
+    <string name="navigation__goMenu">Go</string>
     <string name="navigation__hidePanel">Hide panel</string>
     <string name="navigation__maximize">Maximize</string>
     <string name="navigation__minimize">Minimize</string>
+    <string name="navigation__panelWidth">Panel width</string>
     <string name="navigation__showPanel">Show panel</string>
     <string name="navigation__title">Navigation</string>
     <string name="navigation__toggle">Toggle navigation</string>

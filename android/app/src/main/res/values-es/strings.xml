@@ -2383,9 +2383,11 @@
     <string name="messages__what3wordsCopied">Dirección what3words copiada al portapapeles</string>
     <string name="myLocation__accuracy">Precisión de {distance}</string>
     <string name="myLocation__title">Mi ubicación</string>
+    <string name="navigation__goMenu">Ir</string>
     <string name="navigation__hidePanel">Ocultar panel</string>
     <string name="navigation__maximize">Maximizar</string>
     <string name="navigation__minimize">Minimizar</string>
+    <string name="navigation__panelWidth">Ancho del panel</string>
     <string name="navigation__showPanel">Mostrar panel</string>
     <string name="navigation__title">Navegación</string>
     <string name="navigation__toggle">Alternar navegación</string>

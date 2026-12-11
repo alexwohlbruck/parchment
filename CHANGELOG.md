@@ -2,6 +2,9 @@
 
 ### Added
 
+* Wear OS: Parchment on your watch signs in from your phone with no tap, or with a short code at map.parchment.app/link.
+* Wear OS: see how long it takes to get home, to work and to your saved places, pick how to travel, and start directions on your phone from your wrist.
+* Wear OS: follow your phone's directions on your watch, with a tap on the wrist before each turn and Mute and End buttons.
 * iPad and Mac: open as many windows as you like, each with its own map, search and directions, so you can compare two routes side by side.
 * Chromebooks, Googlebooks and Android desktop windows: a navigation drawer on the left that folds into a rail, with your page in a resizable panel beside the map.
 * iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.

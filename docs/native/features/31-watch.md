@@ -30,6 +30,8 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 is 31a–31h.** 31a and 31b ship together as the first release; the rest follow in the order above, both platforms in step.
 
+**Status:** Android 31a–31c built (2026-12-11; see *Android as built*), 31d–31h not started. iOS not started.
+
 ### Out of v1, and why
 
 | What | Why not now |
@@ -80,7 +82,7 @@ If a stock component looks wrong for a screen, change which component the screen
 | E3 | **Maneuver glyph** | 31c, home guidance row, 31h ongoing icon | Turn arrows, roundabout exits and lane-style glyphs aren't SF Symbols or Material icons | The app's existing maneuver icon set (`ManeuverIconView` and the Android equivalent) rendered as an `Image` / `Icon` at a text-style-relative size. SF Symbols are used where one already exists for that maneuver |
 | E4 | **Friend avatar** | 31f, home friends row | User pictures | A circular-clipped `Image`, with the system's default avatar fallback (`person.crop.circle` / the Material person icon) |
 | E5 | **Haptic patterns on Wear OS** | 31c | Wear OS has no system navigation haptics | `VibrationEffect.createWaveform` with the patterns in 31c. Not visual, but listed so that it's deliberate |
-| E6 | **Guidance card tint** | 31c page 1 | — (not custom drawing) | Uses `.containerBackground(…, for: .tabView)` on watchOS and the scheme's `primaryContainer` through `ScreenScaffold`'s container colour on Wear OS. Listed because it's the only screen with a non-default background; no other screen sets one |
+| E6 | **Guidance card tint** | 31c page 1 | — (not custom drawing) | Uses `.containerBackground(…, for: .tabView)` on watchOS. On Wear OS, `ScreenScaffold` (Compose for Wear M3 1.7) has no container colour and the swipe-to-dismiss nav host paints the theme background over `AppScaffold`'s, so page 1 sets `Modifier.background(colorScheme.primaryContainer)` on its `ScreenScaffold`, with `onPrimaryContainer` as the content colour. Listed because it's the only screen with a non-default background; no other screen sets one |
 
 Not exceptions, and so not allowed: custom progress bars (use `ProgressView`, `Gauge`, Wear's `LinearProgressIndicator` / `CircularProgressIndicator`, and `segmentedCircularProgressIndicator` in tiles), custom countdown text (use `Text(timerInterval:)` / `TimeDifferenceComplicationText` / chronometers), custom page dots, custom glass, and custom list rows built from stacks when a `Button` / `Card` with labels does the job.
 
@@ -569,6 +571,7 @@ New keys under `watch.*` in `web/src/lib/i18n/en-US.json` and `es-ES.json` (Span
 | `watch.signIn.finishOnPhone` | Finish on your phone |
 | `watch.signIn.fromPhone` | Signing in as {handle} |
 | `watch.signIn.expired` | This code has expired |
+| `watch.signIn.denied` | Sign-in was declined |
 | `watch.signIn.newCode` | Get a new code |
 | `watch.link.title` | Sign in on a watch |
 | `watch.link.codeLabel` | Code from your watch |
@@ -671,6 +674,21 @@ Two agents build in parallel, one per platform, from this spec. The briefs are t
 > - **Strings:** add the Wear output to `scripts/export-native-strings.ts` (or depend on `:core`'s resources).
 > - **Tests and shots:** unit tests listed under *Testing*; fixtures `--es watch-fixture`; every screenshot in the list on Large Round (API 34 and the Wear OS 7 image), Small Round and Square, light and dark, font scale 1.0 and 2.0. Do the design pass against Google Maps on Wear OS.
 > - Don't add MapLibre to the watch. Don't send key material to the watch. Record what differs in an *Android as built* section and update the parity table row.
+
+## Android as built
+
+31a–31c, on `feature/wearos-app` (2026-12-11).
+
+- **Modules.** `:core` (Android library, minSdk 31) holds the API client, `SecureStore` and `KeystoreCipher`, the duration, distance and time formatters, `MessageFormat`, the maneuver kinds and glyph paths, line bullet helpers and the `WatchContext` / `WatchGuidanceState` / command protocol (`lib/watch/`). The shared `types/`, `lib/widgets/` and the departure model stay in `:app` for now: moving them makes Kotlin refuse smart casts across the module boundary in about ten app files, which isn't a move-only change. They move with 31d. String resources also stay in `:app`; the export script writes the same catalogue to `:wear` as well.
+- **`:wear`**: `app.parchment` (`.debug` in debug), minSdk 34, target 36, standalone. Compose for Wear OS Material 3 1.7.2 and `compose-navigation`'s `SwipeDismissableNavHost`.
+- **Phone half** (`app/.../services/watch/`): `WatchLinkService` watches the `parchment_watch` capability, signs each new watch in with `POST /auth/sessions/companion` (device id derived from the watch's Data Layer node id, so a new session replaces the old), sends the context (debounced 2 s) and guidance (≤ 1 a second while the watch app is in front, else ≤ 1 a minute, and at once for a cue or a new maneuver), and sends `signOut` when the phone signs out. `WatchCommandService` answers `requestSession`, `startGuidance` (plans from the last fix in the chosen mode and starts guidance as the car does), `endGuidance`, `setMuted`, `refreshContext` and `watchActive`. Cues come from a new `GuidanceStore.onAnnounced` hook.
+- **Sign-in.** A signed-out watch asks a reachable phone for a session at once, so a paired watch signs in with no tap. *Sign in on your phone* asks again and, if the phone is signed out or out of reach, opens `parchment://` on it with `RemoteActivityHelper`. *Use a code* polls every `interval` seconds, adds 5 s at each `slow_down` and stops at expiry or denial. The app icon was dropped from the signed-out list so the edge button shows in full on a large round watch.
+- **Home** has no Search row, Nearby, Friends or Recents yet (31d–31f). Frequents and the first six favourites get times from `POST /directions/estimates`, one call per place, because that endpoint estimates one trip at a time and can't take a list of destinations. The mode is the trip memory's, else driving.
+- **Route overview:** no map snapshot yet (*Map rendering*), so the screen shows none, as the spec allows. The first departure reads `guidance.recovery.fromAt` (*from 7th St · 8:51*) inside a stock `Card` with the bullets.
+- **Guidance mirror:** two pages, turn and trip. The map page waits for snapshots. Steps aren't on the trip page, because the phone doesn't send its route's steps yet.
+- **Haptics** play from `WatchDataService` whether or not the app is open, once per cue id, only within 10 s of `sentAt`, not when muted. The ongoing activity (31h) isn't built, so with the app closed the wrist taps but nothing shows on the watch face yet.
+- **Not built yet:** the native `/link` screen on the phone (the web page works), the *Tap my wrist before turns* switch (the context always sends `haptics: true`), `setLocalOnly` on the phone's guidance notification, and the phone's `--es watch-fixture`. The watch takes `--es watch-fixture <name>` in debug builds.
+- **Checked:** unit tests for the codec, the context builder (30 favourites and 20 friends fit under 48 KB, no key material), cue mapping, haptic patterns and dedupe, the device-code client and poller, route plan parsing, and the sign-in, home, route and guidance view models. Every screen shot on Wear OS 5 large and small round emulators from fixtures. **Not run:** a paired phone and watch over the Data Layer (the emulator phone image has no Play Store for the Wear OS app), the code flow against a server, and real guidance.
 
 ## Decisions for the user
 

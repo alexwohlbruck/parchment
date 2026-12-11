@@ -11,7 +11,7 @@ This is not a native-only feature. The web has the wide layout, the hotkeys and 
 | **24a** · Accessibility | Labels, traits and actions for every control. The map's features as accessible elements. Dynamic Type and font scale up to the largest sizes. Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and contrast checks. Touch targets. Screen-reader announcements during guidance. Switch Control, Voice Control and Voice Access names | nothing. Build it first: it has the most user impact |
 | **24b** · Tablet layouts | iPad (regular width) and Android (medium and expanded widths): the phone sheets become one floating card at the bottom-leading corner, as Apple Maps on iPad, with the same peek, half and full heights. Android adds a NavigationRail on expanded. Map controls in the web's desktop positions. Settings as list and detail. Stage Manager, Split View, Slide Over and desktop windowing | 24a's label work, so the new containers ship labelled |
 | **24c** · Keyboard and pointer | The web's hotkeys as native shortcuts, listed in iPad's ⌘ overlay and menu bar and in Android's keyboard shortcuts helper. Tab and arrow-key focus with visible focus rings. Hover effects. Right-click menus on rows. Scroll-wheel and trackpad zoom, pan and rotate on the map | 24b (the card and rail are what focus moves through) |
-| **24d** · Foldables | Hinge-aware layouts. Tabletop posture (map above the hinge, controls below). Book posture. State kept across fold and unfold | 24b |
+| **24d** · Foldables, small and unusual screens | Hinge-aware layouts, tabletop and book postures, state kept across fold and unfold. Plus every screen that isn't a typical phone or tablet: small phones, Display Zoom and largest display size, narrow split-screen and Slide Over windows, flip-phone cover screens, landscape phones, dual-screen devices. See *24d · Screen matrix* | 24b |
 | **24e** · Guidance dash | The web's `GuidanceDashLayout` on iPad and Android tablets, which 14e lists as not built on either platform | 24b's size classes, and 14e/14g |
 | **24f** · Command palette | The web's ⌘K palette (`CommandPalette.vue`, `command.service.ts`, `useContextualCommands.ts`): commands, contextual commands, arguments, places, recents, settings search and Ask, on iPad and Android tablets, Chromebooks and desktop windows whenever a hardware keyboard is attached or the window is wide. Hidden on phones | 24c's shortcut table and key handling |
 
@@ -711,6 +711,27 @@ No new keys. The menu titles reuse `map.title` and `navigation.title`; every ite
 24b. The map context menu feature, for right-click on the map. 18c, for undo shortcuts.
 
 ---
+
+
+## 24d · Screen matrix
+
+Every screen below must show the full app with nothing clipped, overlapping or scrolling sideways, and every control reachable. The layout is chosen from the window, never the device model, so an unknown device (a foldable iPhone, a new flip phone) falls into one of these rows by its size alone.
+
+| Screen | Typical size | Layout | What changes |
+|---|---|---|---|
+| Small phone | iPhone SE and 16e: 375 × 667 pt; small Androids: 360 × 640 dp | Phone | Dashboard tiles stay two columns down to 340 wide, one column below. Search row keeps its field at least 160 wide; the sync button and avatar never squeeze it. |
+| Zoomed or largest display size | iPhone Display Zoom: 320 pt wide; Android largest display size: about 300 dp | Phone | Minimum supported width is **280**. Below 340 the peek shows only the search row; map controls drop to one column of three (zoom hidden, compass shows only when rotated). |
+| Landscape phone | compact height, under 480 tall | Floating card | A phone on its side uses the tablet's floating card at the leading edge (as Apple Maps and Google Maps do in landscape), capped at the window height less the margins, so the map isn't buried under a bottom sheet. Guidance puts the banner in the card and the map beside it. |
+| Narrow window | iPad Slide Over and one-third Split View: 320 pt; Android split screen: 300 dp and up; ChromeOS and desktop windows down to the system minimum | Phone | Same rules as the zoomed row. Resizing across a breakpoint keeps the route, the sheet's detent and the scroll position. |
+| Flip cover screen | Galaxy Z Flip: about 260 × 300 dp; Razr: about 370 × 400 dp | Cover | A cover layout: the map, the search field as one button that opens the app on the main screen, and during guidance the maneuver banner and ETA over the map. No sheets. |
+| Book-style foldable, folded | Galaxy Z Fold cover: about 340–370 dp wide, very tall | Phone | Phone layout; the tall aspect gives the half detent more height, not more width. |
+| Book-style foldable, open | Pixel Fold, Galaxy Z Fold, a foldable iPhone: near-square, 600–900 wide | Wide | Floating card. With a vertical hinge (`FoldingFeature`, book posture), the card stays in the start half and map controls in the end half; nothing sits on the hinge. |
+| Tabletop | half-folded, horizontal hinge | Tabletop | Map and guidance banner above the hinge, the sheet's content below it; the sheet can't be dragged across the hinge. |
+| Dual screen | Surface Duo spanned: two screens with an occluding hinge | Wide | Map on one screen, the card's content filling the other; the hinge is a gap, never content. |
+
+**Platform notes.** iOS has no hinge API: a foldable iPhone is handled by its size class and window size alone, and its open state is the wide row. Android reads postures from Jetpack WindowManager (`WindowInfoTracker`), through the same root `LayoutMode` (adding `.cover` and `.tabletop`).
+
+**Testing.** Every row is shot in light and dark from these devices: iOS simulators iPhone SE (3rd generation) with Display Zoom on, iPhone 16e in landscape, iPad in Slide Over and one-third Split View; Android emulators Small Phone at the largest display size, a phone in landscape, Galaxy Z Flip (or a resizable emulator at the cover size), 7.6" Fold-in with outer display (folded, open, tabletop), and a 300 dp split-screen window. Layout logic (row selection, minimum widths, hinge avoidance) is pure and unit-tested on both apps.
 
 # Phase 24d · Foldables
 

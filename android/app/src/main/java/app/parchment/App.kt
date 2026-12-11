@@ -1,5 +1,6 @@
 package app.parchment
 
+import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.sync.SyncQueueSheet
 
 import androidx.compose.runtime.CompositionLocalProvider
@@ -104,6 +105,9 @@ fun App(launch: LaunchOptions) {
             signedIn -> ShellMode.SignedIn
             publicRoute != null -> ShellMode.Public
             else -> ShellMode.SignIn
+        }
+        LaunchedEffect(mode) {
+            if (mode == ShellMode.SignIn || mode == ShellMode.Onboarding) LaunchSplash.release()
         }
         val inPip = rememberInPictureInPicture()
         Crossfade(mode, label = "auth") { shown ->

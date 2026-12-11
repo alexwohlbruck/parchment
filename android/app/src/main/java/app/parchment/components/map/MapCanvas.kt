@@ -1,5 +1,6 @@
 package app.parchment.components.map
 
+import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.shell.LaunchTiming
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -827,7 +828,10 @@ fun MapCanvas(
     DisposableEffect(mapView) {
         val listener = MapView.OnDidFinishRenderingFrameWithStatsListener { fully, _ ->
             LaunchTiming.mark("first map frame")
-            if (state.isStyleLoaded) LaunchTiming.mark("first styled frame")
+            if (state.isStyleLoaded) {
+                LaunchTiming.mark("first styled frame")
+                LaunchSplash.mapDrew(fully)
+            }
             if (fully) LaunchTiming.mark("map fully rendered")
         }
         mapView.addOnDidFinishRenderingFrameListener(listener)

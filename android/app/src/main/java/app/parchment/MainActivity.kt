@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.shell.LaunchTiming
 
 class MainActivity : ComponentActivity() {
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        LaunchSplash.install(this, fresh = savedInstanceState == null)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as ParchmentApp).container

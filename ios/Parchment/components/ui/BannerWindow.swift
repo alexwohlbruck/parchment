@@ -65,6 +65,7 @@ private struct BannerOverlay: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .glassEffect(.regular, in: Capsule())
+                .onTapGesture { store.dismiss(banner.id) }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { BannerWindow.bannerFrame = $0 }
                 .padding(.horizontal, 16)
                 .padding(.bottom, 24)

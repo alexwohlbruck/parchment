@@ -6,21 +6,21 @@ struct WeatherControl: View {
     @State private var details: Shown?
 
     private let store = WeatherStore.shared
-    private let map = MapStore.shared
     private let settings = MapSettingsStore.shared
     private let app = AppStore.shared
 
     var body: some View {
-        Group {
+        // A ZStack, unlike a Group, stays in the hierarchy without a reading, so the sheet can present from it.
+        ZStack {
             if settings.weatherControl == .always, !store.loading, let weather = store.weather {
-                chip(weather).transition(.opacity)
+                chip(weather).padding(.bottom, 8).transition(.opacity)
             }
         }
         .animation(.smooth, value: store.weather == nil || store.loading)
-        .task(id: map.restCount) {
-            try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled, let center = map.engine?.center, let zoom = map.engine?.cameraState?.zoom else { return }
-            await store.update(center: center, zoom: zoom)
+        .onChange(of: store.weather) { _, weather in
+            #if DEBUG
+            if LaunchOptions.weatherDetails, let weather, !LaunchOptions.consumed("weather-details") { details = Shown(weather: weather) }
+            #endif
         }
         .sheet(item: $details) { WeatherDetailsSheet(weather: $0.weather) }
     }
@@ -33,7 +33,7 @@ struct WeatherControl: View {
                 HStack(spacing: 4) {
                     Image(systemName: WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription,
                                                       icon: weather.conditionIcon).symbol)
-                        .symbolRenderingMode(.multicolor)
+                        .symbolRenderingMode(.hierarchical)
                         .scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
                     Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
                         .scaledFont(15, weight: .bold, relativeTo: .subheadline, cap: .xxxLarge)
@@ -48,11 +48,12 @@ struct WeatherControl: View {
                     }
                 }
             }
-            .padding(.horizontal, 4)
+            .foregroundStyle(.primary)
             .frame(minWidth: 36, minHeight: 28)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
+        .tint(.primary)
         .controlSize(.large)
         .help(Text(verbatim: label(weather)))
         .accessibilityLabel(Text(verbatim: label(weather)))
@@ -68,6 +69,26 @@ struct WeatherControl: View {
         }
         return text
     }
+}
+
+/// Keeps the reading current as the camera comes to rest, on a view that's always there (the chip often isn't).
+struct WeatherRefreshing: ViewModifier {
+    private let store = WeatherStore.shared
+    private let map = MapStore.shared
+
+    func body(content: Content) -> some View {
+        content.task(id: map.restCount) {
+            try? await Task.sleep(for: .milliseconds(500))
+            // The launch camera doesn't come to rest through a gesture, so the first run waits for the map.
+            while !Task.isCancelled, map.engine?.cameraState == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            guard !Task.isCancelled, let center = map.engine?.center, let zoom = map.engine?.cameraState?.zoom else { return }
+            await store.update(center: center, zoom: zoom)
+        }
+    }
+}
+
+extension View {
+    func refreshesWeather() -> some View { modifier(WeatherRefreshing()) }
 }
 
 /// The reading the sheet opened with; it doesn't change while the sheet is up.

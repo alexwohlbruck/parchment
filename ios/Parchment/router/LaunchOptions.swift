@@ -39,6 +39,10 @@ enum LaunchOptions {
     static var devicesFixture: String? { UserDefaults.standard.string(forKey: "devices-fixture") }
     /// With the friends fixture, a friend detail shows "Updating…" as if a request were in flight.
     static var requestFixture: Bool { UserDefaults.standard.bool(forKey: "request-fixture") }
+    /// Shows the battery saver leaf as if Low Power Mode were on, which the simulator can't switch (25).
+    static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
+    /// Opens the weather details once the first reading arrives (25).
+    static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
     /// Holds live markers' pulses at their first frame, for screenshots.
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).

@@ -15,7 +15,8 @@ struct MyLocationView: View {
 
     var body: some View {
         let position = location.coordinates
-        PlacePanel(place: position.map { resolved ?? MyLocationText.pointPlace(at: $0) }, loading: resolving || position == nil,
+        // Without a fix there's still a page: the waiting line and the actions, over the loading placeholder.
+        PlacePanel(place: position.map { resolved ?? MyLocationText.pointPlace(at: $0) } ?? Place(id: ""), loading: resolving || position == nil,
                    failure: nil, route: route, slots: slots(position)) {}
             .task { location.start() }
             .task(id: position != nil) { await resolve(position) }

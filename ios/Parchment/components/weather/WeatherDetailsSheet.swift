@@ -56,7 +56,8 @@ struct WeatherDetailsSheet: View {
     private var now: some View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: glyph.symbol)
-                .symbolRenderingMode(.multicolor)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(.primary)
                 .font(.system(size: 44))
                 .frame(width: 56)
                 .accessibilityHidden(true)

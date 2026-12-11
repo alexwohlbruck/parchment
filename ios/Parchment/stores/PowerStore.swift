@@ -6,14 +6,22 @@ import Observation
 final class PowerStore {
     static let shared = PowerStore()
 
-    private(set) var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var saving = ProcessInfo.processInfo.isLowPowerModeEnabled || PowerStore.forced
 
     @ObservationIgnored private var observer: NSObjectProtocol?
 
     init() {
         observer = NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.saving = ProcessInfo.processInfo.isLowPowerModeEnabled }
+            MainActor.assumeIsolated { self?.saving = ProcessInfo.processInfo.isLowPowerModeEnabled || PowerStore.forced }
         }
+    }
+
+    private static var forced: Bool {
+        #if DEBUG
+        LaunchOptions.powerSaver
+        #else
+        false
+        #endif
     }
 
     isolated deinit {

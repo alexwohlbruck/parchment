@@ -40,7 +40,8 @@ struct MapControls: View {
     private var phone: some View {
         GlassEffectContainer {
             HStack(alignment: .top) {
-                topLeading
+                // The clock holds the status bar's leading side, so this corner starts under it.
+                topLeading.padding(.top, map.topInset)
                 Spacer()
                 VStack(alignment: .trailing) {
                     if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
@@ -64,11 +65,12 @@ struct MapControls: View {
 
     /// `Map.vue`'s top-left corner: weather, then the battery saver.
     private var topLeading: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             WeatherControl()
             BatterySaverControl()
         }
         .animation(.smooth, value: PowerStore.shared.saving)
+        .refreshesWeather()
     }
 
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.

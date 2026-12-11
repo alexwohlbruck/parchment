@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,7 +28,7 @@ import app.parchment.R
 import app.parchment.lib.i18n.t
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ZoomVisibility
-import app.parchment.lib.map.TrackpadScroll
+import app.parchment.lib.map.PointerGestures
 import app.parchment.components.ui.rememberHasPointerDevice
 import app.parchment.components.command.rememberPaletteAvailable
 import app.parchment.components.shell.LocalLayoutMode
@@ -181,7 +182,7 @@ fun AppearancePage(route: Route.Appearance, onNavigate: (Route) -> Unit, onBack:
                     ),
                 )
                 if (pointerSettings) {
-                    TrackpadScrollItem(settings.trackpadScrolling) { choice -> mapStore.update { it.copy(trackpadScroll = choice.id) } }
+                    PointerGesturesItem(settings.pointerGesture) { choice -> mapStore.update { it.copy(pointerGestures = choice.id) } }
                 }
             }
         }
@@ -231,17 +232,22 @@ private val ZoomVisibility.label
     }
 
 @Composable
-private fun TrackpadScrollItem(selected: TrackpadScroll, onSelect: (TrackpadScroll) -> Unit) {
+private fun PointerGesturesItem(selected: PointerGestures, onSelect: (PointerGestures) -> Unit) {
     ListItem(
-        headlineContent = { Text(stringResource(R.string.settings__mapSettings__controls__trackpadScroll)) },
+        headlineContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.settings__mapSettings__pointer__title))
+                SyncScopeToggle("app.map.pointerGestures")
+            }
+        },
         leadingContent = { Icon(painterResource(R.drawable.ic_touchpad_mouse), contentDescription = null) },
         supportingContent = {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                TrackpadScroll.entries.forEachIndexed { index, choice ->
+                PointerGestures.entries.forEachIndexed { index, choice ->
                     SegmentedButton(
                         selected = choice == selected,
                         onClick = { onSelect(choice) },
-                        shape = SegmentedButtonDefaults.itemShape(index, TrackpadScroll.entries.size),
+                        shape = SegmentedButtonDefaults.itemShape(index, PointerGestures.entries.size),
                         label = { Text(stringResource(choice.label)) },
                     )
                 }
@@ -250,10 +256,10 @@ private fun TrackpadScrollItem(selected: TrackpadScroll, onSelect: (TrackpadScro
     )
 }
 
-private val TrackpadScroll.label
+private val PointerGestures.label
     get() = when (this) {
-        TrackpadScroll.Pan -> R.string.settings__mapSettings__controls__trackpadScrollValues__pan
-        TrackpadScroll.Zoom -> R.string.settings__mapSettings__controls__trackpadScrollValues__zoom
+        PointerGestures.Natural -> R.string.settings__mapSettings__pointer__natural
+        PointerGestures.Classic -> R.string.settings__mapSettings__pointer__classic
     }
 
 private val CompassVisibility.label

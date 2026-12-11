@@ -29,6 +29,7 @@ object RoutePath {
         is Route.Offline -> "/offline" + queryString("from" to route.from)
         Route.Signin -> "/signin"
         is Route.OAuthConsent -> "/oauth/authorize" + queryString(route.query)
+        is Route.LinkWatch -> "/link" + queryString("code" to route.code)
         Route.Map -> "/"
         is Route.Place -> path("place", route.type, route.id) + placeQuery(route.query)
         is Route.PlaceProvider -> path("place", "provider", route.provider, route.placeId) + placeQuery(route.query)
@@ -129,6 +130,7 @@ object RoutePath {
             s.isEmpty() -> Route.Map
             at("signin") -> Route.Signin
             at("oauth", "authorize") -> Route.OAuthConsent(query)
+            at("link") -> Route.LinkWatch(query["code"])
             at("offline") -> Route.Offline(query["from"])
             at("dashboard") -> Route.Dashboard
             at("directions") -> Route.Directions(directionsQuery(lists))

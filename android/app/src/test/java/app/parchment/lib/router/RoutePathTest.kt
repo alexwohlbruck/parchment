@@ -15,6 +15,8 @@ class RoutePathTest {
         "/signin" to Route.Signin,
         "/oauth/authorize?client_id=cli&redirect_uri=http%3A%2F%2Flocalhost" to
             Route.OAuthConsent(mapOf("client_id" to "cli", "redirect_uri" to "http://localhost")),
+        "/link" to Route.LinkWatch(),
+        "/link?code=ABCDEF" to Route.LinkWatch("ABCDEF"),
         "/offline" to Route.Offline(),
         "/offline?from=%2Flibrary" to Route.Offline("/library"),
         "/dashboard" to Route.Dashboard,

@@ -22,4 +22,11 @@ class SyncedMapTest {
     fun `sends a compass the user picked`() {
         assertEquals(JsonPrimitive("never"), syncedMap(validators, MapSettings(compass = "never"))["compass"])
     }
+
+    @Test
+    fun `sends what a trackpad scroll does under the web's name`() {
+        val sent = syncedMap(mapOf("pointerGestures" to oneOf(listOf("natural", "classic"))), MapSettings(pointerGestures = "classic"))
+        assertEquals(JsonPrimitive("classic"), sent["pointerGestures"])
+        assertFalse("trackpadScroll" in sent)
+    }
 }

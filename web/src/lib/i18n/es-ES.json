@@ -4211,11 +4211,6 @@
         "streetView": "Vista de calle",
         "locate": "Ubicación",
         "weather": "Clima",
-        "trackpadScroll": "Desplazamiento en el trackpad",
-        "trackpadScrollValues": {
-          "pan": "Mueve el mapa",
-          "zoom": "Acerca o aleja el mapa"
-        },
         "visibility": {
           "always": "Siempre",
           "never": "Nunca",
@@ -6073,7 +6068,8 @@
       "done": "Tu reloj ha iniciado sesión",
       "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo",
       "signIn": "Iniciar sesión",
-      "failed": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
+      "failed": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo",
+      "tooMany": "Demasiados intentos. Espera un minuto e inténtalo de nuevo"
     },
     "companion": {
       "needed": "Abre Parchment en tu teléfono para ver tus lugares",

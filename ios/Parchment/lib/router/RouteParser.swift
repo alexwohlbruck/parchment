@@ -22,6 +22,7 @@ enum RouteParser {
         case .offline(let from): build("offline", query: ["from": from])
         case .signin: build("signin")
         case .oauthConsent(let query): build("oauth", "authorize", query: query)
+        case .linkWatch(let code): build("link", query: ["code": code])
         case .map: "/"
         case .place(let type, let id, let q): build("place", type, id, query: q.items)
         case .placeProvider(let provider, let placeId, let q): build("place", "provider", provider, placeId, query: q.items)
@@ -106,6 +107,7 @@ enum RouteParser {
         if p.match() != nil { return .map }
         if p.match("signin") != nil { return .signin }
         if p.match("oauth", "authorize") != nil { return .oauthConsent(query: p.query) }
+        if p.match("link") != nil { return .linkWatch(code: p.query["code"]) }
         if p.match("offline") != nil { return .offline(from: p.query["from"]) }
         if p.match("dashboard") != nil { return .dashboard }
         if p.match("directions") != nil { return .directions(p.directionsQuery) }

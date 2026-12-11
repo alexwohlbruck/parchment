@@ -5,12 +5,15 @@ import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sign
 
-/** What a two-finger trackpad scroll does to the map: Pan as on macOS and ChromeOS, Zoom as the web's scroll zoom. */
-enum class TrackpadScroll(val id: String) {
-    Pan("pan"), Zoom("zoom");
+/** What a two-finger trackpad scroll does to the map, synced as the web's `PointerGestures`: Natural pans, as on macOS and ChromeOS; Classic zooms, as the web's scroll zoom. */
+enum class PointerGestures(val id: String) {
+    Natural("natural"), Classic("classic");
 
     companion object {
-        fun from(id: String?) = entries.find { it.id == id } ?: Pan
+        fun from(id: String?) = entries.find { it.id == id } ?: Natural
+
+        /** This device's setting before it synced: `pan` or `zoom`. */
+        fun fromTrackpadScroll(id: String?) = if (id == "zoom") Classic else Natural
     }
 }
 
@@ -20,8 +23,8 @@ enum class ScrollInput { Wheel, Trackpad }
 enum class ScrollAction { Pan, Zoom }
 
 /** A wheel always zooms; a trackpad follows the setting. */
-fun scrollAction(input: ScrollInput, setting: TrackpadScroll): ScrollAction =
-    if (input == ScrollInput.Trackpad && setting == TrackpadScroll.Pan) ScrollAction.Pan else ScrollAction.Zoom
+fun scrollAction(input: ScrollInput, setting: PointerGestures): ScrollAction =
+    if (input == ScrollInput.Trackpad && setting == PointerGestures.Natural) ScrollAction.Pan else ScrollAction.Zoom
 
 /** MapLibre GL JS's wheel and trackpad rates, against a wheel notch of 100 px. */
 private const val WHEEL_PX_PER_NOTCH = 100.0

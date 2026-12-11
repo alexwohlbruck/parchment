@@ -22,7 +22,7 @@ const { t } = useI18n()
 
 const digits = ref<string[]>([])
 const request = shallowRef<DeviceCodeRequest | null>(null)
-const invalid = ref(false)
+const error = ref<'invalid' | 'tooMany' | null>(null)
 const busy = ref(false)
 const done = ref(false)
 
@@ -32,11 +32,11 @@ const deviceName = computed(() => request.value && t(WATCH_NAME_KEYS[request.val
 async function lookUp() {
   if (code.value.length !== CODE_LENGTH || busy.value) return
   busy.value = true
-  invalid.value = false
+  error.value = null
   try {
     request.value = await describeDeviceCode(code.value)
-  } catch {
-    invalid.value = true
+  } catch (cause) {
+    error.value = (cause as { response?: { status?: number } }).response?.status === 429 ? 'tooMany' : 'invalid'
   } finally {
     busy.value = false
   }
@@ -121,8 +121,8 @@ onMounted(() => {
               <PinInputInput v-for="index in 3" :key="index" :index="index + 2" class="uppercase" />
             </PinInputGroup>
           </PinInput>
-          <p v-if="invalid" class="text-center text-sm text-destructive" role="alert">
-            {{ t('watch.link.invalid') }}
+          <p v-if="error" class="text-center text-sm text-destructive" role="alert">
+            {{ error === 'tooMany' ? t('watch.link.tooMany') : t('watch.link.invalid') }}
           </p>
         </div>
         <Button type="submit" class="w-full" :disabled="code.length !== CODE_LENGTH || busy">

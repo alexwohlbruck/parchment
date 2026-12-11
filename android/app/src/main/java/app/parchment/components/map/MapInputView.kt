@@ -9,7 +9,7 @@ import android.view.MotionEvent
 import android.view.ViewConfiguration
 import app.parchment.lib.map.ScrollAction
 import app.parchment.lib.map.ScrollInput
-import app.parchment.lib.map.TrackpadScroll
+import app.parchment.lib.map.PointerGestures
 import app.parchment.lib.map.scrollAction
 import app.parchment.lib.map.trackpadZoomLevels
 import app.parchment.lib.map.wheelZoomLevels
@@ -33,7 +33,7 @@ internal class MapInputView(context: Context) : MapView(context) {
     var onModifierDrag: ((kind: ModifierDrag, dx: Float, dy: Float) -> Unit)? = null
     var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
 
-    var trackpadScroll = TrackpadScroll.Pan
+    var pointerGestures = PointerGestures.Natural
 
     /** Zooms by a number of levels about a point in the view: the wheel, and the trackpad when it zooms (24c). */
     var onPointerZoom: ((levels: Double, x: Float, y: Float) -> Unit)? = null
@@ -62,7 +62,7 @@ internal class MapInputView(context: Context) : MapView(context) {
         touchObserver?.invoke(event)
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             swipeZoom = event.isTwoFingerSwipe() && onPointerZoom != null &&
-                scrollAction(ScrollInput.Trackpad, trackpadScroll) == ScrollAction.Zoom
+                scrollAction(ScrollInput.Trackpad, pointerGestures) == ScrollAction.Zoom
             swipeX = event.x
             swipeY = event.y
         }
@@ -117,7 +117,7 @@ internal class MapInputView(context: Context) : MapView(context) {
         val vertical = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
         val horizontal = event.getAxisValue(MotionEvent.AXIS_HSCROLL)
         val input = if (touchpad) ScrollInput.Trackpad else ScrollInput.Wheel
-        when (scrollAction(input, trackpadScroll)) {
+        when (scrollAction(input, pointerGestures)) {
             ScrollAction.Pan -> onPointerPan?.invoke(-horizontal * scrollFactor, vertical * scrollFactor)
             ScrollAction.Zoom -> if (vertical != 0f) {
                 val levels = if (input == ScrollInput.Trackpad) trackpadZoomLevels(vertical * scrollFactor / density) else wheelZoomLevels(vertical)

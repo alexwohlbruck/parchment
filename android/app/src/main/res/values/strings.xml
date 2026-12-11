@@ -4041,9 +4041,6 @@
     <string name="settings__mapSettings__controls__scale">Scale bar</string>
     <string name="settings__mapSettings__controls__streetView">Street view</string>
     <string name="settings__mapSettings__controls__title">Map controls</string>
-    <string name="settings__mapSettings__controls__trackpadScroll">Trackpad scrolling</string>
-    <string name="settings__mapSettings__controls__trackpadScrollValues__pan">Moves the map</string>
-    <string name="settings__mapSettings__controls__trackpadScrollValues__zoom">Zooms the map</string>
     <string name="settings__mapSettings__controls__visibility__always">Always</string>
     <string name="settings__mapSettings__controls__visibility__never">Never</string>
     <string name="settings__mapSettings__controls__visibility__whileActive">While active</string>
@@ -4305,6 +4302,7 @@
     <string name="watch__link__invalid">That code didn\'t work. Check it and try again</string>
     <string name="watch__link__signIn">Sign in</string>
     <string name="watch__link__title">Sign in on a watch</string>
+    <string name="watch__link__tooMany">Too many tries. Wait a minute and try again</string>
     <string name="watch__offline__search">Search needs a connection</string>
     <string name="watch__offline__times">Times need a connection</string>
     <string name="watch__route__startOnPhone">Start on your phone</string>

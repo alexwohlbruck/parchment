@@ -4253,11 +4253,6 @@
         "streetView": "Street view",
         "locate": "Locate",
         "weather": "Weather",
-        "trackpadScroll": "Trackpad scrolling",
-        "trackpadScrollValues": {
-          "pan": "Moves the map",
-          "zoom": "Zooms the map"
-        },
         "visibility": {
           "always": "Always",
           "never": "Never",
@@ -6073,7 +6068,8 @@
       "done": "Your watch is signed in",
       "invalid": "That code didn't work. Check it and try again",
       "signIn": "Sign in",
-      "failed": "Couldn't sign your watch in. Try again"
+      "failed": "Couldn't sign your watch in. Try again",
+      "tooMany": "Too many tries. Wait a minute and try again"
     },
     "companion": {
       "needed": "Open Parchment on your phone to see your places",

@@ -13,6 +13,9 @@
 # - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: Google Play upload
 # - TAURI_SIGNING_PRIVATE_KEY: Tauri updater signing key (generate with: bunx tauri signer generate)
 # - TAURI_SIGNING_PRIVATE_KEY_PASSWORD: Password for the encrypted Tauri updater signing key
+#
+# The native iOS and Android apps release from native-release.yml (the native-apps job); its secrets are in
+# docs/native/release.md.
 
 name: Release
 
@@ -363,6 +366,14 @@ jobs:
           name: ios-ipa
           path: web/src-tauri/gen/apple/build/arm64/*.ipa
           retention-days: 1
+
+  native-apps:
+    needs: [test]
+    name: Native apps
+    uses: ./.github/workflows/native-release.yml
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets: inherit
 
 # ─── PHASE 3: DEPLOY (only after ALL builds succeed) ─────────────────────────
 

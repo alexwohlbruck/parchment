@@ -1,0 +1,229 @@
+# Builds the native iOS and Android apps for a release tag, signs them and uploads them to TestFlight and the Play
+# internal track, with the release's CHANGELOG section as their notes. Called by release.yml, so it runs whenever a
+# release does. Off until the repository variable NATIVE_RELEASE is `true`. Secrets: docs/native/release.md.
+
+name: Native Release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ inputs.tag }}
+
+jobs:
+  ios:
+    name: Native iOS to TestFlight
+    if: vars.NATIVE_RELEASE == 'true'
+    runs-on: macos-26
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || secrets.APPLE_API_KEY }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPLE_API_ISSUER }}
+      ASC_KEY_PATH: ${{ github.workspace }}/../asc/AuthKey.p8
+      ARCHIVE: ${{ github.workspace }}/ios/build/Parchment.xcarchive
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - id: engine
+        uses: ./.github/actions/maplibre-native
+        with:
+          platform: ios
+
+      - name: Require the released engine
+        if: steps.engine.outputs.ready != 'true'
+        run: exit 1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: |
+          brew install xcodegen
+          cd server && bun install --frozen-lockfile
+          cd ../web && bun install --frozen-lockfile
+
+      - name: Read the version
+        id: version
+        run: |
+          echo "marketing=$(sed -n 's/^ *MARKETING_VERSION: *"\(.*\)"/\1/p' ios/project.yml)" >> "$GITHUB_OUTPUT"
+          echo "build=$(sed -n 's/^ *CURRENT_PROJECT_VERSION: *"\(.*\)"/\1/p' ios/project.yml)" >> "$GITHUB_OUTPUT"
+
+      - name: Install the App Store Connect key
+        env:
+          ASC_KEY: ${{ secrets.ASC_KEY_P8 || secrets.APPLE_API_KEY_CONTENT }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY" ]; then
+            echo "::error::ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 are required"
+            exit 1
+          fi
+          mkdir -p "$(dirname "$ASC_KEY_PATH")"
+          printf '%s\n' "$ASC_KEY" > "$ASC_KEY_PATH"
+
+      # Optional: reusing the team's identities stops automatic signing from minting a certificate every run.
+      - name: Import signing certificates
+        env:
+          P12_BASE64: ${{ secrets.IOS_SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_SIGNING_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12_BASE64" ]; then
+            echo "IOS_SIGNING_P12_BASE64 not set; automatic signing will create certificates through the API key."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          printf '%s' "$P12_BASE64" | base64 --decode -o "$RUNNER_TEMP/signing.p12"
+          security import "$RUNNER_TEMP/signing.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          read -ra keychains <<< "$(security list-keychains -d user | tr -d '"' | xargs)"
+          security list-keychains -d user -s "$KEYCHAIN" "${keychains[@]}"
+          rm "$RUNNER_TEMP/signing.p12"
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Archive
+        working-directory: ios
+        run: |
+          xcodebuild archive \
+            -project Parchment.xcodeproj -scheme Parchment -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$ARCHIVE" \
+            -derivedDataPath build/DerivedData \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Export and upload to TestFlight
+        working-directory: ios
+        run: |
+          cat > build/ExportOptions.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>QPNGAD5BD2</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$ARCHIVE" \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Set What to Test
+        run: |
+          scripts/changelog.sh latest --plain 4000 > "$RUNNER_TEMP/notes.txt" || true
+          [ -s "$RUNNER_TEMP/notes.txt" ] || echo "Release $RELEASE_TAG" > "$RUNNER_TEMP/notes.txt"
+          bun scripts/native/testflight-notes.ts \
+            --bundle app.parchment \
+            --version "${{ steps.version.outputs.marketing }}" \
+            --build "${{ steps.version.outputs.build }}" \
+            --notes "$RUNNER_TEMP/notes.txt"
+
+      - name: Remove the key
+        if: always()
+        run: |
+          rm -f "$ASC_KEY_PATH"
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+
+  android:
+    name: Native Android to Play
+    if: vars.NATIVE_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - id: engine
+        uses: ./.github/actions/maplibre-native
+        with:
+          platform: android
+
+      - name: Require the released engine
+        if: steps.engine.outputs.ready != 'true'
+        run: exit 1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Install web dependencies
+        run: |
+          cd server && bun install --frozen-lockfile
+          cd ../web && bun install --frozen-lockfile
+
+      - name: Install the upload key and Firebase config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::ANDROID_UPLOAD_KEYSTORE_BASE64 is required"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          echo "PARCHMENT_UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            echo "::warning::ANDROID_GOOGLE_SERVICES_JSON not set; this build ships with push notifications off."
+          fi
+
+      - name: Build the app bundle
+        working-directory: android
+        env:
+          PARCHMENT_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          PARCHMENT_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          PARCHMENT_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew :app:bundleRelease -Pparchment.maplibreMaven="${{ steps.engine.outputs.maven }}"
+
+      - name: Prepare release notes
+        run: |
+          mkdir -p play-release-notes
+          scripts/changelog.sh latest --plain 500 > play-release-notes/whatsnew-en-US || true
+          [ -s play-release-notes/whatsnew-en-US ] || echo "Release $RELEASE_TAG" > play-release-notes/whatsnew-en-US
+          echo "whatsnew-en-US ($(wc -c < play-release-notes/whatsnew-en-US) bytes):"
+          cat play-release-notes/whatsnew-en-US
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.parchment
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: android/app/build/outputs/mapping/release/mapping.txt
+          track: ${{ vars.NATIVE_PLAY_TRACK || 'internal' }}
+          releaseName: ${{ inputs.tag }} (native)
+          whatsNewDirectory: play-release-notes
+          status: completed
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" android/app/google-services.json

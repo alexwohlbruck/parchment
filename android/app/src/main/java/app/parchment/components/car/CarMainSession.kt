@@ -20,6 +20,7 @@ import app.parchment.ParchmentApp
 import app.parchment.lib.car.CarNavigateRequest
 import app.parchment.lib.car.carNavigateRequest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -44,6 +45,7 @@ class CarMainSession : Session() {
         navigation = carContext.getCarService(NavigationManager::class.java)
         navigation.setNavigationManagerCallback(object : NavigationManagerCallback {
             override fun onStopNavigation() {
+                if (container.guidanceStore.state.value.isActive) container.carStoppedForOther.value = true
                 container.guidanceStore.end()
             }
 
@@ -125,6 +127,7 @@ class CarMainSession : Session() {
         if (autoDrive) container.simulateGuidance(TEST_DRIVE_MPS)
         container.discardResumableGuidance()
         container.guidanceStore.start(trip, 0)
+        container.guidanceOpenRequests.update { it + 1 }
         if (container.guidanceStore.state.value.backgroundUnavailable) onBlocked(container.strings.t("guidance.background.unavailable"))
     }
 

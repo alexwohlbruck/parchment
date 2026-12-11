@@ -82,6 +82,12 @@ fun GuidanceSession(canvas: MapCanvasState, navigator: AppNavigator) {
         drawGuidancePuck(canvas, choice, puck, shown, container.facingService.sample()?.bearing, canvas.deckLiftAt(puck.s))
     }
     LaunchedEffect(opens) { if (opens > 0 && store.state.value.isActive && navigator.current != Route.Guidance) navigator.navigate(Route.Guidance) }
+    val stoppedForOther by container.carStoppedForOther.collectAsStateWithLifecycle()
+    LaunchedEffect(stoppedForOther) {
+        if (!stoppedForOther) return@LaunchedEffect
+        container.carStoppedForOther.value = false
+        container.historyStore.show(container.strings.t("guidance.car.stoppedForOther"))
+    }
     LaunchedEffect(store) {
         store.ended.collect { ended ->
             val id = ((ended.destination?.get("place") as? JsonObject)?.get("id") as? JsonPrimitive)?.content

@@ -2,7 +2,7 @@ import Foundation
 
 /// The route overview's plan (31b): the fastest trip in one mode, with its rides and its turn list.
 public nonisolated struct WatchRoute: Equatable, Sendable {
-    public struct Step: Equatable, Sendable, Identifiable {
+    public struct Step: Hashable, Sendable, Identifiable {
         public var id: Int
         /// `ManeuverKind`'s raw value.
         public var maneuver: String

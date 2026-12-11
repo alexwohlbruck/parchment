@@ -17,7 +17,7 @@ public nonisolated enum WatchFixture {
         switch name {
         case "home-empty":
             return WatchContext(account: account, settings: settings, sentAt: now)
-        case "signed-out", "watch-only":
+        case "signed-out", "signing-in", "waiting", "watch-only":
             return nil
         default:
             var memory = TripMemory()

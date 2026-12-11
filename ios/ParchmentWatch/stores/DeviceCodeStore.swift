@@ -34,6 +34,12 @@ final class DeviceCodeStore {
     func start() {
         task?.cancel()
         state = .loading
+        #if DEBUG
+        if LaunchFixture.name != nil {
+            return state = .showing(DeviceCodeGrant(deviceCode: "fixture", userCode: "K7MQ2P", verificationUri: "https://map.parchment.app/link",
+                                                    interval: 5, expiresIn: 600))
+        }
+        #endif
         task = Task { await run() }
     }
 

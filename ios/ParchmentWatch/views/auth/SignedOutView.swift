@@ -3,7 +3,13 @@ import SwiftUI
 
 /// Signed out (31a): sign in from the phone, or with a code for a watch without one.
 struct SignedOutView: View {
-    @State private var showsCode = false
+    @State private var showsCode = {
+        #if DEBUG
+        LaunchFixture.screen == "code"
+        #else
+        false
+        #endif
+    }()
 
     var body: some View {
         NavigationStack {

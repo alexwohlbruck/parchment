@@ -27,11 +27,16 @@ struct RouteOverviewView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+                plan
             }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
             }
-            plan
+            if case .route(let route) = model.state {
+                NavigationLink(value: WatchPage.steps(route.steps)) {
+                    Label(t("guidance.menu.steps"), systemImage: "list.bullet")
+                }
+            }
             if mirror.needsPhone {
                 Text(t("watch.guidance.needsPhone"))
                     .foregroundStyle(.secondary)
@@ -43,23 +48,15 @@ struct RouteOverviewView: View {
         .task { model.plan() }
     }
 
+    /// The plan in the first glance: how long, or why there's no time.
     @ViewBuilder
     private var plan: some View {
         switch model.state {
         case .loading:
-            Section {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-            }
+            ProgressView()
+                .frame(maxWidth: .infinity)
         case .route(let route):
-            Section {
-                PlanSummary(plan: route.plan)
-                NavigationLink {
-                    StepsView(steps: route.steps)
-                } label: {
-                    Label(t("guidance.menu.steps"), systemImage: "list.bullet")
-                }
-            }
+            PlanSummary(plan: route.plan)
         case .noRoute:
             Text(t("directions.noRoutes"))
                 .foregroundStyle(.secondary)

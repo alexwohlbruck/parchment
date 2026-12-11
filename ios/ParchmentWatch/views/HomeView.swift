@@ -42,6 +42,7 @@ struct HomeView: View {
                 switch page {
                 case .route(let destination, let subtitle): RouteOverviewView(destination: destination, subtitle: subtitle)
                 case .saved: SavedPlacesView()
+                case .steps(let steps): StepsView(steps: steps)
                 case .guidance: GuidanceView()
                 case .account: AccountView()
                 }
@@ -67,7 +68,12 @@ struct HomeView: View {
                 }
                 if !context.favourites.isEmpty {
                     NavigationLink(value: WatchPage.saved) {
-                        Label(t("map.features.saved"), systemImage: "star.fill")
+                        Label {
+                            Text(t("map.features.saved"))
+                        } icon: {
+                            Image(systemName: "star.fill")
+                                .foregroundStyle(.yellow)
+                        }
                     }
                 }
             }

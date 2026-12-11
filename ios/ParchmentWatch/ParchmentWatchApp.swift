@@ -13,9 +13,10 @@ struct ParchmentWatchApp: App {
         }
         #if DEBUG
         if let fixture = LaunchFixture.name {
-            if WatchFixture.context(fixture) != nil { WatchSessionStore.shared.useFixture() }
+            WatchSessionStore.shared.useFixture(fixture)
             WatchContextStore.shared.useFixture(fixture)
             GuidanceMirrorStore.shared.useFixture(fixture)
+            WatchRouter.shared.path = LaunchFixture.path
             return
         }
         #endif

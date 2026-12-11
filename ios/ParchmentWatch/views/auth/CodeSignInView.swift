@@ -20,10 +20,16 @@ struct CodeSignInView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                case .expired, .failed:
+                case .expired:
                     Text(t("watch.signIn.expired"))
                         .multilineTextAlignment(.center)
                     Button(t("watch.signIn.newCode"), action: codes.start)
+                        .buttonStyle(.glassProminent)
+                        .handGestureShortcut(.primaryAction)
+                case .failed:
+                    Text(t("offline.emptyState.title"))
+                        .multilineTextAlignment(.center)
+                    Button(t("offline.retry"), action: codes.start)
                         .buttonStyle(.glassProminent)
                         .handGestureShortcut(.primaryAction)
                 }

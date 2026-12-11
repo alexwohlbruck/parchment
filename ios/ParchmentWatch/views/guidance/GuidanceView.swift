@@ -4,6 +4,13 @@ import SwiftUI
 /// The phone's guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown.
 struct GuidanceView: View {
     @State private var mirror = GuidanceMirrorStore.shared
+    @State private var page = {
+        #if DEBUG
+        LaunchFixture.screen == "trip" ? 1 : 0
+        #else
+        0
+        #endif
+    }()
 
     var body: some View {
         if let state = mirror.state {
@@ -12,10 +19,12 @@ struct GuidanceView: View {
             } else {
                 TimelineView(.periodic(from: mirror.receivedAt, by: 15)) { timeline in
                     let stale = WatchGuidanceDisplay.isStale(state, receivedAt: mirror.receivedAt, now: timeline.date)
-                    TabView {
+                    TabView(selection: $page) {
                         TurnPage(state: state, stale: stale)
                             .containerBackground(Color.accentColor.gradient, for: .tabView)
+                            .tag(0)
                         TripPage(state: state)
+                            .tag(1)
                     }
                     .tabViewStyle(.verticalPage)
                 }

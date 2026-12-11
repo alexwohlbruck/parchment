@@ -5,6 +5,7 @@ import SwiftUI
 enum WatchPage: Hashable {
     case route(WatchDestination, subtitle: String?)
     case saved
+    case steps([WatchRoute.Step])
     case guidance
     case account
 }

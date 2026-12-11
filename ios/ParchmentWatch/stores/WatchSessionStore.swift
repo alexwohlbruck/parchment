@@ -116,9 +116,16 @@ final class WatchSessionStore {
     }
 
     #if DEBUG
-    func useFixture() {
-        adopt(WatchFixture.session())
-        state = .signedIn
+    /// `signing-in` and `waiting` hold those states for their screenshots; any other fixture with a context signs in.
+    func useFixture(_ name: String) {
+        switch name {
+        case "signing-in": state = .signingIn(handle: WatchFixture.session().handle ?? "")
+        case "waiting": state = .waitingForPhone
+        default:
+            guard WatchFixture.context(name) != nil || name == "watch-only" else { return }
+            adopt(WatchFixture.session())
+            state = .signedIn
+        }
     }
     #endif
 }

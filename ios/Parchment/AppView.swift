@@ -98,6 +98,9 @@ struct AppView: View {
         .onChange(of: auth.isSignedIn) { _, signedIn in
             if !signedIn { router.home() }
         }
+        .onChange(of: showsMap, initial: true) { _, map in
+            if !map { LaunchCover.lift() }
+        }
     }
 
     /// How much of the card's container the keyboard covers; none when the container already stops above it.
@@ -235,6 +238,8 @@ struct AppView: View {
         }
     }
     #endif
+
+    private var showsMap: Bool { !isGallery && auth.isSignedIn && !auth.needsOnboarding }
 
     private var isGallery: Bool {
         #if DEBUG

@@ -1147,6 +1147,7 @@ struct MapCanvas: UIViewRepresentable {
             LaunchTiming.mark("first map frame")
             if fullyRendered { LaunchTiming.mark("map fully rendered") }
             #endif
+            if isStyleLoaded { LaunchCover.mapDrew(fullyRendered: fullyRendered) }
         }
 
         func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {

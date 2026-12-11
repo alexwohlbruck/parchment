@@ -101,7 +101,7 @@ describe('primary transitions', () => {
     await register(await newSession(), phone)
     await register(await newSession(), ipad)
     await expect(
-      db.update(devices).set({ isPrimary: true }).where(and(eq(devices.userId, userId), eq(devices.id, ipad))),
+      db.update(devices).set({ isPrimary: true }).where(and(eq(devices.userId, userId), eq(devices.id, ipad))).execute(),
     ).rejects.toThrow()
   })
 })

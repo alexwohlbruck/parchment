@@ -8,6 +8,8 @@ import app.parchment.lib.widgets.LeaveByDestination
 import app.parchment.lib.widgets.LeaveByKind
 import app.parchment.lib.widgets.LeavePlan
 import app.parchment.lib.widgets.LeaveRide
+import app.parchment.lib.widgets.LineProblem
+import app.parchment.lib.widgets.WatchedLine
 import app.parchment.lib.widgets.NearbyCache
 import app.parchment.lib.widgets.NearbyLine
 import app.parchment.lib.widgets.NearbyStation
@@ -63,7 +65,18 @@ object WidgetFixture {
             ),
         )
         container.widgetStore.fixture = true
-        container.widgetStore.update { it.copy(leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at))) }
+        val lines = listOf("4" to "00933C", "5" to "00933C", "6" to "00933C", "7" to "B933AD", "S" to "808183")
+            .map { (label, color) -> WatchedLine("nyct", label, label, WidgetBullet(label, color)) }
+        val problems = listOf(
+            LineProblem(
+                WatchedLine("mnr", "2", "Hudson", WidgetBullet("Hudson", "009B3A")), container.strings.t("place.transit.alerts.effect.SIGNIFICANT_DELAYS"),
+                "Trains are running up to 15 minutes late after an earlier signal problem near Croton-Harmon.", severe = false,
+            ),
+            LineProblem(lines[3].copy(name = "7 Flushing Local"), container.strings.t("place.transit.alerts.effect.DETOUR"), "No 7 trains between Queensboro Plaza and 74 St.", severe = false),
+        )
+        container.widgetStore.update {
+            it.copy(leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at)), lines = lines, linesAtMs = now, problems = problems, problemsAtMs = now)
+        }
         container.platformSnapshot.useFixture(PlatformSnapshot(true, listOf(home, work, stop)))
         container.scope.launch { container.widgetSurfaces.redraw() }
     }

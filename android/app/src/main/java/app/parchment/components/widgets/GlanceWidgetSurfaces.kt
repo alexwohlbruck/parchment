@@ -9,15 +9,18 @@ import app.parchment.services.widgets.WidgetSurfaces
 class GlanceWidgetSurfaces(private val context: Context) : WidgetSurfaces {
     private val manager get() = GlanceAppWidgetManager(context)
 
-    override suspend fun any() = listOf(LeaveByWidget::class.java, NearbyDeparturesWidget::class.java)
+    override suspend fun any() = listOf(LeaveByWidget::class.java, NearbyDeparturesWidget::class.java, LineStatusWidget::class.java)
         .any { manager.getGlanceIds(it).isNotEmpty() }
 
     override suspend fun nearby() = manager.getGlanceIds(NearbyDeparturesWidget::class.java).isNotEmpty()
+
+    override suspend fun lineStatus() = manager.getGlanceIds(LineStatusWidget::class.java).isNotEmpty()
 
     override suspend fun leaveBy() = manager.getGlanceIds(LeaveByWidget::class.java).isNotEmpty()
 
     override suspend fun redraw() {
         LeaveByWidget().updateAll(context)
         NearbyDeparturesWidget().updateAll(context)
+        LineStatusWidget().updateAll(context)
     }
 }

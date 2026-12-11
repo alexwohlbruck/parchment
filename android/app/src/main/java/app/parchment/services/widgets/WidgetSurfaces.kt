@@ -8,6 +8,9 @@ interface WidgetSurfaces {
     /** Whether a Nearby departures widget is on the home screen. */
     suspend fun nearby(): Boolean
 
+    /** Whether a Line status widget is on the home screen. */
+    suspend fun lineStatus(): Boolean
+
     /** Whether a Leave by widget is on the home screen. */
     suspend fun leaveBy(): Boolean
 

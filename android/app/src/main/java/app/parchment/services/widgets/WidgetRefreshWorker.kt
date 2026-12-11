@@ -87,6 +87,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             val now = System.currentTimeMillis()
             val surfaces = container.widgetSurfaces
             if (surfaces.nearby()) NearbyRefresh.refresh(context, container, now)
+            if (surfaces.lineStatus()) LineStatusRefresh.refresh(container, now)
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
             val cache = container.widgetStore.cache()

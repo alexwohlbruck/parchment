@@ -23,7 +23,9 @@ import app.parchment.ParchmentApp
  * `adb shell appwidget grantbind --package app.parchment.debug` once.
  *
  *     adb shell am start -n app.parchment.debug/app.parchment.views.debug.WidgetGalleryActivity \
- *       --es widgets LeaveByWidgetReceiver:2x2,LeaveByWidgetReceiver:4x2 --ei wallpaper 1
+ *       --es widgets LeaveByWidgetReceiver:2x2,LeaveByWidgetReceiver:4x2 --ei wallpaper 1 [--ez calm true]
+ *
+ * `calm` drops the fixture's line problems, for Line status's quiet state.
  */
 class WidgetGalleryActivity : Activity() {
     private lateinit var host: AppWidgetHost
@@ -33,6 +35,7 @@ class WidgetGalleryActivity : Activity() {
         super.onCreate(savedInstanceState)
         val container = (application as ParchmentApp).container
         WidgetFixture.install(container)
+        if (intent.getBooleanExtra("calm", false)) container.widgetStore.update { it.copy(problems = emptyList()) }
         intent.getIntExtra("wallpaper", 0).takeIf { it > 0 }?.let(::setWallpaper)
         host = AppWidgetHost(this, HOST_ID).also { it.startListening() }
         val manager = AppWidgetManager.getInstance(this)

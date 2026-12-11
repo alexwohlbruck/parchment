@@ -29,6 +29,11 @@ data class NearbyCache(val fetchedAtMs: Long, val stations: List<NearbyStation>,
 data class WidgetCache(
     val leaveBy: LeaveByCache? = null,
     val nearby: NearbyCache? = null,
+    /** The lines on the saved stops and trips, read once a day, and the problems on them. */
+    val lines: List<WatchedLine> = emptyList(),
+    val linesAtMs: Long? = null,
+    val problems: List<LineProblem> = emptyList(),
+    val problemsAtMs: Long? = null,
     /** Arrivals at saved places by weekday and hour, for Leave by; read from the timeline once a day. */
     val patterns: Map<String, List<Int>> = emptyMap(),
     val patternsAtMs: Long? = null,

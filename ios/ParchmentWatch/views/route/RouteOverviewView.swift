@@ -15,19 +15,11 @@ struct RouteOverviewView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading) {
-                    Text(verbatim: model.destination.name)
-                        .font(.headline)
-                        .lineLimit(2)
-                    if let subtitle = model.subtitle {
-                        Text(verbatim: subtitle)
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                .accessibilityElement(children: .combine)
                 plan
+            } footer: {
+                if let subtitle = model.subtitle {
+                    Text(verbatim: subtitle).lineLimit(1)
+                }
             }
             Section {
                 ModePicker(selection: model.mode, select: model.select)
@@ -42,6 +34,7 @@ struct RouteOverviewView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .navigationTitle(Text(verbatim: model.destination.name))
         .toolbar {
             ToolbarItem(placement: .bottomBar) { start }
         }

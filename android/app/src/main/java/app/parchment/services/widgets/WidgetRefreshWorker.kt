@@ -14,22 +14,14 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.parchment.AppContainer
 import app.parchment.ParchmentApp
-import app.parchment.lib.widgets.StopBoard
-import app.parchment.lib.widgets.departuresReloadDelayMs
 import app.parchment.lib.widgets.leaveByChanges
 import app.parchment.lib.widgets.nearbyReloadDelayMs
 import app.parchment.lib.widgets.upcomingPlans
-import app.parchment.lib.widgets.widgetDepartures
-import app.parchment.types.Coordinates
-import java.net.URLEncoder
-import java.time.Instant
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.JsonElement
 
 /**
- * The one job behind every widget (23d): every 15 minutes on a network, never in battery saver, it fetches each distinct
- * stop's departures and each due trip time once, however many widgets show them, then redraws the widgets.
+ * The one job behind every widget (23d, 23i): every 15 minutes on a network, never in battery saver, it fetches what each
+ * kind of widget on the home screen shows once, however many there are, then redraws them.
  */
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -94,36 +86,16 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
         suspend fun refresh(context: Context, container: AppContainer) {
             val now = System.currentTimeMillis()
             val surfaces = container.widgetSurfaces
-            val stops = surfaces.stops()
-            stops.forEach { place ->
-                val departures = fetch { departures(container, Coordinates(place.lat, place.lng)) } ?: return@forEach
-                container.widgetStore.update { it.copy(boards = it.boards + (place.id to StopBoard(now, departures))) }
-            }
             if (surfaces.nearby()) NearbyRefresh.refresh(context, container, now)
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
             val cache = container.widgetStore.cache()
-            val boardsIn = cache.boards.values.mapNotNull { departuresReloadDelayMs(it.departures, now) } +
-                listOfNotNull(cache.nearby?.let { nearbyReloadDelayMs(it.stations, now) })
+            val boardsIn = listOfNotNull(cache.nearby?.let { nearbyReloadDelayMs(it.stations, now) })
             (boardsIn + listOfNotNull(leaveByAt?.minus(now)?.coerceAtLeast(MIN_RELOAD_MS))).minOrNull()?.let { soon(context, it) }
             container.widgetStore.cache().leaveBy?.let { leaveBy ->
                 upcomingPlans(leaveBy.plans, null, now).firstOrNull()?.let { leaveByChanges(it.leaveMs, now).firstOrNull() }
             }?.let { redrawIn(context, it - now) }
         }
 
-        private suspend fun departures(container: AppContainer, at: Coordinates) = widgetDepartures(
-            container.api.get<JsonElement>(
-                "/transit/departures?" + listOf("lat" to at.lat, "lng" to at.lng, "radius" to 50, "n" to 8, "time" to Instant.now())
-                    .joinToString("&") { (k, v) -> "$k=${URLEncoder.encode(v.toString(), Charsets.UTF_8)}" },
-            ),
-        )
-
-        private suspend fun <T> fetch(block: suspend () -> T): T? = try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
     }
 }

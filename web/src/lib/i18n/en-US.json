@@ -5658,8 +5658,7 @@
     },
     "widget": {
       "departures": {
-        "title": "Departures",
-        "description": "Next departures at a saved stop"
+        "title": "Departures"
       },
       "refresh": "Refresh",
       "signIn": "Sign in to Parchment",

@@ -3126,7 +3126,6 @@
     <string name="platform__widget__around__title">Around you</string>
     <string name="platform__widget__choosePlace">Place</string>
     <string name="platform__widget__chooseStop">Stop</string>
-    <string name="platform__widget__departures__description">Next departures at a saved stop</string>
     <string name="platform__widget__departures__title">Departures</string>
     <string name="platform__widget__friends__description">Where your friends are</string>
     <string name="platform__widget__friends__fresh">{place} · {distance} · {ago}</string>

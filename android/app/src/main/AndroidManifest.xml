@@ -163,16 +163,6 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
-        <activity
-            android:name=".components.widgets.WidgetConfigActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Parchment">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
-            </intent-filter>
-        </activity>
         <receiver
             android:name=".components.widgets.LeaveByWidgetReceiver"
             android:exported="true"
@@ -190,15 +180,6 @@
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nearby_departures" />
-        </receiver>
-        <receiver
-            android:name=".components.widgets.DeparturesWidgetReceiver"
-            android:exported="true"
-            android:label="@string/platform__widget__departures__title">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_departures" />
         </receiver>
         <receiver
             android:name=".services.transit.DepartureCountdownReceiver"

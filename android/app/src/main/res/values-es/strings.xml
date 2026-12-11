@@ -3107,7 +3107,6 @@
     <string name="platform__widget__around__title">A tu alrededor</string>
     <string name="platform__widget__choosePlace">Lugar</string>
     <string name="platform__widget__chooseStop">Parada</string>
-    <string name="platform__widget__departures__description">Próximas salidas en una parada guardada</string>
     <string name="platform__widget__departures__title">Salidas</string>
     <string name="platform__widget__friends__description">Dónde están tus amigos</string>
     <string name="platform__widget__friends__fresh">{place} · {distance} · {ago}</string>

@@ -5,7 +5,7 @@ import app.parchment.lib.widgets.WidgetCache
 import java.io.File
 import kotlinx.serialization.json.Json
 
-/** Which saved place each widget shows, and what was last fetched for them, in the app's private storage. */
+/** What the widgets last fetched, and which candidate each kind shows, in the app's private storage. */
 class WidgetStore(context: Context) {
     private val prefs = context.getSharedPreferences("widgets", Context.MODE_PRIVATE)
     private val file = File(context.filesDir, "widget-cache.json")
@@ -14,12 +14,6 @@ class WidgetStore(context: Context) {
     /** Set by a design-pass launch, so the refresh job leaves the fixture's data alone. */
     @Volatile
     var fixture = false
-
-    fun placeFor(widgetId: Int): String? = prefs.getString(key(widgetId), null)
-
-    fun setPlace(widgetId: Int, placeId: String) = prefs.edit().putString(key(widgetId), placeId).apply()
-
-    fun forget(widgetIds: IntArray) = prefs.edit().apply { widgetIds.forEach { remove(key(it)) } }.apply()
 
     @Synchronized
     fun cache(): WidgetCache = runCatching { json.decodeFromString(WidgetCache.serializer(), file.readText()) }.getOrDefault(WidgetCache())
@@ -41,8 +35,6 @@ class WidgetStore(context: Context) {
         prefs.edit().putInt("cycle-$kind", offset(kind, nowMs) + 1).putLong("cycle-at-$kind", nowMs).apply()
 
     fun <T> pick(kind: String, items: List<T>): T? = if (items.isEmpty()) null else items[offset(kind) % items.size]
-
-    private fun key(widgetId: Int) = "place-$widgetId"
 
     private companion object {
         const val CYCLE_FORGET_MS = 3_600_000L

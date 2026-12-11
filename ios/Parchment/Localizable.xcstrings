@@ -53029,23 +53029,6 @@
         }
       }
     },
-    "platform.widget.departures.description": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next departures at a saved stop"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Próximas salidas en una parada guardada"
-          }
-        }
-      }
-    },
     "platform.widget.departures.title": {
       "extractionState": "manual",
       "localizations": {

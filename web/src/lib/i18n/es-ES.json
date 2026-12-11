@@ -5601,8 +5601,7 @@
     },
     "widget": {
       "departures": {
-        "title": "Salidas",
-        "description": "Próximas salidas en una parada guardada"
+        "title": "Salidas"
       },
       "refresh": "Actualizar",
       "signIn": "Inicia sesión en Parchment",

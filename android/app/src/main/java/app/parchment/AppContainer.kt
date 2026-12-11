@@ -619,7 +619,7 @@ class AppContainer(context: Context) {
     val widgetStore = WidgetStore(context.applicationContext)
     val mapLinks = MapLinkService(api)
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
-    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
+    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext)
 
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()

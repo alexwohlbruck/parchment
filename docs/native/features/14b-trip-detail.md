@@ -120,6 +120,8 @@ For a coloured segment:
 
 ## Timeline (`TripTimeline.vue`, `lib/directions/trip-timeline.ts`)
 
+Guidance reuses this timeline and the strip in a live mode (the traveller's segment, progress and transit stage); see 14e's *Live timeline*. Build them so that mode is an input, not a copy.
+
 `tripTimelineEntries` produces, in order: the origin; then for each segment an optional **pickup**, the **segment**, an optional **place stop**, and a **via** stop where `legIndex` changes; then the destination. Port it with its test.
 
 **Rail:** a 2 pt vertical line down the left, each stretch coloured by its segment: the transit line colour, else the mode colour (walking cobalt-500, driving violet-500, cycling forest-500, transit parchment-500, truck compass-500), else the border colour (`railColorAt`, `railStyleAt`).

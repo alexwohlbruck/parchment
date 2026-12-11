@@ -18,6 +18,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.launch
 import org.junit.Test
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GuidanceStoreTest {
@@ -69,6 +71,20 @@ class GuidanceStoreTest {
         assertFalse(store.state.value.isActive)
         assertFalse(device.background)
         assertNull(device.snapshot)
+    }
+
+    @Test
+    fun `segments a faster way leaves behind stay on the live timeline`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = store(device)
+        val at = Instant.ofEpochMilli(base)
+        val first = TimelineSegment("s0", 0, "walking", "walking", at, at.plusSeconds(300), 300.0, 450.0, geometry = line.take(11))
+        val second = TimelineSegment("s1", 0, "walking", "walking", at.plusSeconds(300), at.plusSeconds(600), 300.0, 450.0, geometry = line.drop(10))
+        store.start(trip().copy(segments = listOf(first, second)), 0)
+        walk(device, 0.7)
+        store.takeAlternative(1, buildJsonObject { put("duration", 280.0) })
+        assertEquals(listOf("s0"), store.state.value.passedSegments.map { it.id })
+        assertEquals(listOf("s1"), store.state.value.segments.map { it.id })
     }
 
     @Test

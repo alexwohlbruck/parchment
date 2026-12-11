@@ -25,6 +25,16 @@ class LegStretchesTest {
         legStretches(mode, instructions, edges)
 
     @Test
+    fun `finds the stretch a traveller is on`() {
+        val all = stretches()
+        assertEquals(0, stretchAt(all, 0.0))
+        assertEquals(1, stretchAt(all, all[1].from))
+        assertEquals(2, stretchAt(all, 1421.9))
+        assertEquals(all.lastIndex, stretchAt(all, 9_000.0))
+        assertEquals(-1, stretchAt(emptyList(), 10.0))
+    }
+
+    @Test
     fun `groups a leg into the streets you ride, not every turn`() {
         assertEquals(listOf("East Martin Luther King Jr Boulevard", "Uptown CycleLink", "Davidson Street", "East 10th Street"), stretches().map { it.name })
     }

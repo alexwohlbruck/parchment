@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -58,6 +60,7 @@ import app.parchment.lib.directions.formatRentalFare
 import app.parchment.lib.directions.headsUpHazards
 import app.parchment.lib.directions.legHeadsUp
 import app.parchment.lib.directions.legStretches
+import app.parchment.lib.directions.stretchAt
 import app.parchment.lib.directions.maneuverKind
 import app.parchment.lib.directions.modeColor
 import app.parchment.lib.directions.movingDuration
@@ -106,6 +109,8 @@ fun LegCard(
     onUnlock: (String) -> Unit,
     modifier: Modifier = Modifier,
     guidance: (@Composable () -> Unit)? = null,
+    /** Live: metres into this leg, when the traveller is on it. */
+    progress: Double? = null,
 ) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -133,7 +138,12 @@ fun LegCard(
     }
 
     Box(modifier.fillMaxWidth().legCard(MaterialTheme.colorScheme.surfaceContainerHigh).rail(railAbove, rail, 24.dp).padding(bottom = ROW_GAP)) {
-        SegmentIcon(segment.mode, Modifier.padding(top = 10.dp), segment.routeType, ring = MaterialTheme.colorScheme.surfaceContainerLow)
+        SegmentIcon(
+            segment.mode,
+            Modifier.padding(top = 10.dp).timelineNode(TimelineNode.At(segmentIndex, 0.0)),
+            segment.routeType,
+            ring = MaterialTheme.colorScheme.surfaceContainerLow,
+        )
         Column(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(start = CONTENT_START, end = 14.dp, top = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -187,7 +197,8 @@ fun LegCard(
             if (foldable) {
                 HorizontalDivider(Modifier.padding(start = CARD_START, top = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FoldFooter(
-                    label = foldLabel(stretches, open, segment.distance, distance, t),
+                    label = progress?.let { t("directions.leg.left", mapOf("distance" to distance((segment.distance - it).coerceAtLeast(0.0)))) }
+                        ?: foldLabel(stretches, open, segment.distance, distance, t),
                     open = open,
                     onToggle = { onOpenChange(!open) },
                     modifier = Modifier.padding(start = CARD_START),
@@ -197,6 +208,7 @@ fun LegCard(
             }
             if (foldable) DisclosureContent(open) {
                 Column {
+                    val current = progress?.let { stretchAt(stretches, it) } ?: -1
                     stretches.forEachIndexed { si, stretch ->
                         StretchRow(
                             stretch = stretch,
@@ -205,6 +217,9 @@ fun LegCard(
                             warnings = warnings[si].map { t("guidance.hazards.$it") },
                             distance = distance,
                             onPress = { pressed -> onHighlight(if (pressed) segmentIndex to stretch.instructions.first() else null) },
+                            node = TimelineNode.At(segmentIndex, stretch.from),
+                            share = if (si == current) progress?.let { ((it - stretch.from) / (stretch.to - stretch.from).coerceAtLeast(1.0)).coerceIn(0.0, 1.0).toFloat() } else null,
+                            modifier = Modifier.alpha(if (si < current) 0.4f else 1f),
                         )
                     }
                     Column(Modifier.padding(start = CONTENT_START, end = 14.dp, bottom = 4.dp)) {
@@ -287,26 +302,40 @@ fun FoldFooter(label: String, open: Boolean, onToggle: () -> Unit, modifier: Mod
 /** One street of an open leg: a dot on the rail, its name and length, its surface, climb and warnings, and the turns off it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StretchRow(stretch: Stretch, mode: String, rail: Color, warnings: List<String>, distance: DistanceFormat, onPress: (Boolean) -> Unit) {
+private fun StretchRow(
+    stretch: Stretch,
+    mode: String,
+    rail: Color,
+    warnings: List<String>,
+    distance: DistanceFormat,
+    onPress: (Boolean) -> Unit,
+    node: TimelineNode,
+    share: Float?,
+    modifier: Modifier = Modifier,
+) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val tag = stretchTag(stretch, mode)?.let { t(it) }
-    Box(Modifier.fillMaxWidth().whilePressed(stretch.from) { onPress(it) }) {
+    Box(modifier.fillMaxWidth().whilePressed(stretch.from) { onPress(it) }) {
         Box(
             Modifier
                 .offset(x = RAIL_COLUMN / 2 - 5.dp, y = 15.dp)
+                .timelineNode(node)
                 .size(10.dp)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow, CircleShape)
                 .padding(2.dp)
                 .background(stretch.quality?.let { cssColor(it.color) } ?: rail, CircleShape),
         )
         Column(Modifier.padding(start = CONTENT_START, end = 14.dp)) {
-            Column(Modifier.padding(vertical = 8.dp)) {
+            val current = if (share != null) {
+                Modifier.padding(vertical = 2.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(horizontal = 8.dp)
+            } else Modifier
+            Column(current.padding(vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         stretch.name ?: t("directions.leg.unnamed.${stretch.surface.id}"),
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = if (share != null) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -333,6 +362,11 @@ private fun StretchRow(stretch: Stretch, mode: String, rail: Color, warnings: Li
                             }
                         }
                     }
+                }
+                if (share != null) Box(
+                    Modifier.padding(top = 6.dp).fillMaxWidth().height(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),
+                ) {
+                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().clip(CircleShape).background(rail))
                 }
             }
             stretch.exits.take(2).forEach { exit ->

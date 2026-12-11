@@ -35,6 +35,25 @@ struct TripTimelineContext {
     var premium: Bool
     /// Live transit on the trip page (14c); nil draws the trip as planned.
     var live: TripLiveContext?
+    /// Guidance's traveller (14e's live timeline); nil on the trip page.
+    var progress: TimelineProgress? = nil
+}
+
+/// Where the traveller is on the timeline while guiding.
+struct TimelineProgress: Equatable {
+    /// The segment they're on; every row before it is completed.
+    var current: Int
+    /// Metres into that segment, in 5 m steps.
+    var offset: Double?
+    /// The ride being ridden and its stops reached, counting the boarding stop.
+    var ridingSegment: Int?
+    var ridingPassed = 0
+
+    /// Stops reached on ride `segment`: the riding stage's count, every stop behind the traveller, else none.
+    func passedStops(_ segment: Int) -> Int? {
+        if segment == ridingSegment { return ridingPassed }
+        return segment < current ? .max : nil
+    }
 }
 
 /// What the timeline shows of live transit: each ride's board and alerts, and how to move the trip onto another run.
@@ -46,11 +65,21 @@ struct TripLiveContext {
     var onChoose: (Int, Double) -> Void
 }
 
-/// A place on the rail guidance can pin the traveller to: a leg's card, or a stop in a ride's card by its index from the
-/// boarding stop.
+/// A node on the rail guidance can pin the traveller to: a point `offset` metres into a segment, a segment's end, or a
+/// stop in a ride's card by its index from the boarding stop.
 enum TimelineNode: Hashable {
-    case segment(Int)
+    case at(segment: Int, offset: Double)
+    case end(segment: Int)
     case stop(segment: Int, index: Int)
+}
+
+extension View {
+    /// Pins `nodes` to this view's bounds, for the live timeline.
+    func timelineNodes(_ nodes: [TimelineNode]) -> some View {
+        transformAnchorPreference(key: TimelineNodeBounds.self, value: .bounds) { all, bounds in
+            for node in nodes { all[node] = bounds }
+        }
+    }
 }
 
 /// Where each leg's card and each ride's stops sit, so guidance can place the traveller on the rail.
@@ -68,20 +97,49 @@ struct TripTimelineView: View {
     let entries: [TimelineEntry<TimelineStop>]
     let context: TripTimelineContext
 
+    @State private var pastShown = Self.launchShowsCompleted
+
+    private static var launchShowsCompleted: Bool {
+        #if DEBUG
+        LaunchOptions.expand?.split(separator: ",").contains("completed") == true
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         let guidance = trip.segments.map(StationGuidance.Segment.init)
         let tight = TripAdvice.tightChanges(trip.segments.enumerated().map { i, s in
             TripAdvice.ChangeSegment(mode: s.mode, startTime: s.startTime, endTime: s.endTime, duration: s.duration,
                                      waitSeconds: s.waitSeconds, stopName: details[i].departureStop?.name)
         })
+        let past = entries.map { TripTimeline.isPast($0, current: context.progress?.current, segmentCount: trip.segments.count) }
         VStack(alignment: .leading, spacing: 0) {
+            if past.contains(true) {
+                Button { withAnimation(.smooth) { pastShown.toggle() } } label: {
+                    Text(pastShown ? "directions.leg.hideCompleted" : "directions.leg.showCompleted")
+                        .font(.subheadline.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+            }
             ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
-                row(entry, at: index, guidance: guidance, tight: tight)
-                    .transformAnchorPreference(key: TimelineNodeBounds.self, value: .bounds) { nodes, bounds in
-                        if case .segment(let i) = entry { nodes[.segment(i)] = bounds }
-                    }
+                if pastShown || !past[index] {
+                    row(entry, at: index, guidance: guidance, tight: tight)
+                        .opacity(past[index] ? 0.5 : 1)
+                }
             }
         }
+    }
+
+    /// The point of the route a stop row stands for: the start of the next leg, or the end of the last.
+    private func node(at index: Int) -> TimelineNode {
+        for entry in entries[(index + 1)...] {
+            if case .segment(let i) = entry { return .at(segment: i, offset: 0) }
+        }
+        return .end(segment: entries[index].segmentAfter)
     }
 
     @ViewBuilder
@@ -92,20 +150,21 @@ struct TripTimelineView: View {
         switch entry {
         case .waypoint(let stop, _, _):
             StopRow(place: stop.place, title: stop.title, detail: stop.place.flatMap(Self.detail),
-                    time: stop.time, above: above, below: below)
+                    time: stop.time, above: above, below: below, node: node(at: index))
         case .placeStop(let stop):
-            placeStop(stop, above: above, below: below)
+            placeStop(stop, above: above, below: below, node: node(at: index))
         case .pickup(_, let mode, let vehicle, let label, let time):
             HandoffRow(systemImage: mode == "driving" ? "car.fill" : "bicycle",
                        verb: t("directions.leg.handoff.\(mode == "driving" ? "getIn" : "getOn")", ["vehicle": vehicle]),
-                       label: label, detail: nil, time: time, above: above, below: below)
+                       label: label, detail: nil, time: time, above: above, below: below, node: node(at: index))
         case .segment(let i):
             let segment = trip.segments[i]
             if segment.mode == "transit", segment.lineName?.isEmpty == false {
                 VStack(alignment: .leading, spacing: 0) {
                     changeAdvice(tight[i], guidance: guidance, index: i, rail: above)
                     TransitLegCard(segment: segment, detail: details[i], railAbove: above, index: i,
-                                   boarding: guidance[i].boardingPosition, live: context.live)
+                                   boarding: guidance[i].boardingPosition, live: context.live,
+                                   passed: context.progress?.passedStops(i))
                 }
             } else {
                 LegCard(segment: segment, index: i, detail: details[i], title: legTitle(at: index), context: context, railAbove: above,
@@ -135,7 +194,7 @@ struct TripTimelineView: View {
     }
 
     @ViewBuilder
-    private func placeStop(_ stop: TripPlaceStop, above: Color?, below: Color?) -> some View {
+    private func placeStop(_ stop: TripPlaceStop, above: Color?, below: Color?, node: TimelineNode) -> some View {
         let mode = trip.segments[stop.segmentIndex].mode
         let display = PlaceDisplay(stop.place)
         let verb: String? = switch mode {
@@ -145,9 +204,10 @@ struct TripTimelineView: View {
         }
         if let verb {
             HandoffRow(systemImage: mode == "driving" ? "parkingsign" : "lock.fill", verb: verb, label: stop.label,
-                       detail: display.summary ?? display.placeType, time: stop.time, above: above, below: below)
+                       detail: display.summary ?? display.placeType, time: stop.time, above: above, below: below, node: node)
         } else {
-            StopRow(place: stop.place, title: stop.label, detail: display.summary ?? display.placeType, time: stop.time, above: above, below: below)
+            StopRow(place: stop.place, title: stop.label, detail: display.summary ?? display.placeType, time: stop.time, above: above,
+                    below: below, node: node)
         }
     }
 
@@ -193,10 +253,12 @@ private struct StopRow: View {
     let time: Date?
     let above: Color?
     let below: Color?
+    let node: TimelineNode
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             WaypointNode(place: place)
+                .timelineNodes([node])
                 .padding(.top, 4)
                 .frame(width: TripRail.width)
             VStack(alignment: .leading, spacing: 2) {
@@ -224,6 +286,7 @@ private struct HandoffRow: View {
     let time: Date?
     let above: Color?
     let below: Color?
+    let node: TimelineNode
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
@@ -231,6 +294,7 @@ private struct HandoffRow: View {
                 .fill(Color(.systemBackground))
                 .strokeBorder(above ?? Color(.separator), lineWidth: 3)
                 .frame(width: 16, height: 16)
+                .timelineNodes([node])
                 .frame(width: TripRail.width)
             HStack(spacing: 8) {
                 Image(systemName: systemImage).font(.footnote).foregroundStyle(.secondary)

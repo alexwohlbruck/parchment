@@ -1,11 +1,15 @@
 package app.parchment.components.map
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import app.parchment.components.map.controls.AttributionControl
 import androidx.compose.ui.platform.LocalConfiguration
 import app.parchment.lib.layout.floatingSheetWidth
 import app.parchment.components.sheet.FLOATING_MARGIN
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
-import android.view.Gravity
 import app.parchment.components.map.markers.UserLocationDotEffect
 import app.parchment.lib.directions.RouteProfileType
 import android.annotation.SuppressLint
@@ -1098,19 +1102,9 @@ fun MapCanvas(
     }
 
     val wide = LocalLayoutMode.current.wide
-    val attributionMargin = with(LocalDensity.current) { 8.dp.roundToPx() }
     val windowWidth = LocalConfiguration.current.screenWidthDp.toFloat()
-    val cardTrailing = with(LocalDensity.current) { (FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp).roundToPx() }
-    LaunchedEffect(state.map, state.bottomInset, wide, cardTrailing) {
-        val ui = state.map?.uiSettings ?: return@LaunchedEffect
-        if (wide) {
-            ui.attributionGravity = Gravity.BOTTOM or Gravity.START
-            ui.setAttributionMargins(cardTrailing + attributionMargin, 0, 0, attributionMargin)
-        } else {
-            ui.attributionGravity = Gravity.BOTTOM or Gravity.START
-            ui.setAttributionMargins(attributionMargin, 0, 0, state.bottomInset + attributionMargin)
-        }
-    }
+    // MapLibre's own "i" is a fixed bitmap; the app draws its attribution as a map control instead.
+    LaunchedEffect(state.map) { state.map?.uiSettings?.isAttributionEnabled = false }
 
     state.isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     LaunchedEffect(state.map, state.bottomPadding, state.startPadding) {
@@ -1118,8 +1112,20 @@ fun MapCanvas(
         state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
     }
 
-    AndroidView(factory = { mapView }, modifier = modifier.then(rememberMapSemantics(state)))
+    Box(modifier) {
+        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize().then(rememberMapSemantics(state)))
+        state.map?.let { map ->
+            val density = LocalDensity.current
+            // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
+            val start = if (wide) FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp else ATTRIBUTION_MARGIN
+            val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
+            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom))
+        }
+    }
 }
+
+/** The attribution's offset from the map's corner, less the touch target's overhang so the disc sits 12 dp in. */
+private val ATTRIBUTION_MARGIN = 4.dp
 
 /** The plan view's camera: a near-orthographic field of view and tight clip planes when flat on a flat map, the default otherwise. */
 internal class PlanViewProjection(private val map: MapLibreMap, private val view: MapView) {

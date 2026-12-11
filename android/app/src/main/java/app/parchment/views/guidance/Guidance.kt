@@ -1,5 +1,9 @@
 package app.parchment.views.guidance
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.material3.Surface
@@ -75,7 +79,7 @@ import app.parchment.components.guidance.GuidanceViewport
 import app.parchment.components.guidance.HandoffCard
 import app.parchment.components.guidance.RoadNamePill
 import app.parchment.components.guidance.HazardChip
-import app.parchment.components.guidance.transit.LiveTripTimeline
+import app.parchment.components.guidance.LiveTripTimeline
 import app.parchment.components.guidance.transit.TransitApproachPanel
 import app.parchment.components.guidance.transit.TransitLead
 import app.parchment.components.guidance.transit.TransitOffers
@@ -163,6 +167,11 @@ fun Guidance(route: Route) {
 
     val sheet = rememberBottomSheetScaffoldState(rememberStandardBottomSheetState(skipHiddenState = true))
     val sheetTop = runCatching { sheet.bottomSheetState.requireOffset() }.getOrDefault(0f)
+    val peek = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val peekPx = with(density) { peek.roundToPx() }
+    // The open sheet covers the map without re-padding it, so the camera frames above the peek however far it's pulled.
+    val peekTop = (canvas.size?.second?.toFloat() ?: 0f) - peekPx
+    var sheetHead by remember { mutableIntStateOf(0) }
     // Deeper panels go back to the menu through PanelSwitch's own gesture.
     val sheetBack = rememberPredictiveBack(panel.depth == 0 && (panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded)) {
         panel = Panel.None
@@ -200,14 +209,14 @@ fun Guidance(route: Route) {
 
     if (state.isActive) GuidanceCameraDriver(
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
-        GuidanceViewport(bannerBottom, (sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
+        GuidanceViewport(bannerBottom, (peekTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
         overviewKey, arrived = state.status == GuidanceStatus.Arrived,
         vehicle = { container.navigationPreferencesStore.guidance.value.vehicle },
     )
 
     BottomSheetScaffold(
         scaffoldState = sheet,
-        sheetPeekHeight = 120.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+        sheetPeekHeight = peek,
         containerColor = Color.Transparent,
         sheetContainerColor = Color.Transparent,
         sheetShadowElevation = 0.dp,
@@ -219,10 +228,11 @@ fun Guidance(route: Route) {
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 shadowElevation = BottomSheetDefaults.Elevation,
             ) {
-            Column(Modifier.fillMaxWidth().coversMapBottom(canvas)) {
-                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            Column(Modifier.fillMaxWidth().coversMapBottom(canvas, cap = peekPx)) {
                 val progress = state.progress
                 val roam = state.roam
+                Column(Modifier.fillMaxWidth().onSizeChanged { sheetHead = it.height }) {
+                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
                 when {
                     state.status == GuidanceStatus.Arrived -> ArrivalPanel(
                         destination = state.destinationLabel,
@@ -252,7 +262,10 @@ fun Guidance(route: Route) {
                         FilledTonalButton(onClick = ::end) { Text(t("guidance.exitShort")) }
                     }
                 }
-                if (panel == Panel.Menu) LiveTripTimeline(state)
+                }
+                // The open sheet stops short of the banner, as on the web; past that its panel scrolls.
+                val roomPx = (canvas.size?.second ?: 0).toFloat() - bannerBottom - sheetHead
+                val room = with(density) { roomPx.toDp() } - SHEET_TOP_GAP - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 if (panel != Panel.None || sheet.bottomSheetState.targetValue == SheetValue.Expanded) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
                     Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                     Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
@@ -265,7 +278,9 @@ fun Guidance(route: Route) {
                         text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
                         onBack = { panel = Panel.Menu },
                     )
-                    else -> GuidanceMenu(
+                    else -> Column(Modifier.heightIn(max = room.coerceAtLeast(160.dp)).verticalScroll(rememberScrollState())) {
+                        if (shown == Panel.Menu || shown == Panel.None) LiveTripTimeline(store, state, metric, Modifier.padding(top = 8.dp, bottom = 16.dp))
+                        GuidanceMenu(
                         cameraMode = prefs.cameraMode,
                         bearingMode = prefs.bearingMode,
                         sound = sound,
@@ -289,6 +304,7 @@ fun Guidance(route: Route) {
                             }
                         },
                     )
+                    }
                 } }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -373,3 +389,6 @@ fun Guidance(route: Route) {
         }
     }
 }
+
+/** How far below the banner the open sheet stops (`GuidanceSheet.vue`'s `SHEET_TOP_GAP`). */
+private val SHEET_TOP_GAP = 20.dp

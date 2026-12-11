@@ -134,6 +134,8 @@ data class GuidanceState(
     val roam: Roam? = null,
     /** The leg began as a roam in this mode, which arriving offers to go back to. */
     val keepGoing: FreeMode? = null,
+    /** Segments travelled before a reshape dropped them from [segments], for the live timeline. */
+    val passedSegments: List<TimelineSegment> = emptyList(),
 ) {
     val isActive: Boolean get() = route != null || roam != null
     val signalLost: Boolean get() = progress?.puck?.estimated == true
@@ -278,7 +280,7 @@ class GuidanceStore(
         _state.update {
             it.copy(
                 trip = trip, legIndex = leg, backgroundUnavailable = !background, batterySaverNotice = false, locationOff = false, richGuidance = premium(),
-                continuation = null, roam = null, keepGoing = null,
+                continuation = null, roam = null, keepGoing = null, passedSegments = emptyList(),
             )
         }
         batterySaverShown = false
@@ -677,12 +679,23 @@ class GuidanceStore(
         return true
     }
 
+    /** How many of the leg's first segments, behind the traveller's, [next] leaves out: they're travelled, not replaced. */
+    private fun droppedBehind(next: List<TimelineSegment>): Int {
+        val state = _state.value
+        val current = state.route?.let { route -> engine?.sample(nowSec)?.let { segmentAt(route, it.s)?.index } } ?: 0
+        val kept = next.mapTo(HashSet()) { it.id }
+        return state.segments.take(current).takeWhile { it.id !in kept }.size
+    }
+
     /** Swaps in a replanned leg mid-guidance, keeping the announcer's progress. */
     private fun reshape(next: List<TimelineSegment>) {
         device.stopSpeech()
+        val passed = droppedBehind(next)
         val route = buildNavRoute(next.map(::navSegmentInput))
         val lanes = LaneWatch(route).also { laneWatch = it }
-        _state.update { it.copy(route = route, segments = next, handoff = null, lanePlans = lanes.plans) }
+        _state.update {
+            it.copy(route = route, segments = next, handoff = null, lanePlans = lanes.plans, passedSegments = it.passedSegments + it.segments.take(passed))
+        }
         placeRides(route, next)
         engine?.setRoute(route)
         announcer?.setRoute(route)

@@ -159,6 +159,15 @@ struct LegStretchesTests {
         #expect(zip(stretches, stretches.dropFirst()).allSatisfy { $0.to == $1.from })
     }
 
+    @Test func findsTheStretchATravellerIsOn() {
+        let stretches = LegStretches.stretches(mode: "walking", instructions: uptown, edges: [])
+        #expect(LegStretches.at(stretches, offset: 0) == 0)
+        #expect(LegStretches.at(stretches, offset: stretches[1].from) == 1)
+        #expect(LegStretches.at(stretches, offset: 1421.9) == 2)
+        #expect(LegStretches.at(stretches, offset: 9_000) == stretches.count - 1)
+        #expect(LegStretches.at([], offset: 10) == -1)
+    }
+
     @Test func takesTheMainSurfaceAndBikeFriendliness() {
         let edges = [RouteEdgeSegment(startDistance: 0, endDistance: 300, roadClass: "cycleway", bikePriority: 1.3),
                      RouteEdgeSegment(startDistance: 300, endDistance: 400, roadClass: "primary", bikePriority: 0.5)]

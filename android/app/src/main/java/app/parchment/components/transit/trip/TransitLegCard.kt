@@ -1,5 +1,9 @@
 package app.parchment.components.transit.trip
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.alpha
+import app.parchment.components.directions.trip.TimelineNode
+import app.parchment.components.directions.trip.timelineNode
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +84,10 @@ fun TransitLegCard(
     railAbove: Color?,
     modifier: Modifier = Modifier,
     live: TransitLegLive? = null,
+    /** The ride's index on the timeline, for the live timeline's stop nodes. */
+    index: Int = 0,
+    /** Live: stops reached, counting the boarding stop. */
+    passed: Int? = null,
 ) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -91,6 +99,8 @@ fun TransitLegCard(
     val bulletInTitle = lineName.isNotEmpty() && !bulletOnRail && options == null
     val direction = rideDirection(segment.directionLabel, segment.headsign, segment.lineLongName)
     var stopsOpen by rememberSaveable(segment.id) { mutableStateOf(false) }
+    LaunchedEffect(passed != null) { if (passed != null) stopsOpen = true }
+    val faded = { stop: Int -> if (passed != null && stop < passed - 1) 0.4f else 1f }
 
     Box(modifier.fillMaxWidth().legCard(MaterialTheme.colorScheme.surfaceContainerHigh).rail(railAbove, line, 24.dp).padding(bottom = ROW_GAP)) {
         Box(Modifier.width(RAIL_COLUMN).padding(top = 10.dp), contentAlignment = Alignment.TopCenter) {
@@ -119,7 +129,9 @@ fun TransitLegCard(
                 }
             }
             Column(Modifier.padding(top = 6.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                detail.departureStop?.let { StopRow(it, t("directions.leg.getOn"), formatClock(segment.startTime, use24Hour), line, live?.getOn) }
+                detail.departureStop?.let {
+                    StopRow(it, t("directions.leg.getOn"), formatClock(segment.startTime, use24Hour), line, TimelineNode.Stop(index, 0), live?.getOn, Modifier.alpha(faded(0)))
+                }
                 live?.board?.invoke()
                 if (detail.intermediateStops.isNotEmpty()) {
                     Column {
@@ -128,7 +140,8 @@ fun TransitLegCard(
                             label = "",
                             open = stopsOpen,
                             onToggle = { stopsOpen = !stopsOpen },
-                            modifier = Modifier.padding(start = CARD_START),
+                            modifier = Modifier.padding(start = CARD_START)
+                                .timelineNode(*(if (stopsOpen) emptyArray() else Array(detail.intermediateStops.size) { TimelineNode.Stop(index, it + 1) })),
                             leading = {
                                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val n = detail.intermediateStops.size
@@ -140,12 +153,16 @@ fun TransitLegCard(
                         HorizontalDivider(Modifier.padding(start = CARD_START), color = MaterialTheme.colorScheme.outlineVariant)
                         DisclosureContent(stopsOpen) {
                             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                detail.intermediateStops.forEach { stop -> IntermediateStop(stop, line, use24Hour) }
+                                detail.intermediateStops.forEachIndexed { k, stop ->
+                                    IntermediateStop(stop, line, use24Hour, TimelineNode.Stop(index, k + 1), reached = passed == k + 1, Modifier.alpha(faded(k + 1)))
+                                }
                             }
                         }
                     }
                 }
-                detail.arrivalStop?.let { StopRow(it, t("directions.leg.getOff"), formatClock(segment.endTime, use24Hour), line) }
+                detail.arrivalStop?.let {
+                    StopRow(it, t("directions.leg.getOff"), formatClock(segment.endTime, use24Hour), line, TimelineNode.Stop(index, detail.intermediateStops.size + 1))
+                }
                 FlowRow(Modifier.padding(start = CONTENT_START, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val parts = listOfNotNull(
                         longDuration(segment.duration).takeIf { detail.intermediateStops.isEmpty() },
@@ -184,10 +201,18 @@ fun TransitLegCard(
 
 /** Where you get on or off: a stop dot on the rail, the stop, what you do there and the platform, and the time. */
 @Composable
-private fun StopRow(stop: TransitStop, verb: String, time: String, line: Color, trailing: (@Composable () -> Unit)? = null) {
+private fun StopRow(
+    stop: TransitStop,
+    verb: String,
+    time: String,
+    line: Color,
+    node: TimelineNode,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val t = rememberTranslate()
-    Box(Modifier.fillMaxWidth()) {
-        RailDot(line, 10.dp, top = 5.dp)
+    Box(modifier.fillMaxWidth()) {
+        RailDot(line, 10.dp, top = 5.dp, Modifier.timelineNode(node))
         Row(Modifier.padding(start = CONTENT_START, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(stop.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -206,12 +231,20 @@ private fun StopRow(stop: TransitStop, verb: String, time: String, line: Color, 
 }
 
 @Composable
-private fun IntermediateStop(stop: TransitStop, line: Color, use24Hour: Boolean) {
+private fun IntermediateStop(stop: TransitStop, line: Color, use24Hour: Boolean, node: TimelineNode, reached: Boolean, modifier: Modifier) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(Modifier.fillMaxWidth()) {
-        RailDot(line, 6.dp, top = 5.dp)
+    Box(modifier.fillMaxWidth()) {
+        RailDot(line, 6.dp, top = 5.dp, Modifier.timelineNode(node))
         Row(Modifier.padding(start = CONTENT_START, end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stop.name, style = MaterialTheme.typography.bodySmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(
+                stop.name,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (reached) MaterialTheme.colorScheme.onSurface else muted,
+                fontWeight = if (reached) FontWeight.Medium else null,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
             stop.arrivalTime?.let { at: Instant ->
                 Text(formatClock(at, use24Hour), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = muted)
             }
@@ -221,6 +254,6 @@ private fun IntermediateStop(stop: TransitStop, line: Color, use24Hour: Boolean)
 
 /** A stop's dot, centred on the rail. */
 @Composable
-private fun RailDot(color: Color, size: Dp, top: Dp) {
-    Box(Modifier.offset(x = RAIL_COLUMN / 2 - size / 2, y = top).size(size).background(color, CircleShape))
+private fun RailDot(color: Color, size: Dp, top: Dp, modifier: Modifier = Modifier) {
+    Box(Modifier.offset(x = RAIL_COLUMN / 2 - size / 2, y = top).then(modifier).size(size).background(color, CircleShape))
 }

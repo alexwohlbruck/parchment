@@ -21,6 +21,7 @@
 * See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
+* iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
 
 ### Changed
 
@@ -29,6 +30,9 @@
 * Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
 
 ### Fixed
+
+* Android: pulling up the guidance card no longer shifts the map while you navigate.
+* Android: the compass and map info buttons match the other map buttons in light and dark.
 
 ## [0.28.10] - 2026-12-08
 

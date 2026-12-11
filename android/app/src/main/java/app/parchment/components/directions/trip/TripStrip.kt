@@ -1,5 +1,8 @@
 package app.parchment.components.directions.trip
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import app.parchment.lib.directions.stripX
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -74,7 +77,11 @@ fun TripStrip(
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
     labels: @Composable () -> Unit = {},
+    /** Live: the traveller's segment and metres into it, marked on the bar with what's ahead veiled. */
+    progress: StripProgress? = null,
 ) {
+    val card = MaterialTheme.colorScheme.surfaceContainerHigh
+    val primary = MaterialTheme.colorScheme.primary
     val use24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val model = remember(segments) { tripStrip(segments) }
     val start = Instant.ofEpochMilli(segments.minOf { it.startTime.toEpochMilli() })
@@ -128,6 +135,16 @@ fun TripStrip(
                     blendMode = BlendMode.DstIn,
                 )
                 inks.forEach { (_, line, brush) -> drawPath(line, brush, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+                progress?.let {
+                    val x = px(stripX(model, segments, it.segment, it.offset)) * density
+                    drawRect(card.copy(alpha = 0.55f), Offset(x, 0f), Size(size.width + 12.dp.toPx() - x, size.height), blendMode = BlendMode.SrcOver)
+                    if (model.profiles.isNotEmpty()) drawLine(
+                        primary, Offset(x, baseline - height + 2.dp.toPx()), Offset(x, baseline), 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
+                    )
+                    drawCircle(card, 7.dp.toPx(), Offset(x, baseline))
+                    drawCircle(primary, 5.dp.toPx(), Offset(x, baseline))
+                }
                 model.markers.forEach { marker ->
                     val x = px(marker.x) * density
                     val tip = baseline - 13.dp.toPx()
@@ -170,3 +187,6 @@ private fun inkBrush(
     val stops = runs.flatMap { run -> listOf(offset(run.x0) to cssColor(run.color), offset(run.x1) to cssColor(run.color)) }
     return Brush.horizontalGradient(*stops.toTypedArray(), startX = first, endX = last)
 }
+
+/** The traveller's place on the strip: the segment they're on and metres into it. */
+data class StripProgress(val segment: Int, val offset: Double)

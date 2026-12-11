@@ -126,6 +126,56 @@ In order of precedence:
 - **Sound** (`guidance.sound.title`): All / Alerts only / Silent, stored per travel mode.
 - Header `guidance.menu.title`, back `guidance.menu.back`, close `guidance.menu.close`.
 - **Steps panel** (`GuidanceSteps.vue`): the upcoming steps only, each a `StepRow` (icon, text, distance).
+- **Live timeline** at the top of the menu, above the actions, when the leg has more than one segment (below).
+
+### Live timeline (`LiveTripTimeline.vue`)
+
+The expanded sheet shows the leg as the trip page does, live. It isn't a summary list: it is 14b's trip timeline (`TripTimeline.vue`) and strip (`TripStrip.vue`) in their live mode, with the traveller riding the rail. Each app builds it by giving its existing trip-page timeline a live mode, never by drawing a second timeline.
+
+**When:** `timelineSegments.length > 1`, where `timelineSegments` is `passedSegments` followed by the leg's current `segments`. A single-segment walk, ride or drive has no timeline; its menu starts with the actions.
+
+**Inputs** (`GuidanceMenu.vue`):
+
+| Input | Value |
+|---|---|
+| `segments` | `[...passedSegments, ...segments]` |
+| `passed` | `passedSegments.length`: segments travelled and dropped from the route by a reroute, a faster route, a new itinerary, a dock switch or park-and-walk (`reshape(next, passed)`) |
+| `current` | `passed + segmentAt(route, puck.s).index` (0 with no route) |
+| `stage` | the transit stage (14g), its `segmentIndex` shifted by `passed` |
+| `waypoints` | the planned request's stops `waypoints.slice(legIndex, legIndex + 2)` when the guided trip is one of the directions store's trips; else the 14b fallbacks (`directions.leg.start`, the last segment's end label, `directions.leg.destination`) |
+
+The stores keep `passedSegments` (empty at start and stop) and append `segments.slice(0, passed)` on every reshape that drops leading segments. The route stays built from `segments` only.
+
+**Progress** (`progress`): metres into the current segment, `max(0, round((puck.s − span.startDistance) / 5) × 5)`, so cards redraw at most every 5 m. It updates only while the timeline is on screen; with the sheet at peek it holds its last value.
+
+**Strip** (`TripStrip`, 14b) above the timeline, without Color by: at `stripX(model, segments, current, progress)`:
+
+- a veil from that x to the strip's right end, the background colour at 55 %, over the part still ahead;
+- a 14 pt dot on the bar's centre line, primary fill with a 2 pt background-coloured border;
+- over the elevation silhouette (when drawn), a 1.5 pt dashed primary line (2 on, 2 off) from the top to the bar.
+
+**Timeline** (`TripTimeline`, live props `current`, `progress`, `stage`):
+
+- **Completed rows** (`isPastEntry(entry, current, segments.length)`): a stop, place stop or leg before the current segment; a pickup at or before it; never the destination. They are hidden, with a 44 pt text button at the top, `directions.leg.showCompleted` / `.hideCompleted`, shown only when any row is completed. Shown, they draw at 50 % opacity. So on opening, the current leg is the first row.
+- **The current walking, cycling or driving leg** (`LegCard` with `progress`): opens by itself when it becomes current (and stays open after; the user can fold it). Its fold footer reads `directions.leg.left` ("{distance} left", the leg's distance less `progress`). Each stretch (`stretchAt(stretches, progress)`: the first whose `to` is past `progress`, else the last) before the current is at 40 % opacity; the current one has a muted background, its name in semibold, and under its tags a 3 pt rounded progress bar on a 10 % foreground track, filled in the leg's mode colour to `(progress − from) / (to − from)` (capped at 1). Every turn, All turns, warnings and the rest of 14b's card stay as on the trip page.
+- **Other legs** are 14b's cards as planned, folded, and expandable as on the trip page.
+- **Rides** (`TransitLegCard` with `passed`): `passed` is the riding stage's stops reached (counting the boarding stop) on the ride being ridden, every stop for a ride behind the traveller, and unset otherwise. With `passed` set the stops between open by themselves; stops before `passed − 1` are at 40 % opacity, and the stop just reached (`passed == index`) is in the foreground colour, medium weight.
+
+**The traveller on the rail:** a vehicle thumbnail (`VehicleThumbnail.vue`, the guidance vehicle's indicator and colour, 48 pt wide, centred on the rail; the arrow turned 180° so it points down the timeline) placed with `timelineY(anchors, s)` (`lib/guidance/timeline-position.ts`, ported with its test):
+
+- **Anchors** are every node drawn on the rail, top to bottom, each with the route distance it stands for and its centre's height in the timeline:
+  - a leg's icon: its segment's `startDistance`;
+  - each stretch dot of an open leg: `startDistance + stretch.from`;
+  - a stop, place stop or pickup row: the start of the next segment on the timeline, or the end of the segment it follows when none does (the destination);
+  - a ride's stops: `rideStops(route, i − passed, segment)[k].s` (`lib/guidance/transit-progress.ts`) at each drawn stop; while the stops are folded, every folded stop pins to the fold row.
+- Rows not on screen (hidden completed rows, closed folds) give no anchors. Segments before `passed` aren't on the route and give none.
+- `timelineY`: before the first anchor, its height; between two, linear by distance; two anchors at one distance jump between them; past the last, its height.
+- **Sampling:** once per drawn frame while the timeline is on screen, from the engine's per-frame puck sample (`guidanceEngine.sample().s`, not the 250 ms progress), and never otherwise. Anchors are measured again whenever the timeline's layout changes (folds, completed rows, the ride's stops).
+- It is hidden with no puck or no anchors, and draws above the rows without taking touches.
+
+**Scrolling:** the timeline never scrolls itself. The current position is in view when the sheet opens because completed rows are hidden; after that the user's scroll position is left alone.
+
+**Copy:** 14b's keys, plus `directions.leg.left`, `directions.leg.showCompleted`, `directions.leg.hideCompleted` (all exist in both locales).
 
 ### Map buttons (`GuidanceMapButtons.vue`)
 
@@ -268,6 +318,7 @@ Both apps refresh the device list when they come back to the foreground (iOS als
 - **States:** following, free, overview. A pan, pinch or rotate makes it free; free resumes following after 10 s. Overview stays until Resume.
 - **Following:** springs (zoom 1.2 s, pitch 1 s, bearing 0.5 s). Shows 25 s ahead, or the maneuver and 100 m past it within 12 s of it. Pitch 55 cruising, 35 at a maneuver (× the mode's pitch scale; 0 in North up). The puck sits at 86 % down the screen (50 % for North up), at least 84 pt above the bottom obstruction for the road-name pill. Look-ahead bearing: 4 s ahead, at most 45° off the heading.
 - **Zoom and look-ahead ranges** per mode from `mode-profiles.ts`.
+- **The sheet covers the map; it doesn't re-pad it.** The guidance sheet obstructs the map only up to its peek (`GuidanceSheet.vue`: `max-obstructing-snap-index="0"`, so its obstruction is `min(visible height, peek) + the notices above it`). Pulling it up, dragging it or opening a panel leaves the camera's padding, the puck's place and the maneuver framing where they were; the open sheet simply covers the lower map. The follow camera, overview, arrival fly-to and the return to following all use the peek as the bottom obstruction. Panels that frame results on the map (search along the route, parking, docks) set their own framing while open, as before. Leaving guidance restores the normal map padding from the content sheet.
 - **Power** (`power-budget.ts`, from Low Power Mode / Battery Saver): off → every frame, 1.5 pt steps, 3D allowed; normal → 33 ms minimum frame time, 3 pt; extreme → 66 ms, 6 pt, no 3D (follow-3d falls back to heading-up, the marker to an arrow).
 - **Position marker:** this phase draws the platform's own location puck in course mode, oriented by the facing above. 14f replaces it with the web's vehicle marker.
 
@@ -482,23 +533,25 @@ Use the dev simulator (debug builds, a `--simulate <fixture>` launch argument re
 9. **Camera.** A pan frees the camera and it resumes after 10 s; Overview stays until Resume; Low Power Mode drops 3D.
 10. **Away from guidance.** Going to a place page shows the return bar with the next turn; tapping returns; guidance keeps announcing.
 11. **Walk → drive → walk** shows "Get in your car" then "Park" handoffs.
-12. **Unit tests** pass every ported `lib/guidance` suite listed above with the web's fixtures, and `bannerDistance`, `hasArrived`, `start-eligibility`, `leg-navigation`.
+12. **Unit tests** pass every ported `lib/guidance` suite listed above with the web's fixtures, and `bannerDistance`, `hasArrived`, `start-eligibility`, `leg-navigation`, `timelineY`, `stretchAt`, `isPastEntry` and `stripX`.
+13. **Live timeline.** On a walk → drive → walk leg, pulling the sheet up shows the strip with its progress dot and the timeline from the current leg: that leg open with "{distance} left", the current street highlighted with its progress bar, and the vehicle on the rail between that street's dot and the next. Show completed brings back the finished walk at half strength. On a transit leg while riding, the ride's stops are open, the passed ones faded and the last reached in bold, and the vehicle moves between stop dots.
+14. **The sheet doesn't move the map.** Following a drive, pull the sheet up and down and open the menu: the puck and the maneuver stay where they were on screen, with no jump at either end. End guidance: the map's padding follows the content sheet again.
 
 ### Background, on the simulator and emulator
 
 The in-app `--simulate` replay feeds the engine directly and bypasses the OS location pipeline, so these checks drive location from outside the app with the exported `.gpx` files (*Dependencies* 5): on iOS an Xcode scheme location (GPX) or `xcrun simctl location booted start --speed=<m/s> <waypoints>`; on Android the emulator's Extended controls → Location → Routes, playing the GPX at 1–4×.
 
-13. **Screen off.** Start the drive, lock the simulator (⌘L) / press the emulator's power button. Prompts keep speaking at the right distances, the wrong-turn GPX reroutes with one prompt, and arrival speaks and ends guidance 8 s later.
-14. **Other app.** Start, go Home, open Settings. Same as 13; on return the camera jumps to the current position with no fly-in and the travelled line is up to date.
-15. **Live Activity** (iPhone simulator with a Dynamic Island): the lock screen and the compact, minimal and expanded island show the next maneuver, distance and arrival time, matching the banner; Mute silences the next prompt; End ends guidance and the activity.
-16. **Notification** (emulator API 34 and 36): the guidance notification shows the maneuver icon, distance, road and arrival time; Mute and End work; on API 36 it's promoted with the status-bar chip. `adb shell dumpsys activity services app.parchment` shows the service with type `location` only while guidance runs.
-17. **Permission flow.** On a fresh install, Start shows only the system prompts still undecided (and notifications on Android 13+), with no sheet of the app's own, and guidance starts. With location denied, guidance doesn't start and an inline row with Open Settings appears where Start is; it goes once location is back on. Choosing approximate shows the same row for precise location.
-18. **No background permission asked.** On a fresh install, starting guidance never shows an Always / "Allow all the time" prompt. Settings shows the app's location as While using until the user turns on location history or sharing. A device that already granted Always guides the same way.
-19. **Doze** (emulator): during the drive with the screen off, `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`. Fixes keep arriving, prompts speak and a reroute succeeds over the network.
-20. **Revoked mid-route** (emulator): `adb shell pm revoke app.parchment android.permission.ACCESS_FINE_LOCATION` kills the process and removes the notification; relaunching within 30 min offers "Continue to {place}", which re-asks and resumes. Turning location off in quick settings shows Location off in the banner and notification instead.
-21. **Swipe from Recents** (emulator): guidance keeps speaking and the notification stays; End from the notification stops both.
-22. **Force quit** (iOS simulator): the Live Activity goes stale within 2 min and reads the stale copy; relaunching ends it and offers to resume.
-23. **Stop cleans up.** After End, Done or the auto-end: no location indicator, no activity or notification, no audio session or focus held, and `allowsBackgroundLocationUpdates` is false.
+15. **Screen off.** Start the drive, lock the simulator (⌘L) / press the emulator's power button. Prompts keep speaking at the right distances, the wrong-turn GPX reroutes with one prompt, and arrival speaks and ends guidance 8 s later.
+16. **Other app.** Start, go Home, open Settings. Same as 13; on return the camera jumps to the current position with no fly-in and the travelled line is up to date.
+17. **Live Activity** (iPhone simulator with a Dynamic Island): the lock screen and the compact, minimal and expanded island show the next maneuver, distance and arrival time, matching the banner; Mute silences the next prompt; End ends guidance and the activity.
+18. **Notification** (emulator API 34 and 36): the guidance notification shows the maneuver icon, distance, road and arrival time; Mute and End work; on API 36 it's promoted with the status-bar chip. `adb shell dumpsys activity services app.parchment` shows the service with type `location` only while guidance runs.
+19. **Permission flow.** On a fresh install, Start shows only the system prompts still undecided (and notifications on Android 13+), with no sheet of the app's own, and guidance starts. With location denied, guidance doesn't start and an inline row with Open Settings appears where Start is; it goes once location is back on. Choosing approximate shows the same row for precise location.
+20. **No background permission asked.** On a fresh install, starting guidance never shows an Always / "Allow all the time" prompt. Settings shows the app's location as While using until the user turns on location history or sharing. A device that already granted Always guides the same way.
+21. **Doze** (emulator): during the drive with the screen off, `adb shell dumpsys battery unplug && adb shell dumpsys deviceidle force-idle`. Fixes keep arriving, prompts speak and a reroute succeeds over the network.
+22. **Revoked mid-route** (emulator): `adb shell pm revoke app.parchment android.permission.ACCESS_FINE_LOCATION` kills the process and removes the notification; relaunching within 30 min offers "Continue to {place}", which re-asks and resumes. Turning location off in quick settings shows Location off in the banner and notification instead.
+23. **Swipe from Recents** (emulator): guidance keeps speaking and the notification stays; End from the notification stops both.
+24. **Force quit** (iOS simulator): the Live Activity goes stale within 2 min and reads the stale copy; relaunching ends it and offers to resume.
+25. **Stop cleans up.** After End, Done or the auto-end: no location indicator, no activity or notification, no audio session or focus held, and `allowsBackgroundLocationUpdates` is false.
 
 ### Background, on a device
 
@@ -526,6 +579,12 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 | `light-guidance-rerouting` | Rerouting… |
 | `light-guidance-arrived` | arrival panel |
 | `light-guidance-menu` | menu expanded |
+| `light-guidance-timeline-drive` | menu expanded on a walk → drive → walk leg, driving, the current leg open |
+| `dark-guidance-timeline-drive` | as above, dark |
+| `light-guidance-timeline-walk` | menu expanded on the closing walk, Show completed on |
+| `light-guidance-timeline-transit` | riding, the ride's stops open (14g) |
+| `dark-guidance-timeline-transit` | as above, dark |
+| `light-guidance-sheet-peek` / `light-guidance-sheet-open` | the same moment of a drive with the sheet at peek and pulled up: the puck in the same place |
 | `light-guidance-steps` | steps panel |
 | `light-guidance-return-bar` | the return bar over a place page |
 | `light-route-preview-step` | preview on step 3 |
@@ -587,6 +646,12 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 - **Android: not yet built** in this phase: the tablet dash layout, relaunching guidance from the background after the process dies (the snapshot and resume offer are built), and `--es simulate <m/s>` drives the route's line at a steady speed without fix noise.
 - **Android: the camera button** shows the web's icons (box for 3D, navigation for heading up, compass for north up, locate for resume), matching the sound and overview buttons above it. A status-bar scrim keeps the system icons legible over the map.
 - **Android screenshots:** before and after, taken with the debug simulator and `adb emu geo fix` through a throwaway proxy. The design-pass states: `light-guidance-waiting`, `light-guidance-rerouting`, `light-guidance-signal-lost`, `light-guidance-arrival`.
+
+- **Both: the live timeline** is each app's trip page timeline with a live mode: `TripTimelineContext.progress` (iOS) and `TripTimelineUi.progress` (Android) carry the current segment, the 5 m offset and the ride being ridden. Every node on the rail reports its centre (`TimelineNodeBounds` / `Modifier.timelineNode`) with the route point it stands for, and `LiveTripTimeline` places `VehicleThumbnail` with `TimelinePosition.y` / `timelineY` once per frame (`TimelineView(.animation)` / `withFrameNanos`) while the menu is open. `LegStretches.at` / `stretchAt` are ported with a test; the web has none.
+- **iOS: the timeline lives in the sheet's `.medium` detent** and scrolls with the menu; the sheet keeps its two detents rather than fitting its content. The sheet already framed the camera from the peek (`bottomObstruction`), so opening it moved nothing; checked at the same moment at peek and open (`light-guidance-sheet-peek` / `-open`).
+- **Android: the open sheet stops 20 dp under the banner** and its panel scrolls past that, as the web's snap point. Before this, the follow camera and `coversMapBottom` both used the sheet's live top, so pulling it up pushed the puck and the maneuver up the screen; both now use the peek (`coversMapBottom(cap =)`), checked mid-drag.
+- **Android: `passedSegments`** is filled in the store's one `reshape`, as the leading run of segments behind the traveller's that the new leg leaves out, which matches each of the web's `reshape(next, passed)` call sites without threading counts through the transit and stop hosts (`GuidanceStoreTest`). iOS passes the count at each call site as the web does.
+- **Live timeline screenshots** (`/tmp/parchment-native/guidance-timeline/`, real production plans through a no-auth proxy): iOS `light`/`dark-guidance-timeline-drive`, `light-guidance-timeline-transit-riding`, `light`/`dark-guidance-timeline-completed` (waiting at the stop with Show completed on); Android `light`/`dark-guidance-timeline-drive`, `light-guidance-timeline-transit-waiting`, and `light-guidance-sheet-peek` / `-drag` / `-open`. Not shot: Android riding (the debug simulator ends the trip before the run departs, and uiautomator hangs over the animating map).
 
 ## Open questions
 

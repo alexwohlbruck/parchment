@@ -26,6 +26,8 @@ final class GuidanceStore {
         var headingHome = false
         /// Started from free roam, which arriving offers to go back to.
         var roamMode: FreeMode?
+        /// Segments travelled before a reshape dropped them from `segments`, for the live timeline.
+        var passedSegments: [TimelineSegment] = []
 
         var mode: String { TravelMode.canonical(segments.first?.mode ?? "walking") }
         var destinationPlace: Place? { segments.last.flatMap { ($0.end ?? $0.raw["end"])?["place"]?.decode(Place.self) } }
@@ -499,12 +501,13 @@ final class GuidanceStore {
     }
 
     private func splice(_ fresh: [String: JSONValue], at segmentIndex: Int, into session: Session) {
-        reshape(Reroute.splice(session.segments, replaced: segmentIndex, fresh: fresh), in: session)
+        reshape(Reroute.splice(session.segments, replaced: segmentIndex, fresh: fresh), in: session, passed: segmentIndex)
     }
 
-    /// Guides along `segments` in place of the leg's, keeping the session.
-    private func reshape(_ segments: [TimelineSegment], in session: Session) {
+    /// Guides along `segments` in place of the leg's, keeping the session; the first `passed` old segments are behind.
+    private func reshape(_ segments: [TimelineSegment], in session: Session, passed: Int = 0) {
         var current = session
+        current.passedSegments += session.segments.prefix(passed)
         current.segments = segments
         current.route = NavRoute(segments.map(NavSegmentInput.init))
         current.destination = segments.last.flatMap { ($0.end ?? $0.raw["end"])?["label"]?.stringValue } ?? session.destination
@@ -544,14 +547,14 @@ final class GuidanceStore {
               let current = self.session, let split = Reroute.splitAtStop(current.segments, index: index, toStop: to, fromStop: from, stop: stop)
         else { return false }
         continuation = split.continuation + (continuation ?? [])
-        reshape(split.leg, in: current)
+        reshape(split.leg, in: current, passed: index)
         return true
     }
 
     /// Follows another transit plan from segment `from` on, as picked from the better-itinerary offer.
     func takeItinerary(_ fresh: [TimelineSegment], from: Int) {
         guard let session else { return }
-        reshape(Reroute.adoptItinerary(session.segments, from: from, fresh: fresh), in: session)
+        reshape(Reroute.adoptItinerary(session.segments, from: from, fresh: fresh), in: session, passed: from)
     }
 
     /// Heads for another bike share station: both segments meeting at `boundary` replanned around it.
@@ -569,7 +572,7 @@ final class GuidanceStore {
               current.startedAt == session.startedAt
         else { return false }
         reshape(DockWatch.switchStation(current.segments, boundary: boundary, intoStation: toStation, outOfStation: fromStation,
-                                        station: station), in: current)
+                                        station: station), in: current, passed: boundary)
         voice?.announce(.dockSwitch(station: station.name))
         return true
     }
@@ -587,7 +590,7 @@ final class GuidanceStore {
                                           preferences: routingPreferences(for: "walking"))
         guard let ride = try? await toLot, let onFoot = try? await walk, let current = self.session, current.startedAt == session.startedAt
         else { return false }
-        reshape(Reroute.parkAndWalk(current.segments, index: index, toLot: ride, walk: onFoot, lot: lot), in: current)
+        reshape(Reroute.parkAndWalk(current.segments, index: index, toLot: ride, walk: onFoot, lot: lot), in: current, passed: index)
         return true
     }
 

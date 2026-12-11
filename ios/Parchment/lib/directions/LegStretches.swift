@@ -160,6 +160,11 @@ nonisolated enum LegStretches {
         }
     }
 
+    /// The stretch a traveller `offset` metres into the leg is on: the first ending past it, else the last.
+    static func at(_ stretches: [Stretch], offset: Double) -> Int {
+        stretches.firstIndex { offset < $0.to } ?? stretches.count - 1
+    }
+
     /// Share of a cycling leg's distance on ways rated comfortable or better, 0–1, or nil without priority data.
     static func comfortableShare(_ edges: [RouteEdgeSegment]) -> Double? {
         var comfortable = 0.0, total = 0.0

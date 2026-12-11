@@ -25,7 +25,7 @@ object RoutePath {
     }
 
     fun format(route: Route): String = when (route) {
-        Route.Offline -> "/offline"
+        is Route.Offline -> "/offline" + queryString("from" to route.from)
         Route.Signin -> "/signin"
         is Route.OAuthConsent -> "/oauth/authorize" + queryString(route.query)
         Route.Map -> "/"
@@ -126,7 +126,7 @@ object RoutePath {
             s.isEmpty() -> Route.Map
             at("signin") -> Route.Signin
             at("oauth", "authorize") -> Route.OAuthConsent(query)
-            at("offline") -> Route.Offline
+            at("offline") -> Route.Offline(query["from"])
             at("dashboard") -> Route.Dashboard
             at("directions") -> Route.Directions(directionsQuery(lists))
             at("directions", "trip", null) -> Route.Trip(s[2], directionsQuery(lists), query["sig"], query["pt"], query["st"])

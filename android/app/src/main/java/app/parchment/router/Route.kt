@@ -59,7 +59,7 @@ sealed interface PlaceRoute : Route {
 sealed interface Route {
     val name: AppRoute
 
-    data object Offline : Route { override val name = AppRoute.OFFLINE }
+    data class Offline(val from: String? = null) : Route { override val name = AppRoute.OFFLINE }
     data object Signin : Route { override val name = AppRoute.SIGNIN }
     data class OAuthConsent(val query: kotlin.collections.Map<String, String> = emptyMap()) : Route { override val name = AppRoute.OAUTH_CONSENT }
     data object Map : Route { override val name = AppRoute.MAP }

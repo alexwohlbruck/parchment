@@ -42,7 +42,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 
 | # | Feature | Spec | iOS | Android |
 |---|---|---|---|---|
-| 0 | App shell | [00-shell](features/00-shell.md) | done | done |
+| 0 | App shell | [00-shell](features/00-shell.md) | done; launch screen built | done; launch screen built |
 | 1 | Auth | [01-auth](features/01-auth.md) | done | done |
 | 0b | Strings and translation | [00b-i18n](features/00b-i18n.md) | done | done |
 | 0c | Motion and dynamic colour | [00c-motion-and-color](features/00c-motion-and-color.md) | done | done |

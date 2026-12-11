@@ -19,7 +19,21 @@ Clones the web's mobile layout from `web/src/App.vue`, `components/shell/nav/Mob
   - Saved under `parchment-selected-server`.
   - The default is Development in debug builds and Production in release builds.
 
-## Copy
+## Launch screen
+
+The web's launch image: the Parchment mark (`web/public/parchment.svg`, the sails of the app icon) at 112 pt, centred on `#F9F8F6` in light and `SPLASH_BG` (`#1A1A1A`, the icon's edge) in dark. The system shows it, the app holds it until the map has drawn, then fades it out with the mark easing forward to 1.15× over 350 ms. Nothing is shown between the launch screen and the map: no blank window and no empty map frame.
+
+- **Held until:** the map's first frame after its style loads that is fully rendered, or 1 s after the first styled frame if tiles are still loading, so a slow network never holds launch. 8 s at most if the map never draws.
+- **No map:** sign-in, onboarding and the debug galleries let it go as soon as they show.
+- **Reduce Motion:** iOS fades in 200 ms without the scale; Android removes it at once when animations are off.
+
+### As built
+
+- **iOS:** `UILaunchScreen` in `project.yml` names the `LaunchBackground` colour (light and dark) and the `LaunchMark` SVG at its 112 pt size. `components/shell/LaunchCover` puts the same colour and mark in a window above the app and its sheets when the scene connects, which matches the launch screen to the pixel. Its colour is resolved from the system's appearance, since the app's own theme may differ. The map's frame callback (`mapViewDidFinishRenderingFrame`) and `AppView` (no map) lift it.
+- **Android:** `core-splashscreen` with `Theme.Parchment.Starting` (`launch_background` per night mode, `launch_mark` drawn 112 dp in the 288 dp icon canvas, no icon background). `components/shell/LaunchSplash` installs it before `super.onCreate` on a fresh start only (a recreated activity has no splash, so nothing is held), keeps it with `setKeepOnScreenCondition`, and animates the handed-over view out. `Theme.Parchment`'s window background is the same colour, so no white shows behind Compose's first frame. The map's frame listener in `MapCanvas` and `App` (sign-in, onboarding) let it go.
+- **Shortcuts:** Android publishes launcher and share shortcuts (23e) on one background thread, in order, because `ShortcutManager` could stall start-up on a loaded device.
+- **Debug timing:** both apps log `ParchmentLaunch` milestones in ms since the process started (`first map frame`, `style loaded`, `first styled frame`, `cover lifted` / `splash released`).
+
 
 - Search placeholder: "Search nearby"
 - Section headings: "Library", "Recents"

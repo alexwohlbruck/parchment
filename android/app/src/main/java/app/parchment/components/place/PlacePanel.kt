@@ -152,6 +152,12 @@ class PlacePanelActions(
     val onOpenRoute: (Route) -> Unit,
 )
 
+/** What a page built on the place panel shows in place of the place's own header and actions (My location). */
+class PlacePanelSlots(
+    val header: @Composable (modifier: Modifier, trailing: @Composable () -> Unit) -> Unit,
+    val actions: @Composable (sideInset: Dp) -> Unit,
+)
+
 private const val OVERVIEW = "overview"
 private const val REVIEWS = "reviews"
 private const val TRANSIT = "transit"
@@ -184,6 +190,7 @@ fun PlacePanel(
     onPeek: (Dp) -> Unit,
     travelTime: PlaceTravelTime? = null,
     shownOffline: Boolean = false,
+    slots: PlacePanelSlots? = null,
     modifier: Modifier = Modifier,
 ) {
     val t = rememberTranslate()
@@ -244,36 +251,41 @@ fun PlacePanel(
                                 },
                             verticalArrangement = Arrangement.spacedBy(HEADER_GAP - TOUCH_OVERHANG),
                         ) {
-                            PlaceHeader(
-                                place,
-                                distanceMetres,
-                                metric,
-                                stationLines = transitStop?.lines.orEmpty(),
-                                stationAt = transitInfo?.at,
-                                stationFeedId = transitInfo?.feedId,
-                                onCategoryClick = actions.onCategory,
-                                modifier = Modifier.padding(start = SIDE, end = 4.dp),
-                                trailing = { SheetHeaderControls() },
-                            )
-                            val phone = place.contactInfo.phone?.value
-                            val website = placeWebsites(place).firstOrNull()
-                            PlaceActions(
-                                canRoute = place.geometry != null,
-                                shareUrl = actions.shareUrl,
-                                shareTitle = place.name?.value ?: place.placeType?.value.orEmpty(),
-                                onDirections = actions.onDirections,
-                                onPlanRoute = actions.onPlanRoute,
-                                onEdit = actions.onEdit,
-                                onCall = phone?.let { { actions.details.openLink("tel:$it") } },
-                                onWebsite = website?.let { { actions.details.openUrl(it) } },
-                                save = if (canSave && place.externalIds.isNotEmpty()) { { PlaceSaveButton(place) } } else null,
-                                sideInset = SIDE,
-                                travelTime = travelTime,
-                                onAsk = if (askOffered && place.id.isNotEmpty()) {
-                                    { actions.onOpenRoute(Route.Ask(placeId = place.id, placeName = place.name?.value)) }
-                                } else null,
-                                onAddToHome = rememberPinPlace(place.name?.value ?: place.placeType?.value),
-                            )
+                            if (slots != null) {
+                                slots.header(Modifier.padding(start = SIDE, end = 4.dp)) { SheetHeaderControls() }
+                                slots.actions(SIDE)
+                            } else {
+                                PlaceHeader(
+                                    place,
+                                    distanceMetres,
+                                    metric,
+                                    stationLines = transitStop?.lines.orEmpty(),
+                                    stationAt = transitInfo?.at,
+                                    stationFeedId = transitInfo?.feedId,
+                                    onCategoryClick = actions.onCategory,
+                                    modifier = Modifier.padding(start = SIDE, end = 4.dp),
+                                    trailing = { SheetHeaderControls() },
+                                )
+                                val phone = place.contactInfo.phone?.value
+                                val website = placeWebsites(place).firstOrNull()
+                                PlaceActions(
+                                    canRoute = place.geometry != null,
+                                    shareUrl = actions.shareUrl,
+                                    shareTitle = place.name?.value ?: place.placeType?.value.orEmpty(),
+                                    onDirections = actions.onDirections,
+                                    onPlanRoute = actions.onPlanRoute,
+                                    onEdit = actions.onEdit,
+                                    onCall = phone?.let { { actions.details.openLink("tel:$it") } },
+                                    onWebsite = website?.let { { actions.details.openUrl(it) } },
+                                    save = if (canSave && place.externalIds.isNotEmpty()) { { PlaceSaveButton(place) } } else null,
+                                    sideInset = SIDE,
+                                    travelTime = travelTime,
+                                    onAsk = if (askOffered && place.id.isNotEmpty()) {
+                                        { actions.onOpenRoute(Route.Ask(placeId = place.id, placeName = place.name?.value)) }
+                                    } else null,
+                                    onAddToHome = rememberPinPlace(place.name?.value ?: place.placeType?.value),
+                                )
+                            }
                         }
                     }
                     if (shownOffline) item(key = "offline-notice") {

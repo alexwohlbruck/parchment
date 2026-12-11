@@ -108,11 +108,15 @@ fun AppRouterView(
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
         mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
         mapCanvasState.onRecentPlaceTap = { id -> navigator.navigate(getPlaceRoute(id)) }
+        mapCanvasState.onUserDotTap = {
+            if (navigator.current != Route.MyLocation && navigator.current != Route.Guidance) navigator.navigate(Route.MyLocation)
+        }
         savedPlaces.onViewCollection = { id -> navigator.navigate(Route.Collection(id)) }
         onDispose {
             mapCanvasState.onPoiTap = null
             mapCanvasState.onSavedPlaceTap = null
             mapCanvasState.onRecentPlaceTap = null
+            mapCanvasState.onUserDotTap = null
         }
     }
 

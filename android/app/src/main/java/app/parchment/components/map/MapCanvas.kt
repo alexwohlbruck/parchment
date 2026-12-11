@@ -147,11 +147,13 @@ import org.maplibre.android.style.sources.RasterDemSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.android.style.terrain.Terrain
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
+private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
 private const val SNAP_EASE_MS = 300
@@ -462,6 +464,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** A recent place's marker was tapped, by its place id. */
     var onRecentPlaceTap: ((String) -> Unit)? = null
+
+    /** A tap on the location dot, which opens My location (`user-location-layer.ts`). */
+    var onUserDotTap: (() -> Unit)? = null
+
+    /** The location dot, when it's on the map and within a finger of [screen]. */
+    internal fun userDotAt(screen: PointF, density: Float): Boolean {
+        val map = map ?: return false
+        val component = map.locationComponent
+        if (!component.isLocationComponentActivated || !component.isLocationComponentEnabled) return false
+        val location = component.lastKnownLocation ?: return false
+        val dot = map.projection.toScreenLocation(LatLng(location.latitude, location.longitude))
+        return hypot(dot.x - screen.x, dot.y - screen.y) <= USER_DOT_HIT_DP * density
+    }
 
     /** The canvases each renderer draws ([CanvasRenderKey]), bottom first. */
     var canvasDrawings by mutableStateOf<Map<String, List<app.parchment.lib.canvas.render.RenderableCanvas>>>(emptyMap())
@@ -942,6 +957,12 @@ fun MapCanvas(
                     return@addOnMapClickListener true
                 }
                 if (state.onPriorityTap?.invoke(screen) == true) return@addOnMapClickListener true
+                state.onUserDotTap?.let { onTap ->
+                    if (state.userDotAt(screen, density)) {
+                        onTap()
+                        return@addOnMapClickListener true
+                    }
+                }
                 map.searchResultAt(screen, density)?.let { id ->
                     state.onSearchResultTap?.invoke(id)
                     return@addOnMapClickListener true

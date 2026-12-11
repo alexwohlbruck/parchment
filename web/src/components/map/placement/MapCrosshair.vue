@@ -10,6 +10,8 @@ defineProps<{
   disabled?: boolean
   /** Where the dashed guide to the crosshair starts; not counted in any readout. */
   guideFrom?: Point2D | null
+  /** Secondary where the panel already has a primary action, such as Save. */
+  variant?: 'default' | 'secondary'
 }>()
 
 defineEmits<{ place: [] }>()
@@ -53,7 +55,7 @@ const ARM = 12
     </svg>
   </Teleport>
 
-  <Button class="h-10 w-full gap-1.5" :disabled="disabled" @click="$emit('place')">
+  <Button class="h-10 w-full gap-1.5" :variant="variant ?? 'default'" :disabled="disabled" @click="$emit('place')">
     <PlusIcon class="size-4" />
     {{ label }}
   </Button>

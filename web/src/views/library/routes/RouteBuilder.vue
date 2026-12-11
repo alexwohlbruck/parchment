@@ -428,6 +428,7 @@ async function confirmSave() {
         :point="crosshair.target.value?.point ?? null"
         :guide-from="crosshairGuideFrom"
         :label="t('measure.addPoint')"
+        variant="secondary"
         @place="addAtCrosshair"
       />
     </div>

@@ -1,5 +1,6 @@
 import ParchmentKit
 import SwiftUI
+import UIKit
 
 /// `LayerEditor.vue`: a custom layer made or edited in the sheet, drawn on the map while you work. Nothing is written
 /// until Save.
@@ -43,10 +44,11 @@ struct LayerEditorView: View {
         Form {
             identity
             if let error = preview.error {
-                Text(verbatim: t("layers.editor.previewFailed", ["error": error])).font(.footnote).foregroundStyle(.red)
+                Label(t("layers.editor.previewFailed", ["error": error]), systemImage: "exclamationmark.triangle")
+                    .font(.footnote).foregroundStyle(.red)
             }
             if let message {
-                Text(verbatim: message).font(.footnote).foregroundStyle(.red)
+                Label(message, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red)
             }
             switch tab {
             case .source: LayerSourceForm(draft: $draft, importing: $importing)
@@ -56,12 +58,15 @@ struct LayerEditorView: View {
         }
         .environment(\.defaultMinListRowHeight, 44)
         .safeAreaInset(edge: .top, spacing: 0) {
-            Picker(selection: $tab) {
-                ForEach(Tab.allCases, id: \.self) { tab in Text(verbatim: t("layers.editor.tabs.\(tab.rawValue)")).tag(tab) }
-            } label: {
-                EmptyView()
+            HStack(spacing: 8) {
+                Picker(selection: $tab) {
+                    ForEach(Tab.allCases, id: \.self) { tab in Text(verbatim: t("layers.editor.tabs.\(tab.rawValue)")).tag(tab) }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+                previewToggle
             }
-            .pickerStyle(.segmented)
             .padding(.horizontal, 20)
             .padding(.vertical, 8)
             .background(.bar)
@@ -77,14 +82,11 @@ struct LayerEditorView: View {
                 }
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { previewing.toggle() } label: {
-                    Image(systemName: previewing ? "eye" : "eye.slash")
-                }
-                .accessibilityLabel(Text(previewing ? "layers.editor.previewOn" : "layers.editor.previewOff"))
                 if saving {
                     ProgressView()
                 } else {
-                    Button("general.save", action: save).buttonStyle(.borderedProminent)
+                    Button(role: .confirm, action: save)
+                        .accessibilityLabel(Text("general.save"))
                 }
             }
             SheetCloseRoom()
@@ -111,6 +113,19 @@ struct LayerEditorView: View {
             preview.show(previewing ? draft : nil, hiding: canvasId == nil ? existing?.layer.configuration?["id"]?.stringValue : nil)
         }
         .onDisappear { if !router.contentStack.contains(route) { preview.clear() } }
+        // The fields sit below half height, where the keyboard would cover them on the iPad card.
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            SheetStore.shared.requestContentDetent(.fraction(1))
+        }
+    }
+
+    /// Beside the tabs rather than in the bar, which on the iPad card has no room left for the title.
+    private var previewToggle: some View {
+        Button { previewing.toggle() } label: {
+            Image(systemName: previewing ? "eye" : "eye.slash").contentTransition(.symbolEffect(.replace)).frame(width: 32, height: 32)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(Text(previewing ? "layers.editor.previewOn" : "layers.editor.previewOff"))
     }
 
     private struct PreviewKey: Equatable {

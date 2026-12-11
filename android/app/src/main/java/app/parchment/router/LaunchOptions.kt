@@ -205,6 +205,10 @@ data class LaunchOptions(
     val frequentsFixture: Int? = null,
     /** `--es posture tabletop|book`: a fake hinge across the middle of the window, for an emulator that can't fold (24d). */
     val posture: String? = null,
+    /** `--es shell desktop|touch`: forces the desktop sidebar or the touch layout on an expanded window, whatever the input (24g). */
+    val shell: String? = null,
+    /** `--es sidebar rail|drawer`: the desktop sidebar's starting width, for screenshots. */
+    val sidebar: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -286,6 +290,8 @@ data class LaunchOptions(
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
                 posture = intent.getStringExtra("posture"),
+                shell = intent.getStringExtra("shell"),
+                sidebar = intent.getStringExtra("sidebar"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 devicesFixture = intent.getStringExtra("devices-fixture"),
                 requestFixture = intent.getBooleanExtra("request-fixture", false),

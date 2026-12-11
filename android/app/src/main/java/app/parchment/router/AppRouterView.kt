@@ -37,6 +37,7 @@ import app.parchment.components.directions.DirectionsSession
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.identity.RecoveryWordsDialog
@@ -121,7 +122,7 @@ fun AppRouterView(
         }
     }
 
-    val screen = rememberScreenLayout(launch.posture)
+    val screen = rememberScreenLayout(launch.posture, launch.shell)
     CompositionLocalProvider(
         LocalAppNavigator provides navigator,
         LocalMapCanvasState provides mapCanvasState,
@@ -179,7 +180,9 @@ fun AppRouterView(
 
             StreetViewChrome(LocalStreetView.current, navigator)
 
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            // Over the map pane only: past the desktop navigation and list pane, never across them.
+            val mapStart = with(LocalDensity.current) { mapCanvasState.shellStartPadding.toDp() }
+            Box(Modifier.fillMaxSize().padding(start = mapStart), contentAlignment = Alignment.TopCenter) {
                 GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
             }
         }

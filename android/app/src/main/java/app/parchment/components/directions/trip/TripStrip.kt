@@ -88,7 +88,7 @@ fun TripStrip(
     val end = Instant.ofEpochMilli(segments.maxOf { it.endTime.toEpochMilli() })
     val hazardColor = if (dark) HAZARD_DARK else HAZARD_LIGHT
     Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)).padding(start = 12.dp, end = 12.dp, top = 12.dp),
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)).padding(12.dp),
     ) {
         header()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -143,6 +143,7 @@ fun TripStrip(
                         primary, Offset(x, baseline - height + 2.dp.toPx()), Offset(x, baseline), 1.5.dp.toPx(),
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
                     )
+                    drawCircle(Color.Black.copy(alpha = 0.15f), 7.5.dp.toPx(), Offset(x, baseline + 0.5.dp.toPx()))
                     drawCircle(card, 7.dp.toPx(), Offset(x, baseline))
                     drawCircle(primary, 5.dp.toPx(), Offset(x, baseline))
                 }
@@ -161,10 +162,12 @@ fun TripStrip(
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
+        val clock = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(formatClock(start, use24Hour), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatClock(start, use24Hour), style = clock, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { labels() }
-            Text(formatClock(end, use24Hour), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(formatClock(end, use24Hour), style = clock, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

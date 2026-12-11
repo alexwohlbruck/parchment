@@ -140,4 +140,12 @@ class TransitBulletsTest {
         assertEquals("#00933c", routeHex("00933c"))
         assertEquals("#00933C", routeHex("#00933C"))
     }
+
+    @Test
+    fun `labelNudge centres a lopsided glyph by its ink and drops the baseline half a capital`() {
+        // A "4" whose ink sits 1 px right of its advance's centre, in a font with 7 px capitals.
+        val nudge = labelNudge(advance = 8f, inkLeft = 1f, inkRight = 9f, capHeight = 7f)
+        assertEquals(-1f, nudge.dx, 0f)
+        assertEquals(3.5f, nudge.baseline, 0f)
+    }
 }

@@ -95,6 +95,8 @@
 ### Fixed
 
 * Timeline: subway and bus rides no longer show as drives. Matched rides show their line and stations, and draw along the line in its colour.
+* Android: line letters and numbers sit in the middle of their bullets everywhere, including widgets, notifications, the map and Wear OS.
+* Android: the trip strip has roomier ends, lighter times and a ringed dot for your position.
 * iPhone and Android: Aerial no longer shows a black wedge at the horizon, and the sky draws above it as on the web.
 * iPhone and Android: 3D buildings keep their walls and shadows at street level during guidance, and photorealistic 3D no longer disappears in some tilted views.
 * Android: opening a GPX or KML file as a route no longer fails on every file.

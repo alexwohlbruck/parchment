@@ -40,7 +40,6 @@ private val MIN_RIDE = 4.dp
 private val WALK_WIDTH = 2.dp
 private val WALK_DASH = 3.dp
 private val END_DOT = 10.dp
-private val BULLET_HEIGHT = 20.dp
 private const val MIN_WAIT_SEC = 30.0
 
 /** The width of a stop's cap, the bar-size waypoint node. */
@@ -67,7 +66,7 @@ fun TripBar(
     val startMs = trip.startTime.toEpochMilli()
     val endMs = max(trip.endTime.toEpochMilli(), startMs + 1)
     val scale = remember(trip.id, width, inset) { tripBarScale(trip.barSegments(), startMs, endMs, width.value.toDouble(), inset.value.toDouble()) }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val ring = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     val outline = MaterialTheme.colorScheme.outline
     val rides = segments.filter { it.mode != "walking" || walkingOnly }
     fun rideEnd(seg: app.parchment.types.TimelineSegment) = seg.startTime.toEpochMilli() + (seg.duration * 1000).toLong()
@@ -76,12 +75,14 @@ fun TripBar(
         Canvas(Modifier.fillMaxSize()) {
             val mid = size.height / 2
             fun x(ms: Long) = scale(ms).toFloat() * density
-            drawLine(outline.copy(alpha = 0.25f), Offset(0f, mid), Offset(size.width, mid), strokeWidth = 1.dp.toPx())
+            val dot = END_DOT.toPx() / 2
+            val ends = if (caps == null) listOf(x(startMs).coerceAtLeast(dot), x(endMs).coerceAtMost(size.width - dot)) else listOf(0f, size.width)
+            drawLine(outline.copy(alpha = 0.25f), Offset(ends[0], mid), Offset(ends[1], mid), strokeWidth = 1.dp.toPx())
             val dash = PathEffect.dashPathEffect(floatArrayOf(WALK_DASH.toPx(), WALK_DASH.toPx()))
             segments.filter { it !in rides }.forEach { seg ->
                 val from = seg.startTime.toEpochMilli()
                 val walkSec = if ((seg.waitSeconds ?: 0.0) >= MIN_WAIT_SEC) movingDuration(seg.duration, seg.waitSeconds) else seg.duration
-                drawLine(muted.copy(alpha = 0.5f), Offset(x(from), mid), Offset(x(from + (walkSec * 1000).toLong()), mid), WALK_WIDTH.toPx(), pathEffect = dash)
+                drawLine(ring.copy(alpha = 0.3f), Offset(x(from), mid), Offset(x(from + (walkSec * 1000).toLong()), mid), WALK_WIDTH.toPx(), pathEffect = dash)
             }
             rides.forEach { seg ->
                 val left = x(seg.startTime.toEpochMilli())
@@ -90,10 +91,9 @@ fun TripBar(
                 drawRoundRect(cssColor(getSegmentColor(seg.mode, seg.lineColor)), Offset(left, mid - h / 2), Size(w, h), CornerRadius(h / 2))
             }
             if (caps == null) {
-                val dot = END_DOT.toPx() / 2
-                listOf(dot, size.width - dot).forEach { cx ->
+                ends.forEach { cx ->
                     drawCircle(background, dot, Offset(cx, mid))
-                    drawCircle(muted, dot - 1.dp.toPx(), Offset(cx, mid), style = Stroke(1.5.dp.toPx()))
+                    drawCircle(ring, dot - 1.dp.toPx(), Offset(cx, mid), style = Stroke(1.5.dp.toPx()))
                 }
             }
             marker?.let { drawRect(background.copy(alpha = 0.55f), Offset(it.toPx(), 0f), Size(size.width - it.toPx(), size.height)) }
@@ -101,7 +101,7 @@ fun TripBar(
         rides.forEach { seg ->
             RideBadge(scale(seg.startTime.toEpochMilli()), scale(rideEnd(seg)), marker?.value?.toDouble()) {
                 if (seg.mode == "transit" && !seg.lineName.isNullOrEmpty()) {
-                    RouteBullet(seg.lineName, seg.lineColor, seg.lineTextColor, shape = seg.lineShape, height = BULLET_HEIGHT)
+                    RouteBullet(seg.lineName, seg.lineColor, seg.lineTextColor, shape = seg.lineShape)
                 } else {
                     LucideIcon(getSegmentIcon(seg.mode, seg.routeType), 14.dp, tint = cssColor(getTravelModeColor(seg.mode)))
                 }

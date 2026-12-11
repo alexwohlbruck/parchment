@@ -205,6 +205,15 @@ class GuidanceStore(
     private val _ended = MutableSharedFlow<GuidanceEnded>(extraBufferCapacity = 1)
     val ended: SharedFlow<GuidanceEnded> = _ended.asSharedFlow()
 
+    private val _routeOffer = MutableStateFlow<RouteOfferEvent?>(null)
+
+    /** The faster-route offer on show, so every screen guiding this session offers it and takes the answer from any. */
+    val routeOffer: StateFlow<RouteOfferEvent?> = _routeOffer.asStateFlow()
+
+    fun publishOffer(offer: RouteOfferEvent?) {
+        _routeOffer.value = offer
+    }
+
     private var engine: GuidanceEngine? = null
     private var announcer: Announcer? = null
     private var turnAroundWatch: TurnAroundWatch? = null
@@ -336,6 +345,7 @@ class GuidanceStore(
     }
 
     private fun stopSession() {
+        _routeOffer.value = null
         ticker?.cancel()
         ticker = null
         endTimer?.cancel()

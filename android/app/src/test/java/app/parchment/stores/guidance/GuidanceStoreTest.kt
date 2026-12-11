@@ -1,6 +1,7 @@
 package app.parchment.stores.guidance
 
 import app.parchment.lib.guidance.Fix
+import app.parchment.lib.guidance.OfferReason
 import app.parchment.lib.geo.distanceMeters
 import app.parchment.lib.geo.lerpLatLng
 import app.parchment.types.Coordinates
@@ -57,6 +58,20 @@ class GuidanceStoreTest {
         assertTrue(store.state.value.isActive)
         assertTrue(device.background)
         assertEquals("t", device.snapshot?.trip?.id)
+    }
+
+    @Test
+    fun `ending guidance withdraws the route offer from every screen`() = runTest {
+        val device = FakeGuidanceDevice()
+        val store = store(device)
+        store.start(trip(), 0)
+        runCurrent()
+        var taken = false
+        store.publishOffer(RouteOfferEvent(OfferReason.Faster, 300.0, "Trade Street", accept = { taken = true }, dismiss = {}))
+        store.routeOffer.value?.accept?.invoke()
+        assertTrue(taken)
+        store.end()
+        assertNull(store.routeOffer.value)
     }
 
     @Test

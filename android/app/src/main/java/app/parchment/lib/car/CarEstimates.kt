@@ -38,3 +38,16 @@ fun carShownEstimate(remainingSeconds: Double, remainingMeters: Double, metric: 
     val distance = bannerDistance(remainingMeters, metric)
     return CarShownEstimate((remainingSeconds / 60).roundToInt(), "${distance.value} ${distance.unit.id}", color)
 }
+
+/** Below this speed the time to the next maneuver comes from the trip's own pace instead. */
+private const val MOVING_MPS = 1.0
+
+/**
+ * Seconds to the next maneuver for the cluster: at the current speed while moving, else the trip's remaining time
+ * spread evenly over its remaining distance.
+ */
+fun carStepSeconds(metersToManeuver: Double, speedMps: Double, remainingMeters: Double, remainingSeconds: Double): Double = when {
+    speedMps > MOVING_MPS -> metersToManeuver / speedMps
+    remainingMeters > 0 -> remainingSeconds * (metersToManeuver / remainingMeters).coerceAtMost(1.0)
+    else -> 0.0
+}

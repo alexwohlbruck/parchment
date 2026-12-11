@@ -15,7 +15,7 @@ import app.parchment.lib.guidance.ALTERNATIVES_CHECK_INTERVAL_MS
 import app.parchment.lib.guidance.AlternativeCandidate
 import app.parchment.lib.guidance.AlternativeOffer
 import app.parchment.lib.guidance.currentCandidate
-import app.parchment.lib.guidance.OfferReason
+import app.parchment.lib.guidance.offerHeadline
 import app.parchment.lib.guidance.alternativeCandidate
 import app.parchment.lib.guidance.chooseOffer
 import app.parchment.lib.guidance.coordinates
@@ -23,11 +23,11 @@ import app.parchment.lib.guidance.puckOrigin
 import app.parchment.lib.guidance.segmentAt
 import app.parchment.lib.guidance.shouldCheckAlternatives
 import app.parchment.lib.i18n.rememberTranslate
-import app.parchment.lib.time.formatDurationCompact
 import app.parchment.services.guidance.RerouteService
 import app.parchment.services.guidance.canReroute
 import app.parchment.stores.guidance.GuidanceStatus
 import app.parchment.stores.guidance.GuidanceStore
+import app.parchment.stores.guidance.RouteOfferEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -65,6 +65,7 @@ class AlternativeRoutes internal constructor(
     internal fun show(next: RouteOffer?) {
         offer = next
         preview(next?.offer?.route)
+        store.publishOffer(next?.let { RouteOfferEvent(it.offer.reason, it.offer.saved, it.offer.via, ::accept, ::dismiss) })
     }
 
     /** Draws [route] faded beside the one followed, or clears it with null. */
@@ -121,7 +122,12 @@ class AlternativeRoutes internal constructor(
 fun rememberAlternativeRoutes(store: GuidanceStore, canvas: MapCanvasState, service: RerouteService): AlternativeRoutes {
     val scope = rememberCoroutineScope()
     val routes = remember(store, canvas) { AlternativeRoutes(store, canvas, service, scope) }
-    DisposableEffect(routes) { onDispose { canvas.alternativeLine = null } }
+    DisposableEffect(routes) {
+        onDispose {
+            canvas.alternativeLine = null
+            store.publishOffer(null)
+        }
+    }
     LaunchedEffect(store.state.value.route) { routes.show(null) }
     LaunchedEffect(routes) {
         while (true) {
@@ -170,9 +176,5 @@ private suspend fun candidates(store: GuidanceStore, service: RerouteService, ga
 @Composable
 fun AlternativeOfferCard(offer: RouteOffer, onAccept: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val t = rememberTranslate()
-    val headline = when (offer.offer.reason) {
-        OfferReason.Faster -> t("guidance.alternatives.faster", mapOf("duration" to formatDurationCompact(offer.offer.saved)))
-        else -> t("guidance.alternatives.${offer.offer.reason.id}")
-    }
-    OfferCard(offer, headline, offer.offer.via?.let { t("guidance.alternatives.via", mapOf("street" to it)) }, OFFER_SECONDS, onAccept, onDismiss, modifier)
+    OfferCard(offer, offerHeadline(offer.offer.reason, offer.offer.saved, t), offer.offer.via?.let { t("guidance.alternatives.via", mapOf("street" to it)) }, OFFER_SECONDS, onAccept, onDismiss, modifier)
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -39,12 +42,14 @@ import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
 import app.parchment.types.Coordinates
+import app.parchment.views.map.LocalSheetRaise
 import kotlinx.coroutines.launch
 
 /** `CreateNote.vue`: a note for mappers at the point under the centre pin, sent as the user's OpenStreetMap account. */
 @Composable
 fun CreateNote(route: Route.NoteCreate) {
     val container = LocalAppContainer.current
+    val raise = LocalSheetRaise.current
     val navigator = LocalAppNavigator.current
     val map = LocalMapCanvasState.current
     val translate = rememberTranslate()
@@ -57,17 +62,15 @@ fun CreateNote(route: Route.NoteCreate) {
     var sending by remember { mutableStateOf(false) }
 
     DisposableEffect(route) {
-        start?.let {
-            container.centrePinStore.show(route, it)
-            map.flyTo(it, PIN_ZOOM)
-        }
+        start?.let { container.centrePinStore.show(route, it) }
         onDispose { container.centrePinStore.hide(route) }
     }
+    LaunchedEffect(route, map.isStyleLoaded) { if (map.isStyleLoaded) start?.let { map.flyTo(it, PIN_ZOOM) } }
 
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("notes.createNote"))
         if (!connected) return@Column OsmConnectPrompt()
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.onFocusChanged { if (it.hasFocus) raise() }.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 NoteHeadIcon(closed = false)
                 point?.let { Text(coordinatesLabel(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }

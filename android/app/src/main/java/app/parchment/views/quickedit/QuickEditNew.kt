@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +50,7 @@ import app.parchment.types.OsmServerConfig
 import app.parchment.types.PresetSummary
 import app.parchment.types.SubmitEditElement
 import app.parchment.types.SubmitEditInput
+import app.parchment.views.map.LocalSheetRaise
 import app.parchment.views.notes.PIN_ZOOM
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -58,6 +61,7 @@ import kotlinx.serialization.json.contentOrNull
 @Composable
 fun QuickEditNew(route: Route.QuickEditNew) {
     val container = LocalAppContainer.current
+    val raise = LocalSheetRaise.current
     val navigator = LocalAppNavigator.current
     val map = LocalMapCanvasState.current
     val context = LocalContext.current
@@ -89,12 +93,10 @@ fun QuickEditNew(route: Route.QuickEditNew) {
     }
 
     DisposableEffect(route) {
-        start?.let {
-            container.centrePinStore.show(route, it)
-            map.flyTo(it, PIN_ZOOM)
-        }
+        start?.let { container.centrePinStore.show(route, it) }
         onDispose { container.centrePinStore.hide(route) }
     }
+    LaunchedEffect(route, map.isStyleLoaded) { if (map.isStyleLoaded) start?.let { map.flyTo(it, PIN_ZOOM) } }
     val launchPreset = app.parchment.router.LocalLaunchOptions.current.osmExpandValue("preset")
     LaunchedEffect(route) {
         config = container.osmAccount.serverConfig()
@@ -110,7 +112,7 @@ fun QuickEditNew(route: Route.QuickEditNew) {
     Column(Modifier.fillMaxSize()) {
         SheetHeader(t("quickEdit.addTitle"))
         if (!connected) return@Column OsmConnectPrompt()
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.onFocusChanged { if (it.hasFocus) raise() }.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickEditHeader(title, current?.summary, brandLogo.takeIf { tags["brand:wikidata"] != null }) {
                 if (current != null) {
                     TextButton({ preset = null }, contentPadding = PaddingValues(horizontal = 0.dp)) { Text(t("quickEdit.changeType")) }

@@ -150,8 +150,9 @@ fun CentrePin(state: MapCanvasState) {
     LaunchedEffect(pin?.owner) {
         snapshotFlow { state.cameraMoves }.collect { state.visibleCenter()?.first?.let(store::moved) }
     }
-    val image = remember(state.loadedStyle) { state.loadedStyle?.style?.getImage(PIN_IMAGE)?.asImageBitmap() } ?: return
+    val image = remember(state.loadedStyle, state.isMoving) { state.loadedStyle?.style?.getImage(PIN_IMAGE)?.asImageBitmap() }
     val density = LocalDensity.current
+    if (image == null) return FallbackPin(state)
     Box(
         Modifier
             .offset {
@@ -162,4 +163,24 @@ fun CentrePin(state: MapCanvasState) {
             .wrapContentSize(unbounded = true)
             .requiredSize(with(density) { image.width.toDp() }, with(density) { image.height.toDp() }),
     ) { Image(image, contentDescription = null) }
+}
+
+/** The pin as a symbol, for a style without the selected-place image. */
+@Composable
+private fun FallbackPin(state: MapCanvasState) {
+    val size = 40.dp
+    val half = with(LocalDensity.current) { (size / 2).roundToPx() }
+    val tall = with(LocalDensity.current) { size.roundToPx() }
+    Icon(
+        painterResource(R.drawable.ic_location_on),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .offset {
+                state.cameraMoves
+                val (_, screen) = state.visibleCenter() ?: return@offset IntOffset(-10_000, -10_000)
+                IntOffset(screen.x.roundToInt() - half, screen.y.roundToInt() - tall)
+            }
+            .size(size),
+    )
 }

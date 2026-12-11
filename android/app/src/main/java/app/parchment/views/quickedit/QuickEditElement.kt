@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,9 +26,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.parchment.AppContainer
 import app.parchment.LocalAppContainer
 import app.parchment.components.osm.OsmConnectPrompt
 import app.parchment.components.osm.rememberOsmConnected
@@ -37,6 +40,7 @@ import app.parchment.components.quickedit.QuickEditForm
 import app.parchment.components.quickedit.QuickEditHeader
 import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.ui.openInAppBrowser
 import app.parchment.lib.api.ApiException
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.i18n.rememberTranslate
@@ -54,9 +58,8 @@ import app.parchment.types.PresetSummary
 import app.parchment.types.SubmitEditElement
 import app.parchment.types.SubmitEditInput
 import app.parchment.types.SubmitEditResult
+import app.parchment.views.map.LocalSheetRaise
 import app.parchment.views.notes.PIN_ZOOM
-import app.parchment.components.ui.openInAppBrowser
-import app.parchment.AppContainer
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -70,6 +73,7 @@ private enum class Mode { Form, Type, Closed }
 @Composable
 fun QuickEditElement(route: Route.QuickEditElement) {
     val container = LocalAppContainer.current
+    val raise = LocalSheetRaise.current
     val navigator = LocalAppNavigator.current
     val map = LocalMapCanvasState.current
     val context = LocalContext.current
@@ -119,10 +123,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                 }
             }
             val e = response.element
-            if (e.lat != null && e.lon != null) {
-                container.centrePinStore.show(route, Coordinates(e.lat, e.lon))
-                map.flyTo(Coordinates(e.lat, e.lon), PIN_ZOOM)
-            }
+            if (e.lat != null && e.lon != null) container.centrePinStore.show(route, Coordinates(e.lat, e.lon))
         } catch (e: ApiException) {
             val placeId = route.place
             if ((e.status == 404 || e.status == 410) && placeId != null) {
@@ -139,6 +140,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
         }
     }
     DisposableEffect(route) { onDispose { container.centrePinStore.hide(route) } }
+    LaunchedEffect(origin, map.isStyleLoaded) { if (map.isStyleLoaded) origin?.let { map.flyTo(it, PIN_ZOOM) } }
 
     fun choose(summary: PresetSummary, brand: app.parchment.types.NsiBrand?) {
         scope.launch {
@@ -187,7 +189,7 @@ fun QuickEditElement(route: Route.QuickEditElement) {
                 Text(loadError.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> element?.let { current ->
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.onFocusChanged { if (it.hasFocus) raise() }.imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     QuickEditHeader(name, preset?.summary, brandLogo.takeIf { tags["brand:wikidata"] != null }) {
                         Text(t("quickEdit.editingElement", mapOf("element" to "${current.type} ${current.id}")), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

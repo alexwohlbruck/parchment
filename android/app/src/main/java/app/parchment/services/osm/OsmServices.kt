@@ -75,7 +75,7 @@ class NotesService(private val api: ApiClient, private val store: NotesStore, pr
         fixture?.let { store.merge(it.notes) }
         val fetched = coroutineScope {
             store.unloadedTiles(bbox).mapNotNull { tile -> NoteTiles.bboxOf(tile)?.let { tile to it } }.map { (tile, box) ->
-                async { tile to runCatching { api.get<List<OsmNote>>("notes" + queryString("bbox" to NoteTiles.string(box))) }.getOrNull() }
+                async { tile to runCatching { api.get<List<OsmNote>>("notes?" + queryString("bbox" to NoteTiles.string(box))) }.getOrNull() }
             }.awaitAll()
         }.filter { it.second != null }
         store.loaded(fetched.map { it.first }, fetched.flatMap { it.second.orEmpty() })
@@ -118,20 +118,20 @@ class QuickEditService(private val api: ApiClient, private val account: OsmAccou
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false }
 
     suspend fun searchPresets(query: String, geometry: String?): PresetSearchResults =
-        api.get("osm/presets/search" + queryString(listOfNotNull("q" to query, geometry?.let { "geometry" to it })))
+        api.get("osm/presets/search?" + queryString(listOfNotNull("q" to query, geometry?.let { "geometry" to it })))
 
     suspend fun preset(id: String): EditablePreset = api.get("osm/presets/$id")
 
     suspend fun element(type: String, id: Long): OsmElementResponse = api.get("osm/element/$type/$id")
 
     suspend fun duplicates(lat: Double, lng: Double, presetId: String): List<DuplicateCandidate> = account.fixture?.duplicates ?: runCatching {
-        api.get<Results>("osm/duplicates" + queryString("lat" to lat.toString(), "lng" to lng.toString(), "presetId" to presetId)).results
+        api.get<Results>("osm/duplicates?" + queryString("lat" to lat.toString(), "lng" to lng.toString(), "presetId" to presetId)).results
     }.getOrDefault(emptyList())
 
     /** The user's pending edit of this element, whose tags replace the live ones. */
     suspend fun pendingEdit(type: String, id: Long): OsmEdit? {
         if (account.fixture != null) return null
-        return runCatching { api.get<Edits>("osm/edits" + queryString("osmType" to type, "osmId" to id.toString())).edits.firstOrNull() }.getOrNull()
+        return runCatching { api.get<Edits>("osm/edits?" + queryString("osmType" to type, "osmId" to id.toString())).edits.firstOrNull() }.getOrNull()
     }
 
     /** A place found on the web (`?place=`), for the tags and type it would be added with. */

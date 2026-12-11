@@ -132,7 +132,7 @@ fun PresetPicker(geometry: String?, onSelect: (PresetSummary) -> Unit, onSelectB
     var searching by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val q = query.trim()
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { if (launchQuery.isEmpty()) runCatching { focus.requestFocus() } }
     LaunchedEffect(q) {
         if (q.length < 2) return@LaunchedEffect run { results = PresetSearchResults() }
         delay(200)

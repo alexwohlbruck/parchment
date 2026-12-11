@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -35,10 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -49,6 +53,7 @@ import app.parchment.components.map.markers.NoteResolvedBadge
 import app.parchment.components.notes.NoteCommentRow
 import app.parchment.components.osm.OsmConnectButton
 import app.parchment.components.osm.rememberOsmConnected
+import app.parchment.components.sheet.LocalSheetHiddenBottom
 import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.openInAppBrowser
@@ -58,6 +63,8 @@ import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
 import app.parchment.types.Coordinates
 import app.parchment.types.OsmNote
+import app.parchment.views.map.LocalSheetRaise
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private const val NOTE_ZOOM = 17.0
@@ -72,6 +79,7 @@ private enum class NoteAction(val success: String, val failure: String) {
 @Composable
 fun NoteDetail(route: Route.Note) {
     val container = LocalAppContainer.current
+    val raise = LocalSheetRaise.current
     val map = LocalMapCanvasState.current
     val context = LocalContext.current
     val translate = rememberTranslate()
@@ -92,12 +100,12 @@ fun NoteDetail(route: Route.Note) {
 
     LaunchedEffect(id) {
         id ?: return@LaunchedEffect run { loading = false }
-        note?.let(::show)
-        runCatching { container.notesService.fetch(id) }.getOrNull()?.let { fresh ->
-            if (note == null) show(fresh)
-            note = fresh
-        }
+        runCatching { container.notesService.fetch(id) }.getOrNull()?.let { note = it }
         loading = false
+    }
+    val located = note?.let { Coordinates(it.lat, it.lng) }
+    LaunchedEffect(located, map.isStyleLoaded) {
+        if (located != null && map.isStyleLoaded) note?.let(::show)
     }
     DisposableEffect(route) { onDispose { if (map.selection?.owner == route) map.selection = null } }
 
@@ -144,7 +152,8 @@ fun NoteDetail(route: Route.Note) {
             }
         }
         if (current != null && (connected || container.osmAccount.isConnectOffered)) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+            val hidden = LocalSheetHiddenBottom.current
+            Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.offset { IntOffset(0, -hidden().roundToInt()) }.imePadding().onFocusChanged { if (it.hasFocus) raise() }) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val trimmed = text.trim()
                     when {

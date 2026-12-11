@@ -30,6 +30,9 @@ struct MapCanvas: UIViewRepresentable {
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
 
+    /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
+    @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
+
     func makeCoordinator() -> Coordinator {
         Coordinator(store: .shared, styles: .shared, settings: .shared)
     }
@@ -42,7 +45,7 @@ struct MapCanvas: UIViewRepresentable {
         view.compassView.compassVisibility = .hidden
         view.logoView.isHidden = true
         view.attributionButtonPosition = .bottomLeft
-        view.attributionButtonMargins = CGPoint(x: 16, y: MobileNavigation.peekHeight)
+        view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).
         view.toleranceForSnappingToNorth = 0
@@ -685,8 +688,7 @@ struct MapCanvas: UIViewRepresentable {
             // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
             mapView.attributionButtonMargins = trailing > 0
                 ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
-                // Clears the floating sheet on Home-button phones too, where it sits higher above the bottom edge.
-                : CGPoint(x: 16, y: MobileNavigation.peekHeight + 24)
+                : MapCanvas.phoneAttributionMargins
         }
 
         func showSelectedPlace(_ place: SelectedPlace?) {

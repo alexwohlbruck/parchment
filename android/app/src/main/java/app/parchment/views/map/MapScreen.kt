@@ -94,6 +94,9 @@ import app.parchment.components.map.markers.FriendMarkers
 import app.parchment.components.map.markers.TrackerMarkers
 import app.parchment.components.vehicles.VehiclePickBanner
 import app.parchment.components.guidance.GuidanceResumeOffer
+import androidx.compose.animation.core.animateDpAsState
+import app.parchment.components.guidance.RETURN_BAR_INSET
+import app.parchment.components.guidance.rememberGuidanceResumeOffer
 import app.parchment.components.map.StatusBarScrim
 import app.parchment.components.sheet.LocalTopBarInset
 import app.parchment.components.search.SearchThisArea
@@ -202,6 +205,8 @@ fun MapScreen(
             }
             return@BoxWithConstraints
         }
+        val resumeOffer = rememberGuidanceResumeOffer()
+        val offerInset by animateDpAsState(if (resumeOffer.shown) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
         val topBar = LocalTopBarInset.current
         TrackerMarkers(mapCanvasState)
         FriendMarkers(mapCanvasState)
@@ -209,7 +214,7 @@ fun MapScreen(
         MapToolOverlay(mapCanvasState, toolsUi)
         val mapStart = with(LocalDensity.current) { if (wide) mapCanvasState.startPadding.toDp() else 0.dp }
         Box(Modifier.fillMaxSize().padding(start = mapStart)) {
-            SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar))
+            SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar + offerInset))
             VehiclePickBanner(mapCanvasState, Modifier.align(Alignment.TopCenter).padding(top = topBar))
         }
 
@@ -236,7 +241,7 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp + topBar, end = CONTROL_MARGIN),
+                .padding(top = 8.dp + topBar + offerInset, end = CONTROL_MARGIN),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -282,6 +287,7 @@ fun MapScreen(
 
         StatusBarScrim()
         GuidanceResumeOffer(
+            resumeOffer,
             chrome
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.statusBars)

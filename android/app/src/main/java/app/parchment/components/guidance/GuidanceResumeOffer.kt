@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,32 +35,47 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.i18n.rememberTranslate
+import app.parchment.stores.guidance.GuidanceSnapshot
+
+/** The guidance a cut-short process left behind, offered until it's taken up, discarded or guidance starts anew. */
+@Stable
+class GuidanceResumeOfferState(initial: GuidanceSnapshot?) {
+    var snapshot by mutableStateOf(initial)
+
+    val shown: Boolean get() = snapshot != null
+}
+
+@Composable
+fun rememberGuidanceResumeOffer(): GuidanceResumeOfferState {
+    val container = LocalAppContainer.current
+    val state = remember { GuidanceResumeOfferState(container.resumableGuidance()) }
+    val guidance by container.guidanceStore.state.collectAsStateWithLifecycle()
+    LaunchedEffect(guidance.isActive) { if (guidance.isActive) state.snapshot = null }
+    return state
+}
 
 /** After the process was cut short mid-leg: a capsule offering to continue guidance, swiped away to discard. */
 @Composable
-fun GuidanceResumeOffer(modifier: Modifier = Modifier) {
+fun GuidanceResumeOffer(state: GuidanceResumeOfferState, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
     val t = rememberTranslate()
-    val guidance by container.guidanceStore.state.collectAsStateWithLifecycle()
-    var snapshot by remember { mutableStateOf(container.resumableGuidance()) }
     val starter = rememberGuidanceStarter()
 
     val dismiss = rememberSwipeToDismissBoxState()
     LaunchedEffect(dismiss.currentValue) {
         if (dismiss.currentValue != SwipeToDismissBoxValue.Settled) {
             container.discardResumableGuidance()
-            snapshot = null
+            state.snapshot = null
         }
     }
-    LaunchedEffect(guidance.isActive) { if (guidance.isActive) snapshot = null }
 
     AnimatedVisibility(
-        visible = snapshot != null,
+        visible = state.shown,
         modifier = modifier,
         enter = slideInVertically { -it } + fadeIn(),
         exit = slideOutVertically { -it } + fadeOut(),
     ) {
-        val offer = snapshot ?: return@AnimatedVisibility
+        val offer = state.snapshot ?: return@AnimatedVisibility
         val block = starter.blocked
         SwipeToDismissBox(state = dismiss, backgroundContent = {}) {
             Surface(

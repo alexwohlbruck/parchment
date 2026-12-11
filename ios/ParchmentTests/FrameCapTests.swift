@@ -47,10 +47,17 @@ struct FrameCapTests {
         #expect(FrameCap.carFps(gesture: false, guiding: true, lowPower: true) == 30)
     }
 
-    @Test func sustainedFairThermalStateEscalatesToHot() {
-        #expect(ThermalTier(.fair, warmDuration: 15) == .warm)
-        #expect(ThermalTier(.fair, warmDuration: ThermalTier.sustainedWarmDuration) == .hot)
-        #expect(ThermalTier(.nominal, warmDuration: 60) == .nominal)
+    @Test func onlySeriousOrCriticalThermalStateIsHot() {
+        #expect(ThermalTier(.nominal) == .nominal)
+        #expect(ThermalTier(.fair) == .warm)
+        #expect(ThermalTier(.serious) == .hot)
+        #expect(ThermalTier(.critical) == .hot)
+    }
+
+    @Test func aWarmDeviceKeepsBalancedQuality() {
+        let memory: UInt64 = 8_000_000_000
+        #expect(RenderTier.tier(lowPower: false, memory: memory, model: "iPhone17,1", thermal: ThermalTier(.fair)) == .balanced)
+        #expect(RenderTier.tier(lowPower: false, memory: memory, model: "iPhone17,1", thermal: ThermalTier(.serious)) == .battery)
     }
 
     @Test func placementIntervalStepsUpWhenWarmOrHot() {

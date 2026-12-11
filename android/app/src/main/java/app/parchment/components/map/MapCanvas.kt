@@ -34,7 +34,6 @@ import app.parchment.lib.map.startCameraRecording
 import android.app.Activity
 import java.io.File
 import app.parchment.lib.map.RenderQuality
-import app.parchment.lib.map.SUSTAINED_WARM_MS
 import app.parchment.lib.map.ThermalTier
 import app.parchment.lib.map.isLowEndDevice
 import app.parchment.lib.map.mapPlacementIntervalMs
@@ -1341,35 +1340,19 @@ private fun rememberThermalTier(): ThermalTier {
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var status by remember(power) { mutableIntStateOf(power.currentThermalStatus) }
     var headroom by remember(power) { mutableFloatStateOf(Float.NaN) }
-    var lightSinceMs by remember(power) {
-        mutableStateOf(if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_LIGHT) SystemClock.elapsedRealtime() else null)
-    }
     var tier by remember(power) { mutableStateOf(thermalTierOf(status)) }
 
     fun recompute() {
-        val warmForMs = lightSinceMs?.let { SystemClock.elapsedRealtime() - it } ?: 0L
-        tier = thermalTierOf(status, headroom, tier, warmForMs)
+        tier = thermalTierOf(status, headroom, tier)
     }
 
     DisposableEffect(context, power) {
         val listener = PowerManager.OnThermalStatusChangedListener { next ->
             status = next
-            if (next >= PowerManager.THERMAL_STATUS_LIGHT) {
-                if (lightSinceMs == null) lightSinceMs = SystemClock.elapsedRealtime()
-            } else {
-                lightSinceMs = null
-            }
             recompute()
         }
         power.addThermalStatusListener(context.mainExecutor, listener)
         onDispose { power.removeThermalStatusListener(listener) }
-    }
-
-    LaunchedEffect(lightSinceMs) {
-        val since = lightSinceMs ?: return@LaunchedEffect
-        val remaining = SUSTAINED_WARM_MS - (SystemClock.elapsedRealtime() - since)
-        if (remaining > 0) delay(remaining)
-        recompute()
     }
 
     LaunchedEffect(power) {

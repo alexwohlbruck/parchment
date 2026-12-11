@@ -147,8 +147,6 @@ struct MapCanvas: UIViewRepresentable {
         private var guidedMove = GuidedMove()
         private var guidedRest: Task<Void, Never>?
         private var isGuiding = false
-        private var warmSince: Date?
-        private var warmEscalationTask: Task<Void, Never>?
         private var pendingBottomPadding: CGFloat?
         private var hasLoadedStyle = false
         /// Locate was asked for before the first fix.
@@ -203,7 +201,6 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         deinit {
-            warmEscalationTask?.cancel()
             NotificationCenter.default.removeObserver(self)
         }
 
@@ -353,24 +350,7 @@ struct MapCanvas: UIViewRepresentable {
         func applyFrameCap() {
             guard let mapView else { return }
             let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-            let state = ProcessInfo.processInfo.thermalState
-            if state == .fair {
-                if warmSince == nil {
-                    warmSince = Date()
-                    warmEscalationTask?.cancel()
-                    warmEscalationTask = Task { [weak self] in
-                        try? await Task.sleep(for: .seconds(ThermalTier.sustainedWarmDuration))
-                        guard !Task.isCancelled else { return }
-                        await MainActor.run { self?.applyFrameCap() }
-                    }
-                }
-            } else {
-                warmSince = nil
-                warmEscalationTask?.cancel()
-                warmEscalationTask = nil
-            }
-            let warmDuration = warmSince.map { Date().timeIntervalSince($0) } ?? 0
-            let thermal = ThermalTier(state, warmDuration: warmDuration)
+            let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
             let memory = ProcessInfo.processInfo.physicalMemory
             let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)
             let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(

@@ -15,6 +15,10 @@ struct MacSidebarLayout<Map: View>: View {
     @SceneStorage("sidebarVisible") private var sidebarVisible = true
     @SceneStorage("sidebarWidth") private var sidebarWidth = Double(MacSidebarMetrics.idealWidth)
     @State private var mapSafeLeading: CGFloat = 0
+    /// Saved when the window goes to the background: written back on every layout, it would become the ideal and pin
+    /// the sidebar at whatever width it first drew.
+    @State private var liveWidth: CGFloat = 0
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
@@ -32,9 +36,7 @@ struct MacSidebarLayout<Map: View>: View {
                     }
             }
             .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                if width >= MacSidebarMetrics.minWidth { sidebarWidth = Double(width) }
-            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { liveWidth = $0 }
         } detail: {
             map
                 .ignoresSafeArea()
@@ -44,6 +46,9 @@ struct MacSidebarLayout<Map: View>: View {
         .onChange(of: sidebarVisible, initial: true) { _, visible in commands.isCardRaised = visible }
         // A page opened from the map, a menu or a link needs the sidebar it shows in.
         .onChange(of: router.isContentOpen) { _, open in if open, !sidebarVisible { withAnimation { sidebarVisible = true } } }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active, liveWidth >= MacSidebarMetrics.minWidth { sidebarWidth = Double(liveWidth) }
+        }
         .onChange(of: mapSafeLeading, initial: true) { _, cover in
             mapStore.leadingCover = cover
             mapStore.floatingCardTrailing = cover
@@ -62,7 +67,8 @@ struct MacSidebarLayout<Map: View>: View {
 }
 
 nonisolated enum MacSidebarMetrics {
-    static let minWidth: CGFloat = 280
-    static let idealWidth: CGFloat = 340
-    static let maxWidth: CGFloat = 480
+    /// Maps' own sidebar width, so the map keeps the window; the divider still drags wider.
+    static let minWidth: CGFloat = 220
+    static let idealWidth: CGFloat = 250
+    static let maxWidth: CGFloat = 360
 }

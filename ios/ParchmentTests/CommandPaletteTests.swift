@@ -146,7 +146,7 @@ struct HotkeyTests {
         #expect(Set(listed) == Set(Hotkey.allCases))
         #expect(Hotkey.items(inMac: .app) == [.settings])
         #expect(Hotkey.items(inMac: .edit) == [.search])
-        #expect(Hotkey.items(inMac: .view) == [.zoomIn, .zoomOut, .resetNorth, .layers, .toggleCard])
+        #expect(Hotkey.items(inMac: .view) == [.zoomIn, .zoomOut, .resetNorth, .layers])
     }
 
     @Test func onlyEscapeWorksInImmersiveRoutes() {

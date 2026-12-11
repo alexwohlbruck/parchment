@@ -8,7 +8,6 @@ struct ShareLocationRow: View {
     var detailed = false
 
     @State private var choosing = false
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     private let sharing = LocationSharingStore.shared
 
@@ -25,7 +24,7 @@ struct ShareLocationRow: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(detailed ? "friends.detail.shareMyLocation" : "friends.locationSharing")
-                if typeSize.isAccessibilitySize, !saving { timeLeft }
+                if !saving { timeLeft }
                 if unavailable {
                     Text("friends.remoteLocationUnavailable").font(.footnote).foregroundStyle(.secondary)
                 } else if detailed {
@@ -48,8 +47,6 @@ struct ShareLocationRow: View {
             Spacer(minLength: 8)
             if saving {
                 ProgressView()
-            } else if !typeSize.isAccessibilitySize {
-                timeLeft
             }
             Toggle(isOn: Binding(get: { isOn }, set: { toggle($0) })) {
                 Text("friends.locationSharing")

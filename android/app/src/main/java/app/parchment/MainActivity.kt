@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
         container.offlineStore.start()
         launch.server?.let(container.serverStore::select)
         launch.accent?.let(container.themeStore::setAccent)
+        container.identityStore.fixtureSeed = launch.fixtureSeed
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         container.onboardingStore.preview = launch.onboarding
         openFrom(intent)

@@ -5,7 +5,8 @@ import WidgetKit
 
 struct NearbyEntry: TimelineEntry {
     enum Content {
-        case stations([NearbyStation])
+        /// With Around you's maps and the fix, for the large size's mini map.
+        case stations([NearbyStation], maps: [String: MapSnapshot], here: Coordinates?)
         case signedOut, noLocation, none
     }
 
@@ -36,8 +37,9 @@ struct NearbyProvider: TimelineProvider {
         }
         guard let snapshot = PlatformSnapshotFile.read(), let api = SharedApi.client(snapshot) else { return once(.signedOut) }
         var stations: [NearbyStation] = []
-        if let fix = WidgetLocation.fix, now.timeIntervalSince(fix.at) < NearbyDepartures.staleFix {
-            stations = await WidgetSources.stations(near: fix.coordinates, api: api, now: now)
+        let fix = WidgetLocation.fix.flatMap { now.timeIntervalSince($0.at) < NearbyDepartures.staleFix ? $0.coordinates : nil }
+        if let fix {
+            stations = await WidgetSources.stations(near: fix, api: api, now: now)
         }
         if stations.isEmpty {
             for stop in snapshot.stops.prefix(2) {
@@ -47,7 +49,8 @@ struct NearbyProvider: TimelineProvider {
         if stations.isEmpty { return once(WidgetLocation.fix == nil && snapshot.stops.isEmpty ? .noLocation : .none) }
         let runs = Set(stations.flatMap { $0.lines.flatMap(\.departures) }).sorted()
         let reload = max(now.addingTimeInterval(Self.minimumReload), runs.dropFirst().first ?? .distantPast)
-        let entries = (0..<30).map { NearbyEntry(date: now.addingTimeInterval(Double($0) * 60), content: .stations(stations)) }
+        let maps = WidgetFeedFile.read().maps
+        let entries = (0..<30).map { NearbyEntry(date: now.addingTimeInterval(Double($0) * 60), content: .stations(stations, maps: maps, here: fix)) }
         return Timeline(entries: entries, policy: .after(reload))
     }
 }
@@ -68,18 +71,27 @@ private struct NearbyView: View {
     let entry: NearbyEntry
 
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         switch entry.content {
         case .signedOut: WidgetMessage(text: "platform.widget.signIn")
         case .noLocation: WidgetMessage(text: "platform.widget.noLocation", systemImage: "location.fill")
         case .none: WidgetMessage(text: "platform.widget.nearby.none", systemImage: "tram.fill")
-        case .stations(let all):
+        case .stations(let all, let maps, let here):
             let stations = NearbyDepartures.at(entry.date, all).filter { !$0.lines.isEmpty }
             if let first = stations.first {
                 switch family {
                 case .systemSmall: SmallNearby(station: first, now: entry.date)
-                case .systemLarge: board(Array(stations.prefix(2)), rows: stations.count > 1 ? 4 : 8)
+                case .systemLarge:
+                    if let map = WidgetMapImage(maps, family: "medium", dark: colorScheme == .dark) {
+                        VStack(spacing: 12) {
+                            StationsMap(map: map, stations: Array(stations.prefix(2)), here: here)
+                            board([first], rows: 5)
+                        }
+                    } else {
+                        board(Array(stations.prefix(2)), rows: stations.count > 1 ? 4 : 8)
+                    }
                 default: board([first], rows: 4)
                 }
             } else {
@@ -101,6 +113,54 @@ private struct NearbyView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// Around you's medium map with the stations on it, for the large size; the nearest station is the one the board shows.
+private struct StationsMap: View {
+    let map: WidgetMapImage
+    let stations: [NearbyStation]
+    let here: Coordinates?
+
+    var body: some View {
+        let frame = map.snapshot.frame
+        Color.clear
+            .aspectRatio(frame.width / frame.height, contentMode: .fit)
+            .overlay {
+                GeometryReader { geometry in
+                    ZStack(alignment: .topLeading) {
+                        Image(uiImage: map.image).resizable().widgetAccentedRenderingMode(.desaturated)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                        ForEach(Array(stations.enumerated()).reversed(), id: \.element.id) { index, station in
+                            let point = map.point(station.coordinates, in: geometry.size)
+                            if frame.contains(station.coordinates, margin: 0), point.y < geometry.size.height - MapCredit.height - 8 {
+                                Link(destination: AppLinks.path(station.path)) { StationPin(nearest: index == 0) }
+                                    .position(point)
+                            }
+                        }
+                        if let here, frame.contains(here, margin: 0) {
+                            PositionDot().position(map.point(here, in: geometry.size))
+                        }
+                        MapCredit(text: map.snapshot.attribution ?? MapAttribution.fallback, trailing: 8)
+                    }
+                }
+            }
+            .clipShape(.rect(cornerRadius: 12))
+    }
+}
+
+private struct StationPin: View {
+    let nearest: Bool
+
+    var body: some View {
+        Image(systemName: "tram.fill")
+            .font(.system(size: nearest ? 11 : 9, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: nearest ? 22 : 18, height: nearest ? 22 : 18)
+            .background(nearest ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.gray), in: .circle)
+            .overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }
+            .shadow(color: .black.opacity(0.25), radius: 1.5, y: 1)
+            .widgetAccentable()
     }
 }
 

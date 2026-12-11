@@ -68,10 +68,13 @@ fun AskPage(route: Route, onBack: () -> Unit) {
     }
     fun icon(name: String): @Composable () -> Unit = { LucideIcon(name, 20.dp) }
 
-    SettingsPage(t("settings.ask.title"), onBack, snackbarHostState = snackbar) {
+    val target = (route as? Route.AskSettings)?.section
+    val sections = if (values.enabled) listOf("ask", "ask-data", "ask-history", "ask-key") else listOf("ask")
+    SettingsPage(t("settings.ask.title"), onBack, snackbarHostState = snackbar, scrollToItem = sections.indexOf(target).takeIf { it >= 0 }) {
         item {
             SettingsSection(
                 title = t("settings.ask.title"),
+                flash = target == "ask",
                 rows = listOfNotNull(
                     switchRow(t("settings.ask.enabled.title"), icon("MessageCircleQuestion"), values.enabled, t("settings.ask.enabled.description")) { on ->
                         update { it.copy(enabled = on) }
@@ -86,6 +89,7 @@ fun AskPage(route: Route, onBack: () -> Unit) {
         item {
             SettingsSection(
                 title = t("settings.ask.data.title"),
+                flash = target == "ask-data",
                 rows = listOf(
                     switchRow(t("settings.ask.shareLocation.title"), icon("LocateFixed"), values.shareLocation, t("settings.ask.shareLocation.description")) { on ->
                         update { it.copy(shareLocation = on) }
@@ -99,6 +103,7 @@ fun AskPage(route: Route, onBack: () -> Unit) {
         item {
             SettingsSection(
                 title = t("settings.ask.history.title"),
+                flash = target == "ask-history",
                 rows = listOfNotNull(
                     switchRow(t("settings.ask.history.save.title"), icon("History"), values.saveHistory, t("settings.ask.history.save.description")) { on ->
                         update { it.copy(saveHistory = on) }
@@ -131,13 +136,14 @@ fun AskPage(route: Route, onBack: () -> Unit) {
         item {
             SettingsSection(
                 title = t("settings.ask.key.title"),
+                flash = target == "ask-key",
                 rows = listOf(
                     SettingsRow(
                         headline = t("settings.ask.key.item"),
                         supporting = t("settings.ask.key.description"),
                         leading = icon("KeyRound"),
                         trailing = { Text(t("settings.ask.key.action"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) },
-                        onClick = { navigator.navigate(Route.Integrations) },
+                        onClick = { navigator.navigate(Route.Integrations(focus = "openrouter")) },
                     ),
                 ),
             )

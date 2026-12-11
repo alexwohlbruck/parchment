@@ -33,7 +33,7 @@ struct AskThreadList: View {
             ContentUnavailableView {
                 Label("ask.history.off.title", systemImage: "clock.arrow.circlepath")
             } actions: {
-                Button("ask.history.off.action") { Router.shared.push(.askSettings) }
+                Button("ask.history.off.action") { Router.shared.push(.askSettings()) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }

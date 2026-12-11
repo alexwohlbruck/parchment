@@ -38,6 +38,13 @@ enum LaunchOptions {
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
     /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
     static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
+    /// A fixture admin holding every permission, with users, roles, integrations and keys from `AdminFixture` (11c).
+    static var adminFixture: Bool { UserDefaults.standard.bool(forKey: "admin-fixture") }
+    /// Opens a settings editor once its page loads: `new-key`, `invite`, `edit`, `create` or `editor:<integration id>`.
+    static var settingsSheet: String? { UserDefaults.standard.string(forKey: "settings-sheet") }
+
+    /// Waits out the settings push, which drops a sheet presented during it.
+    static func settle() async { try? await Task.sleep(for: .milliseconds(800)) }
     /// Opens Lookout on this tab: `friends`, `devices`, `trackers` or `invitations`.
     static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
     /// With the friends fixture, the Devices tab's state: `secondary` (this phone isn't primary) or `no-primary`.

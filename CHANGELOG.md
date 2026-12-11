@@ -47,6 +47,8 @@
 * iPhone and Android: send feedback with screenshots from the account menu.
 * iPhone and Android: filter guidance voices by region and gender.
 * iPhone and Android: the map's info button opens About, with the map's credits, contributors, and the open-source projects behind Parchment with their licences.
+* iPhone and Android: manage API keys and connected apps, and set up integrations, from Settings.
+* iPhone and Android: admins can invite people and manage users, roles and permissions from Settings.
 
 ### Changed
 
@@ -72,6 +74,7 @@
 * iPhone: the map info button matches the other map buttons.
 * Android: the command palette no longer drops the first key you type after Ctrl+K.
 * Android: the Around you widget no longer stays blank when the app closes while drawing its map.
+* Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
 
 ## [0.28.10] - 2026-12-08
 

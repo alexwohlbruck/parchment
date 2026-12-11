@@ -85,15 +85,19 @@ class RoutePathTest {
         "/settings/appearance#configuration" to Route.Appearance("configuration"),
         "/settings/navigation" to Route.NavigationSettings(),
         "/settings/navigation#vehicles" to Route.NavigationSettings("vehicles"),
-        "/settings/ask" to Route.AskSettings,
-        "/settings/connections" to Route.Connections,
+        "/settings/ask" to Route.AskSettings(),
+        "/settings/ask#ask-data" to Route.AskSettings("ask-data"),
+        "/settings/connections" to Route.Connections(),
+        "/settings/connections#access-tokens" to Route.Connections("access-tokens"),
         "/settings/users" to Route.Users,
         "/settings/users/u1" to Route.UserDetail("u1"),
         "/settings/roles" to Route.Roles,
         "/settings/roles/admin" to Route.RoleDetail("admin"),
         "/settings/permissions" to Route.Permissions,
         "/settings/permissions/p1" to Route.PermissionDetail("p1"),
-        "/settings/integrations" to Route.Integrations,
+        "/settings/integrations" to Route.Integrations(),
+        "/settings/integrations?capability=locationHistory" to Route.Integrations(capability = "locationHistory"),
+        "/settings/integrations?integration=dawarich" to Route.Integrations(focus = "dawarich"),
         "/settings/system-integrations" to Route.SystemIntegrations,
         "/settings/developer" to Route.Developer,
     )
@@ -107,6 +111,12 @@ class RoutePathTest {
     fun `formats every route back to its path`() {
         routes.forEach { (path, route) -> assertEquals(path, RoutePath.parse(RoutePath.format(route)), RoutePath.parse(path)) }
         routes.filterKeys { '?' !in it }.forEach { (path, route) -> assertEquals(path, RoutePath.format(route)) }
+    }
+
+    @Test
+    fun `the users page's sections open their own pages`() {
+        assertEquals(Route.Roles, RoutePath.parse("/settings/users#roles"))
+        assertEquals(Route.Permissions, RoutePath.parse("/settings/users#permissions"))
     }
 
     @Test

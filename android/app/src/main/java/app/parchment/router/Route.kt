@@ -155,9 +155,11 @@ sealed interface Route {
 
     /** [section] is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`. */
     data class NavigationSettings(val section: String? = null) : Route { override val name = AppRoute.NAVIGATION_SETTINGS }
-    data object AskSettings : Route { override val name = AppRoute.ASK_SETTINGS }
-    data object Connections : Route { override val name = AppRoute.CONNECTIONS }
-    data object Integrations : Route { override val name = AppRoute.INTEGRATIONS }
+    data class AskSettings(val section: String? = null) : Route { override val name = AppRoute.ASK_SETTINGS }
+    data class Connections(val section: String? = null) : Route { override val name = AppRoute.CONNECTIONS }
+
+    /** [capability] preselects a capability filter; [focus] seeds the search with one integration (`?integration=`). */
+    data class Integrations(val capability: String? = null, val focus: String? = null) : Route { override val name = AppRoute.INTEGRATIONS }
     data object SystemIntegrations : Route { override val name = AppRoute.SYSTEM_INTEGRATIONS }
     data object Developer : Route { override val name = AppRoute.DEVELOPER }
 
@@ -189,7 +191,7 @@ val Route.container: RouteContainer
         is Route.OAuthConsent, is Route.NotFound -> RouteContainer.Page
         Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.SatelliteImagery, Route.Users,
         is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
-        is Route.NavigationSettings, Route.AskSettings, Route.Connections, Route.Integrations,
+        is Route.NavigationSettings, is Route.AskSettings, is Route.Connections, is Route.Integrations,
         Route.SystemIntegrations, Route.Developer -> RouteContainer.SettingsDialog
         else -> RouteContainer.ContentSheet
     }

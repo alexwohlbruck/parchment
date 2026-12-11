@@ -167,6 +167,10 @@ data class LaunchOptions(
     val timelineFixture: Boolean = false,
     /** `--ez friends-fixture true`: Lookout, friend and tracker markers and vehicles answer from fixtures. */
     val friendsFixture: Boolean = false,
+    /** `--ez admin-fixture true`: a signed-in admin with users, roles, integrations and keys from `AdminFixture` (11c). */
+    val adminFixture: Boolean = false,
+    /** `--es settings-sheet new-key|invite|edit|create|editor:<integration id>` opens that editor once its page loads. */
+    val settingsSheet: String? = null,
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
     /** `--es lookout-tab friends|devices|trackers|invitations` opens Lookout on that tab. */
@@ -255,6 +259,8 @@ data class LaunchOptions(
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
+                adminFixture = intent.getBooleanExtra("admin-fixture", false),
+                settingsSheet = intent.getStringExtra("settings-sheet"),
                 askFixture = intent.getStringExtra("ask-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),

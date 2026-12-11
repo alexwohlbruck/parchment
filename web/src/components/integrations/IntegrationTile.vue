@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getIntegrationIcon } from './integration-icons'
 import { Card } from '@/components/ui/card'
 import { useI18n } from 'vue-i18n'
 import { cn } from '@/lib/utils'
@@ -25,7 +24,7 @@ import { useIntegrationService } from '@/services/integrations/integrations.serv
 import { configSchemas } from '@/components/integrations/config-schemas'
 import IntegrationForm from '@/components/integrations/IntegrationForm.vue'
 import OsmConnectedAccount from '@/components/integrations/OsmConnectedAccount.vue'
-import { api } from '@/lib/api'
+import { api, useServerUrl } from '@/lib/api'
 import { useOsmConnection } from '@/composables/integrations/useOsmConnection'
 import {
   Tooltip,
@@ -366,9 +365,12 @@ const statusColors = computed(() => {
   }
 })
 
-const icon = computed(() => {
-  return getIntegrationIcon(props.integration.id)
-})
+const serverUrl = useServerUrl()
+const iconUrl = computed(() =>
+  props.integration.icon
+    ? new URL(`/data/integration-icons/${props.integration.icon}.svg`, serverUrl.value).toString()
+    : null,
+)
 </script>
 
 <template>
@@ -387,12 +389,10 @@ const icon = computed(() => {
           class="integration-icon size-12 flex items-center justify-center rounded-lg shadow-xs border"
           :style="`--integration-color: ${integration.color}`"
         >
-          <svg
-            v-if="icon"
-            class="integration-icon-fg size-7"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-            v-html="icon.svg"
+          <span
+            v-if="iconUrl"
+            class="integration-icon-fg integration-icon-mask size-7"
+            :style="{ '--icon-url': `url(${iconUrl})` }"
           />
           <span v-else class="integration-icon-fg font-medium text-lg">
             {{ getInitial(integration.name) }}
@@ -495,6 +495,10 @@ const icon = computed(() => {
     from var(--integration-color) calc(l - 0.2) calc(c + 0.05) h / 0.1
   );
 }
+.integration-icon-mask {
+  background-color: currentColor;
+  mask: var(--icon-url) center / contain no-repeat;
+}
 .integration-icon-fg {
   color: oklch(from var(--integration-color) calc(l - 0.2) calc(c + 0.05) h);
 }
@@ -507,7 +511,11 @@ const icon = computed(() => {
     from var(--integration-color) calc(l + 0.25) calc(c - 0.05) h / 0.1
   );
 }
-:is(.dark *) .integration-icon-fg {
+:is(.dark *) .integration-icon-mask {
+  background-color: currentColor;
+  mask: var(--icon-url) center / contain no-repeat;
+}
+.integration-icon-fg {
   color: oklch(from var(--integration-color) calc(l + 0.25) calc(c - 0.05) h);
 }
 </style>

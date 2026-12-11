@@ -51,7 +51,7 @@ struct AskView: View {
             ContentUnavailableView {
                 Label("ask.off.title", systemImage: "power")
             } actions: {
-                Button("ask.off.action") { Router.shared.push(.askSettings) }.buttonStyle(.bordered)
+                Button("ask.off.action") { Router.shared.push(.askSettings()) }.buttonStyle(.bordered)
             }
         case .quotaExceeded(_, let resetsAt):
             locked(title: "ask.quota.title", description: t("ask.quota.description", ["date": AskText.resetDay(resetsAt)]))
@@ -77,7 +77,7 @@ struct AskView: View {
                 if OpenRouterConnectService.isOffered(server: ServerStore.shared.selected) {
                     Button("ask.connect.action") { Router.shared.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
                 }
-                Button("ask.locked.addKey") { Router.shared.push(.integrations) }.buttonStyle(.bordered)
+                Button("ask.locked.addKey") { Router.shared.push(.integrations(focus: "openrouter")) }.buttonStyle(.bordered)
             }
         }
     }

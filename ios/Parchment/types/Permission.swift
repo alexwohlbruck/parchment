@@ -1,9 +1,16 @@
 /// Permission ids the app checks, from the server's `PermissionId`.
 enum PermissionId: String, Codable, Sendable {
     case usersRead = "users:read"
+    case usersCreate = "users:create"
+    case usersUpdate = "users:update"
+    case usersDelete = "users:delete"
     case rolesRead = "roles:read"
+    case rolesCreate = "roles:create"
+    case rolesWrite = "roles:write"
+    case rolesDelete = "roles:delete"
     case permissionsRead = "permissions:read"
     case integrationsReadUser = "integrations:read:user"
+    case integrationsWriteUser = "integrations:write:user"
     case integrationsReadSystem = "integrations:read:system"
     case integrationsWriteSystem = "integrations:write:system"
     case searchAutoRefresh = "search:auto_refresh"
@@ -16,6 +23,8 @@ enum PermissionId: String, Codable, Sendable {
     case socialRead = "social:read"
     case socialWrite = "social:write"
     case placesListingsWrite = "places:listings:write"
+    case premiumAsk = "premium:ask"
+    case accessTokensUnlimited = "access-tokens:unlimited"
 }
 
 /// `GET auth/sessions/current/permissions`. Ids the app doesn't know are kept as strings.

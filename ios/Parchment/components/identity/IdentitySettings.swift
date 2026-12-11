@@ -15,8 +15,8 @@ struct IdentitySettings: View {
     var body: some View {
         Group {
             if identity.status == .outOfSync { staleSection }
-            identitySection
-            if identity.status == .ready { keysSection }
+            identitySection.id("identity")
+            if identity.status == .ready { keysSection.id("security") }
         }
         .sheet(item: $sheet) { mode in
             RecoveryWordsSheet(mode: mode)

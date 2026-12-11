@@ -4407,7 +4407,8 @@
         "disconnect": "Desconectar",
         "viewProfile": "Ver perfil de OSM",
         "configureOAuthApp": "Configurar aplicación OAuth en el servidor OSM",
-        "devCallbackInstructions": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola"
+        "devCallbackInstructions": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola",
+        "connect": "Conectar"
       },
       "viewDocs": "Ver documentación",
       "degraded": {
@@ -4415,6 +4416,84 @@
         "hint": "Las solicitudes a este servicio están fallando. Revisa su configuración de conexión.",
         "bannerTitle": "{names} no responde | Algunas integraciones no responden: {names}",
         "bannerBody": "Comprueba que el servicio esté funcionando y luego ábrelo abajo y prueba la conexión. | Comprueba que los servicios estén funcionando y luego ábrelos abajo y prueba sus conexiones."
+      },
+      "fields": {
+        "apiKey": {
+          "label": "Clave de API"
+        },
+        "mapKey": {
+          "label": "MAP_KEY"
+        },
+        "accessToken": {
+          "label": "Token de acceso"
+        },
+        "apiToken": {
+          "label": "Token de API"
+        },
+        "host": {
+          "label": "Host"
+        },
+        "url": {
+          "label": "URL de la instancia"
+        },
+        "model": {
+          "label": "Modelo",
+          "description": "Cualquier id de modelo de OpenRouter que admita herramientas"
+        },
+        "whitelabelUrl": {
+          "label": "Sitio de marca blanca",
+          "description": "Tu sitio de reservas, donde los huéspedes pagan"
+        },
+        "widgetSecret": {
+          "label": "Secreto de firma del widget",
+          "description": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo de Quackback: Ajustes → Widget → Instalar."
+        },
+        "server": {
+          "label": "Servidor",
+          "description": "A qué instancia de OpenStreetMap conectarse",
+          "values": {
+            "production": "Producción",
+            "sandbox": "Pruebas",
+            "custom": "Personalizado"
+          }
+        },
+        "customServerUrl": {
+          "label": "URL del servidor personalizado"
+        },
+        "clientId": {
+          "label": "ID de cliente"
+        },
+        "clientSecret": {
+          "label": "Secreto de cliente"
+        },
+        "redirectUri": {
+          "label": "URI de redirección",
+          "description": "Debe coincidir con la URI registrada en tu app OAuth de OSM. OSM exige HTTPS."
+        },
+        "routingHost": {
+          "label": "Host de rutas",
+          "description": "Otro Barrelman por el que calcular rutas. El host de arriba responde cuando este no puede."
+        },
+        "routingApiKey": {
+          "label": "Clave de API de rutas",
+          "description": "La clave de API del host de rutas, si es distinta"
+        },
+        "endpoint": {
+          "label": "Endpoint"
+        },
+        "dataset": {
+          "label": "Conjunto de datos"
+        },
+        "signerClientId": {
+          "label": "ID de cliente del firmante",
+          "description": "Permite iniciar sesión con Mangrove para escribir reseñas."
+        }
+      },
+      "validation": {
+        "required": "Obligatorio",
+        "url": "Introduce una URL válida",
+        "https": "Usa una URL https",
+        "hostOrKey": "Introduce un host o una clave de API"
       }
     },
     "system-integrations": {
@@ -4423,13 +4502,63 @@
     "users": {
       "title": "Usuarios y Roles",
       "users": {
-        "title": "Usuarios"
+        "title": "Usuarios",
+        "invite": "Invitar usuario",
+        "inviteAction": "Enviar invitación",
+        "inviteFailed": "No se pudo enviar la invitación",
+        "email": "Correo electrónico",
+        "emailInvalid": "Introduce un correo válido",
+        "status": {
+          "invited": "Invitado"
+        },
+        "sessions": "{count} sesión | {count} sesiones",
+        "empty": "No hay usuarios",
+        "notFound": "Usuario no encontrado",
+        "thisUser": "este usuario",
+        "editTitle": "Editar a {name}",
+        "updated": "Usuario actualizado",
+        "updateFailed": "No se pudo actualizar el usuario",
+        "deleteTitle": "¿Eliminar a {name}?",
+        "deleteDescription": "Esto elimina al usuario para siempre y cierra todas sus sesiones.",
+        "deleted": "Usuario eliminado",
+        "deleteFailed": "No se pudo eliminar el usuario"
       },
       "roles": {
-        "title": "Roles"
+        "title": "Roles",
+        "create": "Crear rol",
+        "created": "Rol creado",
+        "idPreview": "ID: {id}",
+        "duplicate": "Ya existe un rol con este ID",
+        "system": "Sistema",
+        "custom": "Personalizado",
+        "editTitle": "Editar rol",
+        "updated": "Rol actualizado",
+        "updateFailed": "No se pudo actualizar el rol",
+        "deleteTitle": "¿Eliminar «{name}»?",
+        "deleteDescription": "Esto elimina el rol para siempre. | Esto quita el rol a {count} usuario y lo elimina para siempre. | Esto quita el rol a {count} usuarios y lo elimina para siempre.",
+        "deleted": "Rol eliminado",
+        "deleteFailed": "No se pudo eliminar el rol",
+        "notFound": "Rol no encontrado",
+        "adminAll": "Los administradores tienen todos los permisos",
+        "systemLocked": "Los roles integrados no se pueden cambiar",
+        "saveFailed": "No se pudieron cambiar los permisos del rol",
+        "assignedUsers": "Usuarios asignados"
       },
       "permissions": {
-        "title": "Permisos"
+        "title": "Permisos",
+        "rolesHint": "Roles que incluyen este permiso. Los roles integrados no se pueden cambiar.",
+        "notFound": "Permiso no encontrado"
+      },
+      "confirmTyping": "Escribe {value} para confirmar",
+      "detail": {
+        "id": "ID",
+        "created": "Creado",
+        "sessions": "Sesiones",
+        "noRoles": "Sin roles",
+        "permissions": "Permisos efectivos",
+        "permissionCount": "{count} permiso | {count} permisos",
+        "filterPermissions": "Filtrar permisos",
+        "noPermissions": "Sin permisos"
       }
     },
     "ask": {

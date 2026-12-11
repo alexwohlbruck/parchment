@@ -53,11 +53,14 @@ enum AppRoute: Hashable {
     case permissionDetail(id: String)
     /// `section` is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`.
     case navigationSettings(section: String? = nil)
-    case askSettings
-    case connections
-    case integrations
+    case askSettings(section: String? = nil)
+    case connections(section: String? = nil)
+    /// `capability` preselects a capability filter; `focus` seeds the search with one integration (`?integration=`).
+    case integrations(capability: String? = nil, focus: String? = nil)
     case systemIntegrations
+    #if DEBUG
     case developer
+    #endif
     case note(id: String)
     case noteCreate
     case quickEditNew
@@ -126,7 +129,9 @@ enum AppRoute: Hashable {
         case connections
         case integrations
         case systemIntegrations = "system-integrations"
+        #if DEBUG
         case developer
+        #endif
         case note
         case noteCreate = "note-create"
         case quickEditNew = "quick-edit-new"
@@ -192,7 +197,9 @@ enum AppRoute: Hashable {
         case .connections: .connections
         case .integrations: .integrations
         case .systemIntegrations: .systemIntegrations
+        #if DEBUG
         case .developer: .developer
+        #endif
         case .note: .note
         case .noteCreate: .noteCreate
         case .quickEditNew: .quickEditNew

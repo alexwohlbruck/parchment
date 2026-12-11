@@ -1,5 +1,6 @@
 package app.parchment.lib.router
 
+import app.parchment.BuildConfig
 import app.parchment.router.DirectionsQuery
 import app.parchment.router.LibraryKind
 import app.parchment.router.PlaceQuery
@@ -15,7 +16,7 @@ import java.net.URLEncoder
  */
 object RoutePath {
     /** [includeDeveloper] is false in release builds, where `/settings/developer` doesn't exist. */
-    fun parse(url: String, includeDeveloper: Boolean = true): Route {
+    fun parse(url: String, includeDeveloper: Boolean = BuildConfig.DEBUG): Route {
         val hash = url.substringAfter('#', "").ifEmpty { null }
         val beforeHash = url.substringBefore('#')
         val lists = parseQueryLists(beforeHash.substringAfter('?', ""))
@@ -88,9 +89,9 @@ object RoutePath {
         Route.Permissions -> "/settings/permissions"
         is Route.PermissionDetail -> path("settings", "permissions", route.id)
         is Route.NavigationSettings -> "/settings/navigation" + hash(route.section)
-        Route.AskSettings -> "/settings/ask"
-        Route.Connections -> "/settings/connections"
-        Route.Integrations -> "/settings/integrations"
+        is Route.AskSettings -> "/settings/ask" + hash(route.section)
+        is Route.Connections -> "/settings/connections" + hash(route.section)
+        is Route.Integrations -> "/settings/integrations" + queryString("capability" to route.capability, "integration" to route.focus)
         Route.SystemIntegrations -> "/settings/system-integrations"
         Route.Developer -> "/settings/developer"
         is Route.Note -> path("note", route.id)
@@ -192,12 +193,12 @@ object RoutePath {
             at("offline-maps", "new") -> Route.OfflineMapsNew
             at("offline-maps", null, "edit") -> Route.OfflineMapsEdit(s[1])
             at("street", null) -> Route.Street(s[1])
-            s.first().equals("settings", ignoreCase = true) -> settings(s.drop(1), hash, includeDeveloper)
+            s.first().equals("settings", ignoreCase = true) -> settings(s.drop(1), hash, query, includeDeveloper)
             else -> null
         }
     }
 
-    private fun settings(s: List<String>, hash: String?, includeDeveloper: Boolean): Route? {
+    private fun settings(s: List<String>, hash: String?, query: Map<String, String>, includeDeveloper: Boolean): Route? {
         fun at(vararg literals: String?) = s.matches(*literals)
 
         return when {
@@ -211,15 +212,19 @@ object RoutePath {
             at("appearance") || at("map") -> if (hash == IMAGERY_SECTION) Route.SatelliteImagery else Route.Appearance(hash)
             at("navigation") -> Route.NavigationSettings(hash)
             at("vehicles") -> Route.NavigationSettings(VEHICLES_SECTION)
-            at("ask") -> Route.AskSettings
-            at("connections") -> Route.Connections
-            at("users") -> Route.Users
+            at("ask") -> Route.AskSettings(hash)
+            at("connections") -> Route.Connections(hash)
+            at("users") -> when (hash) {
+                ROLES_SECTION -> Route.Roles
+                PERMISSIONS_SECTION -> Route.Permissions
+                else -> Route.Users
+            }
             at("users", null) -> Route.UserDetail(s[1])
             at("roles") -> Route.Roles
             at("roles", null) -> Route.RoleDetail(s[1])
             at("permissions") -> Route.Permissions
             at("permissions", null) -> Route.PermissionDetail(s[1])
-            at("integrations") -> Route.Integrations
+            at("integrations") -> Route.Integrations(query["capability"], query["integration"])
             at("system-integrations") -> Route.SystemIntegrations
             at("developer") && includeDeveloper -> Route.Developer
             else -> null
@@ -289,6 +294,8 @@ object RoutePath {
 
     private const val PASSKEYS_SECTION = "passkeys"
     private const val SESSIONS_SECTION = "sessions"
+    private const val ROLES_SECTION = "roles"
+    private const val PERMISSIONS_SECTION = "permissions"
     private const val IMAGERY_SECTION = "satellite-imagery"
     private const val VEHICLES_SECTION = "vehicles"
 }

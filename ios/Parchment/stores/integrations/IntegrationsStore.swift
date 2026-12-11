@@ -86,6 +86,9 @@ final class IntegrationsStore: AccountScoped {
             records = cached
         }
         degraded = Set((try? await account.database.document(Key.degraded, as: [String].self)) ?? [])
+        #if DEBUG
+        if LaunchOptions.adminFixture { degraded.formUnion(AdminFixture.degraded) }
+        #endif
     }
 
     func close() {

@@ -173,6 +173,72 @@ struct LocationHistoryDecodingTests {
         #expect(history.entries.map(\.id) == ["stop:s", "segment:g"])
         #expect(history.dailyStats.count == 1)
     }
+
+    @Test func readsATripWithoutTransitLegs() throws {
+        let trip = try segment(#""mode":"driving""#)
+        #expect(trip.transitLegs == nil)
+        #expect(TimelineRide(trip) == nil)
+    }
+
+    @Test func readsTransitLegsAndDropsOneThatDoesNot() throws {
+        let trip = try segment(#"""
+        "mode":"transit","transitLegs":[
+          {"line":{"name":"R","color":"FCCC0A","textColor":"000000","routeType":"subway"},
+           "from":{"name":"Atlantic Av–Barclays Ctr","coordinate":{"lat":40.684,"lng":-73.9776}},
+           "to":{"name":"25 St","coordinate":{"lat":40.6604,"lng":-73.998}},
+           "startTime":"t","endTime":"t","geometry":[{"lat":40.684,"lng":-73.9776},{"lat":40.6604,"lng":-73.998}]},
+          {"line":{"name":"Q"}}]
+        """#)
+        let leg = try #require(trip.transitLegs?.first)
+        #expect(trip.transitLegs?.count == 1)
+        #expect(leg.line == LocationHistoryTransitLine(name: "R", color: "FCCC0A", textColor: "000000", routeType: "subway"))
+        #expect(leg.to.name == "25 St")
+        #expect(leg.geometry.count == 2)
+    }
+
+    @Test func keepsATripWhoseLegsAreMalformed() throws {
+        #expect(try segment(#""mode":"transit","transitLegs":"soon""#).transitLegs == nil)
+    }
+
+    private func segment(_ fields: String) throws -> LocationHistorySegment {
+        let json = #"{"entries":[{"type":"segment","id":"g","startTime":"t","endTime":"t","duration":5,"distance":9,"geometry":[],"#
+            + fields + "}]}"
+        let history = try JSONDecoder().decode(LocationHistory.self, from: Data(json.utf8))
+        guard case .segment(let segment) = try #require(history.entries.first) else { throw CancellationError() }
+        return segment
+    }
+}
+
+/// A trip matched to scheduled transit, as its row and the map show it.
+struct TimelineRideTests {
+    private func leg(_ line: String, _ from: String, _ to: String, color: String? = nil) -> LocationHistoryTransitLeg {
+        LocationHistoryTransitLeg(line: LocationHistoryTransitLine(name: line, color: color, textColor: nil, routeType: "subway"),
+                                  from: LocationHistoryStation(name: from, coordinate: Coordinates(lat: 0, lng: 0)),
+                                  to: LocationHistoryStation(name: to, coordinate: Coordinates(lat: 1, lng: 1)),
+                                  startTime: "t", endTime: "t", geometry: [Coordinates(lat: 0, lng: 0), Coordinates(lat: 1, lng: 1)])
+    }
+
+    private func trip(_ legs: [LocationHistoryTransitLeg]?) -> LocationHistorySegment {
+        LocationHistorySegment(id: "g", mode: "transit", startTime: "t", endTime: "t", duration: 60, distance: 100, geometry: [],
+                               transitLegs: legs)
+    }
+
+    @Test func namesTheFirstBoardingAndLastAlightingStation() throws {
+        let ride = try #require(TimelineRide(trip([leg("R", "Atlantic Av–Barclays Ctr", "36 St"), leg("D", "36 St", "Bay Pkwy")])))
+        #expect(ride.stations == "Atlantic Av–Barclays Ctr → Bay Pkwy")
+        #expect(ride.label == "Rode the R, D from Atlantic Av–Barclays Ctr to Bay Pkwy")
+    }
+
+    @Test func isNoRideWithoutLegs() {
+        #expect(TimelineRide(trip([])) == nil)
+        #expect(TimelineRide(trip(nil)) == nil)
+    }
+
+    @Test func drawsEachLegWithItsLineColour() {
+        let drawing = TimelineDrawing(entries: [.segment(trip([leg("R", "a", "b", color: "FCCC0A"), leg("B", "b", "c")]))])
+        #expect(drawing.rides.map(\.lineColor) == ["FCCC0A", nil])
+        #expect(drawing.paths.isEmpty)
+    }
 }
 
 @MainActor

@@ -316,6 +316,7 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 - **Map:** `MapCanvas` takes `timeline: TimelineDrawing?`, which `TimelineStore` builds once per answer. The camera uses `MapStore.fit(_, maxZoom: 15)` and `frame(.fly(_, zoom: 16))`. `line-emissive-strength` has no Native property yet, so only `lineOcclusionOpacity` 0.5 is set.
 - **Degraded flag:** kept by `IntegrationsStore` in the account database document `integrations:degraded` until Integrations settings exists.
 - **Debug:** `scripts/preview.sh --timeline-fixture` answers every range from `views/debug/TimelineFixture` (a Philadelphia day, as the web's showcase).
+- **Transit trips:** `LocationHistorySegment.transitLegs` drops a leg that doesn't read. `lib/timeline/TimelineRide` builds the row's title and accessibility label; the row puts ParchmentKit's `RouteBullet` (`.sm`) before it. `TimelineDrawing.rides` feeds the `timeline-transit` layer, colour from `TravelModeColors.segmentColor(mode: "transit", lineColor:)`. The fixture ends each day with the R from Atlantic Av–Barclays Ctr to 25 St.
 - **Not run live:** signed-in flows can't be exercised against production without auth, so the request, 502/503 handling, cache and stale-request rules are covered by `TimelineTests` (store tests use a fake fetcher). The Dawarich envelope test opens an envelope sealed by the web's own `encryptEnvelopeString`. The screenshots use the fixture.
 
 ## Android build notes
@@ -327,6 +328,7 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 - **The view reloads when the account opens,** since opening an account closes every account-scoped store, Timeline's included.
 - **Degraded flag:** the account document `integrations:degraded`, as on iOS.
 - **Debug:** `--ez timeline-fixture true` answers every range from `views/debug/TimelineFixture` (the Philadelphia day).
+- **Transit trips:** `LocationHistory.decode` reads `transitLegs` one leg at a time, dropping any that don't read. `lib/timeline/TimelineRide` gives the row its lines, stations and label; the row shows `RouteBullet`s at 18 dp, and the title's semantics are replaced by `timeline.ride.label`. `TimelineDrawing.rides` feeds a `timeline-transit` source and layer added after `timeline-paths-line` in the `middle` slot. The fixture adds the R from Atlantic Av–Barclays Ctr to 25 St at 16:33.
 - **Not run live:** checked on emulator-5554 through a throwaway no-auth proxy to production that answers the session and permissions and adds an active Dawarich record to `/integrations/configured`, with the day from the fixture. The request, the 502/503 handling, the cache and stale-request rules are covered by `TimelineStoreTest` with a fake fetcher, and `DawarichConfigTest` opens the web's sealed envelope. Seen: one day at half height framed on the map, This week with day headers, the chart picking a day, dark mode.
 
 ## Acceptance checks

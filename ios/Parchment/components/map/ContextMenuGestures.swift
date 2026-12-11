@@ -14,7 +14,7 @@ final class ContextMenuGestures: NSObject, UIEditMenuInteractionDelegate {
     private weak var mapView: MLNMapView?
     private static let dismissSettle: Duration = .milliseconds(600)
 
-    init(mapView: MLNMapView, delegate: UIGestureRecognizerDelegate, store: MapContextMenuStore = .shared) {
+    init(mapView: MLNMapView, delegate: UIGestureRecognizerDelegate, store: MapContextMenuStore) {
         self.mapView = mapView
         self.store = store
         super.init()

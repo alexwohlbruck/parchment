@@ -7,7 +7,7 @@ struct TripsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = SavedTripsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {

@@ -5,13 +5,17 @@ import ParchmentKit
 /// north and locate actions, and the app's own features over it as elements at their projected points, rebuilt when
 /// the camera rests.
 struct MapAccessibilityLayer: View {
+    @Environment(TransitRouteStore.self) private var transitRoute
+    @Environment(Router.self) private var router
+    @Environment(DirectionsStore.self) private var tripStore
+    @Environment(PlaceStore.self) private var placeStore
     var results: [Place]
     var stops: [TripStopMarker]
 
     @Namespace private var rotors
     @Environment(\.locale) private var locale
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let saved = SavedPlacesStore()
 
     var body: some View {
@@ -27,7 +31,7 @@ struct MapAccessibilityLayer: View {
         .accessibilityRotor(Text("map.features.saved")) { entries(elements, .saved) }
         .accessibilityRotor(Text("map.features.stops")) { entries(elements, .stop) }
         .accessibilityRotor(Text("map.features.vehicles")) {
-            ForEach(TransitVehicleTargets.vehicles, id: \.vehicleId) { vehicle in
+            ForEach(TransitVehicleTargets.vehicles(transitRoute), id: \.vehicleId) { vehicle in
                 AccessibilityRotorEntry(Text(verbatim: VehicleLabel.spoken(vehicle, now: .now)), id: vehicle.vehicleId, in: rotors)
             }
         }
@@ -98,8 +102,8 @@ struct MapAccessibilityLayer: View {
             guard let point = engine.screenPoint(of: at) else { return }
             all.append(Feature(candidate: .init(kind: kind, key: key, index: index, point: point), label: label, open: open, directions: directions))
         }
-        if let selected = map.selectedPlace, let place = PlaceStore.shared.currentPlace {
-            add(.selected, place.id, 0, selected.center, label(place), directions: { Self.directions(to: place, at: selected.center) })
+        if let selected = map.selectedPlace, let place = placeStore.currentPlace {
+            add(.selected, place.id, 0, selected.center, label(place), directions: { directions(to: place, at: selected.center) })
         }
         for stop in stops {
             let role = stop.index == 0 ? String(localized: "directions.from") : stop.index == stops.count - 1 ? String(localized: "directions.to") : nil
@@ -109,18 +113,18 @@ struct MapAccessibilityLayer: View {
         for (index, place) in results.enumerated() {
             guard let center = place.geometry?.value.center else { continue }
             add(.result, place.id, index, center, label(place), open: { map.onSearchResultTap?(place.id) },
-                directions: { Self.directions(to: place, at: center) })
+                directions: { directions(to: place, at: center) })
         }
         for (index, place) in saved.places.enumerated() {
             guard let bookmark = saved.bookmark(id: place.id) else { continue }
             add(.saved, PlaceRoute.primaryPlaceId(place.externalIds) ?? place.id, index, place.coordinates,
                 MapFeatureElements.label([bookmark.name, bookmark.address]), open: { map.onSavedPlaceTap?(place.id) },
-                directions: { Self.directions(to: place.coordinates) })
+                directions: { directions(to: place.coordinates) })
         }
-        for (index, entry) in RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.currentPlace?.id).enumerated() {
+        for (index, entry) in RecentsStore.shared.mapMarkers(selectedId: placeStore.currentPlace?.id).enumerated() {
             guard let at = entry.coordinates else { continue }
             add(.recent, entry.id, index, at, MapFeatureElements.label([entry.title, entry.subtitle]),
-                open: { map.onRecentPlaceTap?(entry.id) }, directions: { Self.directions(to: at) })
+                open: { map.onRecentPlaceTap?(entry.id) }, directions: { directions(to: at) })
         }
         let ordered = MapFeatureElements.ordered(all.map(\.candidate), viewport: map.visibleArea)
         let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -132,15 +136,15 @@ struct MapAccessibilityLayer: View {
         return MapFeatureElements.label([display.title, display.placeType ?? display.address])
     }
 
-    private static func directions(to place: Place, at point: Coordinates) {
-        let store = DirectionsStore.shared
+    private func directions(to place: Place, at point: Coordinates) {
+        let store = tripStore
         store.directionsTo(place, at: point)
-        Router.shared.push(.directions(DirectionsQuery(url: store.query)))
+        router.push(.directions(DirectionsQuery(url: store.query)))
     }
 
-    private static func directions(to point: Coordinates) {
-        let store = DirectionsStore.shared
+    private func directions(to point: Coordinates) {
+        let store = tripStore
         store.directionsTo(point)
-        Router.shared.push(.directions(DirectionsQuery(url: store.query)))
+        router.push(.directions(DirectionsQuery(url: store.query)))
     }
 }

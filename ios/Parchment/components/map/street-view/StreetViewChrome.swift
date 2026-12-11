@@ -10,7 +10,7 @@ struct StreetViewChrome: View {
     @State private var browser: BrowserPage?
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
-    private let store = StreetViewStore.shared
+    @Environment(StreetViewStore.self) private var store
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -97,7 +97,7 @@ struct StreetViewChrome: View {
 /// The world heading as a dial: north's marker turns against the view, as Look Around's compass does. It reads the
 /// heading itself, so a drag redraws only the dial.
 private struct CompassDial: View {
-    private let store = StreetViewStore.shared
+    @Environment(StreetViewStore.self) private var store
 
     var body: some View {
         ZStack {

@@ -4,6 +4,7 @@ import SwiftUI
 /// `UnmappedPlaceCard.vue`: a place Ask found on the web that OpenStreetMap doesn't have yet, with the ways to put it
 /// there: add it (or update what it replaced) and tell mappers.
 struct UnmappedPlaceCard: View {
+    @Environment(Router.self) private var router
     let place: Place
 
     var body: some View {
@@ -19,12 +20,12 @@ struct UnmappedPlaceCard: View {
                     .foregroundStyle(.secondary)
                 if let center = place.geometry?.value.center {
                     HStack(spacing: 8) {
-                        Button { Router.shared.push(addRoute(unmapped, at: center)) } label: {
+                        Button { router.push(addRoute(unmapped, at: center)) } label: {
                             Label(unmapped["replaces"] == nil ? "place.unmapped.add" : "place.unmapped.update", systemImage: "mappin.and.ellipse")
                         }
                         .buttonStyle(.borderedProminent)
                         Button {
-                            Router.shared.push(.noteCreate(NoteCreateQuery(lat: center.lat, lng: center.lng,
+                            router.push(.noteCreate(NoteCreateQuery(lat: center.lat, lng: center.lng,
                                                                            text: unmapped["noteText"]?.stringValue ?? "", place: place.id)))
                         } label: {
                             Label("place.unmapped.note", systemImage: "text.bubble")

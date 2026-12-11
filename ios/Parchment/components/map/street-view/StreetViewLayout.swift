@@ -10,7 +10,7 @@ struct StreetViewLayout<Map: View>: View {
     /// The map fades rather than resizes into and out of the inset around the peek's grow and shrink.
     @State private var mapHidden = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let store = StreetViewStore.shared
+    @Environment(StreetViewStore.self) private var store
 
     private static var inset: CGFloat { 8 }
     private static var corner: CGFloat { 16 }

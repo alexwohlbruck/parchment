@@ -6,7 +6,7 @@ struct RegionFrame: View {
     static let sideFraction: CGFloat = 0.8
 
     private let store = OfflineStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     /// The square in screen points, centred in the map the sheet and status bar leave visible.
     static func square(in area: CGRect) -> CGRect {

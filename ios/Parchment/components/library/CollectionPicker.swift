@@ -162,7 +162,7 @@ struct PlaceCollections: View {
 
     private let saved = SavedPlaceActions()
     private let store = CollectionsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         content.task { await saved.loadPrivatePoints() }

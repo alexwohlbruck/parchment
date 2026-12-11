@@ -16,7 +16,7 @@ struct ArchiveView: View {
     private let trips = SavedTripsStore.shared
     private let layers = LayersStore.shared
     private let canvases = CanvasesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {

@@ -8,7 +8,7 @@ struct PlaceGlance: View {
 
     @Environment(\.locale) private var locale
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     private struct Column: Identifiable {
         let id: String

@@ -29,12 +29,14 @@ struct MapCanvas: UIViewRepresentable {
     var guidanceRoute: GuidanceRouteDrawing?
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
+    /// The window this map is in.
+    var scope: WindowScope
 
     /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
     @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(store: .shared, styles: .shared, settings: .shared)
+        Coordinator(scope: scope, styles: .shared, settings: .shared)
     }
 
     func makeUIView(context: Context) -> CanvasMapView {
@@ -57,10 +59,11 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.mapView = view
         context.coordinator.scenePause.install(on: view)
         context.coordinator.deckRoute.mapView = view
-        context.coordinator.pointerGestures = MapPointerGestures(mapView: view)
+        context.coordinator.pointerGestures = MapPointerGestures(mapView: view, map: context.coordinator.store)
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
-        context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
+        context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator,
+                                                                  store: context.coordinator.scope.contextMenu)
         context.coordinator.mapTools.install(on: view)
         context.coordinator.photorealisticMark.install(on: view)
         context.coordinator.centrePin.install(on: view)
@@ -116,6 +119,7 @@ struct MapCanvas: UIViewRepresentable {
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
         let store: MapStore
+        let scope: WindowScope
         let styles: BasemapStyleService
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
@@ -160,19 +164,19 @@ struct MapCanvas: UIViewRepresentable {
         let timeline = TimelineLayers()
         let transitRoute = TransitRouteLayers()
         let transitVehicles = TransitVehicleLayers()
-        let transitNetwork = TransitNetworkLayers()
+        lazy var transitNetwork = TransitNetworkLayers(transitRoute: scope.transitRoute)
         let contextPin = ContextMenuPin()
         var contextGestures: ContextMenuGestures?
         var pointerGestures: MapPointerGestures?
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
-        let mapTools = MapToolLayers()
+        lazy var mapTools = MapToolLayers(store: scope.mapTools)
         let photorealisticMark = PhotorealisticMark()
-        let streetView = StreetViewMapLayers()
+        lazy var streetView = StreetViewMapLayers(scope: scope)
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
         let noteMarkers = NoteMarkers()
-        let centrePin = CentrePin()
+        lazy var centrePin = CentrePin(store: scope.centrePin, map: scope.map)
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         let routeBuilder = RouteBuilderMapLayers()
@@ -182,8 +186,9 @@ struct MapCanvas: UIViewRepresentable {
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
 
-        init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
-            self.store = store
+        init(scope: WindowScope, styles: BasemapStyleService, settings: MapSettingsStore) {
+            self.scope = scope
+            store = scope.map
             self.styles = styles
             self.settings = settings
             super.init()
@@ -822,7 +827,7 @@ struct MapCanvas: UIViewRepresentable {
         /// A single tap on a search result's badge or a basemap POI opens its place; a tap anywhere else does nothing.
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
-            if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
+            if scope.contextMenu.spot != nil { return scope.contextMenu.close() }
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
             if routeBuilder.tap(at: recognizer.location(in: mapView)) { return }
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
@@ -837,9 +842,9 @@ struct MapCanvas: UIViewRepresentable {
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
             }
             if !isGuidanceDecluttered, userDotHit(at: point, in: mapView) {
-                return Router.shared.route == .myLocation ? () : Router.shared.push(.myLocation)
+                return scope.router.route == .myLocation ? () : scope.router.push(.myLocation)
             }
-            if let onVehicleTap = TransitRouteStore.shared.onVehicleTap,
+            if let onVehicleTap = scope.transitRoute.onVehicleTap,
                let id = transitVehicles.vehicleId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return onVehicleTap(id)
             }
@@ -854,10 +859,10 @@ struct MapCanvas: UIViewRepresentable {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
             if transitNetwork.open(at: point, in: mapView, hitSize: PoiTap.hitSize) { return }
-            let streetOpen = StreetViewStore.shared.isOpen, tappedPoi = streetOpen ? nil : poi(at: point, in: mapView, style: style)
+            let streetOpen = scope.streetView.isOpen, tappedPoi = streetOpen ? nil : poi(at: point, in: mapView, style: style)
             if tappedPoi == nil, streetView.openPhoto(at: point, hitSize: PoiTap.hitSize) { return }
             guard let (poi, point) = tappedPoi else { return }
-            PlaceService.shared.openPoi(poi, at: point)
+            scope.places.openPoi(poi, at: point)
         }
 
         /// A tap on the location dot opens My location, as `user-location-layer.ts`.

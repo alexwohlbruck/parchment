@@ -28,7 +28,7 @@ struct LayerSelector: View {
     private let layers = LayersStore.shared
     private let appearances = LayerAppearanceStore.shared
     private let mapTime = MapTimeStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let styles = BasemapStyleService.shared
     private let saved = SavedPlacesStore()
 
@@ -205,7 +205,7 @@ extension View {
 
 private struct LayerSelectorSheet: ViewModifier {
     let presenting: Bool
-    @Bindable private var map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: Binding(

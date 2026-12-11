@@ -4,6 +4,7 @@ import SwiftUI
 /// sheet's peek, half and full heights. One navigation stack holds the dashboard at its root and every content view
 /// pushed on it; the card grows upward from the search row.
 struct FloatingSheet: View {
+    @Environment(MapStore.self) private var map
     @Binding var detent: FloatingSheetMetrics.Detent
     var width: CGFloat
     /// The tallest the card can be: the window less the safe area and margins.
@@ -24,8 +25,8 @@ struct FloatingSheet: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let router = Router.shared
-    private let sheets = SheetStore.shared
+    @Environment(Router.self) private var router
+    @Environment(SheetStore.self) private var sheets
     private static let corner: CGFloat = 26
     /// A drag that starts within this distance of the top moves the card rather than scrolling its content.
     private static let handleZone: CGFloat = 56
@@ -176,7 +177,7 @@ struct FloatingSheet: View {
 
     /// The card's top in global coordinates, read from the height: it's anchored at the bottom.
     private func cardTop(_ heights: FloatingSheetMetrics.Heights) -> CGFloat {
-        MapStore.shared.screenHeight - MapStore.shared.bottomInset - FloatingSheetMetrics.margin - heights[detent]
+        map.screenHeight - map.bottomInset - FloatingSheetMetrics.margin - heights[detent]
     }
 
     private func set(_ next: FloatingSheetMetrics.Detent) {

@@ -4,6 +4,9 @@ import SwiftUI
 /// `DeviceDetail.vue`, as Find My's device card: where it last reported, its battery and system, Update location,
 /// and on this device the switch to share from here.
 struct DeviceDetailView: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var flown = false
@@ -30,11 +33,11 @@ struct DeviceDetailView: View {
         .navigationTitle(device?.displayName ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
-        .removeDeviceConfirmation($removing) { Router.shared.replace(with: .lookout) }
+        .removeDeviceConfirmation($removing) { router.replace(with: .lookout) }
         .task(id: id) {
             store.openDeviceId = id
             if !store.loaded { await store.load() }
-            guard device != nil else { return Router.shared.replace(with: .lookout) }
+            guard device != nil else { return router.replace(with: .lookout) }
             fly()
         }
         .onChange(of: device?.location?.coordinates) { _, _ in fly() }
@@ -151,7 +154,7 @@ struct DeviceDetailView: View {
     private func fly() {
         guard !flown, let point = device?.location?.coordinates else { return }
         flown = true
-        MapStore.shared.frame(.fly(point, zoom: 15))
+        map.frame(.fly(point, zoom: 15))
     }
 
     private func directions(_ device: DeviceView) {
@@ -159,8 +162,7 @@ struct DeviceDetailView: View {
         var place = Place(id: "device:\(device.id)")
         place.name = AttributedValue(value: device.displayName, sourceId: "device")
         place.placeType = AttributedValue(value: "device", sourceId: "device")
-        let directions = DirectionsStore.shared
         directions.directionsTo(place, at: point)
-        Router.shared.push(.directions(DirectionsQuery(url: directions.query)))
+        router.push(.directions(DirectionsQuery(url: directions.query)))
     }
 }

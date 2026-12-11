@@ -3,9 +3,10 @@ import SwiftUI
 
 /// `MeasureExportActions.vue`: the open tool's result saved as a new canvas, or written to a file for the share sheet.
 struct MeasureExportActions: View {
+    @Environment(Router.self) private var router
     @State private var saving = false
     @State private var exported: ExportFile?
-    private let store = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var store
 
     private struct ExportFile: Identifiable {
         let url: URL
@@ -69,7 +70,7 @@ struct MeasureExportActions: View {
             do {
                 let canvas = try await CanvasesStore.shared.create(CanvasMetadata(name: name), scheme: .serverKey, body: body.json)
                 store.close()
-                Router.shared.push(.canvasEditor(id: canvas.id))
+                router.push(.canvasEditor(id: canvas.id))
             } catch {
                 BannerStore.shared.error(String(localized: "canvases.saveFailed"))
             }

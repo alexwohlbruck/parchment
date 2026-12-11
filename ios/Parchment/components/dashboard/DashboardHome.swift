@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct DashboardHome: View {
+    @Environment(WindowScope.self) private var scope
+    @Environment(SheetZoom.self) private var zoom
     var isCollapsed: Bool
     /// At half height only the library shows; what follows fades in as the sheet rises.
     var isHalf: Bool
@@ -29,8 +31,8 @@ struct DashboardHome: View {
     @State private var recentsExpanded = false
     private let recentsStore = RecentsStore.shared
 
-    private let router = Router.shared
-    private let commands = CommandStore.shared
+    @Environment(Router.self) private var router
+    @Environment(CommandStore.self) private var commands
 
     private let libraryTiles: [DashboardTile] = [
         DashboardTile(title: "palette.commands.goto.pages.collections", systemImage: "folder", color: .cobalt, route: .library(tab: .collections)),
@@ -116,7 +118,7 @@ struct DashboardHome: View {
     private func endSearchAfterOpening() {
         if router.isContentOpen { return endSearch() }
         endsSearchOnOpen = true
-        SheetZoom.shared.afterPresenting {
+        zoom.afterPresenting {
             endsSearchOnOpen = false
             endSearch()
         }
@@ -274,8 +276,8 @@ struct DashboardHome: View {
                 .dashboardRow(top: Self.sectionSpacing)
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
                     RecentRow(item: item, onOpen: {
-                        SheetZoom.shared.sourceID = RecentRow.zoomID(item)
-                        RecentOpener.open(item)
+                        zoom.sourceID = RecentRow.zoomID(item)
+                        RecentOpener.open(item, in: scope)
                     }, onRemove: {
                         withAnimation { recentsStore.forget(item.identity) }
                     })

@@ -63,7 +63,7 @@ struct SelectedPlace: Equatable {
 
 @Observable
 final class MapStore {
-    static let shared = MapStore()
+    static var shared: MapStore { WindowRegistry.shared.active.map }
 
     var bearing: Double = 0
     var pitch: Double = 0
@@ -141,10 +141,15 @@ final class MapStore {
     /// Called when the user pans, pinches or rotates the map, which frees guidance's camera.
     @ObservationIgnored var onUserCameraGesture: (() -> Void)?
 
-    /// Where the map opens: a launch camera, else where it last rested.
+    /// Where the map opens: a launch camera, else where this window's map last rested, else where any map did.
     var initialCamera: MapCamera {
-        launchCamera ?? persistedCamera ?? .default
+        launchCamera ?? windowCamera ?? persistedCamera ?? .default
     }
+
+    /// The camera the window was closed with, brought back with it.
+    @ObservationIgnored var windowCamera: MapCamera?
+    /// Told where the camera rested, for the window to keep.
+    @ObservationIgnored var onCameraRest: ((MapCamera) -> Void)?
 
     /// A camera the launch asked for, which wins over the startup location.
     var launchCamera: MapCamera? {
@@ -169,6 +174,7 @@ final class MapStore {
 
     /// Kept once the map has been still for a moment, so a gesture's every frame isn't written.
     func cameraDidRest(_ camera: MapCamera) {
+        onCameraRest?(camera)
         persistTask?.cancel()
         persistTask = Task { [defaults] in
             try? await Task.sleep(for: .milliseconds(500))

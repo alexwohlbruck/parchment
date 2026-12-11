@@ -5,7 +5,7 @@ import UIKit
 /// sheet itself grows from, and the row each pushed view grows from inside the sheet.
 @MainActor @Observable
 final class SheetZoom {
-    static let shared = SheetZoom()
+    static var shared: SheetZoom { WindowRegistry.shared.active.sheetZoom }
 
     /// The dashboard row the content sheet is presented out of.
     var sourceID: String?
@@ -92,7 +92,7 @@ private struct SheetZoomTransition: ViewModifier {
     let namespace: Namespace.ID
     let onPresented: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let zoom = SheetZoom.shared
+    @Environment(SheetZoom.self) private var zoom
 
     func body(content: Content) -> some View {
         Group {
@@ -111,12 +111,13 @@ private struct SheetZoomTransition: ViewModifier {
 }
 
 private struct PushZoomTransition: ViewModifier {
+    @Environment(SheetZoom.self) private var zoom
     let route: AppRoute
     let namespace: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        if let id = SheetZoom.shared.pushSources[route] {
+        if let id = zoom.pushSources[route] {
             content.zoomTransition(sourceID: id, in: namespace, reduceMotion: reduceMotion)
         } else {
             content

@@ -3,12 +3,13 @@ import SwiftUI
 /// While the selected pin is outside the visible map, a button on the visible area's edge points at it and frames
 /// the place again, as `OffscreenMarkerHint.vue`.
 struct OffscreenMarkerHint: View {
+    @Environment(WindowScope.self) private var scope
     private static let edgeInset: CGFloat = 36
     private static let size: CGFloat = 44
     /// `SELECTED_MARKER_COLOR`, the pin's own fill.
     private static let pinColor = Color(red: 0x25 / 255, green: 0x63 / 255, blue: 0xEB / 255)
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         let hint = map.selectedPlacePoint.flatMap { EdgeHint.hint(for: $0, in: map.visibleArea, inset: Self.edgeInset) }
@@ -24,7 +25,7 @@ struct OffscreenMarkerHint: View {
     }
 
     private func button(angle: Double) -> some View {
-        Button { PlaceService.shared.returnToPlace() } label: {
+        Button { scope.places.returnToPlace() } label: {
             ZStack {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(.white)

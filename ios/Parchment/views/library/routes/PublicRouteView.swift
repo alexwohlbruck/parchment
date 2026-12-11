@@ -4,6 +4,7 @@ import SwiftUI
 /// `PublicRoute.vue`: a route someone shared by link, read-only and open without an account: its stats, GPX, and the
 /// line on the map, fitted.
 struct PublicRouteView: View {
+    @Environment(MapStore.self) private var map
     let route: AppRoute
 
     private enum Phase { case loading, loaded(SavedRoute), gone }
@@ -76,7 +77,7 @@ struct PublicRouteView: View {
         }
         phase = .loaded(shared)
         routes.openRoute = shared
-        MapStore.shared.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
+        map.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
         let name = title(shared)
         let file = FileManager.default.temporaryDirectory.appending(path: GeoWrite.filename(name, extension: "gpx"))
         let gpx = RouteGpx.gpx(name: name, description: nil, mode: shared.mode, body: body)

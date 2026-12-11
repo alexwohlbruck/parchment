@@ -5,6 +5,7 @@ import UIKit
 /// `LayerEditor.vue`: a custom layer made or edited in the sheet, drawn on the map while you work. Nothing is written
 /// until Save.
 struct LayerEditorView: View {
+    @Environment(SheetStore.self) private var sheets
     let route: AppRoute
 
     private enum Tab: String, CaseIterable { case source, style, options }
@@ -22,7 +23,7 @@ struct LayerEditorView: View {
 
     private let layers = LayersStore.shared
     private let preview = LayerPreviewStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     private var id: String? { if case .layerEditor(let id, _) = route { id } else { nil } }
     /// The canvas the layer is designed for, instead of the library.
@@ -115,7 +116,7 @@ struct LayerEditorView: View {
         .onDisappear { if !router.contentStack.contains(route) { preview.clear() } }
         // The fields sit below half height, where the keyboard would cover them on the iPad card.
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-            SheetStore.shared.requestContentDetent(.fraction(1))
+            sheets.requestContentDetent(.fraction(1))
         }
     }
 

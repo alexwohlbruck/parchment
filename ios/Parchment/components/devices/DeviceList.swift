@@ -4,6 +4,7 @@ import SwiftUI
 /// `DeviceList.vue`, as Find My's Devices list: this device first, then the primary, then the rest by when they last
 /// reported, with the offer to share from here when the primary is gone or quiet.
 struct DeviceList: View {
+    @Environment(MapStore.self) private var map
     @State private var removing: DeviceView?
 
     private let store = DevicesStore.shared
@@ -41,7 +42,7 @@ struct DeviceList: View {
 
     @ViewBuilder private func actions(_ device: DeviceView) -> some View {
         if let point = device.location?.coordinates {
-            Button("friends.devices.showOnMap", systemImage: "mappin.and.ellipse") { MapStore.shared.frame(.fly(point, zoom: 15)) }
+            Button("friends.devices.showOnMap", systemImage: "mappin.and.ellipse") { map.frame(.fly(point, zoom: 15)) }
         }
         Button("friends.devices.update", systemImage: "arrow.clockwise") { Task { await store.locate(device.id) } }
         Button("friends.devices.remove", systemImage: "trash", role: .destructive) { removing = device }

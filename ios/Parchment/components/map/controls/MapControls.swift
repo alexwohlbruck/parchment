@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The floating controls over the map, in the web's mobile corners, or its desktop ones on the wide layout.
 struct MapControls: View {
+    @Environment(MapToolsStore.self) private var mapTools
     @Environment(\.layoutMode) private var layout
     @Environment(\.isNarrowWindow) private var narrow
     private let settings = MapSettingsStore.shared
@@ -11,7 +12,7 @@ struct MapControls: View {
     @State private var height: CGFloat = 0
     @State private var stackHeight: CGFloat = 0
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         if layout.usesCard { wide } else { phone }
@@ -74,7 +75,7 @@ struct MapControls: View {
 
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.
     private var bottomInset: CGFloat {
-        let cover = max(map.contentSheetCover, MapToolsStore.shared.sheetTop.map { map.screenHeight - $0 } ?? 0)
+        let cover = max(map.contentSheetCover, mapTools.sheetTop.map { map.screenHeight - $0 } ?? 0)
         let aboveSheet = cover + CanvasMapStore.shared.toolbarHeight - (map.screenHeight - safeBottom) + 8
         return max(dashboardClearance, aboveSheet)
     }

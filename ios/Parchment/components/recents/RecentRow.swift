@@ -91,13 +91,13 @@ struct RecentRow: View {
 /// was one (`recentSearchRoute`).
 @MainActor
 enum RecentOpener {
-    static func open(_ item: RecentItem, router: Router = .shared) {
+    static func open(_ item: RecentItem, in scope: WindowScope) {
         switch item {
         case .place(let entry):
             guard let place = PlaceService.recentSeed(entry.id) else { return }
-            PlaceService.shared.open(place, route: PlaceRoute.route(for: entry.id), router: router)
+            scope.places.open(place, route: PlaceRoute.route(for: entry.id))
         case .search(let entry):
-            router.push(route(entry))
+            scope.router.push(route(entry))
         }
     }
 

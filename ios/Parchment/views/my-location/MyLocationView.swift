@@ -4,6 +4,7 @@ import SwiftUI
 /// `MyLocation.vue`: the place panel for where the user is, headed by how precise the fix is, with free roam and
 /// Directions from here.
 struct MyLocationView: View {
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     @State private var resolved: Place?
@@ -27,7 +28,7 @@ struct MyLocationView: View {
         requested = true
         resolving = true
         defer { resolving = false }
-        resolved = try? await PlaceService.shared.details(for: .placeCoords(lat: position.lat, lng: position.lng))
+        resolved = try? await scope.places.details(for: .placeCoords(lat: position.lat, lng: position.lng))
     }
 
     private func slots(_ position: Coordinates?) -> PlacePanelSlots {
@@ -56,6 +57,8 @@ struct MyLocationView: View {
 
 /// Free roam in the remembered mode, with the other two a long press away, then Directions and Share.
 private struct MyLocationActions: View {
+    @Environment(DirectionsStore.self) private var tripStore
+    @Environment(Router.self) private var router
     let position: Coordinates?
 
     private let guidance = GuidanceStore.shared
@@ -110,13 +113,13 @@ private struct MyLocationActions: View {
     }
 
     private func roam(_ mode: FreeMode) {
-        Task { if await starter.roam(mode) { Router.shared.push(.guidance) } }
+        Task { if await starter.roam(mode) { router.push(.guidance) } }
     }
 
     private func directions() {
-        let store = DirectionsStore.shared
+        let store = tripStore
         if let here = store.currentLocationStop() { store.setStop(0, here) }
-        Router.shared.push(.directions(DirectionsQuery(url: store.query)))
+        router.push(.directions(DirectionsQuery(url: store.query)))
     }
 
     private var shareURL: URL? {

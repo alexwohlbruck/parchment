@@ -4,6 +4,7 @@ import SwiftUI
 /// `QuickEditNew.vue`: a new place at the point under the centre pin: its type first, then places like it nearby, then
 /// its details.
 struct QuickEditNewView: View {
+    @Environment(Router.self) private var router
     let query: QuickEditQuery
 
     @State private var preset: EditablePreset?
@@ -17,7 +18,7 @@ struct QuickEditNewView: View {
 
     private let account = OsmAccountService.shared
     private let service = QuickEditService.shared
-    private let pin = CentrePinStore.shared
+    @Environment(CentrePinStore.self) private var pin
 
     private var route: AppRoute { .quickEditNew(query) }
     private var start: Coordinates? { query.lat.flatMap { lat in query.lng.map { Coordinates(lat: lat, lng: $0) } } }
@@ -108,7 +109,7 @@ struct QuickEditNewView: View {
     private func editInstead(_ candidate: DuplicateCandidate) {
         let parts = candidate.osm.split(separator: "/")
         guard parts.count == 2, let type = OsmElementType(rawValue: String(parts[0])), let id = Int(parts[1]) else { return }
-        Router.shared.replace(with: .quickEditElement(type: type, id: id))
+        router.replace(with: .quickEditElement(type: type, id: id))
     }
 
     private func submit(_ comment: String) async {
@@ -121,7 +122,7 @@ struct QuickEditNewView: View {
             let result = try await service.submit(input)
             let url = account.serverConfig.flatMap { URL(string: "\($0.serverUrl)/changeset/\(result.changesetId)") }
             BannerStore.shared.show(t("quickEdit.submitted"), actions: url.map { url in [.init(title: t("quickEdit.viewChangeset")) { openURL(url) }] } ?? [])
-            Router.shared.replace(with: .map)
+            router.replace(with: .map)
         } catch {
             BannerStore.shared.error((error as? ApiError)?.message ?? t("quickEdit.submitError"))
         }

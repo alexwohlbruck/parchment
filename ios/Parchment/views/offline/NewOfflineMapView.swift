@@ -4,6 +4,8 @@ import SwiftUI
 /// `NewOfflineMap.vue`: Save an area, or Edit one. The map moves under a fixed square; the sheet picks what to
 /// include and shows what it will take.
 struct NewOfflineMapView: View {
+    @Environment(Router.self) private var router
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     private static let nameTimeout: Duration = .seconds(3)
@@ -23,7 +25,7 @@ struct NewOfflineMapView: View {
     @State private var framedSquare: CGRect?
 
     private let store = OfflineStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let connectivity = ConnectivityStore.shared
 
     private var editingId: String? {
@@ -119,7 +121,7 @@ struct NewOfflineMapView: View {
 
     private func prepare() {
         guard !prepared else { return frameNow() }
-        if editingId != nil, editing == nil { return Router.shared.replace(with: .offlineMaps) }
+        if editingId != nil, editing == nil { return router.replace(with: .offlineMaps) }
         prepared = true
         let loaded = OfflineMapSources.shared.load(server: ServerStore.shared.selected)
         options = loaded.options
@@ -296,16 +298,15 @@ struct NewOfflineMapView: View {
             if let editingId {
                 await store.edit(editingId, input)
             } else {
-                _ = await store.create(input, name: await Self.name(at: bounds.center))
+                _ = await store.create(input, name: await Self.name(at: bounds.center, places: scope.places))
             }
-            let router = Router.shared
             if router.contentStack.dropLast().last == .offlineMaps { router.back() } else { router.replace(with: .offlineMaps) }
         }
     }
 
     /// The locality under the frame's centre, else its neighbourhood or region; the default after 3 s or a failure.
-    private static func name(at point: Coordinates) async -> String {
-        let lookup = Task { try? await PlaceService.shared.reverseGeocode(point) }
+    private static func name(at point: Coordinates, places: PlaceService) async -> String {
+        let lookup = Task { try? await places.reverseGeocode(point) }
         let timeout = Task {
             try? await Task.sleep(for: nameTimeout)
             lookup.cancel()

@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Settings → Connections, as `ConnectionsPage.vue`: AI assistants, connected apps, API keys and the developer links.
 struct ConnectionsPage: View {
+    @Environment(Router.self) private var router
     var section: String?
 
     @State private var tokens: [AccessTokenSummary] = []
@@ -92,7 +93,7 @@ struct ConnectionsPage: View {
                          description: "settings.connections.assistants.needsPremium.description", systemImage: "questionmark.bubble")
         } else if !AskPreferencesStore.shared.preferences.enabled {
             LabeledContent {
-                Button("settings.connections.assistants.askOff.action") { Router.shared.push(.askSettings()) }
+                Button("settings.connections.assistants.askOff.action") { router.push(.askSettings()) }
                     .buttonStyle(.bordered)
             } label: {
                 SettingsItem(title: "settings.connections.assistants.askOff.title",

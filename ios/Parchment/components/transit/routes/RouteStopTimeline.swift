@@ -5,6 +5,7 @@ import SwiftUI
 /// in the line's colour down a leading column, each stop's name opening its station, the other lines there as
 /// bullets opening theirs, and the followed run's time at each call with its timetable position on the spine.
 struct RouteStopTimeline: View {
+    @Environment(Router.self) private var router
     let model: TransitRouteModel
     let stops: [TransitRouteDetail.Stop]
     let now: Date
@@ -153,7 +154,7 @@ struct RouteStopTimeline: View {
     /// The stop's own page: Portolan's OSM join when the feed is known, else its name and point, as a complex.
     private func open(_ stop: TransitRouteDetail.Stop) {
         let osm = portolan.osm(feedOnestopId: model.feedOnestopId, stopId: stop.stopId, at: stop.point)
-        Router.shared.push(PlaceRoute.stationRoute(osm: osm) ?? PlaceRoute.transitStopRoute(name: stop.stopName, lat: stop.lat, lng: stop.lng))
+        router.push(PlaceRoute.stationRoute(osm: osm) ?? PlaceRoute.transitStopRoute(name: stop.stopName, lat: stop.lat, lng: stop.lng))
     }
 }
 

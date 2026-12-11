@@ -4,6 +4,7 @@ import SwiftUI
 /// `NoteDetail.vue`: a note's thread with its status, and, with the OpenStreetMap account connected, a composer pinned
 /// below to comment, resolve or reopen.
 struct NoteDetailView: View {
+    @Environment(MapStore.self) private var map
     let id: String
 
     private enum Action {
@@ -55,7 +56,7 @@ struct NoteDetailView: View {
             }
             .task(id: id) { await load() }
             .onDisappear {
-                if MapStore.shared.selectedPlace?.owner == route { MapStore.shared.selectedPlace = nil }
+                if map.selectedPlace?.owner == route { map.selectedPlace = nil }
             }
     }
 
@@ -172,7 +173,7 @@ struct NoteDetailView: View {
 
     private func show(_ note: OsmNote) {
         let point = Coordinates(lat: note.lat, lng: note.lng)
-        MapStore.shared.selectedPlace = SelectedPlace(owner: route, center: point)
-        MapStore.shared.frame(.fly(point, zoom: 17))
+        map.selectedPlace = SelectedPlace(owner: route, center: point)
+        map.frame(.fly(point, zoom: 17))
     }
 }

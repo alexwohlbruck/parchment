@@ -3,6 +3,10 @@ import SwiftUI
 /// `FrequentPlacesRow.vue`: a tile per frequent, styled as the dashboard's Library tiles, then Add (13c *Frequents row design*).
 /// A tap starts directions; Directions, Open and Remove sit in the context menu.
 struct FrequentPlacesRow: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(Router.self) private var router
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     /// The leading edge the tiles line up with; the row scrolls to the edges past it.
     var inset: CGFloat = 16
 
@@ -105,14 +109,14 @@ struct FrequentPlacesRow: View {
 
     private func directions(_ bookmark: Bookmark) {
         guard let (place, _) = BookmarkSeed.place(bookmark), let point = bookmark.coordinates else { return }
-        DirectionsStore.shared.directionsTo(place, at: point)
-        if case .directions = Router.shared.route {} else { Router.shared.push(.directions()) }
+        directions.directionsTo(place, at: point)
+        if case .directions = router.route {} else { router.push(.directions()) }
     }
 
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
-        SheetZoom.shared.sourceID = Self.zoomID(bookmark)
-        PlaceService.shared.open(place, route: route)
+        zoom.sourceID = Self.zoomID(bookmark)
+        scope.places.open(place, route: route)
     }
 }
 

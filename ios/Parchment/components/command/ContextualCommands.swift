@@ -14,7 +14,7 @@ private struct ContextualCommands: ViewModifier {
     let id: AnyHashable
 
     @State private var owner = UUID()
-    private let store = CommandStore.shared
+    @Environment(CommandStore.self) private var store
 
     func body(content: Content) -> some View {
         content

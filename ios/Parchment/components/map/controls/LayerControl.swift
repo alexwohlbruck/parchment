@@ -4,9 +4,10 @@ import SwiftUI
 /// layout, as Maps on iPad presents its map modes.
 struct LayerControl: View {
     @Environment(\.layoutMode) private var layout
-    @Bindable private var map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
+        @Bindable var map = map
         let button = MapControlButton(label: String(localized: "layers.title"), systemImage: "square.3.layers.3d") {
             map.isLayerSelectorOpen = true
         }

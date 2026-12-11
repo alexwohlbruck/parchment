@@ -11,7 +11,7 @@ struct CollectionsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = CollectionsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {

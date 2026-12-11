@@ -2,32 +2,37 @@ import ParchmentKit
 import SwiftUI
 
 struct MapView: View {
+    @Environment(WindowScope.self) private var scope
+    @Environment(MapContextMenuStore.self) private var contextMenu
+    @Environment(PlaceStore.self) private var placeStore
+    @Environment(Router.self) private var router
+    @Environment(TransitRouteStore.self) private var transitRoute
     var controlsVisible: Bool
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let settings = MapSettingsStore.shared
     private let servers = ServerStore.shared
     private let styles = BasemapStyleService.shared
     private let layers = LayersStore.shared
     private let mapTime = MapTimeStore.shared
-    private let search = SearchStore.shared
+    @Environment(SearchStore.self) private var search
     private let saved = SavedPlacesStore()
     private let collections = CollectionsStore.shared
-    private let directions = DirectionsStore.shared
+    @Environment(DirectionsStore.self) private var directions
 
     var body: some View {
         MapCanvas(basemap: basemap, terrain: terrain, objects: objects, seasons: settings.seasons, layers: layerState, accent: accent,
                   searchResults: mapResults, savedPlaces: saved.places,
                   collectionMarkers: saved.openMarkers,
-                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: PlaceStore.shared.route != nil ? PlaceStore.shared.currentPlace?.id : nil),
+                  recentPlaces: RecentsStore.shared.mapMarkers(selectedId: placeStore.route != nil ? placeStore.currentPlace?.id : nil),
                   trip: guidanceRoute == nil ? directions.drawnTrip : nil, tripStops: guidanceRoute == nil ? tripStops : [],
                   tripPage: directions.tripPageDrawing, routeLine: routeLine, timeline: TimelineStore.shared.drawing,
-                  transitRoute: TransitRouteStore.shared.isDrawnByNetwork ? nil : TransitRouteStore.shared.overlay, transitVehicles: TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing,
+                  transitRoute: transitRoute.isDrawnByNetwork ? nil : transitRoute.overlay, transitVehicles: transitRoute.vehicles ?? TripVehiclesStore.shared.drawing,
                   transitNetwork: transitNetwork, contextPin: contextPin, guidanceRoute: guidanceRoute,
-                  guidanceDeckRoute: GuidanceStore.shared.session?.route)
+                  guidanceDeckRoute: guides ? GuidanceStore.shared.session?.route : nil, scope: scope)
             .ignoresSafeArea()
             .accessibilityIgnoresInvertColors()
             .overlay { MapAccessibilityLayer(results: mapResults, stops: guidanceRoute == nil ? tripStops : []).ignoresSafeArea() }
@@ -40,7 +45,7 @@ struct MapView: View {
             .overlay { OffscreenMarkerHint().ignoresSafeArea() }
             .overlay { ZStack { RegionFrame(); MapToolPlacingButton(); CanvasToolbarOverlay() }.ignoresSafeArea() }
             .overlay { StreetImageryPeek() }
-            .overlay(alignment: .topLeading) { CanvasLegend().padding(.leading, 12).padding(.top, MapStore.shared.topInset + 8).ignoresSafeArea() }
+            .overlay(alignment: .topLeading) { CanvasLegend().padding(.leading, 12).padding(.top, map.topInset + 8).ignoresSafeArea() }
             .overlay { SearchThisAreaButton().ignoresSafeArea() }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom in
                 map.screenHeight = bottom
@@ -48,7 +53,7 @@ struct MapView: View {
             .onAppear {
                 map.onSavedPlaceTap = { [saved] in saved.open(id: $0) }
                 map.onRecentPlaceTap = { id in
-                    if let entry = RecentsStore.shared.places.entries.last(where: { $0.id == id }) { RecentOpener.open(.place(entry)) }
+                    if let entry = RecentsStore.shared.places.entries.last(where: { $0.id == id }) { RecentOpener.open(.place(entry), in: scope) }
                 }
             }
             .task(id: saved.visiblePrivate.map(\.id)) {
@@ -58,11 +63,11 @@ struct MapView: View {
             .task {
                 guard let point = LaunchOptions.contextMenu, !LaunchOptions.consumed("context-menu") else { return }
                 try? await Task.sleep(for: .seconds(3))
-                MapContextMenuStore.shared.open(at: point, screenPoint: .zero, presentation: .card)
+                contextMenu.open(at: point, screenPoint: .zero, presentation: .card)
             }
             #endif
-            .onChange(of: Router.shared.route.container == .immersive) { _, immersive in
-                if immersive { MapContextMenuStore.shared.close() }
+            .onChange(of: router.route.container == .immersive) { _, immersive in
+                if immersive { contextMenu.close() }
             }
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { styles.refresh(for: basemap) }
@@ -80,11 +85,11 @@ struct MapView: View {
     }
 
     private var mapResults: [Place] {
-        GuidanceStore.shared.isActive ? GuidanceResultsStore.shared.places : search.showsOnMap ? search.filteredResults : []
+        guides ? GuidanceResultsStore.shared.places : search.showsOnMap ? search.filteredResults : []
     }
 
     private var contextPin: ContextMenuPinDrawing? {
-        let menu = MapContextMenuStore.shared
+        let menu = contextMenu
         return menu.spot.map { ContextMenuPinDrawing(point: $0.point, drops: menu.presentation == .card) }
     }
 
@@ -96,7 +101,7 @@ struct MapView: View {
 
     /// The trip whose vehicles are yours: guidance's leg, else the trip page's.
     private var focusedTrip: [TimelineSegment]? {
-        GuidanceStore.shared.session?.segments ?? (directions.tripPageDrawing == nil ? nil : directions.drawnTrip?.segments)
+        (guides ? GuidanceStore.shared.session?.segments : nil) ?? (directions.tripPageDrawing == nil ? nil : directions.drawnTrip?.segments)
     }
 
     /// The filled stops; From without a place of its own (Current location, a dropped point) is a plain ring.
@@ -113,11 +118,17 @@ struct MapView: View {
 
     /// Guidance's line while it runs, greyed behind the puck to the metre; else the route being previewed.
     private var guidanceRoute: GuidanceRouteDrawing? {
-        if let session = GuidanceStore.shared.session {
+        if guides, let session = GuidanceStore.shared.session {
             return GuidanceRouteDrawing(route: session.route, travelledMeters: (GuidanceStore.shared.puck?.s ?? 0).rounded(),
                                         alternative: AlternativeRoutesStore.shared.offer?.geometry ?? AlternativeRoutesStore.shared.previewed ?? [])
         }
+        guard router.immersive == .routePreview else { return nil }
         return RoutePreviewStore.shared.route.map { GuidanceRouteDrawing(route: $0, travelledMeters: 0) }
+    }
+
+    /// Guidance draws only in the window running it.
+    private var guides: Bool {
+        GuidanceStore.shared.isActive && WindowRegistry.shared.guidanceScope === scope
     }
 
     private var routeLine: RouteLineDrawing? {
@@ -192,7 +203,7 @@ struct MapView: View {
 
     /// The open line page's route, and the line as Portolan draws it where no pyramid does.
     private var isolation: NetworkIsolation? {
-        guard let overlay = TransitRouteStore.shared.overlay, let routeId = overlay.key.split(separator: "/", maxSplits: 1).last else { return nil }
+        guard let overlay = transitRoute.overlay, let routeId = overlay.key.split(separator: "/", maxSplits: 1).last else { return nil }
         let stops = overlay.stops.map { DrawnRoute.Stop(name: $0.name, point: Coordinates(lat: $0.lat, lng: $0.lng), bullets: $0.bullets) }
         return NetworkIsolation(routeId: String(routeId), probes: Self.probes(stops.map(\.point)),
                                 drawn: DrawnRoute(color: overlay.color, coordinates: overlay.line, stops: stops))
@@ -215,7 +226,7 @@ struct MapView: View {
     /// `transitFocus.networkMode`: a line page runs its own isolation; otherwise a focused trip with transit dims the
     /// network and one without hides it.
     private var tripNetworkMode: NetworkTripMode {
-        guard TransitRouteStore.shared.overlay == nil, let trip = focusedTrip else { return .normal }
+        guard transitRoute.overlay == nil, let trip = focusedTrip else { return .normal }
         return trip.contains { $0.mode == "transit" } ? .dimmed : .hidden
     }
 

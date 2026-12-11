@@ -4,13 +4,14 @@ import SwiftUI
 /// Search results for a text, category or brand search, as `views/search/Search.vue`: the list in the content sheet
 /// while the map shows them as badges.
 struct SearchView: View {
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     @Environment(\.locale) private var locale
     @State private var isNearEnd = false
 
-    private let store = SearchStore.shared
-    private let service = SearchResultsService.shared
+    @Environment(SearchStore.self) private var store
+    private var service: SearchResultsService { scope.searchResults }
     private let categories = CategoryStore.shared
     private let palette = CategoryPaletteStore.shared
 

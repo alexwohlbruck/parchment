@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `PlaceVisitHistoryTab.vue` as a pushed list, as iOS lists Significant Locations: the totals, then each day's visits.
 struct PlaceVisitsView: View {
+    @Environment(Router.self) private var router
     let place: AppRoute
 
     private let store = PlaceVisitsStore.shared
@@ -70,6 +71,6 @@ struct PlaceVisitsView: View {
 
     private func open(_ visit: PlaceVisitSummary) {
         guard let start = ISODate.parse(visit.startTime) else { return }
-        Router.shared.push(.timeline(day: TimelineRanges.dayKey(start)))
+        router.push(.timeline(day: TimelineRanges.dayKey(start)))
     }
 }

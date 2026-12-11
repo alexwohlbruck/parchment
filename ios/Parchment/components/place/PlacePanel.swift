@@ -3,6 +3,8 @@ import SwiftUI
 
 /// Everything in the place view outside the tabs 10b adds, as `PlacePanel.vue`.
 struct PlacePanel: View {
+    @Environment(Router.self) private var router
+    @Environment(WindowScope.self) private var scope
     let place: Place?
     let loading: Bool
     let failure: PlaceStore.Failure?
@@ -42,8 +44,8 @@ struct PlacePanel: View {
         _tab = State(initialValue: tab.flatMap(PlaceTab.init(rawValue:)) ?? .overview)
     }
 
-    private let sheets = SheetStore.shared
-    private let map = MapStore.shared
+    @Environment(SheetStore.self) private var sheets
+    @Environment(MapStore.self) private var map
 
     private static let inset: CGFloat = 16
     /// Between the actions, at a glance, photos, Details and sources.
@@ -121,7 +123,7 @@ struct PlacePanel: View {
                     case .departures:
                         if let stopBoard { StopDeparturesTab(board: stopBoard).padding(.horizontal, Self.inset) }
                     case .reviews:
-                        ReviewsSection(place: place) { await PlaceService.shared.refresh(route) }.padding(.horizontal, Self.inset)
+                        ReviewsSection(place: place) { await scope.places.refresh(route) }.padding(.horizontal, Self.inset)
                     case .about:
                         OsmTagsWidget(tags: osmTags).padding(.horizontal, Self.inset)
                     }
@@ -129,7 +131,7 @@ struct PlacePanel: View {
                 .transition(.opacity)
                 if !loading { PlaceSources(place: place).padding(.horizontal, Self.inset) }
                 if PlaceListings.isAvailable(for: place) {
-                    PlaceListings(place: place) { await PlaceService.shared.refresh(route) }.padding(.horizontal, Self.inset)
+                    PlaceListings(place: place) { await scope.places.refresh(route) }.padding(.horizontal, Self.inset)
                 }
             }
             .padding(.bottom, Self.inset)
@@ -152,7 +154,7 @@ struct PlacePanel: View {
             openRelated(tab)
         }
         .onChange(of: tab) { _, tab in
-            Router.shared.setQuery(PlaceQuery(tab: tab == .overview ? nil : tab.rawValue, complex: query.complex), for: route)
+            router.setQuery(PlaceQuery(tab: tab == .overview ? nil : tab.rawValue, complex: query.complex), for: route)
         }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: {
             navigationInset = $0
@@ -260,7 +262,7 @@ struct PlacePanel: View {
     }
 
     private func openRelated(_ tab: String) {
-        Router.shared.push(.placeRelated(of: route, tab: tab))
+        router.push(.placeRelated(of: route, tab: tab))
     }
 
     private var query: PlaceQuery { route.placeQuery ?? PlaceQuery() }

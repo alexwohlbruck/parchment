@@ -4,6 +4,7 @@ import SwiftUI
 /// The leg in the guidance menu as the trip page shows it, live (`LiveTripTimeline.vue`): the strip with the traveller's
 /// place, then the trip timeline from the current leg on, with the vehicle riding the rail between the nodes either side.
 struct LiveTripTimeline: View {
+    @Environment(DirectionsStore.self) private var directions
     let store: GuidanceStore
     let session: GuidanceStore.Session
 
@@ -77,7 +78,7 @@ struct LiveTripTimeline: View {
 
     /// The planned request's two stops around this leg, while the guided trip is still the directions list's.
     private func plannedStops(_ trip: TripOption) -> [TimelineStop] {
-        guard let planned = DirectionsStore.shared.trips, planned.trips.contains(where: { $0.id == session.trip.id }) else { return [] }
+        guard let planned = directions.trips, planned.trips.contains(where: { $0.id == session.trip.id }) else { return [] }
         let leg = session.legIndex
         guard planned.waypoints.indices.contains(leg) else { return [] }
         let pair = Array(planned.waypoints[leg..<min(leg + 2, planned.waypoints.count)])

@@ -4,6 +4,7 @@ import SwiftUI
 /// `QuickEditElement.vue`: an OpenStreetMap element's tags as a form, with Change type, Mark as closed and every tag,
 /// saved as the user's account.
 struct QuickEditElementView: View {
+    @Environment(Router.self) private var router
     let type: OsmElementType
     let id: Int
     let place: String?
@@ -23,7 +24,7 @@ struct QuickEditElementView: View {
 
     private let account = OsmAccountService.shared
     private let service = QuickEditService.shared
-    private let pin = CentrePinStore.shared
+    @Environment(CentrePinStore.self) private var pin
 
     private var route: AppRoute { .quickEditElement(type: type, id: id, place: place) }
     private var displayName: String { tags["name"]?.nilIfEmpty ?? preset?.name ?? "\(type.rawValue)/\(id)" }
@@ -165,7 +166,7 @@ struct QuickEditElementView: View {
     /// The element is gone from OSM, so the business goes in as a new place.
     private func addInstead(_ placeId: String) async {
         guard let center = await service.webPlace(placeId)?.geometry?.value.center else { return }
-        Router.shared.replace(with: .quickEditNew(QuickEditQuery(lat: center.lat, lng: center.lng, place: placeId)))
+        router.replace(with: .quickEditNew(QuickEditQuery(lat: center.lat, lng: center.lng, place: placeId)))
     }
 
     private func submit(_ next: [String: String], comment: String) async {
@@ -178,7 +179,7 @@ struct QuickEditElementView: View {
         do {
             let result = try await service.submit(input)
             announce(result)
-            Router.shared.back()
+            router.back()
         } catch let error as ApiError where error.statusCode == 409 {
             BannerStore.shared.error(t("quickEdit.conflictError"))
             mode = .form

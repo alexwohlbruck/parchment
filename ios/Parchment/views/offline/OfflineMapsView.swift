@@ -3,6 +3,8 @@ import SwiftUI
 
 /// `OfflineMaps.vue`: the selected server's saved areas, their rectangles on the map, and the storage they use.
 struct OfflineMapsView: View {
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var renaming: OfflineRegion?
@@ -24,7 +26,7 @@ struct OfflineMapsView: View {
         .toolbar {
             if !store.regions.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("offlineMaps.create", systemImage: "plus") { Router.shared.push(.offlineMapsNew) }
+                    Button("offlineMaps.create", systemImage: "plus") { router.push(.offlineMapsNew) }
                 }
             }
             SheetCloseRoom()
@@ -77,7 +79,7 @@ struct OfflineMapsView: View {
         } description: {
             Text("offlineMaps.empty.description")
         } actions: {
-            Button("offlineMaps.create") { Router.shared.push(.offlineMapsNew) }
+            Button("offlineMaps.create") { router.push(.offlineMapsNew) }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
         }
@@ -101,6 +103,6 @@ struct OfflineMapsView: View {
     private func showAll() {
         let corners = store.regions.flatMap { [Coordinates(lat: $0.bounds.south, lng: $0.bounds.west), Coordinates(lat: $0.bounds.north, lng: $0.bounds.east)] }
         guard !corners.isEmpty else { return }
-        MapStore.shared.fit(corners, maxZoom: 16)
+        map.fit(corners, maxZoom: 16)
     }
 }

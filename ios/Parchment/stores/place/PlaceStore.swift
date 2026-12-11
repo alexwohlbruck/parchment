@@ -3,7 +3,7 @@ import Observation
 /// The place the panel shows, as `place.store.ts`, and how its load went.
 @Observable
 final class PlaceStore {
-    static let shared = PlaceStore()
+    static var shared: PlaceStore { WindowRegistry.shared.active.place }
 
     enum Failure: Equatable {
         case unavailable, offline

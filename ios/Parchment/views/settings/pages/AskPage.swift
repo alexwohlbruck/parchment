@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings → Ask, as `AskPage.vue`: whether Ask is on and suggested, what it may use, history, the key, and this
 /// month's questions on the server's key.
 struct AskPage: View {
+    @Environment(Router.self) private var router
     var section: String?
 
     @State private var confirmingClear = false
@@ -42,7 +43,7 @@ struct AskPage: View {
                     saved
                 }
                 SettingsSection("settings.ask.key.title", id: "ask-key") {
-                    Button { Router.shared.push(.integrations(focus: "openrouter")) } label: {
+                    Button { router.push(.integrations(focus: "openrouter")) } label: {
                         LabeledContent {
                             Text("settings.ask.key.action")
                         } label: {
@@ -86,7 +87,7 @@ struct AskPage: View {
             SettingsItem(title: Text("settings.ask.history.clear.title"),
                          description: Text(verbatim: t("settings.ask.history.clear.description", ["count": count])), systemImage: "trash")
             HStack(spacing: 8) {
-                Button("settings.ask.history.see") { Router.shared.push(.ask(AskQuery())) }
+                Button("settings.ask.history.see") { router.push(.ask(AskQuery())) }
                     .buttonStyle(.bordered)
                 Button("settings.ask.history.clear.action", role: .destructive) { confirmingClear = true }
                     .buttonStyle(.bordered)

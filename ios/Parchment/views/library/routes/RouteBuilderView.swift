@@ -4,6 +4,7 @@ import SwiftUI
 /// `RouteBuilder.vue`: the route being drawn, in the sheet while the map takes the taps. New at `/routes/new` (or a
 /// file waiting in `pendingImport`), an edit at `/routes/:id/edit`.
 struct RouteBuilderView: View {
+    @Environment(MapStore.self) private var map
     let route: AppRoute
 
     @State private var saving = false
@@ -16,7 +17,7 @@ struct RouteBuilderView: View {
     }
 
     private let store = RouteBuilderStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         ScrollView {
@@ -221,7 +222,7 @@ struct RouteBuilderView: View {
 
     private func fit() {
         let points = store.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }
-        if points.count > 1 { MapStore.shared.fit(points, maxZoom: 17) }
+        if points.count > 1 { map.fit(points, maxZoom: 17) }
     }
 }
 

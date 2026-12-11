@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings → Integrations and System integrations, as `IntegrationCatalog.vue` at one scope: search, filters, sort,
 /// each integration's status, and its editor.
 struct IntegrationCatalogView: View {
+    @Environment(Router.self) private var router
     let scope: IntegrationScope
     var capability: String?
     var focus: String?
@@ -69,7 +70,7 @@ struct IntegrationCatalogView: View {
         }
         .alert("settings.integrations.scheme.setupRequired", isPresented: $needsSetup) {
             Button("general.cancel", role: .cancel) {}
-            Button("settings.integrations.scheme.setupRequiredAction") { Router.shared.push(.account(section: "identity")) }
+            Button("settings.integrations.scheme.setupRequiredAction") { router.push(.account(section: "identity")) }
         }
         .fullScreenCover(item: $browser, onDismiss: { Task { await load() } }) { SafariView(url: $0.url).ignoresSafeArea() }
     }

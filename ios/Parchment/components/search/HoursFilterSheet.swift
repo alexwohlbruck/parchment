@@ -4,6 +4,7 @@ import SwiftUI
 /// The hours filter, as `HoursFilter.vue`: open now, open at or open until a time on a day, with a live count of what
 /// it would leave. Swiping it away discards the draft.
 struct HoursFilterSheet: View {
+    @Environment(WindowScope.self) private var scope
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var mode: HoursFilter.Mode = .now
@@ -12,8 +13,8 @@ struct HoursFilterSheet: View {
     @State private var time = Date.now
     @State private var height: CGFloat = 320
 
-    private let store = SearchStore.shared
-    private let service = SearchResultsService.shared
+    @Environment(SearchStore.self) private var store
+    private var service: SearchResultsService { scope.searchResults }
     private let calendar = Calendar.current
 
     static let stepMinutes = 5

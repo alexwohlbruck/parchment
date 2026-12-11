@@ -6,7 +6,7 @@ import ParchmentKit
 struct DroppedPinCard: View {
     private static let inset: CGFloat = 16
 
-    private let store = MapContextMenuStore.shared
+    @Environment(MapContextMenuStore.self) private var store
     @State private var height: CGFloat = 320
     @State private var browser: BrowserPage?
     @Environment(\.openURL) private var openURL
@@ -218,7 +218,7 @@ extension View {
 
 private struct DroppedPinCardSheet: ViewModifier {
     let presenting: Bool
-    private let store = MapContextMenuStore.shared
+    @Environment(MapContextMenuStore.self) private var store
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: Binding(

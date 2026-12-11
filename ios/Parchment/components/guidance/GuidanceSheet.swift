@@ -4,6 +4,7 @@ import SwiftUI
 /// Guidance's bottom sheet (`GuidanceSheet.vue`, `GuidanceMenu.vue`): the summary or arrival panel in its peek, and
 /// pulled up, the options: Steps, Map view, Map faces and Sound.
 struct GuidanceSheet: View {
+    @Environment(MapStore.self) private var map
     let store: GuidanceStore
     let camera: GuidanceCamera
     @Bindable var panels: GuidancePanels
@@ -150,9 +151,9 @@ struct GuidanceSheet: View {
         camera.release()
         let screen = UIScreen.main.bounds.size
         // Beside the dash's column the whole height is clear; under the phone's banner and open sheet only a band is.
-        let leading = MapStore.shared.guidanceLeadingInset
+        let leading = map.guidanceLeadingInset
         let top = leading > 0 ? 60.0 : 250.0, bottom = leading > 0 ? 60.0 : screen.height * 0.55
-        MapStore.shared.engine?.setGuidanceCamera(PreviewCamera.fitting(bounds, width: screen.width - leading, height: screen.height - top - bottom, top: top),
+        map.engine?.setGuidanceCamera(PreviewCamera.fitting(bounds, width: screen.width - leading, height: screen.height - top - bottom, top: top),
                                                   bottomInset: bottom, duration: 0.6)
     }
 

@@ -8,7 +8,7 @@ struct CanvasesView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = CanvasesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {

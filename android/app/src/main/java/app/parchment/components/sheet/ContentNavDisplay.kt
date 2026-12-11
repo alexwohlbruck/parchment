@@ -11,6 +11,7 @@ import app.parchment.components.ui.LocalSharedTransitionScope
 import app.parchment.components.ui.rememberSharedAxisX
 import app.parchment.router.PlaceRoute
 import app.parchment.router.Route
+import app.parchment.router.sheet
 
 /** The content views stacked in a sheet or the side panel, with shared axis X and predictive back between them. */
 @Composable
@@ -27,7 +28,10 @@ fun ContentNavDisplay(shown: List<Route>, onBack: () -> Unit, routeContent: @Com
                 predictivePopTransitionSpec = { axis.backward() },
                 entryProvider = { route ->
                     NavEntry(route, contentKey = contentEntryKey(route)) {
-                        CompositionLocalProvider(LocalPageTransitionScope provides LocalNavAnimatedContentScope.current) { routeContent(route) }
+                        CompositionLocalProvider(
+                            LocalPageTransitionScope provides LocalNavAnimatedContentScope.current,
+                            LocalSheetControls provides LocalSheetControls.current.copy(inHeader = route.sheet.headerControls),
+                        ) { routeContent(route) }
                     }
                 },
             )

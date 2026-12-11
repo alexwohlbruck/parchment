@@ -37,7 +37,7 @@ import app.parchment.components.timeline.TimelinePresets
 import app.parchment.components.timeline.TimelineRangeBar
 import app.parchment.components.timeline.TimelineSegmentRow
 import app.parchment.components.timeline.TimelineStopRow
-import app.parchment.components.timeline.TimelineTitleRow
+import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.timeline.TimelineTotals
 import app.parchment.components.ui.t
 import app.parchment.lib.geo.boundsOfPoints
@@ -97,7 +97,7 @@ fun Timeline(route: Route.Timeline) {
 
     val openIntegrations = { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
     Column(Modifier.fillMaxWidth()) {
-        TimelineTitleRow(t("timeline.title")) {
+        SheetHeader(t("timeline.title")) {
             if (active && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }
         }
         when {

@@ -30,8 +30,8 @@ import app.parchment.types.SheetMeta
 /** How much of the handle's 22 dp lower padding a view with [SheetMeta.headerControls] overlaps with its header row. */
 private val HANDLE_OVERLAP = 14.dp
 
-/** The content sheet's back and close, for a view that draws them in its own header. */
-class SheetControls(val canGoBack: Boolean, val onBack: () -> Unit, val onClose: () -> Unit)
+/** The content sheet's back and close, for a view that draws them in its own header ([inHeader]: the page's route asks to). */
+data class SheetControls(val canGoBack: Boolean, val onBack: () -> Unit, val onClose: () -> Unit, val inHeader: Boolean = false)
 
 val LocalSheetControls = staticCompositionLocalOf { SheetControls(false, {}, {}) }
 
@@ -83,7 +83,7 @@ fun ContentSheet(
                         .then(if (meta.headerControls) Modifier.trimBottom(HANDLE_OVERLAP) else Modifier),
                 )
                 CompositionLocalProvider(
-                    LocalSheetControls provides SheetControls(canGoBack, onBack, onClose),
+                    LocalSheetControls provides SheetControls(canGoBack, onBack, onClose, inHeader = meta.headerControls),
                     LocalPaneTitle provides { title = it },
                     content = content,
                 )

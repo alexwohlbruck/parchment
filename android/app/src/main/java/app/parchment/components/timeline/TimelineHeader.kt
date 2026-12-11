@@ -84,16 +84,3 @@ fun TimelinePresets(selected: TimelinePreset?, onSelect: (TimelinePreset) -> Uni
         }
     }
 }
-
-/** A title with an overflow menu beside it, clear of the sheet's own buttons. */
-@Composable
-fun TimelineTitleRow(title: String, trailing: @Composable () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = app.parchment.components.sheet.SHEET_ACTIONS_INSET, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        trailing()
-    }
-}

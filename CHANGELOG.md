@@ -91,6 +91,7 @@
 * Android: the command palette no longer drops the first key you type after Ctrl+K.
 * Android: the Around you widget no longer stays blank when the app closes while drawing its map.
 * Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
+* iPhone and Android: a station board lists Metro-North and other numbered trains by departure time, not by train number.
 
 ## [0.28.10] - 2026-12-08
 

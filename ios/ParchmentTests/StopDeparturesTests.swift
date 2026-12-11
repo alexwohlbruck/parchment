@@ -62,6 +62,13 @@ struct TransitDeparturesTests {
         #expect(order.map(\.routeKey) == ["A", "1"])
     }
 
+    @Test func namedTrainsListByDeparture() {
+        let board = group([run("3", short: "1504", at: minutes(21), color: "EE0034"), run("1", short: "703", at: minutes(7), color: "EE0034"),
+                           run("3", short: "1306", at: minutes(28), color: "EE0034"), run("3", short: "1404", at: minutes(0), color: "EE0034"),
+                           run("2", short: "501", at: minutes(10), color: "EE0034")])
+        #expect(board.map(\.routeKey) == ["1404", "703", "501", "1504", "1306"])
+    }
+
     private func labels(_ runs: [TransitDeparture]) -> [String?] {
         group(runs, labels: true)[0].directions[0].departures.map(\.dayLabel)
     }

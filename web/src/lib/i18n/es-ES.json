@@ -3100,6 +3100,37 @@
         "name": "Avisos para bajarte",
         "description": "Cuándo bajarte mientras viajas en transporte público"
       }
+    },
+    "car": {
+      "places": "Lugares",
+      "pan": "Mover el mapa",
+      "driveTime": "{duration} en coche",
+      "browse": {
+        "empty": "Aquí aparecen los lugares que guardas y abres",
+        "signedOut": "Inicia sesión en tu teléfono para ver tus lugares",
+        "libraryLocked": "Desbloquea tu biblioteca en tu teléfono para ver tus lugares"
+      },
+      "offlineResults": "Lugares de tus zonas guardadas",
+      "preview": {
+        "fastest": "La más rápida",
+        "offline": "Las indicaciones en coche necesitan conexión"
+      },
+      "permission": {
+        "location": "Permite la ubicación en tu teléfono para empezar",
+        "precise": "Activa la ubicación precisa en tu teléfono para empezar"
+      },
+      "handoff": {
+        "phone": "Sigue en tu teléfono"
+      },
+      "phoneOnly": {
+        "walking": "Las indicaciones a pie están en tu teléfono",
+        "cycling": "Las indicaciones en bici están en tu teléfono",
+        "transit": "Las indicaciones en transporte público están en tu teléfono"
+      },
+      "offline": {
+        "reroute": "No se puede recalcular sin conexión"
+      },
+      "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar"
     }
   },
   "attribution": {

@@ -131,6 +131,11 @@ struct CanvasLayerRow: View {
             Button("canvases.layers.rename", systemImage: "pencil") {
                 renaming = CanvasRename(id: layer.id, title: "canvases.layers.rename", name: CanvasLayerNames.name(layer))
             }
+            if layer.kind == .style {
+                Button("canvases.layers.edit", systemImage: "slider.horizontal.3") {
+                    Router.shared.push(.layerEditor(id: layer.id, canvas: editor.id))
+                }
+            }
             if layer.kind == .data {
                 Button("canvases.layers.edit", systemImage: "slider.horizontal.3") { editor.settingsLayerId = layer.id }
                 if !layer.features.isEmpty {

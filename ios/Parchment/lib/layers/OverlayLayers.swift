@@ -64,6 +64,18 @@ nonisolated enum OverlayLayers {
         }
     }
 
+    /// The user's own layers the map draws (`isOverlayLayer`), after the templates, in the library's order. Each is
+    /// already draw-ready: the editor writes MapLibre layers with their sources inlined.
+    static func custom(_ library: LayerLibrary, server: URL, now: Date = .now) -> [OverlayLayer] {
+        library.layers.compactMap { layer in
+            guard layer.isCustom, !nonOverlayTypes.contains(layer.type), layer.engines.isEmpty || layer.engines.contains("maplibre"),
+                  case .object(let resolved)? = layer.configuration.map({ OverlayPlaceholders.resolve($0, server: server, now: now) }),
+                  let id = resolved["id"]?.stringValue, resolved["type"]?.stringValue != nil
+            else { return nil }
+            return OverlayLayer(id: id, configuration: resolved, visible: layer.visible)
+        }
+    }
+
     /// The layer an overlay goes under: its slot's anchor in this style, or the top when it names none.
     static func beforeId(slot: String?, anchors: [String: String?]) -> String? {
         guard let slot, let anchor = anchors[slot] else { return nil }
@@ -84,7 +96,11 @@ nonisolated enum OverlayLayers {
                 source["generateId"] = nil
                 if sources[id] == nil { sources[id] = JSONValue.object(source).foundationValue }
                 layer["source"] = .string(id)
+            } else if let id = layer["source"]?.stringValue, sources[id] == nil {
+                // A named source the style lacks: the web skips the layer rather than break the style.
+                continue
             }
+            if layers.contains(where: { $0["id"] as? String == overlay.id }) { continue }
             var layout = layer["layout"]?.objectValue ?? [:]
             layout["visibility"] = .string(overlay.visible ? "visible" : "none")
             layer["layout"] = .object(layout)

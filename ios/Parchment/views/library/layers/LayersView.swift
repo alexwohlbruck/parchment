@@ -21,7 +21,7 @@ struct LayersView: View {
                 if !topItems.isEmpty && query.isEmpty { EditButton() }
                 Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
                 Menu {
-                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { Router.shared.push(.layerEditorNew) }
+                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { Router.shared.push(.layerEditorNew()) }
                     Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
                 } label: {
                     Label("layers.actions.new", systemImage: "plus")

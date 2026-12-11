@@ -149,7 +149,7 @@ struct DashboardHome: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: narrow ? 4 : 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -173,7 +173,7 @@ struct DashboardHome: View {
             .padding(.trailing, 12)
             .padding(.vertical, 2)
             .frame(minHeight: MobileNavigation.searchHeight)
-            .frame(minWidth: 160)
+            .frame(minWidth: CompactWidth.searchFieldMinimum)
             .background(.fill.tertiary, in: .capsule)
             .contentShape(.capsule)
             .onTapGesture { searchFocused = true }
@@ -189,8 +189,9 @@ struct DashboardHome: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("general.close"))
             } else {
-                SyncStatusChip(height: MobileNavigation.searchHeight)
-                AccountMenu(size: MobileNavigation.searchHeight)
+                // At 280 wide the field keeps its 160 beside both only with the smallest targets and gaps.
+                SyncStatusChip(height: narrow ? 44 : MobileNavigation.searchHeight)
+                AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight)
             }
         }
     }

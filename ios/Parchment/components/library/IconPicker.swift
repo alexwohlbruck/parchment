@@ -66,7 +66,7 @@ struct IconPicker: View {
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
                 }
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
     }
 
     private var icons: some View {

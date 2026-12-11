@@ -18,9 +18,7 @@ struct MapControlButton: View {
                 .contentTransition(.symbolEffect(.replace))
                 .frame(minWidth: 28, minHeight: 28)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
+        .modifier(ControlGlass())
         .help(Text(verbatim: label))
         .accessibilityLabel(label)
         .accessibilityInputLabels([label] + inputLabels)
@@ -28,6 +26,22 @@ struct MapControlButton: View {
         .accessibilityShowsLargeContentViewer {
             Image(systemName: systemImage)
             Text(verbatim: label)
+        }
+    }
+}
+
+/// On the Mac the glass button style fills with the app's tint, so the control draws neutral glass itself, as the zoom
+/// capsule does and as Maps' controls are.
+private struct ControlGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if AppPlatform.isMac {
+            content
+                .buttonStyle(.plain)
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+                .glassEffect(.regular.interactive(), in: .circle)
+        } else {
+            content.buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
         }
     }
 }

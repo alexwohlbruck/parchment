@@ -4060,6 +4060,9 @@
     <string name="settings__mapSettings__location__startupLocation">Startup location</string>
     <string name="settings__mapSettings__location__startupLocationDescription">Choose what location is shown when the map first loads</string>
     <string name="settings__mapSettings__location__title">Location</string>
+    <string name="settings__mapSettings__pointer__classic">Zooms the map</string>
+    <string name="settings__mapSettings__pointer__natural">Moves the map</string>
+    <string name="settings__mapSettings__pointer__title">Trackpad scrolling</string>
     <string name="settings__mapSettings__rotation__gridSnap">Snap to street grid</string>
     <string name="settings__mapSettings__rotation__gridSnapDescription">Snap rotation to the street grid in cities like New York</string>
     <string name="settings__mapSettings__rotation__gridSnapModeAll">All 90° rotations</string>

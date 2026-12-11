@@ -54,7 +54,7 @@ struct ServiceAlerts: View {
                             .scrollTargetLayout()
                         }
                         .scrollTargetBehavior(.viewAligned)
-                        .scrollIndicators(.hidden)
+                        .scrollIndicators(.never)
                         .contentMargins(.horizontal, 16, for: .scrollContent)
                         .padding(.horizontal, -16)
                         if let open = upcoming.first(where: { $0.id == openId }) { ServiceAlertCard(alert: open, now: now) }

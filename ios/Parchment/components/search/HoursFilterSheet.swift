@@ -64,7 +64,7 @@ struct HoursFilterSheet: View {
                 }
             }
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .scrollClipDisabled()
     }
 

@@ -78,6 +78,9 @@
 * Line status also watches the lines you've ridden in the last two weeks.
 * The large Nearby departures widget shows a map of the stations around you.
 * iPad: scrolling a list in the card grows it to full height first, and pulling down at the top shrinks it, as on iPhone. Long route names keep their start and end.
+* Mac: Parchment is laid out like Apple Maps, with a sidebar beside a full-window map. Pages open in the sidebar with Back and Close.
+* Mac: the map's own controls are your account, map modes, location, zoom and the compass, with nothing repeated in the toolbar.
+* Mac and iPad: choose whether trackpad scrolling moves or zooms the map, in Settings under Behavior.
 
 ### Fixed
 
@@ -99,6 +102,10 @@
 * Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
 * iPhone and Android: an address link opens the address instead of a missing-page notice.
 * iPhone and iPad: the app no longer crashes on every launch after the map was left tilted or rotated.
+* Mac: the mouse wheel zooms in small steps around the pointer instead of jumping several levels per notch.
+* Mac: rows that scroll sideways no longer show a scroll bar when a mouse is connected.
+* Mac and iPad: About and new windows follow the app's light or dark setting.
+* Mac and iPad: the app no longer crashes when it opens with the layer picker showing.
 
 ## [0.28.13] - 2026-12-11
 

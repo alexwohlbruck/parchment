@@ -136,7 +136,7 @@ struct PlaceBooking<Content: View>: View {
             }
             .padding(.leading, 32)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .scrollClipDisabled()
     }
 

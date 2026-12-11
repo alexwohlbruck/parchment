@@ -38,59 +38,12 @@ private struct MacWindowConfigurator: UIViewRepresentable {
             super.didMoveToWindow()
             guard let scene = window?.windowScene else { return }
             scene.sizeRestrictions?.minimumSize = minimum
-            guard wantsToolbar, let titlebar = scene.titlebar, titlebar.toolbar == nil else { return }
-            let toolbar = NSToolbar(identifier: "map")
-            toolbar.delegate = MacToolbar.shared
-            toolbar.displayMode = .iconOnly
-            titlebar.toolbar = toolbar
+            // No toolbar of our own: Catalyst hosts the sidebar's toggle and search in the window's toolbar, as Maps.
+            guard wantsToolbar, let titlebar = scene.titlebar else { return }
             titlebar.toolbarStyle = .unified
             titlebar.titleVisibility = .hidden
         }
     }
 }
 
-/// The map window's toolbar, as Maps on Mac: the panel on the leading side; search, Directions, layers and your
-/// location on the trailing side. Each runs its 24c shortcut, so the menus and the toolbar never disagree.
-private final class MacToolbar: NSObject, NSToolbarDelegate {
-    static let shared = MacToolbar()
-
-    private static let items: [NSToolbarItem.Identifier: (Hotkey, String)] = [
-        .init("panel"): (.toggleCard, "sidebar.leading"),
-        .init("search"): (.search, "magnifyingglass"),
-        .init("directions"): (.directions, "arrow.triangle.turn.up.right.diamond"),
-        .init("layers"): (.layers, "square.3.layers.3d"),
-        .init("locate"): (.locate, "location"),
-    ]
-
-    private static let order: [NSToolbarItem.Identifier] = [
-        .init("panel"), .flexibleSpace, .init("search"), .init("directions"), .init("layers"), .init("locate"),
-    ]
-
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { Self.order }
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { Self.order }
-
-    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier,
-                 willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
-        guard let (hotkey, symbol) = Self.items[id] else { return nil }
-        let item = NSToolbarItem(itemIdentifier: id)
-        let title = String(localized: String.LocalizationValue(label(hotkey)))
-        item.image = UIImage(systemName: symbol)
-        item.label = title
-        item.toolTip = "\(title) (\(hotkey.combo.glyphs))"
-        item.isBordered = true
-        item.target = self
-        item.action = #selector(run(_:))
-        item.autovalidates = false
-        return item
-    }
-
-    @objc private func run(_ item: NSToolbarItem) {
-        guard let hotkey = Self.items[item.itemIdentifier]?.0 else { return }
-        HotkeyService.run(hotkey)
-    }
-
-    private func label(_ hotkey: Hotkey) -> String {
-        hotkey == .toggleCard ? "navigation.toggle" : hotkey.labelKey
-    }
-}
 #endif

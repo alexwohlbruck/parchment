@@ -69021,6 +69021,57 @@
         }
       }
     },
+    "settings.mapSettings.pointer.classic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zooms the map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace zoom en el mapa"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.natural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mueve el mapa"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad scrolling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazamiento con trackpad"
+          }
+        }
+      }
+    },
     "settings.mapSettings.rotation.gridSnap": {
       "extractionState": "manual",
       "localizations": {

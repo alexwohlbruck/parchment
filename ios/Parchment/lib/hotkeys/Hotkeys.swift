@@ -110,7 +110,8 @@ nonisolated enum Hotkey: String, CaseIterable, Sendable {
         }
     }
 
-    static func items(inMac menu: MacMenu) -> [Hotkey] { allCases.filter { $0.macMenu == menu } }
+    /// The Mac's sidebar has the system's Show Sidebar (⌃⌘S), so ⌥⌘S isn't bound there.
+    static func items(inMac menu: MacMenu) -> [Hotkey] { allCases.filter { $0.macMenu == menu && $0 != .toggleCard } }
 
     /// The pages ⌘1 to ⌘6 open, in the spec's order.
     static let gotoPages: [Hotkey] = [.gotoDashboard, .gotoDirections, .gotoLibrary, .gotoLookout, .gotoTimeline, .gotoOfflineMaps]

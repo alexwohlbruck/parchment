@@ -74,6 +74,8 @@ enum LaunchOptions {
     /// `name.png`: renders each window into the app's temporary directory after 8 s and logs the paths, for screenshots
     /// where the screen can't be captured (a locked Mac, 24g).
     static var windowSnapshot: String? { UserDefaults.standard.string(forKey: "window-snapshot") }
+    /// Logs each wheel and trackpad zoom event's translation under `ParchmentScroll`, to tune the wheel's step.
+    static var scrollLog: Bool { UserDefaults.standard.bool(forKey: "scroll-log") }
     static var frameStats: Bool { UserDefaults.standard.string(forKey: "frame-stats") == "on" }
     /// The OpenStreetMap account reads as connected, and note and quick edit writes answer locally without a request (26).
     static var osmFixture: Bool { UserDefaults.standard.bool(forKey: "osm-fixture") }

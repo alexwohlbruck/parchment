@@ -25,7 +25,7 @@ struct NearbyCategories: View {
                     .padding(.vertical, 2)
                 }
                 .contentMargins(.horizontal, 16, for: .scrollContent)
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .padding(.horizontal, -16)
             }
         }

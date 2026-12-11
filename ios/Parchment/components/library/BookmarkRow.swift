@@ -90,7 +90,7 @@ struct PlaceTypeFilterBar: View {
             }
             .padding(.horizontal, 16)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .accessibilityLabel(Text("library.collections.filterByType"))
         .sensoryFeedback(.selection, trigger: selected)
     }

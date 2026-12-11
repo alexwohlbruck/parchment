@@ -17,9 +17,6 @@ struct AppView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// The Mac window's card width and height, brought back when the window is (24g).
-    @SceneStorage("cardWidth") private var macCardWidth = Double(FloatingSheetMetrics.regularWidth)
-    @SceneStorage("cardDetent") private var restoredDetent = FloatingSheetMetrics.Detent.peek.rawValue
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
@@ -34,23 +31,9 @@ struct AppView: View {
             } else if auth.isSignedIn, auth.needsOnboarding {
                 OnboardingScreen()
             } else if auth.isSignedIn {
-                StreetViewLayout { MapView(controlsVisible: controlsVisible) }
-                    .overlay {
-                        Color.clear.allowsHitTesting(false)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardArea = $0 }
-                            .ignoresSafeArea(.keyboard)
-                    }
-                    .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard) }
-                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
-                        keyboardTop = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
-                    }
-                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = nil }
-                    .onChange(of: KeyboardCover(top: keyboardTop, area: cardArea), initial: true) { _, cover in keyboardCover = cover.height }
+                mapShell
                     .overlay { fullScreenRoute }
-                    .overlay(alignment: .top) { RestoreNoticeBanner() }
-                    .overlay(alignment: .top) {
-                        if ![.immersive, .hiddenUI].contains(router.route.container) { GuidanceReturnBar() }
-                    }
+                    .overlay(alignment: .top) { if !AppPlatform.isMac { banners } }
                     .background { SlashShortcut() }
                     .onChange(of: commands.isPaletteOpen || commands.confirmingSignOut) { _, visible in
                         CommandPaletteWindow.update(visible: visible, in: scope)
@@ -67,9 +50,9 @@ struct AppView: View {
                         map.floatingBottomCover = padding.bottom
                     }
                     .onChange(of: cardTrailing, initial: true) { _, trailing in map.floatingCardTrailing = trailing }
-                    .onChange(of: commands.cardToggleRequest) { toggleCard() }
-                    .onChange(of: isCardRaised, initial: true) { _, raised in commands.isCardRaised = raised }
-                    .modifier(MacMapWindow(detent: $restoredDetent, cardDetent: $cardDetent))
+                    .onChange(of: commands.cardToggleRequest) { if !AppPlatform.isMac { toggleCard() } }
+                    .onChange(of: isCardRaised, initial: true) { _, raised in if !AppPlatform.isMac { commands.isCardRaised = raised } }
+                    .modifier(MacMapWindow())
                     .modifier(GuidanceElsewhereDialog())
             } else if router.route.isPublicLink {
                 PublicLinkShell()
@@ -78,6 +61,8 @@ struct AppView: View {
             }
         }
         .tint(Theme.primary)
+        // Strips scroll sideways with a wheel, trackpad or finger; a Mac with a mouse would otherwise draw a bar under each.
+        .scrollIndicators(.never, axes: .horizontal)
         .environment(\.layoutMode, layout)
         .environment(\.isNarrowWindow, CompactWidth.isNarrow(window.width))
         .onAppear {
@@ -137,25 +122,61 @@ struct AppView: View {
     }
 
     private var layout: LayoutMode {
-        LayoutMode(regularWidth: sizeClass == .regular, compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window))
+        if AppPlatform.isMac { return .wide }
+        return LayoutMode(regularWidth: sizeClass == .regular, compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window))
     }
 
-    private var cardWidth: CGFloat {
-        AppPlatform.isMac
-            ? FloatingSheetMetrics.resizedWidth(macCardWidth, window: window.width)
-            : FloatingSheetMetrics.width(window: window, layout: layout)
+    private var cardWidth: CGFloat { FloatingSheetMetrics.width(window: window, layout: layout) }
+
+    /// The Mac's sidebar beside the map (24g), or the map with the card or sheets over it.
+    @ViewBuilder
+    private var mapShell: some View {
+        if AppPlatform.isMac {
+            MacSidebarLayout {
+                StreetViewLayout { MapView(controlsVisible: controlsVisible) }
+                    .overlay(alignment: .top) { banners }
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+                .droppedPinCard(when: mapTools.activeTool == .none)
+                .mapToolSheet()
+                .syncQueueSheet()
+                .aboutSheet(when: showsSheets)
+        } else {
+            StreetViewLayout { MapView(controlsVisible: controlsVisible) }
+                .overlay {
+                    Color.clear.allowsHitTesting(false)
+                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardArea = $0 }
+                        .ignoresSafeArea(.keyboard)
+                }
+                .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard) }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                    keyboardTop = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = nil }
+                .onChange(of: KeyboardCover(top: keyboardTop, area: cardArea), initial: true) { _, cover in keyboardCover = cover.height }
+        }
     }
+
+    /// Over the map: the whole window on iPhone and iPad, the map beside the sidebar on the Mac.
+    @ViewBuilder
+    private var banners: some View {
+        ZStack(alignment: .top) {
+            RestoreNoticeBanner()
+            if ![.immersive, .hiddenUI].contains(router.route.container) { GuidanceReturnBar() }
+        }
+    }
+
+    /// The floating card is the iPad's and a phone on its side's; the Mac has its sidebar.
+    private var usesCard: Bool { layout.usesCard && !AppPlatform.isMac }
 
     /// The wide layout's floating card at the bottom-leading corner; hidden with the sheets on immersive routes.
     @ViewBuilder
     private var card: some View {
-        if layout.usesCard, showsSheets {
+        if usesCard, showsSheets {
             let margin = FloatingSheetMetrics.margin
             FloatingSheet(detent: $cardDetent, width: cardWidth,
                           available: max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2), onHeight: { cardHeight = $0 })
-                .overlay(alignment: .bottomTrailing) {
-                    if AppPlatform.isMac { CardResizeHandle(width: $macCardWidth, window: window.width).frame(height: cardHeight) }
-                }
                 .padding(margin)
                 .padding(.bottom, keyboardCover)
                 // On the card rather than the root, whose phone sheet would block a second presentation there.
@@ -174,14 +195,14 @@ struct AppView: View {
     }
 
     private var cardPadding: FloatingSheetMetrics.MapPadding {
-        guard layout.usesCard, showsSheets else { return .init(leading: 0, bottom: 0) }
+        guard usesCard, showsSheets else { return .init(leading: 0, bottom: 0) }
         return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
                                                safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
     }
 
     /// The card's trailing edge from the window's leading edge, where the map's bottom-leading attribution sits.
     private var cardTrailing: CGFloat {
-        guard layout.usesCard, showsSheets else { return 0 }
+        guard usesCard, showsSheets else { return 0 }
         return safeArea.leading + FloatingSheetMetrics.margin + cardWidth
     }
 
@@ -286,47 +307,8 @@ struct AppView: View {
     }
 }
 
-/// The Mac card's trailing edge, dragged to widen or narrow it as Maps' sidebar (24g).
-private struct CardResizeHandle: View {
-    @Binding var width: Double
-    var window: CGFloat
-    @State private var dragStart: Double?
-
-    var body: some View {
-        Capsule()
-            .fill(.secondary.opacity(0.5))
-            .frame(width: 4, height: 36)
-            .frame(maxHeight: .infinity)
-            .frame(width: 12)
-            .contentShape(.rect)
-            .hoverEffect(.highlight)
-            .offset(x: 6)
-            .gesture(DragGesture(minimumDistance: 1)
-                .onChanged { drag in
-                    let start = dragStart ?? width
-                    dragStart = start
-                    width = resized(start + drag.translation.width)
-                }
-                .onEnded { _ in dragStart = nil })
-            .accessibilityElement()
-            .accessibilityLabel("navigation.panelWidth")
-            .accessibilityValue(Text(verbatim: "\(Int(width))"))
-            .accessibilityAdjustableAction { direction in
-                width = resized(width + (direction == .increment ? 40 : -40))
-            }
-    }
-
-    private func resized(_ value: Double) -> Double {
-        Double(FloatingSheetMetrics.resizedWidth(value, window: window))
-    }
-}
-
-/// The Mac's map window (24g): its minimum size and toolbar, Settings opening in its own window, and the card height
-/// saved as it changes and reopened when the window comes back.
+/// The Mac's map window (24g): its minimum size and toolbar, and Settings opening in its own window.
 private struct MacMapWindow: ViewModifier {
-    @Binding var detent: Int
-    @Binding var cardDetent: FloatingSheetMetrics.Detent
-    @State private var restored = false
     @Environment(\.openWindow) private var openWindow
     @Environment(WindowScope.self) private var scope
     private let settings = Router.settingsWindow
@@ -338,17 +320,9 @@ private struct MacMapWindow: ViewModifier {
                 .onChange(of: settings.isSettingsOpen, initial: true) { _, open in
                     if open, !SettingsWindow.isOpen, WindowRegistry.shared.active === scope { openWindow(id: SettingsWindow.id) }
                 }
-                .onAppear(perform: restore)
-                .onChange(of: cardDetent) { _, next in if restored { detent = next.rawValue } }
         } else {
             content
         }
-    }
-
-    private func restore() {
-        defer { restored = true }
-        guard !restored else { return }
-        if let saved = FloatingSheetMetrics.Detent(rawValue: detent) { cardDetent = saved }
     }
 }
 

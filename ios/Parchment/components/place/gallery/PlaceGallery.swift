@@ -38,7 +38,7 @@ struct PlaceGallery: View {
             .contentMargins(.horizontal, 16, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollPosition(id: $scrolledIndex, anchor: .center)
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             .frame(height: Self.height)
             .fullScreenCover(item: $opened) { opened in
                 PhotoViewer(photos: photos, placeName: place.name?.value, index: opened.index) {

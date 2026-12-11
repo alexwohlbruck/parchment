@@ -50,7 +50,7 @@ struct CanvasToolbar: View {
             }
             ViewThatFits(in: .horizontal) {
                 bar
-                ScrollView(.horizontal) { bar.padding(.horizontal, 8) }.scrollIndicators(.hidden)
+                ScrollView(.horizontal) { bar.padding(.horizontal, 8) }.scrollIndicators(.never)
             }
         }
         .padding(.horizontal, 8)

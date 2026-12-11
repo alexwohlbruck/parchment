@@ -239,7 +239,7 @@ struct SearchSuggestionList: View {
             }
         }
         .contentMargins(.horizontal, 16, for: .scrollContent)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 
     // MARK: Chips
@@ -280,7 +280,7 @@ struct SearchSuggestionList: View {
             }
         }
         .contentMargins(.horizontal, 16, for: .scrollContent)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 
     /// The category store's name and colour first, then the common list's, then the result's own.

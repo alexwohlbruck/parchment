@@ -86,6 +86,12 @@ export enum StartupLocation {
   URL_PARAMS = 'urlParams',
 }
 
+/** What a trackpad's two-finger scroll does over the map; a mouse wheel zooms either way. */
+export enum PointerGestures {
+  NATURAL = 'natural',
+  CLASSIC = 'classic',
+}
+
 export enum GridSnapMode {
   // Don't snap to city grids at all.
   OFF = 'off',
@@ -151,6 +157,8 @@ export interface MapSettings {
    * grid's upright orientation only, or any of its four 90° rotations.
    */
   gridSnapMode: GridSnapMode
+  /** Read by the native apps; the web always zooms on scroll. */
+  pointerGestures: PointerGestures
   locateFlySpeed: LocateFlySpeed
   startupLocation: StartupLocation
   /** Imagery layer ids the satellite basemap draws, top first; each fills the gaps of those above. */

@@ -4248,6 +4248,11 @@
         "gridSnapModeNorthUp": "Solo hacia el norte",
         "gridSnapModeAll": "Todas las rotaciones de 90°"
       },
+      "pointer": {
+        "title": "Desplazamiento con trackpad",
+        "natural": "Mueve el mapa",
+        "classic": "Hace zoom en el mapa"
+      },
       "style": {
         "title": "Estilo",
         "mapStyle": "Estilo del mapa",

@@ -5,6 +5,7 @@ import SwiftUI
 struct LayerControl: View {
     @Environment(\.layoutMode) private var layout
     @Environment(MapStore.self) private var map
+    @Environment(WindowScope.self) private var scope
 
     var body: some View {
         @Bindable var map = map
@@ -13,7 +14,9 @@ struct LayerControl: View {
         }
         if layout.usesCard {
             button.popover(isPresented: $map.isLayerSelectorOpen, arrowEdge: .trailing) {
+                // A popover opened as the window appears (a restored or launch state) misses the window's objects.
                 LayerSelector()
+                    .windowScope(scope)
                     .frame(idealWidth: 400, idealHeight: 640)
                     .presentationCompactAdaptation(.sheet)
             }

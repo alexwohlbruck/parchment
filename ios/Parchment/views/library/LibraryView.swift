@@ -58,7 +58,7 @@ struct LibraryView: View {
             }
             .padding(.horizontal, 16)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 
     @ViewBuilder

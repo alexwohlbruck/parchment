@@ -32,7 +32,7 @@ struct SearchFilterBar: View {
                 .padding(.vertical, 6)
                 .padding(.trailing, 16)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             if !activeChips.isEmpty { chipsRow }
         }
         .buttonStyle(.bordered)
@@ -204,7 +204,7 @@ struct SearchFilterBar: View {
             }
             .padding(.trailing, 16)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 }
 

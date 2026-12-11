@@ -15,7 +15,7 @@ struct MapControls: View {
     @Environment(MapStore.self) private var map
 
     var body: some View {
-        if layout.usesCard { wide } else { phone }
+        if AppPlatform.isMac { mac } else if layout.usesCard { wide } else { phone }
     }
 
     /// The web's desktop corners: zoom and compass at the top trailing corner, street view, layers and locate at the
@@ -37,6 +37,28 @@ struct MapControls: View {
         .padding(.horizontal, 16)
         .padding(.top, map.topInset + 12)
         .padding(.bottom, map.bottomInset + FloatingSheetMetrics.margin)
+    }
+
+    /// Maps on Mac: your account, map modes, location, zoom and the compass down the top trailing edge; street view at
+    /// the bottom, beside the sidebar and the panel.
+    private var mac: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            HStack(spacing: 8) {
+                SyncStatusChip(height: 32)
+                AccountMenu(size: 32)
+            }
+            LayerControl()
+            LocateControl()
+            if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
+            CompassControl()
+            Spacer(minLength: 0)
+            topLeading
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .overlay(alignment: .bottomLeading) {
+            StreetViewControl().padding(.leading, map.floatingCardTrailing)
+        }
+        .padding(12)
     }
 
     private var phone: some View {

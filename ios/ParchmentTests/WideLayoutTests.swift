@@ -29,6 +29,21 @@ struct WideLayoutTests {
         #expect(heights.settle(projected: 1200) == .full)
     }
 
+    @Test func liftingTheContentCarriesTheCardToFull() {
+        let heights = Metrics.Heights(peek: 72, half: 400, available: 900)
+        #expect(heights.settleScroll(from: .half, height: 430, expanding: true, velocity: 0) == .full)
+        #expect(heights.settleScroll(from: .peek, height: 90, expanding: true, velocity: -200) == .full)
+        #expect(heights.settleScroll(from: .half, height: 420, expanding: true, velocity: 400) == .half)
+    }
+
+    @Test func pullingTheContentDownSettlesBySpeedButNeverRises() {
+        let heights = Metrics.Heights(peek: 72, half: 400, available: 900)
+        #expect(heights.settleScroll(from: .full, height: 860, expanding: false, velocity: 100) == .full)
+        #expect(heights.settleScroll(from: .full, height: 700, expanding: false, velocity: 1500) == .half)
+        #expect(heights.settleScroll(from: .half, height: 380, expanding: false, velocity: 2000) == .peek)
+        #expect(heights.settleScroll(from: .half, height: 390, expanding: false, velocity: -3000) == .half)
+    }
+
     @Test func detentsStepWithinRange() {
         #expect(Metrics.Detent.peek.raised == .half)
         #expect(Metrics.Detent.full.raised == .full)

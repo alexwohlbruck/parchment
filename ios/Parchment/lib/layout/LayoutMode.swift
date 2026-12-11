@@ -110,6 +110,14 @@ nonisolated enum FloatingSheetMetrics {
         func settle(projected height: CGFloat) -> Detent {
             Detent.allCases.min { abs(self[$0] - height) < abs(self[$1] - height) } ?? .peek
         }
+
+        /// Where a drag the card took from its scrolling content lands. Lifting the content carries the card to full,
+        /// as a sheet that resizes before it scrolls; pulling it down settles by speed, never higher than it started.
+        func settleScroll(from detent: Detent, height: CGFloat, expanding: Bool, velocity: CGFloat) -> Detent {
+            let projected = height - velocity * 0.2
+            if expanding, projected > self[detent] { return .full }
+            return min(settle(projected: projected), detent)
+        }
     }
 
     struct MapPadding: Equatable, Sendable {

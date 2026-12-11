@@ -13,6 +13,10 @@ struct FloatingSheet: View {
 
     @State private var dragStart: CGFloat?
     @State private var dragHeight: CGFloat?
+    /// The content's scroll is moving the card, so the handle's drag leaves it alone.
+    @State private var dragByContent = false
+    /// Content that doesn't scroll moves the card from anywhere, as a sheet's does.
+    @State private var touchInList = false
     /// Where the dashboard rested before a content view raised the card.
     @State private var restingDetent: FloatingSheetMetrics.Detent?
     @State private var libraryBottom: CGFloat?
@@ -51,6 +55,7 @@ struct FloatingSheet: View {
         .overlay(alignment: .top) { grabber }
         .shadow(color: .black.opacity(0.12), radius: 16, y: 4)
         .simultaneousGesture(drag(heights))
+        .gesture(CardScrollGesture(actions: scrollActions(heights)))
         .accessibilityElement(children: .contain)
         .accessibilityAction(.escape) { router.isContentOpen ? (router.canGoBack ? router.back() : router.home()) : set(.peek) }
         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -124,21 +129,49 @@ struct FloatingSheet: View {
     private func drag(_ heights: FloatingSheetMetrics.Heights) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .global)
             .onChanged { value in
-                guard detent == .peek || dragStart != nil || value.startLocation.y - cardTop(heights) < Self.handleZone else { return }
+                guard !dragByContent else { return }
+                guard detent == .peek || dragStart != nil || !touchInList
+                        || value.startLocation.y - cardTop(heights) < Self.handleZone else { return }
                 guard abs(value.translation.height) > abs(value.translation.width) || dragStart != nil else { return }
-                let start = dragStart ?? heights[detent]
-                dragStart = start
-                dragHeight = min(max(start - value.translation.height, heights.peek * 0.8), heights.full)
+                if dragStart == nil { dragStart = heights[detent] }
+                move(by: value.translation.height, heights)
             }
             .onEnded { value in
-                guard let start = dragStart else { return }
-                let projected = start - value.predictedEndTranslation.height
-                dragStart = nil
-                withAnimation(reduceMotion ? nil : .smooth) {
-                    dragHeight = nil
-                    detent = heights.settle(projected: projected)
-                }
+                guard !dragByContent, let start = dragStart else { return }
+                settle(heights.settle(projected: start - value.predictedEndTranslation.height))
             }
+    }
+
+    /// Drags in the content below the handle, above peek: the card takes them before the list scrolls (02).
+    private func scrollActions(_ heights: FloatingSheetMetrics.Heights) -> CardScrollGesture.Actions {
+        .init(
+            touched: { if touchInList != $0 { touchInList = $0 } },
+            owns: { detent != .peek && $0.y - cardTop(heights) >= Self.handleZone },
+            canExpand: { detent != .full },
+            canShrink: { detent != .peek },
+            begin: {
+                dragByContent = true
+                dragStart = heights[detent]
+            },
+            change: { move(by: $0, heights) },
+            end: { expanding, velocity in
+                guard dragStart != nil else { return }
+                settle(heights.settleScroll(from: detent, height: dragHeight ?? heights[detent], expanding: expanding, velocity: velocity))
+            })
+    }
+
+    /// Follows a drag by its vertical translation, kept between just under peek and full.
+    private func move(by translation: CGFloat, _ heights: FloatingSheetMetrics.Heights) {
+        dragHeight = min(max((dragStart ?? heights[detent]) - translation, heights.peek * 0.8), heights.full)
+    }
+
+    private func settle(_ next: FloatingSheetMetrics.Detent) {
+        dragStart = nil
+        dragByContent = false
+        withAnimation(reduceMotion ? nil : .smooth) {
+            dragHeight = nil
+            detent = next
+        }
     }
 
     /// The card's top in global coordinates, read from the height: it's anchored at the bottom.

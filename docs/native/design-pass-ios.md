@@ -139,12 +139,12 @@ A second pass over the route builder, route pages and their charts, the Library 
 | Builder hint, stats card, route page card | `.fill.quaternary` at 16 pt corners | `insetCard()`. A routing error is a red `InlineNotice` |
 | Route page | Titled "Route", with the name repeated small under it beside a ghost icon. Directions, Share and GPX were three pill buttons of different widths under the stats | The name is the title, with the mode (and *Private*) as its subtitle. The actions are Maps' equal glass tiles, Directions prominent, above the stats |
 | Layer editor on the iPad card | The bar held Back, preview, Save and Close, so the 320 pt card dropped the title. The fields sit below half height, and the keyboard left the card too short to reach them. 27b couldn't reach the tile URL field | Save is the iOS 26 confirm checkmark (`Button(role: .confirm)`), and the preview eye moved beside the Source, Style and Options tabs. The title fits again. Any keyboard in the editor raises the card (or sheet) to full, so every field can be reached and typed in |
+| iPad card (follow-up, 2026-12-11) | The card only moved from its top edge, so the route page's chart was scrolled to inside the half card | Scrolling any page's list grows the card to full first and pulling down at the top shrinks it, as the phone's sheets (02, 24b *as built*) |
+| Route page title (follow-up, 2026-12-11) | Long names were cut off at the end, so routes sharing a start read the same. The large title collapsed to inline whenever the page had a subtitle | An inline title that truncates in the middle, with the mode under it; VoiceOver and the pointer get the whole name. The two lines don't leave room to wrap |
 | Layer editor Source | The Data source row's separator started under its value, not its label | Separator aligned to the row's leading edge |
 
 ### Not changed, and why
 
-- **The iPad card doesn't grow before its content scrolls.** On the phone, scrolling a sheet first raises it to full (02). The iPad card only moves from its top edge, so the route page's chart is scrolled to inside the half card. That's the card's behaviour (`FloatingSheet`), shared with every page, so it belongs in a shell change.
-- **Long route names** are cut off in the inline title. The full name shows in the list and the share sheet. Wrapping the title would mean a custom header.
 - **The callout can cover the stats line** when a route has four profiles. That only lasts while the finger is down, and a taller chart would push the figures below half height.
 - **Map arrows and colour legends.** The direction chevrons and the profile line (27b) read clearly in light and dark at the shot zooms. The surface bar's legend already names every colour.
 - **The Routes tab, import sheet and Layers sheet's custom rows** were shot with data, empty and at AX5, and match Library's other tabs. The offline state couldn't be forced: pointing at a closed port shows the empty state, because the store reads it as a signed-in empty library.
@@ -152,4 +152,4 @@ A second pass over the route builder, route pages and their charts, the Library 
 
 ### Tests
 
-`ParchmentTests` pass. `RouteDesignScreenshots` passes on iPhone 17 Pro and iPhone SE. On the iPad, `test1Builder`'s second save can't find the name field after a relaunch, which is test timing, not the app. `bun scripts/export-native-strings.ts --check` passes, and no strings were added.
+`ParchmentTests` pass. `RouteDesignScreenshots` passes on iPhone 17 Pro and iPhone SE. The follow-up's before and after shots and recordings are in `/tmp/parchment-native/ipad-card/` (`before/`, `after/`, `pairs/`, `route/`). On the iPad, `test1Builder`'s second save can't find the name field after a relaunch, which is test timing, not the app. `bun scripts/export-native-strings.ts --check` passes, and no strings were added.

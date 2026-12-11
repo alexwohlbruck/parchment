@@ -34,6 +34,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -197,19 +199,25 @@ private fun SearchRow(
     modifier: Modifier = Modifier,
 ) {
     val height = rememberSearchHeight()
-    val narrow = LocalScreenLayout.current.narrow
+    // The row's own width, not the window's: a book posture's card or a narrow window both leave it short.
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+    val narrow = maxWidth < NARROW_SEARCH_ROW
     Row(
-        modifier = modifier.fillMaxWidth().height(height),
+        modifier = Modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 10.dp),
     ) {
-        SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
+        SearchField(search, onFocus, onSubmit, Modifier.weight(1f), keycap = !narrow)
         if (!search.active) {
             SyncStatusChip()
             account(height)
         }
     }
+    }
 }
+
+/** Below this the search row drops the palette keycap and tightens its gaps, so the field keeps 160 dp (340 dp less the insets). */
+private val NARROW_SEARCH_ROW = 316.dp
 
 /**
  * The search bar's field at the sheet's compact 48dp height; the stock input field is fixed at 56dp. While searching, its
@@ -217,7 +225,7 @@ private fun SearchRow(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (String) -> Unit, modifier: Modifier = Modifier, keycap: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface)
     val focusManager = LocalFocusManager.current
@@ -272,7 +280,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                         IconButton(onClick = { search.query.clearText() }) {
                             Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__clearSearch), tint = colors.onSurfaceVariant)
                         }
-                    } else if (!search.active && rememberPaletteAvailable() && !LocalScreenLayout.current.narrow) {
+                    } else if (!search.active && keycap && rememberPaletteAvailable()) {
                         PaletteKeycap()
                     } else {
                         Spacer(Modifier.width(16.dp))
@@ -311,7 +319,15 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
-            Text(capitalize(stringResource(tile.title)), style = MaterialTheme.typography.titleSmall)
+            // One word never breaks mid-word in a narrow card's columns: it shrinks to 3/4 size first, as on iOS.
+            val style = MaterialTheme.typography.titleSmall
+            val oneLine = LocalDensity.current.fontScale < LARGE_TEXT_SCALE
+            Text(
+                capitalize(stringResource(tile.title)),
+                style = style,
+                maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+                autoSize = if (oneLine) TextAutoSize.StepBased(minFontSize = style.fontSize * 0.75f, maxFontSize = style.fontSize) else null,
+            )
         }
     }
 }

@@ -107,6 +107,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 25 | My location, weather and battery saver | [25-my-location-weather-power](features/25-my-location-weather-power.md) | built: weather chip and sheet, battery saver leaf (Low Power Mode), My location with the free-roam split, dot tap; design pass shot (air quality from a fixture: production sends none) | built: weather chip and sheet, battery saver leaf (Battery Saver), My location with an M3 split button, dot tap; design pass shot (air quality from a fixture) |
 | 29 | About | [29-about](features/29-about.md) | built: sheet from the attribution button and account menu, Contributors and Open source pages, map credits from the style's sources, shared credits JSON | built: full-height sheet from the attribution button and account menu, Contributors and Open source pages, map credits parsed from source HTML, shared credits JSON |
 | 30 | Dashboard tile status | [30-tile-status](features/30-tile-status.md) | built: offline saving bar, Ask thinking and answer ready, Lookout invitations and sharing, Timeline recording, library pending changes; Ask keeps running after leaving | built: same, with M3's wavy bar |
+| 26 | OpenStreetMap notes and quick edit | [26-osm-notes-quick-edit](features/26-osm-notes-quick-edit.md) | written, not run: notes on the map, note detail, new note, quick edit (element and new), connect in place, context menu and Unmapped card buttons; compiled except a last fix (see 26 *As built*) | written, never compiled: same scope (see 26 *As built*) |
 | P | Map performance: profile build, frame-rate cap, measurements | [perf](features/perf.md) | frame cap and camera trims done; engine blockers open | profile build, frame cap and camera trims done; engine blockers open |
 
 ## Parity review (2026-12-08)
@@ -171,8 +172,7 @@ The second pass, done mostly by reading code:
    - ~~My location page~~: specced and built in [25](features/25-my-location-weather-power.md).
    - ~~Weather control and details~~: specced and built in 25.
    - ~~Battery saver indicator~~: built in 25, following the system saver; the in-app levels (11's Behavior row) are still open.
-   - OSM notes (`notes.*`, `views/notes/`): `CreateNoteView.swift`, `NoteDetailView.swift`, `CreateNote.kt`, `NoteDetail.kt`.
-   - Quick edit (`quickEdit.*`, `services/quick-edit.service.ts`): `QuickEdit*View.swift`, `QuickEdit*.kt`.
+   - ~~OSM notes and quick edit~~: specced and built in [26](features/26-osm-notes-quick-edit.md).
    - Library import from Google and Apple (`libraryImport.*`) and data export (`dataExport.*`): specced in [28](features/28-onboarding-and-account-flows.md) (28e, 28f), not built. Onboarding, feedback, OAuth consent and the view unavailable page are built (28a–28d).
 2. **Voice picker filters (both). Fixed in 28g.** The web filters voices by region and gender and says when nothing matches (`components/speech/VoicePicker.vue`; `guidance.settings.voice.allRegions`, `.anyGender`, `.noMatches`). `ios/Parchment/components/speech/VoicePage.swift` and `android/.../components/speech/VoicePickerSheet.kt` list every voice with no filter.
 3. **Which device shares your location, in the friend list (both).** The web's `FriendList.vue` puts `friends.devices.usingOther` / `friends.devices.noPrimary` under the encryption notice (`composables/devices/usePrimaryNotice.ts`). The apps say this only on the Devices page.

@@ -184,10 +184,21 @@ Under `/tmp/parchment-native/26/<platform>/`, light and dark:
 | `quick-edit-new-form` | new place form with duplicates |
 | `context-menu` | the long-press card with Add note and Edit → Add a place |
 
+## As built (2026-12-10)
+
+Written on both apps from this spec. The run stopped early: free disk on the shared Mac fell under 6 GB while other agents were building, so nothing was run, tested or shot.
+
+- **iOS:** all of *Scope* is written. Three builds got through the whole app except one error each, fixed in turn; the last fix (`FeatureChip` split out for the type checker) hasn't been compiled. `OsmEditingTests`, the new route cases and the context menu test haven't been run.
+- **Android:** all of *Scope* is written but never compiled, so expect compile errors on the first build. `OsmEditingTest`, `UnmappedPlaceTest`, `RoutePathTest` and `ContextMenuItemsTest` haven't been run.
+- **Both:** the OSM Notes row is now offered in the layer selector (it was hidden as undrawable). `osm-fixture` (iOS `-osm-fixture YES`, Android `--ez osm-fixture true`) makes the account read as connected, seeds three Charlotte notes and answers every write locally.
+- **Still to do:** build and fix both apps, run the unit tests, the acceptance checks against production reads with the fixture for writes, and the screenshot pass into `/tmp/parchment-native/26/`.
+
 ## Platform differences
 
 - **Location by moving the map** under a fixed centre pin, not by dragging a marker (*Location*). Apple Maps' and Google Maps' own report flows work this way, and a draggable annotation fights the map's pan on a phone.
 - **Connecting happens in place**, through the system auth browser, because the apps have no Integrations page yet. The web sends the user to Settings → Integrations. `quickEdit.connectHereDescription` replaces `quickEdit.connectDescription` for that reason.
+- **Combo option order:** Android keeps the server's order; iOS sorts options by label, because Swift's `JSONDecoder` drops a JSON object's key order.
+- **Custom combo values** are typed under All tags; the combo menus offer only the schema's options (plus the current value when it's custom).
 - **Conflicts** reload the element with a second `GET` instead of reading the 409 body's `live`; the user sees the same thing.
 - **Toasts** are the apps' banner (iOS) and snackbar (Android), with View as their action.
 - Deferred pieces are listed under *Scope*.

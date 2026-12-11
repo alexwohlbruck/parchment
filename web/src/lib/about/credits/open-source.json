@@ -1,0 +1,430 @@
+[
+  {
+    "name": "Parchment for iOS",
+    "platforms": [
+      "ios"
+    ],
+    "projects": [
+      {
+        "name": "MapLibre Native",
+        "url": "https://github.com/maplibre/maplibre-native",
+        "license": "BSD-2-Clause"
+      },
+      {
+        "name": "GRDB",
+        "url": "https://github.com/groue/GRDB.swift",
+        "license": "MIT"
+      },
+      {
+        "name": "FluidAudio",
+        "url": "https://github.com/FluidInference/FluidAudio",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Clipper2",
+        "url": "https://github.com/AngusJohnson/Clipper2",
+        "license": "BSL-1.0"
+      },
+      {
+        "name": "Lucide",
+        "url": "https://lucide.dev",
+        "license": "ISC"
+      }
+    ]
+  },
+  {
+    "name": "Parchment for Android",
+    "platforms": [
+      "android"
+    ],
+    "projects": [
+      {
+        "name": "MapLibre Native",
+        "url": "https://github.com/maplibre/maplibre-native",
+        "license": "BSD-2-Clause"
+      },
+      {
+        "name": "Jetpack Compose",
+        "url": "https://developer.android.com/compose",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "AndroidX",
+        "url": "https://github.com/androidx/androidx",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Kotlin Coroutines",
+        "url": "https://github.com/Kotlin/kotlinx.coroutines",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Kotlin Serialization",
+        "url": "https://github.com/Kotlin/kotlinx.serialization",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "OkHttp",
+        "url": "https://square.github.io/okhttp",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Coil",
+        "url": "https://coil-kt.github.io/coil",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Tink",
+        "url": "https://github.com/tink-crypto/tink-java",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "JTS",
+        "url": "https://github.com/locationtech/jts",
+        "license": "EPL-2.0 OR BSD-3-Clause"
+      },
+      {
+        "name": "ZXing",
+        "url": "https://github.com/zxing/zxing",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Open Location Code",
+        "url": "https://github.com/google/open-location-code",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Lucide",
+        "url": "https://lucide.dev",
+        "license": "ISC"
+      }
+    ]
+  },
+  {
+    "name": "Parchment",
+    "projects": [
+      {
+        "name": "Vue",
+        "url": "https://vuejs.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Vue Router",
+        "url": "https://router.vuejs.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Pinia",
+        "url": "https://pinia.vuejs.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Vue I18n",
+        "url": "https://vue-i18n.intlify.dev",
+        "license": "MIT"
+      },
+      {
+        "name": "VueUse",
+        "url": "https://vueuse.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Reka UI",
+        "url": "https://reka-ui.com",
+        "license": "MIT"
+      },
+      {
+        "name": "shadcn-vue",
+        "url": "https://www.shadcn-vue.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Vaul Vue",
+        "url": "https://github.com/unovue/vaul-vue",
+        "license": "MIT"
+      },
+      {
+        "name": "Tailwind CSS",
+        "url": "https://tailwindcss.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Vite",
+        "url": "https://vite.dev",
+        "license": "MIT"
+      },
+      {
+        "name": "Tauri",
+        "url": "https://tauri.app",
+        "license": "Apache-2.0 OR MIT"
+      },
+      {
+        "name": "MapLibre GL JS",
+        "url": "https://maplibre.org",
+        "license": "BSD-3-Clause"
+      },
+      {
+        "name": "Turf",
+        "url": "https://turfjs.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Mapillary JS",
+        "url": "https://github.com/mapillary/mapillary-js",
+        "license": "MIT"
+      },
+      {
+        "name": "PhotoSwipe",
+        "url": "https://photoswipe.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Lucide",
+        "url": "https://lucide.dev",
+        "license": "ISC"
+      },
+      {
+        "name": "Simple Icons",
+        "url": "https://simpleicons.org",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Maki",
+        "url": "https://github.com/mapbox/maki",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Geist",
+        "url": "https://vercel.com/font",
+        "license": "OFL-1.1"
+      },
+      {
+        "name": "Day.js",
+        "url": "https://day.js.org",
+        "license": "MIT"
+      },
+      {
+        "name": "SunCalc",
+        "url": "https://github.com/mourner/suncalc",
+        "license": "BSD-2-Clause"
+      },
+      {
+        "name": "Zod",
+        "url": "https://zod.dev",
+        "license": "MIT"
+      },
+      {
+        "name": "Bun",
+        "url": "https://bun.sh",
+        "license": "MIT"
+      },
+      {
+        "name": "Elysia",
+        "url": "https://elysiajs.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Drizzle ORM",
+        "url": "https://orm.drizzle.team",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "PostgreSQL",
+        "url": "https://www.postgresql.org",
+        "license": "PostgreSQL"
+      },
+      {
+        "name": "Lucia",
+        "url": "https://lucia-auth.com",
+        "license": "MIT"
+      },
+      {
+        "name": "SimpleWebAuthn",
+        "url": "https://simplewebauthn.dev",
+        "license": "MIT"
+      },
+      {
+        "name": "noble cryptography",
+        "url": "https://paulmillr.com/noble",
+        "license": "MIT"
+      },
+      {
+        "name": "OpenTelemetry",
+        "url": "https://opentelemetry.io",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "sharp",
+        "url": "https://sharp.pixelplumbing.com",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "iD tagging schema",
+        "url": "https://github.com/openstreetmap/id-tagging-schema",
+        "license": "ISC"
+      },
+      {
+        "name": "Name Suggestion Index",
+        "url": "https://nsi.guide",
+        "license": "BSD-3-Clause"
+      },
+      {
+        "name": "opening_hours.js",
+        "url": "https://github.com/opening-hours/opening_hours.js",
+        "license": "LGPL-3.0"
+      },
+      {
+        "name": "geo-tz",
+        "url": "https://github.com/evansiroky/node-geo-tz",
+        "license": "MIT"
+      }
+    ]
+  },
+  {
+    "name": "Barrelman",
+    "projects": [
+      {
+        "name": "MOTIS",
+        "url": "https://github.com/motis-project/motis",
+        "license": "MIT"
+      },
+      {
+        "name": "GraphHopper",
+        "url": "https://www.graphhopper.com",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "Pelias",
+        "url": "https://pelias.io",
+        "license": "MIT"
+      },
+      {
+        "name": "Martin",
+        "url": "https://martin.maplibre.org",
+        "license": "MIT OR Apache-2.0"
+      },
+      {
+        "name": "Planetiler",
+        "url": "https://github.com/onthegomap/planetiler",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "PMTiles",
+        "url": "https://github.com/protomaps/PMTiles",
+        "license": "BSD-3-Clause"
+      },
+      {
+        "name": "osm2pgsql",
+        "url": "https://osm2pgsql.org",
+        "license": "GPL-2.0"
+      },
+      {
+        "name": "Osmium",
+        "url": "https://osmcode.org/osmium-tool",
+        "license": "GPL-3.0"
+      },
+      {
+        "name": "PostGIS",
+        "url": "https://postgis.net",
+        "license": "GPL-2.0"
+      },
+      {
+        "name": "pgvector",
+        "url": "https://github.com/pgvector/pgvector",
+        "license": "PostgreSQL"
+      },
+      {
+        "name": "Ollama",
+        "url": "https://ollama.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Kokoro-FastAPI",
+        "url": "https://github.com/remsky/Kokoro-FastAPI",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "GTFS Realtime bindings",
+        "url": "https://github.com/MobilityData/gtfs-realtime-bindings",
+        "license": "Apache-2.0"
+      },
+      {
+        "name": "earcut",
+        "url": "https://github.com/mapbox/earcut",
+        "license": "ISC"
+      },
+      {
+        "name": "Bun",
+        "url": "https://bun.sh",
+        "license": "MIT"
+      },
+      {
+        "name": "Elysia",
+        "url": "https://elysiajs.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Drizzle ORM",
+        "url": "https://orm.drizzle.team",
+        "license": "Apache-2.0"
+      }
+    ]
+  },
+  {
+    "name": "Portolan",
+    "projects": [
+      {
+        "name": "Go",
+        "url": "https://go.dev",
+        "license": "BSD-3-Clause"
+      },
+      {
+        "name": "Vue",
+        "url": "https://vuejs.org",
+        "license": "MIT"
+      },
+      {
+        "name": "Reka UI",
+        "url": "https://reka-ui.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Tailwind CSS",
+        "url": "https://tailwindcss.com",
+        "license": "MIT"
+      },
+      {
+        "name": "Vite",
+        "url": "https://vite.dev",
+        "license": "MIT"
+      }
+    ]
+  },
+  {
+    "name": null,
+    "projects": [
+      {
+        "name": "OpenStreetMap",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0"
+      },
+      {
+        "name": "Transitland",
+        "url": "https://www.transit.land"
+      },
+      {
+        "name": "OpenAddresses",
+        "url": "https://openaddresses.io"
+      },
+      {
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org",
+        "license": "CC0-1.0"
+      },
+      {
+        "name": "Open Landmarks",
+        "url": "https://github.com/benjamintd/open-landmarks"
+      }
+    ]
+  }
+]

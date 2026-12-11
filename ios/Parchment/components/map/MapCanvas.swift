@@ -56,6 +56,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
         context.coordinator.mapTools.install(on: view)
+        context.coordinator.photorealisticMark.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
@@ -155,6 +156,7 @@ struct MapCanvas: UIViewRepresentable {
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         let mapTools = MapToolLayers()
+        let photorealisticMark = PhotorealisticMark()
         let streetView = StreetViewMapLayers()
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
@@ -1114,6 +1116,10 @@ struct MapCanvas: UIViewRepresentable {
             dayNight.setMoving(true)
             transitNetwork.cameraWillMove()
             applyFrameCap()
+        }
+
+        func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {
+            photorealisticMark.show(credits: credits)
         }
 
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {

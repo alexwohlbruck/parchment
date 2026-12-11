@@ -1119,6 +1119,14 @@ fun MapCanvas(
         state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
     }
 
+    var meshCredits by remember { mutableStateOf(emptyList<String>()) }
+    DisposableEffect(mapView, state.map) {
+        val map = state.map
+        val listener = MapView.OnMeshCreditsChangedListener { meshCredits = map?.meshCredits?.toList().orEmpty() }
+        mapView.addOnMeshCreditsChangedListener(listener)
+        onDispose { mapView.removeOnMeshCreditsChangedListener(listener) }
+    }
+
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize().then(rememberMapSemantics(state)))
         state.map?.let { map ->
@@ -1127,7 +1135,7 @@ fun MapCanvas(
             val card = if (wide) FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp else ATTRIBUTION_MARGIN
             val start = maxOf(card, with(density) { state.guidanceStartPadding.toDp() } + ATTRIBUTION_MARGIN)
             val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
-            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom))
+            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark = meshCredits.isNotEmpty())
         }
     }
 }

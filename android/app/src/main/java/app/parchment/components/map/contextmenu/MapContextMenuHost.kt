@@ -60,6 +60,8 @@ internal class ContextMenuActions(
     val directionsFrom: () -> Unit,
     val directionsTo: () -> Unit,
     val addStop: () -> Unit,
+    val addNote: () -> Unit,
+    val addPlace: () -> Unit,
     val copy: (CopyValue) -> Unit,
     val viewIn: (ExternalMapService) -> Unit,
     val edit: (MapEditor) -> Unit,
@@ -71,6 +73,7 @@ internal class ContextMenuActions(
         ContextMenuItem.DirectionsFrom -> directionsFrom()
         ContextMenuItem.DirectionsTo -> directionsTo()
         ContextMenuItem.AddStop -> addStop()
+        ContextMenuItem.AddNote -> addNote()
         else -> Unit
     }
 }
@@ -145,6 +148,8 @@ fun MapContextMenuHost(canvas: MapCanvasState, sheetState: BottomSheetState, onM
             directionsFrom = { act { directions.directionsFrom(it); toDirections() } },
             directionsTo = { act { directions.directionsTo(it); toDirections() } },
             addStop = { act { directions.fillFromMap(it, null); toDirections() } },
+            addNote = { act { navigator.navigate(Route.NoteCreate(it.lat, it.lng)) } },
+            addPlace = { act { navigator.navigate(Route.QuickEditNew(it.lat, it.lng)) } },
             copy = { value -> act { copyText(context, value.value, t(value.message)) } },
             viewIn = { service ->
                 val zoom = canvas.map?.cameraPosition?.zoom ?: DEFAULT_ZOOM

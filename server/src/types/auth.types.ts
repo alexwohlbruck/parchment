@@ -1,4 +1,6 @@
 export type { Permission, NewPermission } from '../schema/permissions.schema'
+import type { CompanionPlatform } from '../lib/auth/companion-device'
+export type { CompanionPlatform }
 
 export enum PermissionId {
   USERS_READ = 'users:read',
@@ -54,4 +56,14 @@ export interface SessionSummary {
   expiresAt: Date
   ipv4: string | null
   userAgent: string | null
+  /** Set only on a paired watch's session. */
+  platform: CompanionPlatform | null
+  model: string | null
+}
+
+/** A watch waiting on a sign-in code, as the approval page shows it. */
+export interface DeviceCodeRequest {
+  platform: CompanionPlatform
+  model: string
+  createdAt: Date
 }

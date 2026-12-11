@@ -3,7 +3,7 @@ import Observation
 /// The open line page's overlay, which the map draws while the page is showing (15c). One page draws at a time.
 @Observable
 final class TransitRouteStore {
-    static let shared = TransitRouteStore()
+    static var shared: TransitRouteStore { WindowRegistry.shared.active.transitRoute }
 
     private(set) var overlay: TransitRouteOverlay?
     /// The live vehicles drawn with it (15d).

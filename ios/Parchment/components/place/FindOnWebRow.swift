@@ -3,11 +3,12 @@ import SwiftUI
 
 /// `FindOnWebRow.vue`: asks Ask to look a business up on the web, for places the map doesn't have yet.
 struct FindOnWebRow: View {
+    @Environment(Router.self) private var router
     let query: String
 
     var body: some View {
         Button {
-            Router.shared.push(.ask(AskQuery(question: query, skill: AskText.findOnWebSkill)))
+            router.push(.ask(AskQuery(question: query, skill: AskText.findOnWebSkill)))
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "globe")

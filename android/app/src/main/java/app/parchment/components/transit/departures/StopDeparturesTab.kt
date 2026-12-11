@@ -153,8 +153,10 @@ private fun RouteSection(
     val t = rememberTranslate()
     val openLine = rememberOpenTransitLine()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // A line running one way with nothing to warn about is one row, as Google Maps lists it; the heading only groups directions.
+    val compact = group.directions.size == 1 && alert == null
     Column {
-        Row(
+        if (!compact) Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button) { openLine(feedId, group.route.id, null) }.heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -174,7 +176,7 @@ private fun RouteSection(
             val first = direction.departures.firstOrNull()
             RefreshCountdown(countdowns, group.route, direction.headsign, first)
             DepartureRow(
-                group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1, showRoute = false,
+                group.route, direction.headsign, direction.departures, at, now, format, laterCount = 1, showRoute = compact,
                 onClick = first?.let { { openLine.departure(feedId, it.departure) } },
                 onCountdown = first?.let { run -> countdowns?.let { { it.track(group.route, direction.headsign, run) } } },
             )
@@ -182,7 +184,7 @@ private fun RouteSection(
             if (rest.isNotEmpty()) {
                 val shown = rest.take(MORE_RUNS_FROM - 2).joinToString(", ") { run -> listOfNotNull(run.dayLabel, format.time(run.departure)).joinToString(" ") }
                 val more = (direction.departures.size - MORE_RUNS_FROM).takeIf { it > 0 }?.let { t("place.transit.moreRuns", mapOf("n" to it.toString())) }
-                Box(Modifier.padding(bottom = 6.dp)) {
+                Box(Modifier.padding(start = if (compact) BULLET_SLOT + 12.dp else 0.dp, bottom = 6.dp)) {
                     Text(listOfNotNull(shown, more).joinToString("  "), style = MaterialTheme.typography.bodySmall, color = muted)
                 }
             }

@@ -47,6 +47,15 @@ struct BehaviorPage: View {
                                  description: "settings.mapSettings.rotation.gridSnapDescription",
                                  systemImage: "square.grid.2x2", syncKey: "app.map.gridSnapMode")
                 }
+                if AppPlatform.hasTrackpad {
+                    Picker(selection: $map.pointerGestures) {
+                        Text("settings.mapSettings.pointer.natural").tag(PointerGestures.natural)
+                        Text("settings.mapSettings.pointer.classic").tag(PointerGestures.classic)
+                    } label: {
+                        SettingsItem(title: "settings.mapSettings.pointer.title", systemImage: "rectangle.and.hand.point.up.left",
+                                     syncKey: "app.map.pointerGestures")
+                    }
+                }
             }
 
             SettingsSection("settings.mapSettings.location.title", id: "location") {
@@ -69,7 +78,7 @@ struct BehaviorPage: View {
                 }
             }
 
-            LocationRecordingSection()
+            if AppPlatform.recordsLocationInBackground { LocationRecordingSection() }
 
             LocationSharingSection()
 

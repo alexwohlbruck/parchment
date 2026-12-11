@@ -330,5 +330,8 @@ const destinationItems = computed(() => [
     >
       <slot name="options" />
     </div>
+    <div v-if="$slots.placement" class="border-t p-1">
+      <slot name="placement" />
+    </div>
   </div>
 </template>

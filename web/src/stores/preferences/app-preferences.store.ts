@@ -18,6 +18,7 @@ import {
   LocateFlySpeed,
   MAP_STYLE_IDS,
   MapProjection,
+  PointerGestures,
   StartupLocation,
   type MapControlSettings,
   type MapSettings,
@@ -50,6 +51,7 @@ type SyncedMapSettings = Pick<
   | 'indoorMaps'
   | 'northUpSnap'
   | 'gridSnapMode'
+  | 'pointerGestures'
   | 'locateFlySpeed'
   | 'startupLocation'
   | 'satelliteImagery'
@@ -84,6 +86,7 @@ const MAP: Validators<SyncedMapSettings> = {
   indoorMaps: isBoolean,
   northUpSnap: isBoolean,
   gridSnapMode: oneOf(Object.values(GridSnapMode)),
+  pointerGestures: oneOf(Object.values(PointerGestures)),
   locateFlySpeed: oneOf(Object.values(LocateFlySpeed)),
   startupLocation: oneOf(Object.values(StartupLocation)),
   satelliteImagery: isStringArray,

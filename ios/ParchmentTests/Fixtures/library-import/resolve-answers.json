@@ -1,0 +1,83 @@
+{
+  "description": "POST library/import/resolve answers recorded per candidate key for takeout.zip; a stub server answers each batch from this map.",
+  "answers": {
+    "Takeout/Saved/Want to go.csv#0": {
+      "key": "Takeout/Saved/Want to go.csv#0",
+      "status": "matched",
+      "place": {
+        "externalIds": {
+          "osm": "node/10"
+        },
+        "name": "Katz's Delicatessen",
+        "address": null,
+        "lat": 40.7223,
+        "lng": -73.9874,
+        "icon": "utensils",
+        "iconPack": "lucide",
+        "category": "restaurant"
+      }
+    },
+    "Takeout/Saved/Want to go.csv#1": {
+      "key": "Takeout/Saved/Want to go.csv#1",
+      "status": "located",
+      "place": {
+        "externalIds": {
+          "coords": "40.712800/-74.006000"
+        },
+        "name": "40.7128,-74.006",
+        "address": null,
+        "lat": 40.7128,
+        "lng": -74.006
+      }
+    },
+    "Takeout/Saved/Want to go.csv#2": {
+      "key": "Takeout/Saved/Want to go.csv#2",
+      "status": "guessed",
+      "place": {
+        "externalIds": {
+          "osm": "node/11"
+        },
+        "name": "Veselka",
+        "address": null,
+        "lat": 40.729,
+        "lng": -73.9871,
+        "icon": "utensils",
+        "iconPack": "lucide",
+        "category": "restaurant"
+      }
+    },
+    "Takeout/Maps (your places)/Saved Places.json#0": {
+      "key": "Takeout/Maps (your places)/Saved Places.json#0",
+      "status": "matched",
+      "place": {
+        "externalIds": {
+          "osm": "node/12"
+        },
+        "name": "Russ & Daughters",
+        "address": null,
+        "lat": 40.7223,
+        "lng": -73.988,
+        "icon": "utensils",
+        "iconPack": "lucide"
+      }
+    },
+    "Takeout/Maps (your places)/Saved Places.json#1": {
+      "key": "Takeout/Maps (your places)/Saved Places.json#1",
+      "status": "missing",
+      "place": null
+    },
+    "Takeout/Maps (your places)/Saved Places.json#2": {
+      "key": "Takeout/Maps (your places)/Saved Places.json#2",
+      "status": "located",
+      "place": {
+        "externalIds": {
+          "coords": "40.720000/-73.990000"
+        },
+        "name": "Pin at 0,0",
+        "address": null,
+        "lat": 40.72,
+        "lng": -73.99
+      }
+    }
+  }
+}

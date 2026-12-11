@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `PlaceVisitHistoryWidget.vue`: "You've visited 12 times" in a place's Overview, opening every visit by day.
 struct PlaceVisitsSummary: View {
+    @Environment(Router.self) private var router
     let place: Place
     let route: AppRoute
 
@@ -13,14 +14,14 @@ struct PlaceVisitsSummary: View {
         Group {
             if let history = store.visits(for: request) {
                 PlaceSection {
-                    Button { Router.shared.push(.placeVisits(of: route)) } label: { row(history) }
+                    Button { router.push(.placeVisits(of: route)) } label: { row(history) }
                         .buttonStyle(.plain)
                 }
                 .onAppear {
                     // `?tab=visits`, the web's link to the tab, opens the list once there's one to show.
                     guard route.placeQuery?.tab == "visits" else { return }
-                    Router.shared.setQuery(PlaceQuery(tab: nil, complex: route.placeQuery?.complex ?? false), for: route)
-                    Router.shared.push(.placeVisits(of: route.with(PlaceQuery(tab: nil, complex: route.placeQuery?.complex ?? false))))
+                    router.setQuery(PlaceQuery(tab: nil, complex: route.placeQuery?.complex ?? false), for: route)
+                    router.push(.placeVisits(of: route.with(PlaceQuery(tab: nil, complex: route.placeQuery?.complex ?? false))))
                 }
             } else if store.isLoading(request) {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.tertiarySystemFill)).frame(height: 64)

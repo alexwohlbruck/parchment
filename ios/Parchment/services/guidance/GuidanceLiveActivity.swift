@@ -1,7 +1,10 @@
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import Foundation
 import ParchmentKit
 
+#if !targetEnvironment(macCatalyst)
 /// Requests, updates and ends guidance's Live Activity, updated locally: only when what it shows changes, at most once
 /// a second, and at least every 60 s with a stale date 2 minutes on.
 final class GuidanceLiveActivity {
@@ -61,6 +64,17 @@ final class GuidanceLiveActivity {
         }
     }
 }
+#else
+/// The Mac has no Live Activities.
+final class GuidanceLiveActivity {
+    var id: String? { nil }
+    func start(destination: String, mode: String) {}
+    func update(_ state: GuidanceActivityAttributes.ContentState) {}
+    func alert(_ text: String) {}
+    func end(immediately: Bool) {}
+    func endOrphans() {}
+}
+#endif
 
 nonisolated enum GuidanceActivityContent {
     /// The card's content from progress, formatted as the banner formats it.

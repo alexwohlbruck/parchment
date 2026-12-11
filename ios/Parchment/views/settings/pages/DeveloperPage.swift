@@ -1,10 +1,38 @@
+#if DEBUG
+import ParchmentKit
 import SwiftUI
 
+/// Settings → Developer, debug builds only: the tools from `DeveloperPage.vue` that make sense in the app.
 struct DeveloperPage: View {
-    let route: AppRoute
+    @Bindable private var settings = DeveloperSettings.shared
 
     var body: some View {
-        PlaceholderPage(route: route)
-            .navigationTitle("settings.developer.title")
+        Form {
+            SettingsSection("settings.developer.gpxSimulator.title", id: "gpx-simulator") {
+                Toggle(isOn: $settings.simulateNavigation) {
+                    SettingsItem(title: "settings.developer.gpxSimulator.simulateNavigation",
+                                 description: "settings.developer.gpxSimulator.simulateNavigationDescription", systemImage: "location.north.line")
+                }
+                Picker(selection: $settings.speed) {
+                    ForEach(DeveloperSettings.speeds, id: \.self) { Text(verbatim: "\(Int($0))×").tag($0) }
+                } label: {
+                    SettingsItem(title: "settings.developer.gpxSimulator.playbackSpeed", systemImage: "gauge.with.dots.needle.67percent")
+                }
+                .disabled(!settings.simulateNavigation)
+            }
+
+            SettingsSection("settings.developer.info.title", id: "dev-info") {
+                SettingsItem(title: "settings.developer.info.modeTitle", description: "settings.developer.info.modeDescription",
+                             systemImage: "hammer")
+                LabeledContent { Text(verbatim: "\(AppInfo.version) (\(Self.build))") } label: { Text(verbatim: AppInfo.name) }
+                LabeledContent { Text(verbatim: ServerStore.shared.selected.host() ?? "") } label: { Text("auth.signIn.server") }
+            } footer: {
+                Text("settings.developer.info.description")
+            }
+        }
+        .navigationTitle("settings.developer.title")
     }
+
+    private static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "" }
 }
+#endif

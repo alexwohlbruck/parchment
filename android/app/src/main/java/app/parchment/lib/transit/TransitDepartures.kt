@@ -96,9 +96,13 @@ private fun withDayLabels(departures: List<TransitDeparture>, now: Instant, labe
     }
 }
 
+/** Whether the feed names each train rather than each line, as Metro-North's New Haven line runs as 1404, 1504… */
+private fun namesTrains(routes: List<TransitRoute>): Boolean = routes.groupBy { it.id }.values.any { it.size > 1 }
+
 /**
  * A stop's board as route → direction → runs (`groupDepartures`). Runs over a minute past are dropped; routes follow
- * Portolan's bullet order; each direction is soonest first with unknown times last, capped at [limit].
+ * Portolan's bullet order, or the next departure where the feed names trains; each direction is soonest first with
+ * unknown times last, capped at [limit].
  */
 fun groupDepartures(
     departures: List<TransitDeparture>,
@@ -127,9 +131,12 @@ fun groupDepartures(
             else -> ma.compareTo(mb)
         }
     }
-    val ordered = orderBullets(byRoute.entries.toList()) { (_, entry) ->
+    val bulletOrder = orderBullets(byRoute.entries.toList()) { (_, entry) ->
         BulletRoute(entry.route.shortName?.ifEmpty { null } ?: entry.route.longName.orEmpty(), entry.route.color, id = entry.route.id)
     }
+    val ordered = if (!namesTrains(byRoute.values.map { it.route })) bulletOrder else bulletOrder.sortedWith(
+        compareBy(nullsLast()) { (_, entry) -> entry.byDirection.values.flatten().mapNotNull { minutesUntil(it, now, zone) }.minOrNull() },
+    )
     return ordered.map { (key, entry) ->
         RouteGroup(
             routeKey = key,

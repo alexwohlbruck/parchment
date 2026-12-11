@@ -20,8 +20,8 @@ android {
         applicationId = "app.parchment"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10028130
-        versionName = "0.28.13"
+        versionCode = 10029000
+        versionName = "0.29.0"
         buildConfigField("boolean", "LAUNCH_OPTIONS", "false")
         firebaseFields().forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -60,6 +60,9 @@ android {
         }
     }
 
+    // Profile builds ship like release, so they take release's stand-ins for debug-only screens.
+    sourceSets.getByName("profile").java.srcDir("src/release/java")
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -82,9 +85,11 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process)
@@ -128,6 +133,8 @@ dependencies {
     implementation(libs.androidx.appsearch.platform.storage)
     implementation(libs.androidx.car.app)
     implementation(libs.androidx.car.app.projected)
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
@@ -266,11 +273,23 @@ ksp {
     arg("room.generateKotlin", "true")
 }
 
+/** The server's integration logos, for debug fixtures that run with no server (`--ez admin-fixture true`). */
+val fixtureIntegrationIcons = tasks.register<Sync>("fixtureIntegrationIcons") {
+    from(repo.dir("server/data/integration-icons")) { include("*.png"); into("integration-icons") }
+    into(layout.buildDirectory.dir("generated/fixtureAssets"))
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.assets?.addGeneratedSourceDirectory(bundleMapStyles, BundleMapStyles::outputDir)
+        // The About screen's credits, shared with the web.
+        variant.sources.assets?.addStaticSourceDirectory(web.dir("src/lib/about/credits").asFile.path)
+        if (variant.buildType == "debug") {
+            variant.sources.assets?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/fixtureAssets").get().asFile.path)
+        }
     }
 }
+tasks.named("preBuild") { dependsOn(fixtureIntegrationIcons) }
 
 /**
  * FCM (20h-b) from `app/google-services.json`, read here rather than through the google-services plugin. Without the

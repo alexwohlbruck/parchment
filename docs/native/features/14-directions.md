@@ -305,9 +305,10 @@ Every trip on one shared time axis, so you can compare when each leaves and arri
   - **Left column** (as wide as the widest, right-aligned, pinned while the rows pan): the duration in 16 pt semibold (`formatDurationParts`: value, then the unit in 11 pt), the arrival clock and the distance, each in 10 pt secondary.
   - **Bar** (`TripBar`, 28 pt tall, below):
     - A faint 1 pt baseline.
-    - **Rides** (every non-walking segment, or the walk on an all-walking trip): an 8 pt capsule in the line colour (transit) or the mode colour, from its start for its duration, at least 4 pt wide. At its start, the line's bullet for a transit leg with a line name (Transit feature's `RouteBullet`), else a small `SegmentIcon` in the mode colour.
-    - **Walks between rides:** a track of rounded ticks, 2.5 pt wide and 9 pt tall, one per minute (fewer if they would touch), in the secondary colour at 60 %. The wait folded onto a walk's end (≥ 30 s) is dots, 2.5 pt tall, one per minute.
-    - **Ends:** a 10 pt hollow dot at the start; a 10 pt primary dot with a white rim at the end.
+    - **Rides** (every non-walking segment, or the walk on an all-walking trip): a 6 pt capsule in the line colour (transit) or the mode colour, from its start for its duration, at least 4 pt wide. At its start, the line's bullet for a transit leg with a line name (Transit feature's `RouteBullet`), else a small `SegmentIcon` in the mode colour.
+    - **Walks between rides:** a 2 pt dashed track (3 pt dashes, 3 pt gaps) in the secondary colour at 50 %, drawn under the rides. The wait folded onto a walk's end (≥ 30 s) is the bare baseline.
+    - **Ends:** matching 10 pt rings, a 1.5 pt secondary stroke over the bar's background.
+    - **Live marker** (the guidance strip): what lies past it is veiled at 55 % of the background, under the bullets, which stay full strength. A bullet the marker would cover slides along its ride to 9 pt past the marker (`badgeLeading`), or hides when the ride is too short.
     - **Scale** (`trip-bar-scale.ts`, port with its test): time-proportional, except each ride is stretched to at least its badge's width (22 pt for one or two characters, else 10 + 8 × length) with 6 pt either side; the rest shrinks.
     - The row text (`TripMeta`) under the bar, pinned to the left edge while the rows pan.
   - **Tap** opens the trip (below).

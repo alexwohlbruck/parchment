@@ -79,6 +79,12 @@ class DevicesStore(
     private val _pushRoute = MutableStateFlow(false)
     val pushRoute: StateFlow<Boolean> = _pushRoute.asStateFlow()
 
+    /** The Devices tab is open, so every device is on the map. */
+    val listOpen = MutableStateFlow(false)
+
+    /** The device whose page is open, drawn even with the Friends layer off. */
+    val openDeviceId = MutableStateFlow<String?>(null)
+
     private val _switching = MutableStateFlow(false)
     val switching: StateFlow<Boolean> = _switching.asStateFlow()
 
@@ -134,6 +140,8 @@ class DevicesStore(
         _devices.value = fixture.orEmpty()
         _loaded.value = fixture != null
         _locating.value = emptyMap()
+        listOpen.value = false
+        openDeviceId.value = null
         if (fixture == null) {
             _primaryId.value = null
             primaryKnown = false

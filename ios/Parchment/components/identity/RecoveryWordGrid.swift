@@ -90,7 +90,7 @@ struct RecoveryWordCheck: View {
                 .autocorrectionDisabled()
                 .privacySensitive()
                 .padding(12)
-                .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                .insetCard()
         }
         .onChange(of: typed) { _, text in
             passed = position < words.count && RecoveryWords.same(typed: text, word: words[position])

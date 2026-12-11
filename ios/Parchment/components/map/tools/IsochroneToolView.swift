@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Travel time's panel (`IsochroneTool.vue`): mode, direction, reach and rings, then the bands reached.
 struct IsochroneToolView: View {
-    private let tools = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var tools
     private var store: IsochroneStore { tools.isochrone }
 
     private static let modes: [(IsochroneMode, String, LocalizedStringKey)] = [

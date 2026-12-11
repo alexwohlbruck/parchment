@@ -7,7 +7,7 @@ struct TripsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = SavedTripsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -15,6 +15,7 @@ struct TripsView: View {
                 if let page = trip.page {
                     Button { router.push(page) } label: { SavedTripRow(trip: trip, actions: actions) }
                         .buttonStyle(.plain)
+                        .opensInNewWindow(page)
                 } else {
                     SavedTripRow(trip: trip, actions: actions)
                 }
@@ -50,7 +51,6 @@ struct TripsView: View {
                     } actions: {
                         Button("offline.retry") { Task { await store.refresh() } }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 } else {
                     ContentUnavailableView {
@@ -60,7 +60,6 @@ struct TripsView: View {
                     } actions: {
                         Button("directions.planRoute") { router.push(.directions()) }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 }
             } else if !query.isEmpty {

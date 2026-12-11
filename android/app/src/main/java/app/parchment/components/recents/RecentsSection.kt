@@ -96,8 +96,7 @@ fun RecentRow(
     modifier: Modifier = Modifier,
 ) {
     val container = LocalAppContainer.current
-    val palette by container.categoryPaletteStore.palette.collectAsStateWithLifecycle()
-    val dark = LocalDarkTheme.current
+    val openRecent = rememberOpenRecent(onOpen)
     val now = System.currentTimeMillis()
     fun ago(at: Long) = DateUtils.getRelativeTimeSpanString(at, now, DateUtils.MINUTE_IN_MILLIS).toString()
     val dismiss = rememberSwipeToDismissBoxState()
@@ -115,15 +114,8 @@ fun RecentRow(
                 CompactListRow(
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
                     startPadding = startPadding,
-                    onClick = {
-                        container.recentsStore.places.record(entry.copy(at = System.currentTimeMillis()))
-                        onOpen(item.route)
-                    },
-                    leading = {
-                        BadgedIcon(badges) {
-                            entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor, size = BulletSize.Md) } ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
-                        }
-                    },
+                    onClick = { openRecent(item) },
+                    leading = { BadgedIcon(badges) { RecentItemIcon(item) } },
                     headline = { Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supporting = (if (showTime) recentSubtitle(entry.subtitle, entry.at, ::ago) else entry.subtitle)?.takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                     trailing = { RemoveButton { container.recentsStore.forget(item.identity) } },
@@ -131,21 +123,11 @@ fun RecentRow(
             }
             is RecentItem.SearchItem -> {
                 val entry = item.entry
-                val (icon, pack) = recentSearchIcon(entry)
                 CompactListRow(
                     modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow),
                     startPadding = startPadding,
-                    onClick = { onOpen(item.route) },
-                    leading = {
-                        ItemIcon(
-                            icon,
-                            iconPack = iconPackOf(pack),
-                            customColor = palette.colorFor(entry.iconCategory ?: "default", dark),
-                            size = ItemIconSize.Sm,
-                            variant = ItemIconVariant.Ghost,
-                            imageUrl = entry.brandLogoUrl,
-                        )
-                    },
+                    onClick = { openRecent(item) },
+                    leading = { RecentItemIcon(item) },
                     headline = { Text(entry.query, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     supporting = if (showTime) { { Text(ago(entry.at), maxLines = 1) } } else null,
                     trailing = { RemoveButton { container.recentsStore.forget(item.identity) } },
@@ -154,6 +136,48 @@ fun RecentRow(
         }
     }
 }
+
+/** Opens a recent, bumping a place to the top as visiting it again would. */
+@Composable
+fun rememberOpenRecent(onOpen: (Route) -> Unit): (RecentItem) -> Unit {
+    val recents = LocalAppContainer.current.recentsStore
+    return { item ->
+        if (item is RecentItem.PlaceItem) recents.places.record(item.entry.copy(at = System.currentTimeMillis()))
+        onOpen(item.route)
+    }
+}
+
+/** A recent's glyph: a place's line bullet or category icon, a search's category or brand. */
+@Composable
+fun RecentItemIcon(item: RecentItem) {
+    val palette by LocalAppContainer.current.categoryPaletteStore.palette.collectAsStateWithLifecycle()
+    val dark = LocalDarkTheme.current
+    when (item) {
+        is RecentItem.PlaceItem -> {
+            val entry = item.entry
+            entry.bullet?.let { RouteBullet(it.label, it.color, it.textColor, size = BulletSize.Md) }
+                ?: DataItemIcon(entry.icon ?: "MapPin", entry.iconPack, palette.colorFor(entry.category ?: "default", dark), size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
+        }
+        is RecentItem.SearchItem -> {
+            val (icon, pack) = recentSearchIcon(item.entry)
+            ItemIcon(
+                icon,
+                iconPack = iconPackOf(pack),
+                customColor = palette.colorFor(item.entry.iconCategory ?: "default", dark),
+                size = ItemIconSize.Sm,
+                variant = ItemIconVariant.Ghost,
+                imageUrl = item.entry.brandLogoUrl,
+            )
+        }
+    }
+}
+
+/** A recent's name: a place's title or a search's query. */
+val RecentItem.title: String
+    get() = when (this) {
+        is RecentItem.PlaceItem -> entry.title
+        is RecentItem.SearchItem -> entry.query
+    }
 
 @Composable
 private fun RemoveButton(onClick: () -> Unit) {

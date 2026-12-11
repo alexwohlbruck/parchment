@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Circle's panel (`RadiusTool.vue`): the radius, its circumference and area.
 struct RadiusToolView: View {
-    private let store = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var store
 
     var body: some View {
         let locale = MapToolsStore.locale

@@ -3,7 +3,7 @@ import SwiftUI
 /// What a passkey sign-in shows while its second tap unlocks the identity, and if that fails.
 struct RestoreNoticeBanner: View {
     private let identity = IdentityStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {

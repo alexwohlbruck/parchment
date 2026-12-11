@@ -2,7 +2,7 @@ import ParchmentKit
 import SwiftUI
 
 struct SettingsView: View {
-    @Bindable private var router = Router.shared
+    @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
     @State private var query = SettingsView.initialQuery
     @State private var searchEntries: [SettingsSearchEntry] = []
@@ -22,7 +22,8 @@ struct SettingsView: View {
     }
 
     private var stack: some View {
-        NavigationStack(path: $router.settingsPath) {
+        @Bindable var router = router
+        return NavigationStack(path: $router.settingsPath) {
             Form { rootContent }
                 .modifier(RootChrome(query: $query, dismiss: dismiss))
                 .navigationDestination(for: AppRoute.self) { route in
@@ -162,8 +163,11 @@ private struct RootChrome: ViewModifier {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                         prompt: Text("settings.search.placeholder"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+                // The Mac's Settings window closes from its title bar.
+                if !AppPlatform.isMac {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(role: .close) { dismiss() }
+                    }
                 }
             }
     }

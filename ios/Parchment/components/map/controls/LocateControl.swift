@@ -2,7 +2,7 @@ import ParchmentKit
 import SwiftUI
 
 struct LocateControl: View {
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         MapControlButton(

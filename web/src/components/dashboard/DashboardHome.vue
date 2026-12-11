@@ -21,9 +21,8 @@ import { useAskStore } from '@/stores/ask.store'
 import { useAskService } from '@/services/ask/ask.service'
 import { isAskOffered } from '@/lib/ask/ask-access'
 import { useResponsive } from '@/composables/useResponsive'
-import { Card } from '@/components/ui/card'
-
-import { ItemIcon } from '@/components/ui/item-icon'
+import DashboardTile from '@/components/dashboard/DashboardTile.vue'
+import { useTileStatuses } from '@/composables/dashboard/useTileStatuses'
 import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 import { AppRoute } from '@/router/app-route'
 import type { ThemeColor } from '@/lib/color/theme-color'
@@ -55,6 +54,7 @@ const { places: recentPlaces, searches: recentSearches } = storeToRefs(recentsSt
 const { isMobileScreen } = useResponsive()
 const askStore = useAskStore()
 useAskService().loadAccess().catch(() => null)
+const tileStatus = useTileStatuses()
 
 const minimizeSheet = inject(HOME_SHEET_MINIMIZE, () => {})
 const expandSheet = inject(HOME_SHEET_EXPAND, () => {})
@@ -183,6 +183,7 @@ const libraryTabs = computed(() => [
     route: AppRoute.LIBRARY_COLLECTIONS,
     label: capitalize(t('library.entities.collections.title.plural')),
     count: collectionsStore.collections.length || undefined,
+    status: tileStatus.library('collections'),
   },
   {
     id: 'routes',
@@ -190,6 +191,7 @@ const libraryTabs = computed(() => [
     color: 'forest' as ThemeColor,
     route: AppRoute.LIBRARY_ROUTES,
     label: capitalize(t('library.entities.routes.title.plural')),
+    status: tileStatus.library('routes'),
   },
   {
     id: 'layers',
@@ -206,6 +208,7 @@ const libraryTabs = computed(() => [
     route: AppRoute.LIBRARY_CANVASES,
     label: capitalize(t('library.entities.canvases.title.plural')),
     count: canvasesStore.canvases.length || undefined,
+    status: tileStatus.library('canvases'),
   },
 ])
 
@@ -217,6 +220,17 @@ function navigateTo(path: string) {
 function navigateToRoute(routeName: AppRoute) {
   minimizeSheet()
   router.push({ name: routeName })
+}
+
+/** A question still running, or answered while Ask was closed, reopens its conversation. */
+function openAsk() {
+  const current = askStore.current
+  minimizeSheet()
+  if (current && tileStatus.ask.value) {
+    router.push({ name: AppRoute.ASK, query: { q: current.question, ...(current.skill && { skill: current.skill }) } })
+  } else {
+    router.push({ name: AppRoute.ASK })
+  }
 }
 </script>
 
@@ -244,23 +258,16 @@ function navigateToRoute(routeName: AppRoute) {
         <SectionHeader size="lg" :title="t('library.title')" class="mb-1.5 px-1" />
 
         <div class="grid grid-cols-2 gap-2">
-          <Card
+          <DashboardTile
             v-for="tab in libraryTabs"
             :key="tab.id"
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+            :icon="tab.icon"
+            :color="tab.color"
+            :label="tab.label"
+            :detail="tab.count"
+            :status="tab.status"
             @click="navigateToRoute(tab.route)"
-          >
-            <ItemIcon
-              :icon="tab.icon"
-              :color="tab.color"
-              size="sm"
-              variant="ghost"
-            />
-            <div class="flex flex-col min-w-0">
-              <span class="font-medium text-sm">{{ tab.label }}</span>
-              <span v-if="tab.count" class="text-xs text-muted-foreground">{{ tab.count }}</span>
-            </div>
-          </Card>
+          />
         </div>
 
         <!-- Home / Work / School quick places -->
@@ -271,55 +278,33 @@ function navigateToRoute(routeName: AppRoute) {
       <div v-if="isMobileScreen">
         <SectionHeader size="lg" :title="t('navigation.title')" class="mb-1.5 px-1" />
         <div class="grid grid-cols-2 gap-2">
-          <Card
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
-            @click="navigateTo('/directions')"
-          >
-            <ItemIcon icon="Navigation" color="forest" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">{{ t('directions.title') }}</span>
-          </Card>
-
-          <Card
+          <DashboardTile icon="Navigation" color="forest" :label="t('directions.title')" @click="navigateTo('/directions')" />
+          <DashboardTile
             v-if="isAskOffered(askStore.access)"
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
-            @click="navigateTo('/ask')"
-          >
-            <ItemIcon icon="MessageCircleQuestion" color="teal" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">{{ t('ask.title') }}</span>
-          </Card>
-
-          <Card
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+            icon="MessageCircleQuestion"
+            color="teal"
+            :label="t('ask.title')"
+            :status="tileStatus.ask.value"
+            @click="openAsk"
+          />
+          <DashboardTile
+            icon="Telescope"
+            color="violet"
+            :label="t('lookout.title')"
+            :status="tileStatus.lookout.value"
             @click="navigateTo('/lookout')"
-          >
-            <ItemIcon icon="Telescope" color="violet" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">Lookout</span>
-          </Card>
-
-          <Card
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
-            @click="navigateTo('/timeline')"
-          >
-            <ItemIcon icon="History" color="amber" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">{{ t('timeline.title') }}</span>
-          </Card>
-
-          <Card
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
+          />
+          <DashboardTile icon="History" color="amber" :label="t('timeline.title')" @click="navigateTo('/timeline')" />
+          <DashboardTile
+            icon="CloudDownload"
+            color="cobalt"
+            :label="t('offlineMaps.title')"
+            :status="tileStatus.offlineMaps.value"
             @click="navigateTo('/offline-maps')"
-          >
-            <ItemIcon icon="CloudDownload" color="cobalt" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">{{ t('offlineMaps.title') }}</span>
-          </Card>
-
-          <Card
-            class="p-3 flex items-center gap-3 hover:bg-secondary/40 transition-colors cursor-pointer border"
-            @click="navigateTo('/settings')"
-          >
-            <ItemIcon icon="Settings" color="parchment" size="sm" variant="ghost" />
-            <span class="font-medium text-sm">{{ t('settings.title') }}</span>
+          />
+          <DashboardTile icon="Settings" color="parchment" :label="t('settings.title')" @click="navigateTo('/settings')">
             <IntegrationHealthDot class="ml-auto" />
-          </Card>
+          </DashboardTile>
         </div>
       </div>
 

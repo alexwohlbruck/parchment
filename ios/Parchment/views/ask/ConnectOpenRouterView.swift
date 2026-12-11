@@ -4,6 +4,7 @@ import SwiftUI
 /// `ConnectOpenRouter.vue`: OpenRouter's sign-in in the system's web authentication session, which hands the
 /// callback straight back, then the key saved and back to the question. Cancelling returns as it was.
 struct ConnectOpenRouterView: View {
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var failed = false
@@ -15,7 +16,7 @@ struct ConnectOpenRouterView: View {
                 ContentUnavailableView {
                     Label("ask.connect.failed", systemImage: "exclamationmark.triangle")
                 } actions: {
-                    Button("ask.locked.addKey") { Router.shared.replace(with: .integrations) }
+                    Button("ask.locked.addKey") { router.replace(with: .integrations(focus: "openrouter")) }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }
@@ -39,9 +40,9 @@ struct ConnectOpenRouterView: View {
             let returned = try await webAuthentication.authenticate(using: url, callback: .https(host: host, path: OpenRouterPkce.callbackPath),
                                                                     preferredBrowserSession: .shared, additionalHeaderFields: [:])
             try await OpenRouterConnectService.shared.complete(callback: returned, state: state, verifier: verifier)
-            Router.shared.back()
+            router.back()
         } catch ASWebAuthenticationSessionError.canceledLogin {
-            Router.shared.back()
+            router.back()
         } catch {
             failed = true
         }

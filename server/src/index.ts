@@ -51,6 +51,7 @@ import {
   mcp as mcpController,
   accessTokens as accessTokensController,
   oauth as oauthController,
+  deviceCodes as deviceCodesController,
   devices as devicesController,
 } from './controllers'
 import { initializeIntegrations } from './services/integrations/integrations.service'
@@ -64,6 +65,7 @@ import { bootstrapRealtime } from './services/realtime/bootstrap'
 import { startSessionWatchdog } from './services/realtime/session-watchdog.service'
 import { startListingSweeper } from './services/web-place/web-place-listings.service'
 import { startDeviceTransferSweep } from './services/identity/device-transfer.service'
+import { startDeviceCodeSweep } from './services/auth/device-code.service'
 import { apiRateLimit } from './middleware/rate-limit.middleware'
 import { syncPermissionsAndRoles } from './seed/sync-permissions'
 import { i18nPlugin } from './middleware/i18n.middleware'
@@ -154,6 +156,7 @@ async function main() {
   app.use(mcpController)
   app.use(accessTokensController)
   app.use(oauthController)
+  app.use(deviceCodesController)
   app.use(devicesController)
 
   // Wire realtime subscribers (local WS fanout, and — in Phase 4 —
@@ -196,6 +199,7 @@ async function main() {
   startSessionWatchdog()
   startListingSweeper()
   startDeviceTransferSweep()
+  startDeviceCodeSweep()
   startInvitationSweep()
   startPushTokenSweep()
   startOnRequestHoldSweep()

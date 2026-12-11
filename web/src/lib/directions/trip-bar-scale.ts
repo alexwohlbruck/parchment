@@ -86,3 +86,18 @@ function interpolate(times: number[], widths: number[]): (ms: number) => number 
     return xs[i - 1] + ((ms - t0) / (t1 - t0 || 1)) * (xs[i] - xs[i - 1])
   }
 }
+
+/** Space kept on each side of the live marker's centre. */
+export const MARKER_CLEARANCE = 9
+
+/**
+ * Where a ride's badge starts: at boarding, slid past the live marker while the marker would cover it;
+ * null when the ride is too short to hold it past the marker.
+ */
+export function badgeLeading(rideStart: number, rideEnd: number, width: number, marker?: number | null): number | null {
+  if (marker == null) return rideStart
+  const clearFrom = marker - MARKER_CLEARANCE
+  const clearTo = marker + MARKER_CLEARANCE
+  if (rideStart + width < clearFrom || rideStart > clearTo) return rideStart
+  return clearTo + width <= Math.max(rideEnd, rideStart + width) ? clearTo : null
+}

@@ -120,6 +120,9 @@ class YourWeekWidget : GlanceAppWidget() {
         ).joinToString(" · ")
     }
 
+    private fun trackColor(context: Context) =
+        context.getColor(if (context.resources.configuration.isNightModeActive) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200)
+
     /** The ring: a track, and the arc of this week against last. */
     private fun ring(context: Context, progress: Float): Bitmap {
         val px = (RING.value * context.resources.displayMetrics.density).toInt()
@@ -128,8 +131,8 @@ class YourWeekWidget : GlanceAppWidget() {
         val canvas = Canvas(bitmap)
         val box = RectF(stroke / 2, stroke / 2, px - stroke / 2, px - stroke / 2)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = stroke; strokeCap = Paint.Cap.ROUND }
+        canvas.drawArc(box, 0f, 360f, false, paint.apply { color = trackColor(context) })
         val night = context.resources.configuration.isNightModeActive
-        canvas.drawArc(box, 0f, 360f, false, paint.apply { color = context.getColor(if (night) android.R.color.system_neutral2_700 else android.R.color.system_neutral2_200) })
         canvas.drawArc(box, -90f, 360f * progress, false, paint.apply { color = context.getColor(if (night) android.R.color.system_accent1_200 else android.R.color.system_accent1_600) })
         return bitmap
     }
@@ -148,7 +151,7 @@ class YourWeekWidget : GlanceAppWidget() {
         val radius = 3 * density
         week.days.forEachIndexed { i, day ->
             val left = i * slot + (slot - barWidth) / 2
-            paint.color = context.getColor(android.R.color.system_neutral2_200)
+            paint.color = trackColor(context)
             canvas.drawRoundRect(RectF(left, height - 3 * density, left + barWidth, height.toFloat()), radius, radius, paint)
             var bottom = height.toFloat()
             WeekMode.entries.forEach { mode ->

@@ -3,6 +3,7 @@ enum AppRoute: Hashable {
     case offline(from: String? = nil)
     case signin
     case oauthConsent(query: [String: String] = [:])
+    case linkWatch(code: String? = nil)
     case map
     case place(type: String, id: String, query: PlaceQuery = PlaceQuery())
     case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
@@ -24,8 +25,10 @@ enum AppRoute: Hashable {
     /// `/library` itself redirects to its first tab, so every library route is a tab.
     case library(tab: LibraryKind)
     case libraryArchive(kind: LibraryKind)
-    case layerEditorNew
-    case layerEditor(id: String)
+    /// `canvas` writes the layer into that canvas instead of the library (`?canvas=`); `imagery` starts a satellite
+    /// imagery source (`?imagery=1`).
+    case layerEditorNew(canvas: String? = nil, imagery: Bool = false)
+    case layerEditor(id: String, canvas: String? = nil)
     case canvasEditor(id: String)
     case canvasPublic(token: String)
     case routePublic(token: String)
@@ -53,15 +56,19 @@ enum AppRoute: Hashable {
     case permissionDetail(id: String)
     /// `section` is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`.
     case navigationSettings(section: String? = nil)
-    case askSettings
-    case connections
-    case integrations
+    case askSettings(section: String? = nil)
+    case connections(section: String? = nil)
+    /// `capability` preselects a capability filter; `focus` seeds the search with one integration (`?integration=`).
+    case integrations(capability: String? = nil, focus: String? = nil)
     case systemIntegrations
+    #if DEBUG
     case developer
+    #endif
     case note(id: String)
-    case noteCreate
-    case quickEditNew
-    case quickEditElement(type: OsmElementType, id: Int)
+    case noteCreate(NoteCreateQuery = NoteCreateQuery())
+    case quickEditNew(QuickEditQuery = QuickEditQuery())
+    /// `place` is the place found on the web this edit is about (`?place=`).
+    case quickEditElement(type: OsmElementType, id: Int, place: String? = nil)
     case lookout
     case friendDetail(handle: String)
     case deviceDetail(id: String)
@@ -80,6 +87,7 @@ enum AppRoute: Hashable {
         case offline
         case signin
         case oauthConsent = "oauth-consent"
+        case linkWatch = "link-watch"
         case map
         case place
         case placeProvider = "place-provider"
@@ -126,7 +134,9 @@ enum AppRoute: Hashable {
         case connections
         case integrations
         case systemIntegrations = "system-integrations"
+        #if DEBUG
         case developer
+        #endif
         case note
         case noteCreate = "note-create"
         case quickEditNew = "quick-edit-new"
@@ -149,6 +159,7 @@ enum AppRoute: Hashable {
         case .offline: .offline
         case .signin: .signin
         case .oauthConsent: .oauthConsent
+        case .linkWatch: .linkWatch
         case .map: .map
         case .place: .place
         case .placeProvider: .placeProvider
@@ -192,7 +203,9 @@ enum AppRoute: Hashable {
         case .connections: .connections
         case .integrations: .integrations
         case .systemIntegrations: .systemIntegrations
+        #if DEBUG
         case .developer: .developer
+        #endif
         case .note: .note
         case .noteCreate: .noteCreate
         case .quickEditNew: .quickEditNew
@@ -225,6 +238,21 @@ enum LibraryKind: String, CaseIterable, Hashable {
         case .canvases: .libraryCanvases
         }
     }
+}
+
+/// `/note/create`'s query: the point, text to start from, and the place found on the web it's about.
+struct NoteCreateQuery: Hashable {
+    var lat: Double?
+    var lng: Double?
+    var text: String?
+    var place: String?
+}
+
+/// `/edit/new`'s query.
+struct QuickEditQuery: Hashable {
+    var lat: Double?
+    var lng: Double?
+    var place: String?
 }
 
 nonisolated enum OsmElementType: String, Hashable, Sendable {

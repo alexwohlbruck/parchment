@@ -30,12 +30,14 @@ final class MapSettingsStore {
         static let indoorMaps = "map-indoor-maps"
         static let northUpSnap = "map-north-up-snap"
         static let gridSnapMode = "map-grid-snap-mode"
+        static let pointerGestures = "map-pointer-gestures"
         static let startupLocation = "map-startup-location"
         static let locateFlySpeed = "map-locate-fly-speed"
         static let satelliteImagery = "map-satellite-imagery"
         static let compass = "map-compass"
         static let compassChosen = "map-compass-chosen"
         static let zoomControl = "map-control-zoom"
+        static let weatherControl = "map-control-weather"
     }
 
     var basemap: Basemap { didSet { defaults.set(basemap.rawValue, forKey: Key.basemap) } }
@@ -67,6 +69,7 @@ final class MapSettingsStore {
     var indoorMaps: Bool { didSet { defaults.set(indoorMaps, forKey: Key.indoorMaps) } }
     var northUpSnap: Bool { didSet { defaults.set(northUpSnap, forKey: Key.northUpSnap) } }
     var gridSnapMode: GridSnapMode { didSet { defaults.set(gridSnapMode.rawValue, forKey: Key.gridSnapMode) } }
+    var pointerGestures: PointerGestures { didSet { defaults.set(pointerGestures.rawValue, forKey: Key.pointerGestures) } }
     var startupLocation: StartupLocation { didSet { defaults.set(startupLocation.rawValue, forKey: Key.startupLocation) } }
     var locateFlySpeed: LocateFlySpeed { didSet { defaults.set(locateFlySpeed.rawValue, forKey: Key.locateFlySpeed) } }
     /// The aerial imagery, top first. Synced from the account; the apps have no editor for it yet.
@@ -81,6 +84,9 @@ final class MapSettingsStore {
 
     /// `controlSettings.zoom`, nil until chosen so the layout's default applies. Only a chosen value syncs.
     var zoomControl: ControlVisibility? { didSet { defaults.set(zoomControl?.rawValue, forKey: Key.zoomControl) } }
+
+    /// `controlSettings.weather`: Always or Never. Kept on the device, as on the web.
+    var weatherControl: ControlVisibility { didSet { defaults.set(weatherControl.rawValue, forKey: Key.weatherControl) } }
 
     @ObservationIgnored private let defaults: UserDefaults
 
@@ -104,6 +110,7 @@ final class MapSettingsStore {
         indoorMaps = flag(Key.indoorMaps)
         northUpSnap = flag(Key.northUpSnap)
         gridSnapMode = defaults.string(forKey: Key.gridSnapMode).flatMap(GridSnapMode.init) ?? .northUp
+        pointerGestures = defaults.string(forKey: Key.pointerGestures).flatMap(PointerGestures.init) ?? .natural
         startupLocation = defaults.string(forKey: Key.startupLocation).flatMap(StartupLocation.init) ?? .lastVisited
         locateFlySpeed = defaults.string(forKey: Key.locateFlySpeed).flatMap(LocateFlySpeed.init) ?? .normal
         satelliteImagery = defaults.stringArray(forKey: Key.satelliteImagery) ?? ImageryStack.defaultStack
@@ -112,6 +119,7 @@ final class MapSettingsStore {
         compassChosen = defaults.object(forKey: Key.compassChosen) as? Bool ?? (compass != .whileRotating)
         streetViewControl = defaults.string(forKey: Key.streetViewControl).flatMap(ControlVisibility.init)
         zoomControl = defaults.string(forKey: Key.zoomControl).flatMap(ControlVisibility.init)
+        weatherControl = defaults.string(forKey: Key.weatherControl).flatMap(ControlVisibility.init) ?? .always
     }
 
     func showsZoomControl(_ layout: LayoutMode, narrow: Bool = false) -> Bool {

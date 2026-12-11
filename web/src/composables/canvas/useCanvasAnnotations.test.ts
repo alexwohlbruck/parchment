@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import { effectScope } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { useMapStore } from '@/stores/map/map.store'
@@ -27,6 +27,31 @@ vi.mock('@/services/directions/route-snapping.service', () => ({
 vi.mock('@/services/directions/isochrone.service', () => ({
   fetchIsochroneBands: vi.fn(),
 }))
+
+// The crosshair the map service aims; here, a point the test moves itself.
+const crosshair = vi.hoisted(() => ({ enabled: false, at: null as null | { lng: number; lat: number } }))
+vi.mock('@/composables/map/useMapCrosshair', async () => {
+  const { computed, ref, shallowRef, watch } = await import('vue')
+  return {
+    usePlacementCrosshair: (isActive: { value: boolean }) => {
+      const tick = ref(0)
+      const enabled = computed(() => (tick.value, isActive.value && crosshair.enabled))
+      const target = shallowRef<{ lngLat: { lng: number; lat: number }; point: { x: number; y: number } } | null>(null)
+      const aim = () => {
+        target.value = enabled.value && crosshair.at
+          ? { lngLat: crosshair.at, point: { x: crosshair.at.lng, y: crosshair.at.lat } }
+          : null
+      }
+      watch(enabled, aim, { immediate: true, flush: 'sync' })
+      crosshairMove = () => {
+        tick.value++
+        aim()
+      }
+      return { enabled, target, container: ref(null) }
+    },
+  }
+})
+let crosshairMove = () => {}
 
 function fakeMap() {
   const canvas = document.createElement('canvas')
@@ -280,4 +305,57 @@ describe('an isochrone whose reach changes while the engine is thinking', () => 
     expect(committed[0].isochrone?.minutes).toBe(30)
     session.dispose()
   })
+})
+
+describe('placing by touch', () => {
+  beforeEach(() => {
+    crosshair.enabled = true
+    crosshair.at = null
+  })
+
+  function aim(lng: number, lat: number) {
+    crosshair.at = { lng, lat }
+    crosshairMove()
+  }
+
+  it('adds a point at the crosshair and closes a polygon on its first point', async () => {
+    const marks: CanvasAnnotation[] = []
+    const session = tools(mark => marks.push(mark))
+    session.arm('polygon')
+    for (const [lng, lat] of [[0, 0], [100, 0], [100, 100]]) {
+      aim(lng, lat)
+      await Promise.resolve()
+      expect(session.crosshair.action.value).toBe('addPoint')
+      session.crosshair.place()
+    }
+    expect(session.vertexCount.value).toBe(3)
+
+    aim(2, 2)
+    await Promise.resolve()
+    expect(session.crosshair.action.value).toBe('close')
+    session.crosshair.place()
+    expect(marks).toHaveLength(1)
+    expect(marks[0].positions).toHaveLength(3)
+    session.dispose()
+  })
+
+  it('names the circle steps, and offers nothing for a doodle', async () => {
+    const session = tools()
+    session.arm('circle')
+    aim(5, 5)
+    await Promise.resolve()
+    expect(session.crosshair.action.value).toBe('setCenter')
+    session.crosshair.place()
+    await Promise.resolve()
+    expect(session.crosshair.action.value).toBe('setRadius')
+
+    session.arm('doodle')
+    await Promise.resolve()
+    expect(session.crosshair.action.value).toBeNull()
+    session.dispose()
+  })
+})
+
+afterAll(() => {
+  crosshair.enabled = false
 })

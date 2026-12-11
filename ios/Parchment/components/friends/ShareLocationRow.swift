@@ -24,6 +24,7 @@ struct ShareLocationRow: View {
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(detailed ? "friends.detail.shareMyLocation" : "friends.locationSharing")
+                if !saving { timeLeft }
                 if unavailable {
                     Text("friends.remoteLocationUnavailable").font(.footnote).foregroundStyle(.secondary)
                 } else if detailed {
@@ -46,12 +47,6 @@ struct ShareLocationRow: View {
             Spacer(minLength: 8)
             if saving {
                 ProgressView()
-            } else if !detailed, let left = ShareDuration.formatTimeLeft(config?.expiry, now: sharing.tick) {
-                Button(left) { choosing = true }
-                    .buttonStyle(.plain)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(Text("friends.sharing.change"))
             }
             Toggle(isOn: Binding(get: { isOn }, set: { toggle($0) })) {
                 Text("friends.locationSharing")
@@ -64,6 +59,17 @@ struct ShareLocationRow: View {
             ForEach(ShareDuration.allCases, id: \.self) { duration in
                 Button(duration.label) { Task { await sharing.share(friend, for: duration) } }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var timeLeft: some View {
+        if !detailed, let left = ShareDuration.formatTimeLeft(config?.expiry, now: sharing.tick) {
+            Button(left) { choosing = true }
+                .buttonStyle(.plain)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(Text("friends.sharing.change"))
         }
     }
 

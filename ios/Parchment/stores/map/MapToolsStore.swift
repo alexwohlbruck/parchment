@@ -6,7 +6,7 @@ import UIKit
 /// are placed. Travel time's state lives in `IsochroneStore`.
 @Observable
 final class MapToolsStore {
-    static let shared = MapToolsStore()
+    static var shared: MapToolsStore { WindowRegistry.shared.active.mapTools }
 
     enum Tool: Equatable { case none, measure, radius, isochrone }
 
@@ -51,7 +51,7 @@ final class MapToolsStore {
     @ObservationIgnored private let appStore: AppStore
     @ObservationIgnored private let router: Router
 
-    init(isochrone: IsochroneStore = .shared, appStore: AppStore = .shared, router: Router = .shared) {
+    init(isochrone: IsochroneStore, appStore: AppStore = .shared, router: Router) {
         self.isochrone = isochrone
         self.appStore = appStore
         self.router = router

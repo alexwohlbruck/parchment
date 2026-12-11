@@ -57,8 +57,8 @@ import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
 import MeasureToolPanel from './MeasureToolPanel.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
-import MapCrosshair from './MapCrosshair.vue'
-import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
+import MapCrosshair from '@/components/map/placement/MapCrosshair.vue'
+import { useMapToolCrosshair } from '@/composables/map/useMapCrosshair'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -103,7 +103,7 @@ const {
   enabled: crosshairOn,
   target: crosshairTarget,
   container: mapContainer,
-} = useMapCrosshair(isActive)
+} = useMapToolCrosshair(isActive)
 
 function placeAtCrosshair() {
   const target = crosshairTarget.value

@@ -46,6 +46,12 @@ class PlaceLibTest {
         assertEquals("beans", status.password)
     }
 
+    @Test fun `website label drops the scheme, www and trailing slash`() {
+        assertEquals("bryantpark.org", websiteLabel("https://bryantpark.org/"))
+        assertEquals("example.com/menu", websiteLabel("http://www.example.com/menu/"))
+        assertEquals("example.com", websiteLabel("example.com"))
+    }
+
     @Test fun `cuisines and websites`() {
         assertEquals(listOf("Coffee shop", "Italian"), parseCuisines("coffee_shop;italian"))
         assertNull(parseCuisines(null))

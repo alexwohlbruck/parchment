@@ -16,6 +16,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import type { Position } from 'geojson'
 import { mapEventBus } from '@/lib/event-bus'
 import { useDrawingSurface } from '@/composables/canvas/useDrawingSurface'
+import { usePlacementCrosshair } from '@/composables/map/useMapCrosshair'
 import { useMapToolsStore } from '@/stores/map/map-tools.store'
 import { useIntegrationsStore } from '@/stores/integrations.store'
 import { themeColorToHex } from '@/lib/color/theme-color'
@@ -43,6 +44,8 @@ import {
   isComplete,
   TOOL_AUTOCOMPLETES,
   TOOL_MINIMUM,
+  crosshairAction,
+  type CrosshairAction,
 } from '@/lib/canvas/annotation-tools'
 import {
   constrainPosition,
@@ -141,6 +144,17 @@ export function useCanvasAnnotations(options: {
    * shared event bus — nothing else needs it, and it fires constantly.
    */
   const cursor = ref<Position | null>(null)
+
+  // Touch aims with the fixed crosshair instead: the cursor follows it, so
+  // the guide and the shape preview do, and Add point clicks there.
+  const crosshair = usePlacementCrosshair(
+    computed(() => !!drawing.value && drawing.value !== 'doodle'),
+  )
+  watch(crosshair.target, target => {
+    if (crosshair.enabled.value) {
+      cursor.value = target ? [target.lngLat.lng, target.lngLat.lat] : null
+    }
+  })
   /**
    * Whether shift is down. Held keys constrain what the next click does —
    * a square rather than a rectangle, a round radius, an edge at a round
@@ -165,6 +179,7 @@ export function useCanvasAnnotations(options: {
       lngLat: { lng: number; lat: number }
       originalEvent?: { shiftKey?: boolean }
     }) => {
+      if (crosshair.enabled.value) return
       queued = [event.lngLat.lng, event.lngLat.lat]
       // The pointer's own view of the modifier, in case a keyup landed
       // somewhere else while the window was unfocused.
@@ -549,6 +564,18 @@ export function useCanvasAnnotations(options: {
     }
   }
 
+  /** What Add point would do with the crosshair where it is, while touch places points. */
+  const crosshairStep = computed<CrosshairAction | null>(() =>
+    crosshair.enabled.value && drawing.value && crosshair.target.value
+      ? crosshairAction(drawing.value, positions.value.length, snapToStart.value)
+      : null,
+  )
+
+  function placeAtCrosshair() {
+    const target = crosshair.target.value
+    if (target) onMapClick({ lngLat: target.lngLat, point: target.point } as MapEvents['click'])
+  }
+
   function arm(next: CanvasTool | null) {
     if (tool.value === next || !next) return disarm()
     // Both lean on the routing engine; neither works without one.
@@ -647,5 +674,11 @@ export function useCanvasAnnotations(options: {
     disarm,
     finish,
     undo,
+    crosshair: {
+      action: crosshairStep,
+      target: crosshair.target,
+      container: crosshair.container,
+      place: placeAtCrosshair,
+    },
   }
 }

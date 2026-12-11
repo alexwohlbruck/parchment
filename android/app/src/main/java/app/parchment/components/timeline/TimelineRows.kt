@@ -25,17 +25,21 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.parchment.components.place.card.cssColor
+import app.parchment.components.transit.bullets.RouteBullet
 import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.t
 import app.parchment.lib.directions.getModeIcon
 import app.parchment.lib.directions.getTravelModeColor
 import app.parchment.lib.time.formatDurationCompact
 import app.parchment.lib.timeline.TimelineDays
+import app.parchment.lib.timeline.TimelineRide
 import app.parchment.lib.timeline.TimelineSegmentMode
 import app.parchment.lib.timeline.TimelineSummary
 import app.parchment.types.LocationHistorySegment
@@ -44,6 +48,7 @@ import android.text.format.DateFormat
 
 private val GUTTER = 24.dp
 private val TABULAR = "tnum"
+private val RIDE_BULLET_HEIGHT = 18.dp
 
 /** `formatDurationCompact` in the app's language. */
 @Composable
@@ -107,25 +112,51 @@ fun TimelineSegmentRow(segment: LocationHistorySegment, dayKey: String, metric: 
     val is24 = DateFormat.is24HourFormat(LocalContext.current)
     val surface = MaterialTheme.colorScheme.surfaceContainerLow
     val start = TimelineDays.parse(segment.startTime)?.let { TimelineDays.startLabel(it, dayKey, is24) }
+    val distance = TimelineDays.formatDistance(segment.distance, metric)
+    val ride = TimelineRide.of(segment)
     Box(modifier) {
         RailRow(null, glyph = {
             Box(Modifier.background(surface).padding(vertical = 2.dp)) {
                 LucideIcon(getModeIcon(segment.mode), 18.dp, tint = cssColor(getTravelModeColor(segment.mode)))
             }
         }) {
+            if (ride != null) {
+                RideTitle(ride)
+            } else {
+                Text(
+                    t("timeline.modes.${TimelineSegmentMode.of(segment.mode).key}", mapOf("distance" to distance)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
-                t("timeline.modes.${TimelineSegmentMode.of(segment.mode).key}", mapOf("distance" to TimelineDays.formatDistance(segment.distance, metric))),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                listOfNotNull(start, compactDuration(segment.duration)).joinToString(" · "),
+                listOfNotNull(start, compactDuration(segment.duration), distance.takeIf { ride != null }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = TABULAR),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Composable
+private fun RideTitle(ride: TimelineRide) {
+    val label = t("timeline.ride.label", mapOf("lines" to ride.lineNames, "from" to ride.from, "to" to ride.to))
+    Row(
+        Modifier.clearAndSetSemantics { contentDescription = label },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ride.lines.forEach { RouteBullet(it.name, it.color, it.textColor, height = RIDE_BULLET_HEIGHT) }
+        Text(
+            t("timeline.ride.stations", mapOf("from" to ride.from, "to" to ride.to)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 2.dp),
+        )
     }
 }
 

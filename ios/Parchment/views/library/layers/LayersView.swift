@@ -3,6 +3,7 @@ import SwiftUI
 /// `Layers.vue` / `LayerList.vue`: the user's layers and groups by order, with search, the selector switches, reorder
 /// in Edit mode, groups, the store, archive and delete. Saved places and canvases have their own tabs.
 struct LayersView: View {
+    @Environment(Router.self) private var router
     @State private var query = ""
     @State private var actions = LayerActions()
     @State private var expanded: Set<String> = []
@@ -21,6 +22,7 @@ struct LayersView: View {
                 if !topItems.isEmpty && query.isEmpty { EditButton() }
                 Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
                 Menu {
+                    Button("layers.actions.newLayer", systemImage: "square.3.layers.3d") { router.push(.layerEditorNew()) }
                     Button("layers.actions.newGroup", systemImage: "folder.badge.plus") { actions.groupForm = .create }
                 } label: {
                     Label("layers.actions.new", systemImage: "plus")
@@ -57,7 +59,6 @@ struct LayersView: View {
                 } actions: {
                     Button("layers.store.title", systemImage: "storefront") { actions.isStoreOpen = true }
                         .buttonStyle(.bordered)
-                        .controlSize(.small)
                 }
             } else {
                 ContentUnavailableView(String(localized: "layers.empty.message"), systemImage: "folder")
@@ -68,6 +69,7 @@ struct LayersView: View {
 
 /// One level of the tree: its rows, groups as disclosure groups holding the next level, reorderable among siblings.
 private struct LayerTreeRows: View {
+    @Environment(Router.self) private var router
     struct Context {
         var library: LayerLibrary
         var query: String
@@ -115,6 +117,11 @@ private struct LayerTreeRows: View {
     private func row(_ item: LayerItem) -> some View {
         let menu = LayerMenuItems(item: item, parentId: parentId, actions: context.actions, moveTargets: context.moveTargets(item, parentId: parentId))
         switch item {
+        case .layer where item.isCustom:
+            Button { router.push(.layerEditor(id: item.id)) } label: {
+                LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
+            }
+            .buttonStyle(.plain)
         case .layer:
             LayerRow(item: item, showsSwitch: parentId == nil, menu: menu)
         case .group(let group):

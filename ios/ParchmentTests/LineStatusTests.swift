@@ -43,4 +43,12 @@ struct LineStatusTests {
         #expect(lines.map(\.name).sorted() == ["Blue Line", "Gold"])
         #expect(LineStatus.queries(lines) == [AlertQuery(feedId: "lynx", routeIds: lines.map(\.routeId))])
     }
+
+    @Test func watchesLinesRiddenLatelyBesideTheSavedOnes() {
+        let six = WatchedLine(feedId: "nyct", routeId: "6", name: "", bullet: LineBullet(label: "6", color: "00933C"))
+        let lines = LineStatus.watched([blue, gold], ridden: [six, blue])
+        #expect(lines.count == 3)
+        #expect(Set(lines.map(\.routeId)) == ["501", "510", "6"])
+        #expect(lines.first { $0.routeId == "6" }?.name == "6")
+    }
 }

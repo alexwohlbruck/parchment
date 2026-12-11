@@ -41,7 +41,7 @@ struct LeaveByProvider: TimelineProvider {
                                             places: snapshot.places.map(LeaveByDestination.init), patterns: feed.patterns, trips: feed.trips)
         guard let destination = WidgetCycle.pick(ranked, widget: Self.kind, now: now) else { return once(.noPlaces) }
         guard let here else { return once(.noLocation(destination)) }
-        let mode = snapshot.mode ?? "driving"
+        let mode = TripMemoryFile.read().mode(to: destination.coordinates) ?? snapshot.mode ?? "driving"
         let plans = await WidgetSources.plans(from: here, to: destination, mode: mode, api: api, now: now)
         let more = ranked.count > 1
         let first = plans.first { LeaveByStatus.of(leave: $0.leave, arrive: $0.arrive, arriveBy: destination.arriveBy, now: now) != nil }
@@ -119,11 +119,18 @@ private struct LeaveByLayout: View {
         case .accessoryCircular: circular
         case .accessoryRectangular: rectangular
         case .systemMedium:
-            HStack(alignment: .top, spacing: 16) {
-                main.frame(maxWidth: .infinity, alignment: .leading)
-                options.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                HStack(alignment: .top, spacing: 16) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading)
+                    options.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-        default: main
+        default:
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                summary
+            }
         }
     }
 
@@ -143,9 +150,8 @@ private struct LeaveByLayout: View {
         }
     }
 
-    private var main: some View {
+    private var summary: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
             Spacer(minLength: 4)
             if mode == nil {
                 Text("platform.widget.noLocation").font(.subheadline).foregroundStyle(.secondary).lineLimit(3)

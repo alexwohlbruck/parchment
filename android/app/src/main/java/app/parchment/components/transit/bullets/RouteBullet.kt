@@ -1,5 +1,7 @@
 package app.parchment.components.transit.bullets
 
+import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -27,7 +29,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import app.parchment.components.ui.CappedFontScale
 import app.parchment.lib.color.parseCssColor
 import app.parchment.lib.transit.BulletGeometry
@@ -35,6 +43,9 @@ import app.parchment.lib.transit.BulletShape
 import app.parchment.lib.transit.bulletGeometry
 import app.parchment.lib.transit.bulletTextColor
 import app.parchment.lib.transit.isCompactBullet
+import app.parchment.lib.transit.LabelNudge
+import app.parchment.services.transit.labelNudge
+import kotlin.math.roundToInt
 
 /** The web's bullet sizes: box height, horizontal padding and glyph size. */
 enum class BulletSize(val height: Dp, val padding: Dp, val glyph: TextUnit) {
@@ -67,6 +78,7 @@ fun RouteBullet(
     val outline = remember(geometry) { geometry.toShape() }
     val background = color?.let { parseCssColor("#" + it.removePrefix("#"))?.let(::Color) } ?: MaterialTheme.colorScheme.primary
     val ink = color?.let { parseCssColor(bulletTextColor(it, textColor))?.let(::Color) } ?: MaterialTheme.colorScheme.onPrimary
+    val nudge = rememberLabelNudge(label, size.glyph)
     val finish = if (geometry.clipped) Modifier else Modifier.shadow(1.dp, outline).border(0.5.dp, Color.White.copy(alpha = 0.15f), outline)
     Box(
         modifier
@@ -81,12 +93,32 @@ fun RouteBullet(
         Text(
             label,
             color = ink,
-            fontSize = size.glyph,
-            fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontSize = size.glyph, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.offset(y = geometry.textShift.dp),
+            modifier = Modifier.inkCentred(nudge).offset(y = geometry.textShift.dp),
         )
+    }
+}
+
+/** [label]'s nudge in the bullet's own face and size, measured the way the text will draw. */
+@Composable
+private fun rememberLabelNudge(label: String, glyph: TextUnit): LabelNudge {
+    val resolver = LocalFontFamilyResolver.current
+    val px = with(LocalDensity.current) { glyph.toPx() }
+    return remember(label, resolver, px) {
+        val face = resolver.resolve(FontFamily.Default, FontWeight.SemiBold).value as? Typeface
+        Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; textSize = px }.labelNudge(label)
+    }
+}
+
+/** Places the text so its ink, not its line box, sits at the centre of the space it's given. */
+private fun Modifier.inkCentred(nudge: LabelNudge) = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val baseline = text[FirstBaseline]
+    layout(text.width, text.height) {
+        val dy = if (baseline == AlignmentLine.Unspecified) 0f else text.height / 2f + nudge.baseline - baseline
+        text.place(nudge.dx.roundToInt(), dy.roundToInt())
     }
 }
 

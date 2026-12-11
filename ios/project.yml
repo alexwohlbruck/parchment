@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: app
   deploymentTarget:
     iOS: "26.0"
+    watchOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: en
 
@@ -21,12 +22,16 @@ settings:
     SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     DEVELOPMENT_TEAM: QPNGAD5BD2
-    MARKETING_VERSION: "0.28.13"
-    CURRENT_PROJECT_VERSION: "10028130"
+    MARKETING_VERSION: "0.29.0"
+    CURRENT_PROJECT_VERSION: "10029000"
     # 20h push: YES once Push Notifications (`aps-environment`) and `com.apple.developer.location.push` are granted
     # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
     PARCHMENT_PUSH: "NO"
     PARCHMENT_LOCATION_PUSH: "NO"
+    # 24g: a Mac Catalyst build beside the iPad app on Mac. The Mac keeps the iOS bundle identifiers.
+    SUPPORTS_MACCATALYST: YES
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+    DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
 
 targets:
   Parchment:
@@ -36,6 +41,10 @@ targets:
       - path: Parchment
         excludes:
           - Info.plist
+      # The About screen's credits, shared with the web.
+      - path: ../web/src/lib/about/credits
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: ParchmentKit
         embed: true
@@ -43,10 +52,16 @@ targets:
         embed: true
       - target: ParchmentShare
         embed: true
+      # Core Location has no location push service on the Mac.
       - target: ParchmentLocationPush
         embed: true
+        platformFilter: iOS
       - target: ParchmentNotificationService
         embed: true
+      # 31: the Apple Watch app, installed with the iPhone app.
+      - target: ParchmentWatch
+        embed: true
+        platformFilter: iOS
       - package: GRDB
       - package: NeuralVoices
       - package: Clipper2
@@ -78,11 +93,15 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
+        LSApplicationCategoryType: public.app-category.navigation
         ParchmentPush: $(PARCHMENT_PUSH)
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
         CFBundleLocalizations: [en, es]
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         UIAppFonts:
           - lucide.ttf
         UISupportedInterfaceOrientations:
@@ -158,7 +177,8 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.topografix.gpx, com.google.earth.kml, com.google.earth.kmz, public.geojson]
-        LSSupportsOpeningDocumentsInPlace: false
+        # The Mac requires opening in place; MapFileOpener reads through a security scope and deletes only Inbox copies.
+        LSSupportsOpeningDocumentsInPlace: true
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.topografix.gpx
             UTTypeDescription: GPS Exchange Format
@@ -185,7 +205,7 @@ targets:
               public.filename-extension: [geojson]
               public.mime-type: [application/geo+json]
         # Handoff of place, directions and canvas pages (HandoffActivity).
-        NSUserActivityTypes: [app.parchment.page]
+        NSUserActivityTypes: [app.parchment.page, app.parchment.window]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:
@@ -194,13 +214,15 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment
         PRODUCT_NAME: Parchment
-        TARGETED_DEVICE_FAMILY: "1,2"
+        # iPhone, iPad, and Mac Catalyst with "Optimize Interface for Mac" (24g).
+        TARGETED_DEVICE_FAMILY: "1,2,6"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
         # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Parchment.entitlements
 
   ParchmentKit:
     type: framework
@@ -252,6 +274,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
         PRODUCT_NAME: ParchmentWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
+        # The Mac has no Live Activities, and 24g leaves Control Center controls to the iPhone.
+        EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]: GuidanceLiveActivityWidget.swift DepartureLiveActivityWidget.swift TransitActivityViews.swift Controls.swift
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -294,6 +319,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
         PRODUCT_NAME: ParchmentShare
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -345,6 +371,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.location-push
         PRODUCT_NAME: ParchmentLocationPush
         TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -388,6 +415,113 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.notification-service
         PRODUCT_NAME: ParchmentNotificationService
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  # 31: ParchmentKit's sources built for watchOS. A separate target so the iOS framework's settings stay as they are.
+  ParchmentKitWatch:
+    type: framework
+    platform: watchOS
+    sources:
+      - path: ParchmentKit
+        excludes:
+          - intents
+          - lib/guidance/GuidanceActivityIntents.swift
+      - path: Parchment/Localizable.xcstrings
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.kit
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
+        PRODUCT_NAME: ParchmentKit
+        PRODUCT_MODULE_NAME: ParchmentKit
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+        DEFINES_MODULE: YES
+
+  # 31: the Apple Watch app. Runs without the iPhone app; signs in from the phone or with a code.
+  ParchmentWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: ParchmentWatch
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKitWatch
+        embed: true
+      - target: ParchmentWatchWidgets
+        embed: true
+    entitlements:
+      path: ParchmentWatch/ParchmentWatch.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        CFBundleLocalizations: [en, es]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: app.parchment
+        WKRunsIndependentlyOfCompanionApp: true
+        NSLocationWhenInUseUsageDescription: Parchment uses your location for travel times and what's leaving nearby.
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            localhost:
+              NSExceptionAllowsInsecureHTTPLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
+        PRODUCT_NAME: ParchmentWatch
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: [$(inherited), "@executable_path/Frameworks"]
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+
+  # 31g: complications and Smart Stack widgets.
+  ParchmentWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: ParchmentWatchWidgets
+        excludes:
+          - Info.plist
+      - path: Parchment/Localizable.xcstrings
+    dependencies:
+      - target: ParchmentKitWatch
+        embed: false
+    entitlements:
+      path: ParchmentWatchWidgets/ParchmentWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.widgets
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
+        PRODUCT_NAME: ParchmentWatchWidgets
+        LD_RUNPATH_SEARCH_PATHS: [$(inherited), "@executable_path/Frameworks", "@executable_path/../../Frameworks"]
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -426,3 +560,9 @@ schemes:
         ParchmentUITests: [test]
     test:
       targets: [ParchmentTests, ParchmentUITests]
+  ParchmentWatch:
+    build:
+      targets:
+        ParchmentWatch: all
+    run:
+      config: Debug

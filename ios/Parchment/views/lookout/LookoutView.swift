@@ -36,7 +36,6 @@ struct LookoutView: View {
         .safeAreaBar(edge: .top) { picker }
         .refreshable { await refresh() }
         .navigationTitle("lookout.title")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbar }
         .sheet(isPresented: $adding) { AddFriendSheet() }
         .sheet(item: $identityFlow, onDismiss: { Task { await refresh() } }) { RecoveryWordsSheet(mode: $0) }
@@ -44,6 +43,9 @@ struct LookoutView: View {
         .overlay {
             if tab != .trackers, !friends.canReadSocial { upgrade }
         }
+        .onChange(of: tab, initial: true) { devices.listOpen = tab == .devices }
+        .onAppear { devices.listOpen = tab == .devices }
+        .onDisappear { devices.listOpen = false }
         .task(id: identityReady) {
             guard identityReady, friends.canReadSocial else { return }
             await friends.loadAll()

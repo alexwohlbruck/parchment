@@ -93,3 +93,31 @@ describe('unknown data files', () => {
     expect(res.status).not.toBe(200)
   })
 })
+
+describe('GET /data/integration-icons/:file', () => {
+  test('serves a logo as a mask SVG and a white PNG', async () => {
+    const svg = await req(app).get('/data/integration-icons/openstreetmap.svg')
+    expect(svg.status).toBe(200)
+    expect(svg.headers.get('content-type')).toBe('image/svg+xml')
+    expect(String(svg.body)).toContain('<path d="')
+
+    const png = await req(app).get('/data/integration-icons/openstreetmap.png')
+    expect(png.status).toBe(200)
+    expect(png.headers.get('content-type')).toBe('image/png')
+  })
+
+  test('refuses anything but a known slug', async () => {
+    expect((await req(app).get('/data/integration-icons/nope.svg')).status).toBe(404)
+    expect((await req(app).get('/data/integration-icons/..%2Flogo.svg')).status).toBe(404)
+    expect((await req(app).get('/data/integration-icons/openstreetmap.gif')).status).toBe(404)
+  })
+
+  test('every slug an integration names has both files', async () => {
+    const { availableIntegrations } = await import('../../services/integrations/core/integration-definitions')
+    for (const icon of new Set(availableIntegrations.flatMap(integration => integration.icon ?? []))) {
+      for (const ext of ['svg', 'png']) {
+        expect((await req(app).get(`/data/integration-icons/${icon}.${ext}`)).status).toBe(200)
+      }
+    }
+  })
+})

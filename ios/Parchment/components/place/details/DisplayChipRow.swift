@@ -3,12 +3,13 @@ import SwiftUI
 /// One of the server's display chips (`PlaceDisplayChips.vue`) as a Details row: its glyph and label. A chip with a
 /// search opens it.
 struct DisplayChipRow: View {
+    @Environment(Router.self) private var router
     let chip: DisplayChip
 
     var body: some View {
         if let searchId = chip.searchId {
             Button {
-                Router.shared.push(.searchResults(SearchQuery(categoryId: searchId, categoryName: chip.label)))
+                router.push(.searchResults(SearchQuery(categoryId: searchId, categoryName: chip.label)))
             } label: {
                 row.overlay(alignment: .trailing) {
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)

@@ -75,6 +75,13 @@ public nonisolated struct LeavePlan: Codable, Hashable, Sendable {
             var mode: String?
             var startTime: String?
             var details: Details?
+            var instructions: [Instruction]?
+        }
+        struct Instruction: Decodable {
+            var type: String
+            var text: String
+            var distance: Double
+            var modifier: String?
         }
         struct Details: Decodable {
             var transitDetails: TransitDetails?

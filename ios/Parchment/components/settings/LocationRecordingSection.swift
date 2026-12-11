@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings → Behavior → Location history (18d), laid out as iOS's Significant Locations: a switch with its status,
 /// the detail and pause rows while on, what's waiting to upload, and the privacy promise as the footer.
 struct LocationRecordingSection: View {
+    @Environment(Router.self) private var router
     private let store = LocationRecordingStore.shared
     private let sharing = LocationSharingStore.shared
     @State private var confirmingDelete = false
@@ -27,7 +28,7 @@ struct LocationRecordingSection: View {
             .disabled(!store.hasTracker || store.isTurningOn)
 
             if !store.hasTracker {
-                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations) }
+                Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
             } else if needsSettings {
                 Button("backgroundLocation.settings.open") { store.openSettings() }
             }

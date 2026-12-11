@@ -47,11 +47,13 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.Parchment.Starting"
             android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation"
             android:resizeableActivity="true"
             android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustResize">
-            <layout android:minWidth="280dp" android:minHeight="320dp" />
+            <!-- A laptop opens a desktop window at 1280 × 800 dp (24g); it resizes down to 280 dp (24d). -->
+            <layout android:defaultWidth="1280dp" android:defaultHeight="800dp" android:minWidth="280dp" android:minHeight="320dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -90,6 +92,7 @@
                 <data android:pathPrefix="/offline-maps" />
                 <data android:pathPrefix="/street/" />
                 <data android:path="/connect/openrouter" />
+                <data android:path="/link" />
                 <data android:path="/oauth/osm.html" />
             </intent-filter>
             <intent-filter>
@@ -314,6 +317,14 @@
                 <action android:name="androidx.car.app.action.NAVIGATE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="geo" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".services.watch.WatchCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/parchment/cmd/" />
             </intent-filter>
         </service>
     </application>

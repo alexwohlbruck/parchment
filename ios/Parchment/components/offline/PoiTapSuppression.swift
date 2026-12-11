@@ -3,6 +3,7 @@ import SwiftUI
 /// `useMapPoiClickSuppression`: taps on the map open nothing while the view shows. Pushing one suppressing view
 /// over another keeps the taps claimed by whichever appeared last.
 private struct PoiTapSuppression: ViewModifier {
+    @Environment(MapStore.self) private var map
     @MainActor private static var owner: UUID?
     @State private var token = UUID()
 
@@ -10,12 +11,12 @@ private struct PoiTapSuppression: ViewModifier {
         content
             .onAppear {
                 Self.owner = token
-                MapStore.shared.onMapTap = { _, _ in }
+                map.onMapTap = { _, _ in }
             }
             .onDisappear {
                 guard Self.owner == token else { return }
                 Self.owner = nil
-                MapStore.shared.onMapTap = nil
+                map.onMapTap = nil
             }
     }
 }

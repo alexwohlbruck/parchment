@@ -1,6 +1,7 @@
 import type {
   LocationHistory,
   LocationHistoryRequest,
+  LocationTracePoint,
   PlaceVisitHistory,
   PlaceVisitHistoryRequest,
 } from '../location-history.types'
@@ -20,6 +21,11 @@ export interface LocationHistoryCapability {
     credentials: IntegrationCredentials,
     request: PlaceVisitHistoryRequest,
   ): Promise<PlaceVisitHistory>
+  /** Timed fixes recorded between two instants, oldest first. */
+  getTrace?(
+    credentials: IntegrationCredentials,
+    range: { start: Date; end: Date },
+  ): Promise<LocationTracePoint[]>
 }
 
 // Integration capabilities container

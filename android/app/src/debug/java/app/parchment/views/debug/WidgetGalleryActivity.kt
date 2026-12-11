@@ -19,6 +19,7 @@ import androidx.core.graphics.createBitmap
 import app.parchment.ParchmentApp
 import app.parchment.lib.api.ServerPreset
 import app.parchment.components.widgets.AroundYouWidget
+import app.parchment.components.widgets.NearbyDeparturesWidget
 import app.parchment.services.widgets.AroundYouRefresh
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.launch
@@ -44,6 +45,7 @@ class WidgetGalleryActivity : Activity() {
         container.scope.launch {
             AroundYouRefresh.refresh(applicationContext, container, System.currentTimeMillis(), WidgetFixture.HERE, ServerPreset.Production.url)
             AroundYouWidget().updateAll(applicationContext)
+            NearbyDeparturesWidget().updateAll(applicationContext)
         }
         intent.getIntExtra("wallpaper", 0).takeIf { it > 0 }?.let(::setWallpaper)
         host = AppWidgetHost(this, HOST_ID).also {

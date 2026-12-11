@@ -380,7 +380,7 @@ Apple Maps on iPad (iPadOS 26) keeps its sheet as a floating card at the bottom-
   - **Peek:** the search row (`MobileNavigation.peekHeight`, measured from the scaled field); a content view's first snap point (its measured peek where it has one).
   - **Half:** the dashboard's half rests below the Library section, as 02; a content view's second snap point. Opening a content view raises the card to half; closing it returns the dashboard to where it rested.
   - **Full:** the window less the safe area and the 12 pt margins. The card still floats.
-  - **Moving between them:** drag from the top 56 pt of the card (or anywhere on it at peek), settling on the height nearest the drag's projected end; tap the grabber to step up (full steps back to half); focusing search goes to full; Escape (two-finger Z) closes the page, or lowers the dashboard to peek.
+  - **Moving between them:** drag from the top 56 pt of the card, anywhere on content that doesn't scroll, or anywhere at peek, settling on the height nearest the drag's projected end. Scrolling a list grows the card to full before the list scrolls, and pulling down at the list's top shrinks it, as 02's sheets; tap the grabber to step up (full steps back to half); focusing search goes to full; Escape (two-finger Z) closes the page, or lowers the dashboard to peek.
   - **Grabber:** the system-style capsule at the card's top edge, with a 44 pt target straddling that edge. VoiceOver reads it as Expand or Collapse (`general.expand` / `general.collapse`), adjustable up and down through the three heights.
 - **No hiding.** Apple Maps' card has no hide button: lowering it to peek clears the map. `navigation.showPanel` / `hidePanel` aren't used on iPad.
 - **Map padding** follows the card:
@@ -406,7 +406,7 @@ Apple Maps on iPad (iPadOS 26) keeps its sheet as a floating card at the bottom-
     - phone peek, half and full ↔ the card's peek, half and full
     - The dashboard's resting detent is restored when a content view closes, on either side.
 - **Slide Over and narrow Split View** are compact width: the phone layout with sheets, unchanged.
-- **Multiple windows (scenes):** not enabled. `Router.shared`, `MapStore.shared` and the guidance session are process singletons, so a second window would mirror the first rather than be independent. Making them per scene is a larger refactor than this phase; see *Decisions*.
+- **Multiple windows (scenes):** built in 24h (*Multiple windows*): each iPad window is its own instance of the app.
 
 ## Android: the floating card and rail
 
@@ -519,6 +519,7 @@ For the Android build to match. Branch `feature/native-ios-adaptive`.
 - **Controls:** the web's desktop corners (zoom and compass top trailing, street view, layers and locate bottom trailing); the zoom capsule (`ZoomControl.swift`); Appearance → Controls → Zoom, synced as `app.map.zoom` only once chosen.
 - **Settings:** `NavigationSplitView` on regular width (Account selected), presented `.page`-sized from the card. It can't be presented from the root, where the phone sheet's `.sheet` would block it.
 - **Orientations:** `UISupportedInterfaceOrientations~ipad` adds upside-down portrait; checked on the simulator.
+- **Scroll to expand (2026-12-11):** `CardScrollGesture` (`components/shell/nav/`), a `UIGestureRecognizerRepresentable` pan on the card. On touch down it finds the vertical `UIScrollView` under the finger. It begins only for an upward drag below full, or a downward drag with that list at its top, and only below the drag handle and above peek; the list's pan and any scroll view inside it are required to fail first, so the list never moves while the card does. Direction comes from the velocity when the pan asks before it has moved. Release settles through `FloatingSheetMetrics.Heights.settleScroll` (tested): lifting goes to full, pulling down settles by speed and never rises. A drag that starts outside any list moves the card from anywhere, and Reduce Motion jumps the settle as for other card moves. `CardScrollTests` covers it on the iPad Pro 11-inch and 13-inch (M5), portrait and landscape, for Search results, Library, a place, Directions results and the layer editor. Settings is a page sheet on iPad, not the card. A landscape phone uses the card, so it gets this too; phone sheets are unchanged. Android's card already takes nested scroll (02).
 - **Not checked:** Split View, Slide Over and Stage Manager window sizes, and switching size class mid-resize (the simulator can't be driven into them from the command line; the layout reads only the size class, so they follow it); a VoiceOver walk on a device.
 
 ## iOS as built (24c and 24f, 2026-12-10)
@@ -927,7 +928,7 @@ Branch `feature/native-guidance-dash`. Both apps clone `GuidanceDashLayout.vue` 
 ## Platform differences
 
 - **Foldable postures:** Android only; UIKit has no posture API.
-- **Navigation rail:** not built on either app. With the floating bottom-start sheet (24b *as built*) the dashboard card is the navigation surface, as on iPad; see *Android as built*.
+- **Navigation rail:** touch tablets have none on either app: the floating bottom-start card (24b *as built*) is the navigation surface, as on iPad. Android's desktop layout (24g *Android desktop layout*) adds a navigation drawer and rail where a pointer drives the window.
 - **Large content viewer:** iOS only. Android keeps `contentDescription` on capped elements instead.
 - **Reduce Transparency and Button Shapes:** iOS only; Android has no such settings.
 - **Increase Contrast:**
@@ -943,7 +944,7 @@ Branch `feature/native-guidance-dash`. Both apps clone `GuidanceDashLayout.vue` 
 - **Settings on wide layouts:** list and detail on iPad and Android expanded. The web keeps its single-column dialog.
 - **Layers on iPad:** a popover; on Android the same floating card as the other map sheets on wide layouts.
 - **Increase Contrast on Android:** the accent schemes aren't generated by material-color-utilities (they're the web's tokens), so the contrast level moves secondary text toward primary text and darkens outlines instead of regenerating the scheme.
-- **Multiple windows:** not supported on either app; the web supports any number of tabs.
+- **Multiple windows:** any number on iPad and Mac, each independent (24h); Android keeps one; the web supports any number of tabs.
 - **Accent tint under Increase Contrast (iOS):** the tint is raised to 4.5:1 on the system background; Android regenerates its schemes at the system contrast level instead.
 - **Voice Control's second name for the compass** is "Compass" (`settings.mapSettings.controls.compass`): there's no key for "North".
 - **Dashboard grids at accessibility sizes:** iOS drops from two columns to one (it never had four).
@@ -981,7 +982,7 @@ Branch `feature/native-guidance-dash`. Both apps clone `GuidanceDashLayout.vue` 
   - **Heights:** at its peek it's the search row with the sync and account controls. It grows upward to half and full, its foot fixed above the margin, re-measured each frame with a `layout` modifier.
   - **Camera padding:** at its peek the card covers the foot (bottom padding, as on phones). Raised past it, the card covers the start column, so `MapCanvasState.startPadding` becomes its end edge plus the margin and the camera centres beside it. Fitting, the visible centre, the visible bounds and the accessibility layer all read it.
   - **Controls:** zoom and compass at the top end; street view, layers and locate at the bottom end, as the web's desktop. Attribution and street imagery's peek sit just past the card at the bottom start.
-  - **Rail dropped:** a rail beside a bottom-start card would sit on the same edge, eat 80 dp of map on every tablet, and repeat the dashboard's Navigation tiles. iOS has none, so the dashboard card stays the navigation surface on both.
+  - **Rail dropped:** a rail beside a bottom-start card would sit on the same edge, eat 80 dp of map on every tablet, and repeat the dashboard's Navigation tiles. iOS has none, so the dashboard card stays the navigation surface on both. Desktops get one: see 24g *Android desktop layout*.
 - **24b · Zoom.** `ZoomControl` is one 48 dp-wide capsule split by a hairline. Appearance → Map controls → Zoom (Always / Never) is synced as `app.map.zoom`; unset, it follows the layout (`ZoomVisibility`, tested). It shows on phones only when chosen.
 - **24b · Settings.** On wide layouts it's a large dialog (90 % of the window, up to 1040 × 800 dp, `settingsDialogSize`, tested).
   - **Two panes:** where they fit (`calculatePaneScaffoldDirective`), it's a `ListDetailPaneScaffold`: the list beside the open page, Account until one is picked, and the page's back hidden at the root.
@@ -1012,20 +1013,26 @@ Branch `feature/native-android-keyboard`. Design pass in `/tmp/parchment-native/
   - **Keyboard launch:** with a hardware keyboard and no routed launch, the cursor rests in the search field without opening search (`SearchSession.focusQuietly`); the first key typed opens it.
 - **24c · Pointer.** `HoverTooltip` (M3 `TooltipBox` + `PlainTooltip`) names layers, locate, zoom, compass and the keycap on hover, long-press and keyboard focus. Rows keep `clickable`'s hover layer.
   - **Row menus:** `RowMenuState` (`components/ui/RowMenu.kt`) opens a row's existing ⋯ `DropdownMenu` from the button, a long-press on the row, or a secondary click at the pointer, offset from the button. On collection, route, saved trip, canvas, bookmark, layer and layer group rows. Recents have no menu, so get none.
-  - **Map:** MapLibre Android already zooms one level per wheel notch about the pointer (`MapGestureDetector.onGenericMotionEvent`, read in the fork's source); nothing added. Ctrl+drag turns and Shift+drag tilts with a mouse (`MapInputView.onModifierDrag`, 0.36° per px). Right-click on the map was already 10d's menu.
+  - **Map:** MapLibre Android already zooms one level per wheel notch about the pointer (`MapGestureDetector.onGenericMotionEvent`, read in the fork's source); nothing added.
+  - **Trackpad scrolling** (Settings → Appearance → Map controls, branch `feature/android-pointer-gestures`): *Moves the map* (`pan`, the default, as macOS and ChromeOS) or *Zooms the map* (`zoom`, as the web's scroll zoom). Stored on the device as `trackpadScroll` in the map settings; the web has no such key, so it doesn't sync. iOS can share the keys `settings.mapSettings.controls.trackpadScroll` and `.trackpadScrollValues.pan` / `.zoom`. Shown when a mouse or trackpad is attached, with a hardware keyboard, on a medium or wider window, or on a laptop. The row is a stock M3 `ListItem` with a two-option `SingleChoiceSegmentedButtonRow`, default colours and metrics, under the Map controls section.
+    - **Mapping** (`lib/map/PointerZoom.kt`, tested): a mouse wheel always zooms; a trackpad's two-finger scroll pans or zooms as set; pinch always zooms (MapLibre's scale gesture); click-and-drag always pans.
+    - **Wheel rate:** `MapInputView.onGenericMotionEvent` takes `ACTION_SCROLL` from MapLibre, which zoomed a whole level per notch. It uses GL JS's curve, `log2(2 / (1 + e^(−|d|·rate)))` with a notch as 100 px: rate 1/450 for a wheel (about 0.15 levels a notch, proportional for high-resolution wheels, under a level per event however fast the spin) and 1/100 per dp for a trackpad. Each event moves the camera at once, so nothing queues to overshoot. Checked on a 2560 × 1600 emulator: 0.151 levels a notch, 0.85 for a 10-notch event (MapLibre's own handler zoomed 10), 0.04 for a quarter notch.
+    - **Holding the point:** zoom about the centre, then `scrollBy` the coordinate that was under the pointer back to it. `CameraUpdateFactory.zoomBy(levels, Point)` re-centres on the point instead, so it isn't used. 3 notches in and 3 out returned the centre to 7 decimals. Off the globe, or past 85°, it zooms about the centre instead. Pointer zooms and pans count as user gestures, so they stop following your location.
+    - **Trackpad input:** Android 14+ sends a two-finger scroll as one fake finger with `CLASSIFICATION_TWO_FINGER_SWIPE`; *Moves the map* leaves it to MapLibre's drag (with fling), *Zooms the map* takes the stream and zooms about where it started, fingers down zooming in. A scroll event from a `SOURCE_TOUCHPAD` device (ChromeOS) pans by `scaledVerticalScrollFactor` px per unit, or zooms at the trackpad rate. Ctrl+drag turns and Shift+drag tilts with a mouse (`MapInputView.onModifierDrag`, 0.36° per px). Right-click on the map was already 10d's menu.
   - **Sheets:** a wheel scroll over a sheet scrolls its list and never resizes it: the sheet notes the pointer's `Scroll` events and its nested scroll skips them.
 - **24f · Palette.** `lib/command/` ports the web's model, `fuzzyFilter`, `command-usage` and `groupByCategory`/`groupByContext`, with the web's tests; `paletteSections` builds contextual, Frequent and category groups as `CommandPalette.vue` does. `stores/command/CommandStore.kt` holds contextual commands, uses (`parchment-command-uses`, device-only, as on the web) and whether the palette is open.
   - **Matching:** prefix, word start, substring, then letters in order within one word, as Settings search does; fuzzysort lets letters span words, which matched "theme" in "switch between metric…".
   - **Commands:** Search, Ask (when offered), Go to page, Toggle theme, Update theme color (swatches), Map projection, Map style, Keyboard shortcuts (opens Meta+/'s helper), Change language (Android 13+), 3D buildings, terrain and objects, Shadows, HD roads, Map labels, Map controls (zoom, compass, street view), Place icon style, North-up snap, Grid snap, Units, Sign out (asks first). Not offered, as the apps lack them: map engine, UI style, corner radius, camera control, indoor maps, battery saver.
   - **Place commands:** Directions here (Ctrl+D), Directions from here, Call, Open website, Share, Suggest an edit, under the place's name. Make a reservation isn't registered yet.
-  - **Surface:** a `Dialog` with a centred `surfaceContainerHigh` panel (`shapes.extraLarge`, up to 640 dp, 10 % down the window), the field, then the list. Rows are 48 dp minimum with the shortcut's keycaps right-aligned in `outline` caps. ↑/↓ move a highlight (hover moves it too), Enter runs, Tab completes into an argument, Backspace on an empty argument goes back, Esc and predictive back go back a level and then close, Ctrl+K closes. Settings results (up to 8) follow the commands once something's typed and open the page at its section.
+  - **Surface:** an overlay in the app's own window, not a `Dialog`: a 32 % `scrim` that closes it on tap, then a centred `surfaceContainerHigh` panel (`shapes.extraLarge`, up to 640 dp, 10 % down the window), the field, then the list. Rows are 48 dp minimum with the shortcut's keycaps right-aligned in `outline` caps. ↑/↓ move a highlight (hover moves it too), Enter runs, Tab completes into an argument, Backspace on an empty argument goes back, Esc and predictive back go back a level and then close, Ctrl+K closes. Settings results (up to 8) follow the commands once something's typed and open the page at its section.
+  - **Modality without a window:** while it's open the palette holds the keyboard (`KeyShortcuts.hold`), so no app shortcut and no Ctrl+Z undo runs and every key goes to its field, as a dialog's window would get them. TalkBack stays inside it: the overlay is a traversal group, and the router clears the semantics of everything behind it (`clearAndSetSemantics`) until it closes. It's drawn after the notices, so nothing sits over it. Settings opens in its own window and takes the keys while open, so the palette can't open beneath it.
+  - **Checked** on an API 36.1 phone emulator signed in with a placeholder session: with the palette open, the accessibility tree held only its 16 nodes and none of the 10 behind it; "set" typed straight after Ctrl+K landed in the field; Ctrl+D didn't open Directions. A live TalkBack walk wasn't conclusive: injected swipes reached the scrim as taps, and with TalkBack on, Ctrl+K opened the system's shortcut list. Shots in `/tmp/parchment-native/polish/after-palette-android-*`.
   - **Search step:** the dashboard's own suggestion list (frequents, categories, recents, places, Ask, the offline notice) over the palette's query; Enter runs a full search, Tab asks when Ask is offered.
   - **When it shows:** a hardware keyboard, a medium or wider window, or `FEATURE_PC`; Ctrl+K and the card's Ctrl K keycap are absent otherwise.
 - **Tests:** `AppShortcutsTest` (9), `FuzzyFilterTest` (6), `CommandUsageTest` (6, the web's cases), `PaletteSectionsTest` (5, including the web's grouping cases), `MapKeysTest` (2).
 - **Not checked or not built:**
   - Hover states and right-click menus weren't shot: adb can't send hover or secondary-button events. Trackpad pinch, rotate and two-finger pan weren't tried (no trackpad on the emulator); a ChromeOS or desktop-windowing device wasn't run.
-  - Ctrl+Enter's secondary action and the palette's offline-only command filter aren't built. There's no shared-axis exit animation (the dialog window closes at once).
-  - A key typed in the instant after Ctrl+K, before the dialog window takes focus, can land in the dashboard's field. On the loaded emulator, `Dialog.show` once waited over 5 s on the window manager and raised an ANR; an in-window overlay would avoid both, at the cost of modality for TalkBack.
+  - Ctrl+Enter's secondary action and the palette's offline-only command filter aren't built. There's no exit animation (the overlay goes at once).
   - Focus returning to the row that opened a view (check 4) isn't built.
 
 
@@ -1075,7 +1082,7 @@ Reuse the web's `palette.*` keys (placeholder, categories, commands, arguments).
 
 ## Decisions for review
 
-1. **Multiple windows (iPad scenes, Android multi-instance) aren't built.** The router, map store and guidance session are singletons, so a second window would mirror the first. Making them per scene is its own refactor. Revisit after 24b if wanted.
+1. **Multiple windows are built on iPad and Mac (24h); Android multi-instance isn't.** Android's `AppContainer` is still app-wide.
 2. **Command palette: decided, built as 24f.** The user asked for it on keyboard-attached iPads and Android on Chromebooks and desktop windows; it stays hidden on phones.
 3. **The wide layout keeps all three heights.** It's Apple Maps' bottom-leading card with the phone sheet's peek, half and full, not a full-height panel (changed 2026-12-10 at the user's request). The map's padding moves from the bottom (peek) to the leading side (half and full).
 4. **The zoom control is new on both apps,** shown by default on wide layouts as on web desktop. It adds a Zoom row to Appearance → Controls.
@@ -1115,3 +1122,93 @@ The iPad and Android tablet layouts (24b) with keyboard, pointer and the command
 2. Mac: resizing from 800 × 600 to full screen keeps the card and route; trackpad pinch, rotate and scroll behave as Maps on Mac.
 3. Android laptop (ChromeOS emulator or an Android desktop-mode emulator): launches at 1280 × 800 with search focused when a keyboard is attached; resizing to 280 dp and back keeps state; Ctrl+K and the shortcuts helper work.
 4. Shots: `24g-mac-<screen>-<light|dark>`, `24g-laptop-<screen>-<light|dark>`.
+
+## 24g as built (2026-12-11)
+
+Branch `feature/native-mac-laptops`; engine on the fork's `parchment/maccatalyst`. Shots in `/tmp/parchment-native/24g/`.
+
+### Mac
+
+- **Engine:** `build-ios.sh --maccatalyst` adds an `ios-arm64-maccatalyst` slice to `MapLibre.xcframework` beside the device and simulator slices (FORK.md *Mac Catalyst*). rules_apple has no Catalyst platform, so it's the macOS slice retargeted to `arm64-apple-ios15.5-macabi`, with the bundle and asset catalog fixed after. Metal, shaders and the globe are unchanged and draw on the Mac.
+- **Project:** `SUPPORTS_MACCATALYST` with device family `1,2,6` ("Optimize Interface for Mac"), keeping the iOS bundle identifiers. "Designed for iPad" stays enabled. The Mac gets sandbox entitlements (`ios/Mac/*.entitlements`): network, location, camera and user-selected files. `LSSupportsOpeningDocumentsInPlace` is now true everywhere, since the Mac requires it and `MapFileOpener` already reads through a security scope.
+- **Left out on the Mac:**
+  - **By target or file:** the location push extension (`platformFilter: iOS`), and the Live Activity and Control Center widgets (`EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]` plus `#if` in the bundle). The home-screen widgets stay, for the Mac desktop.
+  - **In code:** `ActivityAttributes` conformances and `GuidanceLiveActivity` (a no-op stub), so the departure countdown button hides.
+  - **Other Catalyst gaps:** QR scanning in identity transfer (a Mac only receives), passkey AutoFill (the button's sheet still works), continued-processing downloads (a Mac app keeps running) and location pushes.
+  - **Hidden:** location recording, in Behavior and the Timeline's menu (`AppPlatform.recordsLocationInBackground`).
+  - **Nothing to hide:** CarPlay's scenes never connect on a Mac, and iOS has no picture-in-picture guidance.
+- **Menu bar** (`AppCommands`, `Hotkey.macMenu`, tested):
+  - **App menu:** Settings, ⌘,.
+  - **Edit:** Undo and Redo (18c), then Find (⌘F, search).
+  - **View:** zoom, Reset to north, Layers, and Expand or Collapse for the card, before the system's sidebar and full-screen items.
+  - **Go** (`navigation.goMenu`): the palette, Directions, ⌘1–⌘6, Back, Close and Show my location.
+  - **File, Window and Help** are the system's: File → New Window (⌘N) opens an independent window (24h).
+- **Settings window:** `SettingsWindow` is a second `WindowGroup` (640 × 480 minimum). The router's `settingsHasOwnWindow` keeps the map window's page under it (`isSettingsInline` is false on the Mac). Closing the window closes Settings; signing out closes the window. The split view's Close button is hidden there.
+- **Map window** (`MacMapWindow`, `components/shell/MacWindow.swift`):
+  - **Minimum:** 800 × 600, through `sizeRestrictions`.
+  - **Toolbar** *(changed in the Mac design pass, see `docs/native/design-pass-ios.md` › Mac)*: only the system sidebar toggle. The map carries the account, map modes, location, zoom and the compass at its top trailing edge, as Maps on Mac.
+  - **Sidebar** *(replaces the card)*: `MacSidebarLayout`, a `NavigationSplitView` with the system sidebar (`MacSidebar`, a `.sidebar` list with search at the top) over a full-window map. Pages push in the sidebar column. Its visibility and width are saved per window; Catalyst draws it at UIKit's 320 pt default whatever width SwiftUI asks.
+  - **Restore:** the card's page (`WindowRestore`, tested: content pages only) and its height are saved with `@SceneStorage` and reopened when the window comes back.
+- **Pointer and trackpad:** `MapPointerGestures`: the wheel zooms 0.125 levels per detent about the pointer (`ScrollZoom`, measured: Catalyst animates one detent as about 100 pt of pans), ⌥-drag turns and ⇧-drag tilts. Two-finger scroll pans or zooms per Settings › Behavior › Trackpad scrolling (`PointerGestures`, synced as `app.map.pointerGestures`). Pinch and rotate come from MapLibre's own recognizers.
+- **Services that come for free:** notifications, Handoff (`PageHandoff`), Spotlight and the share extension build for the Mac.
+- **Several map windows:** see *24h · Multiple windows* below.
+- **Debug:** `-window-snapshot name.png` renders every window into the app's temporary directory after 8 s, for shots when the screen can't be captured.
+- **Checked:**
+  - The Catalyst app builds and launches sandboxed, signed in on a placeholder session against an unreachable server: the globe draws, the card shows and Settings opens in its own window.
+  - 2,179 unit tests pass on the iPad simulator.
+  - The iOS simulator build and the "Designed for iPad" build (unsigned) compile.
+- **Not checked:**
+  - **Nothing run by hand:** the Mac stayed at its lock screen, so the menu bar, the toolbar, hover, trackpad gestures, resizing, ⌘, and window restore weren't operated, and no system screenshot shows the title bar. The shots are the app's own renders of its window content, which draw Liquid Glass as flat grey.
+  - **Passkey sign-in, the app group and keychain sharing:** these need development signing with a profile for this Mac, which isn't set up. The local build is ad-hoc signed, so widgets can't read the app's snapshot.
+  - **"Designed for iPad" launch:** it needs the same profile.
+  - **60 fps:** not measured.
+
+### Android laptops
+
+- **Window:** the manifest's `<layout>` adds `defaultWidth="1280dp"` and `defaultHeight="800dp"`, keeping 24d's 280 × 320 dp minimum. A freeform launch opens at 1280 × 800 dp with the floating card, desktop corners and the Ctrl K keycap.
+- **Resizing** from 1280 down to 280 dp and back keeps the process and the open search with its query. The phone layout takes over at 360 and 280 dp.
+- **Keyboard first:** at a keyboard launch the cursor rests in search, and typing opens it. Closing the palette with Esc used to hand focus back to the field and open search. It now returns the cursor without opening search (`SearchSession.hasFocus`).
+- **Ctrl+K** opens the palette, and **Meta+/** lists Parchment's Map and Navigation groups.
+- **Wheel:** over the map it zooms. Over a raised card it scrolls the list without resizing the card; over the card at peek it does nothing.
+- **Laptops** (`FEATURE_PC`, `Context.isLaptop()` in `services/platform/Laptop.kt`): guidance doesn't shrink into picture-in-picture when you leave the app (`pipOnLeave`, tested). The palette's availability uses the same check. The app has no Android Auto setup prompts and no Quick Settings tile prompt, so there was nothing to hide.
+- **Checked** on a desktop-windowing emulator (API 36.1, 2560 × 1600 at 240 dpi, hardware keyboard), light and dark, at 1280 × 800, 360 and 280 dp.
+- **Not checked:**
+  - right-click row menus (adb can't send a secondary click)
+  - touchpad pinch and rotate (the emulator has none)
+  - picture-in-picture staying off on a real `FEATURE_PC` device (the emulator doesn't declare it, so the rule has only its unit test)
+  - a ChromeOS device
+
+## 24h · Multiple windows (iOS, 2026-12-11)
+
+Branch `feature/ios-multiwindow`. Each iPad and Mac window is an independent instance of the app, as Maps on macOS: its own page, back stack, map camera, card, search and directions. Account, library, settings and guidance data stay app-wide.
+
+- **Per-window state:** `stores/window/WindowScope` holds one window's `Router`, `MapStore`, `SheetStore`, `SheetZoom`, `CommandStore`, `SearchStore`, `SearchResultsService`, `DirectionsStore`, `PlaceStore`, `PlaceService` (one shared place cache), `IsochroneStore`, `MapToolsStore`, `MapContextMenuStore`, `CentrePinStore`, `StreetViewStore` and `TransitRouteStore`. `components/shell/WindowRoot` makes one per window and puts its stores in the environment; views read them with `@Environment(Router.self)` and so on, never `.shared`. The map canvas, its layers and its pointer gestures get the scope from `MapView`, so a scroll over an inactive Mac window moves that window's map.
+- **Frontmost window:** `WindowRegistry` tracks the windows in key order. `X.shared` on those stores now means the frontmost window's, for code outside a window's views: links, notifications, intents, menus, the toolbar, hotkeys and CarPlay. The command palette and banners move to the frontmost window.
+- **New windows:** File → New Window (⌘N) opens a fresh window on the map. "Open in new window" (`general.openInNewWindow`) is on place (More menu, saved and recent rows), saved route, saved trip and collection menus, and on directions results, where it opens the trip from a stored copy (`pt`) so the new window shows it as planned. ⌘-click on those rows does the same (`CommandClick`), and on iPad a row dragged to the screen's edge becomes a window (`NSUserActivity` of type `app.parchment.window`, in `NSUserActivityTypes`).
+- **Restore:** each window keeps its page (`cardPath`, now on iPad too) and camera (`camera`, `WindowCamera`) in `@SceneStorage`. A new window opens where any map last rested. iPhone is unchanged: one window, no page restore.
+- **Links:** universal links, `parchment://`, Spotlight and Handoff open in the window that receives them (the frontmost), never a new one (`handlesExternalEvents(preferring: ["*"])`).
+- **Settings on the Mac:** one Settings window with its own router (`Router.settingsWindow`). Map windows hand it their settings pages; it hands every other page to the frontmost map window.
+- **Guidance has one window:** the window that starts guidance owns it (`WindowRegistry.guidanceOwner`); only it draws the guidance line and follows the puck. Start in another window asks "Already navigating in another window" with "Navigate here instead" (ends it there, starts here) or "Show that window". The return capsule in another window brings the owner forward. Closing the owner's window leaves guidance running for the background session, Live Activity and CarPlay, and the next window to show it takes over. Location recording is app-wide and unaffected.
+- **Tests:** `WindowScopeTests` (windows navigate and keep map, search and directions independently; `.shared` follows the frontmost; closing hands it on; the Mac's settings forwarding), `GuidanceOwnershipTests` and `WindowActivityTests`. Debug launch option `-windows "path|path"` opens extra windows.
+- **Shots:** `/tmp/pm-mw/mac-two-windows.png` (two Mac windows with different directions, rendered against a stand-in server forwarding read-only calls to production) and `/tmp/pm-mw/ipad-windows.png`.
+- **Not done:**
+  - **Mac window tabs:** ⌘T "New Tab" needs AppKit's `NSWindow`, which Catalyst doesn't expose; whether the system's Show Tab Bar and Merge All Windows appear wasn't checked by hand.
+  - **iPad split shot:** the simulator stayed in full-screen multitasking, so the second window replaced the first on screen instead of sitting beside it; drag-to-edge wasn't run.
+  - **⌘-click and menus by hand:** not operated; the Mac was in use.
+  - **Still app-wide:** `CanvasMapStore` (canvas editing), `RoutePreviewStore` (drawn only in the window on the preview), `LayerPreviewStore`, `TripVehiclesStore` and `TimelineStore`'s drawing.
+  - **Android:** unchanged.
+
+### Android desktop layout (2026-12-11)
+
+Branch `feature/android-desktop-layout`. The web's desktop layout (`DesktopNavigation`, `LeftSheet`) in stock Material 3 for pointer-driven windows. Shots in `/tmp/parchment-native/24g-android-desktop/`.
+
+- **When:** `LayoutMode.Desktop`, an expanded window (≥ 840 dp, no fold posture) plus any desktop signal (`InputEnvironment`, `lib/layout/DesktopShell.kt`, tested): a connected mouse or touchpad (`InputManager`, followed as devices come and go), `FEATURE_PC`, ChromeOS (`org.chromium.arc`), or a desktop window: a caption-bar inset, or a multi-window window smaller than the display on both sides. Desktop windowing draws its caption outside the app, so the inset alone missed it. Phones, medium windows, fold postures and touch tablets keep 24b and 24d unchanged. `Desktop` is `wide` and `floating`, so the zoom default, large Settings, the guidance dash and the floating pin and tool sheets carry over.
+- **Navigation:** a `PermanentNavigationDrawer` whose drawer is a `PermanentDrawerSheet` of `NavigationDrawerItem`s (Search, Dashboard, Directions, Ask when offered, Library, Lookout, Timeline, Offline maps, then up to 30 recents under a Recents headline, then Settings and the account at the foot). Its menu button collapses it to a `NavigationRail` of `NavigationRailItem`s, the destinations scrolling in a short window with Settings and Account pinned. Stock metrics and colours throughout. It starts as the drawer from 1200 dp (Material's large class) and as the rail below. The selection follows the open view's module (`sidebarDestination`, tested). The account row opens the existing account menu (`AccountDropdown`'s new `anchor`). Sync status and the recovery-words hint sit in the drawer and rail headers.
+- **Panes:** a `ListDetailPaneScaffold` from `calculatePaneScaffoldDirective`. The list pane (`surfaceContainerLow`, the sheets' colour the content views are drawn against) holds the dashboard or the content stack (`ContentNavDisplay`, back and close in the view's header, predictive back). The detail pane is the map: empty, with the map drawn full-bleed beneath and its controls and banners laid past the pane's start edge. The camera's start padding, the attribution (`MapCanvasState.shellStartPadding`), street imagery's peek, the guidance resume offer and the return bar all follow it, so nothing covers the drawer or the list pane. Resizing is the scaffold's own `paneExpansionState` with Material's `VerticalDragHandle`.
+- **Search:** a `DockedSearchBar` with `SearchBarDefaults.InputField` on the dashboard's `SearchSession` at the top of the list pane, its suggestions dropping below. The dashboard under it drops its own search row, the Navigation tiles (the drawer has them) and the account controls (the drawer's foot has them), as the web's desktop dashboard does.
+- **Map controls:** the 24b corners, plus a hide/show panel button (`navigation.hidePanel` / `showPanel`) first at the top start. Nothing repeats the drawer.
+- **Keyboard:** Ctrl+Alt+S shows or hides the list pane and Ctrl+Shift+S (`navigation.toggle`, the web's `s`) switches drawer and rail. Ctrl+F and the drawer's Search open the pane and focus search. The iOS Mac sidebar should take the same pair.
+- **Debug:** `--es shell desktop|touch` forces either layout; `--es sidebar drawer|rail` sets the navigation.
+- **Checked** on a 2560 × 1600, 240 dpi API 36.1 emulator: the forced layout at 1707, 1280 and 960 dp wide, drawer and rail, light and dark, Directions open, and the touch layout at each size for comparison. The real detection in a 1280 × 800 dp desktop window, with no override and no mouse, picked the desktop layout from the floating-window signal. 2,643 unit tests pass.
+- **Compared** at 1280 × 800 dp in the same desktop window: Files uses the same permanent drawer beside its content. Google Maps keeps its tablet layout in a desktop window: a floating search bar at the top start, a bottom sheet at the start and a bottom navigation bar. Gmail needs an account the emulator doesn't have.
+- **Not checked:** a physical mouse or touchpad (the emulator has none), a ChromeOS or `FEATURE_PC` device, hover and right-click by hand, a maximized desktop window with no mouse (it fills the display's width, so it keeps the touch layout until a pointer connects), and screens with data (no local server: recents and results are empty).

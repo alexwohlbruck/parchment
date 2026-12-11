@@ -65,7 +65,12 @@ locationHistoryRouter.use(requireIntegrationCredentials).get(
       statsEnd: t.Optional(t.String()),
       timezone: t.Optional(t.String()),
     }),
-    detail: { tags: ['Location'], summary: 'Location history for a time range' },
+    detail: {
+      tags: ['Location'],
+      summary: 'Location history for a time range',
+      description:
+        'Stops and trips in order, plus daily distance totals. A trip the tracker labelled driving (or an implausibly fast walk) is checked against the transit timetable; when the fixes and a scheduled ride agree, it is returned with `mode: "transit"`, `transitLegs` (line, boarding and alighting stations, times, route shape) and a `geometry` snapped to the route shapes.',
+    },
   },
 )
 

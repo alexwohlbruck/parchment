@@ -25,9 +25,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,8 +55,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 private val CONTROL_HEIGHT = 32.dp
-/** Room each side of a 32 dp icon button, so neighbouring 48 dp touch targets don't overlap. */
-private val ICON_TARGET_INSET = 4.dp
 private val CONTROL_PADDING = PaddingValues(horizontal = 12.dp)
 
 /** The row under the stops, like the web's: When, then Sort, View, Route preferences and Refresh at the far end, at the compact size. */
@@ -80,8 +78,8 @@ fun DirectionsToolbar(
     val t = rememberTranslate()
     // Wraps onto a second line when large text no longer fits one.
     FlowRow(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
@@ -101,20 +99,20 @@ fun DirectionsToolbar(
         SortSelect(sort, onSort)
         ViewMenu(view, grouped, onView, onGrouped)
         val preferences = t("directions.preferences.title", emptyMap())
-        OutlinedIconButton(onClick = onPreferences, modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = preferences }) {
-            LucideIcon("SlidersHorizontal", 16.dp)
+        IconButton(onClick = onPreferences, modifier = Modifier.semantics { contentDescription = preferences }) {
+            LucideIcon("SlidersHorizontal", 20.dp)
         }
         if (canRefresh) {
             val spin by rememberInfiniteTransition(label = "refresh").animateFloat(
                 0f, 360f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "spin",
             )
             val label = t("directions.refresh", emptyMap())
-            OutlinedIconButton(
+            IconButton(
                 onClick = onRefresh,
                 enabled = !refreshing,
-                modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = label },
+                modifier = Modifier.semantics { contentDescription = label },
             ) {
-                Box(Modifier.rotate(if (refreshing) spin else 0f)) { LucideIcon("RefreshCw", 16.dp) }
+                Box(Modifier.rotate(if (refreshing) spin else 0f)) { LucideIcon("RefreshCw", 20.dp) }
             }
         }
     }
@@ -165,8 +163,8 @@ private fun ViewMenu(view: TripView, grouped: Boolean, onView: (TripView) -> Uni
     var open by remember { mutableStateOf(false) }
     val title = t("directions.view.title", emptyMap())
     Box {
-        OutlinedIconButton(onClick = { open = true }, modifier = Modifier.padding(horizontal = ICON_TARGET_INSET).size(CONTROL_HEIGHT).semantics { contentDescription = title }) {
-            LucideIcon(if (view == TripView.Timeline) "ChartGantt" else "List", 16.dp)
+        IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = title }) {
+            LucideIcon(if (view == TripView.Timeline) "ChartGantt" else "List", 20.dp)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             TripView.entries.forEach { option ->

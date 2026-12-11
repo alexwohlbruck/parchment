@@ -7,7 +7,7 @@ nonisolated enum UniversalLinks {
     static let sections: Set<String> = [
         "place", "directions", "navigate", "search", "transit", "library", "routes", "canvases", "timeline", "trackers",
         "friends", "lookout", "layers", "ask", "street", "offline-maps", "dashboard", "location", "note", "dir", "settings",
-        "edit",
+        "edit", "link",
     ]
 
     /// The path and query a link on a known web origin opens; nil for another domain or a path the browser keeps.

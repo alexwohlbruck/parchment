@@ -27,15 +27,17 @@ struct TripStripView: View {
                     if !model.profiles.isEmpty {
                         silhouette(model, px: px).frame(height: Self.profileHeight)
                     }
-                    TripBar(trip: trip, start: Self.inset, end: width - Self.inset)
+                    let markerX = progress.map { px(TripStrip.x(model, strip, index: $0.segment, offset: $0.offset)) }
+                    TripBar(trip: trip, start: Self.inset, end: width - Self.inset, marker: markerX.map { $0 - Self.inset },
+                            background: Color(.secondarySystemBackground))
                         .offset(y: barTop(model))
                     ForEach(Array(stops.filter { $0.role != .via }.enumerated()), id: \.offset) { _, stop in
                         WaypointNode(place: stop.place, size: 20)
                             .scaleEffect(0.8)
                             .position(x: stop.role == .origin ? Self.inset / 2 : width - Self.inset / 2, y: barTop(model) + TripBar.height / 2)
                     }
-                    if let progress {
-                        marker(at: px(TripStrip.x(model, strip, index: progress.segment, offset: progress.offset)), width: width, model: model)
+                    if let markerX {
+                        marker(at: markerX, width: width, model: model)
                     }
                 }
             }
@@ -56,15 +58,15 @@ struct TripStripView: View {
         .accessibilityElement(children: .contain)
     }
 
-    /// Where the traveller is: the rest of the strip veiled, a dot on the bar and a dashed line down the silhouette.
+    /// Where the traveller is: the silhouette ahead veiled (the bar veils its own), a dot on the bar and a dashed line down
+    /// the silhouette.
     @ViewBuilder
     private func marker(at x: CGFloat, width: CGFloat, model: TripStripModel) -> some View {
-        let height = barTop(model) + TripBar.height
-        Rectangle()
-            .fill(Color(.secondarySystemBackground).opacity(0.55))
-            .frame(width: max(width + 12 - x, 0), height: height)
-            .offset(x: x)
         if !model.profiles.isEmpty {
+            Rectangle()
+                .fill(Color(.secondarySystemBackground).opacity(0.55))
+                .frame(width: max(width + 12 - x, 0), height: barTop(model))
+                .offset(x: x)
             Path { path in
                 path.move(to: CGPoint(x: x, y: 2))
                 path.addLine(to: CGPoint(x: x, y: Self.profileHeight))

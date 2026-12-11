@@ -73,6 +73,7 @@ struct TripMenuItems: View {
     let actions: TripActions
 
     var body: some View {
+        OpenInNewWindowButton(route: trip.page)
         Button("library.trips.rename", systemImage: "pencil") { actions.rename(trip) }
         Button(trip.isArchived ? "general.unarchive" : "general.archive",
                systemImage: trip.isArchived ? "tray.and.arrow.up" : "archivebox") {

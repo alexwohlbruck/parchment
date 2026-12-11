@@ -4,6 +4,10 @@ import SwiftUI
 /// `Ask.vue`: the locked states, Home with its composer, or the conversation, with the cited places and the
 /// travel-time area on the map.
 struct AskView: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(Router.self) private var router
+    @Environment(SheetStore.self) private var sheets
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     @State private var draft = ""
@@ -12,8 +16,8 @@ struct AskView: View {
 
     private let store = AskStore.shared
     private let service = AskService.shared
-    private let map = MapStore.shared
-    private let search = SearchStore.shared
+    @Environment(MapStore.self) private var map
+    @Environment(SearchStore.self) private var search
 
     private var query: AskQuery {
         if case .ask(let query) = route { query } else { AskQuery() }
@@ -22,7 +26,6 @@ struct AskView: View {
     var body: some View {
         content
             .navigationTitle("ask.title")
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar { SheetCloseRoom() }
             .sheet(item: $browsing) { SafariView(url: $0.url).ignoresSafeArea() }
             .task(id: query) { await start() }
@@ -31,14 +34,14 @@ struct AskView: View {
             .onChange(of: store.mapPlaces) { _, _ in showOnMap() }
             .onChange(of: store.current?.reach) { _, _ in frame() }
             .onChange(of: composerFocused) { _, focused in
-                if focused { SheetStore.shared.requestContentDetent(.fraction(1)) }
+                if focused { sheets.requestContentDetent(.fraction(1)) }
             }
     }
 
     /// Sending drops the keyboard and the sheet to half, so the map can show what the answer finds.
     private func lowerAfterSending() {
         composerFocused = false
-        SheetStore.shared.requestContentDetent(.fraction(0.5))
+        sheets.requestContentDetent(.fraction(0.5))
     }
 
     @ViewBuilder private var content: some View {
@@ -51,7 +54,7 @@ struct AskView: View {
             ContentUnavailableView {
                 Label("ask.off.title", systemImage: "power")
             } actions: {
-                Button("ask.off.action") { Router.shared.push(.askSettings) }.buttonStyle(.bordered)
+                Button("ask.off.action") { router.push(.askSettings()) }.buttonStyle(.bordered)
             }
         case .quotaExceeded(_, let resetsAt):
             locked(title: "ask.quota.title", description: t("ask.quota.description", ["date": AskText.resetDay(resetsAt)]))
@@ -75,9 +78,9 @@ struct AskView: View {
         } actions: {
             VStack(spacing: 8) {
                 if OpenRouterConnectService.isOffered(server: ServerStore.shared.selected) {
-                    Button("ask.connect.action") { Router.shared.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
+                    Button("ask.connect.action") { router.push(.connectOpenrouter) }.buttonStyle(.borderedProminent)
                 }
-                Button("ask.locked.addKey") { Router.shared.push(.integrations) }.buttonStyle(.bordered)
+                Button("ask.locked.addKey") { router.push(.integrations(focus: "openrouter")) }.buttonStyle(.bordered)
             }
         }
     }
@@ -94,7 +97,7 @@ struct AskView: View {
                 AskComposer(text: $draft, placeholder: "ask.placeholder", isRunning: false, focused: $composerFocused, send: {
                     let question = draft.trimmingCharacters(in: .whitespacesAndNewlines)
                     draft = ""
-                    Router.shared.push(.ask(AskQuery(question: question)))
+                    router.push(.ask(AskQuery(question: question)))
                 }, stop: {})
             }
     }
@@ -176,7 +179,10 @@ struct AskView: View {
         }
         if store.access?.allowed != true { await service.loadAccess(fresh: true) }
         if let id = query.thread {
-            if store.threadId == id { return }
+            if store.threadId == id {
+                if let current = store.current, let trip = current.trip, current.plan == nil { service.replan(trip) }
+                return
+            }
             await AskHistoryStore.shared.load()
             if let thread = AskHistoryStore.shared.thread(id) {
                 service.cancel()
@@ -216,20 +222,21 @@ struct AskView: View {
               case .searchResults(var query) = SearchResults.route(categoryId: category.id, categoryName: category.name)
         else { return }
         query.filterParams = FilterQuery.prefixed(QueryIntentFilters.filters(for: intent))
-        Router.shared.push(.searchResults(query))
+        router.push(.searchResults(query))
     }
 
     // MARK: Map
 
     /// The cited places through the search results layer, as search draws them, and the reach under them.
     private func showOnMap() {
+        store.enter()
         store.isOnMap = true
         search.begin(route)
         search.setResults(store.mapPlaces)
         search.isCovered = false
         map.onSearchResultTap = { id in
             guard let place = store.mapPlaces.first(where: { $0.id == id }) else { return }
-            PlaceService.shared.open(place, route: RelatedPlaces.route(place.id))
+            scope.places.open(place, route: RelatedPlaces.route(place.id))
         }
         frame()
     }
@@ -241,14 +248,14 @@ struct AskView: View {
         map.fit(centers + reach, maxZoom: 16)
     }
 
-    /// A view pushed over Ask keeps the question running; leaving Ask cancels it and clears the map.
+    /// Leaving Ask clears the map; a question still running carries on, and the dashboard reports it (30).
     private func leave() {
         store.isOnMap = false
         if search.route == route { search.isCovered = true }
-        guard !Router.shared.contentStack.contains(where: { if case .ask = $0 { true } else { false } }) else { return }
-        service.cancel()
-        if store.exchanges.contains(where: { $0.trip != nil }), !Self.keepsTrip(Router.shared.route) { DirectionsStore.shared.clearTrip() }
-        store.reset()
+        guard !router.contentStack.contains(where: { if case .ask = $0 { true } else { false } }) else { return }
+        store.leave()
+        if store.exchanges.contains(where: { $0.trip != nil }), !Self.keepsTrip(router.route) { directions.clearTrip() }
+        if !store.isRunning { store.reset() }
         if search.route == route { search.clear() }
         map.onSearchResultTap = nil
     }

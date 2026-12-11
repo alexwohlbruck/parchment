@@ -61,6 +61,8 @@ struct VehicleSettingsSection: View {
 
 /// A vehicle's actions, shared by Settings, the Trackers tab and the tracker page.
 struct VehicleActions: View {
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let vehicle: UserVehicle
     var edit: (() -> Void)?
     var showOnMap = false
@@ -69,7 +71,7 @@ struct VehicleActions: View {
 
     var body: some View {
         if showOnMap, let point = vehicle.lastKnownLocation {
-            Button("lookout.trackers.showOnMap", systemImage: "location") { MapStore.shared.frame(.fly(point, zoom: 15)) }
+            Button("lookout.trackers.showOnMap", systemImage: "location") { map.frame(.fly(point, zoom: 15)) }
         }
         if !vehicle.isActive {
             Button("settings.vehicles.actions.setActive", systemImage: "checkmark") { run { try await store.activate(vehicle.id) } }
@@ -81,7 +83,7 @@ struct VehicleActions: View {
             Button("settings.vehicles.actions.edit", systemImage: "pencil", action: edit)
             Button("settings.vehicles.actions.delete", systemImage: "trash", role: .destructive) { run { try await store.delete(vehicle.id) } }
         } else {
-            Button("lookout.trackers.manage", systemImage: "gearshape") { Router.shared.push(.navigationSettings(section: "vehicles")) }
+            Button("lookout.trackers.manage", systemImage: "gearshape") { router.push(.navigationSettings(section: "vehicles")) }
         }
     }
 }
@@ -91,7 +93,7 @@ struct VehicleActions: View {
 enum VehiclePick {
     static func start(_ vehicle: UserVehicle) {
         let router = Router.shared
-        let fromSettings = router.isSettingsOpen
+        let fromSettings = router.isSettingsOpen || Router.settingsWindow.isSettingsOpen
         let route = AppRoute.trackerDetail(id: vehicle.id)
         if router.route != route { router.push(route) }
         VehiclesStore.shared.startPick(vehicle) {

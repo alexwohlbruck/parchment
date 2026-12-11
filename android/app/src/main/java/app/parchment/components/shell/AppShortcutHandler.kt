@@ -50,7 +50,7 @@ fun AppShortcutHandler(navigator: AppNavigator, map: MapCanvasState) {
             ShortcutAction.GoToTimeline -> navigator.navigate(Route.Timeline())
             ShortcutAction.GoToOfflineMaps -> navigator.navigate(Route.OfflineMaps)
             ShortcutAction.Back -> back?.onBackPressed() ?: return@rememberUpdatedState false
-            ShortcutAction.Layers, ShortcutAction.ToggleCard, ShortcutAction.Close -> return@rememberUpdatedState false
+            ShortcutAction.Layers, ShortcutAction.ToggleCard, ShortcutAction.ToggleSidebar, ShortcutAction.Close -> return@rememberUpdatedState false
         }
         true
     }

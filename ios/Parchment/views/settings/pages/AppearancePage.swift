@@ -78,6 +78,13 @@ struct AppearancePage: View {
                     SettingsItem(title: "settings.mapSettings.controls.zoom", systemImage: "plus.magnifyingglass", syncKey: "app.map.zoom")
                 }
                 .pickerStyle(.menu)
+                Picker(selection: $map.weatherControl) {
+                    Text("settings.mapSettings.controls.visibility.always").tag(ControlVisibility.always)
+                    Text("settings.mapSettings.controls.visibility.never").tag(ControlVisibility.never)
+                } label: {
+                    SettingsItem(title: "settings.mapSettings.controls.weather", systemImage: "cloud.sun")
+                }
+                .pickerStyle(.menu)
             }
 
             SettingsSection("settings.mapSettings.style.title", id: "style") {

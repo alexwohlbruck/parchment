@@ -156,11 +156,32 @@ struct ImageryStackTests {
 
     @Test func offersPhotorealisticOnlyWithThePermissionOnceTheEngineDrawsIt() {
         let layers = [imagery("default:imagery-esri"), imagery("default:imagery-google", type: "3d-tiles")]
-        #expect(!ImageryStack.canPickPhotorealistic(premium: true))
+        #expect(ImageryStack.canPickPhotorealistic(premium: true))
+        #expect(!ImageryStack.canPickPhotorealistic(premium: true, engineDrawsMesh: false))
         #expect(!ImageryStack.canPickPhotorealistic(premium: false, engineDrawsMesh: true))
         #expect(ImageryStack.canPickPhotorealistic(premium: true, engineDrawsMesh: true))
         #expect(ImageryStack.available(layers).map(\.id) == ["default:imagery-esri"])
         #expect(ImageryStack.available(layers, photorealistic: true).map(\.id) == ["default:imagery-esri", "default:imagery-google"])
+    }
+
+    @Test func keepsThe3DTilesAsTheirOwnKind() {
+        let layers = ImageryStack.available([imagery("a"), imagery("mesh", type: "3d-tiles")], photorealistic: true)
+        let stack = ImageryStack.resolve(["mesh", "a"], layers: layers)
+        #expect(stack.map(\.kind) == [.tiles3d, .raster])
+        #expect(ImageryStack.photorealisticSource(stack)?.id == "mesh")
+        #expect(ImageryStack.photorealisticSource(Array(stack.dropFirst())) == nil)
+    }
+
+    @Test func drawsTheMeshOverTheRastersFromZ12() {
+        let layers = ImageryStack.available([imagery("a"), imagery("b"), imagery("mesh", type: "3d-tiles")], photorealistic: true)
+        let under3d = ImageryStack.style(ImageryStack.resolve(["mesh", "a", "b"], layers: layers))
+        #expect(under3d.layers.map { $0["id"] as! String } == ["imagery:b", "imagery:a", "imagery:mesh"])
+        #expect(under3d.layers.prefix(2).allSatisfy { $0["maxzoom"] == nil })
+        let mesh = under3d.layers[2]
+        #expect(mesh["type"] as? String == "mesh-3d")
+        #expect(mesh["source"] as? String == "imagery:mesh")
+        #expect(mesh["minzoom"] as? Double == 12)
+        #expect((under3d.sources["imagery:mesh"] as? [String: Any])?["type"] as? String == "3d-tiles")
     }
 
     @Test func reordersTheShownSourcesKeepingHiddenOnesInTheirSlots() {

@@ -5,7 +5,7 @@ struct ImmersivePlaceholder: View {
     let title: LocalizedStringKey
     let route: AppRoute
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         VStack {

@@ -3,7 +3,7 @@ import Foundation
 /// Plans from here to a destination in one mode, for Leave by: the planner's request cut to what a widget knows, its
 /// lines lettered as the stop page letters them.
 public enum LeavePlanService {
-    private nonisolated struct Body: Encodable {
+    nonisolated struct Body: Encodable {
         struct Stop: Encodable {
             var location: Coordinates
             var type: String
@@ -19,10 +19,18 @@ public enum LeavePlanService {
     }
 
     public static func plans(from origin: Coordinates, to destination: LeaveByDestination, mode: String, api: ApiClient) async throws -> [LeavePlan] {
-        let body = Body(waypoints: [.init(location: origin, type: "origin", label: ""),
-                                    .init(location: destination.coordinates, type: "destination", label: destination.name)],
-                        selectedMode: mode)
+        let body = body(from: origin, to: destination.coordinates, named: destination.name, mode: mode)
         let response: LeavePlan.Response = try await api.post("/directions/", body: body, timeout: 25)
+        return await lettered(response, mode: mode, api: api)
+    }
+
+    static func body(from origin: Coordinates, to destination: Coordinates, named name: String, mode: String) -> Body {
+        Body(waypoints: [.init(location: origin, type: "origin", label: ""), .init(location: destination, type: "destination", label: name)],
+             selectedMode: mode)
+    }
+
+    /// The response's plans with their lines lettered as the stop page letters them.
+    static func lettered(_ response: LeavePlan.Response, mode: String, api: ApiClient) async -> [LeavePlan] {
         var boarding: [Coordinates] = []
         _ = LeavePlan.plans(response, requested: mode) { _, _, at in
             if let at { boarding.append(at) }

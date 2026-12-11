@@ -3,15 +3,16 @@ import SwiftUI
 /// The results' controls, as `SearchFilterChips.vue`: Sort, This area or Near me, Hours and Filters, then a chip
 /// for each active filter. A horizontally scrolling row of pull-down buttons, as Apple Maps filters its results.
 struct SearchFilterBar: View {
+    @Environment(WindowScope.self) private var scope
     var isCategory: Bool
 
     @Environment(\.locale) private var locale
     @State private var isHoursOpen = false
     @State private var longList: SearchFilter?
 
-    private let store = SearchStore.shared
-    private let service = SearchResultsService.shared
-    private let map = MapStore.shared
+    @Environment(SearchStore.self) private var store
+    private var service: SearchResultsService { scope.searchResults }
+    @Environment(MapStore.self) private var map
 
     /// Past this many options a submenu becomes a searchable sheet, since menus can't search.
     private static let menuOptionLimit = 15
@@ -31,7 +32,7 @@ struct SearchFilterBar: View {
                 .padding(.vertical, 6)
                 .padding(.trailing, 16)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.never)
             if !activeChips.isEmpty { chipsRow }
         }
         .buttonStyle(.bordered)
@@ -203,19 +204,20 @@ struct SearchFilterBar: View {
             }
             .padding(.trailing, 16)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 }
 
 /// A filter's options in a searchable list, for option lists too long for a menu.
 private struct OptionListSheet: View {
+    @Environment(WindowScope.self) private var scope
     let filter: SearchFilter
 
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
 
-    private let store = SearchStore.shared
-    private let service = SearchResultsService.shared
+    @Environment(SearchStore.self) private var store
+    private var service: SearchResultsService { scope.searchResults }
 
     var body: some View {
         NavigationStack {

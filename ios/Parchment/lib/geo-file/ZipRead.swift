@@ -1,29 +1,42 @@
 import Foundation
 
-/// Reads one file out of a zip archive, enough for a KMZ's KML: stored or deflated entries, found through the central
-/// directory.
+/// Reads files out of a zip archive, enough for a KMZ's KML or a Takeout export: stored or deflated entries, found
+/// through the central directory.
 nonisolated enum ZipRead {
     /// The first entry whose name has `ext`, outside macOS's resource fork folder.
     static func firstEntry(_ archive: Data, withExtension ext: String) -> Data? {
+        entries(archive, limit: 1) { ($0 as NSString).pathExtension.lowercased() == ext }.first?.data
+    }
+
+    /// Whether the data is a zip archive at all.
+    static func isArchive(_ data: Data) -> Bool {
+        endOfCentralDirectory([UInt8](data)) != nil
+    }
+
+    /// Every entry whose path `include` accepts, in archive order, outside macOS's resource fork folder.
+    static func entries(_ archive: Data, limit: Int = .max, where include: (String) -> Bool) -> [(path: String, data: Data)] {
         let bytes = [UInt8](archive)
-        guard let end = endOfCentralDirectory(bytes) else { return nil }
+        guard let end = endOfCentralDirectory(bytes) else { return [] }
         let count = Int(u16(bytes, end + 10))
         var offset = Int(u32(bytes, end + 16))
-        for _ in 0..<count {
-            guard offset + 46 <= bytes.count, u32(bytes, offset) == 0x0201_4B50 else { return nil }
+        var found: [(path: String, data: Data)] = []
+        for _ in 0..<count where found.count < limit {
+            guard offset + 46 <= bytes.count, u32(bytes, offset) == 0x0201_4B50 else { break }
             let method = u16(bytes, offset + 10)
             let compressed = Int(u32(bytes, offset + 20))
             let nameLength = Int(u16(bytes, offset + 28))
             let extraLength = Int(u16(bytes, offset + 30))
             let commentLength = Int(u16(bytes, offset + 32))
             let local = Int(u32(bytes, offset + 42))
-            guard offset + 46 + nameLength <= bytes.count else { return nil }
+            guard offset + 46 + nameLength <= bytes.count else { break }
             let name = String(decoding: bytes[(offset + 46)..<(offset + 46 + nameLength)], as: UTF8.self)
             offset += 46 + nameLength + extraLength + commentLength
-            guard (name as NSString).pathExtension.lowercased() == ext, !name.hasPrefix("__MACOSX/") else { continue }
-            return entry(bytes, local: local, compressed: compressed, method: method)
+            guard !name.hasPrefix("__MACOSX/"), !name.hasSuffix("/"), include(name),
+                  let data = entry(bytes, local: local, compressed: compressed, method: method)
+            else { continue }
+            found.append((name, data))
         }
-        return nil
+        return found
     }
 
     private static func entry(_ bytes: [UInt8], local: Int, compressed: Int, method: UInt16) -> Data? {

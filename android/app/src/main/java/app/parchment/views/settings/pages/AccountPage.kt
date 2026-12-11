@@ -34,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.dataexport.DataExportDialog
+import app.parchment.components.library.libraryimport.LibraryImportDialog
 import app.parchment.components.identity.IdentitySettings
 import app.parchment.components.identity.RecoveryWordsDialog
 import app.parchment.components.identity.RecoveryWordsMode
@@ -68,6 +70,9 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     var confirmSignOut by remember { mutableStateOf(false) }
 
     var recoveryWords by remember { mutableStateOf<RecoveryWordsMode?>(null) }
+    val preview = launch.settingsPreview?.routeName
+    var importing by remember { mutableStateOf(route.section == "import" || preview?.startsWith("import-") == true) }
+    var exporting by remember { mutableStateOf(route.section == "export" || preview?.startsWith("export-") == true) }
 
     fun photoChange(block: suspend () -> Unit) {
         photoBusy = true
@@ -134,6 +139,24 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
             SettingsSection(
                 listOf(
                     SettingsRow(
+                        headline = stringResource(R.string.libraryImport__title),
+                        supporting = stringResource(R.string.libraryImport__description),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_upload)) },
+                        onClick = { importing = true },
+                    ),
+                    SettingsRow(
+                        headline = stringResource(R.string.dataExport__title),
+                        supporting = stringResource(R.string.dataExport__description),
+                        leading = { SettingsIcon(painterResource(R.drawable.ic_download)) },
+                        onClick = { exporting = true },
+                    ),
+                ),
+            )
+        }
+        item {
+            SettingsSection(
+                listOf(
+                    SettingsRow(
                         headline = stringResource(R.string.palette__commands__signOut__name),
                         leading = { SettingsIcon(painterResource(R.drawable.ic_logout)) },
                         onClick = { confirmSignOut = true },
@@ -159,6 +182,8 @@ fun AccountPage(route: Route.Account, onNavigate: (Route) -> Unit, onBack: () ->
     }
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
     recoveryWords?.let { mode -> RecoveryWordsDialog(mode) { recoveryWords = null } }
+    if (importing) LibraryImportDialog(onDismiss = { importing = false }, preview = preview?.takeIf { it.startsWith("import-") })
+    if (exporting) DataExportDialog(onDismiss = { exporting = false }, privatePreview = preview == "export-private")
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

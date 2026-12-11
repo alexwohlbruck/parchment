@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `VehicleList.vue`: the Trackers tab, located vehicles first, then those with no location under their own header.
 struct TrackerList: View {
+    @Environment(Router.self) private var router
     private let store = VehiclesStore.shared
 
     var body: some View {
@@ -14,7 +15,7 @@ struct TrackerList: View {
                 } description: {
                     Text("lookout.trackers.empty")
                 } actions: {
-                    Button("lookout.trackers.addVehicles", systemImage: "gearshape") { Router.shared.push(.navigationSettings(section: "vehicles")) }
+                    Button("lookout.trackers.addVehicles", systemImage: "gearshape") { router.push(.navigationSettings(section: "vehicles")) }
                         .buttonStyle(.borderedProminent)
                 }
             }

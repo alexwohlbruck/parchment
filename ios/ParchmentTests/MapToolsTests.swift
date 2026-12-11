@@ -31,6 +31,15 @@ struct PlacementModeTests {
         #expect(PlacementMode.for(nil, media: desktop) == .tap)
         #expect(PlacementMode.for(nil, media: .init(anyFine: true, primaryCoarse: true)) == .crosshair)
     }
+
+    @Test func theCrosshairSitsInTheMiddleOfTheMapLeftVisible() {
+        #expect(PlacementMode.crosshairPoint(in: CGRect(x: 0, y: 60, width: 400, height: 340)) == CGPoint(x: 200, y: 230))
+        #expect(PlacementMode.crosshairPoint(in: CGRect(x: 320, y: 24, width: 700, height: 600)) == CGPoint(x: 670, y: 324))
+    }
+
+    @Test func aSheetCoveringTheMapPinsTheCrosshairUnderTheStatusBar() {
+        #expect(PlacementMode.crosshairPoint(in: CGRect(x: 0, y: 60, width: 400, height: -20)) == CGPoint(x: 200, y: 60))
+    }
 }
 
 /// The web's `measure.test.ts`.

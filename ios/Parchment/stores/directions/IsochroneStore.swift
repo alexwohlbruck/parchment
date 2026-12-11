@@ -6,7 +6,7 @@ import ParchmentKit
 /// request before it, so a slider drag is one request.
 @Observable
 final class IsochroneStore {
-    static let shared = IsochroneStore()
+    static var shared: IsochroneStore { WindowRegistry.shared.active.isochrone }
 
     enum Status: Equatable { case empty, loading, ready, error }
     enum Failure: Equatable { case unreachable, generic }

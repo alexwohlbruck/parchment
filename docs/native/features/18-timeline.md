@@ -181,6 +181,31 @@ Whenever the loaded entries change, and only while the view is open:
 - **Leaving** the view clears the store, which removes all of it.
 - **Style reload** puts it back.
 
+## Transit trips
+
+Dawarich picks a trip's mode from speed and the phone's motion data, and a subway reads as a car to both: iOS reports `automotive` on a train, and underground there are no fixes, so the track is straight jumps between stations at car speed. The apps' own recording (18d) uploads to the same Dawarich, so it has the same problem, and the fix is on the server, where every client gets it.
+
+**Which trips are checked.** Trips Dawarich labels driving or transit, and "walking" trips averaging over 3 m/s (an unknown mode is shown as walking). At least 800 m and 4 minutes long, at most 8 per response. Cycling and walking are taken at their word.
+
+**Evidence** (`server/src/lib/location/transit-trip-classifier.ts`, pure, tested):
+
+1. **Schedule:** the transit router (MOTIS through Barrelman) is asked for rides from the trip's start to its end, leaving at its start time. A trip older than 2 days is asked at the same weekday and time in the coming week, since feeds don't keep past days; times are shifted back before scoring. An itinerary fits when the ride boards no earlier than 2 min before the trip starts, gets off no later than 3 min after it ends and no earlier than 15 min before. No fitting itinerary, no relabel: +1, +2 when boarding and alighting land within 5 min of where the trace puts them.
+2. **Path:** at least 70 % of the fixes lie within 200 m of the itinerary's legs; +1 at 90 %. Below 70 % the itinerary is rejected.
+3. **Underground gap:** two consecutive fixes at least 500 m apart, and at least 4× the trace's median spacing (so a sparse "Places only" track doesn't count), each within 150 m of the ride's route shape. +2, or +3 when the gaps cover a third of the ride.
+4. **Stations:** a fix within 250 m of the boarding stop and of the alighting stop: +1.
+5. **Walks** (timed fixes only): the trace walks (median ≤ 2.5 m/s, at least 60 s) to the boarding stop, and away from the alighting stop: +1 each.
+6. **Dwells** (timed fixes only): at 50 % or more of at least 3 intermediate stops the trace passes, it stands still (under 0.7 m/s) within 50 m for 10 s or more: +2. A car's red lights rarely line up with half the stops.
+
+**Decision:** a trip becomes transit when an itinerary fits, the path holds, the score reaches **5**, and there is mode evidence a car can't produce: an underground gap, or dwells at stops plus both walks. A trip Dawarich already called transit needs only the fit and the path, to gain its lines. Anything less keeps Dawarich's mode. Timed fixes come from Dawarich's points for the trip; when they can't be read, the track's geometry is used and the walk and dwell checks are skipped.
+
+**Wire:** a relabelled segment has `mode: transit` and `transitLegs: LocationHistoryTransitLeg[]`, each `{ line: { name, color, textColor, routeType }, from, to: { name, coordinate }, startTime, endTime, geometry }`. Its `geometry` is snapped: the trace up to the boarding stop, the legs' route shapes, then the trace from the alighting stop.
+
+**Cost:** one points request and one transit query per checked trip, low priority on Barrelman's gate, with a 10 s budget for the whole response; answers are cached in server memory, never on disk, per user and trip for 12 hours. Any failure leaves the trip as Dawarich had it.
+
+**Rows:** a trip with `transitLegs` shows the lines' bullets (the app's route bullet, small) before `timeline.ride.stations` ("Atlantic Av–Barclays Ctr → 25 St"), the first leg's boarding stop to the last leg's alighting stop. The second line adds ` · ` and the distance. Its accessibility label is `timeline.ride.label` ("Rode the R from … to …"). A transit trip without legs keeps `timeline.modes.transit`.
+
+**Map:** each leg also draws in its line's colour (layer `timeline-transit`, width 4, above `timeline-paths-line`, colour from the feature's `color`, the transit mode colour when it has none).
+
 ## Data
 
 ### Endpoints
@@ -225,6 +250,7 @@ Mirror `server/src/types/location-history.types.ts`: `LocationHistoryStop { type
 | `timeline.stats.places` / `.distance` / `.moving` | Places / Distance / Moving |
 | `timeline.placeCount` | {n} place \| {n} places |
 | `timeline.modes.driving` / `.cycling` / `.walking` / `.transit` | Drove {distance} / Cycled {distance} / Walked {distance} / Rode transit {distance} |
+| `timeline.ride.stations` / `.label` | {from} → {to} / Rode the {lines} from {from} to {to} |
 | `timeline.unnamedStop` | Unnamed location |
 | `timeline.noEvents` | No location history for this range |
 | `timeline.loadFailed` | Couldn't load timeline |
@@ -290,6 +316,7 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 - **Map:** `MapCanvas` takes `timeline: TimelineDrawing?`, which `TimelineStore` builds once per answer. The camera uses `MapStore.fit(_, maxZoom: 15)` and `frame(.fly(_, zoom: 16))`. `line-emissive-strength` has no Native property yet, so only `lineOcclusionOpacity` 0.5 is set.
 - **Degraded flag:** kept by `IntegrationsStore` in the account database document `integrations:degraded` until Integrations settings exists.
 - **Debug:** `scripts/preview.sh --timeline-fixture` answers every range from `views/debug/TimelineFixture` (a Philadelphia day, as the web's showcase).
+- **Transit trips:** `LocationHistorySegment.transitLegs` drops a leg that doesn't read. `lib/timeline/TimelineRide` builds the row's title and accessibility label; the row puts ParchmentKit's `RouteBullet` (`.sm`) before it. `TimelineDrawing.rides` feeds the `timeline-transit` layer, colour from `TravelModeColors.segmentColor(mode: "transit", lineColor:)`. The fixture ends each day with the R from Atlantic Av–Barclays Ctr to 25 St.
 - **Not run live:** signed-in flows can't be exercised against production without auth, so the request, 502/503 handling, cache and stale-request rules are covered by `TimelineTests` (store tests use a fake fetcher). The Dawarich envelope test opens an envelope sealed by the web's own `encryptEnvelopeString`. The screenshots use the fixture.
 
 ## Android build notes
@@ -301,6 +328,7 @@ Timeline itself still reads only: nothing in this phase asks for background loca
 - **The view reloads when the account opens,** since opening an account closes every account-scoped store, Timeline's included.
 - **Degraded flag:** the account document `integrations:degraded`, as on iOS.
 - **Debug:** `--ez timeline-fixture true` answers every range from `views/debug/TimelineFixture` (the Philadelphia day).
+- **Transit trips:** `LocationHistory.decode` reads `transitLegs` one leg at a time, dropping any that don't read. `lib/timeline/TimelineRide` gives the row its lines, stations and label; the row shows `RouteBullet`s at 18 dp, and the title's semantics are replaced by `timeline.ride.label`. `TimelineDrawing.rides` feeds a `timeline-transit` source and layer added after `timeline-paths-line` in the `middle` slot. The fixture adds the R from Atlantic Av–Barclays Ctr to 25 St at 16:33.
 - **Not run live:** checked on emulator-5554 through a throwaway no-auth proxy to production that answers the session and permissions and adds an active Dawarich record to `/integrations/configured`, with the day from the fixture. The request, the 502/503 handling, the cache and stale-request rules are covered by `TimelineStoreTest` with a fake fetcher, and `DawarichConfigTest` opens the web's sealed envelope. Seen: one day at half height framed on the map, This week with day headers, the chart picking a day, dark mode.
 
 ## Acceptance checks

@@ -4,6 +4,7 @@ import SwiftUI
 /// "Find nearby" for the categories around a place, as `NearbyCategories.vue`: a scrolling row of glass capsules,
 /// as Maps offers its own nearby searches.
 struct NearbyCategories: View {
+    @Environment(Router.self) private var router
     let place: Place
 
     var body: some View {
@@ -14,7 +15,7 @@ struct NearbyCategories: View {
                     HStack(spacing: 8) {
                         ForEach(place.nearbyCategories, id: \.presetId) { category in
                             PlaceTypeChip(category: category) {
-                                Router.shared.push(.searchResults(SearchQuery(
+                                router.push(.searchResults(SearchQuery(
                                     categoryId: category.presetId, categoryName: category.name,
                                     categoryIconCategory: category.iconCategory
                                 )))
@@ -24,7 +25,7 @@ struct NearbyCategories: View {
                     .padding(.vertical, 2)
                 }
                 .contentMargins(.horizontal, 16, for: .scrollContent)
-                .scrollIndicators(.hidden)
+                .scrollIndicators(.never)
                 .padding(.horizontal, -16)
             }
         }

@@ -1,0 +1,69 @@
+import Foundation
+import Observation
+import os
+import ParchmentKit
+import WatchKit
+
+/// The phone's guidance, mirrored (31c). The watch never guides: Start, Mute and End are commands to the phone.
+@Observable
+final class GuidanceMirrorStore {
+    static let shared = GuidanceMirrorStore()
+
+    private(set) var state: WatchGuidanceState?
+    private(set) var receivedAt = Date.distantPast
+    /// The phone couldn't start guidance on its own.
+    var needsPhone = false
+
+    @ObservationIgnored private var ledger = WatchCueLedger()
+    @ObservationIgnored private let log = Logger(subsystem: "app.parchment.watch", category: "cues")
+
+    var isGuiding: Bool { state?.active == true }
+
+    func receive(_ state: WatchGuidanceState) {
+        guard state.active else { return clear() }
+        self.state = state
+        receivedAt = .now
+        let haptics = WatchContextStore.shared.context?.settings.haptics ?? true
+        let inFront = WKApplication.shared().applicationState == .active
+        if let haptic = ledger.haptic(for: state, now: .now, enabled: haptics && inFront) {
+            log.debug("cue \(state.cue?.id ?? "", privacy: .public): \(haptic.rawValue, privacy: .public)")
+            WatchDevice.play(haptic)
+        }
+    }
+
+    func clear() {
+        state = nil
+    }
+
+    func setMuted(_ muted: Bool) async {
+        guard let state else { return }
+        self.state?.muted = muted
+        if await PhoneLink.shared.send(.setMuted(muted)) != .ok { self.state?.muted = state.muted }
+    }
+
+    func end() async {
+        clear()
+        _ = await PhoneLink.shared.send(.endGuidance)
+    }
+
+    /// Start (31b): the phone plans and guides; the guidance screen shows once its first state arrives.
+    func start(_ destination: WatchDestination, mode: String) async -> Bool {
+        needsPhone = false
+        switch await PhoneLink.shared.send(.startGuidance(destination: destination, mode: mode)) {
+        case .ok?: return true
+        case .error(.needsPhone)?:
+            needsPhone = true
+            return false
+        default: return false
+        }
+    }
+
+    #if DEBUG
+    func useFixture(_ name: String) {
+        guard var state = WatchFixture.guidance(name) else { return }
+        if name != "guidance-stale" { state.sentAt = .now }
+        self.state = state
+        receivedAt = state.sentAt
+    }
+    #endif
+}

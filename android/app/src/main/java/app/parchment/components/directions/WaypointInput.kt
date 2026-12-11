@@ -30,7 +30,8 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +88,7 @@ private val ROW_HEIGHT = 48.dp
 private val ROW_GAP = 8.dp
 private val LEG_ROW_HEIGHT = 32.dp
 private val MARKER_SLOT = 24.dp
+private val FIELD_CORNER = 12.dp
 
 /** A leg row under a stop: the leg's chosen option or its status, and whether it's the one listed. */
 data class LegRow(val index: Int, val plan: LegPlan, val active: Boolean, val times: String?)
@@ -189,7 +191,8 @@ private fun StopRow(
     val moveUp = stringResource(R.string.general__moveUp)
     val moveDown = stringResource(R.string.general__moveDown)
     val chip = waypoint.isCurrentLocation
-    val shape = if (joined) RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp) else MaterialTheme.shapes.extraSmall
+    val shape = if (joined) RoundedCornerShape(topStart = FIELD_CORNER, topEnd = FIELD_CORNER) else RoundedCornerShape(FIELD_CORNER)
+    val fieldColor = MaterialTheme.colorScheme.surfaceContainerHigh
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.graphicsLayer { translationY = drag }) {
         StopMarker(
             waypoint,
@@ -199,7 +202,7 @@ private fun StopRow(
             modifier = Modifier.reorderDrag(index, count, onDrag = { drag = it }, onReorder = onReorder),
         )
         Spacer(Modifier.width(12.dp))
-        OutlinedTextField(
+        TextField(
             state = state,
             modifier = Modifier
                 .weight(1f)
@@ -216,6 +219,12 @@ private fun StopRow(
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = MaterialTheme.typography.bodyLarge,
             shape = shape,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = fieldColor,
+                unfocusedContainerColor = fieldColor,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
             contentPadding = PaddingValues(horizontal = 12.dp),
             placeholder = {
                 if (chip) CurrentLocationChip(t("directions.currentLocation"))
@@ -282,7 +291,7 @@ private fun LegRowView(row: LegRow, last: Boolean, onClick: () -> Unit) {
             Modifier
                 .weight(1f)
                 .height(LEG_ROW_HEIGHT)
-                .background(if (row.active) colors.secondaryContainer else colors.surfaceContainerHigh, RoundedCornerShape(bottomStart = 4.dp, bottomEnd = 4.dp))
+                .background(if (row.active) colors.secondaryContainer else colors.surfaceContainerHigh, RoundedCornerShape(bottomStart = FIELD_CORNER, bottomEnd = FIELD_CORNER))
                 .drawBehind { if (row.active) drawRect(bar, size = size.copy(width = 2.dp.toPx())) }
                 .clickable(onClick = onClick)
                 .padding(horizontal = 12.dp),

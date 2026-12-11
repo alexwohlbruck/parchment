@@ -37,5 +37,8 @@ struct ActionTile<Icon: View, Label: View>: View {
                      in: .rect(cornerRadius: 12, style: .continuous))
         .opacity(isEnabled ? 1 : 0.5)
         .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        // A 52-point tile can't grow with the text, so larger sizes read through the large content viewer.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityShowsLargeContentViewer()
     }
 }

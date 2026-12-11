@@ -1,5 +1,6 @@
 package app.parchment.router
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.togetherWith
@@ -36,6 +37,7 @@ import app.parchment.components.directions.DirectionsSession
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.identity.RecoveryWordsDialog
@@ -108,15 +110,19 @@ fun AppRouterView(
         mapCanvasState.onPoiTap = { poi, at -> openPoi(navigator, placeStore, poi, at) }
         mapCanvasState.onSavedPlaceTap = { place -> openSavedPlace(navigator, placeStore, place) }
         mapCanvasState.onRecentPlaceTap = { id -> navigator.navigate(getPlaceRoute(id)) }
+        mapCanvasState.onUserDotTap = {
+            if (navigator.current != Route.MyLocation && navigator.current != Route.Guidance) navigator.navigate(Route.MyLocation)
+        }
         savedPlaces.onViewCollection = { id -> navigator.navigate(Route.Collection(id)) }
         onDispose {
             mapCanvasState.onPoiTap = null
             mapCanvasState.onSavedPlaceTap = null
             mapCanvasState.onRecentPlaceTap = null
+            mapCanvasState.onUserDotTap = null
         }
     }
 
-    val screen = rememberScreenLayout(launch.posture)
+    val screen = rememberScreenLayout(launch.posture, launch.shell)
     CompositionLocalProvider(
         LocalAppNavigator provides navigator,
         LocalMapCanvasState provides mapCanvasState,
@@ -146,44 +152,50 @@ fun AppRouterView(
         LaunchedEffect(page) { if (page != null) pageBack.reset() }
 
         val topBar by animateDpAsState(if (returnBarShown(navigator)) RETURN_BAR_INSET else 0.dp, label = "topBar")
-        if (navigator.baseContainer in MAP_UI_CONTAINERS) MapAccessibilityLayer(mapCanvasState)
-        CompositionLocalProvider(LocalTopBarInset provides topBar) {
-        MapScreen(
-            mapCanvasState = mapCanvasState,
-            initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
-            uiHidden = navigator.baseContainer !in MAP_UI_CONTAINERS,
-            routeContent = { RouteContent(it) },
-            accountMenuOpen = launch.accountMenu,
-            layersPreview = launch.layers,
-            initialSearch = launch.search,
-            publicOnly = onLeavePublic != null,
-        )
-        }
-        val axis = rememberSharedAxisX()
-        AnimatedContent(
-            page,
-            modifier = Modifier.predictiveBackPage(pageBack),
-            transitionSpec = { if (pageBack.left) EnterTransition.None togetherWith ExitTransition.None else axis.between(ahead = targetState != null) },
-            label = "page",
-        ) { shown ->
-            shown?.let { RouteContent(it) }
-        }
+        val paletteOpen by LocalAppContainer.current.commandStore.paletteOpen.collectAsStateWithLifecycle()
+        // The palette is an overlay in this window: what's behind it leaves the accessibility tree while it's open.
+        Box(Modifier.fillMaxSize().then(if (paletteOpen) Modifier.clearAndSetSemantics {} else Modifier)) {
+            if (navigator.baseContainer in MAP_UI_CONTAINERS) MapAccessibilityLayer(mapCanvasState)
+            CompositionLocalProvider(LocalTopBarInset provides topBar) {
+            MapScreen(
+                mapCanvasState = mapCanvasState,
+                initialSheet = launch.sheet ?: homeSheetDetent(launch.route),
+                uiHidden = navigator.baseContainer !in MAP_UI_CONTAINERS,
+                routeContent = { RouteContent(it) },
+                accountMenuOpen = launch.accountMenu,
+                layersPreview = launch.layers,
+                initialSearch = launch.search,
+                publicOnly = onLeavePublic != null,
+            )
+            }
+            val axis = rememberSharedAxisX()
+            AnimatedContent(
+                page,
+                modifier = Modifier.predictiveBackPage(pageBack),
+                transitionSpec = { if (pageBack.left) EnterTransition.None togetherWith ExitTransition.None else axis.between(ahead = targetState != null) },
+                label = "page",
+            ) { shown ->
+                shown?.let { RouteContent(it) }
+            }
 
-        StreetViewChrome(LocalStreetView.current, navigator)
+            StreetViewChrome(LocalStreetView.current, navigator)
 
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
+            // Over the map pane only: past the desktop navigation and list pane, never across them.
+            val mapStart = with(LocalDensity.current) { mapCanvasState.shellStartPadding.toDp() }
+            Box(Modifier.fillMaxSize().padding(start = mapStart), contentAlignment = Alignment.TopCenter) {
+                GuidanceReturnBar(navigator, Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp).widthIn(max = 560.dp))
+            }
         }
 
         if (settings.isNotEmpty()) {
             SettingsDialog(settings, firstPage = Route.Account(), onBack = navigator::back, onDismiss = navigator::closeSettings) { RouteContent(it) }
         }
-        if (onLeavePublic == null) CommandPaletteHost(navigator)
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
             HistoryNoticeHost()
             app.parchment.components.feedback.FeedbackNoticeHost()
         }
+        if (onLeavePublic == null) CommandPaletteHost(navigator)
         launch.identityDialog?.let { mode -> LaunchIdentityDialog(mode) }
     }
 }

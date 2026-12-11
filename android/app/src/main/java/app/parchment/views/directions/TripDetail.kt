@@ -1,7 +1,7 @@
 package app.parchment.views.directions
 
 import app.parchment.components.offline.OfflineDataNotice
-
+import app.parchment.components.sheet.SheetHeaderControls
 import app.parchment.components.ui.openInAppBrowser
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.rememberUpdatedState
@@ -422,9 +422,13 @@ fun TripDetail(route: Route.Trip) {
                     t = t,
                 )
             }
-            recovering || state.loading || !checked -> item(key = "loading") { TripSkeleton() }
-            else -> item(key = "gone") {
-                Gone(onPlanAgain = { navigator.replace(Route.Directions(route.query)) })
+            recovering || state.loading || !checked -> {
+                item(key = "controls") { ControlsRow() }
+                item(key = "loading") { TripSkeleton() }
+            }
+            else -> {
+                item(key = "controls") { ControlsRow() }
+                item(key = "gone") { Gone(onPlanAgain = { navigator.replace(Route.Directions(route.query)) }) }
             }
         }
         item(key = "bottom") { Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
@@ -496,7 +500,7 @@ private fun Hero(
 ) {
     val t = rememberTranslate()
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.Bottom) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 val display = MaterialTheme.typography.displaySmall
@@ -536,7 +540,14 @@ private fun Hero(
                 contentDescription = t(if (saved) "general.unsave" else "general.save"),
             )
         }
+        SheetHeaderControls()
     }
+}
+
+/** Back and close for the states with no hero. */
+@Composable
+private fun ControlsRow() {
+    Row(Modifier.fillMaxWidth().padding(end = 4.dp), horizontalArrangement = Arrangement.End) { SheetHeaderControls() }
 }
 
 /** While the trip is recovered or planned: a duration block, two lines, then three rows of a circle and two lines. */

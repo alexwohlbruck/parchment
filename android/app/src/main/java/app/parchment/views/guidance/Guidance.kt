@@ -225,6 +225,9 @@ fun Guidance(route: Route) {
         panel = Panel.None
         if (!dash) scope.launch { sheet.bottomSheetState.partialExpand() }
     }
+    val arrived = state.status == GuidanceStatus.Arrived
+    // Once there, the arrival card is all the sheet holds: the trip's options no longer apply.
+    LaunchedEffect(arrived) { if (arrived) closePanel() }
     // The open panel carries across the switch between the phone sheet and the dash.
     LaunchedEffect(dash) { if (!dash && panel != Panel.None) runCatching { sheet.bottomSheetState.expand() } }
     DisposableEffect(dash) {
@@ -236,7 +239,7 @@ fun Guidance(route: Route) {
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
         if (dash) GuidanceViewport(insets.getTop(density).toFloat(), canvasHeight - insets.getBottom(density) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density)
         else GuidanceViewport(bannerBottom, (peekTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
-        overviewKey, arrived = state.status == GuidanceStatus.Arrived,
+        overviewKey, arrived = arrived,
         vehicle = { container.navigationPreferencesStore.guidance.value.vehicle },
     )
 
@@ -247,7 +250,7 @@ fun Guidance(route: Route) {
             Column(Modifier.fillMaxWidth().onSizeChanged { sheetHead = it.height }) {
             BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
             when {
-                state.status == GuidanceStatus.Arrived -> ArrivalPanel(
+                arrived -> ArrivalPanel(
                     destination = state.destinationLabel,
                     arrivedAt = formatClock(Instant.now(), use24Hour),
                     hasNext = state.nextLeg != null,
@@ -280,7 +283,7 @@ fun Guidance(route: Route) {
             val roomPx = (canvas.size?.second ?: 0).toFloat() - bannerBottom - sheetHead
             val room = with(density) { roomPx.toDp() } - SHEET_TOP_GAP - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() -
                 (if (dash) GuidanceDash.INSET.dp else 0.dp)
-            if (sheetOpen || panel != Panel.None) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
+            if (!arrived && (sheetOpen || panel != Panel.None)) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
                 Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                 Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
                 Panel.Destination -> DestinationSearch(store, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
@@ -342,7 +345,7 @@ fun Guidance(route: Route) {
                 }
             } else null)
             state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
-            if (docks.watched != null && state.status != GuidanceStatus.Arrived && panel != Panel.Docks) DockWatchCard(
+            if (docks.watched != null && !arrived && panel != Panel.Docks) DockWatchCard(
                 docks,
                 onAccept = { scope.launch { container.dockWatch.accept() } },
                 onDismiss = container.dockWatch::dismiss,

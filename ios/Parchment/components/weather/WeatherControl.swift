@@ -1,0 +1,134 @@
+import ParchmentKit
+import SwiftUI
+
+/// `WeatherControl.vue`: the temperature at the map's centre, with the air quality under it, on a glass chip.
+struct WeatherControl: View {
+    @State private var details: Shown?
+
+    private let store = WeatherStore.shared
+    private let settings = MapSettingsStore.shared
+    private let app = AppStore.shared
+
+    var body: some View {
+        // A ZStack, unlike a Group, stays in the hierarchy without a reading, so the sheet can present from it.
+        ZStack {
+            if settings.weatherControl == .always, !store.loading, let weather = store.weather {
+                chip(weather).padding(.bottom, 8).transition(.opacity)
+            }
+        }
+        .animation(.smooth, value: store.weather == nil || store.loading)
+        .onChange(of: store.weather) { _, weather in
+            #if DEBUG
+            if LaunchOptions.weatherDetails, let weather, !LaunchOptions.consumed("weather-details") { details = Shown(weather: weather) }
+            #endif
+        }
+        .sheet(item: $details) { WeatherDetailsSheet(weather: $0.weather) }
+    }
+
+    private var imperial: Bool { app.unitSystem == .imperial }
+
+    private func chip(_ weather: WeatherData) -> some View {
+        Button { details = Shown(weather: weather) } label: {
+            VStack(spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: WeatherGlyph.of(condition: weather.condition, description: weather.conditionDescription,
+                                                      icon: weather.conditionIcon).symbol)
+                        .symbolRenderingMode(.hierarchical)
+                        .scaledFont(15, weight: .medium, relativeTo: .subheadline, cap: .xxxLarge)
+                    Text(verbatim: WeatherUnits.degrees(weather.temperature, imperial: imperial))
+                        .scaledFont(15, weight: .bold, relativeTo: .subheadline, cap: .xxxLarge)
+                        .monospacedDigit()
+                }
+                if let quality = weather.airQuality {
+                    HStack(spacing: 3) {
+                        Text(LocalizedStringKey(AirQualityLabel.levelKey(quality.severity)))
+                            .scaledFont(10, weight: .semibold, relativeTo: .caption2, cap: .xxxLarge)
+                            .foregroundStyle(.secondary)
+                        Circle().fill(AirQualityColor.of(quality.severity)).frame(width: 6, height: 6)
+                    }
+                }
+            }
+            .foregroundStyle(.primary)
+            .frame(minWidth: 36, minHeight: 28)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .tint(.primary)
+        .controlSize(.large)
+        .help(Text(verbatim: label(weather)))
+        .accessibilityLabel(Text(verbatim: label(weather)))
+    }
+
+    /// The web's tooltip: "overcast clouds, 8°F • Air quality: Good".
+    private func label(_ weather: WeatherData) -> String {
+        let unit = imperial ? "°F" : "°C"
+        let temperature = WeatherUnits.temperature(weather.temperature, imperial: imperial).map(String.init) ?? "–"
+        var text = "\(weather.conditionDescription), \(temperature)\(unit)"
+        if let quality = weather.airQuality {
+            text += " • \(t("weather.airQuality")): \(t(AirQualityLabel.levelKey(quality.severity)))"
+        }
+        return text
+    }
+}
+
+/// Keeps the reading current as the camera comes to rest, on a view that's always there (the chip often isn't).
+struct WeatherRefreshing: ViewModifier {
+    private let store = WeatherStore.shared
+    @Environment(MapStore.self) private var map
+
+    func body(content: Content) -> some View {
+        content.task(id: map.restCount) {
+            try? await Task.sleep(for: .milliseconds(500))
+            // The launch camera doesn't come to rest through a gesture, so the first run waits for the map.
+            while !Task.isCancelled, map.engine?.cameraState == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            guard !Task.isCancelled, let center = map.engine?.center, let zoom = map.engine?.cameraState?.zoom else { return }
+            await store.update(center: center, zoom: zoom)
+        }
+    }
+}
+
+extension View {
+    func refreshesWeather() -> some View { modifier(WeatherRefreshing()) }
+}
+
+/// The reading the sheet opened with; it doesn't change while the sheet is up.
+private struct Shown: Identifiable {
+    let id = UUID()
+    let weather: WeatherData
+}
+
+/// The severity scale's colours, green to maroon. A data scale like a transit line's colour, so it ignores the theme.
+enum AirQualityColor {
+    static func of(_ severity: Int) -> Color {
+        switch AirQualityLabel.severity(severity) {
+        case 1: .green
+        case 2: .yellow
+        case 3: .orange
+        case 4: .red
+        case 5: .purple
+        default: Color(red: 0.49, green: 0.05, blue: 0.14)
+        }
+    }
+}
+
+extension WeatherGlyph {
+    var symbol: String {
+        switch self {
+        case .sun: "sun.max.fill"
+        case .moon: "moon.stars.fill"
+        case .cloud: "cloud.fill"
+        case .cloudSun: "cloud.sun.fill"
+        case .cloudMoon: "cloud.moon.fill"
+        case .rain: "cloud.rain.fill"
+        case .sunRain: "cloud.sun.rain.fill"
+        case .heavyRain: "cloud.heavyrain.fill"
+        case .drizzle: "cloud.drizzle.fill"
+        case .sleet: "cloud.sleet.fill"
+        case .snow: "cloud.snow.fill"
+        case .snowflake: "snowflake"
+        case .fog: "cloud.fog.fill"
+        case .wind: "wind"
+        case .thunderstorm: "cloud.bolt.rain.fill"
+        }
+    }
+}

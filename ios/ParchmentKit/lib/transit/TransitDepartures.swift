@@ -118,7 +118,13 @@ public nonisolated enum TransitDepartures {
         }
     }
 
-    /// `groupDepartures`: routes in bullet order, directions in board order, runs soonest first with unknown times last.
+    /// Whether the feed names each train rather than each line, as Metro-North's New Haven line runs as 1404, 1504…
+    private static func namesTrains(_ routes: [TransitDeparture.Route]) -> Bool {
+        Dictionary(grouping: routes, by: \.id).values.contains { $0.count > 1 }
+    }
+
+    /// `groupDepartures`: routes in bullet order, or by next departure where the feed names trains; directions in board
+    /// order; runs soonest first with unknown times last.
     public static func group(_ departures: [TransitDeparture], now: Date, unknownDirection: String, limit: Int? = nil,
                       dayLabels: DayLabels? = nil) -> [RouteGroup] {
         var routeOrder: [String] = []
@@ -136,17 +142,20 @@ public nonisolated enum TransitDepartures {
             if byDirection[key]?[headsign] == nil { directionOrder[key, default: []].append(headsign) }
             byDirection[key, default: [:]][headsign, default: []].append(dep)
         }
-        let soonest = { (a: TransitDeparture, b: TransitDeparture) -> Bool in
-            switch (minutesUntil(a, now: now), minutesUntil(b, now: now)) {
+        let sooner = { (x: Int?, y: Int?) -> Bool in
+            switch (x, y) {
             case let (x?, y?): x < y
             case (_?, nil): true
             default: false
             }
         }
-        let ordered = TransitBullets.order(routeOrder) { key in
+        let soonest = { (a: TransitDeparture, b: TransitDeparture) in sooner(minutesUntil(a, now: now), minutesUntil(b, now: now)) }
+        let bulletOrder = TransitBullets.order(routeOrder) { key in
             let route = routes[key]!
             return TransitBullets.Route(label: route.shortName?.nilIfEmpty ?? route.longName ?? "", color: route.color, id: route.id)
         }
+        let next = { (key: String) in byDirection[key]?.values.joined().compactMap { minutesUntil($0, now: now) }.min() }
+        let ordered = namesTrains(Array(routes.values)) ? bulletOrder.stableSorted { sooner(next($0), next($1)) } : bulletOrder
         return ordered.map { key in
             RouteGroup(routeKey: key, route: routes[key]!, directions: (directionOrder[key] ?? []).map { headsign in
                 let sorted = (byDirection[key]?[headsign] ?? []).stableSorted(by: soonest)

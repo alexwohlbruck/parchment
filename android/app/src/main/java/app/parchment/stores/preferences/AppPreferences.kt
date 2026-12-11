@@ -2,6 +2,7 @@ package app.parchment.stores.preferences
 
 import app.parchment.lib.geo.GridSnapMode
 import app.parchment.lib.map.CompassVisibility
+import app.parchment.lib.map.PointerGestures
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.Basemap
@@ -76,6 +77,7 @@ private fun mapFields(styleIds: Collection<String>): Validators = mapOf(
     "indoorMaps" to isBoolean,
     "northUpSnap" to isBoolean,
     "gridSnapMode" to oneOf(GridSnapMode.entries.map { it.id }),
+    "pointerGestures" to oneOf(PointerGestures.entries.map { it.id }),
     "locateFlySpeed" to oneOf(LocateFlySpeed.entries.map { it.id }),
     "startupLocation" to oneOf(StartupLocation.entries.map { it.id }),
     "satelliteImagery" to isStringArray,

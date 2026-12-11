@@ -2,6 +2,7 @@ package app.parchment.services.widgets
 
 import android.content.Context
 import android.graphics.Bitmap
+import java.io.File
 import app.parchment.AppContainer
 import app.parchment.lib.widgets.AROUND_YOU_SIZES
 import app.parchment.lib.widgets.MapFrame
@@ -38,7 +39,10 @@ object AroundYouRefresh {
         val maps = container.widgetStore.cache().maps.toMutableMap()
         val ratio = minOf(context.resources.displayMetrics.density, MAX_PIXEL_RATIO)
         for (dark in listOf(false, true)) {
-            val keys = AROUND_YOU_SIZES.filter { (family) -> needsRedraw(maps[mapSnapshotKey(family, dark)], here, nowMs) }
+            val keys = AROUND_YOU_SIZES.filter { (family) ->
+                val drawn = maps[mapSnapshotKey(family, dark)]
+                needsRedraw(drawn, here, nowMs) || drawn?.let { container.widgetStore.picture(it.file).length() == 0L } == true
+            }
             if (keys.isEmpty()) continue
             val variant = container.mapStore.settings.value.variant(dark)
             val style = WidgetTransit.attempt { container.basemapStyleService.load(variant, server, container.mapStore.settings.value.mapProjection) } ?: continue
@@ -46,7 +50,11 @@ object AroundYouRefresh {
                 val frame = MapFrame(here.lat, here.lng, zoom, size.first, size.second)
                 val bitmap = snapshot(context, style.json, frame, ratio) ?: continue
                 val name = "around-you-${mapSnapshotKey(family, dark)}.jpg"
-                container.widgetStore.picture(name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                // Written aside and moved into place, so a process killed mid-write never leaves an empty map behind.
+                val file = container.widgetStore.picture(name)
+                val partial = File(file.path + ".part")
+                partial.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                if (!partial.renameTo(file)) continue
                 maps[mapSnapshotKey(family, dark)] = MapSnapshotInfo(name, frame, nowMs)
             }
         }

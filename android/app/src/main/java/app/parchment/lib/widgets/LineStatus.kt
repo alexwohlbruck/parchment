@@ -16,7 +16,7 @@ import app.parchment.types.TransitRoute
 import java.time.Instant
 import kotlinx.serialization.Serializable
 
-/** A line the user rides: on a saved stop, or on a saved trip. [routeId] is feed-local. */
+/** A line the user rides: on a saved stop or saved trip, or ridden in the last two weeks. [routeId] is feed-local. */
 @Serializable
 data class WatchedLine(val feedId: String?, val routeId: String, val name: String, val bullet: WidgetBullet) {
     val key get() = "${feedId.orEmpty()}|$routeId"
@@ -38,6 +38,9 @@ fun namedLines(lines: List<WatchedLine>): List<WatchedLine> =
     orderBullets(lines.distinctBy { it.key }.map { if (it.name.isEmpty()) it.copy(name = it.bullet.label) else it }) {
         BulletRoute(it.bullet.label, it.bullet.color, id = it.routeId)
     }
+
+/** The saved stops' and trips' lines with those ridden lately, once each. */
+fun watchedWithRides(saved: List<WatchedLine>, ridden: List<WatchedLine>): List<WatchedLine> = namedLines(saved + ridden)
 
 /** The watched lines with a warning or worse in effect, severe first; an alert from another feed doesn't count. */
 fun lineProblems(lines: List<WatchedLine>, alerts: List<ServiceAlert>, nowMs: Long, t: Translate): List<LineProblem> {

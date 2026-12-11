@@ -97,6 +97,7 @@ final class GuidanceVoiceController: GuidanceVoice {
     }
 
     private func say(_ announcement: Announcement, puck: PuckState?) {
+        if let cue = WatchCues.cue(announcement) { WatchLinkService.shared.cue(cue) }
         if let utterance = utterance(announcement, puck: puck) {
             speech.speak(utterance)
         } else if let route, let text = text(announcement, puck: puck),

@@ -59,8 +59,10 @@ fun LayerRow(layer: Layer, depth: Int, modifier: Modifier = Modifier, dragHandle
     val edits = LocalAppContainer.current.layerEditsStore
     val scope = rememberCoroutineScope()
     val menu = rememberRowMenuState()
+    val navigator = app.parchment.router.LocalAppNavigator.current
     CompactListRow(
         modifier = modifier,
+        onClick = if (layer.custom && !archivedRow) ({ navigator.navigate(app.parchment.router.Route.LayerEditor(layer.id)) }) else null,
         menu = menu,
         startPadding = 16.dp + INDENT * depth,
         leading = { ItemIcon(layer.icon ?: "Layers", dragHandle, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost) },
@@ -140,7 +142,7 @@ private fun CountChip(count: Int) {
     )
 }
 
-/** Ungroup, Archive or Unarchive, and Delete layer after asking. Edit layer waits for the Layer editor. */
+/** Edit layer (custom layers), Ungroup, Archive or Unarchive, and Delete layer after asking. */
 @Composable
 fun LayerMenu(layer: Layer, inGroup: Boolean, menu: RowMenuState = rememberRowMenuState()) {
     val edits = LocalAppContainer.current.layerEditsStore
@@ -154,6 +156,17 @@ fun LayerMenu(layer: Layer, inGroup: Boolean, menu: RowMenuState = rememberRowMe
         onDelete = { confirm = true },
         menu = menu,
     ) { close ->
+        if (layer.custom) {
+            val navigator = app.parchment.router.LocalAppNavigator.current
+            DropdownMenuItem(
+                text = { Text(t("layers.actions.editLayer")) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                onClick = {
+                    close()
+                    navigator.navigate(app.parchment.router.Route.LayerEditor(layer.id))
+                },
+            )
+        }
         if (inGroup) {
             DropdownMenuItem(
                 text = { Text(t("layers.actions.ungroupLayer")) },

@@ -188,7 +188,7 @@ fun instruction(o: JsonObject) = RouteInstruction(
     roadClass = o.str("roadClass"),
 )
 
-private fun edge(o: JsonObject) = RouteEdgeSegment(
+internal fun edge(o: JsonObject) = RouteEdgeSegment(
     startDistance = o.num("startDistance") ?: 0.0,
     endDistance = o.num("endDistance") ?: 0.0,
     surface = o.str("surface"),

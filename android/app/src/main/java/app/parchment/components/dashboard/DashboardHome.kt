@@ -13,6 +13,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import app.parchment.lib.dashboard.TileStatus
 import app.parchment.components.command.Keycap
 import app.parchment.components.command.rememberPaletteAvailable
 import app.parchment.components.ui.HoverTooltip
@@ -46,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -119,11 +123,9 @@ private val libraryTiles = listOf(
     DashboardTile(R.string.library__entities__canvases__title__plural, R.drawable.ic_map, ThemeColor.Iris, Route.Library(LibraryKind.Canvases)),
 )
 
-private val askTile = DashboardTile(R.string.ask__title, R.drawable.ic_contact_support, ThemeColor.Teal, Route.Ask())
-
-private fun navigationTiles(askOffered: Boolean) = listOfNotNull(
+private fun navigationTiles(askOffered: Boolean, askRoute: Route.Ask) = listOfNotNull(
     DashboardTile(R.string.directions__title, R.drawable.ic_navigation, ThemeColor.Forest, Route.Directions()),
-    askTile.takeIf { askOffered },
+    DashboardTile(R.string.ask__title, R.drawable.ic_contact_support, ThemeColor.Teal, askRoute).takeIf { askOffered },
     DashboardTile(R.string.palette__commands__goto__pages__lookout, R.drawable.ic_radar, ThemeColor.Violet, Route.Lookout),
     DashboardTile(R.string.timeline__title, R.drawable.ic_history, ThemeColor.Amber, Route.Timeline()),
     DashboardTile(R.string.offlineMaps__title, R.drawable.ic_cloud_download, ThemeColor.Cobalt, Route.OfflineMaps),
@@ -143,23 +145,29 @@ fun DashboardHome(
     /** Opens what search picked or committed, ending search. */
     onSearchOpen: (Route) -> Unit,
     onNavigate: (Route) -> Unit,
-    account: @Composable (size: Dp) -> Unit,
+    /** The sync and account controls beside search; null where the desktop sidebar's footer holds them. */
+    account: (@Composable (size: Dp) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** The Navigation tiles; the desktop sidebar carries them instead, as the web's desktop does. */
+    showNavigation: Boolean = true,
+    /** The search row and its suggestions; the desktop list pane puts Material's docked search bar above instead. */
+    showSearch: Boolean = true,
 ) {
     val routes = rememberSearchRoutes()
     val searchHeight = rememberSearchHeight()
     val askOffered = rememberAskOffered()
+    val statuses = rememberTileStatuses()
     val scope = rememberCoroutineScope()
     val searchBack = rememberPredictiveBack(enabled = search.active) { search.end() }
     Column(modifier.fillMaxSize()) {
-        SearchRow(
+        if (showSearch) SearchRow(
             search,
             onFocus = onSearchFocus,
             onSubmit = { text -> if (text.isNotBlank()) onSearchOpen(routes.query(text)) },
             account = account,
             modifier = Modifier.padding(DASHBOARD_INSET),
         )
-        if (search.active) {
+        if (showSearch && search.active) {
             SearchSuggestionList(rememberSearchSuggestions(search), onOpen = { scope.launch { onSearchOpen(routes.suggestion(it)) } }, Modifier.weight(1f).predictiveBackCollapse(searchBack))
             return@Column
         }
@@ -178,11 +186,11 @@ fun DashboardHome(
                     .onSizeChanged { onLibraryBottom(searchHeight + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TileSection(stringResource(R.string.library__title), libraryTiles, onNavigate)
+                TileSection(stringResource(R.string.library__title), libraryTiles, statuses, onNavigate)
                 FrequentPlacesRow(Modifier.bleed(DASHBOARD_INSET), contentPadding = PaddingValues(horizontal = DASHBOARD_INSET))
             }
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
+                if (showNavigation) TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered, statuses.askRoute), statuses, onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -195,7 +203,7 @@ private fun SearchRow(
     search: SearchSession,
     onFocus: () -> Unit,
     onSubmit: (String) -> Unit,
-    account: @Composable (size: Dp) -> Unit,
+    account: (@Composable (size: Dp) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val height = rememberSearchHeight()
@@ -208,7 +216,7 @@ private fun SearchRow(
         horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f), keycap = !narrow)
-        if (!search.active) {
+        if (!search.active && account != null) {
             SyncStatusChip()
             account(height)
         }
@@ -250,6 +258,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                 .onPreviewKeyEvent { event -> searchFieldKey(event, search, focusManager) }
                 .focusRequester(search.focus)
                 .onFocusChanged {
+                    search.hasFocus = it.isFocused
                     if (it.isFocused && !search.focusQuietly) search.active = true
                     search.focusQuietly = false
                 },
@@ -292,13 +301,13 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
 }
 
 @Composable
-private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
+private fun TileSection(title: String, tiles: List<DashboardTile>, statuses: TileStatuses, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(title)
         val columns = LocalScreenLayout.current.tileColumns(LocalDensity.current.fontScale, LARGE_TEXT_SCALE)
         tiles.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { TileCard(it, { onNavigate(it.route) }, Modifier.weight(1f)) }
+                row.forEach { TileCard(it, statuses.of(it.route), { onNavigate(it.route) }, Modifier.weight(1f)) }
                 if (row.size < columns) Spacer(Modifier.weight(1f))
             }
         }
@@ -306,29 +315,55 @@ private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (
 }
 
 @Composable
-private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun TileCard(tile: DashboardTile, status: TileStatus?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val title = capitalize(stringResource(tile.title))
+    val statusText = status?.let { tileStatusText(it) }
     Card(
         onClick = onClick,
-        modifier = modifier.focusOutline(MaterialTheme.shapes.large),
+        modifier = modifier
+            .focusOutline(MaterialTheme.shapes.large)
+            .semantics(mergeDescendants = true) {
+                contentDescription = title
+                statusText?.let { stateDescription = it }
+            },
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
+      Box {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
+            Box {
+                ItemIcon(painterResource(tile.icon), color = tile.color, size = ItemIconSize.Sm, variant = ItemIconVariant.Ghost)
+                if (status != null) TileStatusBadge(status, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp))
+            }
             // One word never breaks mid-word in a narrow card's columns: it shrinks to 3/4 size first, as on iOS.
             val style = MaterialTheme.typography.titleSmall
             val oneLine = LocalDensity.current.fontScale < LARGE_TEXT_SCALE
-            Text(
-                capitalize(stringResource(tile.title)),
-                style = style,
-                maxLines = if (oneLine) 1 else Int.MAX_VALUE,
-                autoSize = if (oneLine) TextAutoSize.StepBased(minFontSize = style.fontSize * 0.75f, maxFontSize = style.fontSize) else null,
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = style,
+                    maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+                    autoSize = if (oneLine) TextAutoSize.StepBased(minFontSize = style.fontSize * 0.75f, maxFontSize = style.fontSize) else null,
+                )
+                if (statusText != null) {
+                    Text(
+                        statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (status?.error == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (oneLine) 1 else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
+        if (status?.indicator == TileStatus.Indicator.Progress) {
+            TileProgressBar(status, Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 3.dp))
+        }
+      }
     }
 }
 
@@ -346,6 +381,7 @@ fun rememberAskOffered(): Boolean {
     val me by container.authStore.me.collectAsStateWithLifecycle()
     val ask by container.askStore.state.collectAsStateWithLifecycle()
     val signedIn = me != null || container.askFixture
+    if (container.tileStatusFixture != null) return true
     LaunchedEffect(signedIn) { if (signedIn) container.askService.loadAccess() }
     return signedIn && ask.isOffered
 }

@@ -6,7 +6,7 @@ import ParchmentKit
 /// the filters, sort and Near me choice applied to them.
 @Observable
 final class SearchStore {
-    static let shared = SearchStore()
+    static var shared: SearchStore { WindowRegistry.shared.active.search }
 
     /// Which search the results belong to.
     private(set) var route: AppRoute?

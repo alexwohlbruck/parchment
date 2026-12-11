@@ -4,7 +4,7 @@ import ParchmentKit
 /// Runs the results view's searches, as `views/search/Search.vue` does: the first search and its match, paging,
 /// framing, refreshing as the map moves, and keeping the filters in the route.
 final class SearchResultsService {
-    static let shared = SearchResultsService()
+    static var shared: SearchResultsService { WindowRegistry.shared.active.searchResults }
 
     static let nearbyRadiusKm = 5.0
     static let fitCount = 12
@@ -16,6 +16,7 @@ final class SearchResultsService {
     private let store: SearchStore
     private let map: MapStore
     private let router: Router
+    private let places: PlaceService
     private let categories: CategoryStore
 
     private var searchTask: Task<Void, Never>?
@@ -27,8 +28,9 @@ final class SearchResultsService {
     private var programmaticUntil = Date.distantPast
     private var filtersRestored = false
 
-    init(search: SearchService = .shared, store: SearchStore = .shared, map: MapStore = .shared, router: Router = .shared,
+    init(search: SearchService = .shared, store: SearchStore, map: MapStore, router: Router, places: PlaceService,
          categories: CategoryStore = .shared) {
+        self.places = places
         self.search = search
         self.store = store
         self.map = map
@@ -239,7 +241,7 @@ final class SearchResultsService {
             route = .searchResults(query)
         }
         if let seed = destination.seed {
-            PlaceService.shared.open(seed, route: route, router: router)
+            places.open(seed, route: route)
         } else {
             router.push(route)
         }
@@ -294,7 +296,7 @@ final class SearchResultsService {
 
     /// A row or badge: seeds the place view with the listed place and opens it.
     func open(_ place: Place) {
-        PlaceService.shared.open(place, route: PlaceRoute.resultRoute(place), router: router)
+        places.open(place, route: PlaceRoute.resultRoute(place))
     }
 
     func openResult(id: String) {

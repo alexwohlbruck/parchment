@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The user's passkeys, with add and delete, as `PasskeyList.vue` on the web.
 struct PasskeyList: View {
+    @Environment(Router.self) private var router
     private enum LoadState { case loading, loaded, failed }
 
     @State private var passkeys: [Passkey] = []
@@ -194,7 +195,7 @@ struct PasskeyList: View {
                 await identity.refreshSlots()
                 BannerStore.shared.show(String(localized: "settings.auth.passkeys.refreshKeysTitle"), systemImage: "key.fill", actions: [
                     .init(title: String(localized: "settings.auth.passkeys.refreshKeysAction")) {
-                        Router.shared.push(.account())
+                        router.push(.account())
                         KeyRotationStore.shared.request()
                     },
                 ])

@@ -10,7 +10,7 @@ enum class ShortcutGroup(val titleKey: String) {
 
 /** What a shortcut does. The shell decides how; the table only says which keys ask for it. */
 enum class ShortcutAction {
-    FocusSearch, CommandPalette, OpenSettings, ToggleCard, Directions, Layers,
+    FocusSearch, CommandPalette, OpenSettings, ToggleCard, ToggleSidebar, Directions, Layers,
     ZoomIn, ZoomOut, Locate, ResetNorth,
     GoToDashboard, GoToDirections, GoToLibrary, GoToLookout, GoToTimeline, GoToOfflineMaps,
     Back, Close,
@@ -49,6 +49,7 @@ val APP_SHORTCUTS: List<AppShortcut> = listOf(
     AppShortcut(ShortcutAction.Directions, listOf(ctrl(KeyEvent.KEYCODE_D)), ShortcutGroup.Navigation, "directions.title"),
     AppShortcut(ShortcutAction.OpenSettings, listOf(ctrl(KeyEvent.KEYCODE_COMMA)), ShortcutGroup.Navigation, "settings.title"),
     AppShortcut(ShortcutAction.ToggleCard, listOf(ctrl(KeyEvent.KEYCODE_S, alt = true)), ShortcutGroup.Navigation, "general.expand"),
+    AppShortcut(ShortcutAction.ToggleSidebar, listOf(ctrl(KeyEvent.KEYCODE_S, shift = true)), ShortcutGroup.Navigation, "navigation.toggle"),
     AppShortcut(ShortcutAction.GoToDashboard, listOf(ctrl(KeyEvent.KEYCODE_1)), ShortcutGroup.Navigation, "palette.commands.goto.pages.dashboard"),
     AppShortcut(ShortcutAction.GoToDirections, listOf(ctrl(KeyEvent.KEYCODE_2)), ShortcutGroup.Navigation, "palette.commands.goto.pages.directions"),
     AppShortcut(ShortcutAction.GoToLibrary, listOf(ctrl(KeyEvent.KEYCODE_3)), ShortcutGroup.Navigation, "library.title"),

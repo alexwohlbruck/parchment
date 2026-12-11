@@ -8,7 +8,7 @@ struct CanvasesView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = CanvasesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -53,7 +53,6 @@ struct CanvasesView: View {
                     OfflineListState(retry: { Task { await store.refresh() } }) {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 } else {
                     ContentUnavailableView {
@@ -63,7 +62,6 @@ struct CanvasesView: View {
                     } actions: {
                         Button("canvases.actions.new", systemImage: "plus") { actions.create() }
                             .buttonStyle(.bordered)
-                            .controlSize(.small)
                     }
                 }
             } else if !query.isEmpty {

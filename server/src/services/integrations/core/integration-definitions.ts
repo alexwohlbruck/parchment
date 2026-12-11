@@ -10,6 +10,7 @@ import { OSM_SERVERS } from '../openstreetmap/osm-oauth-app-integration'
 export const availableIntegrations: IntegrationDefinition[] = [
   {
     id: IntegrationId.MAPBOX,
+    icon: 'mapbox',
     name: 'Mapbox',
     description: 'Interactive maps, geocoding, and navigation',
     color: '#4264FB',
@@ -24,6 +25,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.GOOGLE_MAPS,
+    icon: 'googlemaps',
     name: 'Google Maps',
     description: 'Comprehensive mapping and location services',
     color: '#4285F4',
@@ -39,6 +41,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.FOURSQUARE,
+    icon: 'foursquare',
     name: 'Foursquare',
     description:
       'Global POI coverage, reviews, photos, and hours — blends into search and enriches place details',
@@ -55,6 +58,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.PELIAS,
+    icon: 'openstreetmap',
     name: 'Pelias',
     description: 'Open-source geocoding and search',
     color: '#7EBC6F',
@@ -86,6 +90,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.OVERPASS,
+    icon: 'openstreetmap',
     name: 'Overpass API',
     description: 'OpenStreetMap data filtering and retrieval',
     color: '#7EBC6F',
@@ -101,6 +106,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.NOMINATIM,
+    icon: 'openstreetmap',
     name: 'Nominatim',
     description: 'Open-source geocoding and reverse geocoding',
     color: '#7EBC6F',
@@ -116,6 +122,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.VALHALLA,
+    icon: 'openstreetmap',
     name: 'Valhalla',
     description: 'Open-source routing engine for multimodal navigation',
     color: '#1976D2',
@@ -131,6 +138,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.GRAPHHOPPER,
+    icon: 'openstreetmap',
     name: 'GraphHopper',
     description: 'Fast and efficient routing engine with custom models',
     color: '#F7941E',
@@ -146,6 +154,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.MAPILLARY,
+    icon: 'mapillary',
     name: 'Mapillary',
     description: 'Street-level imagery platform',
     color: '#05CB63',
@@ -192,6 +201,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.WIKIDATA,
+    icon: 'wikidata',
     name: 'Wikidata',
     description: 'Structured knowledge base for enriching place information',
     color: '#339966',
@@ -207,6 +217,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.WIKIPEDIA,
+    icon: 'wikipedia',
     name: 'Wikipedia',
     description: 'Free encyclopedia content and place descriptions',
     color: '#888',
@@ -222,6 +233,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.WIKIMEDIA,
+    icon: 'wikimediacommons',
     name: 'Wikimedia Commons',
     description: 'Free media repository for place images',
     color: '#006699',
@@ -281,6 +293,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.FIRMS,
+    icon: 'nasa',
     name: 'NASA FIRMS',
     description: 'Active wildfire detections from satellite (VIIRS/MODIS)',
     color: '#E64A19',
@@ -294,6 +307,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.ESRI,
+    icon: 'esri',
     name: 'Esri',
     description: 'World Imagery for the satellite map, through ArcGIS Location Platform',
     color: '#0079C1',
@@ -375,6 +389,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.OPENSTREETMAP,
+    icon: 'openstreetmap',
     name: 'OpenStreetMap',
     description:
       'Configure OSM OAuth application credentials for user authentication',
@@ -397,6 +412,7 @@ export const availableIntegrations: IntegrationDefinition[] = [
   },
   {
     id: IntegrationId.OPENSTREETMAP_ACCOUNT,
+    icon: 'openstreetmap',
     name: 'OpenStreetMap Account',
     description:
       'Connect your OSM account to add notes, comments, and make quick edits',

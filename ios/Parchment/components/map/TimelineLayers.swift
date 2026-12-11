@@ -8,6 +8,8 @@ final class TimelineLayers {
     private static let pathsSourceId = "timeline-paths"
     private static let caseId = "timeline-paths-case"
     private static let lineId = "timeline-paths-line"
+    private static let transitSourceId = "timeline-transit"
+    private static let transitId = "timeline-transit"
     private static let stopsSourceId = "timeline-stops"
     private static let stopsId = "timeline-stops"
 
@@ -45,6 +47,16 @@ final class TimelineLayers {
         insertInSlot(line(Self.caseId, paths, colorKey: "case", width: 8), in: style)
         insertInSlot(line(Self.lineId, paths, colorKey: "main", width: 6), in: style)
 
+        let legs = drawing.rides.map { ride -> MLNPolylineFeature in
+            var coordinates = ride.points.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
+            let feature = MLNPolylineFeature(coordinates: &coordinates, count: UInt(coordinates.count))
+            feature.attributes = ["color": TravelModeColors.segmentColor(mode: "transit", lineColor: ride.lineColor)]
+            return feature
+        }
+        let transit = MLNShapeSource(identifier: Self.transitSourceId, shape: MLNShapeCollectionFeature(shapes: legs))
+        style.addSource(transit)
+        insertInSlot(line(Self.transitId, transit, colorKey: "color", width: 4), in: style)
+
         let pins = drawing.stops.map { stop -> MLNPointFeature in
             let feature = MLNPointFeature()
             feature.coordinate = CLLocationCoordinate2D(latitude: stop.lat, longitude: stop.lng)
@@ -64,10 +76,10 @@ final class TimelineLayers {
     }
 
     private func clear(_ style: MLNStyle) {
-        for id in [Self.stopsId, Self.lineId, Self.caseId] {
+        for id in [Self.stopsId, Self.transitId, Self.lineId, Self.caseId] {
             if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
         }
-        for id in [Self.stopsSourceId, Self.pathsSourceId] {
+        for id in [Self.stopsSourceId, Self.transitSourceId, Self.pathsSourceId] {
             if let source = style.source(withIdentifier: id) { style.removeSource(source) }
         }
     }

@@ -29,7 +29,7 @@ import app.parchment.stores.StartupLocation
 import app.parchment.stores.UnitSystem
 
 /** Sections in page order, for landing on one from search. */
-private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "units", "home-screen")
+private val SECTIONS = listOfNotNull("language".takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }, "map-behavior", "location", "location-history", "location-sharing", "units", "home-screen")
 
 
 @Composable

@@ -151,7 +151,10 @@ fun Ask(route: Route.Ask) {
             return@LaunchedEffect
         }
         route.thread?.let { id ->
-            if (store.state.value.threadId == id) return@LaunchedEffect
+            if (store.state.value.threadId == id) {
+                store.state.value.current?.takeIf { it.plan == null }?.trip?.let(service::replan)
+                return@LaunchedEffect
+            }
             container.askHistoryStore.load()
             container.askHistoryStore.thread(id)?.let { thread ->
                 service.cancel()
@@ -169,13 +172,15 @@ fun Ask(route: Route.Ask) {
 
     AskMap(state.mapPlaces, state.current?.reach, ::openPlace)
     LaunchedEffect(service) { service.openPlace.collect(::openPlace) }
+    // Leaving Ask clears the map; a question still running carries on, and the dashboard reports it (30).
     DisposableEffect(route) {
+        store.enter()
         onDispose {
             if (navigator.backStack.any { it is Route.Ask }) return@onDispose
-            service.cancel()
+            store.leave()
             val top = navigator.current
             if (store.state.value.exchanges.any { it.trip != null } && top !is Route.Directions && top !is Route.Trip) container.directionsStore.clearTrip()
-            store.reset()
+            if (!store.state.value.isRunning) store.reset()
         }
     }
 
@@ -206,7 +211,7 @@ fun Ask(route: Route.Ask) {
             }
             access == AskAccess.NotConfigured -> StateArea { EmptyState(t("ask.notConfigured"), null) { LucideIcon("MessageCircleQuestion", 32.dp) } }
             access == AskAccess.TurnedOff -> StateArea {
-                EmptyState(t("ask.off.title"), null, action = t("ask.off.action") to { navigator.navigate(Route.AskSettings) }) {
+                EmptyState(t("ask.off.title"), null, action = t("ask.off.action") to { navigator.navigate(Route.AskSettings()) }) {
                     Icon(painterResource(R.drawable.ic_power_settings_new), contentDescription = null, modifier = Modifier.size(32.dp))
                 }
             }
@@ -286,7 +291,7 @@ private fun Locked(title: String?, description: String) {
         Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (container.openRouterConnect.isOffered(server)) Button(onClick = { navigator.navigate(Route.ConnectOpenRouter()) }) { Text(t("ask.connect.action")) }
-            OutlinedButton(onClick = { navigator.navigate(Route.Integrations) }) { Text(t("ask.locked.addKey")) }
+            OutlinedButton(onClick = { navigator.navigate(Route.Integrations(focus = "openrouter")) }) { Text(t("ask.locked.addKey")) }
         }
     }
 }
@@ -313,7 +318,7 @@ private fun Home(modifier: Modifier) {
                 EmptyState(t("ask.history.empty"), null) { LucideIcon("MessagesSquare", 32.dp) }
             }
             else -> Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-                EmptyState(t("ask.history.off.title"), null, action = t("ask.history.off.action") to { navigator.navigate(Route.AskSettings) }) {
+                EmptyState(t("ask.history.off.title"), null, action = t("ask.history.off.action") to { navigator.navigate(Route.AskSettings()) }) {
                     LucideIcon("History", 32.dp)
                 }
             }

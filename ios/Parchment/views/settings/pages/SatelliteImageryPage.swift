@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The satellite imagery stack, top source first (`ImageryStackEditor` on the web's Appearance page): drag to reorder,
-/// swipe or Edit to remove, and Add from the toolbar.
+/// swipe or Edit to remove, and Add from the toolbar, which also opens the layer editor on a new source.
 struct SatelliteImageryPage: View {
     @Bindable private var map = MapSettingsStore.shared
     private let layers = LayersStore.shared
@@ -47,10 +47,13 @@ struct SatelliteImageryPage: View {
                     ForEach(unused, id: \.id) { layer in
                         Button(layer.name) { map.satelliteImagery.append(layer.id) }
                     }
+                    if !unused.isEmpty { Divider() }
+                    Button("settings.mapSettings.style.imagery.create", systemImage: "square.and.pencil") {
+                        Router.shared.push(.layerEditorNew(imagery: true))
+                    }
                 } label: {
                     Label("settings.mapSettings.style.imagery.add", systemImage: "plus")
                 }
-                .disabled(unused.isEmpty)
             }
             if !stack.isEmpty {
                 ToolbarItem(placement: .primaryAction) { EditButton() }

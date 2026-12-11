@@ -63,6 +63,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.ui.platform.LocalLayoutDirection
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.shell.LocalScreenLayout
+import app.parchment.components.shell.LocalShellStart
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -94,7 +95,8 @@ data class FloatingCard(val start: Dp, val width: Dp, val mapStart: Dp) {
 @Composable
 fun rememberFloatingCard(): FloatingCard {
     val screen = LocalScreenLayout.current
-    val inset = WindowInsets.safeDrawing.only(WindowInsetsSides.Start).asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    val inset = LocalShellStart.current.takeIf { it > 0.dp }
+        ?: WindowInsets.safeDrawing.only(WindowInsetsSides.Start).asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     val margin = FLOATING_MARGIN.value
     return FloatingCard(inset + FLOATING_MARGIN, screen.cardWidth(margin, inset.value).dp, screen.cardEnd(margin, inset.value).dp)
 }

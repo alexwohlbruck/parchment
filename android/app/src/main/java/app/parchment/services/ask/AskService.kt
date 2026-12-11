@@ -120,7 +120,7 @@ class AskService(
     private fun apply(event: AskEvent) {
         store.apply(event)
         when (event) {
-            is AskEvent.Trip -> store.state.value.current?.id?.let { preview(event.trip, it) }
+            is AskEvent.Trip -> if (store.isOpen) store.state.value.current?.id?.let { preview(event.trip, it) }
             is AskEvent.Archived -> when (event.kind) {
                 "route" -> routes.followArchived(event.id, event.archived)
                 "canvas" -> canvases.followArchived(event.id, event.archived)

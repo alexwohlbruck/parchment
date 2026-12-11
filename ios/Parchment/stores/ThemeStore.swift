@@ -45,6 +45,8 @@ final class ThemeStore {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// App-long: the store lives as long as the app, so the observer is never removed.
+    @ObservationIgnored private var windowObserver: NSObjectProtocol?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -53,14 +55,24 @@ final class ThemeStore {
         accentColor = AccentColor(stored: defaults.string(forKey: Self.accentColorKey))
     }
 
-    /// Styles whole windows rather than the view tree, so presented sheets follow too.
+    /// Styles whole windows rather than the view tree, so presented sheets follow too. Windows made later (a Mac
+    /// sheet, Settings, a second map window) are styled as they appear.
     func apply() {
         let windows = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
-        for window in windows {
-            window.overrideUserInterfaceStyle = colorScheme.interfaceStyle
-            window.tintColor = accentColor.primaryUIColor
+        windows.forEach(style)
+        if windowObserver == nil {
+            windowObserver = NotificationCenter.default.addObserver(forName: UIWindow.didBecomeVisibleNotification, object: nil,
+                                                                    queue: .main) { [weak self] note in
+                nonisolated(unsafe) let window = note.object as? UIWindow
+                MainActor.assumeIsolated { if let window { self?.style(window) } }
+            }
         }
+    }
+
+    private func style(_ window: UIWindow) {
+        window.overrideUserInterfaceStyle = colorScheme.interfaceStyle
+        window.tintColor = accentColor.primaryUIColor
     }
 }

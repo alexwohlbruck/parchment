@@ -21,12 +21,11 @@ struct GuidanceMapButtons: View {
                 button(camera.state == .overview ? "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath.fill"
                                                  : "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
                        label: t("guidance.camera.overview")) { camera.toggleOverview() }
-                if camera.state == .following {
-                    button(modeIcon, label: t("guidance.camera.modes.\(camera.effectiveMode.rawValue)")) {
-                        camera.cycleMode()
-                    }
-                } else {
-                    button("location.north.line.fill", label: t("guidance.camera.resume")) { camera.resume() }
+                // One button that changes, never a swap: glass inserted into a container traps on iOS 26.
+                let following = camera.state == .following
+                button(following ? modeIcon : "location.north.line.fill",
+                       label: following ? t("guidance.camera.modes.\(camera.effectiveMode.rawValue)") : t("guidance.camera.resume")) {
+                    if following { camera.cycleMode() } else { camera.resume() }
                 }
             }
         }

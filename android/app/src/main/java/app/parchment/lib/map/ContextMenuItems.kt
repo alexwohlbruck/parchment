@@ -29,6 +29,9 @@ sealed interface ContextMenuItem {
     data object DirectionsFrom : ContextMenuItem
     data object DirectionsTo : ContextMenuItem
     data object AddStop : ContextMenuItem
+
+    /** A note for mappers at the spot (26). */
+    data object AddNote : ContextMenuItem
     data class CopyLocation(val values: List<CopyValue>) : ContextMenuItem
     data class ViewIn(val services: List<ExternalMapService>) : ContextMenuItem
     data class EditMap(val editors: List<MapEditor>) : ContextMenuItem
@@ -55,7 +58,7 @@ fun contextMenuSections(spot: ContextSpot, multistop: Boolean, measuring: Boolea
         else -> null
     }
     val directions = if (multistop) listOf(ContextMenuItem.AddStop) else listOf(ContextMenuItem.DirectionsFrom, ContextMenuItem.DirectionsTo)
-    val act = directions + ContextMenuItem.Measure(measuring)
+    val act = directions + ContextMenuItem.AddNote + ContextMenuItem.Measure(measuring)
     return listOf(
         listOfNotNull(head, ContextMenuItem.OpenCoords(coords, Route.PlaceCoords(point.lat, point.lng))),
         act,

@@ -41,9 +41,36 @@ nonisolated extension GeoGeometry {
     }
 }
 
+nonisolated extension GeoGeometry {
+    /// As GeoJSON.
+    var json: JSONValue {
+        func position(_ p: GeoPosition) -> JSONValue { .array(p.map(JSONValue.number)) }
+        func positions(_ ps: [GeoPosition]) -> JSONValue { .array(ps.map(position)) }
+        func rings(_ rs: [[GeoPosition]]) -> JSONValue { .array(rs.map(positions)) }
+        return switch self {
+        case .point(let p): ["type": "Point", "coordinates": position(p)]
+        case .multiPoint(let ps): ["type": "MultiPoint", "coordinates": positions(ps)]
+        case .lineString(let ps): ["type": "LineString", "coordinates": positions(ps)]
+        case .multiLineString(let rs): ["type": "MultiLineString", "coordinates": rings(rs)]
+        case .polygon(let rs): ["type": "Polygon", "coordinates": rings(rs)]
+        case .multiPolygon(let ps): ["type": "MultiPolygon", "coordinates": .array(ps.map(rings))]
+        case .collection(let gs): ["type": "GeometryCollection", "geometries": .array(gs.map(\.json))]
+        }
+    }
+}
+
 nonisolated extension GeoFeature {
     init(json: JSONValue) {
         self.init(geometry: json["geometry"].flatMap(GeoGeometry.init(json:)), properties: json["properties"]?.objectValue ?? [:])
+    }
+
+    /// As a GeoJSON feature.
+    var json: JSONValue {
+        ["type": "Feature", "geometry": geometry?.json ?? .null, "properties": .object(properties)]
+    }
+
+    static func collection(_ features: [GeoFeature]) -> JSONValue {
+        ["type": "FeatureCollection", "features": .array(features.map(\.json))]
     }
 }
 

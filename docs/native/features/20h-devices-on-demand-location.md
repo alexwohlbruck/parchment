@@ -203,7 +203,7 @@ A new tab in Lookout, second after Friends: **Friends · Devices · Trackers · 
 - **This device, not primary:** a full-width **Use this {kind} as my location** button.
 - **Other devices:** **Remove** (destructive) at the bottom.
 
-**On the map:** while the Devices tab or a device detail is open, the user's devices with a location are drawn as 20g's disc plates with the device glyph, in the accent paint when fresh and the default paint at 80 % opacity when stale, with no pulse. They're hidden when the user leaves the tab. The user's own device is skipped, since 14's location puck already shows it. This isn't a layer in the layers sheet.
+**On the map:** the user's devices with a location are drawn as 20g's disc plates with the device glyph, in the accent paint when fresh (the list's 10 min) and the default paint at 80 % opacity when stale, with no pulse. They show whenever the Friends layer is on, and while the Devices tab is open even with it off; with both off, only the device whose page is open is drawn. The device in hand is skipped, since 14's location puck already shows it. Tapping a plate opens that device's page. A row's menu has **Show on map** (`friends.devices.showOnMap`), which flies the map to it at z15. There is no separate entry in the layers sheet; devices ride on the Friends layer.
 
 **Data:** `GET /devices` → `{ devices: [{ id, platform, formFactor, appVersion, osVersion, encryptedInfo, encryptedLocation, locationNonce, locationUpdatedAt, isPrimary, lastSeenAt, isCurrent }], primaryDeviceId }`. Stored decrypted in account `documents` `devices` (13a), replaced on each fetch and on `device:*` events, and cleared on sign-out.
 
@@ -269,7 +269,7 @@ All optional. Push is on for a platform only when all of its variables are set, 
 | `APNS_KEY_ID` | The `.p8` key's id (10 characters) |
 | `APNS_TEAM_ID` | The Apple developer team id |
 | `APNS_PRIVATE_KEY` | The `.p8` file's PEM text, newlines as `\n` |
-| `APNS_BUNDLE_ID` | `app.parchment.ios` (the topic base; the location topic adds `.location-query`) |
+| `APNS_BUNDLE_ID` | `app.parchment` (the topic base; the location topic adds `.location-query`) |
 | `FCM_PROJECT_ID` | The Firebase project id |
 | `FCM_SERVICE_ACCOUNT` | The service account JSON, base64-encoded |
 
@@ -738,7 +738,7 @@ Same conventions as 20: phone portrait, `--friends-fixture`, light and dark for 
 | `light-friend-detail-on-request` | that friend's detail with the location and "{name} gets a notification when you check" |
 | `light-settings-location-sharing` | Settings → Behavior → Location sharing |
 | `light-notification-look` | the look notification on the lock screen |
-| `light-map-devices` | the Devices tab's plates on the map |
+| `light-map-devices` | device plates on the map, one stale, beside friends |
 
 Web references: `/lookout` Devices tab and `/lookout/friend/<handle>` from the web build of the same change.
 
@@ -787,7 +787,8 @@ Web references: `/lookout` Devices tab and `/lookout/friend/<handle>` from the w
 - **Answering:** `services/devices/LocationRequestAnswerer.swift` with `OneShotLocator` (motion over 5 min, `requestLocation` at the chosen accuracy) and `RequestLedger` (answered ids and the budget in the App Group, shared with the extension).
 - **UI:** Lookout's Devices tab (`components/devices/DeviceList.swift`), the offer on the Devices and Friends tabs, `views/devices/DeviceDetailView.swift` at `device-detail` (this fixes `RouteParserTests.routeNamesMirrorTheWeb`), the switch in the Friends tab's sharing footer and Settings → Behavior → Location sharing.
 - **Not runnable yet:** `ParchmentLocationPush` (`CLLocationPushServiceExtension`) and `ParchmentNotificationService` are built and embedded but inert. `PushRegistration` registers nothing while the build settings `PARCHMENT_PUSH` and `PARCHMENT_LOCATION_PUSH` are `NO` (the default). To turn them on: add `aps-environment` to the app's entitlements and `com.apple.developer.location.push` to the app's and `ParchmentLocationPush`'s entitlements in `project.yml`, set both settings to `YES`, regenerate. Only then is the seed copied to the shared keychain group and `location-push.json` (sealed v2 under the personal key, not v1) written. The extension links ParchmentKit as well as the listed shared files; check its memory on a device.
-- **Not built:** device plates on the map (also missing on the web); the look notification's lock-screen screenshot.
+- **Map plates:** `components/map/DeviceMarkers.swift` (annotation views beside `TrackerMarkers`, held by `FriendMarkers`): a 28 pt accent disc with the `iphone`/`ipad` symbol, `.systemGray` at 80 % once stale, no pulse. Which devices show is `Devices.markers` (tests in `DevicesTests`); `DevicesStore.listOpen` follows Lookout's Devices tab and `openDeviceId` the device page. A row's context menu has Show on map. Shot on `--friends-fixture` without a server, so no basemap tiles.
+- **Not built:** the look notification's lock-screen screenshot.
 - **Engine crash, not 20h:** flying the camera into a detail page sometimes crashes the simulator build in `MLNMapView cameraIsChanging`, called from the engine's update thread (`_dispatch_assert_queue_fail`). The same stack appears in another worktree's report. The detail shots were taken with the fly disabled locally.
 
 ## Android as built
@@ -798,6 +799,7 @@ Web references: `/lookout` Devices tab and `/lookout/friend/<handle>` from the w
 - **FCM:** `ParchmentMessagingService` handles `locate` (service, or an expedited `LocateWorker` when demoted or refused), `look` and `shares`. `LookNotifications` posts on the `friend-looks` channel, tagged with the server's collapse id and grouped with a summary. `PushRegistration` sends `locate` only with background location and notifications on.
 - **Firebase without a file:** `firebase-messaging` is a dependency, but there is no google-services plugin. `app/build.gradle.kts` reads `android/app/google-services.json` into `BuildConfig.FCM_*` when the file exists, and `PushRegistration` initialises Firebase from those fields. Without the file the fields are empty, Firebase never starts and the app runs with push off. The file is git-ignored. It needs clients for both `app.parchment` and `app.parchment.debug`.
 - **UI:** the Devices tab (`components/devices/DeviceList.kt`; Lookout's tabs now scroll so all four fit), `views/devices/DeviceDetail.kt` at `device-detail` (added to `RoutePathTest`), the friend page's requests (`components/friends/FriendLocationRequest.kt`), "Tap to see location", and the switch (`components/friends/NotifyOnLookSection.kt`) in the sharing footer and Settings → Behavior.
+- **Map plates:** `components/map/markers/DeviceMarkers.kt` over the map beside the tracker plates: a 28 dp `primary` disc with `ic_smartphone`/`ic_tablet_android`, `outline` at 80 % once stale, no pulse. `Devices.markers` picks them (tests in `DevicesTest`); `DevicesStore.listOpen` and `openDeviceId` follow the Devices tab and the device page. The row's `more_vert` menu has Show on map. Checked on `--ez friends-fixture true`: plates, the stale tablet, Show on map and a plate tap opening the device.
 - **Not run live:** everything signed-in was checked with `--ez friends-fixture true` (`--es devices-fixture secondary|no-primary`, `--ez request-fixture true`) and unit tests. The FCM paths, the deferred service and the look notification need Firebase and a device.
 
 ## Decisions for the user

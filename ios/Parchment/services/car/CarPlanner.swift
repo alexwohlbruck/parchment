@@ -24,13 +24,13 @@ final class CarPlanner {
 
     var here: Coordinates? { location.coordinates }
 
-    /// Driving trips from here to `place`, as the planner returns them.
-    func plan(to place: CarPlace) async throws -> [TripOption] {
-        guard let here else { throw Failure.noLocation }
+    /// Trips from here (or `origin`) to `place` in `mode`, driving for the car, as the planner returns them.
+    func plan(to place: CarPlace, mode: String = SelectedMode.driving, from origin: Coordinates? = nil) async throws -> [TripOption] {
+        guard let here = origin ?? here else { throw Failure.noLocation }
         guard !ConnectivityService.shared.status.isOffline else { throw Failure.offline }
         let body = TripRequest.body(
             [TripStop(point: here, motion: location.startMotion), TripStop(point: place.coordinates, label: place.title, address: place.subtitle)],
-            TripRequestInputs(selectedMode: SelectedMode.driving, routingPreferences: NavigationPreferencesStore.shared.routing.forMode(SelectedMode.driving))
+            TripRequestInputs(selectedMode: mode, routingPreferences: NavigationPreferencesStore.shared.routing.forMode(mode))
         )
         let data = try await directions.plan(body)
         let response = TripResponse.tripsResponse(data, waypoints: [Waypoint(point: here), Waypoint(point: place.coordinates)])

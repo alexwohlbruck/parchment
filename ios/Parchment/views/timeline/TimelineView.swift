@@ -4,23 +4,24 @@ import SwiftUI
 /// `Timeline.vue`: where the user has been over a range, from their own location tracker, drawn on the map behind
 /// the sheet while it's open.
 struct TimelineView: View {
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     private let store = TimelineStore.shared
     private let integrations = IntegrationsStore.shared
     private let auth = AuthStore.shared
     private let app = AppStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         content
             .navigationTitle("timeline.title")
             .toolbar {
-                if isActive && !LocationRecordingStore.shared.settings.enabled {
+                if isActive && AppPlatform.recordsLocationInBackground && !LocationRecordingStore.shared.settings.enabled {
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
                             Button("locationRecording.timelineEntry", systemImage: "record.circle") {
-                                Router.shared.push(.behavior(section: "location-history"))
+                                router.push(.behavior(section: "location-history"))
                             }
                         } label: {
                             Label("general.more", systemImage: "ellipsis")
@@ -45,7 +46,7 @@ struct TimelineView: View {
             } description: {
                 Text("timeline.noIntegration.description") + Text(verbatim: "\n\n") + Text("timeline.noIntegration.details").foregroundStyle(.tertiary)
             } actions: {
-                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations) }
+                Button("timeline.noIntegration.configure") { router.push(.integrations(capability: "locationHistory")) }
                     .buttonStyle(.borderedProminent)
             }
         } else {
@@ -128,7 +129,7 @@ struct TimelineView: View {
                     Label("timeline.loadFailed", systemImage: "clock.arrow.circlepath")
                 } actions: {
                     if failure == .trackerDown || integrations.isDegraded(DawarichConfig.integrationId) {
-                        Button("timeline.checkIntegration") { Router.shared.push(.integrations) }
+                        Button("timeline.checkIntegration") { router.push(.integrations(focus: "dawarich")) }
                     }
                 }
             }

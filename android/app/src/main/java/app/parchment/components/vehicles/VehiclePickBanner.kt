@@ -19,21 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
-import app.parchment.components.ui.errorMessage
 import app.parchment.components.ui.t
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.vehicles.Vehicles
-import kotlinx.coroutines.launch
 
 /**
  * `VehicleLocationPickerBanner.vue`: while a vehicle's location is being picked, the next map tap sets it, and a banner
@@ -42,21 +38,12 @@ import kotlinx.coroutines.launch
 @Composable
 fun VehiclePickBanner(state: MapCanvasState, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
-    val context = LocalContext.current
     val translate = rememberTranslate()
-    val scope = rememberCoroutineScope()
+    val save = rememberPickSaver()
     val pick by container.vehiclesStore.pick.collectAsStateWithLifecycle()
     DisposableEffect(pick) {
         if (pick == null) return@DisposableEffect onDispose {}
-        state.onMapTap = { _, point ->
-            scope.launch {
-                try {
-                    container.vehiclesStore.picked(point)
-                } catch (e: Exception) {
-                    container.historyStore.error(errorMessage(e, context.resources))
-                }
-            }
-        }
+        state.onMapTap = { _, point -> save(point) }
         onDispose { state.onMapTap = null }
     }
     val last = remember { arrayOfNulls<String>(1) }

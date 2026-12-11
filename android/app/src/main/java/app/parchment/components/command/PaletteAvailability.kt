@@ -1,13 +1,13 @@
 package app.parchment.components.command
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import app.parchment.lib.layout.LayoutMode
+import app.parchment.services.platform.isLaptop
 
 /** A keyboard with keys is attached and not slid away. */
 fun hasHardwareKeyboard(configuration: Configuration) =
@@ -17,7 +17,7 @@ fun hasHardwareKeyboard(configuration: Configuration) =
 fun paletteAvailable(context: Context, configuration: Configuration = context.resources.configuration): Boolean =
     hasHardwareKeyboard(configuration) ||
         configuration.screenWidthDp >= LayoutMode.MEDIUM_MIN_DP ||
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_PC)
+        context.isLaptop()
 
 @Composable
 fun rememberPaletteAvailable(): Boolean {

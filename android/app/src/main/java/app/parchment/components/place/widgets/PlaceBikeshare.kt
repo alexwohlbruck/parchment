@@ -1,6 +1,6 @@
 package app.parchment.components.place.widgets
 
-import androidx.compose.animation.AnimatedContent
+import app.parchment.components.ui.TickingText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -70,9 +70,7 @@ fun PlaceBikeshare(status: BikeshareStatus, modifier: Modifier = Modifier) {
                 stats.forEach { stat ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Icon(painterResource(stat.icon), contentDescription = null, tint = if (stat.accent) MaterialTheme.colorScheme.primary else muted, modifier = Modifier.size(20.dp))
-                        AnimatedContent(stat.count, label = stat.key) { count ->
-                            Text(count.toString(), style = MaterialTheme.typography.displaySmall, color = if (count == 0) muted else MaterialTheme.colorScheme.onSurface)
-                        }
+                        TickingText(stat.count.toString(), MaterialTheme.typography.displaySmall, if (stat.count == 0) muted else MaterialTheme.colorScheme.onSurface)
                         Text(stat.label, style = MaterialTheme.typography.bodySmall, color = muted)
                     }
                 }

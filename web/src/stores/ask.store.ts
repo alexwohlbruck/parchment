@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { turnQuestion } from '@/lib/ask/ask-skills'
+import type { AskUnseen } from '@/lib/dashboard/tile-status'
 import type { AskAccess, AskEvent, AskExchange, AskSkill, AskThread, AskTripPlan, AskTurn } from '@/types/ask.types'
 
 export const useAskStore = defineStore('ask', () => {
@@ -11,6 +12,9 @@ export const useAskStore = defineStore('ask', () => {
   const threadCreatedAt = ref(0)
   /** Saved threads, newest first. */
   const threads = shallowRef<AskThread[]>([])
+  /** Ask's page is open; a question that ends while it isn't is reported on the dashboard. */
+  const viewing = ref(false)
+  const unseen = ref<AskUnseen>(null)
 
   const current = computed(() => exchanges.value.at(-1) ?? null)
   const isRunning = computed(() => current.value?.status === 'running')
@@ -30,6 +34,19 @@ export const useAskStore = defineStore('ask', () => {
         },
       ]),
   )
+
+  function enter() {
+    viewing.value = true
+    unseen.value = null
+  }
+
+  function leave() {
+    viewing.value = false
+  }
+
+  function finishAway(outcome: 'done' | 'error') {
+    if (!viewing.value) unseen.value = outcome
+  }
 
   function updateCurrent(change: (exchange: AskExchange) => AskExchange) {
     const last = exchanges.value.at(-1)
@@ -111,11 +128,9 @@ export const useAskStore = defineStore('ask', () => {
         fail(event.message)
         break
       case 'done':
-        updateCurrent(exchange =>
-          exchange.status === 'running'
-            ? { ...exchange, status: 'done', drafts: undefined, finishedAt: Date.now() }
-            : exchange,
-        )
+        if (current.value?.status !== 'running') break
+        updateCurrent(exchange => ({ ...exchange, status: 'done', drafts: undefined, finishedAt: Date.now() }))
+        finishAway('done')
         break
     }
   }
@@ -127,11 +142,13 @@ export const useAskStore = defineStore('ask', () => {
 
   function fail(message: string) {
     updateCurrent(exchange => ({ ...exchange, status: 'error', error: message, drafts: undefined, finishedAt: Date.now() }))
+    finishAway('error')
   }
 
   function reset() {
     exchanges.value = []
     threadId.value = null
+    unseen.value = null
   }
 
   return {
@@ -140,6 +157,7 @@ export const useAskStore = defineStore('ask', () => {
     threadId,
     threadCreatedAt,
     threads,
+    unseen,
     current,
     isRunning,
     history,
@@ -149,5 +167,7 @@ export const useAskStore = defineStore('ask', () => {
     setPlan,
     fail,
     reset,
+    enter,
+    leave,
   }
 })

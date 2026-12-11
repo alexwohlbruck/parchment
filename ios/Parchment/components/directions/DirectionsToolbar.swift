@@ -18,6 +18,7 @@ struct DirectionsToolbar: View {
                     .contentTransition(.numericText())
             }
             .tint(store.departureTime != nil || store.arriveBy != nil ? Theme.primary : .secondary)
+            .layoutPriority(1)
             Spacer(minLength: 0)
             sortMenu
             viewMenu
@@ -50,11 +51,15 @@ struct DirectionsToolbar: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Label { Text(t("directions.sort." + store.effectiveSort)).lineLimit(1) } icon: {
+            ViewThatFits(in: .horizontal) {
+                Label { Text(t("directions.sort." + store.effectiveSort)).lineLimit(1) } icon: {
+                    Image(systemName: "arrow.up.arrow.down")
+                }
+                .fixedSize()
                 Image(systemName: "arrow.up.arrow.down")
             }
-            .fixedSize()
         }
+        .accessibilityLabel(Text(t("directions.sort." + store.effectiveSort)))
     }
 
     private var viewMenu: some View {

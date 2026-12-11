@@ -4,7 +4,8 @@ import SwiftUI
 /// Settings → Ask, as `AskPage.vue`: whether Ask is on and suggested, what it may use, history, the key, and this
 /// month's questions on the server's key.
 struct AskPage: View {
-    let route: AppRoute
+    @Environment(Router.self) private var router
+    var section: String?
 
     @State private var confirmingClear = false
     @Environment(\.locale) private var locale
@@ -16,7 +17,7 @@ struct AskPage: View {
     private var values: AskPreferences { preferences.preferences }
 
     var body: some View {
-        SettingsForm(section: nil) {
+        SettingsForm(section: section) {
             SettingsSection("settings.ask.title", id: "ask") {
                 toggle(\.enabled, title: "settings.ask.enabled.title", description: "settings.ask.enabled.description", icon: "questionmark.bubble")
                 if values.enabled {
@@ -24,12 +25,12 @@ struct AskPage: View {
                 }
             }
             if values.enabled {
-                SettingsSection("settings.ask.data.title", id: "data") {
+                SettingsSection("settings.ask.data.title", id: "ask-data") {
                     toggle(\.shareLocation, title: "settings.ask.shareLocation.title", description: "settings.ask.shareLocation.description",
                            icon: "location.fill")
                     toggle(\.webSearch, title: "settings.ask.webSearch.title", description: "settings.ask.webSearch.description", icon: "globe")
                 }
-                SettingsSection("settings.ask.history.title", id: "history") {
+                SettingsSection("settings.ask.history.title", id: "ask-history") {
                     toggle(\.saveHistory, title: "settings.ask.history.save.title", description: "settings.ask.history.save.description",
                            icon: "clock.arrow.circlepath")
                     if values.saveHistory {
@@ -41,8 +42,8 @@ struct AskPage: View {
                     }
                     saved
                 }
-                SettingsSection("settings.ask.key.title", id: "key") {
-                    Button { Router.shared.push(.integrations) } label: {
+                SettingsSection("settings.ask.key.title", id: "ask-key") {
+                    Button { router.push(.integrations(focus: "openrouter")) } label: {
                         LabeledContent {
                             Text("settings.ask.key.action")
                         } label: {
@@ -86,7 +87,7 @@ struct AskPage: View {
             SettingsItem(title: Text("settings.ask.history.clear.title"),
                          description: Text(verbatim: t("settings.ask.history.clear.description", ["count": count])), systemImage: "trash")
             HStack(spacing: 8) {
-                Button("settings.ask.history.see") { Router.shared.push(.ask(AskQuery())) }
+                Button("settings.ask.history.see") { router.push(.ask(AskQuery())) }
                     .buttonStyle(.bordered)
                 Button("settings.ask.history.clear.action", role: .destructive) { confirmingClear = true }
                     .buttonStyle(.bordered)

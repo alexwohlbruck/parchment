@@ -1,10 +1,5 @@
 package app.parchment.components.map.contextmenu
 
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import app.parchment.components.ui.predictiveBackSheet
-import app.parchment.components.ui.rememberPredictiveBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -35,9 +30,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -57,10 +55,13 @@ import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.place.card.PlaceCategoryIcon
 import app.parchment.components.sheet.BottomSheet
-import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.BottomSheetState
+import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.ui.CompactListRow
+import app.parchment.components.ui.LucideIcon
 import app.parchment.components.ui.TextPlaceholder
+import app.parchment.components.ui.predictiveBackSheet
+import app.parchment.components.ui.rememberPredictiveBack
 import app.parchment.lib.map.ContextMenuItem
 import app.parchment.lib.map.coordinatesLabel
 import app.parchment.stores.map.MapContextMenu
@@ -193,6 +194,14 @@ private fun ActionButtons(items: List<ContextMenuItem>, actions: ContextMenuActi
 /** A row that opens its submenu as a dropdown anchored to it. */
 @Composable
 private fun SubmenuRow(item: ContextMenuItem, actions: ContextMenuActions) {
+    if (item == ContextMenuItem.AddNote) {
+        CompactListRow(
+            headline = { Text(stringResource(R.string.notes__addNote)) },
+            leading = { LucideIcon("MessageSquarePlus", 24.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onClick = { actions.run(item) },
+        )
+        return
+    }
     val (label, icon) = submenuOf(item) ?: return
     var expanded by remember { mutableStateOf(false) }
     Box {

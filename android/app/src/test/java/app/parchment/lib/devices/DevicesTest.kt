@@ -1,6 +1,7 @@
 package app.parchment.lib.devices
 
 import app.parchment.lib.friends.FriendLocation
+import app.parchment.lib.friends.LocationData
 import app.parchment.lib.identity.DeviceEncryption
 import app.parchment.types.Coordinates
 import org.junit.Assert.assertEquals
@@ -79,5 +80,28 @@ class DevicesTest {
         assertTrue(FriendLocation.shouldBroadcast(here, now, null, now - 15 * 60_000, here, pushRoute = true))
         assertEquals(300_000L, FriendLocation.stillIntervalMs(pushRoute = true))
         assertEquals(60_000L, FriendLocation.stillIntervalMs(pushRoute = false))
+    }
+
+    @Test
+    fun theMapDrawsOtherDevicesWithALocationNeverTheOneInHand() {
+        val at = LocationData(1.0, 2.0, timestamp = 0.0)
+        val devices = listOf(view("this", current = true).copy(location = at), view("pad").copy(location = at), view("silent", reported = null))
+        val markers = Devices.markers(devices, showAll = true, openDeviceId = null)
+        assertEquals(listOf("pad"), markers.map { it.id })
+        assertEquals(Coordinates(1.0, 2.0), markers.single().coordinates)
+    }
+
+    @Test
+    fun withTheLayerOffOnlyTheOpenDeviceIsDrawn() {
+        val at = LocationData(1.0, 2.0, timestamp = 0.0)
+        val devices = listOf(view("pad").copy(location = at), view("phone").copy(location = at))
+        assertTrue(Devices.markers(devices, showAll = false, openDeviceId = null).isEmpty())
+        assertEquals(listOf("phone"), Devices.markers(devices, showAll = false, openDeviceId = "phone").map { it.id })
+    }
+
+    @Test
+    fun aMarkerGoesStaleWithItsReport() {
+        assertTrue(Devices.isFresh(now - 599_000, now))
+        assertFalse(Devices.isFresh(now - Devices.FRESH_MS, now))
     }
 }

@@ -52,6 +52,7 @@ final class TransitNetworkLayers {
     /// How long a line or leg may go unclaimed by the tiles before Portolan draws it from its own data.
     private static let reconcileDeadline: Duration = .milliseconds(2500)
 
+    private let transitRoute: TransitRouteStore
     private weak var style: MLNStyle?
     private var layers: PortolanLayers?
     private var state = TransitNetworkState()
@@ -86,6 +87,10 @@ final class TransitNetworkLayers {
     private let font = UIFont.systemFont(ofSize: 100, weight: .semibold)
 
     private var isOn: Bool { state.enabled && style != nil && layers != nil }
+
+    init(transitRoute: TransitRouteStore) {
+        self.transitRoute = transitRoute
+    }
 
     /// A new style drops every runtime layer, so the network goes back on from scratch.
     func attach(to style: MLNStyle, layers: PortolanLayers?, bounds: @escaping () -> PortolanMounts.Viewport?) {
@@ -520,7 +525,7 @@ final class TransitNetworkLayers {
 
     /// While the network is on, it draws an open line page itself, so the plain overlay stands down.
     private func syncDrawnByNetwork() {
-        TransitRouteStore.shared.setDrawnByNetwork(isOn && state.isolate != nil)
+        transitRoute.setDrawnByNetwork(isOn && state.isolate != nil)
     }
 
     /// Forgets what claimed the line and legs, and gives the tiles `reconcileDeadline` to claim them again.

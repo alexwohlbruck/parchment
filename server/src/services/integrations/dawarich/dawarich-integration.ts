@@ -13,6 +13,7 @@ import {
 import type {
   LocationHistory,
   LocationHistoryRequest,
+  LocationTracePoint,
   PlaceVisitHistory,
   PlaceVisitHistoryRequest,
   PlaceVisitSummary,
@@ -76,6 +77,7 @@ export class DawarichIntegration
     locationHistory: {
       getLocationHistory: this.getLocationHistory.bind(this),
       getPlaceVisitHistory: this.getPlaceVisitHistory.bind(this),
+      getTrace: this.getTrace.bind(this),
     } satisfies LocationHistoryCapability,
   }
 
@@ -295,6 +297,32 @@ export class DawarichIntegration
         instanceUrlHash: hashInstanceUrl(credentials.endpoint),
       },
     }
+  }
+
+  /** `GET /api/v1/points` for one trip: two pages of 1,000 covers a 30-minute ride at a fix a second. */
+  async getTrace(
+    credentials: IntegrationCredentials,
+    range: { start: Date; end: Date },
+  ): Promise<LocationTracePoint[]> {
+    const client = this.buildClient(credentials)
+    const PER_PAGE = 1000
+    const MAX_PAGES = 2
+    const points: LocationTracePoint[] = []
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const { data, headers } = await client.get<unknown>('/api/v1/points', {
+        params: {
+          start_at: range.start.toISOString(),
+          end_at: range.end.toISOString(),
+          order: 'asc',
+          page,
+          per_page: PER_PAGE,
+        },
+      })
+      points.push(...this.adapter.toTracePoints(data))
+      const totalPages = Number.parseInt((headers['x-total-pages'] as string | undefined) ?? '1', 10)
+      if (!Number.isFinite(totalPages) || page >= totalPages) break
+    }
+    return points.sort((a, b) => a.time! - b.time!)
   }
 
   private buildClient(credentials: IntegrationCredentials): AxiosInstance {

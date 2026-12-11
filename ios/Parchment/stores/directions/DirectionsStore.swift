@@ -10,7 +10,7 @@ enum TripView: String {
 /// `plannedAt` name the search `trips` answers, so coming back from a trip page shows the list as it was.
 @Observable
 final class DirectionsStore {
-    static let shared = DirectionsStore()
+    static var shared: DirectionsStore { WindowRegistry.shared.active.directions }
 
     private enum Key {
         static let selectedMode = "selectedMode"
@@ -67,7 +67,7 @@ final class DirectionsStore {
     /// Tokens by `savedTripKey`, so each trip is stored once however often it's opened or shared (`trip-snapshot.service`).
     @ObservationIgnored private var snapshots: [String: Task<String?, Never>] = [:]
 
-    init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, places: PlaceService = .shared,
+    init(defaults: UserDefaults = .standard, service: DirectionsService = .shared, places: PlaceService,
          location: LocationService = .shared, portolan: PortolanStore = .shared, preferences: NavigationPreferencesStore = .shared,
          now: @escaping () -> Date = { .now }) {
         self.defaults = defaults
@@ -342,7 +342,7 @@ final class DirectionsStore {
             guard let id = waypoint.place?.id, DirectionsUrl.shareableWaypointId(id) != nil, !hydrated.contains(id) else { continue }
             hydrated.insert(id)
             Task {
-                guard let full = try? await PlaceService.shared.details(for: PlaceRoute.route(for: id)),
+                guard let full = try? await places.details(for: PlaceRoute.route(for: id)),
                       waypoints.indices.contains(index), waypoints[index].place?.id == id
                 else { return }
                 waypoints[index].place = full

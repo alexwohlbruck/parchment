@@ -49,6 +49,7 @@ enum QuickActions {
 final class ParchmentSceneDelegate: NSObject, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         if let item = connectionOptions.shortcutItem { QuickActions.launched(with: item) }
+        if let scene = scene as? UIWindowScene { LaunchCover.install(on: scene) }
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) {

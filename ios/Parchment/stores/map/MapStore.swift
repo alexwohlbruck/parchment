@@ -19,6 +19,8 @@ protocol MapEngine: AnyObject {
     /// The wide layout's panel covers the map's leading side; fits and the centre keep clear of it.
     func setLeadingPadding(_ padding: CGFloat)
     func updateAttribution()
+    /// The data providers the loaded style's sources credit.
+    var attributions: [MapAttribution] { get }
     func showSelectedPlace(_ place: SelectedPlace?)
     /// Frames a place with the content sheet at `sheetCover` points tall.
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)
@@ -61,7 +63,7 @@ struct SelectedPlace: Equatable {
 
 @Observable
 final class MapStore {
-    static let shared = MapStore()
+    static var shared: MapStore { WindowRegistry.shared.active.map }
 
     var bearing: Double = 0
     var pitch: Double = 0
@@ -125,6 +127,9 @@ final class MapStore {
     /// Past half the screen the map is being read, not navigated, so its controls step aside.
     var isCoveredPastHalf: Bool { contentSheetCover > screenHeight / 2 }
 
+    /// Too little map shows to aim at, as with a sheet at full height.
+    var isMapMostlyHidden: Bool { visibleArea.height < screenHeight / 4 }
+
     @ObservationIgnored weak var engine: MapEngine?
     /// Called when the camera comes to rest, with whether the user moved it.
     @ObservationIgnored var onCameraIdle: ((_ byUser: Bool) -> Void)?
@@ -139,10 +144,15 @@ final class MapStore {
     /// Called when the user pans, pinches or rotates the map, which frees guidance's camera.
     @ObservationIgnored var onUserCameraGesture: (() -> Void)?
 
-    /// Where the map opens: a launch camera, else where it last rested.
+    /// Where the map opens: a launch camera, else where this window's map last rested, else where any map did.
     var initialCamera: MapCamera {
-        launchCamera ?? persistedCamera ?? .default
+        launchCamera ?? windowCamera ?? persistedCamera ?? .default
     }
+
+    /// The camera the window was closed with, brought back with it.
+    @ObservationIgnored var windowCamera: MapCamera?
+    /// Told where the camera rested, for the window to keep.
+    @ObservationIgnored var onCameraRest: ((MapCamera) -> Void)?
 
     /// A camera the launch asked for, which wins over the startup location.
     var launchCamera: MapCamera? {
@@ -167,6 +177,7 @@ final class MapStore {
 
     /// Kept once the map has been still for a moment, so a gesture's every frame isn't written.
     func cameraDidRest(_ camera: MapCamera) {
+        onCameraRest?(camera)
         persistTask?.cancel()
         persistTask = Task { [defaults] in
             try? await Task.sleep(for: .milliseconds(500))
@@ -194,6 +205,11 @@ final class MapStore {
         engine?.frame(.fit(box, maxZoom: 15, duration: 1), sheetCover: framingCover)
     }
 
+    /// Fits a layer's data, however close that is (`fitBounds` with no max zoom).
+    func fit(_ bounds: PlaceGeometry.Bounds, duration: Double = 0.9) {
+        engine?.frame(.fit(bounds, maxZoom: 22, duration: duration), sheetCover: framingCover)
+    }
+
     /// Fits points once, at zoom 15 or wider, against the sheet at its opening height.
     func fit(_ points: [Coordinates], maxZoom: Double, duration: Double = 1) {
         guard let first = points.first else { return }
@@ -205,7 +221,7 @@ final class MapStore {
     }
 
     /// The sheet's opening height on phones, which frames are fitted against rather than wherever it is mid-animation.
-    private var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
+    var framingCover: CGFloat { isWide ? floatingBottomCover : screenHeight / 2 }
 
     func resetNorth() { engine?.resetNorth() }
     func orient(bearing: Double, pitch: Double) { engine?.orient(bearing: bearing, pitch: pitch) }

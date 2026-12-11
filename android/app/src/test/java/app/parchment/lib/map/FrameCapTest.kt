@@ -72,17 +72,23 @@ class FrameCapTest {
         assertEquals(250L, mapPlacementIntervalMs(RenderQuality.Battery, ThermalTier.Nominal))
     }
 
-    @Test fun thermalHeadroomAndSustainedLightEscalateWithHysteresis() {
+    @Test fun thermalHeadroomStepsWithHysteresis() {
         assertEquals(ThermalTier.Nominal, thermalTierOf(status = 0, headroom = 0.55f))
         assertEquals(ThermalTier.Warm, thermalTierOf(status = 0, headroom = 0.72f))
         assertEquals(ThermalTier.Warm, thermalTierOf(status = 0, headroom = 0.65f, current = ThermalTier.Warm))
         assertEquals(ThermalTier.Nominal, thermalTierOf(status = 0, headroom = 0.55f, current = ThermalTier.Warm))
-        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 0.92f, current = ThermalTier.Warm))
-        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 0.84f, current = ThermalTier.Hot))
-        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = 0.75f, current = ThermalTier.Hot))
-        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = Float.NaN, warmForMs = 15_000L))
-        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = Float.NaN, warmForMs = SUSTAINED_WARM_MS))
-        assertEquals(ThermalTier.Hot, thermalTierOf(status = 2, headroom = Float.NaN))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = 0.95f, current = ThermalTier.Warm))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 1.02f, current = ThermalTier.Warm))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 1, headroom = 0.92f, current = ThermalTier.Hot))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1, headroom = 0.85f, current = ThermalTier.Hot))
+    }
+
+    @Test fun onlySevereThermalStatusIsHot() {
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 1))
+        assertEquals(ThermalTier.Warm, thermalTierOf(status = 2))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 3))
+        assertEquals(ThermalTier.Hot, thermalTierOf(status = 4))
+        assertEquals(RenderQuality.Balanced, mapRenderQuality(powerSave = false, lowEnd = false, thermal = thermalTierOf(status = 2)))
     }
 
     @Test fun lowEndIsLowRamUnderAbout6GbOrAnOldPerformanceClass() {

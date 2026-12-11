@@ -5,7 +5,7 @@ import SwiftUI
 struct PublicLinkShell: View {
     @State private var detent = PresentationDetent.medium
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         MapView(controlsVisible: false)

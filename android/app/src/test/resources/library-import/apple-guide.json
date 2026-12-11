@@ -1,0 +1,39 @@
+{
+  "name": "Lisbon weekend",
+  "places": [
+    {
+      "key": "apple:0",
+      "status": "matched",
+      "place": {
+        "externalIds": {
+          "osm": "way/1"
+        },
+        "name": "Time Out Market",
+        "address": null,
+        "lat": 38.7069,
+        "lng": -9.1459,
+        "icon": "utensils",
+        "iconPack": "lucide",
+        "category": "marketplace"
+      }
+    },
+    {
+      "key": "apple:1",
+      "status": "located",
+      "place": {
+        "externalIds": {
+          "coords": "38.711600/-9.129900"
+        },
+        "name": "Miradouro",
+        "address": null,
+        "lat": 38.7116,
+        "lng": -9.1299
+      }
+    },
+    {
+      "key": "apple:2",
+      "status": "missing",
+      "place": null
+    }
+  ]
+}

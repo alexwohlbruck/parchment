@@ -1,29 +1,34 @@
 import Foundation
 
-/// One raster source in the satellite basemap's stack.
+/// One source in the satellite basemap's stack: a raster, or 3D tiles drawn by the engine's `mesh-3d` layer.
 nonisolated struct ImagerySource: Equatable, Sendable {
+    enum Kind: Equatable, Sendable { case raster, tiles3d }
+
     var id: String
     var source: [String: JSONValue]
     var paint: [String: JSONValue]?
+    var kind: Kind = .raster
 }
 
-/// The aerial imagery under Hybrid and Aerial, from the web's `imagery-stack.ts`. Photorealistic 3D isn't drawn yet.
+/// The aerial imagery under Hybrid and Aerial, from the web's `imagery-stack.ts`.
 nonisolated enum ImageryStack {
     static let prefix = "imagery:"
     /// The stack when the user hasn't chosen one, top first (`DEFAULT_IMAGERY_STACK`).
     static let defaultStack = ["default:imagery-usgs-naip", "default:imagery-esri"]
 
     private static let photorealisticType = "3d-tiles"
-    /// The engine can't draw 3D tiles yet (16b), so Photorealistic 3D isn't offered even to premium users.
-    static let engineDrawsMesh = false
+    /// Whether the engine draws 3D tiles (the fork's `mesh-3d` layer).
+    static let engineDrawsMesh = true
+    /// Zoom the 3D tiles are drawn from; below it the rasters show instead (`PHOTOREALISTIC_MIN_ZOOM`).
+    static let photorealisticMinZoom = 12.0
 
     static func isImageryLayer(_ layer: Layer) -> Bool {
-        layer.type == LayerKind.imagery && sourceType(layer) == "raster"
+        layer.type == LayerKind.imagery && [Optional("raster"), Optional(photorealisticType)].contains(sourceType(layer))
     }
 
     /// The imagery a user may pick: the rasters, and Photorealistic 3D when `photorealistic`.
     static func available(_ layers: [Layer], photorealistic: Bool = false) -> [Layer] {
-        layers.filter { isImageryLayer($0) || (photorealistic && $0.type == LayerKind.imagery && sourceType($0) == photorealisticType) }
+        layers.filter { isImageryLayer($0) && (photorealistic || sourceType($0) != photorealisticType) }
     }
 
     /// Whether the editor offers Photorealistic 3D: the premium permission, once the engine draws it.
@@ -45,18 +50,32 @@ nonisolated enum ImageryStack {
         return ids.compactMap { id in
             guard let layer = byId[id], var source = layer.configuration?["source"]?.objectValue else { return nil }
             source["id"] = nil
-            return ImagerySource(id: layer.id, source: source, paint: layer.configuration?["paint"]?.objectValue)
+            let kind: ImagerySource.Kind = source["type"]?.stringValue == photorealisticType ? .tiles3d : .raster
+            return ImagerySource(id: layer.id, source: source, paint: layer.configuration?["paint"]?.objectValue, kind: kind)
         }
     }
 
+    /// The 3D tiles to draw over the rasters: the topmost in the stack, since a mesh hides all below it.
+    static func photorealisticSource(_ stack: [ImagerySource]) -> ImagerySource? {
+        stack.first { $0.kind == .tiles3d }
+    }
+
     /// The stack's sources and layers. The bottom source is drawn first, so each shows through
-    /// wherever those above it have no tile.
+    /// wherever those above it have no tile. 3D tiles draw over them from z12, the rasters still showing wherever the
+    /// mesh has no tile yet: unlike the web, they aren't capped at z12, since a draped raster with a layer `maxzoom`
+    /// vanishes under terrain in a pitched view.
     static func style(_ stack: [ImagerySource]) -> (sources: [String: Any], layers: [[String: Any]]) {
-        let sources = Dictionary(stack.map { (prefix + $0.id, JSONValue.object($0.source).foundationValue) }, uniquingKeysWith: { first, _ in first })
-        let layers: [[String: Any]] = stack.reversed().map { source in
+        let rasters = stack.filter { $0.kind == .raster }
+        let mesh = photorealisticSource(stack)
+        let drawn = rasters + (mesh.map { [$0] } ?? [])
+        let sources = Dictionary(drawn.map { (prefix + $0.id, JSONValue.object($0.source).foundationValue) }, uniquingKeysWith: { first, _ in first })
+        var layers: [[String: Any]] = rasters.reversed().map { source in
             var layer: [String: Any] = ["id": prefix + source.id, "type": "raster", "source": prefix + source.id]
             if let paint = source.paint { layer["paint"] = JSONValue.object(paint).foundationValue }
             return layer
+        }
+        if let mesh {
+            layers.append(["id": prefix + mesh.id, "type": "mesh-3d", "source": prefix + mesh.id, "minzoom": photorealisticMinZoom])
         }
         return (sources, layers)
     }
@@ -67,7 +86,7 @@ nonisolated enum ImageryStack {
         chosen == .standard || stack.isEmpty || !hasStyle ? .standard : chosen
     }
 
-    /// Inserts the stack's rasters under every other layer.
+    /// Inserts the stack's rasters and mesh under every other layer.
     static func insert(_ stack: [ImagerySource], into style: inout [String: Any]) {
         let imagery = Self.style(stack)
         var sources = style["sources"] as? [String: Any] ?? [:]

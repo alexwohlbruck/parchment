@@ -73,7 +73,7 @@ final class RoutesStore: AccountScoped {
         do {
             let fresh = try await service.list(server: account.server)
             guard scope.isCurrent(account) else { return }
-            routes = fresh.map { hydrated($0, account: account) }
+            routes = OfflineRows.keep(routes, fresh.map { hydrated($0, account: account) }, id: \.id)
             hasFetched = true
             isOffline = false
             persist { try await $0.replaceAll(fresh) }
@@ -114,10 +114,103 @@ final class RoutesStore: AccountScoped {
             guard scope.isCurrent(account) else { return }
             apply(remove: route.id)
         } offline: {
-            let label = t("offline.sync.labels.delete", ["name": route.metadata.name ?? String(localized: "library.entities.routes.untitled")])
-            try await SyncStore.shared.enqueue("route:delete", payload: ["id": .string(route.id), "previous": route.json], label: label)
             apply(remove: route.id)
+            // A route that only ever existed on this device just goes.
+            guard await !SyncStore.shared.cancelPendingCreate("route:create", entityId: route.id) else { return }
+            try await SyncStore.shared.enqueue("route:delete", payload: ["id": .string(route.id), "previous": route.json],
+                                               label: Self.label("delete", route.metadata.name))
         }
+    }
+
+    private static func label(_ action: String, _ name: String?) -> String {
+        t("offline.sync.labels.\(action)", ["name": name ?? String(localized: "library.entities.routes.untitled")])
+    }
+
+    /// Saves a drawn route (`createRoute`); the answer is in the list. Offline, it's kept under an offline id and the
+    /// create replays on reconnect, since the sealed metadata names the id the server mints.
+    func create(mode: String, scheme: CollectionScheme, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard let seed = identity.readableSeed else { throw IdentityStore.Failure.noSeed }
+        let params = RouteParams(mode: mode, scheme: scheme, metadata: metadata, body: body)
+        return try await SyncStore.shared.queueing {
+            let route = try await service.create(mode: mode, scheme: scheme, metadata: metadata, body: body, seed: seed, userId: account.userId,
+                                                 server: account.server)
+            if scope.isCurrent(account) { apply(upsert: route) }
+            return route
+        } offline: {
+            let local = params.local(id: OfflineId.make(), now: ISODate.format(.now))
+            try await SyncStore.shared.enqueue("route:create", payload: ["tempId": .string(local.id), "params": params.json],
+                                               label: Self.label("create", metadata.name))
+            apply(upsert: local)
+            return local
+        }
+    }
+
+    /// Saves an edited route in place (`updateRoute`), with Undo and Redo back to what it was. Offline, the edit shows at
+    /// once and replays on reconnect.
+    func update(_ route: SavedRoute, mode: String, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        try await SyncStore.shared.queueing {
+            try await updateOnline(route, mode: mode, metadata: metadata, body: body)
+        } offline: {
+            var local = route
+            local.row["mode"] = .string(mode)
+            local.row["updatedAt"] = .string(ISODate.format(.now))
+            local.metadata = metadata
+            if route.isPrivate { local.openedBody = body.objectValue } else { local.row["body"] = body }
+            let params = RouteParams(mode: mode, scheme: route.scheme, metadata: metadata, body: body)
+            try await SyncStore.shared.enqueue("route:update", payload: ["id": .string(route.id), "updates": params.json, "previous": route.json],
+                                               label: Self.label("update", metadata.name))
+            apply(upsert: local)
+            return local
+        }
+    }
+
+    private func updateOnline(_ route: SavedRoute, mode: String, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        let previous = (mode: route.mode, metadata: route.metadata, body: route.body.map(JSONValue.object) ?? .object([:]))
+        let saved = try await write(route.id, scheme: route.scheme, mode: mode, metadata: metadata, body: body)
+        let name = saved.name ?? String(localized: "library.entities.routes.untitled")
+        BannerStore.shared.undoable(t("history.updated", ["name": name]), undone: t("history.changedBack", ["name": name]),
+                                    undo: { [weak self] in _ = try await self?.write(route.id, scheme: route.scheme, mode: previous.mode,
+                                                                                     metadata: previous.metadata, body: previous.body) },
+                                    redo: { [weak self] in _ = try await self?.write(route.id, scheme: route.scheme, mode: mode,
+                                                                                     metadata: metadata, body: body) })
+        return saved
+    }
+
+    private func write(_ id: String, scheme: CollectionScheme, mode: String, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard let seed = identity.readableSeed else { throw IdentityStore.Failure.noSeed }
+        var saved = try await service.update(id, mode: mode, scheme: scheme, metadata: metadata, body: body, seed: seed, userId: account.userId,
+                                             server: account.server)
+        if let current = route(id) { saved.row["archivedAt"] = current.row["archivedAt"] }
+        if scope.isCurrent(account) { apply(upsert: saved) }
+        return saved
+    }
+
+    /// `route:create`: the real create, then the offline row swapped for the server's.
+    func replayCreate(_ payload: JSONValue, context: MutationContext) async throws {
+        guard let account, let tempId = payload["tempId"]?.stringValue, let params = payload["params"].flatMap(RouteParams.init(json:)) else { return }
+        guard let seed = identity.readableSeed else { throw IdentityStore.Failure.noSeed }
+        let created = try await service.create(mode: params.mode, scheme: params.scheme, metadata: params.metadata, body: params.body, seed: seed,
+                                               userId: account.userId, server: account.server)
+        try await context.mapId(tempId, created.id)
+        guard scope.isCurrent(account) else { return }
+        routes = OfflineRows.replace(routes, offlineId: tempId, with: created, id: \.id)
+        if openRoute?.id == tempId { openRoute = created }
+        persist {
+            try await $0.remove(tempId)
+            try await $0.upsert(created)
+        }
+    }
+
+    func rollbackCreate(_ payload: JSONValue) {
+        if let tempId = payload["tempId"]?.stringValue { apply(remove: tempId) }
+    }
+
+    /// `route:update`: every field again, in the route's own scheme.
+    func replayUpdate(_ payload: JSONValue, resolveId: (String) -> String) async throws {
+        guard let id = payload["id"]?.stringValue, let params = payload["updates"].flatMap(RouteParams.init(json:)) else { return }
+        _ = try await write(resolveId(id), scheme: params.scheme, mode: params.mode, metadata: params.metadata, body: params.body)
     }
 
     func replayDelete(_ payload: JSONValue, resolveId: (String) -> String) async throws {
@@ -125,7 +218,7 @@ final class RoutesStore: AccountScoped {
         try await service.delete(resolveId(id), server: account.server)
     }
 
-    /// Puts back the route as it was before a queued delete the server refused.
+    /// Puts back the route as it was before a queued edit or delete the server refused.
     func rollbackRestore(_ snapshot: JSONValue?) {
         guard let account, let previous = snapshot.flatMap(SavedRoute.init(json:)) else { return }
         apply(upsert: hydrated(previous, account: account))
@@ -198,8 +291,10 @@ final class RoutesStore: AccountScoped {
         persist { try await $0.remove(id) }
     }
 
+    /// An offline row has no envelopes yet, so it keeps what it was saved with.
     private func hydrated(_ route: SavedRoute, account: AccountSession) -> SavedRoute {
-        RouteEnvelope.hydrate(route, seed: identity.readableSeed, userId: account.userId)
+        if OfflineId.isOffline(route.id), route.metadata.name != nil { return route }
+        return RouteEnvelope.hydrate(route, seed: identity.readableSeed, userId: account.userId)
     }
 
     /// Re-opens every route once the identity's keys arrive or change.

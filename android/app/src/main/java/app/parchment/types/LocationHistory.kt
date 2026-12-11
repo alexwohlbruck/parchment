@@ -1,6 +1,7 @@
 package app.parchment.types
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -30,6 +31,31 @@ data class LocationHistorySegment(
     val geometry: List<Coordinates> = emptyList(),
     val fromStopId: String? = null,
     val toStopId: String? = null,
+    /** Decoded by [LocationHistory.decode], one leg at a time. */
+    @Transient val transitLegs: List<LocationHistoryTransitLeg> = emptyList(),
+)
+
+@Serializable
+data class LocationHistoryTransitLine(
+    /** Route short name ("R"), else its long name. */
+    val name: String,
+    /** GTFS hex, without '#'. */
+    val color: String? = null,
+    val textColor: String? = null,
+    val routeType: String? = null,
+)
+
+@Serializable
+data class LocationHistoryStation(val name: String, val coordinate: Coordinates)
+
+@Serializable
+data class LocationHistoryTransitLeg(
+    val line: LocationHistoryTransitLine,
+    val from: LocationHistoryStation,
+    val to: LocationHistoryStation,
+    val startTime: String,
+    val endTime: String,
+    val geometry: List<Coordinates> = emptyList(),
 )
 
 sealed interface LocationHistoryEntry {
@@ -67,7 +93,7 @@ data class LocationHistory(val entries: List<LocationHistoryEntry>, val dailySta
                 runCatching {
                     when (type) {
                         "stop" -> LocationHistoryEntry.Stop(json.decodeFromJsonElement(LocationHistoryStop.serializer(), element))
-                        "segment" -> LocationHistoryEntry.Segment(json.decodeFromJsonElement(LocationHistorySegment.serializer(), element))
+                        "segment" -> LocationHistoryEntry.Segment(segment(element as JsonObject))
                         else -> null
                     }
                 }.getOrNull()
@@ -76,6 +102,14 @@ data class LocationHistory(val entries: List<LocationHistoryEntry>, val dailySta
                 runCatching { json.decodeFromJsonElement(LocationHistoryDailyStats.serializer(), it) }.getOrNull()
             }
             return LocationHistory(entries, stats)
+        }
+
+        /** A leg that doesn't read is dropped; the trip keeps the rest. */
+        private fun segment(element: JsonObject): LocationHistorySegment {
+            val legs = (element["transitLegs"] as? JsonArray).orEmpty().mapNotNull {
+                runCatching { json.decodeFromJsonElement(LocationHistoryTransitLeg.serializer(), it) }.getOrNull()
+            }
+            return json.decodeFromJsonElement(LocationHistorySegment.serializer(), element).copy(transitLegs = legs)
         }
     }
 }

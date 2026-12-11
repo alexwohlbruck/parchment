@@ -19,7 +19,7 @@ struct GuidanceSettingsSections: View {
     }
 
     var body: some View {
-        SettingsSection("guidance.settings.title", id: "turn-by-turn") {
+        SettingsSection("guidance.settings.title", id: "guidance") {
             Picker(selection: $settings.guidance.cameraMode) {
                 ForEach(CameraMode.cycle, id: \.self) { Text(t("guidance.camera.modes.\($0.rawValue)")).tag($0) }
             } label: {

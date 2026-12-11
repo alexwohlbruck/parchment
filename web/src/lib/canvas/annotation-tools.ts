@@ -84,3 +84,17 @@ export function createAnnotation(
 export function isComplete(tool: AnnotationTool, count: number): boolean {
   return count >= TOOL_MINIMUM[tool]
 }
+
+/** What Add point does at the crosshair, named on the button. */
+export type CrosshairAction = 'addPoint' | 'close' | 'setCenter' | 'setRadius' | 'startHere'
+
+export function crosshairAction(
+  tool: AnnotationTool,
+  placed: number,
+  closes: boolean,
+): CrosshairAction {
+  if (tool === 'polygon' && closes) return 'close'
+  if (tool === 'circle') return placed === 0 ? 'setCenter' : 'setRadius'
+  if (tool === 'isochrone') return 'startHere'
+  return 'addPoint'
+}

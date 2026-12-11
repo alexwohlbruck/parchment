@@ -81,6 +81,7 @@ struct UniversalLinksTests {
         #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/place/node/1")!) == "/place/node/1")
         #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/directions?to=35.2%2C-80.8")!) == "/directions?to=35.2%2C-80.8")
         #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/")!) == "/")
+        #expect(UniversalLinks.path(URL(string: "https://map.parchment.app/link?code=ABCDEF")!) == "/link?code=ABCDEF")
     }
 
     @Test func leavesSignInOAuthAndOtherDomainsToTheBrowser() {

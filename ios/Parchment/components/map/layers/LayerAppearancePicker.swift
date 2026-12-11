@@ -75,7 +75,5 @@ struct LayerAppearancePicker: View {
         .accessibilityHidden(true)
     }
 
-    private static func color(_ css: String) -> Color {
-        CSSColor(css).map { Color(uiColor: UIColor(css: $0)) } ?? .clear
-    }
+    private static func color(_ css: String) -> Color { Color(css: css) ?? .clear }
 }

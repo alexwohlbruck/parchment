@@ -7,15 +7,20 @@ import UIKit
 enum CommandPaletteWindow {
     private static var window: UIWindow?
 
-    static func update(visible: Bool) {
-        if visible { show() } else { hide() }
+    /// Shown over the window whose palette opened.
+    static func update(visible: Bool, in scope: WindowScope) {
+        if visible { show(in: scope) } else { hide() }
     }
 
-    private static func show() {
-        if window == nil {
-            guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return }
+    private static func show(in scope: WindowScope) {
+        guard let scene = scope.scene else { return }
+        let root = AnyView(CommandPaletteRoot().windowScope(scope))
+        if let window, let host = window.rootViewController as? UIHostingController<AnyView> {
+            if window.windowScene !== scene { window.windowScene = scene }
+            host.rootView = root
+        } else {
             let window = UIWindow(windowScene: scene)
-            let host = UIHostingController(rootView: CommandPaletteRoot())
+            let host = UIHostingController(rootView: root)
             host.view.backgroundColor = .clear
             window.rootViewController = host
             window.windowLevel = .alert
@@ -34,9 +39,10 @@ enum CommandPaletteWindow {
 }
 
 private struct CommandPaletteRoot: View {
-    @Bindable private var store = CommandStore.shared
+    @Environment(CommandStore.self) private var store
 
     var body: some View {
+        @Bindable var store = store
         ZStack {
             if store.isPaletteOpen {
                 CommandPalette().transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .top)))

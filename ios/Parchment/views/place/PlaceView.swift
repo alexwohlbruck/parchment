@@ -2,12 +2,13 @@ import SwiftUI
 
 /// Opens a place from any place route, as `views/place/Place.vue`.
 struct PlaceView: View {
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     @State private var attempt = 0
 
-    private let store = PlaceStore.shared
-    private let service = PlaceService.shared
+    @Environment(PlaceStore.self) private var store
+    private var service: PlaceService { scope.places }
     private let palette = CategoryPaletteStore.shared
 
     var body: some View {

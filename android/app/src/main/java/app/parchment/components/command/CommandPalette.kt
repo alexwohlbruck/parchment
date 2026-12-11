@@ -74,11 +74,12 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
@@ -110,6 +111,7 @@ import kotlinx.coroutines.launch
 
 private const val SETTINGS_RESULT_LIMIT = 8
 private val PANEL_WIDTH = 640.dp
+private const val SCRIM_ALPHA = 0.32f
 private val ROW_INSET = 8.dp
 
 /** One selectable row: a command, a setting from the index, or an argument's option. */
@@ -254,9 +256,13 @@ private fun CommandPalette(commands: List<Command>, navigator: AppNavigator, onD
 
     val predictiveBack = rememberPredictiveBack(enabled = true) { back() }
     val title = t("palette.commands.openPalette.name")
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false, dismissOnBackPress = false)) {
+    DisposableEffect(container.keyShortcuts) { onDispose(container.keyShortcuts.hold()) }
+    Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
+                .clickable(interactionSource = null, indication = null, onClick = onDismiss).clearAndSetSemantics {},
+        )
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Box(Modifier.fillMaxSize().clickable(interactionSource = null, indication = null, onClick = onDismiss))
             val appear = remember { MutableTransitionState(false).apply { targetState = true } }
             AnimatedVisibility(
                 appear,

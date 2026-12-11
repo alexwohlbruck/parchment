@@ -5,6 +5,7 @@ enum class AppRoute(val id: String) {
     OFFLINE("offline"),
     SIGNIN("signin"),
     OAUTH_CONSENT("oauth-consent"),
+    LINK_WATCH("link-watch"),
     MAP("map"),
     PLACE("place"),
     PLACE_PROVIDER("place-provider"),

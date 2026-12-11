@@ -4,6 +4,7 @@ import SwiftUI
 /// `RouteDetail.vue`, read-only: the header, the stats, GPX and Directions, and the More menu. The map draws the line
 /// while the page is open and fits it once.
 struct RouteDetailView: View {
+    @Environment(MapStore.self) private var map
     let route: AppRoute
 
     @State private var actions = RouteActions()
@@ -20,23 +21,31 @@ struct RouteDetailView: View {
     private enum LoadState { case loading, loaded, notFound }
 
     private let store = RoutesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
-        ScrollView {
-            if let saved {
-                content(saved)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-            } else if state == .notFound {
-                ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-            } else {
-                ProgressView().padding(.top, 40)
+        List(selection: RouteInsightsStore.shared.climbSelection) {
+            Group {
+                if let saved {
+                    content(saved)
+                } else if state == .notFound {
+                    ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                }
+            }
+            .bareListRow()
+            if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
+                RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
+                RouteTurnSection(geometry: body.geometry, segments: body.segments)
             }
         }
-        .navigationTitle(String(localized: "library.entities.routes.title.singular").capitalizedFirst)
-        .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .navigationTitle(title)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .title) { titleView }
             if let saved {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -66,71 +75,84 @@ struct RouteDetailView: View {
 
     private var saved: SavedRoute? { store.route(id) }
 
+    /// The name gives up its middle rather than its end, so routes that share a start stay apart; VoiceOver and the
+    /// pointer get it whole.
+    private var titleView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: title)
+                .font(.headline)
+                .truncationMode(.middle)
+                .help(title)
+                .accessibilityAddTraits(.isHeader)
+            if let saved {
+                Text(verbatim: subtitle(saved)).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var title: String {
+        saved.map(RouteEnvelope.title) ?? String(localized: "library.entities.routes.title.singular").capitalizedFirst
+    }
+
     private func content(_ saved: SavedRoute) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            header(saved)
+            if let description = saved.description?.nilIfEmpty {
+                Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary)
+            }
             if saved.isUnreadable {
-                Label("library.routeDetail.unreadable", systemImage: "lock")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                InlineNotice("library.routeDetail.unreadable", systemImage: "lock")
             } else {
-                RouteStatsCard(stats: RouteEnvelope.stats(saved))
                 actionsRow(saved)
+                RouteStatsCard(stats: RouteEnvelope.stats(saved), insights: RouteEnvelope.body(saved).flatMap { body in
+                    body.geometry.count > 1
+                        ? RouteInsightsView(geometry: body.geometry, elevation: body.elevation, segments: body.segments, mode: saved.mode) : nil
+                })
             }
         }
     }
 
-    private func header(_ saved: SavedRoute) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            ItemIcon(look: RouteModes.icon(saved.mode), size: .sm, variant: .ghost)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: RouteEnvelope.title(saved)).font(.headline)
-                    if saved.isPrivate {
-                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
-                    }
-                }
-                if let description = saved.description?.nilIfEmpty {
-                    Text(verbatim: description).font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-        }
+    /// The mode, and Private for a sealed route, under the name.
+    private func subtitle(_ saved: SavedRoute) -> String {
+        ([RouteModes.label(saved.mode)] + (saved.isPrivate ? [String(localized: "library.privacy.schemes.user-e2ee.title")] : []))
+            .joined(separator: " · ")
     }
 
+    /// Maps' action row: equal glass tiles with Directions leading.
     private func actionsRow(_ saved: SavedRoute) -> some View {
         HStack(spacing: 8) {
             if let directions = directions(saved) {
-                Button("directions.title", systemImage: "arrow.triangle.turn.up.right.diamond") { router.push(directions) }
-                    .buttonStyle(.borderedProminent)
+                Button { router.push(directions) } label: {
+                    ActionLabel(title: "directions.title", systemImage: "arrow.triangle.turn.up.right.diamond.fill", prominent: true)
+                }
             }
             if !saved.isPrivate { linkButton(saved) }
             if let gpxFile {
-                ShareLink(item: gpxFile) { Label("library.routeDetail.gpx", systemImage: "arrow.down.doc") }
-                    .buttonStyle(.bordered)
+                ShareLink(item: gpxFile) { ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc") }
             } else {
-                Button("library.routeDetail.gpx", systemImage: "arrow.down.doc") {}
-                    .buttonStyle(.bordered)
-                    .disabled(true)
+                ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc").disabled(true)
             }
         }
-        .controlSize(.regular)
+        .buttonStyle(.borderless)
     }
 
     /// Share makes the link and opens the share sheet; once a link exists it reads Copy link (`useShareLink`).
     @ViewBuilder
     private func linkButton(_ saved: SavedRoute) -> some View {
         if let link = store.shareLink(saved) {
-            Button("library.routeDetail.copyLink", systemImage: "link") {
+            Button {
                 UIPasteboard.general.url = link
                 BannerStore.shared.show(String(localized: "library.routeDetail.linkCopied"))
+            } label: {
+                ActionLabel(title: "library.routeDetail.copyLink", systemImage: "link")
             }
-            .buttonStyle(.bordered)
         } else {
-            Button("general.share", systemImage: "square.and.arrow.up") {
+            Button {
                 Task { if let url = await actions.shareLink(saved) { sharing = ShareItem(url: url) } }
+            } label: {
+                ActionLabel(title: "general.share", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(.bordered)
         }
     }
 
@@ -165,7 +187,7 @@ struct RouteDetailView: View {
         }
         if !fitted {
             fitted = true
-            MapStore.shared.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
+            map.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
         }
         let name = RouteEnvelope.title(saved)
         let file = FileManager.default.temporaryDirectory.appending(path: GeoWrite.filename(name, extension: "gpx"))
@@ -177,6 +199,10 @@ struct RouteDetailView: View {
 /// `RouteProfileStats`: the distance first and largest, then the time, climb and descent that aren't zero.
 struct RouteStatsCard: View {
     let stats: RouteBody.Stats
+    /// The route's charts, inside the card under the figures (`RouteInsights`).
+    var insights: RouteInsightsView?
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -184,20 +210,21 @@ struct RouteStatsCard: View {
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
             if !items.isEmpty {
-                Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 4) {
-                    GridRow {
-                        ForEach(items, id: \.symbol) { item in
-                            Label { Text(verbatim: item.value).monospacedDigit() } icon: { Image(systemName: item.symbol) }
-                                .font(.subheadline)
-                        }
+                let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                    : AnyLayout(HStackLayout(spacing: 20))
+                layout {
+                    ForEach(items, id: \.symbol) { item in
+                        Label { Text(verbatim: item.value).monospacedDigit() } icon: { Image(systemName: item.symbol) }
+                            .font(.subheadline)
                     }
                 }
                 .foregroundStyle(.secondary)
             }
+            if let insights { insights.padding(.top, 4) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        .insetCard()
     }
 
     private var items: [(symbol: String, value: String)] {

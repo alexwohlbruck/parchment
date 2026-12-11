@@ -24,6 +24,10 @@ enum class SettingsPreview(val routeName: String) {
     SessionsConfirm("sessions-confirm"),
     GridMenu("behavior-grid-menu"),
     SyncScopeMenu("sync-scope-menu"),
+    ExportPrivate("export-private"),
+    ImportReading("import-reading"),
+    ImportReview("import-review"),
+    ImportDone("import-done"),
 }
 
 /** How a debug launch overrides 3D terrain: off, or off and on every 4 seconds. */
@@ -113,9 +117,15 @@ data class LaunchOptions(
     val sheet: SheetDetent? = null,
     val signin: SigninPreview? = null,
     val accountMenu: Boolean = false,
+    /** `--es about home|contributors|open-source` opens About on that page. */
+    val about: String? = null,
     val itemIconGallery: Boolean = false,
     val routeBulletGallery: Boolean = false,
     val sessionToken: String? = null,
+    /** `--es fixture-seed <64 hex>`: a seed held for this launch with no server check, so library writes seal against a stand-in. */
+    val fixtureSeed: ByteArray? = null,
+    /** `--es route-import <path>`: a GPX, KML or KMZ file the Routes tab opens as if just picked. */
+    val routeImport: String? = null,
     /** `--es onboarding <step id>` opens onboarding on that step, whatever the server says (28a screenshots). */
     val onboarding: app.parchment.lib.onboarding.OnboardingStep? = null,
     val server: String? = null,
@@ -126,6 +136,8 @@ data class LaunchOptions(
     val objectsOff: Boolean = false,
     val layers: LayersPreview = LayersPreview(),
     val overlays: OverlaysPreview = OverlaysPreview(),
+    /** `--es imagery default:imagery-google-3d,default:imagery-usgs`: the satellite imagery stack for this launch, never saved. */
+    val imagery: List<String>? = null,
     val accent: AccentChoice? = null,
     val dataLayer: DataLayerDebug = DataLayerDebug(),
     /** `identity-setup`, `identity-restore` and `identity-words` open that sheet over Settings → Account. */
@@ -163,8 +175,18 @@ data class LaunchOptions(
     val timelineFixture: Boolean = false,
     /** `--ez friends-fixture true`: Lookout, friend and tracker markers and vehicles answer from fixtures. */
     val friendsFixture: Boolean = false,
+    /** `--ez admin-fixture true`: a signed-in admin with users, roles, integrations and keys from `AdminFixture` (11c). */
+    val adminFixture: Boolean = false,
+    /** `--es settings-sheet new-key|invite|edit|create|editor:<integration id>` opens that editor once its page loads. */
+    val settingsSheet: String? = null,
+    /** `--ez osm-fixture true`: the OpenStreetMap account reads as connected and note and quick edit writes answer locally (26). */
+    val osmFixture: Boolean = false,
+    /** `--es osm-expand features,all,closed,query:caf,preset:amenity/cafe`: quick edit states for the 26 screenshots. */
+    val osmExpand: Set<String> = emptySet(),
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
+    /** `--es tile-status-fixture busy|settled|failed`: the dashboard tiles' statuses from a scenario (30). */
+    val tileStatusFixture: String? = null,
     /** `--es lookout-tab friends|devices|trackers|invitations` opens Lookout on that tab. */
     val lookoutTab: String? = null,
     /** With the friends fixture, `--es devices-fixture secondary|no-primary` sets the Devices tab's state. */
@@ -183,6 +205,10 @@ data class LaunchOptions(
     val frequentsFixture: Int? = null,
     /** `--es posture tabletop|book`: a fake hinge across the middle of the window, for an emulator that can't fold (24d). */
     val posture: String? = null,
+    /** `--es shell desktop|touch`: forces the desktop sidebar or the touch layout on an expanded window, whatever the input (24g). */
+    val shell: String? = null,
+    /** `--es sidebar rail|drawer`: the desktop sidebar's starting width, for screenshots. */
+    val sidebar: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -213,7 +239,11 @@ data class LaunchOptions(
                 },
                 itemIconGallery = routeName == "item-icons",
                 routeBulletGallery = routeName == "route-bullets",
+                about = intent.getStringExtra("about"),
                 sessionToken = intent.getStringExtra("session-token"),
+                fixtureSeed = intent.getStringExtra("fixture-seed")?.takeIf { it.length == 64 }
+                    ?.chunked(2)?.map { it.toInt(16).toByte() }?.toByteArray(),
+                routeImport = intent.getStringExtra("route-import"),
                 onboarding = app.parchment.lib.onboarding.OnboardingStep.fromId(intent.getStringExtra("onboarding")),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),
@@ -226,6 +256,7 @@ data class LaunchOptions(
                 objectsOff = intent.getStringExtra("objects") == "off",
                 layers = layersPreview(intent),
                 overlays = OverlaysPreview.parse(intent.getStringExtra("overlays")),
+                imagery = intent.getStringExtra("imagery")?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() },
                 accent = intent.getStringExtra("accent")?.let(AccentChoice::parse),
                 dataLayer = DataLayerDebug(
                     realtimeLog = intent.getBooleanExtra("realtime-log", false),
@@ -249,11 +280,18 @@ data class LaunchOptions(
                 mapTool = MapToolPreview.parse(intent.getStringExtra("map-tool"), intent.getStringExtra("points"), intent.getStringExtra("placement")),
                 timelineFixture = intent.getBooleanExtra("timeline-fixture", false),
                 friendsFixture = intent.getBooleanExtra("friends-fixture", false),
+                adminFixture = intent.getBooleanExtra("admin-fixture", false),
+                settingsSheet = intent.getStringExtra("settings-sheet"),
+                osmFixture = intent.getBooleanExtra("osm-fixture", false),
+                osmExpand = intent.list("osm-expand").toSet(),
                 askFixture = intent.getStringExtra("ask-fixture"),
+                tileStatusFixture = intent.getStringExtra("tile-status-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
                 posture = intent.getStringExtra("posture"),
+                shell = intent.getStringExtra("shell"),
+                sidebar = intent.getStringExtra("sidebar"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 devicesFixture = intent.getStringExtra("devices-fixture"),
                 requestFixture = intent.getBooleanExtra("request-fixture", false),
@@ -309,3 +347,6 @@ private fun layersPreview(intent: Intent): LayersPreview {
 }
 
 val LocalLaunchOptions = staticCompositionLocalOf { LaunchOptions() }
+
+/** The value after `<name>:` in `osm-expand`. */
+fun LaunchOptions.osmExpandValue(name: String): String? = osmExpand.firstOrNull { it.startsWith("$name:") }?.removePrefix("$name:")

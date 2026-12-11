@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `OAuthConsent.vue`: what a third-party app may do with the account, chosen scope by scope.
 struct OAuthConsentView: View {
+    @Environment(Router.self) private var router
     let query: [String: String]
     let route: AppRoute
 
@@ -116,7 +117,7 @@ struct OAuthConsentView: View {
             do {
                 let url = try await service.approve(query, scopes: scopes)
                 openURL(url)
-                Router.shared.home()
+                router.home()
             } catch {
                 approving = false
                 approveFailed = true
@@ -126,6 +127,6 @@ struct OAuthConsentView: View {
 
     private func cancel() {
         if let deny = request.flatMap({ URL(string: $0.denyUrl) }) { openURL(deny) }
-        Router.shared.home()
+        router.home()
     }
 }

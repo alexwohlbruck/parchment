@@ -125,6 +125,22 @@ fun leaveByStatus(plan: LeavePlan, arriveByMs: Long?, nowMs: Long): LeaveByStatu
 fun leaveByChanges(leaveMs: Long, nowMs: Long): List<Long> =
     listOf(leaveMs - LEAVE_SOON_MS, leaveMs - 60_000, leaveMs + LEAVE_GRACE_MS).filter { it > nowMs }
 
+/** How long until leaving, in whole minutes rounded down so it never promises time there isn't; past an hour, to the quarter hour. */
+data class LeaveCountdown(val minutes: Int, val nextChangeMs: Long)
+
+fun leaveCountdown(leaveMs: Long, nowMs: Long): LeaveCountdown {
+    val whole = ((leaveMs - nowMs).coerceAtLeast(0) / 60_000).toInt()
+    val shown = if (whole >= 60) whole - whole % 15 else whole
+    return LeaveCountdown(shown, leaveMs - shown * 60_000L + 1)
+}
+
+/** When Leave by next reads differently on its own (the minutes, the accent, leave now, the plan gone); null with nothing to show. */
+fun leaveByRedrawAtMs(plans: List<LeavePlan>, arriveByMs: Long?, nowMs: Long): Long? {
+    val plan = upcomingPlans(plans, arriveByMs, nowMs).firstOrNull() ?: return null
+    val tick = (leaveByStatus(plan, arriveByMs, nowMs) as? LeaveByStatus.LeaveIn)?.let { leaveCountdown(it.leaveMs, nowMs).nextChangeMs }
+    return (leaveByChanges(plan.leaveMs, nowMs) + listOfNotNull(tick)).minOrNull()
+}
+
 /** The plans still worth showing at [nowMs], soonest first. */
 fun upcomingPlans(plans: List<LeavePlan>, arriveByMs: Long?, nowMs: Long) = plans.filter { leaveByStatus(it, arriveByMs, nowMs) != null }
 

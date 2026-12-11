@@ -5,15 +5,16 @@ import SwiftUI
 /// distance and road, or the status headline; tapping goes back to guidance. After the app was cut short mid-leg it
 /// offers to continue instead, swiped away to discard.
 struct GuidanceReturnBar: View {
+    @Environment(WindowScope.self) private var scope
     private let store = GuidanceStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let app = AppStore.shared
     @State private var resumable = GuidanceSnapshot.resumable()
 
     var body: some View {
         Group {
             if store.isActive {
-                Button { router.push(.guidance) } label: { capsule(active) }
+                Button(action: returnToGuidance) { capsule(active) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("guidance.resume"))
             } else if let resumable {
@@ -86,6 +87,17 @@ struct GuidanceReturnBar: View {
         resumable = nil
         Task {
             if await GuidanceStarter.shared.start(trip: trip, legIndex: snapshot.legIndex) { router.push(.guidance) }
+        }
+    }
+
+    /// Guidance running in another window is brought forward there rather than shown twice.
+    private func returnToGuidance() {
+        let windows = WindowRegistry.shared
+        if windows.guidanceRunsElsewhere(than: scope, isGuiding: store.isActive), let owner = windows.guidanceOwner {
+            owner.router.push(.guidance)
+            windows.focus(owner)
+        } else {
+            router.push(.guidance)
         }
     }
 

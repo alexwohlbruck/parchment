@@ -11,7 +11,7 @@ struct CollectionsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = CollectionsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -25,6 +25,7 @@ struct CollectionsView: View {
                     CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)
                 }
                 .buttonStyle(.plain)
+                .opensInNewWindow(.collection(id: collection.id))
             }
         }
         .listStyle(.plain)
@@ -94,33 +95,4 @@ struct CollectionsView: View {
 
     private var singular: String { String(localized: "library.entities.collections.title.singular") }
     private var plural: String { String(localized: "library.entities.collections.title.plural") }
-}
-
-/// A list with nothing cached and no connection (`offline.emptyState.*`). A list whose items can be made offline
-/// passes [create] in place of Retry, and says they'll sync (`offline-actions`).
-struct OfflineListState<Create: View>: View {
-    var retry: () -> Void
-    @ViewBuilder var create: Create
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("offline.emptyState.title", systemImage: "wifi.slash")
-        } description: {
-            Text(Create.self == EmptyView.self ? "offline.emptyState.description" : "offline.emptyState.descriptionCreatable")
-        } actions: {
-            if Create.self == EmptyView.self {
-                Button("offline.retry", action: retry)
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
-            } else {
-                create
-            }
-        }
-    }
-}
-
-extension OfflineListState where Create == EmptyView {
-    init(retry: @escaping () -> Void) {
-        self.init(retry: retry) { EmptyView() }
-    }
 }

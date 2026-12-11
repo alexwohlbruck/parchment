@@ -155,6 +155,6 @@ struct CanvasPaletteRow: View {
             .padding(.vertical, 6)
             .padding(.horizontal, 2)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
     }
 }

@@ -1,5 +1,6 @@
-import { expect, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import {
+  duplicateKeys,
   androidCollisions,
   androidName,
   escapeAndroid,
@@ -87,5 +88,16 @@ test('keys App Shortcut phrases by their English text with Swift placeholders', 
   expect(out).toEqual({
     'en-US': { 'Home with ${applicationName}': 'Home with ${applicationName}' },
     'es-ES': { 'Home with ${applicationName}': 'A casa con ${applicationName}' },
+  })
+})
+
+describe('duplicateKeys', () => {
+  test('finds a section a text merge left twice, with its path', () => {
+    expect(duplicateKeys('{"a": {"b": 1}, "watch": {"x": "1"}, "watch": {"y": "2"}}')).toEqual(['watch'])
+    expect(duplicateKeys('{"watch": {"home": {"saved": "a", "saved": "b"}}}')).toEqual(['watch.home.saved'])
+  })
+
+  test('allows the same key in different objects and quoted colons in values', () => {
+    expect(duplicateKeys('{"a": {"title": "x: \\"y\\""}, "b": {"title": "z"}}')).toEqual([])
   })
 })

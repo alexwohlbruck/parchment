@@ -11,6 +11,9 @@ interface WidgetSurfaces {
     /** Whether a Line status widget is on the home screen. */
     suspend fun lineStatus(): Boolean
 
+    /** Whether a Want to go widget is on the home screen. */
+    suspend fun wantToGo(): Boolean
+
     /** Whether a Leave by widget is on the home screen. */
     suspend fun leaveBy(): Boolean
 

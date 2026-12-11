@@ -8,6 +8,8 @@ import app.parchment.lib.widgets.LeaveByDestination
 import app.parchment.lib.widgets.LeaveByKind
 import app.parchment.lib.widgets.LeavePlan
 import app.parchment.lib.widgets.LeaveRide
+import app.parchment.lib.widgets.OpenSpan
+import app.parchment.lib.widgets.WantToGoPlace
 import app.parchment.lib.widgets.LineProblem
 import app.parchment.lib.widgets.WatchedLine
 import app.parchment.lib.widgets.NearbyCache
@@ -19,6 +21,23 @@ import kotlinx.coroutines.launch
 
 /** Widgets, shortcuts and the tile (23d, 23e) filled from fixtures, for the design pass. */
 object WidgetFixture {
+    /** Places near the fixture's fix, open now, with drawn stand-in photos. */
+    private fun wantToGo(container: AppContainer, now: Long): List<WantToGoPlace> = listOf(
+        listOf("cafe", "Joe Coffee", 35.2105, -80.8585, 5.0, 0xFF8D5524, 0xFFF39C12),
+        listOf("park", "Romare Bearden Park", 35.2245, -80.8475, 6.0, 0xFF27AE60, 0xFF52E3A1),
+        listOf("books", "Park Road Books", 35.1840, -80.8500, 2.5, 0xFF1A73E8, 0xFF4FC3F7),
+        listOf("ramen", "Futo Buta", 35.2150, -80.8560, 3.0, 0xFFC0392B, 0xFFF39C12),
+    ).map { row ->
+        val id = row[0] as String
+        val name = "want-to-go-$id.jpg"
+        val bitmap = androidx.core.graphics.createBitmap(480, 480)
+        android.graphics.Canvas(bitmap).drawPaint(android.graphics.Paint().apply {
+            shader = android.graphics.LinearGradient(0f, 0f, 480f, 480f, (row[5] as Long).toInt(), (row[6] as Long).toInt(), android.graphics.Shader.TileMode.CLAMP)
+        })
+        container.widgetStore.picture(name).outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }
+        WantToGoPlace(id, row[1] as String, "/place/coords/${row[2]}/${row[3]}", row[2] as Double, row[3] as Double, name, listOf(OpenSpan(now - 3_600_000L, now + ((row[4] as Double) * 3_600_000).toLong())))
+    }
+
     private fun nearbyStations(at: (Int) -> Long): List<NearbyStation> {
         fun line(label: String, color: String, headsign: String, minutes: List<Int>, live: Boolean, alert: Boolean = false) =
             NearbyLine(label, label, WidgetBullet(label, color), headsign, minutes.map(at), live, alert)
@@ -75,7 +94,10 @@ object WidgetFixture {
             LineProblem(lines[3].copy(name = "7 Flushing Local"), container.strings.t("place.transit.alerts.effect.DETOUR"), "No 7 trains between Queensboro Plaza and 74 St.", severe = false),
         )
         container.widgetStore.update {
-            it.copy(leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at)), lines = lines, linesAtMs = now, problems = problems, problemsAtMs = now)
+            it.copy(
+                leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at)), lines = lines, linesAtMs = now, problems = problems, problemsAtMs = now,
+                wantToGoList = "Want to go", wantToGo = wantToGo(container, now), wantToGoAtMs = now,
+            )
         }
         container.platformSnapshot.useFixture(PlatformSnapshot(true, listOf(home, work, stop)))
         container.scope.launch { container.widgetSurfaces.redraw() }

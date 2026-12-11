@@ -173,6 +173,15 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_leave_by" />
         </receiver>
         <receiver
+            android:name=".components.widgets.WantToGoWidgetReceiver"
+            android:exported="true"
+            android:label="@string/platform__widget__wantToGo__title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_want_to_go" />
+        </receiver>
+        <receiver
             android:name=".components.widgets.LineStatusWidgetReceiver"
             android:exported="true"
             android:label="@string/platform__widget__lines__title">

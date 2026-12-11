@@ -37,7 +37,10 @@ class WidgetGalleryActivity : Activity() {
         WidgetFixture.install(container)
         if (intent.getBooleanExtra("calm", false)) container.widgetStore.update { it.copy(problems = emptyList()) }
         intent.getIntExtra("wallpaper", 0).takeIf { it > 0 }?.let(::setWallpaper)
-        host = AppWidgetHost(this, HOST_ID).also { it.startListening() }
+        host = AppWidgetHost(this, HOST_ID).also {
+            it.deleteHost()
+            it.startListening()
+        }
         val manager = AppWidgetManager.getInstance(this)
         val density = resources.displayMetrics.density
         val column = LinearLayout(this).apply {

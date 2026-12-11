@@ -1,5 +1,7 @@
 #if DEBUG
+#if !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import AppIntents
 import Foundation
 import ParchmentKit
@@ -163,13 +165,16 @@ enum PlatformFixture {
                 await SpotlightIndex.replace(places: snapshot.places, collections: [], entries: entries)
             }
         }
+        #if !targetEnvironment(macCatalyst)
         if let kinds = LaunchOptions.activityPreview, !LaunchOptions.consumed("activity-preview") {
             endActivities()
             for kind in kinds.split(separator: ",") { startActivity(String(kind)) }
             Task { await expandAfterDelay() }
         }
+        #endif
     }
 
+    #if !targetEnvironment(macCatalyst)
     /// An alert presents the expanded island, which the Simulator won't open on a long press.
     private static func expandAfterDelay() async {
         try? await Task.sleep(for: .seconds(8))
@@ -220,5 +225,6 @@ enum PlatformFixture {
         _ = try? Activity.request(attributes: GuidanceActivityAttributes(destination: "Grand Central", mode: mode),
                                   content: ActivityContent(state: state, staleDate: .now.addingTimeInterval(3600)))
     }
+    #endif
 }
 #endif

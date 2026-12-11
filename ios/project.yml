@@ -27,6 +27,10 @@ settings:
     # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
     PARCHMENT_PUSH: "NO"
     PARCHMENT_LOCATION_PUSH: "NO"
+    # 24g: a Mac Catalyst build beside the iPad app on Mac. The Mac keeps the iOS bundle identifiers.
+    SUPPORTS_MACCATALYST: YES
+    SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: YES
+    DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
 
 targets:
   Parchment:
@@ -47,8 +51,10 @@ targets:
         embed: true
       - target: ParchmentShare
         embed: true
+      # Core Location has no location push service on the Mac.
       - target: ParchmentLocationPush
         embed: true
+        platformFilter: iOS
       - target: ParchmentNotificationService
         embed: true
       - package: GRDB
@@ -82,6 +88,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
+        LSApplicationCategoryType: public.app-category.navigation
         ParchmentPush: $(PARCHMENT_PUSH)
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
@@ -165,7 +172,8 @@ targets:
             CFBundleTypeRole: Viewer
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.topografix.gpx, com.google.earth.kml, com.google.earth.kmz, public.geojson]
-        LSSupportsOpeningDocumentsInPlace: false
+        # The Mac requires opening in place; MapFileOpener reads through a security scope and deletes only Inbox copies.
+        LSSupportsOpeningDocumentsInPlace: true
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.topografix.gpx
             UTTypeDescription: GPS Exchange Format
@@ -201,13 +209,15 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment
         PRODUCT_NAME: Parchment
-        TARGETED_DEVICE_FAMILY: "1,2"
+        # iPhone, iPad, and Mac Catalyst with "Optimize Interface for Mac" (24g).
+        TARGETED_DEVICE_FAMILY: "1,2,6"
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
         # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
         # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Parchment.entitlements
 
   ParchmentKit:
     type: framework
@@ -259,6 +269,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.widgets
         PRODUCT_NAME: ParchmentWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
+        # The Mac has no Live Activities, and 24g leaves Control Center controls to the iPhone.
+        EXCLUDED_SOURCE_FILE_NAMES[sdk=macosx*]: GuidanceLiveActivityWidget.swift DepartureLiveActivityWidget.swift TransitActivityViews.swift Controls.swift
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -301,6 +314,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
         PRODUCT_NAME: ParchmentShare
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -352,6 +366,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.location-push
         PRODUCT_NAME: ParchmentLocationPush
         TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
@@ -395,6 +410,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.notification-service
         PRODUCT_NAME: ParchmentNotificationService
         TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Mac/Extension.entitlements
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES

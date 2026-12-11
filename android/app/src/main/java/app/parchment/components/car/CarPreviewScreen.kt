@@ -1,0 +1,98 @@
+package app.parchment.components.car
+
+import androidx.car.app.CarContext
+import androidx.car.app.CarToast
+import androidx.car.app.Screen
+import androidx.car.app.model.Action
+import androidx.car.app.model.Header
+import androidx.car.app.model.ItemList
+import androidx.car.app.model.ListTemplate
+import androidx.car.app.model.Row
+import androidx.car.app.model.Template
+import androidx.car.app.navigation.model.MapController
+import androidx.car.app.navigation.model.MapWithContentTemplate
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import app.parchment.lib.car.CarPlace
+import app.parchment.lib.car.CarRouteChoice
+import app.parchment.lib.car.carRouteChoices
+import app.parchment.lib.car.carRouteLine
+import app.parchment.lib.time.formatDurationLong
+import app.parchment.lib.units.formatDistance
+import app.parchment.services.car.CarPlanner
+import app.parchment.stores.UnitSystem
+import kotlinx.coroutines.launch
+
+/**
+ * The route preview (14h-a): up to three driving routes from here to [place], the chosen one highlighted on our map,
+ * Start in the header. A `MapWithContentTemplate`, as the library's migration guide replaces the route preview template.
+ */
+class CarPreviewScreen(carContext: CarContext, private val session: CarMainSession, private val place: CarPlace) : Screen(carContext) {
+    private val container = session.container
+    private var choices: List<CarRouteChoice>? = null
+    private var message: String? = null
+    private var selected = 0
+
+    init {
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                if (!container.guidanceStore.state.value.isActive) session.map.clearPreview()
+            }
+        })
+        lifecycleScope.launch { plan() }
+    }
+
+    private suspend fun plan() {
+        val t = container.strings
+        val trips = try {
+            container.carPlanner.plan(place)
+        } catch (_: CarPlanner.Offline) {
+            message = t.t("guidance.car.preview.offline")
+            return invalidate()
+        } catch (_: CarPlanner.NoLocation) {
+            message = t.t("guidance.car.permission.location")
+            return invalidate()
+        } catch (_: Exception) {
+            message = t.t("directions.noRoutes")
+            return invalidate()
+        }
+        val found = carRouteChoices(trips, t) { formatDurationLong(it) }
+        if (found.isEmpty()) message = t.t("directions.noRoutes") else session.map.showPreview(found.map { carRouteLine(it.trip) }, 0)
+        choices = found
+        invalidate()
+    }
+
+    override fun onGetTemplate(): Template {
+        val t = container.strings
+        val header = Header.Builder().setTitle(place.title).setStartHeaderAction(Action.BACK)
+        val list = ListTemplate.Builder()
+        val loaded = choices
+        when {
+            message != null -> list.setSingleList(ItemList.Builder().addItem(Row.Builder().setTitle(message!!).build()).build())
+            loaded == null -> list.setLoading(true)
+            else -> {
+                header.addEndHeaderAction(Action.Builder().setTitle(t.t("guidance.start")).setFlags(Action.FLAG_PRIMARY)
+                    .setOnClickListener { start(loaded[selected]) }.build())
+                val metric = container.appStore.unitSystem.value == UnitSystem.Metric
+                val items = ItemList.Builder().setOnSelectedListener { index ->
+                    selected = index
+                    session.map.showPreview(loaded.map { carRouteLine(it.trip) }, index)
+                    invalidate()
+                }.setSelectedIndex(selected)
+                loaded.forEach { choice ->
+                    val detail = listOfNotNull(formatDistance(choice.trip.totalDistance, metric), choice.via, choice.comparison).joinToString(" · ")
+                    items.addItem(Row.Builder().setTitle(formatDurationLong(choice.trip.totalDuration)).addText(detail).build())
+                }
+                list.setSingleList(items.build())
+            }
+        }
+        list.setHeader(header.build())
+        return MapWithContentTemplate.Builder().setContentTemplate(list.build())
+            .setMapController(MapController.Builder().setMapActionStrip(mapActions(carContext, session)).build()).build()
+    }
+
+    private fun start(choice: CarRouteChoice) {
+        session.start(choice.trip) { line -> CarToast.makeText(carContext, line, CarToast.LENGTH_LONG).show() }
+    }
+}

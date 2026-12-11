@@ -25,6 +25,7 @@ import androidx.core.graphics.createBitmap
 import app.parchment.MainActivity
 import app.parchment.services.transit.notificationBullet
 import app.parchment.R
+import app.parchment.services.car.carNotificationExtras
 import app.parchment.lib.directions.MANEUVER_FAINT_OPACITY
 import app.parchment.lib.directions.MANEUVER_ICON_SIZE
 import app.parchment.lib.directions.MANEUVER_ICON_STROKE
@@ -183,6 +184,7 @@ class GuidanceNotification(private val context: Context, private val t: Translat
             .addAction(Notification.Action.Builder(null, t("guidance.exitShort", emptyMap()), end).build())
             .addAction(Notification.Action.Builder(null, t(if (content.muted) "guidance.background.unmute" else "guidance.background.mute", emptyMap()), mute).build())
         icon?.let(builder::setLargeIcon)
+        builder.addExtras(carNotificationExtras(context, CHANNEL, content.title, content.text, icon))
         content.countdownAt?.let { builder.setWhen(it).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
             if (manager.canPostPromotedNotifications()) {

@@ -34,11 +34,20 @@
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
 * Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
+* Android: the Leave by widget says "Leave in 5 min" instead of a ticking timer.
+* Leave by plans each trip the way you last travelled to that place.
+* Line status also watches the lines you've ridden in the last two weeks.
+* The large Nearby departures widget shows a map of the stations around you.
 
 ### Fixed
 
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
 * Android: the compass and map info buttons match the other map buttons in light and dark.
+* iPhone: the map credit on the Around you widget sits small in a corner instead of running across your friends.
+* iPhone: a line's bullet on the live trip strip no longer hides under your position.
+* iPhone: the map info button matches the other map buttons.
+* Android: the command palette no longer drops the first key you type after Ctrl+K.
+* Android: the Around you widget no longer stays blank when the app closes while drawing its map.
 
 ## [0.28.10] - 2026-12-08
 

@@ -62,7 +62,8 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if !guidance.isActive { mapView.setUserTrackingMode(.follow, animated: false, completionHandler: nil) }
+        LocationService.shared.start()
+        if !guidance.isActive { recenter() }
     }
 
     func tearDown() {
@@ -143,12 +144,17 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         if !guidance.isActive { recenter() }
     }
 
+    /// CarPlay's trip card covers about this share of the map's leading side.
+    private static let previewCardShare: CGFloat = 0.45
+
     private func refit() {
         guard !previewBounds.isEmpty, mapView.bounds.height > 0 else { return }
         var coordinates = previewBounds.map { CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng) }
-        let padding = UIEdgeInsets(top: stableInsets.top + 24, left: stableInsets.left + 24, bottom: stableInsets.bottom + 24,
+        let card = mapView.bounds.width * Self.previewCardShare
+        let padding = UIEdgeInsets(top: stableInsets.top + 24, left: max(stableInsets.left, card) + 24, bottom: stableInsets.bottom + 24,
                                    right: stableInsets.right + 24)
-        mapView.setVisibleCoordinates(&coordinates, count: UInt(coordinates.count), edgePadding: padding, animated: true)
+        mapView.setUserTrackingMode(.none, animated: false, completionHandler: nil)
+        mapView.setVisibleCoordinates(&coordinates, count: UInt(coordinates.count), edgePadding: padding, animated: false)
     }
 
     // MARK: Guidance
@@ -296,8 +302,12 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         isFollowing = true
         followSynced = false
         guard guidance.session == nil else { return }
-        mapView.setDirection(0, animated: false)
-        mapView.setZoomLevel(Self.idleZoom, animated: false)
+        // The engine's own fix can lag the app's on connect; start from the app's last one.
+        if let here = mapView.userLocation?.location?.coordinate ?? LocationService.shared.coordinates.map({
+            CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)
+        }) {
+            mapView.setCenter(here, zoomLevel: Self.idleZoom, direction: 0, animated: false)
+        }
         mapView.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
     }
 }

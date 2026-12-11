@@ -175,4 +175,12 @@ struct CarRouteTests {
         #expect(choices.map(\.trip.id) == ["fast", "mid", "slow"])
         #expect(choices[0].comparison != choices[1].comparison)
     }
+
+    @Test func aDriveWithAWalkAtTheEndCountsButTransitDoesNot() {
+        let park = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("walking")])
+        let ride = GuidanceFixtures.trip([GuidanceFixtures.segment("driving"), GuidanceFixtures.segment("transit")])
+        #expect(CarRoutes.isDrive(park))
+        #expect(!CarRoutes.isDrive(ride))
+        #expect(!CarRoutes.isDrive(GuidanceFixtures.trip([GuidanceFixtures.segment("walking")])))
+    }
 }

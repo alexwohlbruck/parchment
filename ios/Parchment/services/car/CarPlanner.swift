@@ -70,7 +70,7 @@ final class CarPlanner {
     }
 
     private static func place(_ result: AutocompleteResult) -> CarPlace? {
-        guard let lat = result.lat, let lng = result.lng else { return nil }
+        guard result.transitLine == nil, let lat = result.lat, let lng = result.lng else { return nil }
         return CarPlace(id: result.id, title: result.title, subtitle: result.description?.nilIfEmpty, coordinates: Coordinates(lat: lat, lng: lng))
     }
 }

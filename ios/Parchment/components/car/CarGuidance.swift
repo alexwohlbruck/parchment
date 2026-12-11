@@ -16,7 +16,6 @@ final class CarGuidance {
     private var navigation: CPNavigationSession?
     private var trip: CPTrip?
     private var sessionStart: Date?
-    private var routeKey: String?
     private var shownManeuvers: String?
     private var shownStatus: String?
     private var shownTrip: CarEstimates.Shown?
@@ -25,6 +24,9 @@ final class CarGuidance {
     private var phoneOnlyAlert: CPNavigationAlert?
     private var offerAlert: (offer: AlternativeRoutesStore.Offer, alert: CPNavigationAlert)?
     private var continueAlert: CPNavigationAlert?
+
+    /// The previewed trip, when guidance starts from the car, so the session continues the card the driver chose.
+    var startingTrip: CPTrip?
 
     /// Bar buttons change between browsing and guiding.
     var onGuidingChange: ((Bool) -> Void)?
@@ -68,7 +70,6 @@ final class CarGuidance {
     private func begin(_ session: GuidanceStore.Session) {
         navigation?.finishTrip()
         sessionStart = session.startedAt
-        routeKey = Self.key(session.route)
         shownManeuvers = nil
         shownStatus = nil
         shownTrip = nil
@@ -154,13 +155,10 @@ final class CarGuidance {
 
     private func showManeuvers(_ session: GuidanceStore.Session, _ navigation: CPNavigationSession) {
         let key = Self.key(session.route)
-        let rerouted = key != routeKey
-        routeKey = key
         let next = store.summary?.next
         let lanes = laneCard(session)
         let then = lanes == nil ? store.summary?.then : nil
         let cards = "\(next?.index ?? -1)|\(then?.index ?? -1)|\(lanes == nil ? 0 : 1)|\(store.turnAround == nil ? 0 : 1)|\(key)"
-        let resumed = shownStatus != nil
         if cards != shownManeuvers {
             shownManeuvers = cards
             shownStep = nil
@@ -172,16 +170,10 @@ final class CarGuidance {
                 if let lanes { upcoming.append(lanes.card) } else if let then { upcoming.append(maneuver(then, session)) }
             }
             maneuver = upcoming.first
-            if resumed || rerouted, let estimates = tripEstimates(session) {
-                let lanesGuidance = lanes.map { [$0.guidance] } ?? []
-                navigation.resumeTrip(updatedRouteInformation: CPRouteInformation(
-                    maneuvers: upcoming, laneGuidances: lanesGuidance, currentManeuvers: upcoming,
-                    currentLaneGuidance: lanes?.guidance ?? CPLaneGuidance(), trip: estimates,
-                    maneuverTravelEstimates: stepEstimates() ?? estimates))
-            } else {
-                navigation.upcomingManeuvers = upcoming
-                navigation.currentLaneGuidance = lanes?.guidance
-            }
+            navigation.upcomingManeuvers = upcoming
+            navigation.currentLaneGuidance = lanes?.guidance
+            if let lanes { navigation.add([lanes.guidance]) }
+            navigation.add(upcoming)
             shownStatus = nil
         }
         updateStepEstimates(navigation)
@@ -201,7 +193,7 @@ final class CarGuidance {
         if let exit = CarManeuvers.exitLabel(instruction) { maneuver.highwayExitLabel = exit }
         maneuver.cardBackgroundColor = Self.cardColor
         maneuver.initialTravelEstimates = CPTravelEstimates(
-            distanceRemaining: Measurement(value: instruction.distance, unit: .meters),
+            distanceRemaining: CarEstimates.displayed(instruction.distance, metric: metric),
             distanceRemainingToDisplay: CarEstimates.displayed(instruction.distance, metric: metric), timeRemaining: instruction.duration)
         return maneuver
     }
@@ -240,7 +232,7 @@ final class CarGuidance {
     private func stepEstimates() -> CPTravelEstimates? {
         guard let meters = store.summary?.distanceToNext else { return nil }
         let seconds = store.puck.map { $0.speed > 1 ? meters / $0.speed : 0 } ?? 0
-        return CPTravelEstimates(distanceRemaining: Measurement(value: meters, unit: .meters),
+        return CPTravelEstimates(distanceRemaining: CarEstimates.displayed(meters, metric: metric),
                                  distanceRemainingToDisplay: CarEstimates.displayed(meters, metric: metric), timeRemaining: seconds)
     }
 
@@ -254,7 +246,7 @@ final class CarGuidance {
 
     private func tripEstimates(_ session: GuidanceStore.Session) -> CPTravelEstimates? {
         guard let summary = store.summary else { return nil }
-        return CPTravelEstimates(distanceRemaining: Measurement(value: summary.remainingMeters, unit: .meters),
+        return CPTravelEstimates(distanceRemaining: CarEstimates.displayed(summary.remainingMeters, metric: metric),
                                  distanceRemainingToDisplay: CarEstimates.displayed(summary.remainingMeters, metric: metric),
                                  timeRemaining: summary.remainingSeconds)
     }

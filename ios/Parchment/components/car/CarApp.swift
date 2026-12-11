@@ -1,5 +1,6 @@
 import CarPlay
 import MapKit
+import OSLog
 import ParchmentKit
 import UIKit
 
@@ -20,6 +21,7 @@ final class CarApp: NSObject {
     private var planning: Task<Void, Never>?
     private var searching: Task<Void, Never>?
     private var searchResults: [CarPlace] = []
+    private static let log = Logger(subsystem: "app.parchment", category: "car")
 
     init(interface: CPInterfaceController, window: CPWindow, dark: Bool) {
         self.interface = interface
@@ -40,6 +42,14 @@ final class CarApp: NSObject {
         refreshMapButtons()
         observeGuidance()
         Task { await AuthBootstrap.shared.accountChanged() }
+        #if DEBUG
+        if let (point, name) = LaunchOptions.carDestination {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(4))
+                self?.choose(CarPlace(id: "launch", title: name, coordinates: point))
+            }
+        }
+        #endif
     }
 
     func disconnect() {
@@ -231,8 +241,7 @@ final class CarApp: NSObject {
     private func choose(_ place: CarPlace) {
         interface.popToRootTemplate(animated: true) { _, _ in }
         planning?.cancel()
-        let loading = CPTrip(origin: MKMapItem.forCurrentLocation(), destination: Self.mapItem(place), routeChoices: [])
-        root.showRouteChoicesPreview(for: loading, textConfiguration: textConfiguration)
+        root.hideTripPreviews()
         planning = Task { [weak self] in await self?.plan(place) }
     }
 
@@ -242,8 +251,11 @@ final class CarApp: NSObject {
             trips = try await planner.plan(to: place)
         } catch CarPlanner.Failure.offline {
             return showPreviewMessage(t("guidance.car.preview.offline"), place: place)
+        } catch CarPlanner.Failure.noLocation {
+            return showPreviewMessage(t("guidance.car.permission.location"), place: place)
         } catch {
             guard !Task.isCancelled else { return }
+            Self.log.error("Car plan failed: \(String(describing: error), privacy: .public)")
             return showPreviewMessage(t("directions.noRoutes"), place: place)
         }
         guard !Task.isCancelled else { return }
@@ -260,6 +272,12 @@ final class CarApp: NSObject {
         preview = (place, choices, trip)
         root.showTripPreviews([trip], textConfiguration: textConfiguration)
         map.showPreview(choices.map { CarRoutes.line($0.trip) }, selected: 0)
+        #if DEBUG
+        if LaunchOptions.carStart, !LaunchOptions.consumed("car-start") {
+            try? await Task.sleep(for: .seconds(3))
+            start(choices[0])
+        }
+        #endif
     }
 
     private func showPreviewMessage(_ text: String, place: CarPlace) {
@@ -267,7 +285,7 @@ final class CarApp: NSObject {
         root.hideTripPreviews()
         let alert = CPNavigationAlert(titleVariants: [text], subtitleVariants: [place.title], image: nil,
                                       primaryAction: CPAlertAction(title: t("guidance.arrival.done"), style: .default) { _ in },
-                                      secondaryAction: nil, duration: 6)
+                                      secondaryAction: nil, duration: 0)
         root.present(navigationAlert: alert, animated: true)
     }
 
@@ -284,6 +302,7 @@ final class CarApp: NSObject {
 
     /// Start runs the phone's own path: the permission flow, then guidance, and the phone opens on it.
     private func start(_ choice: CarRouteChoice) {
+        guidance.startingTrip = preview?.trip
         Task { [weak self] in
             guard let self else { return }
             if await GuidanceStarter.shared.start(trip: choice.trip, legIndex: 0) {

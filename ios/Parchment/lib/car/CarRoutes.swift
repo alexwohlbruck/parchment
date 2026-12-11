@@ -32,11 +32,17 @@ nonisolated enum CarRoutes {
         return order.max { meters[$0, default: 0] < meters[$1, default: 0] }
     }
 
+    /// A drive, perhaps with a walk to or from the car; transit and cycling stay on the phone.
+    static func isDrive(_ trip: TripOption) -> Bool {
+        let modes = trip.segments.map { TravelMode.canonical($0.mode) }
+        return modes.contains("driving") && modes.allSatisfy { $0 == "driving" || $0 == "walking" }
+    }
+
     static func line(_ trip: TripOption) -> [Coordinates] { trip.segments.flatMap(\.geometry) }
 
     /// Up to three driving trips, fastest first, each labelled against the fastest.
     static func choices(_ trips: [TripOption], metric: Bool) -> [CarRouteChoice] {
-        let driving = trips.filter { $0.segments.allSatisfy { TravelMode.canonical($0.mode) == "driving" } }
+        let driving = trips.filter(isDrive)
             .sorted { $0.totalDuration < $1.totalDuration }
             .prefix(maxChoices)
         guard let fastest = driving.first?.totalDuration else { return [] }

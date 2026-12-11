@@ -54,6 +54,7 @@ public nonisolated struct TransitDeparture: Codable, Sendable, Equatable {
     /// Seconds, late positive.
     public var delay: Double?
     public var realTime: Bool?
+    public var cancelled: Bool?
     public var headsign: String?
     public var direction: String?
     public var directionLabel: String?

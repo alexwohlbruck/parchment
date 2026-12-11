@@ -129,9 +129,21 @@ struct BoardRowsTests {
                          headsign: headsign)
     }
 
+    private let feedBullet = { (route: TransitDeparture.Route) in LineBullet(label: route.shortName ?? "") }
+
+    @Test func numberedTrainsWearTheLinesCuratedBulletNotTheirNumber() {
+        let index = BulletIndex(regions: [PortolanIndexEntry(feed: "mnr", bounds: [-75, 40, -72, 42])],
+                                routes: ["mnr": ["3": PortolanBullet(label: "New Haven", color: "EE0034", mode: "regional")]])
+        let point = Coordinates(lat: 40.7527, lng: -73.9772)
+        let rows = BoardRows.make([run("3", short: "3542", "New Haven", in: 4)], now: now, unknownDirection: "", limit: 4) {
+            index.bullet($0, at: point)
+        }
+        #expect(rows.first?.bullet == LineBullet(label: "New Haven", color: "EE0034"))
+    }
+
     @Test func trainsNumberedOnOneRouteGetTheirOwnRows() {
         let rows = BoardRows.make([run("3", short: "3542", "New Haven", in: 4), run("3", short: "1544", "New Haven", in: 6)],
-                                  now: now, unknownDirection: "", limit: 4)
+                                  now: now, unknownDirection: "", limit: 4, bullet: feedBullet)
         #expect(rows.map(\.route.shortName) == ["3542", "1544"])
         #expect(Set(rows.map(\.id)).count == 2)
     }
@@ -139,55 +151,11 @@ struct BoardRowsTests {
     @Test func soonestFirstWithTheNextRunsOfEachDirection() {
         let rows = BoardRows.make([run("A", short: "A", "Far Rockaway", in: 9), run("C", short: "C", "Euclid", in: 2),
                                    run("A", short: "A", "Far Rockaway", in: 3), run("A", short: "A", "Far Rockaway", in: 20)],
-                                  now: now, unknownDirection: "", limit: 4)
+                                  now: now, unknownDirection: "", limit: 4, bullet: feedBullet)
         #expect(rows.map(\.headsign) == ["Euclid", "Far Rockaway"])
         #expect(rows[1].departures == [now.addingTimeInterval(180), now.addingTimeInterval(540)])
-        #expect(BoardRows.changes(rows).first == now.addingTimeInterval(120))
     }
 
-    @Test func laterEntriesDropRunsGoneByAndReorder() {
-        let rows = BoardRows.make([run("A", short: "A", "Far Rockaway", in: 3), run("A", short: "A", "Far Rockaway", in: 9),
-                                   run("C", short: "C", "Euclid", in: 5)],
-                                  now: now, unknownDirection: "", limit: 4, runs: 2)
-        let later = BoardRows.at(now.addingTimeInterval(4 * 60), rows, limit: 4)
-        #expect(later.map(\.headsign) == ["Euclid", "Far Rockaway"])
-        #expect(later[1].departures == [now.addingTimeInterval(540)])
-        #expect(BoardRows.at(now.addingTimeInterval(600), rows, limit: 4).isEmpty)
-    }
-}
-
-struct TripTimeTests {
-    private func response(_ modes: [String?]) throws -> TripTime.Response {
-        let segments = modes.map { $0.map { "{\"mode\":\"\($0)\"}" } ?? "{}" }.joined(separator: ",")
-        let json = """
-        {"trips":[{"trip":{"earliestStartTime":"2026-12-10T21:04:00Z","latestEndTime":"2026-12-10T21:41:00Z","segments":[\(segments)]}}]}
-        """
-        return try JSONDecoder().decode(TripTime.Response.self, from: Data(json.utf8))
-    }
-
-    @Test func transitTripNamesItsRideNotTheWalkToIt() throws {
-        let trip = try #require(TripTime.first(try response(["walking", "subway", "walking"]), requested: "transit"))
-        #expect(trip.mode == "subway")
-        #expect(trip.duration == 37 * 60)
-    }
-
-    @Test func leaveInOnlyOnceTheWaitIsAMinute() throws {
-        let trip = try #require(TripTime.first(try response(["walking"]), requested: "walking"))
-        #expect(trip.mode == "walking")
-        #expect(trip.leaveIn(now: trip.leave.addingTimeInterval(-30)) == nil)
-        #expect(trip.leaveIn(now: trip.leave.addingTimeInterval(-5 * 60)) == 5)
-    }
-}
-
-struct TripTimeReloadTests {
-    @Test func reloadsEvery30MinutesByDayAndEvery2HoursOvernight() {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
-        let noon = Date(timeIntervalSince1970: 1_786_665_600 + 12 * 3600)
-        let night = Date(timeIntervalSince1970: 1_786_665_600 + 2 * 3600)
-        #expect(TripTimeReload.next(after: noon, calendar: calendar) == noon.addingTimeInterval(1800))
-        #expect(TripTimeReload.next(after: night, calendar: calendar) == night.addingTimeInterval(7200))
-    }
 }
 
 struct PlatformDonationsTests {

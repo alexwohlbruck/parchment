@@ -5694,23 +5694,62 @@
     },
     "widget": {
       "departures": {
-        "title": "Salidas",
-        "description": "Próximas salidas en una parada guardada"
-      },
-      "tripTime": {
-        "title": "Tiempo de viaje",
-        "description": "Cuánto se tarda en llegar a un lugar guardado"
-      },
-      "directionsHome": {
-        "title": "Cómo llegar a casa",
-        "description": "Empieza la ruta a casa con un toque"
+        "title": "Salidas"
       },
       "refresh": "Actualizar",
       "signIn": "Inicia sesión en Parchment",
       "noPlaces": "Guarda una parada o un lugar para verlo aquí",
       "noDepartures": "No hay salidas pronto",
       "chooseStop": "Parada",
-      "choosePlace": "Lugar"
+      "choosePlace": "Lugar",
+      "leaveBy": {
+        "title": "Hora de salir",
+        "description": "Cuándo salir hacia tu próximo destino",
+        "leaveIn": "Sal en {duration}",
+        "leaveNow": "Sal ahora",
+        "late": "Llegas {duration} tarde",
+        "or": "o {depart} → {arrive}",
+        "arrive": "llegas {time}"
+      },
+      "nearby": {
+        "title": "Salidas cercanas",
+        "description": "Lo que sale de las paradas cerca de ti",
+        "none": "No hay paradas cerca"
+      },
+      "around": {
+        "title": "A tu alrededor",
+        "description": "Amigos, lugares guardados y vehículos cerca de ti",
+        "friendAway": "{name} está a {duration}",
+        "noMap": "Abre Parchment para dibujar tu mapa"
+      },
+      "friends": {
+        "title": "Amigos",
+        "description": "Dónde están tus amigos",
+        "fresh": "{place} · {distance} · {ago}",
+        "none": "Ningún amigo comparte su ubicación contigo"
+      },
+      "lines": {
+        "title": "Estado de las líneas",
+        "description": "Retrasos en las líneas que usas",
+        "normal": "Tus líneas funcionan con normalidad",
+        "none": "Guarda una parada para seguir sus líneas"
+      },
+      "wantToGo": {
+        "title": "Quiero ir",
+        "description": "Lugares guardados abiertos cerca de ti",
+        "openUntil": "Abierto hasta las {time}",
+        "none": "Nada guardado está abierto cerca",
+        "walk": "{duration} a pie"
+      },
+      "week": {
+        "title": "Tu semana",
+        "description": "Cómo te moviste esta semana",
+        "places": "{count} lugar | {count} lugares",
+        "newPlaces": "{count} nuevo | {count} nuevos",
+        "needsHistory": "Activa el historial de ubicaciones para ver tu semana"
+      },
+      "noLocation": "Abre Parchment para saber dónde estás",
+      "next": "Siguiente"
     },
     "shortcuts": {
       "directionsTo": "Cómo llegar a {place}",

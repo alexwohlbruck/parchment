@@ -13,7 +13,7 @@ public struct BoardRowView: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            RouteBullet(label: row.route.shortName ?? "", color: row.route.color, textColor: row.route.textColor)
+            RouteBullet(row.bullet)
                 .frame(minWidth: 44, alignment: .leading)
             Text(verbatim: row.headsign).font(.subheadline).lineLimit(1)
             Spacer(minLength: 6)

@@ -37,6 +37,7 @@ final class PlatformSnapshotService {
     /// Widgets reload when the app comes back, so a board or trip time catches up with what the app just saw.
     func didBecomeActive() {
         WidgetCenter.shared.reloadAllTimelines()
+        WidgetFeedService.shared.refresh()
         Task { await PendingSharesService.commit() }
     }
 
@@ -95,6 +96,7 @@ final class PlatformSnapshotService {
             }
             written = snapshot
             WidgetCenter.shared.reloadAllTimelines()
+            WidgetFeedService.shared.refresh()
             ParchmentAppShortcuts.updateAppShortcutParameters()
         }
         let collections = inputs.collections.filter { !$0.isArchived && !$0.locked }
@@ -115,6 +117,7 @@ final class PlatformSnapshotService {
         QuickActions.update(nil)
         PlatformSnapshotFile.clear()
         PendingSharesFile.clear()
+        WidgetFeedService.shared.wipe()
         WidgetCenter.shared.reloadAllTimelines()
         ParchmentAppShortcuts.updateAppShortcutParameters()
         Task { await SpotlightIndex.removeAll() }

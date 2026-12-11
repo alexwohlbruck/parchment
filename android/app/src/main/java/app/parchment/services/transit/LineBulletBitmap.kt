@@ -32,8 +32,9 @@ fun lineBulletBitmap(
     heightPx: Int = sizePx,
     outline: Int? = null,
     @DrawableRes fallback: Int? = null,
+    widthPx: Int = sizePx,
 ): Bitmap {
-    val bitmap = createBitmap(sizePx, sizePx)
+    val bitmap = createBitmap(widthPx, sizePx)
     val canvas = Canvas(bitmap)
     val height = heightPx.toFloat()
     val inkColor = parseCssColor(bulletTextColor(color, textColor)) ?: Color.WHITE
@@ -45,11 +46,11 @@ fun lineBulletBitmap(
     }
     val padding = height * PADDING
     val geometry = bulletGeometry(BulletShape.Circle, isCompactBullet(name), height.toDouble())
-    var width = (ink.measureText(name) + 2 * padding).coerceIn(geometry.minWidth.toFloat(), sizePx.toFloat())
+    var width = (ink.measureText(name) + 2 * padding).coerceIn(geometry.minWidth.toFloat(), widthPx.toFloat())
     val scale = (width - 2 * padding) / ink.measureText(name)
     val glyph = fallback?.takeIf { scale < MIN_TEXT_SCALE }?.let { context.getDrawable(it)?.mutate() }
     if (glyph != null) width = height
-    val box = RectF((sizePx - width) / 2, (sizePx - height) / 2, (sizePx + width) / 2, (sizePx + height) / 2)
+    val box = RectF((widthPx - width) / 2, (sizePx - height) / 2, (widthPx + width) / 2, (sizePx + height) / 2)
     val radius = if (glyph != null) height / 2 else geometry.corners.first().toFloat().coerceAtMost(height / 2)
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color?.let { parseCssColor("#" + it.removePrefix("#")) } ?: context.getColor(android.R.color.system_accent1_600)
@@ -70,6 +71,16 @@ fun lineBulletBitmap(
         canvas.drawText(name, box.centerX(), box.centerY() - (ink.descent() + ink.ascent()) / 2, ink)
     }
     return bitmap
+}
+
+/** A widget row's bullet [heightPx] tall and as wide as its label needs, up to [maxWidthPx]. */
+fun fittedBulletBitmap(context: Context, name: String, color: String?, textColor: String?, heightPx: Int, maxWidthPx: Int): Bitmap {
+    val ink = Paint().apply {
+        typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+        textSize = heightPx * GLYPH
+    }
+    val width = (ink.measureText(name) + 2 * heightPx * PADDING).toInt().coerceIn(heightPx, maxWidthPx)
+    return lineBulletBitmap(context, name, color, textColor, heightPx, widthPx = width)
 }
 
 /**

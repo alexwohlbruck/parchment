@@ -4,7 +4,6 @@
 
 * iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
 * iPhone: count down to a departure on the Lock Screen from any departure row.
-* iPhone: home and lock screen widgets for departures at a saved stop, travel time to a saved place, and directions home.
 * iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.
 * iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
 * iPhone: Parchment links open in the app, and Apple Maps can hand directions to Parchment.
@@ -22,6 +21,13 @@
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
 * iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
+* Leave by widget: when to leave for where you're likely headed next, counting down on its own.
+* Nearby departures widget: what's leaving from the stations closest to you, by line, with alerts marked.
+* Line status widget: stays quiet until a line you ride has delays or changes.
+* Want to go widget: places from your list of places to try that are open now and close by.
+* Friends widget: where friends sharing with you are, how far away, and how recently.
+* Around you widget: a map of your surroundings with friends and saved places on it.
+* Your week widget: how far you moved this week, new places, and how you got around each day.
 
 ### Changed
 

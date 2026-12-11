@@ -34,6 +34,10 @@ public struct RouteBullet: View {
         TypeScale.scaled(base, relativeTo: .body, at: dynamicTypeSize, cap: .accessibility1)
     }
 
+    public init(_ bullet: LineBullet, size: Size = .sm) {
+        self.init(label: bullet.label, color: bullet.color, textColor: bullet.textColor, shape: bullet.shape, size: size)
+    }
+
     public var body: some View {
         let shape = TransitBullets.Shape(curated: shape)
         let compact = TransitBullets.isCompact(label)

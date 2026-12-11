@@ -49,6 +49,7 @@ struct MapCanvas: UIViewRepresentable {
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
         context.coordinator.deckRoute.mapView = view
+        context.coordinator.pointerGestures = MapPointerGestures(mapView: view)
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
         context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
@@ -147,6 +148,7 @@ struct MapCanvas: UIViewRepresentable {
         let transitNetwork = TransitNetworkLayers()
         let contextPin = ContextMenuPin()
         var contextGestures: ContextMenuGestures?
+        var pointerGestures: MapPointerGestures?
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
         let mapTools = MapToolLayers()

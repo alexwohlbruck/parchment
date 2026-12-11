@@ -40,6 +40,7 @@ struct FrequentPlacesRow: View {
             }
         }
         .buttonStyle(.plain)
+        .hoverEffect(.lift)
         .contextMenu {
             Button("general.open", systemImage: "arrow.up.right") { open(bookmark) }
             if let type = bookmark.frequentType, type != .custom {
@@ -65,6 +66,7 @@ struct FrequentPlacesRow: View {
             }
         }
         .buttonStyle(.plain)
+        .hoverEffect(.lift)
         .accessibilityLabel(Text("dashboard.yourPlaces.add"))
     }
 

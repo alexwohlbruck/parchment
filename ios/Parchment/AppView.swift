@@ -13,6 +13,7 @@ struct AppView: View {
     private let servers = ServerStore.shared
     private let router = Router.shared
     private let bootstrap = AuthBootstrap.shared
+    private let commands = CommandStore.shared
 
     var body: some View {
         Group {
@@ -26,6 +27,10 @@ struct AppView: View {
                     .overlay(alignment: .top) {
                         if ![.immersive, .hiddenUI].contains(router.route.container) { GuidanceReturnBar() }
                     }
+                    .background { SlashShortcut() }
+                    .onChange(of: commands.isPaletteOpen || commands.confirmingSignOut) { _, visible in
+                        CommandPaletteWindow.update(visible: visible)
+                    }
                     .sheet(isPresented: .constant(showsSheets && layout == .phone)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
@@ -37,6 +42,8 @@ struct AppView: View {
                         MapStore.shared.floatingBottomCover = padding.bottom
                     }
                     .onChange(of: cardTrailing, initial: true) { _, trailing in MapStore.shared.floatingCardTrailing = trailing }
+                    .onChange(of: commands.cardToggleRequest) { toggleCard() }
+                    .onChange(of: isCardRaised, initial: true) { _, raised in commands.isCardRaised = raised }
             } else if router.route.isPublicLink {
                 PublicLinkShell()
             } else {
@@ -46,6 +53,9 @@ struct AppView: View {
         .tint(Theme.primary)
         .environment(\.layoutMode, layout)
         .onAppear {
+            #if DEBUG
+            launchPalette()
+            #endif
             ThemeStore.shared.apply()
             CanvasMapAppearance.restore()
             BannerWindow.install()
@@ -137,6 +147,19 @@ struct AppView: View {
         }
     }
 
+    private var isCardRaised: Bool { layout == .wide ? cardDetent != .peek : sheetDetent != .peek }
+
+    /// ⌥⌘S: between peek and half, as the web's `s` shows and hides its panel.
+    private func toggleCard() {
+        withAnimation(.smooth) {
+            if layout == .wide {
+                cardDetent = cardDetent == .peek ? .half : .peek
+            } else {
+                sheetDetent = sheetDetent == .peek ? .half : .peek
+            }
+        }
+    }
+
     private var controlsVisible: Bool {
         switch container {
         case .dashboard, .contentSheet: layout == .wide || sheetDetent == .peek
@@ -161,6 +184,18 @@ struct AppView: View {
         case .dashboard, .contentSheet, .settingsDialog: nil
         }
     }
+
+    #if DEBUG
+    private func launchPalette() {
+        guard let palette = LaunchOptions.palette else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            commands.openPalette()
+            if let command = CommandCatalog.commands().first(where: { $0.id == palette }) { commands.choose(command) }
+            commands.query = LaunchOptions.paletteQuery ?? ""
+        }
+    }
+    #endif
 
     private var isGallery: Bool {
         #if DEBUG

@@ -67,8 +67,10 @@ mock.module('../../services/federation/federation.service', () => ({
 type DeviceStub = { id: string; userId: string; isPrimary: boolean } | null
 const PRIMARY: DeviceStub = { id: 'phone', userId: TEST_USER.id, isPrimary: true }
 const deviceForSession = mock(async (_sessionId: string): Promise<DeviceStub> => PRIMARY)
+let userPrimary: DeviceStub = PRIMARY
 mock.module('../../services/devices/devices.service', () => ({
   deviceForSession,
+  primaryDevice: async () => userPrimary,
   touchLastSeen: mock(async () => undefined),
 }))
 
@@ -131,6 +133,7 @@ beforeEach(() => {
   storeEncryptedLocation.mockImplementation(async () => ({ stored: true }))
   getEncryptedLocationsFromFriends.mockClear()
   deviceForSession.mockImplementation(async () => PRIMARY)
+  userPrimary = PRIMARY
   notifyOnLook = false
   requestFriendLocation.mockClear()
   refreshPrimary.mockClear()
@@ -542,6 +545,16 @@ describe('POST /location/e2ee/update — primary device', () => {
       stored: false,
       reason: 'not-primary',
     })
+  })
+
+  test('accepts a session that is no device while the user has no primary device', async () => {
+    deviceForSession.mockImplementation(async () => null)
+    userPrimary = null
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test')] },
+    })
+    expect(res.body.results[0].stored).toBe(true)
+    expect(storeEncryptedLocation).toHaveBeenCalled()
   })
 })
 

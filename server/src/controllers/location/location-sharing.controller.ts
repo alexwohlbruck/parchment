@@ -12,7 +12,7 @@ import {
   BroadcastItem,
   BroadcastResult,
 } from '../../types/location-sharing.types'
-import { deviceForSession, touchLastSeen } from '../../services/devices/devices.service'
+import { deviceForSession, primaryDevice, touchLastSeen } from '../../services/devices/devices.service'
 import * as locationRequestService from '../../services/location/location-request.service'
 import {
   getNotifyOnLook,
@@ -227,7 +227,9 @@ app
       }
 
       const device = await deviceForSession(session.id)
-      if (!device?.isPrimary || device.userId !== user.id) {
+      const isPrimary = device?.isPrimary === true && device.userId === user.id
+      // Clients from before devices existed keep sharing until the user has a primary device.
+      if (!isPrimary && (await primaryDevice(user.id))) {
         return {
           results: body.locations.map(
             (item): BroadcastResult => ({
@@ -238,7 +240,7 @@ app
           ),
         }
       }
-      void touchLastSeen(user.id, device.id)
+      if (isPrimary) void touchLastSeen(user.id, device!.id)
 
       const onRequestOnly = await getNotifyOnLook(user.id)
       const results: BroadcastResult[] = []
@@ -276,8 +278,9 @@ app
         tags: ['Location'],
         summary: 'Broadcast encrypted location to friends',
         description:
-          'Only the user\'s primary device may send friends its location. Every other ' +
-          'session\'s items are refused with `not-primary`. Items for a friend whose ' +
+          'Once the user has a primary device, only it may send friends its location; every other ' +
+          'session\'s items are refused with `not-primary`. A user with no devices yet can share ' +
+          'from any session, as clients did before devices existed. Items for a friend whose ' +
           'share has expired are refused with `expired`. While the sender has "Let me ' +
           'know when friends check my location" on, an item is stored only when its ' +
           '`requestId` names an open request from that friend; others are refused with ' +

@@ -8,6 +8,8 @@ struct TripBar: View {
     /// Points from the axis start to this trip's start and end.
     let start: CGFloat
     let end: CGFloat
+    /// The live marker, in points from this bar's start; bullets keep clear of it.
+    var marker: CGFloat? = nil
 
     static let height: CGFloat = 28
 
@@ -37,8 +39,10 @@ struct TripBar: View {
                 context.fill(Path(ellipseIn: endDot.insetBy(dx: 1.5, dy: 1.5)), with: .color(Theme.primary))
             }
             ForEach(trip.segments.filter { $0.mode != "walking" || walkingOnly }) { segment in
-                badge(segment)
-                    .position(x: CGFloat(scale(segment.startTime)) + 9, y: Self.height / 2)
+                RideBadgeLayout(start: CGFloat(scale(segment.startTime)), end: CGFloat(scale(segment.endTime)), marker: marker) {
+                    badge(segment)
+                }
+                .frame(width: width, height: Self.height)
             }
         }
         .frame(width: width, height: Self.height)
@@ -81,5 +85,26 @@ struct TripBar: View {
             let x = walkEnd + (x1 - walkEnd) * (CGFloat(i) + 0.5) / CGFloat(dots)
             context.fill(Path(ellipseIn: CGRect(x: x - 1.25, y: mid - 1.25, width: 2.5, height: 2.5)), with: .color(tick))
         }
+    }
+}
+
+/// Places a ride's bullet from its boarding point, clear of the live marker (`TripStrip.badgeLeading`).
+private struct RideBadgeLayout: Layout {
+    let start: CGFloat
+    let end: CGFloat
+    let marker: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let badge = subviews.first else { return }
+        let size = badge.sizeThatFits(.unspecified)
+        guard let leading = TripStrip.badgeLeading(rideStart: start, rideEnd: end, width: size.width, marker: marker.map(Double.init)) else {
+            badge.place(at: CGPoint(x: -10_000, y: 0), proposal: .zero)
+            return
+        }
+        badge.place(at: CGPoint(x: bounds.minX + leading, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
     }
 }

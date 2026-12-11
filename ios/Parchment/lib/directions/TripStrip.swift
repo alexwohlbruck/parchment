@@ -187,4 +187,17 @@ nonisolated enum TripStrip {
         }
         return runs
     }
+
+    /// Space kept on each side of the live marker's centre.
+    static let markerClearance: Double = 9
+
+    /// Where a ride's bullet starts on the bar: at its boarding point, slid past the live marker while the marker would
+    /// cover it; nil when the ride is too short to hold it past the marker.
+    static func badgeLeading(rideStart: Double, rideEnd: Double, width: Double, marker: Double?) -> Double? {
+        guard let marker else { return rideStart }
+        let clear = (marker - markerClearance)...(marker + markerClearance)
+        if rideStart + width < clear.lowerBound || rideStart > clear.upperBound { return rideStart }
+        let after = clear.upperBound
+        return after + width <= max(rideEnd, rideStart + width) ? after : nil
+    }
 }

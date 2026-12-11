@@ -99,8 +99,7 @@ struct LayerSourceForm: View {
             }
             if source.kind == "raster-dem" {
                 Picker("layers.editor.source.encoding", selection: Binding(get: { source.encoding ?? "mapbox" }, set: { draft.source.encoding = $0 })) {
-                    Text(verbatim: "Mapbox").tag("mapbox")
-                    Text(verbatim: "Terrarium").tag("terrarium")
+                    ForEach(["mapbox", "terrarium"], id: \.self) { encoding in Text(verbatim: encoding.capitalized).tag(encoding) }
                 }
             }
             if source.kind == "geojson" {

@@ -3,6 +3,14 @@ package app.parchment
 import android.content.Intent
 import android.os.Bundle
 import app.parchment.services.guidance.GuidanceNotification
+import app.parchment.services.guidance.GuidancePip
+import app.parchment.lib.guidance.PipPhase
+import app.parchment.lib.guidance.pipPhase
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.update
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
@@ -24,6 +32,7 @@ import app.parchment.lib.ask.OpenRouterPkce
 import android.net.Uri
 import app.parchment.router.Route
 import app.parchment.services.platform.PlatformIntents
+import app.parchment.services.library.MapFileOpener
 import app.parchment.services.system.shortcutGroups
 import app.parchment.components.command.paletteAvailable
 
@@ -63,6 +72,7 @@ class MainActivity : ComponentActivity() {
         launch.accent?.let(container.themeStore::setAccent)
         launch.sessionToken?.let { container.authStore.useSession(it, launch.server) }
         openFrom(intent)
+        watchPictureInPicture(container)
         holdFirstFrameUntil { container.storage.isLoaded }
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
@@ -110,10 +120,32 @@ class MainActivity : ComponentActivity() {
 
     private fun openFrom(intent: Intent?) {
         intent ?: return
-        if (PlatformIntents.handle(this, intent, (application as ParchmentApp).container)) return
+        val container = (application as ParchmentApp).container
+        if (PlatformIntents.handle(this, intent, container)) return
+        if (MapFileOpener.accepts(intent)) return MapFileOpener.open(this, intent, container)
         openGuidanceFrom(intent)
         openLinkFrom(intent)
         openPathFrom(intent)
+    }
+
+    /** Guidance shrinks into picture-in-picture on leaving the app; arriving opens it full screen, ending closes it. */
+    private fun watchPictureInPicture(container: AppContainer) {
+        val store = container.guidanceStore
+        lifecycleScope.launch {
+            combine(store.state.map(::pipPhase), container.navigationPreferencesStore.guidance, container.pipPreview) { phase, _, preview ->
+                (if (preview != null) PipPhase.Guiding else phase) to store.isMuted
+            }
+                .distinctUntilChanged()
+                .collect { (phase, muted) ->
+                    setPictureInPictureParams(GuidancePip.params(this@MainActivity, phase == PipPhase.Guiding, muted, container.strings))
+                    if (!isInPictureInPictureMode) return@collect
+                    when (phase) {
+                        PipPhase.Arrived -> startActivity(Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                        PipPhase.Off -> moveTaskToBack(false)
+                        PipPhase.Guiding -> Unit
+                    }
+                }
+        }
     }
 
     /** A notification of ours that opens a page, such as recording's Settings section. */

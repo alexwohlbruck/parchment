@@ -57,6 +57,8 @@ import app.parchment.styles.ParchmentTheme
 import app.parchment.views.auth.SigninScreen
 import app.parchment.views.debug.ItemIconGallery
 import app.parchment.views.debug.RouteBulletGallery
+import app.parchment.components.guidance.GuidancePip
+import app.parchment.components.guidance.rememberInPictureInPicture
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -97,6 +99,7 @@ fun App(launch: LaunchOptions) {
             publicRoute != null -> ShellMode.Public
             else -> ShellMode.SignIn
         }
+        val inPip = rememberInPictureInPicture()
         Crossfade(mode, label = "auth") { shown ->
             when (shown) {
                 ShellMode.SignedIn -> Shell(launch.copy(route = afterSignIn), dark)
@@ -108,6 +111,7 @@ fun App(launch: LaunchOptions) {
             }
         }
         if (signedIn) SyncQueueSheet()
+        if (inPip) GuidancePip()
     }
 }
 

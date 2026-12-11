@@ -76,6 +76,7 @@
 * Leave by plans each trip the way you last travelled to that place.
 * Line status also watches the lines you've ridden in the last two weeks.
 * The large Nearby departures widget shows a map of the stations around you.
+* iPad: scrolling a list in the card grows it to full height first, and pulling down at the top shrinks it, as on iPhone. Long route names keep their start and end.
 
 ### Fixed
 

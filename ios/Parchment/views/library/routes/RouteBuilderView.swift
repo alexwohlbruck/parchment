@@ -43,7 +43,7 @@ struct RouteBuilderView: View {
             ActivityView(url: file.url, title: name).presentationDetents([.medium, .large])
         }
         .task(id: route) { await load() }
-        .onAppear { releaseUndo = HistoryStore.shared.claim(.init(undo: store.undo, redo: store.redo)) }
+        .onAppear { releaseUndo = HistoryStore.shared.claim(.init(undo: { store.undo() }, redo: { store.redo() })) }
         .onDisappear {
             releaseUndo?()
             if !router.contentStack.contains(route) { store.reset() }
@@ -53,7 +53,7 @@ struct RouteBuilderView: View {
     private var name: String { store.suggestedName.nilIfEmpty ?? String(localized: "library.routeBuilder.defaultName") }
 
     private var modePicker: some View {
-        Picker(selection: Binding(get: { store.mode }, set: store.setMode)) {
+        Picker(selection: Binding(get: { store.mode }, set: { store.setMode($0) })) {
             ForEach([RouteModes.walking, RouteModes.cycling, RouteModes.driving], id: \.self) { mode in
                 Label(RouteModes.label(mode), systemImage: Self.symbol(mode)).labelStyle(.iconOnly).tag(mode)
             }
@@ -73,19 +73,19 @@ struct RouteBuilderView: View {
 
     private var shapingRow: some View {
         HStack(spacing: 4) {
-            shaping("general.undo", "arrow.uturn.backward", enabled: store.canUndo, store.undo)
-            shaping("general.redo", "arrow.uturn.forward", enabled: store.canRedo, store.redo)
-            shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", enabled: store.canRoute, store.reverse)
+            shaping("general.undo", "arrow.uturn.backward", enabled: store.canUndo) { store.undo() }
+            shaping("general.redo", "arrow.uturn.forward", enabled: store.canRedo) { store.redo() }
+            shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", enabled: store.canRoute) { store.reverse() }
             shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.outAndBack", "repeat",
-                    enabled: store.canRoute && !store.isClosedLoop, store.outAndBack)
+                    enabled: store.canRoute && !store.isClosedLoop) { store.outAndBack() }
             shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.closeLoop", "arrow.trianglehead.counterclockwise",
-                    enabled: store.canRoute && !store.isClosedLoop, store.closeLoop)
+                    enabled: store.canRoute && !store.isClosedLoop) { store.closeLoop() }
             Spacer()
             Menu {
                 Button("library.routeBuilder.exportGpx", systemImage: "square.and.arrow.down", action: exportGpx).disabled(!store.canRoute)
                 Divider()
-                Button("library.routeBuilder.removeLastPoint", systemImage: "arrow.uturn.left", action: store.removeLast).disabled(!store.hasWaypoints)
-                Button("library.routeBuilder.clearAll", systemImage: "trash", role: .destructive, action: store.clear).disabled(!store.hasWaypoints)
+                Button("library.routeBuilder.removeLastPoint", systemImage: "arrow.uturn.left", action: { store.removeLast() }).disabled(!store.hasWaypoints)
+                Button("library.routeBuilder.clearAll", systemImage: "trash", role: .destructive, action: { store.clear() }).disabled(!store.hasWaypoints)
             } label: {
                 Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect)
             }

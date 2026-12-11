@@ -119,7 +119,12 @@ struct RouteLegsTests {
 }
 
 struct RouteImportTests {
-    private func zigzag(_ n: Int) -> [[Double]] { (0..<n).map { [Double($0) * 0.001, $0 % 2 == 1 ? 0.0005 : 0, 100 + Double($0)] } }
+    private func zigzag(_ n: Int) -> [[Double]] {
+        (0..<n).map { i -> [Double] in
+            let lat: Double = i % 2 == 1 ? 0.0005 : 0
+            return [Double(i) * 0.001, lat, 100 + Double(i)]
+        }
+    }
 
     @Test func joinsAMultiPartLineAndTakesItsName() throws {
         let collection = try JSONValue(data: Data("""

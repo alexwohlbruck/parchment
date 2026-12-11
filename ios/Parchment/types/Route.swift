@@ -70,6 +70,8 @@ nonisolated struct RouteBody: Equatable, Sendable {
     var elevation: [Double]?
     var name: String?
     var stats: Stats?
+    /// The engine's legs, each with its `geometry`, `distance`, `edges` and `cues`.
+    var segments: [JSONValue] = []
 
     init(waypoints: [Waypoint] = [], geometry: [[Double]] = [], elevation: [Double]? = nil, name: String? = nil, stats: Stats? = nil) {
         self.waypoints = waypoints
@@ -90,6 +92,7 @@ nonisolated struct RouteBody: Equatable, Sendable {
         }
         elevation = json["elevation"]?.arrayValue?.compactMap(\.numberValue)
         name = json["name"]?.stringValue
+        segments = json["segments"]?.arrayValue ?? []
         stats = json["stats"]?.objectValue.map {
             Stats(distance: $0["distance"]?.numberValue ?? 0, duration: $0["duration"]?.numberValue ?? 0,
                   elevationGain: $0["elevationGain"]?.numberValue, elevationLoss: $0["elevationLoss"]?.numberValue)

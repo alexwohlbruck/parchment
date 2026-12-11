@@ -160,7 +160,7 @@ nonisolated extension LegDetail {
                          modifier: o.str("modifier"), exitNumber: o.num("exitNumber").map { Int($0) })
     }
 
-    private static func edge(_ o: [String: JSONValue]) -> RouteEdgeSegment {
+    static func edge(_ o: [String: JSONValue]) -> RouteEdgeSegment {
         RouteEdgeSegment(startDistance: o.num("startDistance") ?? 0, endDistance: o.num("endDistance") ?? 0, surface: o.str("surface"),
                          roadClass: o.str("roadClass"), cycleway: o.str("cycleway"), cycleLane: o.str("cycleLane"),
                          averageSlope: o.num("averageSlope"), bikePriority: o.num("bikePriority"),

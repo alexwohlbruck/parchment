@@ -65,6 +65,9 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.photorealisticMark.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
         context.coordinator.routeBuilder.install(on: view)
+        let insights = context.coordinator.routeInsights
+        context.coordinator.routeBuilder.onDraw = { [weak insights] in insights?.restack() }
+        context.coordinator.routeLine.onDraw = { [weak insights] in insights?.restack() }
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -171,6 +174,7 @@ struct MapCanvas: UIViewRepresentable {
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
         let routeBuilder = RouteBuilderMapLayers()
         let layerPreview = LayerPreviewLayers()
+        let routeInsights = RouteInsightsLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -1011,6 +1015,7 @@ struct MapCanvas: UIViewRepresentable {
             mapTools.attach(to: style, styleJSON: styleJSON)
             routeBuilder.attach(to: style, styleJSON: styleJSON)
             layerPreview.attach(to: style, styleJSON: styleJSON)
+            routeInsights.attach(to: style)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
             canvases.attach(to: mapView)

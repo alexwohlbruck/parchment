@@ -158,3 +158,18 @@ fun colorRuns(segment: StripSegment, leg: StripLeg, profile: RouteProfileType): 
     }
     return runs
 }
+
+/** Space kept on each side of the live marker's centre. */
+const val MARKER_CLEARANCE = 9.0
+
+/**
+ * Where a ride's bullet starts on the bar: at its boarding point, slid past the live [marker] while the marker would cover it;
+ * null when the ride is too short to hold it past the marker.
+ */
+fun badgeLeading(rideStart: Double, rideEnd: Double, width: Double, marker: Double?): Double? {
+    if (marker == null) return rideStart
+    val clearFrom = marker - MARKER_CLEARANCE
+    val clearTo = marker + MARKER_CLEARANCE
+    if (rideStart + width < clearFrom || rideStart > clearTo) return rideStart
+    return clearTo.takeIf { it + width <= max(rideEnd, rideStart + width) }
+}

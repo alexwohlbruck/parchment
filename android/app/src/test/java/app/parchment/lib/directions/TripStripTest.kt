@@ -87,3 +87,26 @@ class TripStripTest {
         assertEquals(emptyList<ColorRun>(), colorRuns(scoredWalk, legs[2], RouteProfileType.Infrastructure))
     }
 }
+
+class BadgeLeadingTest {
+    @Test
+    fun `stays at boarding when the marker is elsewhere`() {
+        assertEquals(10.0, badgeLeading(10.0, 200.0, 36.0, null)!!, 0.0)
+        assertEquals(10.0, badgeLeading(10.0, 200.0, 36.0, 120.0)!!, 0.0)
+    }
+
+    @Test
+    fun `slides past the marker riding it`() {
+        assertEquals(20.0 + MARKER_CLEARANCE, badgeLeading(10.0, 200.0, 36.0, 20.0)!!, 0.0)
+    }
+
+    @Test
+    fun `slides past a marker just short of boarding`() {
+        assertEquals(5.0 + MARKER_CLEARANCE, badgeLeading(10.0, 200.0, 36.0, 5.0)!!, 0.0)
+    }
+
+    @Test
+    fun `hides when the ride is too short for either side`() {
+        assertEquals(null, badgeLeading(10.0, 40.0, 36.0, 25.0))
+    }
+}

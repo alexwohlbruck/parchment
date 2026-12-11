@@ -23,6 +23,30 @@ struct FrameCapTests {
         #expect(FrameCap.fps(moving: true, gesture: true, guiding: false, lowPower: false, thermal: .hot) == 60)
     }
 
+    @Test func phoneMapHolds30WithCarConnectedUnlessTouched() {
+        #expect(FrameCap.fps(moving: true, gesture: false, guiding: true, lowPower: false, carConnected: true) == 30)
+        #expect(FrameCap.fps(moving: false, gesture: false, guiding: false, lowPower: false, carConnected: true) == 30)
+        #expect(FrameCap.fps(moving: true, gesture: true, guiding: false, lowPower: false, carConnected: true) == FrameCap.displayRate)
+    }
+
+    @Test func carMapNeverTakesTheDisplayRate() {
+        #expect(FrameCap.carFps(gesture: true, guiding: false, lowPower: false) == 60)
+        #expect(FrameCap.carFps(gesture: false, guiding: true, lowPower: false) == 60)
+        #expect(FrameCap.carFps(gesture: false, guiding: false, lowPower: false) == 60)
+    }
+
+    @Test func carMapFollowingDropsTo30WhenWarmButPanningKeeps60() {
+        #expect(FrameCap.carFps(gesture: false, guiding: true, lowPower: false, thermal: .warm) == 30)
+        #expect(FrameCap.carFps(gesture: true, guiding: true, lowPower: false, thermal: .warm) == 60)
+        #expect(FrameCap.carFps(gesture: true, guiding: false, lowPower: false, thermal: .warm) == 60)
+        #expect(FrameCap.carFps(gesture: true, guiding: false, lowPower: false, thermal: .warm, heavy3d: true) == 30)
+    }
+
+    @Test func carMapHolds30WhenHotOrInLowPowerMode() {
+        #expect(FrameCap.carFps(gesture: true, guiding: false, lowPower: false, thermal: .hot) == 30)
+        #expect(FrameCap.carFps(gesture: false, guiding: true, lowPower: true) == 30)
+    }
+
     @Test func sustainedFairThermalStateEscalatesToHot() {
         #expect(ThermalTier(.fair, warmDuration: 15) == .warm)
         #expect(ThermalTier(.fair, warmDuration: ThermalTier.sustainedWarmDuration) == .hot)
@@ -44,6 +68,19 @@ struct RenderTierTests {
         #expect(RenderTier.tier(lowPower: true, memory: 8 * gb, model: "iPhone18,1") == .battery)
         #expect(RenderTier.tier(lowPower: false, memory: 8 * gb, model: "iPhone18,1", thermal: .hot) == .battery)
         #expect(RenderTier.tier(lowPower: false, memory: 8 * gb, model: "iPhone18,1", thermal: .warm) == .balanced)
+    }
+
+    @Test func carMapIsBalancedAtMost() {
+        #expect(RenderTier.car(lowPower: false) == .balanced)
+        #expect(RenderTier.car(lowPower: false, thermal: .warm) == .balanced)
+        #expect(RenderTier.car(lowPower: false, thermal: .hot) == .battery)
+        #expect(RenderTier.car(lowPower: true) == .battery)
+    }
+
+    @Test func phoneMapDropsOneTierWithCarConnected() {
+        #expect(RenderTier.high.lowered == .balanced)
+        #expect(RenderTier.balanced.lowered == .battery)
+        #expect(RenderTier.battery.lowered == .battery)
     }
 
     @Test func olderOrSmallerDevicesBalance() {

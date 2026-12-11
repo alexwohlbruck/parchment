@@ -12,6 +12,8 @@ final class Router {
     var contentStack: [AppRoute] = []
     /// Settings' pages past its root, while Settings is open.
     var settingsPath: [AppRoute] = []
+    /// The signed-in user's permissions, which gate the admin settings pages.
+    var permissions: () -> Set<String> = { AuthStore.shared.permissions }
     private(set) var isSettingsOpen = false
     /// Guidance or the route preview, over whatever was open, which going back returns to.
     private(set) var immersive: AppRoute?
@@ -62,7 +64,7 @@ final class Router {
             base = .map
             if contentStack.last != next { contentStack.append(next) }
         case .settingsDialog:
-            guard AdminAccess.allows(next, granted: AuthStore.shared.permissions) else {
+            guard AdminAccess.allows(next, granted: permissions()) else {
                 return push(.notFound(path: RouteParser.path(for: next)))
             }
             contentStack = []

@@ -27,6 +27,7 @@ struct RouterTests {
 
     @Test func settingsClosesTheContentSheetAndOpensAtItsPage() {
         let router = Router()
+        router.permissions = { [PermissionId.rolesRead.rawValue] }
         router.push(.place(type: "node", id: "1"))
         router.open("/settings/roles/admin")
         #expect(!router.isContentOpen)

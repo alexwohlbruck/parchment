@@ -13,7 +13,7 @@ private fun area(status: OfflineRegionStatus, percent: Int, total: Int = 100, fa
 class TileStatusTest {
     @Test fun weightsTheOfflinePercentByEachSavingAreasSize() {
         val status = offlineMapsStatus(listOf(area(OfflineRegionStatus.Downloading, 10, 300), area(OfflineRegionStatus.Downloading, 90), area(OfflineRegionStatus.Ready, 100)))
-        assertEquals(TileStatus(TileStatus.Indicator.Progress, TileStatus.Text("offlineMaps.region.saving", params = mapOf("percent" to 30)), percent = 30), status)
+        assertEquals(TileStatus(TileStatus.Indicator.Progress, TileStatus.Label("offlineMaps.region.saving", params = mapOf("percent" to 30)), percent = 30), status)
     }
 
     @Test fun averagesAreasWhoseSizeIsNotKnownYet() {
@@ -23,14 +23,14 @@ class TileStatusTest {
     @Test fun showsSavingOverPausedAndPausedOverFailed() {
         assertEquals("offlineMaps.region.saving", offlineMapsStatus(listOf(area(OfflineRegionStatus.Paused, 50), area(OfflineRegionStatus.Downloading, 5)))?.text?.key)
         assertEquals(
-            TileStatus(TileStatus.Indicator.None, TileStatus.Text("offlineMaps.region.paused", params = mapOf("percent" to 47))),
+            TileStatus(TileStatus.Indicator.None, TileStatus.Label("offlineMaps.region.paused", params = mapOf("percent" to 47))),
             offlineMapsStatus(listOf(area(OfflineRegionStatus.Failed, 100, failed = 2), area(OfflineRegionStatus.Paused, 47))),
         )
     }
 
     @Test fun countsFailedPartsAcrossAreasAndIsQuietAtRest() {
         assertEquals(
-            TileStatus(TileStatus.Indicator.None, TileStatus.Text("dashboard.status.notSaved", count = 3), error = true),
+            TileStatus(TileStatus.Indicator.None, TileStatus.Label("dashboard.status.notSaved", count = 3), error = true),
             offlineMapsStatus(listOf(area(OfflineRegionStatus.Failed, 100, failed = 2), area(OfflineRegionStatus.Failed, 100, 50, 1))),
         )
         assertNull(offlineMapsStatus(listOf(area(OfflineRegionStatus.Ready, 100))))
@@ -45,9 +45,9 @@ class TileStatusTest {
     }
 
     @Test fun putsInvitationsBeforeLiveSharing() {
-        assertEquals(TileStatus(TileStatus.Indicator.Dot, TileStatus.Text("dashboard.status.invitations", count = 2)), lookoutStatus(2, 1))
+        assertEquals(TileStatus(TileStatus.Indicator.Dot, TileStatus.Label("dashboard.status.invitations", count = 2)), lookoutStatus(2, 1))
         assertEquals(
-            TileStatus(TileStatus.Indicator.Live, TileStatus.Text("dashboard.status.sharing", count = 3)),
+            TileStatus(TileStatus.Indicator.Live, TileStatus.Label("dashboard.status.sharing", count = 3)),
             lookoutStatus(0, 3),
         )
         assertNull(lookoutStatus(0, 0))
@@ -62,7 +62,7 @@ class TileStatusTest {
     @Test fun countsOnlyTheTilesOwnQueuedChanges() {
         val queue = listOf(QueuedChange("bookmark:create", false), QueuedChange("bookmark:update", false), QueuedChange("canvas:update", true), QueuedChange("canvas:create", false))
         assertEquals(
-            TileStatus(TileStatus.Indicator.None, TileStatus.Text("dashboard.status.pending", count = 2)),
+            TileStatus(TileStatus.Indicator.None, TileStatus.Label("dashboard.status.pending", count = 2)),
             libraryStatus(queue, LibraryQueueTile.Collections),
         )
         assertNull(libraryStatus(queue, LibraryQueueTile.Routes))

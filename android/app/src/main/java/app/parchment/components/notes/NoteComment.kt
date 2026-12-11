@@ -42,8 +42,9 @@ fun NoteCommentRow(comment: OsmNoteComment, ownName: String?, ownAvatar: String?
     if (comment.isBareAction) {
         Row(modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HorizontalDivider(Modifier.weight(1f))
+            val action = t(if (comment.action == "closed") "notes.actionClosed" else "notes.actionReopened")
             Text(
-                "$name ${t(if (comment.action == "closed") "notes.actionClosed" else "notes.actionReopened")}",
+                "$name $action",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,

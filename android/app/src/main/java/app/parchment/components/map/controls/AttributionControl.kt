@@ -40,7 +40,7 @@ fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier, googleMa
         AttributionButton(map)
         if (googleMark) {
             Text(
-                "Google",
+                GOOGLE_MARK,
                 style = MaterialTheme.typography.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 4f)),
                 color = Color.White,
             )
@@ -82,3 +82,5 @@ private fun AttributionButton(map: MapLibreMap) {
         }
     }
 }
+
+private const val GOOGLE_MARK = "Google"

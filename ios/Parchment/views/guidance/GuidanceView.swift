@@ -13,6 +13,7 @@ struct GuidanceView: View {
     @State private var panels = GuidancePanels()
     @State private var stationLevelNames: [Double: String] = [:]
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.layoutMode) private var layout
 
     private let store = GuidanceStore.shared
     private let settings = GuidanceSettingsStore.shared
@@ -99,6 +100,9 @@ struct GuidanceView: View {
             .animation(.smooth, value: docks.watched)
             .animation(.smooth, value: parking.isOffered)
             .padding(.horizontal, 12)
+            // A phone on its side keeps the banner to the leading column, the card's, and the map beside it.
+            .frame(maxWidth: layout == .landscape ? FloatingSheetMetrics.compactWidth + 24 : nil)
+            .frame(maxWidth: .infinity, alignment: layout == .landscape ? .leading : .center)
             .animation(.smooth, value: store.isSignalLost)
             .animation(.smooth, value: store.hazardAhead?.hazard)
         }

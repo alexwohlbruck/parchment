@@ -1952,7 +1952,8 @@
       "until": "Until {time}",
       "untilTomorrow": "Until tomorrow, {time}",
       "untilTurnedOff": "Until you turn it off",
-      "change": "Change how long"
+      "change": "Change how long",
+      "fromApp": "Shared from the Parchment app on your phone"
     }
   },
   "dashboard": {

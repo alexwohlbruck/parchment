@@ -14,7 +14,7 @@ export const userVehicles = pgTable('user_vehicles', {
   lastKnownLng: doublePrecision('last_known_lng'),
   locationSource: text('location_source').notNull().default('manual'), // 'manual' | 'inferred' | 'tracker'
   locationUpdatedAt: timestamp('location_updated_at'),
-  trackerDeviceId: text('tracker_device_id'), // Future: FK to tracked_devices
+  trackerDeviceId: text('tracker_device_id'),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 }, (table) => [

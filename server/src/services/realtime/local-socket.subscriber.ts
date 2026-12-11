@@ -29,9 +29,12 @@ export const localSocketSubscriber: EventSubscriber = {
       payload: event.payload,
     })
 
+    const sessions = recipients.sessionIds && new Set(recipients.sessionIds)
+
     for (const userId of recipients.localUserIds) {
       const sockets = socketsForUser(userId)
       for (const conn of sockets) {
+        if (sessions && !(conn.sessionId && sessions.has(conn.sessionId))) continue
         try {
           conn.send(frame)
         } catch (err) {

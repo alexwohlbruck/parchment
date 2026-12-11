@@ -61,6 +61,42 @@ mock.module('../../services/friends/friendships.service', () => ({
 }))
 mock.module('../../services/federation/federation.service', () => ({
   isLocalHandle: (handle: string) => !handle.toLowerCase().endsWith('@remote.test'),
+  buildHandle: (alias: string) => `${alias}@parchment.test`,
+}))
+
+type DeviceStub = { id: string; userId: string; isPrimary: boolean } | null
+const PRIMARY: DeviceStub = { id: 'phone', userId: TEST_USER.id, isPrimary: true }
+const deviceForSession = mock(async (_sessionId: string): Promise<DeviceStub> => PRIMARY)
+let userPrimary: DeviceStub = PRIMARY
+mock.module('../../services/devices/devices.service', () => ({
+  deviceForSession,
+  primaryDevice: async () => userPrimary,
+  touchLastSeen: mock(async () => undefined),
+}))
+
+let notifyOnLook = false
+const setNotifyOnLook = mock(async (_userId: string, value: boolean) => value !== notifyOnLook)
+mock.module('../../services/location/location-settings.service', () => ({
+  getNotifyOnLook: async () => notifyOnLook,
+  setNotifyOnLook,
+}))
+
+const admitsOnRequestAnswer = mock(
+  (_sharer: string, _viewer: string, requestId: string | undefined) => requestId === 'open-request',
+)
+const requestFriendLocation = mock(async (..._args: unknown[]): Promise<unknown> => ({
+  kind: 'answer',
+  answer: { status: 'requested', requestId: 'r1', requestedAt: new Date(0), expiresAt: new Date(20_000) },
+}))
+const resolveRequest = mock(async (..._args: unknown[]): Promise<unknown> => null)
+const refreshPrimary = mock(async (_userId: string) => undefined)
+const notifySharesChanged = mock(async (_userId: string) => undefined)
+mock.module('../../services/location/location-request.service', () => ({
+  admitsOnRequestAnswer,
+  requestFriendLocation,
+  resolveRequest,
+  refreshPrimary,
+  notifySharesChanged,
 }))
 mock.module('../../services/location/location-e2ee.service', () => ({
   getLocationSharingConfigs,
@@ -96,6 +132,12 @@ beforeEach(() => {
   storeEncryptedLocation.mockClear()
   storeEncryptedLocation.mockImplementation(async () => ({ stored: true }))
   getEncryptedLocationsFromFriends.mockClear()
+  deviceForSession.mockImplementation(async () => PRIMARY)
+  userPrimary = PRIMARY
+  notifyOnLook = false
+  requestFriendLocation.mockClear()
+  refreshPrimary.mockClear()
+  notifySharesChanged.mockClear()
 })
 
 describe('gating', () => {
@@ -477,5 +519,134 @@ describe('GET /location/e2ee/friends', () => {
     const res = await req(app).get('/location/e2ee/friends')
 
     expect(res.body.locations).toEqual([])
+  })
+})
+
+describe('POST /location/e2ee/update — primary device', () => {
+  test('refuses every item from a device that is not the primary', async () => {
+    deviceForSession.mockImplementation(async () => ({ ...PRIMARY!, isPrimary: false }))
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test'), broadcast('bob@peer.test')] },
+    })
+    expect(res.body.results.map((r: { reason: string }) => r.reason)).toEqual([
+      'not-primary',
+      'not-primary',
+    ])
+    expect(storeEncryptedLocation).not.toHaveBeenCalled()
+  })
+
+  test('refuses a session that is no device at all, such as the web', async () => {
+    deviceForSession.mockImplementation(async () => null)
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test')] },
+    })
+    expect(res.body.results[0]).toEqual({
+      friendHandle: 'alice@peer.test',
+      stored: false,
+      reason: 'not-primary',
+    })
+  })
+
+  test('accepts a session that is no device while the user has no primary device', async () => {
+    deviceForSession.mockImplementation(async () => null)
+    userPrimary = null
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test')] },
+    })
+    expect(res.body.results[0].stored).toBe(true)
+    expect(storeEncryptedLocation).toHaveBeenCalled()
+  })
+})
+
+describe('POST /location/e2ee/update — on request only', () => {
+  test('refuses an item that answers no open request', async () => {
+    notifyOnLook = true
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [broadcast('alice@peer.test')] },
+    })
+    expect(res.body.results[0].reason).toBe('on-request')
+    expect(storeEncryptedLocation).not.toHaveBeenCalled()
+  })
+
+  test('stores an item that names an open request from that friend', async () => {
+    notifyOnLook = true
+    const res = await req(app).post('/location/e2ee/update', {
+      body: { locations: [{ ...broadcast('alice@peer.test'), requestId: 'open-request' }] },
+    })
+    expect(res.body.results[0].stored).toBe(true)
+  })
+})
+
+describe('POST /location/e2ee/request', () => {
+  test('passes the caller as the viewer and returns the answer', async () => {
+    const res = await req(app).post('/location/e2ee/request', {
+      body: { friendHandle: 'alice@parchment.test', reason: 'open' },
+    })
+    expect(res.status).toBe(200)
+    expect(res.body.status).toBe('requested')
+    expect(requestFriendLocation).toHaveBeenCalledWith(
+      { id: TEST_USER.id, handle: 'testuser@parchment.test' },
+      'alice@parchment.test',
+      'open',
+    )
+  })
+
+  test('answers 404 for anyone not sharing with the caller', async () => {
+    requestFriendLocation.mockImplementationOnce(async () => ({ kind: 'not-found' }))
+    const res = await req(app).post('/location/e2ee/request', {
+      body: { friendHandle: 'stranger@parchment.test', reason: 'open' },
+    })
+    expect(res.status).toBe(404)
+  })
+
+  test('answers 429 with Retry-After over the per-viewer limit', async () => {
+    requestFriendLocation.mockImplementationOnce(async () => ({ kind: 'viewer-limited', retryAfter: 42 }))
+    const res = await req(app).post('/location/e2ee/request', {
+      body: { friendHandle: 'alice@parchment.test', reason: 'live' },
+    })
+    expect(res.status).toBe(429)
+    expect(res.headers.get('retry-after')).toBe('42')
+  })
+
+  test('rejects an unknown reason', async () => {
+    const res = await req(app).post('/location/e2ee/request', {
+      body: { friendHandle: 'alice@parchment.test', reason: 'peek' },
+    })
+    expect(res.status).toBe(422)
+  })
+})
+
+describe('GET /location/e2ee/requests/:id', () => {
+  test('404s a request the device may not resolve', async () => {
+    const res = await req(app).get('/location/e2ee/requests/r1')
+    expect(res.status).toBe(404)
+  })
+
+  test('returns what the request asks of this device', async () => {
+    resolveRequest.mockImplementationOnce(async () => ({ kind: 'friend', viewers: ['a@x'], look: false }))
+    const res = await req(app).get('/location/e2ee/requests/r1')
+    expect(res.body).toEqual({ kind: 'friend', viewers: ['a@x'], look: false })
+  })
+})
+
+describe('PUT /location/e2ee/settings', () => {
+  test('turning notify-on-look off asks the primary for a fix', async () => {
+    notifyOnLook = true
+    const res = await req(app).put('/location/e2ee/settings', { body: { notifyOnLook: false } })
+    expect(res.body).toEqual({ notifyOnLook: false })
+    expect(refreshPrimary).toHaveBeenCalledWith(TEST_USER.id)
+  })
+
+  test('turning it on sends nothing to the primary', async () => {
+    await req(app).put('/location/e2ee/settings', { body: { notifyOnLook: true } })
+    expect(setNotifyOnLook).toHaveBeenCalledWith(TEST_USER.id, true)
+    expect(refreshPrimary).not.toHaveBeenCalled()
+  })
+})
+
+describe('share changes', () => {
+  test('setting a share tells the user\'s sessions and the primary', async () => {
+    await req(app).post('/location/e2ee/config', { body: { friendHandle: 'alice@peer.test' } })
+    expect(notifySharesChanged).toHaveBeenCalledWith(TEST_USER.id)
   })
 })

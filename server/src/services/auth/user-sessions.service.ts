@@ -4,6 +4,7 @@ import { sessions } from '../../schema/sessions.schema'
 import { publicSessionId } from '../../lib/auth/public-session-id'
 import type { SessionSummary } from '../../types/auth.types'
 import { closeSessions } from '../realtime/registry.service'
+import { forgetSessionDevices } from '../devices/devices.service'
 
 /** A user's sessions, newest first, identified by a hash rather than the token. */
 export async function listSessionSummaries(
@@ -34,6 +35,7 @@ export async function revokeSession(userId: string, publicId: string): Promise<v
   const target = rows.find((row) => publicSessionId(row.id) === publicId)
   if (!target) return
 
+  await forgetSessionDevices([target.id])
   await db
     .delete(sessions)
     .where(and(eq(sessions.id, target.id), eq(sessions.userId, userId)))

@@ -155,3 +155,54 @@ it('judges the ground a model was built on from the detailed DEM, not the coarse
   expect(layer.modelGround(landmark, model, coarse).follows).toBe(true)
   expect(layer.grounds.size).toBe(1)
 })
+
+it('skips zoomend invalidation inside the current gather zoom band and re-gathers when crossing a threshold', () => {
+  const layer = new LandmarkLayer({
+    id: 'landmarks',
+    source: 'detail',
+    sourceLayer: 'landmarks',
+    modelUrl: file => file,
+    onReplace: vi.fn(),
+    flavor: LANDMARK_FLAVOR.light,
+  }) as any
+  let zoom = 15
+  const landmarkFeature = {
+    properties: {
+      id: 'spire',
+      model: 'spire.0123456789ab.glb',
+      minzoom: 14,
+      detail: 'spire-hi.abcdef012345.glb',
+      detailzoom: 16,
+      bearing: 0,
+      scale: 1,
+    },
+    geometry: { type: 'Point', coordinates: [-73.99, 40.75] },
+  }
+  layer.map = {
+    getZoom: () => zoom,
+    querySourceFeatures: () => [landmarkFeature],
+    getTerrain: () => null,
+    triggerRepaint: vi.fn(),
+  }
+  layer.load = vi.fn()
+  const drain = () => {
+    const gen = layer.gatherSteps()
+    while (!gen.next().done) {}
+  }
+  drain()
+  expect(layer.gatherZoomLow).toBeCloseTo(13.7, 5)
+  expect(layer.gatherZoomHigh).toBe(16)
+
+  // Re-running gather at the same zoom with unchanged terrain/model reuses the placement object.
+  const firstPlacement = layer.placements[0]
+  drain()
+  expect(layer.placements[0]).toBe(firstPlacement)
+
+  // Crossing detail_zoom re-places with detailed=true and shifts the zoom band.
+  zoom = 16.1
+  drain()
+  expect(layer.placements[0]).not.toBe(firstPlacement)
+  expect(layer.placements[0].detailed).toBe(true)
+  expect(layer.gatherZoomLow).toBeCloseTo(15.7, 5)
+  expect(layer.gatherZoomHigh).toBe(Infinity)
+})

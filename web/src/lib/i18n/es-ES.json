@@ -1855,7 +1855,8 @@
       "until": "Hasta las {time}",
       "untilTomorrow": "Hasta mañana a las {time}",
       "untilTurnedOff": "Hasta que lo desactives",
-      "change": "Cambiar duración"
+      "change": "Cambiar duración",
+      "fromApp": "Se comparte desde la app de Parchment en tu teléfono"
     }
   },
   "dashboard": {

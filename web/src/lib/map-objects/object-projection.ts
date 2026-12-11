@@ -59,3 +59,64 @@ export function groundPlane(
 export function unproject(x: number, y: number): [number, number] {
   return [x * 360 - 180, (360 / Math.PI) * Math.atan(Math.exp((1 - 2 * y) * Math.PI)) - 90]
 }
+
+/**
+ * Reads terrain elevation straight from the DEM at one zoom rather than
+ * `queryTerrainElevation`, which computes covering tiles on every call.
+ * Steps down levels when a tile has not loaded yet.
+ */
+export function groundSampler(map: any): ((lng: number, lat: number) => number) | null {
+  if (!map.getTerrain?.()) return null
+  const terrain = map.terrain
+  if (!terrain?.getElevationForLngLatZoom) return (lng, lat) => map.queryTerrainElevation([lng, lat]) ?? 0
+  const top = Math.min(Math.floor(map.getZoom()), terrain.tileManager?.maxzoom ?? 15)
+  const minZ = Math.max(0, top - 6)
+  const at = { lng: 0, lat: 0, wrap: () => at }
+  return (lng, lat) => {
+    at.lng = lng
+    at.lat = lat
+    for (let z = top; z >= minZ; z--) {
+      const h = terrain.getElevationForLngLatZoom(at, z)
+      if (h) return h
+    }
+    return 0
+  }
+}
+
+/** Partition `items` in place so its first `limit` elements have the smallest `score`, in O(n) expected time. */
+export function selectNearest<T>(items: T[], limit: number, score: (item: T) => number): void {
+  const n = items.length
+  if (limit >= n) return
+  if (limit <= 0) {
+    items.length = 0
+    return
+  }
+  const scores = new Float64Array(n)
+  for (let i = 0; i < n; i++) scores[i] = score(items[i])
+  const k = limit - 1
+  let lo = 0
+  let hi = n - 1
+  while (lo < hi) {
+    const pivot = scores[(lo + hi) >>> 1]
+    let i = lo
+    let j = hi
+    while (i <= j) {
+      while (scores[i] < pivot) i++
+      while (scores[j] > pivot) j--
+      if (i <= j) {
+        const ts = scores[i]
+        scores[i] = scores[j]
+        scores[j] = ts
+        const ti = items[i]
+        items[i] = items[j]
+        items[j] = ti
+        i++
+        j--
+      }
+    }
+    if (k <= j) hi = j
+    else if (k >= i) lo = i
+    else break
+  }
+  items.length = limit
+}

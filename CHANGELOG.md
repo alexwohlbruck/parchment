@@ -6,6 +6,13 @@
 
 ### Fixed
 
+## [0.28.11] - 2026-12-10
+
+### Changed
+
+* The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
+* Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
+
 ## [0.28.10] - 2026-12-08
 
 ### Changed

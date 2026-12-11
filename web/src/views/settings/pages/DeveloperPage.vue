@@ -23,7 +23,6 @@ import {
   PauseIcon,
   PlayIcon,
   RotateCcwIcon,
-  SendIcon,
   XIcon,
 } from 'lucide-vue-next'
 import { SettingsSection, SettingsItem } from '@/components/settings'
@@ -39,7 +38,6 @@ import {
   type SimulatorState,
 } from '@/dev/gpx-simulator'
 import { simulateNavigation } from '@/dev/guidance/simulate-navigation'
-import { useE2eeLocationBroadcast } from '@/composables/friends/useE2eeLocationBroadcast'
 import { useUserService } from '@/services/auth/user.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAppService } from '@/services/app.service'
@@ -153,21 +151,6 @@ function setRate(rate: number) {
 
 function toggleLoop(value: boolean) {
   simulatorStore.setLoop(value)
-}
-
-const locationBroadcast = useE2eeLocationBroadcast()
-const isBroadcasting = ref(false)
-
-async function forceBroadcast() {
-  isBroadcasting.value = true
-  try {
-    await locationBroadcast.broadcastNow()
-    appService.toast.success('Location broadcast sent')
-  } catch (err) {
-    appService.toast.error('Broadcast failed', { cause: err })
-  } finally {
-    isBroadcasting.value = false
-  }
 }
 
 const userService = useUserService()
@@ -370,27 +353,6 @@ onMounted(() => {
           <span class="text-sm tabular-nums">{{ headingLabel }}</span>
         </SettingsItem>
       </template>
-    </SettingsSection>
-
-    <SettingsSection
-      id="location-broadcast"
-      title="Location broadcast"
-      description="Force push your current location to all friends with sharing enabled."
-    >
-      <SettingsItem
-        title="Broadcast location"
-        description="Encrypts and sends your current position immediately."
-        :icon="SendIcon"
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="isBroadcasting"
-          @click="forceBroadcast"
-        >
-          {{ isBroadcasting ? 'Sending...' : 'Send now' }}
-        </Button>
-      </SettingsItem>
     </SettingsSection>
 
     <SettingsSection

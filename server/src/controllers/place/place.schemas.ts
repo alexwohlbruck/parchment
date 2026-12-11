@@ -2,7 +2,7 @@
 
 import { t, type TSchema } from 'elysia'
 import { inSync, literals, nullable, type InSync } from '../api-docs.schemas'
-import type { StreetImageryPreview } from '../../types/place.types'
+import type { MapLink, StreetImageryPreview } from '../../types/place.types'
 import type { ListingSummary, ProviderListing } from '../../types/place-listing.types'
 import type { StayOffer } from '../../types/integration/stay.types'
 import { WidgetType } from '../../types/place.types'
@@ -199,5 +199,14 @@ export const bookingVenuesSchema = t.Object({
   venues: t.Record(t.String(), t.String(), { description: 'Venue id on each booking site, keyed by provider.' }),
   unlisted: t.Array(t.String(), { description: 'Booking sites a person marked as not listing the place.' }),
 })
+
+export const mapLinkSchema = t.Object({
+  intent: literals(['place', 'directions']),
+  lat: t.Optional(t.Number()),
+  lng: t.Optional(t.Number()),
+  name: t.Optional(t.String({ description: "The place's name, when the link carries one." })),
+  query: t.Optional(t.String({ description: 'Text to search for, when the link carries no coordinate.' })),
+})
+inSync<InSync<typeof mapLinkSchema, MapLink>>()
 
 export { jsonResponse } from '../../types/api-response.types'

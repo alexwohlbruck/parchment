@@ -38,6 +38,7 @@ import { ghostBlend } from '@/lib/map/lighting/ghost-blend'
 import { MercatorCoordinate, type OcclusionFrame } from 'maplibre-gl'
 import type { GlbModel } from './glb.mjs'
 import {
+  PHASE_SPREAD,
   RAMP,
   STOPS,
   phaseOf,
@@ -78,6 +79,7 @@ import {
   KEY_CELLS,
   VS,
   FS,
+  OPAQUE_FS,
   FLUTTER,
   LAMPS,
   LAMP_GLOW,
@@ -89,6 +91,8 @@ import {
   mercatorPerPixel,
   project,
   groundPlane,
+  groundSampler,
+  selectNearest,
   unproject,
 } from '@/lib/map-objects/object-projection'
 import {
@@ -181,6 +185,29 @@ const SUN_MIN_TEXELS = 2
  */
 export const FRONT_FACE: 'cw' | 'ccw' = 'cw'
 
+function mixHash32(h: number): number {
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+function hashString32(text: string): number {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  }
+  return h >>> 0
+}
+
+function roleNeedsSeasonalCutout(ramps: Record<string, SeasonRamp>, role: string, year: number): boolean {
+  const ramp = ramps[role]
+  if (!ramp) return false
+  for (let s = -2; s <= 2; s++) {
+    if (rampAt(ramp, plantYear(year, s * 0.5 * PHASE_SPREAD)).leaf < 0.999) return true
+  }
+  return false
+}
+
 /** Least room under a deck, in metres, for an object that keeps `clear` of decks. */
 const DECK_CLEARANCE = 3
 
@@ -222,6 +249,8 @@ type Batch = {
   count: number
   /** Whether any instance sets a `length`, which scales by this model's own length. */
   stretched: boolean
+  /** Whether any instance in this batch was growing or leaving when arranged. */
+  growing: boolean
   /** Metres each lamp's deck is over the ground, where any is. */
   raised?: Float32Array
   /** Its tallest instance, in mercator units, worked out when first cast into the sun's map. */
@@ -272,17 +301,24 @@ export class ObjectLayer {
   private program = new LazyProgram(VS, FS, [
     'u_matrix', 'u_light', 'u_ambient', 'u_color', 'u_color_alt', 'u_occlusion', 'u_flutter', 'u_time', 'u_now', 'u_lightUv', 'u_perMetre', 'u_lamp', 'u_ramps', 'u_rampRow', 'u_year', 'u_sheer',
     ...LAMP_LIGHT_UNIFORMS, 'u_sunLight', ...SUN_SHADOW_UNIFORMS, 'u_shadowAlpha', 'u_shadowColor'], 'objects', LOC)
+  private opaqueProgram = new LazyProgram(VS, OPAQUE_FS, [
+    'u_matrix', 'u_light', 'u_ambient', 'u_color', 'u_color_alt', 'u_occlusion', 'u_flutter', 'u_time', 'u_now', 'u_lightUv', 'u_perMetre', 'u_lamp', 'u_ramps', 'u_rampRow', 'u_year',
+    ...LAMP_LIGHT_UNIFORMS, 'u_sunLight', ...SUN_SHADOW_UNIFORMS, 'u_shadowAlpha', 'u_shadowColor'], 'objects-opaque', LOC)
   private sunProgram = new LazyProgram(SUN_VS, DEPTH_FS, ['u_matrix'], 'objects', LOC)
   /** This frame's sun shadow map, handed over by the map's shading before this layer draws. */
   private sun: SunFrame | null = null
   private lights: GroundLights | null = null
-  /** The lamps' pools on the ground and the glows round them, and the `shadowVersion` they were built for. */
+  /** The lamps' pools on the ground and the glows round them, and the `arrangeVersion` they were built for. */
   private pools = new LightPools()
   private glows = new LightPools()
   private lampsVersion = -1
+  private arrangeVersion = 0
+  private lastCastHash = 0
+  private lastCastCount = -1
   /** Each model's height in its own units, for leaving the small ones out of the sun's map. */
   private heights = new Map<string, number>()
   private models = new Map<string, ModelBuffers>()
+  private farModel = new Map<string, string>()
   private batches: Batch[] = []
   private retired: Array<Record<string, WebGLBuffer>> = []
   private retiredArrays: WebGLVertexArrayObject[] = []
@@ -477,6 +513,11 @@ export class ObjectLayer {
         flutters: primitives.some(p => p.flutter[0] > 0),
       })
     }
+    this.farModel.clear()
+    for (const name of this.models.keys()) {
+      const far = `${name}${FAR_SUFFIX}`
+      if (this.models.has(far)) this.farModel.set(name, far)
+    }
 
     // The source arrives asynchronously and changes as you pan, so the instance
     // list is rebuilt rather than collected once.
@@ -634,6 +675,7 @@ export class ObjectLayer {
   onRemove(map: any, gl: WebGL2RenderingContext) {
     this.detach(map)
     this.program.delete(gl)
+    this.opaqueProgram.delete(gl)
     this.sunProgram.delete(gl)
     this.pools.delete(gl)
     this.glows.delete(gl)
@@ -645,6 +687,8 @@ export class ObjectLayer {
         gl.deleteBuffer(p.normal)
         gl.deleteBuffer(p.index)
       }
+    this.models.clear()
+    this.farModel.clear()
     this.retire()
     this.free(gl)
     this.batches = []
@@ -670,13 +714,14 @@ export class ObjectLayer {
     this.gatheredZoom = zoom
     const placedNow: Placed[] = []
 
-    const terrain = this.map.getTerrain?.() ? this.map : null
-    const heights = new Map<string, number>()
+    const sampleGround = groundSampler(this.map)
+    const heights = new Map<number, number>()
     const heightAt = (lng: number, lat: number) => {
-      const key = `${Math.round(lng * 1e6)},${Math.round(lat * 1e6)}`
+      if (!sampleGround) return 0
+      const key = Math.round((lng + 180) * 250_000) * 45_000_001 + Math.round((lat + 90) * 250_000)
       let h = heights.get(key)
       if (h === undefined) {
-        h = (terrain.queryTerrainElevation([lng, lat]) ?? 0) as number
+        h = sampleGround(lng, lat)
         heights.set(key, h)
       }
       return h
@@ -728,10 +773,11 @@ export class ObjectLayer {
       // Trimmed to the budget before any instance is built or terrain read: those
       // are the expensive half, and a wood offers twice the trees it may draw.
       if (spec.budget !== undefined && candidates.length > spec.budget) {
-        const away = (c: [any, number, number, number]) =>
-          ((c[2] - centerLng) * lngScale) ** 2 + (c[3] - centerLat) ** 2
-        candidates.sort((a, b) => away(a) - away(b))
-        candidates.length = spec.budget
+        selectNearest(
+          candidates,
+          spec.budget,
+          c => ((c[2] - centerLng) * lngScale) ** 2 + (c[3] - centerLat) ** 2,
+        )
       }
       for (let c = 0; c < candidates.length; c++) {
         if (c % STEP === STEP - 1) yield
@@ -740,7 +786,7 @@ export class ObjectLayer {
         if (!instance) continue
         const placed: Placed = { instance, x: 0, y: 0, z: 0, perMetre: 0, gx: 0, gy: 0 }
         project(lng, lat, 0, placed)
-        const meets = terrain ? spec.deck?.(instance) : null
+        const meets = sampleGround ? spec.deck?.(instance) : null
         if (meets === 'clear' && this.surfaceAt) {
           // A span is tested at both ends as well as its middle: one lying beside a deck can reach under it.
           const half = ((instance.length ?? 0) / 2) * placed.perMetre
@@ -756,7 +802,7 @@ export class ObjectLayer {
         const along: [number, number] | undefined = onDeck === 'along' ? [Math.cos(instance.heading), Math.sin(instance.heading)] : undefined
         const deckAt = (lng: number, lat: number) => (onDeck ? this.standOn!(lng, lat, along) : null)
         let lifted: number | null = null
-        if (terrain && instance.conform && instance.length) {
+        if (sampleGround && instance.conform && instance.length) {
           const { x, y, perMetre } = placed
           const across = instance.conform === true ? 0 : instance.conform.across
           const ground = (east: number, south: number) => heightAt(...unproject(x + east * perMetre, y + south * perMetre))
@@ -776,12 +822,12 @@ export class ObjectLayer {
           placed.gy = plane.gy
         } else if (!instance.length && (lifted = this.landmarkAt?.(lng, lat) ?? null) !== null) {
           // On a landmark's lawn: a park built over the water has only the river under it in the terrain.
-          placed.raised = lifted - (terrain ? heightAt(lng, lat) : 0)
+          placed.raised = lifted - (sampleGround ? heightAt(lng, lat) : 0)
           placed.z = lifted * placed.perMetre
-        } else if (terrain) {
+        } else if (sampleGround) {
           const deck = deckAt(lng, lat)
           if (deck !== null) placed.raised = deck - heightAt(lng, lat)
-          placed.z = (deck ?? terrain.queryTerrainElevation([lng, lat]) ?? 0) * placed.perMetre
+          placed.z = (deck ?? heightAt(lng, lat)) * placed.perMetre
         }
         if (instance.rise && instance.length) {
           const run = instance.rise / instance.length
@@ -887,7 +933,7 @@ export class ObjectLayer {
     this.needsArrange = false
     const now = this.clock()
     this.placed = this.placed.filter(p => p.died === undefined || now - p.died < GROW_SECONDS)
-    this.shadowVersion++
+    this.arrangeVersion++
     const zoom = this.map.getZoom()
     const origin = MercatorCoordinate.fromLngLat(this.map.getCenter(), 0)
     this.origin = [origin.x, origin.y, 0]
@@ -897,8 +943,7 @@ export class ObjectLayer {
 
     const buckets = new Map<string, Placed[]>()
     const add = (model: string, p: Placed, near: boolean) => {
-      const far = `${model}${FAR_SUFFIX}`
-      const which = !near && this.models.has(far) ? far : model
+      const which = near ? model : (this.farModel.get(model) ?? model)
       const list = buckets.get(which)
       if (list) list.push(p)
       else buckets.set(which, [p])
@@ -923,37 +968,60 @@ export class ObjectLayer {
     this.retire()
 
     this.batches = []
+    let nextCastHash = 0
+    let nextCastCount = 0
     for (const [model, group] of buckets) {
-      if (!this.models.has(model)) continue
+      const buffers = this.models.get(model)
+      if (!buffers) continue
       const offset = new Float32Array(group.length * 3)
       const shape = new Float32Array(group.length * 4)
       const shade = new Float32Array(group.length)
       const tint = new Float32Array(group.length)
       const slope = new Float32Array(group.length * 2)
       const life = new Float32Array(group.length * 2)
-      group.forEach((p, i) => life.set([p.born ?? LONG_AGO, p.died ?? NEVER], i * 2))
       // A measured crown is sized against the near model's width even when the
       // far one is drawn, so a tree doesn't grow or shrink as it crosses the switch.
-      const nearWidth = this.models.get(nearOf(model))?.width || 1
+      const canonical = nearOf(model)
+      const canonicalHash = hashString32(canonical)
+      const nearWidth = this.models.get(canonical)?.width || 1
+      const modelLen = buffers.length || 1
+      let growing = false
       for (let i = 0; i < group.length; i++) {
-        const { instance, x, y, z, perMetre, gx, gy } = group[i]
+        const p = group[i]
+        const { instance, x, y, z, perMetre, gx, gy } = p
+        if (p.died !== undefined || (p.born !== undefined && now - p.born < GROW_SECONDS)) growing = true
+        const ph = mixHash32(
+          canonicalHash ^
+            mixHash32(Math.round(x * 1e7)) ^
+            mixHash32(Math.round(y * 1e7) ^ 0x9e3779b9) ^
+            mixHash32(Math.round(z * 1e5) ^ 0x85ebca6b) ^
+            mixHash32(Math.round(instance.height * 100) ^ 0xc2b2ae35),
+        )
+        nextCastHash = (nextCastHash + ph) >>> 0
+        nextCastCount++
         offset[i * 3] = x - origin.x
         offset[i * 3 + 1] = y - origin.y
         offset[i * 3 + 2] = z
-        const buffers = this.models.get(model)
         shape[i * 4] = instance.height * perMetre
         const across = instance.width === undefined ? instance.spread : instance.width / nearWidth
         shape[i * 4 + 1] = across * perMetre
         shape[i * 4 + 2] = instance.heading
-        shape[i * 4 + 3] = instance.length === undefined ? 1 : instance.length / ((buffers?.length || 1) * across)
+        shape[i * 4 + 3] = instance.length === undefined ? 1 : instance.length / (modelLen * across)
         shade[i] = instance.shade
         tint[i] = instance.tint ?? 0
         slope[i * 2] = gx
         slope[i * 2 + 1] = gy
+        life[i * 2] = p.born ?? LONG_AGO
+        life[i * 2 + 1] = p.died ?? NEVER
       }
       const stretched = group.some(p => p.instance.length !== undefined)
-      const raised = LAMPS[nearOf(model)] && group.some(p => p.raised) ? Float32Array.from(group, p => p.raised ?? 0) : undefined
-      this.batches.push({ model, offset, shape, shade, tint, slope, life, count: group.length, stretched, raised, buffers: null })
+      const raised = LAMPS[canonical] && group.some(p => p.raised) ? Float32Array.from(group, p => p.raised ?? 0) : undefined
+      this.batches.push({ model, offset, shape, shade, tint, slope, life, count: group.length, stretched, growing, raised, buffers: null })
+    }
+    if (nextCastHash !== this.lastCastHash || nextCastCount !== this.lastCastCount) {
+      this.lastCastHash = nextCastHash
+      this.lastCastCount = nextCastCount
+      this.shadowVersion++
     }
   }
 
@@ -969,7 +1037,8 @@ export class ObjectLayer {
     this.free(gl)
     if (!this.batches.length) return
     const program = this.program.use(gl)
-    if (!program) return void this.map.triggerRepaint()
+    const opaqueProgram = this.opaqueProgram.use(gl)
+    if (!program || !opaqueProgram) return void this.map.triggerRepaint()
 
     // The matrix maps mercator world coordinates to clip space. Shifting it by
     // the origin is what lets the instance offsets stay small.
@@ -1004,7 +1073,7 @@ export class ObjectLayer {
 
     const lights = this.lights
     this.lights = null
-    this.drawObjects(gl, program, shifted, lights)
+    this.drawObjects(gl, opaqueProgram, program, shifted, lights)
     gl.bindVertexArray(null)
     if (lights && lights.strength > 0 && this.opacity >= 1) {
       gl.enable(gl.BLEND)
@@ -1031,48 +1100,84 @@ export class ObjectLayer {
     if (this.clock() < this.growingUntil) this.map.triggerRepaint()
   }
 
-  private drawObjects(gl: WebGL2RenderingContext, { program, u }: { program: WebGLProgram; u: Uniforms<string> }, matrix: Float32Array, lights: GroundLights | null) {
-    gl.useProgram(program)
-    gl.uniformMatrix4fv(u.u_matrix, false, matrix)
+  private drawObjects(
+    gl: WebGL2RenderingContext,
+    opaque: { program: WebGLProgram; u: Uniforms<string> },
+    cutout: { program: WebGLProgram; u: Uniforms<string> },
+    matrix: Float32Array,
+    lights: GroundLights | null,
+  ) {
     const now = performance.now()
-    gl.uniform1f(u.u_time, (now / 1000) % FLUTTER_CLOCK_WRAP)
-    gl.uniform1f(u.u_now, this.clock())
+    const timeSec = (now / 1000) % FLUTTER_CLOCK_WRAP
+    const clockNow = this.clock()
     const gain = this.flutterGain(now)
-    gl.uniform3fv(u.u_light, this.lightDirection())
-    gl.uniform1f(u.u_ambient, 0.58)
+    const lightDir = this.lightDirection()
     const sun = this.sun
     this.sun = null
-    bindSun(gl, u, sun)
     const shade = liveBuildingShade()
-    gl.uniform1f(u.u_shadowAlpha, shade ? shade.shadowAlpha * shade.groundOpacity() : 0)
-    gl.uniform3fv(u.u_shadowColor, shade?.shadowColor ?? [0, 0, 0])
-    gl.uniformMatrix4fv(u.u_sunLight, false, sun ? lightAbout(sun.light, this.origin) : IDENTITY_MATRIX)
-    bindLights(gl, u, lights)
-    gl.uniformMatrix4fv(u.u_lightUv, false, lights ? lightAbout(lights.uv, this.origin) : IDENTITY_MATRIX)
-    gl.uniform1f(u.u_perMetre, this.placed[0]?.perMetre ?? 1)
-    gl.uniform1f(u.u_year, this.year)
-    this.bindRamps(gl, u)
+    const shadowAlpha = shade ? shade.shadowAlpha * shade.groundOpacity() : 0
+    const shadowColor = shade?.shadowColor ?? [0, 0, 0]
+    const sunMatrix = sun ? lightAbout(sun.light, this.origin) : IDENTITY_MATRIX
+    const lightUv = lights ? lightAbout(lights.uv, this.origin) : IDENTITY_MATRIX
+    const perMetre = this.placed[0]?.perMetre ?? 1
     const night = !!lights && lights.strength > 0
+    const anyGrowingNow = clockNow < this.growingUntil
 
     const ghost = ghostBlend(gl, this.opacity)
     gl.depthMask(!ghost)
     if (!ghost) gl.disable(gl.BLEND)
 
+    const prepared = new Set<WebGLProgram>()
+    let active: { program: WebGLProgram; u: Uniforms<string> } | null = null
+    const useProg = (target: { program: WebGLProgram; u: Uniforms<string> }) => {
+      if (active === target) return target.u
+      active = target
+      gl.useProgram(target.program)
+      if (!prepared.has(target.program)) {
+        prepared.add(target.program)
+        const { u } = target
+        gl.uniformMatrix4fv(u.u_matrix, false, matrix)
+        gl.uniform1f(u.u_time, timeSec)
+        gl.uniform1f(u.u_now, clockNow)
+        gl.uniform3fv(u.u_light, lightDir)
+        gl.uniform1f(u.u_ambient, 0.58)
+        bindSun(gl, u, sun)
+        gl.uniform1f(u.u_shadowAlpha, shadowAlpha)
+        gl.uniform3fv(u.u_shadowColor, shadowColor)
+        gl.uniformMatrix4fv(u.u_sunLight, false, sunMatrix)
+        bindLights(gl, u, lights)
+        gl.uniformMatrix4fv(u.u_lightUv, false, lightUv)
+        gl.uniform1f(u.u_perMetre, perMetre)
+        gl.uniform1f(u.u_year, this.year)
+        this.bindRamps(gl, u)
+      }
+      return target.u
+    }
+
+    const seasonalCutout = new Map<string, boolean>()
+    const isSeasonalCutout = (role: string) => {
+      let hit = seasonalCutout.get(role)
+      if (hit === undefined) {
+        hit = roleNeedsSeasonalCutout(this.ramps, role, this.year)
+        seasonalCutout.set(role, hit)
+      }
+      return hit
+    }
+
     for (const batch of this.batches) {
       const model = this.models.get(batch.model)
       if (!model) continue
-      // Only a solid may be culled. A model that is not one has geometry that
-      // is a single layer rather than a shell, which is both unsafe to cull —
-      // half of it faces the wrong way and would simply vanish — and in no
-      // danger of fighting itself, since there is no second surface behind it.
+      const batchGrowing = batch.growing && anyGrowingNow
       if (model.cullable) gl.enable(gl.CULL_FACE)
       else gl.disable(gl.CULL_FACE)
       for (const primitive of model.primitives) {
+        const needsCutout = batchGrowing || SHEER.has(primitive.role) || isSeasonalCutout(primitive.role)
+        const u = useProg(needsCutout ? cutout : opaque)
         this.bindArrays(gl, batch, primitive)
         gl.uniform3fv(u.u_color, primitive.color)
         gl.uniform3fv(u.u_color_alt, primitive.colorAlt)
         gl.uniform1i(u.u_rampRow, primitive.rampRow)
-        gl.uniform1f(u.u_sheer, SHEER.has(primitive.role) ? 1 : 0)
+        if (needsCutout) gl.uniform1f(u.u_sheer, SHEER.has(primitive.role) ? 1 : 0)
         gl.uniform3fv(u.u_occlusion, primitive.occlusion)
         gl.uniform1f(u.u_lamp, night && primitive.role === 'lamp' ? 1 : 0)
         const [amplitude, held, run] = primitive.flutter
@@ -1204,8 +1309,8 @@ export class ObjectLayer {
 
   /** The pool each lamp throws on the ground, into the map's lamplight. */
   drawLights(gl: WebGL2RenderingContext, frame: OcclusionFrame) {
-    if (this.lampsVersion !== this.shadowVersion) {
-      this.lampsVersion = this.shadowVersion
+    if (this.lampsVersion !== this.arrangeVersion) {
+      this.lampsVersion = this.arrangeVersion
       const { pools, glows } = this.lampLights()
       this.pools.set(gl, pools)
       this.glows.set(gl, glows)

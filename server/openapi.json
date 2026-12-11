@@ -3,7 +3,7 @@
   "info": {
     "title": "Parchment API Docs",
     "description": "Development documentation",
-    "version": "0.28.10"
+    "version": "0.28.11"
   },
   "tags": [
     {
@@ -57,6 +57,10 @@
     {
       "name": "Location",
       "description": "User location and history"
+    },
+    {
+      "name": "Devices",
+      "description": "The user's signed-in app installs, the primary, and push tokens"
     },
     {
       "name": "Friends",
@@ -5818,6 +5822,1154 @@
         "responses": {
           "204": {
             "description": "Done; no body"
+          }
+        }
+      }
+    },
+    "/devices/": {
+      "post": {
+        "parameters": [],
+        "operationId": "postDevices",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Register this app install, or refresh it on launch",
+        "description": "Binds the calling session to the device. A device id last seen under another session of the same user signs that session out: one device, one session. Only a newly created device claims primary, and only when the user has none; an existing device never takes over by itself. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
+        "responses": {
+          "200": {
+            "description": "The device and the current primary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "device": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "platform": {
+                          "default": "ios",
+                          "type": "string",
+                          "enum": [
+                            "ios",
+                            "android"
+                          ]
+                        },
+                        "formFactor": {
+                          "default": "phone",
+                          "type": "string",
+                          "enum": [
+                            "phone",
+                            "tablet"
+                          ]
+                        },
+                        "appVersion": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "osVersion": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "encryptedInfo": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "description": "Sealed `{ name, model }`",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "encryptedLocation": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "description": "Sealed `LocationData`",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "locationNonce": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "locationUpdatedAt": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isPrimary": {
+                          "description": "Whether friends get this device's location",
+                          "type": "boolean"
+                        },
+                        "lastSeenAt": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isCurrent": {
+                          "description": "Whether this is the calling session's device",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "platform",
+                        "formFactor",
+                        "appVersion",
+                        "osVersion",
+                        "encryptedInfo",
+                        "encryptedLocation",
+                        "locationNonce",
+                        "locationUpdatedAt",
+                        "isPrimary",
+                        "lastSeenAt",
+                        "isCurrent"
+                      ]
+                    },
+                    "primaryDeviceId": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "device",
+                    "primaryDeviceId"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z0-9-]+$",
+                    "description": "The install's `parchment-device-id`",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "default": "ios",
+                    "type": "string",
+                    "enum": [
+                      "ios",
+                      "android"
+                    ]
+                  },
+                  "formFactor": {
+                    "default": "phone",
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "tablet"
+                    ]
+                  },
+                  "appVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "osVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "encryptedInfo": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "description": "v2 envelope of `{ name, model }` under the device key; omitted until the identity is ready.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "deviceId",
+                  "platform",
+                  "formFactor"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z0-9-]+$",
+                    "description": "The install's `parchment-device-id`",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "default": "ios",
+                    "type": "string",
+                    "enum": [
+                      "ios",
+                      "android"
+                    ]
+                  },
+                  "formFactor": {
+                    "default": "phone",
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "tablet"
+                    ]
+                  },
+                  "appVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "osVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "encryptedInfo": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "description": "v2 envelope of `{ name, model }` under the device key; omitted until the identity is ready.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "deviceId",
+                  "platform",
+                  "formFactor"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "deviceId": {
+                    "minLength": 8,
+                    "maxLength": 64,
+                    "pattern": "^[a-zA-Z0-9-]+$",
+                    "description": "The install's `parchment-device-id`",
+                    "type": "string"
+                  },
+                  "platform": {
+                    "default": "ios",
+                    "type": "string",
+                    "enum": [
+                      "ios",
+                      "android"
+                    ]
+                  },
+                  "formFactor": {
+                    "default": "phone",
+                    "type": "string",
+                    "enum": [
+                      "phone",
+                      "tablet"
+                    ]
+                  },
+                  "appVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "osVersion": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "encryptedInfo": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "maxLength": 4096,
+                        "description": "v2 envelope of `{ name, model }` under the device key; omitted until the identity is ready.",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "deviceId",
+                  "platform",
+                  "formFactor"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getDevices",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "List the user's devices",
+        "description": "Names, models and locations are ciphertext only the user can open. `push` says which platforms this server can wake for on-demand locations.",
+        "responses": {
+          "200": {
+            "description": "Devices, the primary and push availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "devices": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "platform": {
+                            "default": "ios",
+                            "type": "string",
+                            "enum": [
+                              "ios",
+                              "android"
+                            ]
+                          },
+                          "formFactor": {
+                            "default": "phone",
+                            "type": "string",
+                            "enum": [
+                              "phone",
+                              "tablet"
+                            ]
+                          },
+                          "appVersion": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "osVersion": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "encryptedInfo": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "description": "Sealed `{ name, model }`",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "encryptedLocation": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "description": "Sealed `LocationData`",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "locationNonce": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "locationUpdatedAt": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "isPrimary": {
+                            "description": "Whether friends get this device's location",
+                            "type": "boolean"
+                          },
+                          "lastSeenAt": {
+                            "nullable": true,
+                            "anyOf": [
+                              {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "isCurrent": {
+                            "description": "Whether this is the calling session's device",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "platform",
+                          "formFactor",
+                          "appVersion",
+                          "osVersion",
+                          "encryptedInfo",
+                          "encryptedLocation",
+                          "locationNonce",
+                          "locationUpdatedAt",
+                          "isPrimary",
+                          "lastSeenAt",
+                          "isCurrent"
+                        ]
+                      }
+                    },
+                    "primaryDeviceId": {
+                      "nullable": true,
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "push": {
+                      "type": "object",
+                      "properties": {
+                        "ios": {
+                          "type": "boolean"
+                        },
+                        "android": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ios",
+                        "android"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "devices",
+                    "primaryDeviceId",
+                    "push"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/current/primary": {
+      "post": {
+        "operationId": "postDevicesCurrentPrimary",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Use this device as the user's location",
+        "description": "Makes the calling session's device the only primary. Locations held for friends are dropped without clearing their markers, and the new primary is asked for a fix when a share is on. Offered only from the device itself. Only a session signed in on the iOS or Android app is a device; API keys and the web are refused.",
+        "responses": {
+          "200": {
+            "description": "The new primary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "device": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "platform": {
+                          "default": "ios",
+                          "type": "string",
+                          "enum": [
+                            "ios",
+                            "android"
+                          ]
+                        },
+                        "formFactor": {
+                          "default": "phone",
+                          "type": "string",
+                          "enum": [
+                            "phone",
+                            "tablet"
+                          ]
+                        },
+                        "appVersion": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "osVersion": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "encryptedInfo": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "description": "Sealed `{ name, model }`",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "encryptedLocation": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "description": "Sealed `LocationData`",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "locationNonce": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "locationUpdatedAt": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isPrimary": {
+                          "description": "Whether friends get this device's location",
+                          "type": "boolean"
+                        },
+                        "lastSeenAt": {
+                          "nullable": true,
+                          "anyOf": [
+                            {
+                              "format": "date-time",
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isCurrent": {
+                          "description": "Whether this is the calling session's device",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "platform",
+                        "formFactor",
+                        "appVersion",
+                        "osVersion",
+                        "encryptedInfo",
+                        "encryptedLocation",
+                        "locationNonce",
+                        "locationUpdatedAt",
+                        "isPrimary",
+                        "lastSeenAt",
+                        "isCurrent"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "device"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This session is not a registered device"
+          }
+        }
+      }
+    },
+    "/devices/current": {
+      "delete": {
+        "operationId": "deleteDevicesCurrent",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Forget this device before signing out",
+        "description": "Deletes the device and its push tokens. The session itself ends with sign-out.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          }
+        }
+      }
+    },
+    "/devices/{id}": {
+      "delete": {
+        "parameters": [
+          {
+            "description": "The install's `parchment-device-id`",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 64,
+              "pattern": "^[a-zA-Z0-9-]+$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "deleteDevicesById",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Remove a device and sign it out",
+        "description": "Revokes the device's session; its row and push tokens go with it.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          },
+          "404": {
+            "description": "No such device for this user"
+          }
+        }
+      }
+    },
+    "/devices/current/location": {
+      "post": {
+        "parameters": [],
+        "operationId": "postDevicesCurrentLocation",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Report this device's location to its owner",
+        "description": "Keeps only the latest report. The nonce must be strictly newer than the stored one. Limited to 30 a minute per session.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          },
+          "404": {
+            "description": "This session is not a registered device"
+          },
+          "409": {
+            "description": "The nonce is not newer than the stored report"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encryptedLocation": {
+                    "maxLength": 16384,
+                    "description": "v2 envelope of `LocationData` under the device key, bound to `nonce`",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "The sender's `sentAt`, ISO 8601 with milliseconds and `Z`",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedLocation",
+                  "nonce"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encryptedLocation": {
+                    "maxLength": 16384,
+                    "description": "v2 envelope of `LocationData` under the device key, bound to `nonce`",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "The sender's `sentAt`, ISO 8601 with milliseconds and `Z`",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedLocation",
+                  "nonce"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "encryptedLocation": {
+                    "maxLength": 16384,
+                    "description": "v2 envelope of `LocationData` under the device key, bound to `nonce`",
+                    "type": "string"
+                  },
+                  "nonce": {
+                    "maxLength": 64,
+                    "description": "The sender's `sentAt`, ISO 8601 with milliseconds and `Z`",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "encryptedLocation",
+                  "nonce"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/{id}/locate": {
+      "post": {
+        "parameters": [
+          {
+            "description": "The install's `parchment-device-id`",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 64,
+              "pattern": "^[a-zA-Z0-9-]+$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "operationId": "postDevicesByIdLocate",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Ask one of your devices for a fresh location",
+        "description": "Wakes the device by push and over realtime; it answers with a report. `throttled` past 1 a minute per device or 20 an hour per user; `unavailable` when the device has no push route and no open connection. The push carries only a request id.",
+        "responses": {
+          "200": {
+            "description": "What happened to the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "default": "fresh",
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "requested",
+                        "pending",
+                        "throttled",
+                        "unavailable"
+                      ]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "requestedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "`requestedAt` + 20 s",
+                      "type": "string"
+                    },
+                    "retryAfter": {
+                      "description": "Seconds, when throttled",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "requestedAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such device for this user"
+          }
+        }
+      }
+    },
+    "/devices/current/push-tokens": {
+      "put": {
+        "parameters": [],
+        "operationId": "putDevicesCurrentPush-tokens",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Store this device's push token",
+        "description": "`apns-location` and `apns` on iOS, `fcm` on Android. Re-sent on every launch and whenever a permission changes; tokens not refreshed in 60 days are deleted. A token seen on another device moves here. `Accept-Language` picks the language of alert fallbacks.",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          },
+          "404": {
+            "description": "This session is not a registered device"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "default": "apns-location",
+                    "type": "string",
+                    "enum": [
+                      "apns-location",
+                      "apns",
+                      "fcm"
+                    ]
+                  },
+                  "token": {
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "environment": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": "sandbox",
+                        "type": "string",
+                        "enum": [
+                          "sandbox",
+                          "production"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capabilities": {
+                    "maxItems": 8,
+                    "description": "`locate` when a push will get a fix right now",
+                    "type": "array",
+                    "items": {
+                      "const": "locate",
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "token",
+                  "capabilities"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "default": "apns-location",
+                    "type": "string",
+                    "enum": [
+                      "apns-location",
+                      "apns",
+                      "fcm"
+                    ]
+                  },
+                  "token": {
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "environment": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": "sandbox",
+                        "type": "string",
+                        "enum": [
+                          "sandbox",
+                          "production"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capabilities": {
+                    "maxItems": 8,
+                    "description": "`locate` when a push will get a fix right now",
+                    "type": "array",
+                    "items": {
+                      "const": "locate",
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "token",
+                  "capabilities"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "default": "apns-location",
+                    "type": "string",
+                    "enum": [
+                      "apns-location",
+                      "apns",
+                      "fcm"
+                    ]
+                  },
+                  "token": {
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  "environment": {
+                    "nullable": true,
+                    "anyOf": [
+                      {
+                        "default": "sandbox",
+                        "type": "string",
+                        "enum": [
+                          "sandbox",
+                          "production"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capabilities": {
+                    "maxItems": 8,
+                    "description": "`locate` when a push will get a fix right now",
+                    "type": "array",
+                    "items": {
+                      "const": "locate",
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "kind",
+                  "token",
+                  "capabilities"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/devices/current/push-tokens/{kind}": {
+      "delete": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "default": "apns-location",
+              "enum": [
+                "apns-location",
+                "apns",
+                "fcm"
+              ]
+            },
+            "in": "path",
+            "name": "kind",
+            "required": true
+          }
+        ],
+        "operationId": "deleteDevicesCurrentPush-tokensByKind",
+        "tags": [
+          "Devices"
+        ],
+        "summary": "Delete one of this device's push tokens",
+        "responses": {
+          "204": {
+            "description": "Done; no body"
+          },
+          "404": {
+            "description": "This session is not a registered device"
           }
         }
       }
@@ -34516,7 +35668,7 @@
           "Location"
         ],
         "summary": "Set location sharing configuration for a friend",
-        "description": "The handle must be an accepted friend on this server; sharing with friends on other servers is refused with 400. Turning sharing off also deletes the location held for that friend and clears their marker. An `expiresAt` in the past is refused with 400. Once a share expires the server stops accepting and serving locations for it, then removes it and clears the friend’s marker.",
+        "description": "The handle must be an accepted friend on this server; sharing with friends on other servers is refused with 400. Turning sharing off also deletes the location held for that friend and clears their marker. An `expiresAt` in the past is refused with 400. Once a share expires the server stops accepting and serving locations for it, then removes it and clears the friend’s marker. Emits `location-share:changed` to the user's sessions and wakes the primary device.",
         "requestBody": {
           "required": true,
           "content": {
@@ -34634,6 +35786,7 @@
           "Location"
         ],
         "summary": "Disable location sharing with a friend",
+        "description": "Emits `location-share:changed` to the user's sessions.",
         "responses": {
           "200": {}
         }
@@ -34647,7 +35800,7 @@
           "Location"
         ],
         "summary": "Broadcast encrypted location to friends",
-        "description": "Items for a friend whose share has expired are refused with reason `expired`.",
+        "description": "Once the user has a primary device, only it may send friends its location; every other session's items are refused with `not-primary`. A user with no devices yet can share from any session, as clients did before devices existed. Items for a friend whose share has expired are refused with `expired`. While the sender has \"Let me know when friends check my location\" on, an item is stored only when its `requestId` names an open request from that friend; others are refused with `on-request`, and an answered location is held 5 min after the friend's last request.",
         "requestBody": {
           "required": true,
           "content": {
@@ -34671,6 +35824,11 @@
                         },
                         "nonce": {
                           "maxLength": 64,
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "maxLength": 64,
+                          "description": "The request this item answers. Required while the sender lets friends check on request only.",
                           "type": "string"
                         }
                       },
@@ -34708,6 +35866,11 @@
                         "nonce": {
                           "maxLength": 64,
                           "type": "string"
+                        },
+                        "requestId": {
+                          "maxLength": 64,
+                          "description": "The request this item answers. Required while the sender lets friends check on request only.",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -34744,6 +35907,11 @@
                         "nonce": {
                           "maxLength": 64,
                           "type": "string"
+                        },
+                        "requestId": {
+                          "maxLength": 64,
+                          "description": "The request this item answers. Required while the sender lets friends check on request only.",
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -34775,6 +35943,315 @@
         "summary": "Get encrypted locations from friends",
         "responses": {
           "200": {}
+        }
+      }
+    },
+    "/location/e2ee/request": {
+      "post": {
+        "parameters": [],
+        "operationId": "postLocationE2eeRequest",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Ask a friend's primary device for a fresh location",
+        "description": "Statuses: `fresh` (the location held for you is under 60 s old; nothing sent), `requested` (a push went to the friend's primary), `pending` (a request is already in flight; you join it), `throttled` (over the friend's limit of 30 pushes an hour or 120 a day; see `retryAfter`), `unavailable` (no primary, or it can't be woken). One push per viewer per friend every 30 s; viewers within 20 s share one push. Over 60 requests an hour across all friends answers 429 with `Retry-After`. Anything but an accepted friend on this server with an active share for you is 404, so the endpoint can't be used to probe. The push carries only a request id. Requests are held in memory only and never logged with handles.",
+        "responses": {
+          "200": {
+            "description": "What happened to the request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "default": "fresh",
+                      "type": "string",
+                      "enum": [
+                        "fresh",
+                        "requested",
+                        "pending",
+                        "throttled",
+                        "unavailable"
+                      ]
+                    },
+                    "requestId": {
+                      "type": "string"
+                    },
+                    "requestedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "expiresAt": {
+                      "format": "date-time",
+                      "description": "`requestedAt` + 20 s",
+                      "type": "string"
+                    },
+                    "retryAfter": {
+                      "description": "Seconds, when throttled",
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "requestedAt",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a friend sharing with you"
+          },
+          "429": {
+            "description": "Over the per-viewer limit"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "friendHandle": {
+                    "maxLength": 320,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "default": "open",
+                    "description": "`open` when the friend's page opens or is refreshed; `live` for its 45 s repeats",
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "live"
+                    ]
+                  }
+                },
+                "required": [
+                  "friendHandle",
+                  "reason"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "friendHandle": {
+                    "maxLength": 320,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "default": "open",
+                    "description": "`open` when the friend's page opens or is refreshed; `live` for its 45 s repeats",
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "live"
+                    ]
+                  }
+                },
+                "required": [
+                  "friendHandle",
+                  "reason"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "friendHandle": {
+                    "maxLength": 320,
+                    "type": "string"
+                  },
+                  "reason": {
+                    "default": "open",
+                    "description": "`open` when the friend's page opens or is refreshed; `live` for its 45 s repeats",
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "live"
+                    ]
+                  }
+                },
+                "required": [
+                  "friendHandle",
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/location/e2ee/requests/{requestId}": {
+      "get": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "in": "path",
+            "name": "requestId",
+            "required": true
+          }
+        ],
+        "operationId": "getLocationE2eeRequestsByRequestId",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Resolve a request id from a push",
+        "description": "Answers only the device the request was sent to (or, for a look notification, any of the sharer's devices), for about a minute after it was made.",
+        "responses": {
+          "200": {
+            "description": "What the request asks of this device",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "default": "friend",
+                      "type": "string",
+                      "enum": [
+                        "friend",
+                        "device"
+                      ]
+                    },
+                    "viewers": {
+                      "description": "Handles that asked; send them the fix",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "look": {
+                      "description": "Whether this request notified the sharer",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "viewers",
+                    "look"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Expired, or meant for another device"
+          }
+        }
+      }
+    },
+    "/location/e2ee/settings": {
+      "get": {
+        "operationId": "getLocationE2eeSettings",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Get location sharing settings",
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifyOnLook": {
+                      "description": "Let me know when friends check my location. On: nothing is held for friends, each look is an explicit, notified request.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "notifyOnLook"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "parameters": [],
+        "operationId": "putLocationE2eeSettings",
+        "tags": [
+          "Location"
+        ],
+        "summary": "Update location sharing settings",
+        "description": "Turning `notifyOnLook` on deletes every location held for friends and clears their markers; friends see `locationOnRequest` and must open your page to check. Turning it off asks the primary for a fix. Emits `location-settings:changed` to friends with an active share and to your own sessions.",
+        "responses": {
+          "200": {
+            "description": "The saved settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifyOnLook": {
+                      "description": "Let me know when friends check my location. On: nothing is held for friends, each look is an explicit, notified request.",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "notifyOnLook"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notifyOnLook": {
+                    "description": "Let me know when friends check my location. On: nothing is held for friends, each look is an explicit, notified request.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "notifyOnLook"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notifyOnLook": {
+                    "description": "Let me know when friends check my location. On: nothing is held for friends, each look is an explicit, notified request.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "notifyOnLook"
+                ]
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notifyOnLook": {
+                    "description": "Let me know when friends check my location. On: nothing is held for friends, each look is an explicit, notified request.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "notifyOnLook"
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -40722,6 +42199,75 @@
                   "required": [
                     "parent",
                     "places"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/places/resolve-link": {
+      "get": {
+        "parameters": [
+          {
+            "examples": [
+              "https://maps.app.goo.gl/abc123",
+              "https://maps.apple.com/?ll=35.22,-80.84&q=Coffee"
+            ],
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "in": "query",
+            "name": "url",
+            "required": true
+          }
+        ],
+        "operationId": "getPlacesResolve-link",
+        "tags": [
+          "Places"
+        ],
+        "summary": "Read a Google or Apple Maps link",
+        "description": "Reads a Google Maps (`maps.google.com`, `www.google.com/maps`, `maps.app.goo.gl`, `goo.gl/maps`) or Apple Maps (`maps.apple.com`) link into a point, a name and an intent: `place` to open it, or `directions` for a destination (`daddr`, `destination`, `/maps/dir/`). Short links are followed here, only through map hosts, so clients never fetch a third-party page. A link that names an address or a search rather than a point returns it as `query`. Answers 422 when the link names no place.",
+        "responses": {
+          "200": {
+            "description": "What the link points at",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "intent": {
+                      "anyOf": [
+                        {
+                          "const": "place",
+                          "type": "string"
+                        },
+                        {
+                          "const": "directions",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "lat": {
+                      "type": "number"
+                    },
+                    "lng": {
+                      "type": "number"
+                    },
+                    "name": {
+                      "description": "The place's name, when the link carries one.",
+                      "type": "string"
+                    },
+                    "query": {
+                      "description": "Text to search for, when the link carries no coordinate.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "intent"
                   ]
                 }
               }

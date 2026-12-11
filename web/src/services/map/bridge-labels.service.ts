@@ -8,8 +8,9 @@ import { frameTask } from '@/lib/map/rendering/frame-task'
 import { FOLLOW_SETTLE_MS, isFollowing } from '@/lib/map/camera/view-settled'
 import { sourceTileFeatureSteps } from '@/lib/map/rendering/source-features'
 import { SOURCE } from '@/lib/map-style'
-import { RAISED_SOURCE_LAYERS, deckReach, raisedLabelLayer, raisedLayerId, raisedSource, raisedTileLabels, stretchFootprints, type DeckReach, type RaisedLabels, type SurfaceAt } from '@/lib/map-decks/bridge-labels'
+import { RAISED_SOURCE_LAYERS, deckReach, raisedLabelLayer, raisedLayerId, raisedSource, raisedTileLabels, reachOverlapsBox, stretchFootprints, type DeckReach, type RaisedLabels, type SurfaceAt } from '@/lib/map-decks/bridge-labels'
 import { isFlatBridgeLabel } from '@/lib/map-decks/flat-bridges'
+import { tileBounds } from '@/lib/map-objects/tile-lines'
 
 export type LabelDecks = { surfaceAt: SurfaceAt; footprints: () => GeoJSON.MultiPolygon | null; version: number }
 
@@ -17,6 +18,17 @@ export type LabelDecks = { surfaceAt: SurfaceAt; footprints: () => GeoJSON.Multi
 const TILE_SETTLE_MS = 300
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] }
+const EMPTY_RAISED: RaisedLabels = { transportation: [], transportation_name: [] }
+
+function tileOverlapsReach(roads: any[], names: any[], reach: DeckReach): boolean {
+  const sample = roads[0] ?? names[0]
+  if (!sample) return false
+  const b = tileBounds(sample)
+  if (!b) return true
+  const padLng = Math.max((b.maxLng - b.minLng) * 0.125, 0.001)
+  const padLat = Math.max((b.maxLat - b.minLat) * 0.125, 0.001)
+  return reachOverlapsBox(reach, [b.minLng - padLng, b.minLat - padLat, b.maxLng + padLng, b.maxLat + padLat])
+}
 
 /** What one deck version raises: the decks' ground, and each basemap tile's labels, read once per tile. */
 type Raised = { version: number; footprints: GeoJSON.MultiPolygon; reach: DeckReach; tiles: WeakMap<object, RaisedLabels> }
@@ -77,13 +89,20 @@ export function attachBridgeLabels(map: any, decks: () => LabelDecks | null) {
     if (!layers.length) return
     mount(layers)
     const { reach, tiles, footprints } = raised
+    const hasTileManagers = !!map.style?.tileManagers?.[SOURCE]?.getRenderableIds
     const names = yield* sourceTileFeatureSteps(map, SOURCE, 'transportation_name')
     const labels: RaisedLabels[] = []
     for (const [i, roads] of (yield* sourceTileFeatureSteps(map, SOURCE, 'transportation')).entries()) {
       let tile = tiles.get(roads)
       if (!tile) {
-        yield
-        tiles.set(roads, (tile = raisedTileLabels(roads, names[i] ?? [], reach, current.surfaceAt)))
+        const tileNames = names[i] ?? []
+        if (hasTileManagers && !tileOverlapsReach(roads, tileNames, reach)) {
+          tile = EMPTY_RAISED
+        } else {
+          yield
+          tile = raisedTileLabels(roads, tileNames, reach, current.surfaceAt)
+        }
+        tiles.set(roads, tile)
       }
       labels.push(tile)
     }

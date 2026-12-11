@@ -103,14 +103,14 @@ const CELL = 0.0005
 
 /** Whether a line rides one of `bridges`: near one of its segments and running the same way, either direction. */
 export function ridesBridges(bridges: LngLat[][]): Rides {
-  const cells = new Map<string, Array<[LngLat, LngLat]>>()
+  const cells = new Map<number, Array<[LngLat, LngLat]>>()
   for (const line of bridges)
     for (let i = 1; i < line.length; i++) {
       const [a, b] = [line[i - 1], line[i]]
       const [w, s, e, n] = boxOf([a, b])
       for (let cx = Math.floor(w / CELL); cx <= Math.floor(e / CELL); cx++)
         for (let cy = Math.floor(s / CELL); cy <= Math.floor(n / CELL); cy++) {
-          const key = `${cx}:${cy}`
+          const key = cellKey(cx, cy)
           const list = cells.get(key)
           if (list) list.push([a, b])
           else cells.set(key, [[a, b]])
@@ -123,7 +123,7 @@ export function ridesBridges(bridges: LngLat[][]): Rides {
     const reach = RIDE_REACH / METERS_PER_DEGREE
     for (let cx = Math.floor((lng - reach / k) / CELL); cx <= Math.floor((lng + reach / k) / CELL); cx++)
       for (let cy = Math.floor((lat - reach) / CELL); cy <= Math.floor((lat + reach) / CELL); cy++)
-        for (const [a, b] of cells.get(`${cx}:${cy}`) ?? []) {
+        for (const [a, b] of cells.get(cellKey(cx, cy)) ?? []) {
           const [dx, dy] = [(b[0] - a[0]) * k, b[1] - a[1]]
           const length2 = dx * dx + dy * dy
           if (!length2) continue
@@ -199,16 +199,36 @@ export function raisedLabelFeatures(features: Array<Pick<GeoJSON.Feature, 'geome
 export type RaisedLabels = Record<(typeof RAISED_SOURCE_LAYERS)[number], GeoJSON.Feature<GeoJSON.LineString>[]>
 type TileFeature = Pick<GeoJSON.Feature, 'geometry' | 'properties'>
 
+/** Whether any deck box in `decks` overlaps `[west, south, east, north]`. */
+export function reachOverlapsBox(decks: DeckReach, box: Box): boolean {
+  return decks.boxes.some(deck => overlaps(deck, box))
+}
+
 /**
  * One tile's raised labels. Names carry no bridge tag: one is raised only
  * where it runs along a bridge's road, not where it passes beneath a deck. A
  * tile's own roads answer that, its buffer reaching past any name inside it.
  */
 export function raisedTileLabels(roads: TileFeature[], names: TileFeature[], decks: DeckReach, surfaceAt: SurfaceAt): RaisedLabels {
-  const bridges = roads.filter(f => f.properties?.brunnel === 'bridge')
+  if (!decks.boxes.length) return { transportation: [], transportation_name: [] }
+  const bridges: TileFeature[] = []
+  const nearBridgeLines: LngLat[][] = []
+  for (const f of roads) {
+    if (f.properties?.brunnel !== 'bridge') continue
+    let touches = false
+    for (const line of lines(f.geometry)) {
+      if (line.length < 2) continue
+      const box = boxOf(line)
+      if (!decks.boxes.some(deck => overlaps(deck, box))) continue
+      touches = true
+      nearBridgeLines.push(line)
+    }
+    if (touches) bridges.push(f)
+  }
+  if (!bridges.length) return { transportation: [], transportation_name: [] }
   return {
     transportation: raisedLabelFeatures(bridges, decks, surfaceAt),
-    transportation_name: raisedLabelFeatures(names, decks, surfaceAt, ridesBridges(bridges.flatMap(f => lines(f.geometry)))),
+    transportation_name: raisedLabelFeatures(names, decks, surfaceAt, ridesBridges(nearBridgeLines)),
   }
 }
 

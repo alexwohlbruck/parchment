@@ -51,6 +51,7 @@ import app.parchment.lib.widgets.LeaveByKind
 import app.parchment.lib.widgets.LeavePlan
 import app.parchment.lib.widgets.LeaveByStatus
 import app.parchment.lib.widgets.leaveByStatus
+import app.parchment.lib.widgets.leaveCountdown
 import app.parchment.lib.widgets.upcomingPlans
 import app.parchment.services.platform.PlatformIntents
 import app.parchment.services.system.AppStrings
@@ -60,8 +61,9 @@ import app.parchment.types.SelectedMode
 import java.util.Date
 
 /**
- * Leave by (23i): when to leave for where the user most likely heads next, from the last fix. The countdown ticks on its
- * own; the plan opens directions there, and Next moves on to the next likely destination.
+ * Leave by (23i): when to leave for where the user most likely heads next, from the last fix. *Leave in 6 min* is redrawn
+ * by the refresh job each time its minutes change; the plan opens directions there, and Next moves on to the next likely
+ * destination.
  */
 class LeaveByWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
@@ -167,7 +169,11 @@ class LeaveByWidget : GlanceAppWidget() {
                 val soon = status.leaveMs - now <= LEAVE_SOON_MS
                 val (before, after) = around(strings.t("platform.widget.leaveBy.leaveIn", mapOf("duration" to MARK)))
                 if (before.isNotEmpty()) Caption(before, accent = soon)
-                Countdown(context, status.leaveMs, soon)
+                Text(
+                    duration(strings, leaveCountdown(status.leaveMs, now).minutes * 60_000L),
+                    style = TextStyle(color = if (soon) GlanceTheme.colors.primary else GlanceTheme.colors.onSurface, fontSize = 32.sp, fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                )
                 if (after.isNotEmpty()) Caption(after)
             }
             is LeaveByStatus.Late -> Text(

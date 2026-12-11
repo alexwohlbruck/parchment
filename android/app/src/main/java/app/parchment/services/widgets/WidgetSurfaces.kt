@@ -17,6 +17,9 @@ interface WidgetSurfaces {
     /** Whether a widget showing friends (Friends, Around you) is on the home screen. */
     suspend fun friends(): Boolean
 
+    /** Whether an Around you widget is on the home screen. */
+    suspend fun aroundYou(): Boolean
+
     /** Whether a Leave by widget is on the home screen. */
     suspend fun leaveBy(): Boolean
 

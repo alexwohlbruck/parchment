@@ -17,11 +17,15 @@ import app.parchment.lib.widgets.NearbyCache
 import app.parchment.lib.widgets.NearbyLine
 import app.parchment.lib.widgets.NearbyStation
 import app.parchment.lib.widgets.WidgetBullet
+import app.parchment.types.Coordinates
 import app.parchment.types.FrequentType
 import kotlinx.coroutines.launch
 
 /** Widgets, shortcuts and the tile (23d, 23e) filled from fixtures, for the design pass. */
 object WidgetFixture {
+    /** Where the fixture's user is. */
+    val HERE = Coordinates(35.2101, -80.8590)
+
     /** Places near the fixture's fix, open now, with drawn stand-in photos. */
     private fun wantToGo(container: AppContainer, now: Long): List<WantToGoPlace> = listOf(
         listOf("cafe", "Joe Coffee", 35.2105, -80.8585, 5.0, 0xFF8D5524, 0xFFF39C12),
@@ -99,8 +103,8 @@ object WidgetFixture {
                 leaveBy = leaveBy, nearby = NearbyCache(now, nearbyStations(at)), lines = lines, linesAtMs = now, problems = problems, problemsAtMs = now,
                 wantToGoList = "Want to go", wantToGo = wantToGo(container, now), wantToGoAtMs = now,
                 friends = listOf(
-                    WidgetFriend("sam", "Sam Rivera", "SR", "cobalt", lat = 35.2152, lng = -80.8560, updatedAtMs = now - 4 * 60_000L, place = "Dilworth"),
-                    WidgetFriend("jo", "Jo Park", "JP", "coral", lat = 35.2271, lng = -80.8431, updatedAtMs = now - 12 * 60_000L, place = "Uptown"),
+                    WidgetFriend("sam", "Sam Rivera", "SR", "cobalt", lat = 35.2118, lng = -80.8566, updatedAtMs = now - 4 * 60_000L, place = "Dilworth"),
+                    WidgetFriend("jo", "Jo Park", "JP", "coral", lat = 35.2082, lng = -80.8612, updatedAtMs = now - 12 * 60_000L, place = "Uptown"),
                     WidgetFriend("ada", "Ada Okafor", "AO", "forest", lat = 35.2460, lng = -80.8070, updatedAtMs = now - 35 * 60_000L, place = "NoDa"),
                     WidgetFriend("lee", "Lee Chen", "LC", "violet", lat = 35.1520, lng = -80.8270, updatedAtMs = now - 90 * 60_000L, place = "SouthPark"),
                 ),

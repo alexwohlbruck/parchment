@@ -17,6 +17,11 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.graphics.createBitmap
 import app.parchment.ParchmentApp
+import app.parchment.lib.api.ServerPreset
+import app.parchment.components.widgets.AroundYouWidget
+import app.parchment.services.widgets.AroundYouRefresh
+import androidx.glance.appwidget.updateAll
+import kotlinx.coroutines.launch
 
 /**
  * The real widgets hosted on the wallpaper at launcher sizes, for the design pass (debug builds only). Needs
@@ -36,6 +41,10 @@ class WidgetGalleryActivity : Activity() {
         val container = (application as ParchmentApp).container
         WidgetFixture.install(container)
         if (intent.getBooleanExtra("calm", false)) container.widgetStore.update { it.copy(problems = emptyList()) }
+        container.scope.launch {
+            AroundYouRefresh.refresh(applicationContext, container, System.currentTimeMillis(), WidgetFixture.HERE, ServerPreset.Production.url)
+            AroundYouWidget().updateAll(applicationContext)
+        }
         intent.getIntExtra("wallpaper", 0).takeIf { it > 0 }?.let(::setWallpaper)
         host = AppWidgetHost(this, HOST_ID).also {
             it.deleteHost()

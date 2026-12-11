@@ -9,7 +9,7 @@ import app.parchment.services.widgets.WidgetSurfaces
 class GlanceWidgetSurfaces(private val context: Context) : WidgetSurfaces {
     private val manager get() = GlanceAppWidgetManager(context)
 
-    override suspend fun any() = listOf(LeaveByWidget::class.java, NearbyDeparturesWidget::class.java, LineStatusWidget::class.java, WantToGoWidget::class.java, FriendsWidget::class.java)
+    override suspend fun any() = listOf(LeaveByWidget::class.java, NearbyDeparturesWidget::class.java, LineStatusWidget::class.java, WantToGoWidget::class.java, FriendsWidget::class.java, AroundYouWidget::class.java)
         .any { manager.getGlanceIds(it).isNotEmpty() }
 
     override suspend fun nearby() = manager.getGlanceIds(NearbyDeparturesWidget::class.java).isNotEmpty()
@@ -20,6 +20,8 @@ class GlanceWidgetSurfaces(private val context: Context) : WidgetSurfaces {
 
     override suspend fun friends() = manager.getGlanceIds(FriendsWidget::class.java).isNotEmpty()
 
+    override suspend fun aroundYou() = manager.getGlanceIds(AroundYouWidget::class.java).isNotEmpty()
+
     override suspend fun leaveBy() = manager.getGlanceIds(LeaveByWidget::class.java).isNotEmpty()
 
     override suspend fun redraw() {
@@ -28,5 +30,6 @@ class GlanceWidgetSurfaces(private val context: Context) : WidgetSurfaces {
         LineStatusWidget().updateAll(context)
         WantToGoWidget().updateAll(context)
         FriendsWidget().updateAll(context)
+        AroundYouWidget().updateAll(context)
     }
 }

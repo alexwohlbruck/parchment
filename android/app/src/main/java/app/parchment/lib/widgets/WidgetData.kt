@@ -41,6 +41,8 @@ data class WidgetCache(
     /** Friends sharing their location, read at most every 5 minutes. */
     val friends: List<WidgetFriend> = emptyList(),
     val friendsAtMs: Long? = null,
+    /** Around you's maps, by [mapSnapshotKey]. */
+    val maps: Map<String, MapSnapshotInfo> = emptyMap(),
     /** Arrivals at saved places by weekday and hour, for Leave by; read from the timeline once a day. */
     val patterns: Map<String, List<Int>> = emptyMap(),
     val patternsAtMs: Long? = null,

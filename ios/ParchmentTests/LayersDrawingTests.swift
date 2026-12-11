@@ -172,13 +172,11 @@ struct ImageryStackTests {
         #expect(ImageryStack.photorealisticSource(Array(stack.dropFirst())) == nil)
     }
 
-    @Test func stopsTheRastersWhereThe3DTilesStartAndDrawsTheMeshOverThem() {
+    @Test func drawsTheMeshOverTheRastersFromZ12() {
         let layers = ImageryStack.available([imagery("a"), imagery("b"), imagery("mesh", type: "3d-tiles")], photorealistic: true)
-        let flat = ImageryStack.style(ImageryStack.resolve(["a"], layers: layers))
-        #expect(flat.layers[0]["maxzoom"] == nil)
         let under3d = ImageryStack.style(ImageryStack.resolve(["mesh", "a", "b"], layers: layers))
         #expect(under3d.layers.map { $0["id"] as! String } == ["imagery:b", "imagery:a", "imagery:mesh"])
-        #expect(under3d.layers.prefix(2).allSatisfy { $0["maxzoom"] as? Double == ImageryStack.photorealisticMinZoom })
+        #expect(under3d.layers.prefix(2).allSatisfy { $0["maxzoom"] == nil })
         let mesh = under3d.layers[2]
         #expect(mesh["type"] as? String == "mesh-3d")
         #expect(mesh["source"] as? String == "imagery:mesh")

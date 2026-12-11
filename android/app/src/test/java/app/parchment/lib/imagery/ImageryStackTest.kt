@@ -70,12 +70,10 @@ class ImageryStackTest {
     }
 
     @Test
-    fun `stops the rasters where the 3D tiles start and draws the mesh over them`() {
-        val flat = imageryLayers(resolveImageryStack(listOf("naip"), layers))
-        assertFalse("maxzoom" in flat[0].layer)
+    fun `draws the mesh over the rasters from z12`() {
         val drawn = imageryLayers(resolveImageryStack(listOf("google", "naip", "esri"), availableImagery(layers, photorealistic = true)))
         assertEquals(listOf("imagery:esri", "imagery:naip", "imagery:google"), drawn.map { it.id })
-        assertTrue(drawn.take(2).all { it.layer["maxzoom"]!!.jsonPrimitive.content.toDouble() == PHOTOREALISTIC_MIN_ZOOM })
+        assertTrue(drawn.take(2).none { "maxzoom" in it.layer })
         val mesh = drawn.last()
         assertEquals("mesh-3d", mesh.layer["type"]!!.jsonPrimitive.content)
         assertEquals("imagery:google", mesh.layer["source"]!!.jsonPrimitive.content)

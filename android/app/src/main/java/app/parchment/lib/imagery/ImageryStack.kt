@@ -70,7 +70,8 @@ fun photorealisticSource(stack: List<ImagerySource>) = stack.firstOrNull { it.ki
 
 /**
  * The stack's layers, bottom first: added in this order under the style's first layer, each raster shows through gaps
- * in those above. Under 3D tiles the rasters stop where the mesh starts, and the mesh draws over them.
+ * in those above. 3D tiles draw over them from z12, the rasters still showing wherever the mesh has no tile yet: unlike
+ * the web, they aren't capped at z12, since a draped raster with a layer `maxzoom` vanishes under terrain in a pitched view.
  */
 fun imageryLayers(stack: List<ImagerySource>): List<RuntimeLayer> {
     val mesh = photorealisticSource(stack)
@@ -80,7 +81,6 @@ fun imageryLayers(stack: List<ImagerySource>): List<RuntimeLayer> {
                 put("id", JsonPrimitive(PREFIX + source.id))
                 put("type", JsonPrimitive("raster"))
                 put("source", JsonPrimitive(PREFIX + source.id))
-                if (mesh != null) put("maxzoom", JsonPrimitive(PHOTOREALISTIC_MIN_ZOOM))
                 source.paint?.let { put("paint", it) }
             },
             sourceId = PREFIX + source.id,

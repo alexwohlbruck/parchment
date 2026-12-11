@@ -61,8 +61,9 @@ nonisolated enum ImageryStack {
     }
 
     /// The stack's sources and layers. The bottom source is drawn first, so each shows through
-    /// wherever those above it have no tile. Under 3D tiles the rasters stop where the mesh starts, and the mesh
-    /// draws over them.
+    /// wherever those above it have no tile. 3D tiles draw over them from z12, the rasters still showing wherever the
+    /// mesh has no tile yet: unlike the web, they aren't capped at z12, since a draped raster with a layer `maxzoom`
+    /// vanishes under terrain in a pitched view.
     static func style(_ stack: [ImagerySource]) -> (sources: [String: Any], layers: [[String: Any]]) {
         let rasters = stack.filter { $0.kind == .raster }
         let mesh = photorealisticSource(stack)
@@ -70,7 +71,6 @@ nonisolated enum ImageryStack {
         let sources = Dictionary(drawn.map { (prefix + $0.id, JSONValue.object($0.source).foundationValue) }, uniquingKeysWith: { first, _ in first })
         var layers: [[String: Any]] = rasters.reversed().map { source in
             var layer: [String: Any] = ["id": prefix + source.id, "type": "raster", "source": prefix + source.id]
-            if mesh != nil { layer["maxzoom"] = photorealisticMinZoom }
             if let paint = source.paint { layer["paint"] = JSONValue.object(paint).foundationValue }
             return layer
         }

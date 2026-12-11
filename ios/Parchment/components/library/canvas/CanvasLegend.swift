@@ -29,7 +29,8 @@ struct CanvasLegend: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .frame(maxWidth: 220, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: 16))
+            .fixedSize(horizontal: true, vertical: false)
+            .glassEffect(.regular, in: .rect(cornerRadius: folded ? 22 : 16))
         }
     }
 

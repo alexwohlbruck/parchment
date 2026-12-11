@@ -10,6 +10,21 @@ final class CarStore {
 
     private(set) var isConnected = false
 
+    /// A place the Dashboard asked the car app to preview, until the car app opens it.
+    private(set) var pendingPreview: CarPlace?
+
+    /// What the Dashboard opens to bring the CarPlay app to the front; the phone ignores it.
+    static let link = URL(string: "parchment:///car")!
+
+    func requestPreview(_ place: CarPlace) {
+        pendingPreview = place
+    }
+
+    func takePendingPreview() -> CarPlace? {
+        defer { pendingPreview = nil }
+        return pendingPreview
+    }
+
     func setConnected(_ connected: Bool) {
         guard connected != isConnected else { return }
         isConnected = connected

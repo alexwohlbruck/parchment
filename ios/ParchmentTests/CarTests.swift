@@ -56,6 +56,55 @@ struct CarManeuverTests {
         #expect(variants[0].contains("Main Street") && variants[0].count > variants[1].count)
         #expect(CarManeuvers.instructionVariants(road: nil, action: "Turn left") == ["Turn left"])
     }
+
+    @Test func anUnnamedRoadReadsAsTheActionAlone() {
+        #expect(CarManeuvers.instructionVariants(road: "Unnamed road", named: false, action: "Keep right") == ["Keep right"])
+    }
+
+    private func drive(streetName: String?) -> NavRoute {
+        let line = GuidanceFixtures.polyline([(0, 300), (90, 300)])
+        return NavRoute([NavSegmentInput(mode: "driving", geometry: line, instructions: [
+            GuidanceFixtures.instruction("start", line[0], distance: 300, streetName: "Tryon Street"),
+            GuidanceFixtures.instruction("fork", line[30], modifier: "slight right", distance: 300, streetName: streetName),
+            GuidanceFixtures.instruction("destination", line[line.count - 1]),
+        ])])
+    }
+
+    @Test func aStepOntoARoadWithNoNameOrNumberIsUnnamed() {
+        let unnamed = drive(streetName: nil)
+        #expect(!CarManeuvers.namesRoad(unnamed, unnamed.steps[1], s: 0))
+        let named = drive(streetName: "Trade Street")
+        #expect(CarManeuvers.namesRoad(named, named.steps[1], s: 0))
+    }
+
+    @Test func theExitAngleIsTheTurnFromTheWayIn() throws {
+        let right = drive(streetName: nil)
+        let angle = try #require(CarManeuvers.exitAngle(right, at: right.steps[1].startDistance))
+        #expect(abs(angle - 90) < 3)
+        let left = NavRoute([NavSegmentInput(mode: "driving", geometry: GuidanceFixtures.polyline([(0, 300), (270, 300)]), instructions: [])])
+        #expect(abs(try #require(CarManeuvers.exitAngle(left, at: 300)) + 90) < 3)
+        let straight = NavRoute([NavSegmentInput(mode: "driving", geometry: GuidanceFixtures.polyline([(0, 600)]), instructions: [])])
+        #expect(abs(try #require(CarManeuvers.exitAngle(straight, at: 300))) < 1)
+        #expect(CarManeuvers.exitAngle(straight, at: 0) == nil)
+    }
+
+    @Test func anglesWrapIntoAHalfTurnEitherSide() {
+        #expect(CarManeuvers.normalizedAngle(270) == -90)
+        #expect(CarManeuvers.normalizedAngle(-270) == 90)
+        #expect(CarManeuvers.normalizedAngle(180) == 180)
+        #expect(CarManeuvers.normalizedAngle(-180) == 180)
+    }
+
+    @Test func clusterAndDashboardStayFlatInThePhonesOrientation() {
+        #expect(CarManeuvers.flatMode(.northUp) == .northUp)
+        #expect(CarManeuvers.flatMode(.headingUp) == .headingUp)
+        #expect(CarManeuvers.flatMode(.follow3d) == .headingUp)
+    }
+
+    @Test func trafficSideFollowsTheRoute() {
+        #expect(CarManeuvers.trafficSide(.left) == .left)
+        #expect(CarManeuvers.trafficSide(.right) == .right)
+    }
 }
 
 struct CarLaneTests {
@@ -146,6 +195,25 @@ struct CarPlacesTests {
         if case .message = signedOut[0] {} else { Issue.record("expected the signed-out line first") }
         let empty = CarPlaces.sections(library: .open, frequents: [], recents: [], collections: [])
         #expect(empty.count == 1)
+    }
+}
+
+struct CarDashboardTests {
+    private func place(_ id: String, _ frequent: FrequentType?) -> CarPlace {
+        CarPlace(id: id, title: id, coordinates: GuidanceFixtures.origin, frequent: frequent)
+    }
+
+    @Test func theFirstTwoFrequentsBecomeShortcutsWithTheirIcons() {
+        let shortcuts = CarDashboard.shortcuts([place("home", .home), place("work", .work), place("school", .school)], driveTimes: [:])
+        #expect(shortcuts.map(\.place.id) == ["home", "work"])
+        #expect(shortcuts.map(\.symbol) == ["house.fill", "briefcase.fill"])
+        #expect(CarDashboard.shortcuts([place("gym", .custom)], driveTimes: [:]).map(\.symbol) == ["star.fill"])
+    }
+
+    @Test func aShortcutShowsItsDriveTimeOnceKnown() {
+        let shortcuts = CarDashboard.shortcuts([place("home", .home), place("work", .work)], driveTimes: ["home": 25 * 60.0])
+        #expect(shortcuts[0].subtitle?.contains("25") == true)
+        #expect(shortcuts[1].subtitle == nil)
     }
 }
 

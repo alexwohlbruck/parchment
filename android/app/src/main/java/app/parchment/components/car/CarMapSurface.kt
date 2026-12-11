@@ -10,6 +10,12 @@ import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import app.parchment.AppContainer
+import app.parchment.components.map.MarkerRenderer
+import app.parchment.components.map.drawSavedPlaces
+import app.parchment.components.map.savedPlaces
+import app.parchment.components.map.savedPlacesVisibility
+import app.parchment.lib.car.CLUSTER_FPS
+import app.parchment.lib.car.clusterCameraMode
 import app.parchment.lib.directions.modeColor
 import app.parchment.lib.guidance.BearingMode
 import app.parchment.lib.guidance.CameraMode
@@ -27,6 +33,7 @@ import app.parchment.types.Coordinates
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.maplibre.android.camera.CameraPosition
@@ -49,14 +56,16 @@ import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
 
 /**
- * The map on the car's screen (14h-a): a second `MapView` in a `Presentation` on a `VirtualDisplay` over the host's
- * surface, map only. Idle it sits north-up on the puck; while guiding it follows as the phone does, framed in the
- * host's stable area.
+ * A map on the car (14h): a `MapView` in a `Presentation` on a `VirtualDisplay` over the host's surface, map only. Idle
+ * it sits north-up on the puck; while guiding it follows as the phone does, framed in the host's stable area. The main
+ * screen's also shows the saved places; the instrument cluster's ([cluster], 14h-c) shows only the route and the puck,
+ * flat, at the battery tier.
  */
 class CarMapSurface(
     private val carContext: CarContext,
     private val container: AppContainer,
     private val scope: CoroutineScope,
+    private val cluster: Boolean = false,
 ) : SurfaceCallback {
     private var display: VirtualDisplay? = null
     private var presentation: Presentation? = null
@@ -72,6 +81,7 @@ class CarMapSurface(
     private var gesturing = false
     private var loop: Job? = null
     private var resume: Job? = null
+    private var saved: Job? = null
 
     /** Tells the screens to rebuild their map buttons when following stops or starts. */
     var onFollowingChange: (Boolean) -> Unit = {}
@@ -102,6 +112,7 @@ class CarMapSurface(
             applyFrameCap()
             recenter()
         }
+        if (!cluster) watchSavedPlaces()
     }
 
     override fun onSurfaceDestroyed(surfaceContainer: SurfaceContainer) = release()
@@ -134,6 +145,7 @@ class CarMapSurface(
     fun release() {
         loop?.cancel()
         resume?.cancel()
+        saved?.cancel()
         mapView?.run { onPause(); onStop(); onDestroy() }
         presentation?.dismiss()
         display?.release()
@@ -159,6 +171,7 @@ class CarMapSurface(
             val built = container.basemapStyleService.load(variant, container.serverStore.selected.value, MapProjection.Mercator)
             map?.setStyle(Style.Builder().fromJson(built.json)) { loaded ->
                 style = loaded
+                if (!cluster) drawSavedPlaces()
                 addLayers(loaded)
                 drawRoutes()
             }
@@ -187,9 +200,38 @@ class CarMapSurface(
         ))
     }
 
+    // Saved places
+
+    /** Redraws the saved places the layers sheet has switched on whenever the library or the switches change. */
+    private fun watchSavedPlaces() {
+        saved?.cancel()
+        saved = scope.launch {
+            merge(
+                container.collectionsStore.collections, container.bookmarksStore.bookmarks, container.privatePointsStore.points,
+                container.layersStore.layerVisibility, container.layersStore.groupVisibility, container.authStore.signedIn,
+            ).collect { drawSavedPlaces() }
+        }
+    }
+
+    private fun drawSavedPlaces() {
+        val style = style ?: return
+        val context = presentation?.context ?: return
+        val collections = container.collectionsStore.collections.value
+        val bookmarks = container.bookmarksStore.bookmarks.value
+        val visibility = savedPlacesVisibility(container.strings, collections, bookmarks, container.layersStore.layerVisibility.value,
+            container.layersStore.groupVisibility.value, container.authStore.signedIn.value)
+        val places = savedPlaces(collections, bookmarks, container.privatePointsStore.points.value, visibility)
+        style.drawSavedPlaces(places, MarkerRenderer(context), if (dark) "dark" else "light")
+    }
+
     // Frame rate
 
     private fun applyFrameCap() {
+        if (cluster) {
+            mapView?.setMaximumFps(CLUSTER_FPS)
+            map?.setRenderQuality(MapLibreMap.RENDER_QUALITY_BATTERY)
+            return
+        }
         val power = carContext.getSystemService(PowerManager::class.java)
         val thermal = thermalTierOf(power.currentThermalStatus)
         val terrain = container.mapStore.settings.value.terrain3d
@@ -268,7 +310,7 @@ class CarMapSurface(
                 style?.getSourceAs<GeoJsonSource>(PUCK_SOURCE)?.setGeoJson(Point.fromLngLat(puck.position.lng, puck.position.lat))
                 if (following) follow(route, puck)
             }
-            delay(1000L / carFrameCap(gesturing, true, false))
+            delay(1000L / if (cluster) CLUSTER_FPS else carFrameCap(gesturing, true, false))
         }
     }
 
@@ -276,7 +318,8 @@ class CarMapSurface(
         val view = mapView ?: return
         val visible = stableHeight(view).toDouble()
         if (visible <= 0) return
-        val target = frameCamera(FramingInput(route, puck, CameraMode.Follow3d, BearingMode.LookAhead, travelModeAt(route, puck.s), visible))
+        val mode = if (cluster) clusterCameraMode(container.navigationPreferencesStore.guidance.value.cameraMode) else CameraMode.Follow3d
+        val target = frameCamera(FramingInput(route, puck, mode, BearingMode.LookAhead, travelModeAt(route, puck.s), visible))
         val top = stable.top
         val desired = top + target.focal * visible
         val bottom = (view.height - top - 2 * (desired - top)).toInt().coerceAtLeast(0)

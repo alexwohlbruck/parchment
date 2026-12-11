@@ -13,7 +13,10 @@ import app.parchment.lib.color.ThemeColor
 import app.parchment.lib.color.shade
 import app.parchment.lib.layers.BOOKMARKS_CIRCLES_LAYER_ID
 import app.parchment.lib.layers.BOOKMARKS_SOURCE_ID
+import app.parchment.lib.i18n.Translate
 import app.parchment.lib.layers.CollectionStyle
+import app.parchment.lib.layers.SavedPlace
+import app.parchment.lib.layers.SavedPlacesVisibility
 import app.parchment.lib.layers.buildSavedPlacesGeoJSON
 import app.parchment.lib.layers.buildSavedPlacesProjection
 import app.parchment.lib.layers.selectSavedPlaces
@@ -24,6 +27,9 @@ import app.parchment.lib.library.pointAsBookmark
 import app.parchment.lib.mapmarker.PlaceMark
 import app.parchment.lib.mapmarker.markerImageId
 import app.parchment.lib.mapstyle.basemapPoiLook
+import app.parchment.types.Bookmark
+import app.parchment.types.Collection
+import app.parchment.types.DecryptedPoint
 import kotlin.math.roundToInt
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
@@ -74,44 +80,66 @@ internal fun SavedPlacesEffect(state: MapCanvasState) {
 
     LaunchedEffect(state.loadedStyle, collections, bookmarks, points, layerOverrides, groupOverrides, signedIn, state.quietBasemap) {
         val loaded = state.loadedStyle ?: return@LaunchedEffect
-        val style = loaded.style
-        val projection = buildSavedPlacesProjection(
-            collections, bookmarks, layerOverrides, groupOverrides,
-            strings.t("layers.savedPlaces.frequents"), strings.t("layers.savedPlaces.uncategorized"), strings.t("layers.savedPlaces.group"),
-            strings.t("layers.savedPlaces.locked"), strings.t("library.entities.collections.untitled"),
-        )
-        val visibility = if (signedIn && !state.quietBasemap) projection.visibility else projection.visibility.copy(enabled = false)
+        val visibility = savedPlacesVisibility(strings, collections, bookmarks, layerOverrides, groupOverrides, signedIn && !state.quietBasemap)
         val byId = collections.associateBy { it.id }
         visibility.collectionIds.mapNotNull { byId[it] }.filter { it.isPrivate && !it.locked && it.id !in points }.forEach { container.privatePointsStore.load(it) }
-        val styles = collections.associate { it.id to CollectionStyle(it.icon, it.iconPack, it.iconColor) }
-        val places = selectSavedPlaces(bookmarks, points, visibility, styles, ::themeColorHex)
-        val flavor = loaded.source.flavor
-        val renderer = MarkerRenderer(context)
-        places.map { it.iconPack to it.icon }.distinct().forEach { (pack, icon) ->
-            val id = "bm-$pack-$icon"
-            if (style.getImage(id) == null) style.addImage(id, renderer.glyph(pack, icon, CONTRAST.getValue(flavor)))
-        }
         state.savedPlaceLookup = bookmarks.associateBy { it.id } +
             points.values.flatten().associate { point -> point.id to pointAsBookmark(point, byId[point.collectionId]?.userId.orEmpty()) }
-        style.setGeoJson(BOOKMARKS_SOURCE_ID, buildSavedPlacesGeoJSON(places).toString())
-        style.ensureLayer(CircleLayer(BOOKMARKS_CIRCLES_LAYER_ID, BOOKMARKS_SOURCE_ID).withProperties(
-            PropertyFactory.circleColor(get("iconColor")),
-            PropertyFactory.circleRadius(interpolate(linear(), zoom(), stop(10.5, 1), stop(13.5, 2.5), stop(14, 6), stop(15, MARKER_PLATE_SIZE / 2))),
-            PropertyFactory.circleOpacity(interpolate(linear(), zoom(), stop(10, 0), stop(10.5, 1))),
-            PropertyFactory.circleStrokeOpacity(interpolate(linear(), zoom(), stop(10, 0), stop(10.5, 1))),
-            PropertyFactory.circleStrokeWidth(interpolate(linear(), zoom(), stop(13.5, 0.5), stop(15, 1.5))),
-            PropertyFactory.circleStrokeColor(CONTRAST.getValue(flavor)),
-            PropertyFactory.circlePitchAlignment("viewport"),
-        ).apply { minZoom = 10f }, UNDER_MARKERS)
-        style.ensureLayer(SymbolLayer(ICONS_LAYER, BOOKMARKS_SOURCE_ID).withProperties(
-            PropertyFactory.iconImage(Expression.concat(literal("bm-"), get("iconPack"), literal("-"), get("icon"))),
-            PropertyFactory.iconSize(interpolate(linear(), zoom(), stop(13.5, glyphSize(2.5f)), stop(14, glyphSize(6f)), stop(15, glyphSize(MARKER_PLATE_SIZE / 2)))),
-            PropertyFactory.iconOpacity(interpolate(linear(), zoom(), stop(13.5, 0), stop(14, 1))),
-            PropertyFactory.iconAllowOverlap(true),
-            PropertyFactory.iconIgnorePlacement(true),
-            PropertyFactory.iconPitchAlignment("viewport"),
-        ).apply { minZoom = 13.5f }, UNDER_MARKERS)
+        loaded.style.drawSavedPlaces(savedPlaces(collections, bookmarks, points, visibility), MarkerRenderer(context), loaded.source.flavor)
     }
+}
+
+/** Which saved places the layers sheet has switched on; none when [shown] is false. */
+internal fun savedPlacesVisibility(
+    strings: Translate,
+    collections: List<Collection>,
+    bookmarks: List<Bookmark>,
+    layerOverrides: Map<String, Boolean>,
+    groupOverrides: Map<String, Boolean>,
+    shown: Boolean,
+): SavedPlacesVisibility {
+    val projection = buildSavedPlacesProjection(
+        collections, bookmarks, layerOverrides, groupOverrides,
+        strings("layers.savedPlaces.frequents"), strings("layers.savedPlaces.uncategorized"), strings("layers.savedPlaces.group"),
+        strings("layers.savedPlaces.locked"), strings("library.entities.collections.untitled"),
+    )
+    return if (shown) projection.visibility else projection.visibility.copy(enabled = false)
+}
+
+internal fun savedPlaces(
+    collections: List<Collection>,
+    bookmarks: List<Bookmark>,
+    points: Map<String, List<DecryptedPoint>>,
+    visibility: SavedPlacesVisibility,
+): List<SavedPlace> {
+    val styles = collections.associate { it.id to CollectionStyle(it.icon, it.iconPack, it.iconColor) }
+    return selectSavedPlaces(bookmarks, points, visibility, styles, ::themeColorHex)
+}
+
+/** The saved places as dots that grow into glyph markers, on the phone's map and the car's. */
+internal fun Style.drawSavedPlaces(places: List<SavedPlace>, renderer: MarkerRenderer, flavor: String) {
+    places.map { it.iconPack to it.icon }.distinct().forEach { (pack, icon) ->
+        val id = "bm-$pack-$icon"
+        if (getImage(id) == null) addImage(id, renderer.glyph(pack, icon, CONTRAST.getValue(flavor)))
+    }
+    setGeoJson(BOOKMARKS_SOURCE_ID, buildSavedPlacesGeoJSON(places).toString())
+    ensureLayer(CircleLayer(BOOKMARKS_CIRCLES_LAYER_ID, BOOKMARKS_SOURCE_ID).withProperties(
+        PropertyFactory.circleColor(get("iconColor")),
+        PropertyFactory.circleRadius(interpolate(linear(), zoom(), stop(10.5, 1), stop(13.5, 2.5), stop(14, 6), stop(15, MARKER_PLATE_SIZE / 2))),
+        PropertyFactory.circleOpacity(interpolate(linear(), zoom(), stop(10, 0), stop(10.5, 1))),
+        PropertyFactory.circleStrokeOpacity(interpolate(linear(), zoom(), stop(10, 0), stop(10.5, 1))),
+        PropertyFactory.circleStrokeWidth(interpolate(linear(), zoom(), stop(13.5, 0.5), stop(15, 1.5))),
+        PropertyFactory.circleStrokeColor(CONTRAST.getValue(flavor)),
+        PropertyFactory.circlePitchAlignment("viewport"),
+    ).apply { minZoom = 10f }, UNDER_MARKERS)
+    ensureLayer(SymbolLayer(ICONS_LAYER, BOOKMARKS_SOURCE_ID).withProperties(
+        PropertyFactory.iconImage(Expression.concat(literal("bm-"), get("iconPack"), literal("-"), get("icon"))),
+        PropertyFactory.iconSize(interpolate(linear(), zoom(), stop(13.5, glyphSize(2.5f)), stop(14, glyphSize(6f)), stop(15, glyphSize(MARKER_PLATE_SIZE / 2)))),
+        PropertyFactory.iconOpacity(interpolate(linear(), zoom(), stop(13.5, 0), stop(14, 1))),
+        PropertyFactory.iconAllowOverlap(true),
+        PropertyFactory.iconIgnorePlacement(true),
+        PropertyFactory.iconPitchAlignment("viewport"),
+    ).apply { minZoom = 13.5f }, UNDER_MARKERS)
 }
 
 /** The open collection's places as full badges with their own icon and name, at every zoom. */

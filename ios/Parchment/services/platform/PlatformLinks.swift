@@ -8,6 +8,7 @@ enum PlatformLinks {
     /// The app's own scheme, a public link on the web app's domain (keeping the host so the view asks that server), or
     /// another page of the web app it opens in place.
     static func open(_ url: URL) {
+        if url == CarStore.link { return }
         if MapFileOpener.accepts(url) {
             MapFileOpener.open(url)
         } else if let destination = mapsRequestDestination(url) {

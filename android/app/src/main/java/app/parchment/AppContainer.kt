@@ -583,6 +583,9 @@ class AppContainer(context: Context) {
     /** A car screen shows Parchment (14h): the phone's map holds 30 fps and drops a render tier. */
     val carConnected = MutableStateFlow(false)
 
+    /** Android Auto ended guidance for another app's; the phone says so once, next time it's open. */
+    val carStoppedForOther = MutableStateFlow(false)
+
     /** Driving plans for the car screen, apart from the phone's Directions (14h). */
     val carPlanner by lazy { CarPlanner(context.applicationContext, this) }
 

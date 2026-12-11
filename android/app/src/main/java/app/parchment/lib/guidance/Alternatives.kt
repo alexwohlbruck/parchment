@@ -1,6 +1,8 @@
 package app.parchment.lib.guidance
 
 import app.parchment.lib.geo.distanceMeters
+import app.parchment.lib.i18n.Translate
+import app.parchment.lib.time.formatDurationCompact
 import app.parchment.types.Coordinates
 import kotlin.math.max
 import kotlinx.serialization.json.JsonArray
@@ -28,6 +30,12 @@ enum class OfferReason(val id: String) { Faster("faster"), Protected("protected"
 
 /** [saved] is seconds saved; negative when the gain is not time. */
 data class AlternativeOffer<T>(val route: T, val reason: OfferReason, val saved: Double, val via: String?)
+
+/** What an offer gains, as the phone's card and the car's alert headline it. */
+fun offerHeadline(reason: OfferReason, saved: Double, t: Translate): String = when (reason) {
+    OfferReason.Faster -> t("guidance.alternatives.faster", mapOf("duration" to formatDurationCompact(saved)))
+    else -> t("guidance.alternatives.${reason.id}")
+}
 
 private const val ON_ROUTE_METERS = 25.0
 private const val SAMPLE_METERS = 40.0

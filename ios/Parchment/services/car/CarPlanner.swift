@@ -51,6 +51,7 @@ final class CarPlanner {
     /// The fastest drive to `place`, from a 5 min cache.
     func driveTime(to place: CarPlace) async -> Double? {
         if let cached = driveTimes[place.id], Date.now.timeIntervalSince(cached.at) < Self.driveTimeTTL { return cached.seconds }
+        guard here != nil else { return nil }
         driveTimes[place.id] = (nil, .now)
         let seconds = (try? await plan(to: place))?.map(\.totalDuration).min()
         driveTimes[place.id] = (seconds, .now)

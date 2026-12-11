@@ -30,6 +30,8 @@
 * Your week widget: how far you moved this week, new places, and how you got around each day.
 * Other apps and automations can open Parchment with Google Maps-style links for directions, search, a place or a map view, on the web and in both apps.
 * Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
+* CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
+* CarPlay: Home and Work on the Dashboard open their route in one tap.
 
 ### Changed
 

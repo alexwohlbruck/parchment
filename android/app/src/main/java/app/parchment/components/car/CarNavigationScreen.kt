@@ -1,8 +1,12 @@
 package app.parchment.components.car
 
+import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.Alert
+import androidx.car.app.model.AlertCallback
+import androidx.car.app.model.CarText
 import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
 import androidx.car.app.model.DateTimeWithZone
@@ -29,18 +33,21 @@ import app.parchment.lib.car.carLanes
 import app.parchment.lib.car.carManeuverType
 import app.parchment.lib.car.carRoundaboutExit
 import app.parchment.lib.car.carShownEstimate
+import app.parchment.lib.car.carStepSeconds
 import app.parchment.lib.car.carTimeColor
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.canonicalMode
 import app.parchment.lib.guidance.DistanceUnit
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.lanesAhead
+import app.parchment.lib.guidance.offerHeadline
 import app.parchment.lib.guidance.roadLabel
 import app.parchment.lib.guidance.roadText
 import app.parchment.lib.guidance.travelModeAt
 import app.parchment.stores.UnitSystem
 import app.parchment.stores.guidance.GuidanceState
 import app.parchment.stores.guidance.GuidanceStatus
+import app.parchment.stores.guidance.RouteOfferEvent
 import java.util.TimeZone
 import kotlinx.coroutines.launch
 
@@ -51,7 +58,7 @@ import kotlinx.coroutines.launch
 class CarNavigationScreen(carContext: CarContext, private val session: CarMainSession) : Screen(carContext) {
     private val container = session.container
     private val store = container.guidanceStore
-    private var sentTrip: Pair<Int?, CarShownEstimate>? = null
+    private var sentTrip: Triple<Int?, Boolean, CarShownEstimate>? = null
 
     init {
         session.map.onFollowingChange = { invalidate() }
@@ -62,6 +69,33 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
                 invalidate()
             }
         }
+        lifecycleScope.launch { store.routeOffer.collect(::showOffer) }
+    }
+
+    private val alerts get() = carContext.getCarService(AppManager::class.java)
+    private var shownOffer: RouteOfferEvent? = null
+
+    /** The phone's faster-route offer as a car alert; taking or waving it off here answers it on the phone too. */
+    private fun showOffer(offer: RouteOfferEvent?) {
+        if (shownOffer != null && offer !== shownOffer) alerts.dismissAlert(OFFER_ALERT_ID)
+        shownOffer = offer
+        if (offer == null) return
+        val take = Action.Builder().setTitle(t.t("guidance.alternatives.switch")).setOnClickListener {
+            shownOffer = null
+            alerts.dismissAlert(OFFER_ALERT_ID)
+            offer.accept()
+        }.build()
+        val alert = Alert.Builder(OFFER_ALERT_ID, CarText.create(offerHeadline(offer.reason, offer.saved, t)), OFFER_ALERT_MS)
+            .addAction(take)
+            .setCallback(object : AlertCallback {
+                override fun onCancel(reason: Int) {
+                    if (shownOffer === offer && reason == AlertCallback.REASON_USER_ACTION) offer.dismiss()
+                }
+
+                override fun onDismiss() = Unit
+            })
+        offer.via?.let { alert.setSubtitle(CarText.create(t.t("guidance.alternatives.via", mapOf("street" to it)))) }
+        alerts.showAlert(alert.build())
     }
 
     private val metric get() = container.appStore.unitSystem.value == UnitSystem.Metric
@@ -144,6 +178,18 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         return Distance.create(shown.value, unit)
     }
 
+    /** To the next maneuver, for the cluster's step. */
+    private fun stepEstimate(state: GuidanceState): TravelEstimate? {
+        val progress = state.progress ?: return null
+        val summary = progress.summary
+        val meters = summary.distanceToNext ?: return null
+        val seconds = carStepSeconds(meters, progress.puck.speed, summary.remainingMeters, summary.remainingSeconds)
+        val arrival = System.currentTimeMillis() + (seconds * 1000).toLong()
+        return TravelEstimate.Builder(distance(meters), DateTimeWithZone.create(arrival, TimeZone.getDefault()))
+            .setRemainingTimeSeconds(seconds.toLong())
+            .build()
+    }
+
     private fun estimate(state: GuidanceState): TravelEstimate? {
         val summary = state.progress?.summary ?: return null
         val now = System.currentTimeMillis()
@@ -176,13 +222,18 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         return strip.build()
     }
 
-    /** The trip for the cluster and Android Auto's other surfaces, re-sent when the step or the shown estimate changes. */
+    /**
+     * The trip for the cluster, the head-up display and Android Auto's other surfaces: the next maneuver with its lanes
+     * and its own estimate, then the destination's. Re-sent when the step, the lanes or the shown estimate changes.
+     */
     private fun sendTrip(state: GuidanceState) {
         val route = state.route ?: return
         val progress = state.progress ?: return
         val summary = progress.summary
         val shown = carShownEstimate(summary.remainingSeconds, summary.remainingMeters, metric)
-        val key = summary.next?.index to shown
+        val next = summary.next
+        val lanes = next != null && lanesAhead(state.lanePlans, next, summary.distanceToNext, progress.puck.speed) != null
+        val key = Triple(next?.index, lanes, shown)
         if (key == sentTrip && state.status != GuidanceStatus.Rerouting) return
         sentTrip = key
         val trip = Trip.Builder().setLoading(state.status == GuidanceStatus.Rerouting)
@@ -190,9 +241,14 @@ class CarNavigationScreen(carContext: CarContext, private val session: CarMainSe
         trip.setCurrentRoad(road)
         val estimate = estimate(state)
         if (state.status != GuidanceStatus.Rerouting && estimate != null) {
-            summary.next?.let { trip.addStep(step(it, state, lanes = false), estimate) }
+            next?.let { trip.addStep(step(it, state, lanes), stepEstimate(state) ?: estimate) }
             trip.addDestination(Destination.Builder().setName(state.destinationLabel ?: t.t("guidance.arrival.destination")).build(), estimate)
         }
         session.updateTrip(trip.build())
+    }
+
+    private companion object {
+        const val OFFER_ALERT_ID = 1
+        const val OFFER_ALERT_MS = 10_000L
     }
 }

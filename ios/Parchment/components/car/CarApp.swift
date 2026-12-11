@@ -87,11 +87,13 @@ final class CarApp: NSObject {
             _ = store.roam
             _ = AlternativeRoutesStore.shared.offer
             _ = GuidanceSettingsStore.shared.guidance
+            _ = CarStore.shared.pendingPreview
         } onChange: { [weak self] in
             Task { @MainActor in self?.observeGuidance() }
         }
         guidance.update()
         refreshButtons()
+        if !guidance.isGuiding, let place = CarStore.shared.takePendingPreview() { choose(place) }
     }
 
     // MARK: Buttons

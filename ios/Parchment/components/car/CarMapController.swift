@@ -3,12 +3,17 @@ import CarPlay
 import ParchmentKit
 import UIKit
 
-/// The map on the car's screen (14h-a): a second map instance, map only. Idle it sits north-up on the puck; while
-/// guiding it follows as the phone does, framed in the area the car's controls leave clear.
+/// A map on the car (14h): the main screen's, map only. Idle it sits north-up on the puck; while guiding it follows as
+/// the phone does, framed in the area the car's controls leave clear. The instrument cluster and the Dashboard (14h-c)
+/// use smaller copies: the route and the puck in 2D, at the battery tier.
 final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelegate {
+    enum Role { case main, cluster, dashboard }
+
     private(set) var mapView: MLNMapView!
+    let role: Role
     private let guidanceRoute = GuidanceRouteLayers()
     private let preview = CarPreviewLayers()
+    private let savedPlaces = SavedPlacesLayers()
     private let settings = MapSettingsStore.shared
     private let guidance = GuidanceStore.shared
 
@@ -21,6 +26,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     private var resumeTask: Task<Void, Never>?
     private var gesturing = false
     private var previewBounds: [Coordinates] = []
+    private var observing = false
+    /// The cluster's own zoom steps, on top of the camera's.
+    private var zoomOffset = 0.0
 
     /// Following the puck; a pan or zoom leaves it until Recenter, or 8 s after the last one.
     private(set) var isFollowing = true { didSet { if isFollowing != oldValue { onFollowingChange?(isFollowing) } } }
@@ -32,8 +40,9 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     static let idleZoom = 15.0
     static let resumeAfter: TimeInterval = 8
 
-    init(dark: Bool) {
+    init(dark: Bool, role: Role = .main) {
         self.dark = dark
+        self.role = role
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -55,6 +64,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         view = map
         loadStyle()
         applyFrameCap()
+        observe()
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(powerOrHeatChanged), name: .NSProcessInfoPowerStateDidChange, object: nil)
         center.addObserver(self, selector: #selector(powerOrHeatChanged), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
@@ -67,6 +77,7 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     }
 
     func tearDown() {
+        observing = false
         frameLoop?.cancel()
         resumeTask?.cancel()
         NotificationCenter.default.removeObserver(self)
@@ -95,8 +106,32 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
         guidanceRoute.attach(to: style, styleJSON: styleJSON)
-        preview.attach(to: style, styleJSON: styleJSON)
+        if role == .main {
+            preview.attach(to: style, styleJSON: styleJSON)
+            savedPlaces.attach(to: style, styleJSON: styleJSON, dark: dark)
+            savedPlaces.show(places: SavedPlacesStore().places, markers: [])
+        }
         applyDeclutter(style)
+    }
+
+    /// The main map keeps the saved places switched on; the cluster and the Dashboard follow guidance themselves, since
+    /// no template drives them.
+    private func observe() {
+        observing = true
+        observeChanges()
+    }
+
+    private func observeChanges() {
+        guard observing else { return }
+        withObservationTracking {
+            if role == .main {
+                savedPlaces.show(places: SavedPlacesStore().places, markers: [])
+            } else {
+                setGuiding(guidance.session?.route, travelled: guidance.puck?.s ?? 0)
+            }
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeChanges() }
+        }
     }
 
     /// While guiding, symbols other than place, road and water names give way to the road, as on the phone.
@@ -117,6 +152,11 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
 
     private func applyFrameCap() {
         guard let mapView else { return }
+        if role != .main {
+            mapView.preferredFramesPerSecond = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.carSecondaryFps)
+            mapView.renderQuality = .battery
+            return
+        }
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
         let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
         let fps = FrameCap.carFps(gesture: gesturing, guiding: guidance.session != nil, lowPower: lowPower, thermal: thermal,
@@ -199,14 +239,20 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
             follow.sync(zoom: mapView.zoomLevel, pitch: Double(mapView.camera.pitch), bearing: mapView.direction)
             followSynced = true
         }
-        let frame = follow.frame(route: route, puck: puck, mode: .follow3d, bearingMode: GuidanceSettingsStore.shared.guidance.bearingMode,
+        let frame = follow.frame(route: route, puck: puck, mode: cameraMode, bearingMode: GuidanceSettingsStore.shared.guidance.bearingMode,
                                  visible: VisibleMap(top: Double(stableInsets.top), height: Double(height)), facing: nil,
                                  budget: .of(.off), t: Date().timeIntervalSince1970)
         let inset = UIEdgeInsets(top: frame.topInset, left: stableInsets.left, bottom: stableInsets.bottom, right: stableInsets.right)
         if mapView.contentInset != inset { mapView.setContentInset(inset, animated: false, completionHandler: nil) }
-        mapView.setCenter(CLLocationCoordinate2D(latitude: frame.center.lat, longitude: frame.center.lng), zoomLevel: frame.zoom,
+        mapView.setCenter(CLLocationCoordinate2D(latitude: frame.center.lat, longitude: frame.center.lng), zoomLevel: frame.zoom + zoomOffset,
                           direction: frame.bearing, animated: false)
         if Double(mapView.camera.pitch) != frame.pitch { mapView.camera = mapView.camera.pitched(to: frame.pitch) }
+    }
+
+    /// The main map tilts as the phone's follow-3d; the small maps stay flat, north-up or heading-up as the phone's
+    /// camera setting.
+    private var cameraMode: CameraMode {
+        role == .main ? .follow3d : CarManeuvers.flatMode(GuidanceSettingsStore.shared.guidance.cameraMode)
     }
 
     private func setMarker(_ pose: NavigationMarkerPose?) {
@@ -238,6 +284,11 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
     // MARK: Moving the map
 
     func zoom(by levels: Double) {
+        if role == .cluster {
+            zoomOffset = min(3, max(-3, zoomOffset + levels))
+            if guidance.session == nil { mapView.setZoomLevel(Self.idleZoom + zoomOffset, animated: true) }
+            return
+        }
         leaveFollow()
         mapView.setZoomLevel(mapView.zoomLevel + levels, animated: true)
     }
@@ -302,12 +353,13 @@ final class CarMapController: UIViewController, @preconcurrency MLNMapViewDelega
         isFollowing = true
         followSynced = false
         guard guidance.session == nil else { return }
+        if mapView.camera.pitch != 0 { mapView.camera = mapView.camera.pitched(to: 0) }
         // The engine's own fix can lag the app's on connect; start from the app's last one.
         if let here = mapView.userLocation?.location?.coordinate ?? LocationService.shared.coordinates.map({
             CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lng)
         }) {
-            mapView.setCenter(here, zoomLevel: Self.idleZoom, direction: 0, animated: false)
+            mapView.setCenter(here, zoomLevel: Self.idleZoom + zoomOffset, direction: 0, animated: false)
         }
-        mapView.setUserTrackingMode(.follow, animated: true, completionHandler: nil)
+        mapView.setUserTrackingMode(cameraMode == .headingUp ? .followWithCourse : .follow, animated: true, completionHandler: nil)
     }
 }

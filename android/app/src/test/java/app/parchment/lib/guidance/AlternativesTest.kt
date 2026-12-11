@@ -1,6 +1,7 @@
 package app.parchment.lib.guidance
 
 import app.parchment.lib.guidance.NavRouteFixtures.polyline
+import app.parchment.lib.i18n.Translate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -73,5 +74,13 @@ class AlternativesTest {
         assertEquals(RouteChoiceDelta.Same, routeChoiceDelta(1020.0, 1000.0))
         assertEquals(RouteChoiceDelta.Faster(120.0), routeChoiceDelta(880.0, 1000.0))
         assertEquals(RouteChoiceDelta.Slower(30.0), routeChoiceDelta(1030.0, 1000.0))
+    }
+
+    private val keys = Translate { key, args, _ -> if (args.isEmpty()) key else "$key$args" }
+
+    @Test
+    fun `a faster offer headlines the time it saves and others their reason`() {
+        assertEquals("guidance.alternatives.faster{duration=5m}", offerHeadline(OfferReason.Faster, 300.0, keys))
+        assertEquals("guidance.alternatives.quieter", offerHeadline(OfferReason.Quieter, -1.0, keys))
     }
 }

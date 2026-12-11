@@ -1,7 +1,11 @@
 import SwiftUI
 
-/// The Mac window (24g), as Maps on Mac: the system sidebar floating over a full-window map, and the page a row,
-/// search or the map opens in a panel beside it. Whether the sidebar shows and how wide it is are kept per window.
+/// The Mac window (24g), as Maps on Mac: the system sidebar floating over a full-window map. A page a row, search or
+/// the map opens replaces the sidebar's list, with back to return. Whether the sidebar shows and how wide it is are
+/// kept per window.
+///
+/// Pages live in the sidebar column rather than a panel beside it: SwiftUI hands a navigation stack to the nearest
+/// split view column, so one floating over the detail would push its pages across the whole map.
 struct MacSidebarLayout<Map: View>: View {
     @ViewBuilder var map: Map
 
@@ -14,64 +18,40 @@ struct MacSidebarLayout<Map: View>: View {
 
     var body: some View {
         NavigationSplitView(columnVisibility: visibility) {
-            MacSidebar()
-                .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                    if width >= MacSidebarMetrics.minWidth { sidebarWidth = Double(width) }
-                }
+            NavigationStack(path: path) {
+                MacSidebar()
+                    .navigationDestination(for: AppRoute.self) { route in
+                        MapRouteView(route: route)
+                            .toolbarTitleDisplayMode(.inlineLarge)
+                            .containerBackground(Color(uiColor: .systemBackground), for: .navigation)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button(role: .close) { router.home() }.help(Text("general.close"))
+                                }
+                            }
+                    }
+            }
+            .navigationSplitViewColumnWidth(min: MacSidebarMetrics.minWidth, ideal: sidebarWidth, max: MacSidebarMetrics.maxWidth)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width >= MacSidebarMetrics.minWidth { sidebarWidth = Double(width) }
+            }
         } detail: {
             map
                 .ignoresSafeArea()
-                .overlay(alignment: .topLeading) {
-                    if router.isContentOpen { MacContentPanel() }
-                }
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.leading } action: { mapSafeLeading = $0 }
         }
         .onChange(of: commands.cardToggleRequest) { withAnimation { sidebarVisible.toggle() } }
         .onChange(of: sidebarVisible, initial: true) { _, visible in commands.isCardRaised = visible }
-        .onChange(of: cover, initial: true) { _, cover in
+        // A page opened from the map, a menu or a link needs the sidebar it shows in.
+        .onChange(of: router.isContentOpen) { _, open in if open, !sidebarVisible { withAnimation { sidebarVisible = true } } }
+        .onChange(of: mapSafeLeading, initial: true) { _, cover in
             mapStore.leadingCover = cover
             mapStore.floatingCardTrailing = cover
         }
     }
 
-    /// How far the sidebar and the panel reach over the map from its leading edge.
-    private var cover: CGFloat {
-        mapSafeLeading + (router.isContentOpen ? MacSidebarMetrics.panelWidth + MacSidebarMetrics.panelMargin * 2 : 0)
-    }
-
     private var visibility: Binding<NavigationSplitViewVisibility> {
         Binding(get: { sidebarVisible ? .all : .detailOnly }, set: { sidebarVisible = $0 != .detailOnly })
-    }
-}
-
-/// The open page beside the sidebar, as Maps' place, search and directions panels: full height, its own back, and
-/// Close at the top trailing corner.
-private struct MacContentPanel: View {
-    @Environment(Router.self) private var router
-
-    var body: some View {
-        NavigationStack(path: path) {
-            Color.clear
-                .navigationDestination(for: AppRoute.self) { route in
-                    MapRouteView(route: route)
-                        .toolbarTitleDisplayMode(.inlineLarge)
-                        .navigationBarBackButtonHidden(route == router.contentStack.first)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button(role: .close) { router.home() }.help(Text("general.close"))
-                            }
-                        }
-                }
-        }
-        .scrollContentBackground(.hidden)
-        .containerBackground(Color(uiColor: .systemBackground), for: .navigation)
-        .background(Color(uiColor: .systemBackground))
-        .clipShape(.rect(cornerRadius: MacSidebarMetrics.panelCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.12), radius: 12, y: 2)
-        .frame(width: MacSidebarMetrics.panelWidth)
-        .frame(maxHeight: .infinity)
-        .padding(MacSidebarMetrics.panelMargin)
     }
 
     private var path: Binding<[AppRoute]> {
@@ -82,10 +62,7 @@ private struct MacContentPanel: View {
 }
 
 nonisolated enum MacSidebarMetrics {
-    static let minWidth: CGFloat = 220
-    static let idealWidth: CGFloat = 260
-    static let maxWidth: CGFloat = 360
-    static let panelWidth: CGFloat = 360
-    static let panelMargin: CGFloat = 8
-    static let panelCorner: CGFloat = 20
+    static let minWidth: CGFloat = 280
+    static let idealWidth: CGFloat = 340
+    static let maxWidth: CGFloat = 480
 }

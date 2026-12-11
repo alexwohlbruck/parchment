@@ -69,8 +69,12 @@ export function sortDevices(devices: DeviceView[]): DeviceView[] {
   )
 }
 
+export function isReportFresh(updatedAt: Date, now: number): boolean {
+  return now - updatedAt.getTime() < DEVICE_FRESH_MS
+}
+
 export function isDeviceFresh(device: DeviceView, now: number): boolean {
-  return !!device.locationUpdatedAt && now - device.locationUpdatedAt.getTime() < DEVICE_FRESH_MS
+  return !!device.locationUpdatedAt && isReportFresh(device.locationUpdatedAt, now)
 }
 
 export function isPrimaryQuiet(primary: DeviceView, now: number): boolean {
@@ -81,4 +85,36 @@ export function isPrimaryQuiet(primary: DeviceView, now: number): boolean {
 export function deviceKindKey(device: Pick<DeviceView, 'platform' | 'formFactor'>): string {
   if (device.platform === 'ios') return device.formFactor === 'tablet' ? 'ipad' : 'iphone'
   return device.formFactor
+}
+
+export interface DeviceMarker {
+  id: string
+  lng: number
+  lat: number
+  formFactor: DeviceWire['formFactor']
+  /** The device's own name, or null when only its kind can name it. */
+  name: string | null
+  updatedAt: Date
+}
+
+export interface DeviceMarkerScope {
+  /** The Friends layer is on, or the Devices tab is open. */
+  showAll: boolean
+  /** A device whose page is open is drawn even when nothing else is. */
+  openDeviceId?: string | null
+}
+
+/** The user's other devices with a location, as map markers; the device in hand is the location puck. */
+export function deviceMarkers(devices: DeviceView[], scope: DeviceMarkerScope): DeviceMarker[] {
+  return devices
+    .filter((d) => !d.isCurrent && d.location && d.locationUpdatedAt)
+    .filter((d) => scope.showAll || d.id === scope.openDeviceId)
+    .map((d) => ({
+      id: d.id,
+      lng: d.location!.lng,
+      lat: d.location!.lat,
+      formFactor: d.formFactor,
+      name: d.info?.name || null,
+      updatedAt: d.locationUpdatedAt!,
+    }))
 }

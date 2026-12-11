@@ -50,6 +50,9 @@ struct RolesPage: View {
         do {
             roles = try await service.roles()
             loadState = .loaded
+            #if DEBUG
+            if LaunchOptions.settingsSheet == "create" { await LaunchOptions.settle(); creating = true }
+            #endif
         } catch {
             loadState = roles.isEmpty ? .failed : .loaded
         }

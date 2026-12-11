@@ -96,6 +96,9 @@ struct UsersPage: View {
             page = 1
             roles = (try? await allRoles) ?? []
             loadState = .loaded
+            #if DEBUG
+            if LaunchOptions.settingsSheet == "invite" { await LaunchOptions.settle(); inviting = true }
+            #endif
         } catch {
             loadState = users.isEmpty ? .failed : .loaded
         }
@@ -135,7 +138,7 @@ struct AdminUserRow: View {
                 Text(verbatim: details)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
             }
             Spacer(minLength: 8)
             if user.onboardingCompletedAt == nil {

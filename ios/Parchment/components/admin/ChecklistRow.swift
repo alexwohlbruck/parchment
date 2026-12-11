@@ -15,7 +15,7 @@ struct ChecklistRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(verbatim: title).foregroundStyle(.primary)
+                        Text(verbatim: title)
                         if let badge {
                             Text(verbatim: badge).font(.caption).foregroundStyle(.secondary)
                         }
@@ -35,6 +35,7 @@ struct ChecklistRow: View {
             }
             .contentShape(.rect)
         }
+        .tint(.primary)
         .disabled(locked)
         .accessibilityAddTraits(checked ? .isSelected : [])
     }

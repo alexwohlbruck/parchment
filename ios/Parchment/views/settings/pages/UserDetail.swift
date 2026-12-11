@@ -129,6 +129,9 @@ struct UserDetail: View {
             user = try await detail
             roles = (try? await allRoles) ?? []
             loadState = .loaded
+            #if DEBUG
+            if LaunchOptions.settingsSheet == "edit" { await LaunchOptions.settle(); editing = true }
+            #endif
         } catch {
             notFound = (error as? ApiError)?.statusCode == 404
             loadState = .failed

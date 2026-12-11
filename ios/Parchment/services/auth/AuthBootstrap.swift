@@ -74,7 +74,6 @@ final class AuthBootstrap {
         OfflineStore.shared.start()
         #if DEBUG
         if LaunchOptions.friendsFixture { FriendsFixture.install() }
-        if LaunchOptions.adminFixture { AdminFixture.degraded.forEach(IntegrationsStore.shared.markDegraded) }
         #endif
     }
 

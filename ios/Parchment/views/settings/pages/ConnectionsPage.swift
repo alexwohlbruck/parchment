@@ -129,6 +129,9 @@ struct ConnectionsPage: View {
         do {
             tokens = try await service.list()
             loadState = .loaded
+            #if DEBUG
+            if LaunchOptions.settingsSheet == "new-key" { await LaunchOptions.settle(); creating = true }
+            #endif
         } catch {
             loadState = .failed
         }

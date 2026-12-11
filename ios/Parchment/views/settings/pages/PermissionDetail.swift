@@ -31,11 +31,9 @@ struct PermissionDetail: View {
     @ViewBuilder
     private func content(_ permission: PermissionRecord) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: permission.name).font(.title3.weight(.semibold))
-                Text(verbatim: permission.id).font(.footnote.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            LabeledContent("settings.users.detail.id") {
+                Text(verbatim: permission.id).font(.footnote.monospaced()).textSelection(.enabled)
             }
-            .padding(.vertical, 2)
         }
 
         Section {

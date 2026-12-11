@@ -48,11 +48,13 @@ struct IntegrationCatalogView: View {
                 }
                 ForEach(shown) { entry in
                     Button { open(entry) } label: { IntegrationRow(entry: entry, status: IntegrationCatalog.status(entry, degraded: store.degraded)) }
+                        .tint(.primary)
                         .disabled(!canConfigure)
                 }
             }
         }
         .navigationTitle(scope == .system ? "settings.system-integrations.title" : "settings.integrations.title")
+        .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $filters.query, prompt: Text("settings.integrations.searchPlaceholder"))
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
@@ -107,7 +109,7 @@ struct IntegrationCatalogView: View {
                         }
                     }
                 } label: {
-                    Label(LocalizedStringKey("settings.integrations.filter.\(group.rawValue)"), systemImage: Self.icon(group))
+                    Label(t("settings.integrations.filter.\(group.rawValue)"), systemImage: Self.icon(group))
                 }
             }
             if filters.count > 0 {
@@ -126,10 +128,10 @@ struct IntegrationCatalogView: View {
             ForEach(IntegrationFilters.SortField.allCases, id: \.self) { field in
                 Button { filters.pickSort(field) } label: {
                     if filters.sort == field {
-                        Label(LocalizedStringKey("settings.integrations.sort.\(field.rawValue)"),
+                        Label(t("settings.integrations.sort.\(field.rawValue)"),
                               systemImage: filters.ascending ? "chevron.up" : "chevron.down")
                     } else {
-                        Text(LocalizedStringKey("settings.integrations.sort.\(field.rawValue)"))
+                        Text(verbatim: t("settings.integrations.sort.\(field.rawValue)"))
                     }
                 }
             }
@@ -179,6 +181,13 @@ struct IntegrationCatalogView: View {
             store.update(records)
             loadState = .loaded
             seedFromRoute()
+            #if DEBUG
+            if let id = LaunchOptions.settingsSheet?.split(separator: ":").last, editing == nil,
+               let entry = scoped.first(where: { $0.integration.id == id }) {
+                await LaunchOptions.settle()
+                editing = entry
+            }
+            #endif
         } catch {
             loadState = definitions.isEmpty ? .failed : .loaded
         }
@@ -202,7 +211,7 @@ struct IntegrationRow: View {
         HStack(spacing: 12) {
             IntegrationTile(integration: entry.integration, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: entry.integration.name).foregroundStyle(.primary)
+                Text(verbatim: entry.integration.name)
                 Text(verbatim: subtitle)
                     .font(.footnote)
                     .foregroundStyle(.secondary)

@@ -121,20 +121,25 @@ struct IntegrationEditor: View {
     @ViewBuilder
     private func fieldRow(_ field: IntegrationField, form: IntegrationForm) -> some View {
         let binding = Binding(get: { form.values[field.key] ?? "" }, set: { self.form?.set(field.key, $0) })
-        let label = Text(LocalizedStringKey("\(field.copyKey).label"))
-        let description = Localized.string("\(field.copyKey).description")
+        let label = Text(verbatim: t(field.copyKey + ".label"))
+        let prompt = Text(field.required ? "settings.integrations.validation.required" : "general.optional")
+        let description = Localized.string(field.copyKey + ".description")
         let error = form.errors[field.key].flatMap { form.values[field.key] == nil && $0 == .required ? nil : $0 }
         VStack(alignment: .leading, spacing: 4) {
             switch field.kind {
             case .choice(let options):
                 Picker(selection: binding) {
-                    ForEach(options, id: \.self) { Text(LocalizedStringKey("\(field.copyKey).values.\($0)")).tag($0) }
+                    ForEach(options, id: \.self) { Text(verbatim: t(field.copyKey + ".values." + $0)).tag($0) }
                 } label: { label }
             case .secret:
                 LabeledContent {
                     HStack {
                         Group {
-                            if revealed.contains(field.key) { TextField(text: binding) { label } } else { SecureField(text: binding) { label } }
+                            if revealed.contains(field.key) {
+                                TextField(text: binding, prompt: prompt) { label }
+                            } else {
+                                SecureField(text: binding, prompt: prompt) { label }
+                            }
                         }
                         .multilineTextAlignment(.trailing)
                         Button(revealed.contains(field.key) ? "general.hidePassword" : "general.showPassword",
@@ -148,7 +153,7 @@ struct IntegrationEditor: View {
                 } label: { label }
             case .text, .url:
                 LabeledContent {
-                    TextField(text: binding) { label }
+                    TextField(text: binding, prompt: prompt) { label }
                         .multilineTextAlignment(.trailing)
                         .keyboardType(field.kind == .url ? .URL : .default)
                 } label: { label }

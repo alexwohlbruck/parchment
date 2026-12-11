@@ -47,15 +47,9 @@ struct RoleDetail: View {
     @ViewBuilder
     private func content(_ role: RoleRecord) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(verbatim: role.name).font(.title3.weight(.semibold))
-                    if role.isDefault { Text("settings.users.roles.system").font(.footnote).foregroundStyle(.secondary) }
-                }
-                if !role.description.isEmpty { Text(verbatim: role.description).foregroundStyle(.secondary) }
-                Text(verbatim: role.id).font(.footnote.monospaced()).foregroundStyle(.tertiary)
-            }
-            .padding(.vertical, 2)
+            if !role.description.isEmpty { Text(verbatim: role.description) }
+            LabeledContent("settings.users.detail.id") { Text(verbatim: role.id).font(.footnote.monospaced()).textSelection(.enabled) }
+            if role.isDefault { LabeledContent("general.type") { Text("settings.users.roles.system") } }
         }
 
         Section {

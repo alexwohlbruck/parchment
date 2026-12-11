@@ -140,6 +140,7 @@ struct PlaceTitleRow<Leading: View>: View {
     var subtitle: String?
     @ViewBuilder var leading: Leading
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     private let router = Router.shared
 
     var body: some View {
@@ -149,7 +150,7 @@ struct PlaceTitleRow<Leading: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: title)
                         .font(.title2.bold())
-                        .lineLimit(subtitle == nil ? 2 : 1)
+                        .lineLimit(subtitle == nil ? (typeSize.isAccessibilitySize ? 4 : 2) : 1)
                         .accessibilityAddTraits(.isHeader)
                     if let subtitle {
                         Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
@@ -165,11 +166,16 @@ struct PlaceTitleRow<Leading: View>: View {
                 .buttonBorderShape(.circle)
                 .controlSize(.large)
                 .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+                .padding(.vertical, -Self.overhang)
                 .accessibilityLabel(Text("general.back"))
             }
-            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size).accessibilityHidden(true)
+            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size - Self.overhang * 2).accessibilityHidden(true)
         }
+        .padding(.top, Self.overhang)
     }
+
+    /// How far the 44-point buttons reach past a one-line name, so they centre on it without padding the row below it.
+    private static var overhang: CGFloat { 8 }
 }
 
 extension PlaceTitleRow where Leading == EmptyView {

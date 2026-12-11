@@ -10,31 +10,34 @@ enum PlatformLinks {
     static func open(_ url: URL) {
         if MapFileOpener.accepts(url) {
             MapFileOpener.open(url)
-        } else if let destination = AppLinks.destination(url) ?? mapsRequestDestination(url) {
-            PublicLinkStore.shared.originHost = nil
-            directions(to: destination)
+        } else if let destination = mapsRequestDestination(url) {
+            openPath(AppLinks.directions(to: destination).absoluteString)
         } else if url.scheme == AppLinks.scheme {
-            PublicLinkStore.shared.originHost = nil
-            Router.shared.open(AppLinks.webPath(url))
+            openPath(url.absoluteString)
         } else if let path = PublicLinks.claimedPath(url) {
             PublicLinkStore.shared.originHost = url.host()
             Router.shared.open(path)
         } else if let path = UniversalLinks.path(url) {
-            PublicLinkStore.shared.originHost = nil
-            Router.shared.open(path)
+            openPath(path)
         }
     }
 
-    /// Directions from the current location to the destination, in its mode when it names one.
-    static func directions(to destination: AppLinks.Destination) {
-        let store = DirectionsStore.shared
-        let target = DirectionsUrlWaypoint(lat: destination.coordinates.lat, lng: destination.coordinates.lng, label: destination.name)
-        if let waypoint = Waypoints.sharedLink([target]).first {
-            if store.waypoints[0].point == nil, let here = store.currentLocationStop() { store.setStop(0, here) }
-            store.setStop(1, waypoint)
+    /// A Parchment link: the documented format rewritten, a link to directions filling the stops, and one this build
+    /// doesn't route opening the map with a notice, as Maps apps do.
+    static func openPath(_ link: String) {
+        PublicLinkStore.shared.originHost = nil
+        let path = LinkFormat.path(link)
+        switch RouteParser.route(from: path) {
+        case .notFound:
+            Router.shared.open("/")
+            BannerStore.shared.error(t("platform.links.notFound"))
+        case .directions(let query) where !query.url.wp.isEmpty:
+            let store = DirectionsStore.shared
+            store.apply(query.url)
+            Router.shared.open(RouteParser.path(for: .directions(DirectionsQuery(url: store.query))))
+        default:
+            Router.shared.open(path)
         }
-        if let mode = destination.mode, SelectedMode.selectable.contains(mode) { store.setModeSelection([mode]) }
-        Router.shared.open(RouteParser.path(for: .directions(DirectionsQuery(url: store.query))))
     }
 
     /// Apple Maps handing a trip to Parchment as its routing app: directions from here to the request's destination.

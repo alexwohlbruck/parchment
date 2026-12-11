@@ -47,6 +47,9 @@ android {
         }
     }
 
+    // Profile builds ship like release, so they take release's stand-ins for debug-only screens.
+    sourceSets.getByName("profile").java.srcDir("src/release/java")
+
     buildFeatures {
         compose = true
         buildConfig = true

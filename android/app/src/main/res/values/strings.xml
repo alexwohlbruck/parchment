@@ -76,7 +76,6 @@
     <string name="auth__passkey__restoringDescription">Tap your passkey one more time to unlock your encrypted data.</string>
     <string name="auth__passkey__restoringTitle">Restoring your data…</string>
     <string name="auth__passkey__signInFailed">Couldn\'t sign in with your passkey</string>
-    <string name="auth__passkey__unsupported">Passkeys aren\'t supported here yet</string>
     <string name="auth__server__addCustom">Add custom server...</string>
     <string name="auth__server__addDescription">Enter your Parchment server\'s address</string>
     <string name="auth__server__addTitle">Add a server</string>
@@ -3244,17 +3243,10 @@
     <string name="powerSaver__indicator">Battery saver is on</string>
     <string name="profileMenu__accountAndSettings">Account and settings</string>
     <string name="profileMenu__apiDocs">API docs</string>
-    <string name="profileMenu__checkForUpdates">Check for updates</string>
     <string name="profileMenu__docs">Docs</string>
     <string name="profileMenu__fullChangelog">Full changelog</string>
-    <string name="profileMenu__later">Later</string>
     <string name="profileMenu__osmContributions">{count} contributions</string>
-    <string name="profileMenu__restartToUpdate">Restart to update</string>
     <string name="profileMenu__shortcuts">Shortcuts</string>
-    <string name="profileMenu__updateAvailable">Update available</string>
-    <string name="profileMenu__updateBanner">New version available</string>
-    <string name="profileMenu__updateInstalling">Installing update…</string>
-    <string name="profileMenu__versionAvailable">Version</string>
     <string name="profileMenu__whatsNew">What\'s new</string>
     <string name="profilePhoto__add">Add a photo</string>
     <string name="profilePhoto__change">Change photo</string>

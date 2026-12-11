@@ -1293,23 +1293,6 @@
         }
       }
     },
-    "auth.passkey.unsupported": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Passkeys aren't supported here yet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las claves de acceso aún no funcionan aquí"
-          }
-        }
-      }
-    },
     "auth.server.addCustom": {
       "extractionState": "manual",
       "localizations": {
@@ -55035,23 +55018,6 @@
         }
       }
     },
-    "profileMenu.checkForUpdates": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check for updates"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buscar actualizaciones"
-          }
-        }
-      }
-    },
     "profileMenu.docs": {
       "extractionState": "manual",
       "localizations": {
@@ -55086,23 +55052,6 @@
         }
       }
     },
-    "profileMenu.later": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más tarde"
-          }
-        }
-      }
-    },
     "profileMenu.osmContributions": {
       "extractionState": "manual",
       "localizations": {
@@ -55120,23 +55069,6 @@
         }
       }
     },
-    "profileMenu.restartToUpdate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restart to update"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reiniciar para actualizar"
-          }
-        }
-      }
-    },
     "profileMenu.shortcuts": {
       "extractionState": "manual",
       "localizations": {
@@ -55150,74 +55082,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atajos"
-          }
-        }
-      }
-    },
-    "profileMenu.updateAvailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update available"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actualización disponible"
-          }
-        }
-      }
-    },
-    "profileMenu.updateBanner": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New version available"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nueva versión disponible"
-          }
-        }
-      }
-    },
-    "profileMenu.updateInstalling": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installing update…"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Instalando actualización…"
-          }
-        }
-      }
-    },
-    "profileMenu.versionAvailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión"
           }
         }
       }

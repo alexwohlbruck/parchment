@@ -11,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea'
 import { Spinner } from '@/components/ui/spinner'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useExternalLink } from '@/composables/useExternalLink'
-import { isTauri } from '@/lib/platform/tauri'
 import {
   createFeedbackPortalLogin,
   submitFeedback,
@@ -79,22 +78,18 @@ watch(isOpen, async open => {
 
 async function openPortal(postUrl?: string) {
   if (openingPortal.value) return
-  const tab = isTauri ? null : window.open('about:blank', '_blank')
-  if (!isTauri && !tab) {
+  const tab = window.open('about:blank', '_blank')
+  if (!tab) {
     toast.error(t('feedback.popupBlocked'))
     return
   }
-  if (tab) tab.opener = null
+  tab.opener = null
   openingPortal.value = true
   try {
     const { url } = await createFeedbackPortalLogin(postUrl)
-    if (tab) {
-      if (!tab.closed) tab.location.replace(url)
-    } else {
-      await openExternalLink(url)
-    }
+    if (!tab.closed) tab.location.replace(url)
   } catch (err) {
-    tab?.close()
+    tab.close()
     toast.error(t('feedback.portalFailed'), { cause: err })
   } finally {
     openingPortal.value = false

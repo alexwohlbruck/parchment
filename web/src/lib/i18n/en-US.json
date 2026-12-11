@@ -3177,13 +3177,6 @@
     "apiDocs": "API docs",
     "whatsNew": "What's new",
     "fullChangelog": "Full changelog",
-    "checkForUpdates": "Check for updates",
-    "updateAvailable": "Update available",
-    "updateInstalling": "Installing update…",
-    "updateBanner": "New version available",
-    "versionAvailable": "Version",
-    "restartToUpdate": "Restart to update",
-    "later": "Later",
     "osmContributions": "{count} contributions",
     "accountAndSettings": "Account and settings"
   },
@@ -4739,7 +4732,6 @@
       "restoringDescription": "Tap your passkey one more time to unlock your encrypted data.",
       "restoredSuccess": "Your data is ready.",
       "restoreFailed": "Couldn't restore your data — try again from Settings → Encryption keys.",
-      "unsupported": "Passkeys aren't supported here yet",
       "signInFailed": "Couldn't sign in with your passkey"
     }
   },

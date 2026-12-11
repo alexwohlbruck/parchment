@@ -247,7 +247,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const available = speechWindow(announcement, route.value?.steps ?? [], s, progress.value?.puck.speed ?? 0, preferences.value.adaptiveSpeech)
     const { rate, maxAgeMs } = speechDelivery(text, speech.rate, available)
     speak(text, { lang: storedLocale.value, urgent, rate, voice: speech.voices[storedLocale.value], maxAgeMs })
-    if (urgent) void hapticImpact('medium')
+    if (urgent) hapticImpact('medium')
   }
   const progress = shallowRef<GuidanceProgress | null>(null)
   const preferences = toRef(navigationPreferences, 'guidance')
@@ -377,7 +377,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     if (spokenTransit.has(key)) return
     spokenTransit.add(key)
     announce(transitAnnouncement(stage, event, segments.value[stage.segmentIndex], nowMs), puck.s)
-    if (isPressingTransitEvent(event)) void hapticImpact('heavy')
+    if (isPressingTransitEvent(event)) hapticImpact('heavy')
   }
 
   function updateStationGuide(navRoute: NavRoute, puck: PuckState) {

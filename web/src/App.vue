@@ -22,7 +22,6 @@ import { useBookmarksService } from '@/services/library/bookmarks.service'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useStorage } from '@vueuse/core'
 import { useResponsive } from '@/composables/useResponsive'
-import { isTauri } from '@/lib/platform/tauri'
 import { useExternalLink } from '@/composables/useExternalLink'
 import { useVirtualKeyboard } from '@/composables/useVirtualKeyboard'
 import { useFriendLocationsLayer } from '@/composables/friends/useFriendLocationsLayer'
@@ -374,8 +373,7 @@ function setNavTransitioning(value: boolean) {
   </div>
 
   <div
-    class="flex flex-row h-full items-stretch"
-    :class="isTauri ? '' : 'bg-background'"
+    class="flex flex-row h-full items-stretch bg-background"
   >
     <!-- Desktop navigation -->
     <template v-if="!isMobileScreen">
@@ -405,8 +403,7 @@ function setNavTransitioning(value: boolean) {
 
     <!-- Main content -->
     <main
-      class="flex-1 h-full overflow-hidden"
-      :class="isTauri ? '' : 'bg-background'"
+      class="flex-1 h-full overflow-hidden bg-background"
     >
       <router-view v-slot="{ Component }">
         <keep-alive include="Map">

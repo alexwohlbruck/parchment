@@ -48,8 +48,6 @@ export function useDragAndDrop() {
     }
   }
 
-  // Haptic feedback
-  // TODO: Use Tauri APIs
   function triggerHapticFeedback(type: 'start' | 'end' | 'move' = 'start') {
     if ('vibrate' in navigator) {
       const patterns = {

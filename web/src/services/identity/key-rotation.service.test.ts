@@ -58,7 +58,6 @@ vi.mock('@/lib/identity/key-storage', () => ({
   },
 }))
 
-vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({
   api: {
     get: hoisted.apiGetSpy,
@@ -66,8 +65,6 @@ vi.mock('@/lib/api', () => ({
     put: vi.fn(),
     delete: vi.fn(),
   },
-  isTauri: false,
-  getIsTauri: async () => false,
 }))
 
 import {

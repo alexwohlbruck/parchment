@@ -1,5 +1,4 @@
 import { api } from '@/lib/api'
-import { isTauri } from '@/lib/platform/tauri'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
@@ -19,7 +18,6 @@ import {
 } from '@/lib/identity/passkey-prf-support'
 import { Session } from '@/types/session.types'
 import { Passkey, PermissionId, PermissionRule, User } from '@/types/auth.types'
-import { auth as deviceStore } from '@/lib/platform/device-store'
 import { translate } from '@/lib/i18n'
 import {
   getNetworkErrorKind,
@@ -40,17 +38,6 @@ function authService() {
   const authStore = useAuthStore()
   const integrationService = useIntegrationService()
 
-  async function loadToken() {
-    if (isTauri) {
-      const token = await deviceStore.getToken()
-      if (token) {
-        authStore.setAuthToken(token)
-        setAuthHeader(token)
-      }
-      return token
-    }
-  }
-
   async function getPermissions() {
     const {
       data: { permissions, subscription, roles },
@@ -65,7 +52,6 @@ function authService() {
   }
 
   async function getAuthenticatedUser() {
-    const localAuthToken = await loadToken()
     const hasCachedUser = authStore.me !== undefined && authStore.me !== null
 
     const sessionPromise = api.get('auth/sessions/current')
@@ -161,19 +147,12 @@ function authService() {
       data: { user, token: sessionId },
     } = response
 
-    if (isTauri) {
-      await deviceStore.setToken(sessionId)
-    }
-
     setAuthenticatedUser(user, sessionId)
     return response
   }
 
   async function signOut() {
     const response = await api.delete('auth/sessions')
-    if (isTauri) {
-      await deviceStore.clearToken()
-    }
     setAuthHeader(null)
 
     await clearAllUserCaches()
@@ -435,7 +414,6 @@ function authService() {
   }
 
   return {
-    loadToken,
     getAuthenticatedUser,
     getPermissions,
     verifyEmail,

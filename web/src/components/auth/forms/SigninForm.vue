@@ -9,7 +9,6 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { useAuthService } from '@/services/auth/auth.service'
 import { useAppService } from '@/services/app.service'
 import { setServerUrl, useServerUrl } from '@/lib/api'
-import { isTauri } from '@/lib/platform/tauri'
 import { useStorage } from '@vueuse/core'
 import { DEFAULT_SERVER_URL } from '@/lib/app-info'
 
@@ -179,9 +178,6 @@ const deleteServer = (serverToDelete: string) => {
 }
 
 async function startPasskeySignin() {
-  if (isTauri) {
-    return appService.toast(t('auth.passkey.unsupported'))
-  }
   awaitingPasskey.value = true
   try {
     await authService.signInWithPasskey(false)
@@ -325,7 +321,7 @@ function getDisplayName(serverUrl: string): string {
     </Button>
   </form>
 
-  <div class="flex items-center my-6" v-if="!isTauri">
+  <div class="flex items-center my-6">
     <hr class="flex-1" />
     <span class="px-4 text-xs text-muted-foreground uppercase">{{
       t('auth.signIn.or')
@@ -334,7 +330,6 @@ function getDisplayName(serverUrl: string): string {
   </div>
 
   <Button
-    v-if="!isTauri"
     @click="startPasskeySignin"
     :icon="FingerprintIcon"
     :loading="awaitingPasskey"

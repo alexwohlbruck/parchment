@@ -99,7 +99,7 @@ export class MapStrategy {
     point: { x: number; y: number },
     pointerType: string | null,
   ) {
-    await hapticImpact('medium')
+    hapticImpact('medium')
     mapEventBus.emit('contextmenu', { lngLat, point, pointerType })
   }
 

@@ -73101,6 +73101,23 @@
         }
       }
     },
+    "watch.link.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign your watch in. Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
+          }
+        }
+      }
+    },
     "watch.link.invalid": {
       "extractionState": "manual",
       "localizations": {
@@ -73118,6 +73135,23 @@
         }
       }
     },
+    "watch.link.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión"
+          }
+        }
+      }
+    },
     "watch.link.title": {
       "extractionState": "manual",
       "localizations": {
@@ -73131,6 +73165,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iniciar sesión en un reloj"
+          }
+        }
+      }
+    },
+    "watch.link.tooMany": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many tries. Wait a minute and try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiados intentos. Espera un minuto e inténtalo de nuevo"
           }
         }
       }

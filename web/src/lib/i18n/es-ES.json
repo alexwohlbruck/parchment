@@ -6053,21 +6053,6 @@
       "recent": "Búsqueda reciente"
     }
   },
-  "watch": {
-    "link": {
-      "title": "Iniciar sesión en un reloj",
-      "codeLabel": "Código de tu reloj",
-      "confirm": "¿Iniciar sesión en Parchment en tu {device}?",
-      "signIn": "Iniciar sesión",
-      "done": "Tu reloj ha iniciado sesión",
-      "invalid": "Ese código no ha funcionado. Revísalo e inténtalo de nuevo",
-      "failed": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
-    },
-    "sessions": {
-      "appleWatch": "Apple Watch",
-      "wearOs": "Reloj Wear OS"
-    }
-  },
   "errors": {
     "location": {
       "notPrimary": "Tu ubicación se comparte desde otro dispositivo"
@@ -6089,8 +6074,11 @@
       "title": "Iniciar sesión en un reloj",
       "codeLabel": "Código de tu reloj",
       "confirm": "¿Iniciar sesión en Parchment en tu {device}?",
+      "signIn": "Iniciar sesión",
       "done": "Tu reloj ha iniciado sesión",
-      "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo"
+      "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo",
+      "tooMany": "Demasiados intentos. Espera un minuto e inténtalo de nuevo",
+      "failed": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
     },
     "companion": {
       "needed": "Abre Parchment en tu teléfono para ver tus lugares",

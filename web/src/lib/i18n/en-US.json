@@ -6053,21 +6053,6 @@
       "recent": "Recent search"
     }
   },
-  "watch": {
-    "link": {
-      "title": "Sign in on a watch",
-      "codeLabel": "Code from your watch",
-      "confirm": "Sign in to Parchment on your {device}?",
-      "signIn": "Sign in",
-      "done": "Your watch is signed in",
-      "invalid": "That code didn't work. Check it and try again",
-      "failed": "Couldn't sign your watch in. Try again"
-    },
-    "sessions": {
-      "appleWatch": "Apple Watch",
-      "wearOs": "Wear OS watch"
-    }
-  },
   "errors": {
     "location": {
       "notPrimary": "Your location is shared from another device"
@@ -6089,8 +6074,11 @@
       "title": "Sign in on a watch",
       "codeLabel": "Code from your watch",
       "confirm": "Sign in to Parchment on your {device}?",
+      "signIn": "Sign in",
       "done": "Your watch is signed in",
-      "invalid": "That code didn't work. Check it and try again"
+      "invalid": "That code didn't work. Check it and try again",
+      "tooMany": "Too many tries. Wait a minute and try again",
+      "failed": "Couldn't sign your watch in. Try again"
     },
     "companion": {
       "needed": "Open Parchment on your phone to see your places",

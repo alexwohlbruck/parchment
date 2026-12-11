@@ -4300,8 +4300,11 @@
     <string name="watch__link__codeLabel">Código de tu reloj</string>
     <string name="watch__link__confirm">¿Iniciar sesión en Parchment en tu {device}?</string>
     <string name="watch__link__done">Tu reloj ha iniciado sesión</string>
+    <string name="watch__link__failed">No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo</string>
     <string name="watch__link__invalid">Ese código no funcionó. Revísalo e inténtalo de nuevo</string>
+    <string name="watch__link__signIn">Iniciar sesión</string>
     <string name="watch__link__title">Iniciar sesión en un reloj</string>
+    <string name="watch__link__tooMany">Demasiados intentos. Espera un minuto e inténtalo de nuevo</string>
     <string name="watch__offline__search">La búsqueda necesita conexión</string>
     <string name="watch__offline__times">Los tiempos necesitan conexión</string>
     <string name="watch__route__startOnPhone">Empieza en tu teléfono</string>

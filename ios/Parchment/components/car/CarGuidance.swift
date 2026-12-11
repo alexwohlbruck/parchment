@@ -182,13 +182,24 @@ final class CarGuidance {
     private func maneuver(_ step: NavStep, _ session: GuidanceStore.Session) -> CPManeuver {
         let maneuver = CPManeuver()
         let instruction = step.instruction
-        let road = GuidanceText.nextRoad(session.route, step, s: store.puck?.s ?? 0, rich: store.nextInstruction, destination: session.destination)
+        let s = store.puck?.s ?? 0
+        let rich = store.nextInstruction
+        let road = GuidanceText.nextRoad(session.route, step, s: s, rich: rich, destination: session.destination)
+        let named = rich != nil || instruction.kind == .arrive || CarManeuvers.namesRoad(session.route, step, s: s)
         let action = t("guidance.voice.maneuvers.\(instruction.kind.rawValue)")
-        maneuver.instructionVariants = CarManeuvers.instructionVariants(road: road, action: action)
-        maneuver.symbolImage = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber)
+        let variants = CarManeuvers.instructionVariants(road: road, named: named, action: action)
+        let symbol = CarGlyphs.maneuver(instruction.kind, exit: instruction.exitNumber)
+        maneuver.instructionVariants = variants
+        maneuver.symbolImage = symbol
+        maneuver.dashboardInstructionVariants = variants
+        maneuver.dashboardSymbolImage = symbol
         maneuver.maneuverType = CarManeuvers.type(instruction)
-        maneuver.trafficSide = .right
+        maneuver.trafficSide = CarManeuvers.trafficSide(session.route.drivingSide)
         maneuver.junctionType = instruction.kind == .roundabout ? .roundabout : .intersection
+        if let exit = CarManeuvers.exitAngle(session.route, at: step.startDistance) {
+            maneuver.junctionExitAngle = Measurement(value: exit, unit: .degrees)
+            maneuver.junctionElementAngles = [Measurement(value: CarManeuvers.entryAngle, unit: .degrees)]
+        }
         if let road { maneuver.roadFollowingManeuverVariants = [road] }
         if let exit = CarManeuvers.exitLabel(instruction) { maneuver.highwayExitLabel = exit }
         maneuver.cardBackgroundColor = Self.cardColor
@@ -202,6 +213,8 @@ final class CarGuidance {
         let maneuver = CPManeuver()
         maneuver.instructionVariants = [t("guidance.banner.turnAround")]
         maneuver.symbolImage = CarGlyphs.maneuver(.uturn)
+        maneuver.dashboardInstructionVariants = maneuver.instructionVariants
+        maneuver.dashboardSymbolImage = maneuver.symbolImage
         maneuver.maneuverType = .uTurnWhenPossible
         maneuver.cardBackgroundColor = Self.cardColor
         return maneuver

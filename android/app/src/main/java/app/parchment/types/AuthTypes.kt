@@ -58,13 +58,22 @@ data class SessionPermissions(val permissions: List<String> = emptyList(), val r
 /** The server's `PermissionId` values that the app checks. */
 enum class PermissionId(val id: String) {
     USERS_READ("users:read"),
+    USERS_CREATE("users:create"),
+    USERS_UPDATE("users:update"),
+    USERS_DELETE("users:delete"),
     ROLES_READ("roles:read"),
+    ROLES_CREATE("roles:create"),
+    ROLES_WRITE("roles:write"),
+    ROLES_DELETE("roles:delete"),
     PERMISSIONS_READ("permissions:read"),
     INTEGRATIONS_READ_USER("integrations:read:user"),
+    INTEGRATIONS_WRITE_USER("integrations:write:user"),
     INTEGRATIONS_READ_SYSTEM("integrations:read:system"),
     INTEGRATIONS_WRITE_SYSTEM("integrations:write:system"),
     PREMIUM_NAVIGATION("premium:navigation"),
     PREMIUM_PHOTOREALISTIC_3D("premium:photorealistic_3d"),
     LOCATION_SHARING("location:sharing"),
     PLACES_LISTINGS_WRITE("places:listings:write"),
+    PREMIUM_ASK("premium:ask"),
+    ACCESS_TOKENS_UNLIMITED("access-tokens:unlimited"),
 }

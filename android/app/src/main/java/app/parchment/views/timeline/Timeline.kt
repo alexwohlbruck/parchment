@@ -95,7 +95,7 @@ fun Timeline(route: Route.Timeline) {
         map.fitBounds(bounds, Padding(edge, edge, map.bottomPadding + edge, edge), FIT_MAX_ZOOM, FIT_DURATION_MS)
     }
 
-    val openIntegrations = { navigator.navigate(Route.Integrations) }
+    val openIntegrations = { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
     Column(Modifier.fillMaxWidth()) {
         TimelineTitleRow(t("timeline.title")) {
             if (active && !recording.enabled) RecordMenu { navigator.navigate(Route.Behavior(LOCATION_HISTORY_SECTION)) }

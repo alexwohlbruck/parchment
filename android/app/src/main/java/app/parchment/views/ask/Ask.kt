@@ -206,7 +206,7 @@ fun Ask(route: Route.Ask) {
             }
             access == AskAccess.NotConfigured -> StateArea { EmptyState(t("ask.notConfigured"), null) { LucideIcon("MessageCircleQuestion", 32.dp) } }
             access == AskAccess.TurnedOff -> StateArea {
-                EmptyState(t("ask.off.title"), null, action = t("ask.off.action") to { navigator.navigate(Route.AskSettings) }) {
+                EmptyState(t("ask.off.title"), null, action = t("ask.off.action") to { navigator.navigate(Route.AskSettings()) }) {
                     Icon(painterResource(R.drawable.ic_power_settings_new), contentDescription = null, modifier = Modifier.size(32.dp))
                 }
             }
@@ -286,7 +286,7 @@ private fun Locked(title: String?, description: String) {
         Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (container.openRouterConnect.isOffered(server)) Button(onClick = { navigator.navigate(Route.ConnectOpenRouter()) }) { Text(t("ask.connect.action")) }
-            OutlinedButton(onClick = { navigator.navigate(Route.Integrations) }) { Text(t("ask.locked.addKey")) }
+            OutlinedButton(onClick = { navigator.navigate(Route.Integrations(focus = "openrouter")) }) { Text(t("ask.locked.addKey")) }
         }
     }
 }
@@ -313,7 +313,7 @@ private fun Home(modifier: Modifier) {
                 EmptyState(t("ask.history.empty"), null) { LucideIcon("MessagesSquare", 32.dp) }
             }
             else -> Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-                EmptyState(t("ask.history.off.title"), null, action = t("ask.history.off.action") to { navigator.navigate(Route.AskSettings) }) {
+                EmptyState(t("ask.history.off.title"), null, action = t("ask.history.off.action") to { navigator.navigate(Route.AskSettings()) }) {
                     LucideIcon("History", 32.dp)
                 }
             }

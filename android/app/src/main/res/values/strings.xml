@@ -57,6 +57,7 @@
     <string name="attribution__credits__jeremyDean">Departure timing and commute research</string>
     <string name="attribution__improveThisMap">Improve this map</string>
     <string name="attribution__madeWith">Made with ❤️ by</string>
+    <string name="attribution__mapData">Map data</string>
     <string name="attribution__openData">Open data</string>
     <string name="attribution__openSource">Open source</string>
     <string name="attribution__openSourceCount">{count} projects</string>

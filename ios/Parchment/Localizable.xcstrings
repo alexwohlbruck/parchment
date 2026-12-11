@@ -970,6 +970,23 @@
         }
       }
     },
+    "attribution.mapData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos del mapa"
+          }
+        }
+      }
+    },
     "attribution.openData": {
       "extractionState": "manual",
       "localizations": {

@@ -1,6 +1,7 @@
 import CoreSpotlight
 import ParchmentKit
 import SwiftUI
+import UserNotifications
 
 @main
 struct ParchmentApp: App {
@@ -45,7 +46,27 @@ struct ParchmentApp: App {
 }
 
 /// System callbacks SwiftUI has no scene API for.
-final class ParchmentAppDelegate: NSObject, UIApplicationDelegate {
+final class ParchmentAppDelegate: NSObject, UIApplicationDelegate, @preconcurrency UNUserNotificationCenterDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        return true
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        PushRegistration.shared.didRegister(deviceToken: deviceToken)
+    }
+
+    /// A look notification opens the friend who checked.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let viewer = LookNotifications.viewer(in: response.notification.request.content.userInfo) else { return }
+        Router.shared.push(.friendDetail(handle: viewer))
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
+        -> UNNotificationPresentationOptions {
+        notification.request.content.userInfo["t"] as? String == "look" ? [.banner, .list, .sound] : []
+    }
+
     /// A relaunch for the offline packages' background session: recreate it and let it report in.
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
                      completionHandler: @escaping () -> Void) {

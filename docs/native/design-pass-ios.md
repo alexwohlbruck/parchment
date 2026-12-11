@@ -153,3 +153,51 @@ A second pass over the route builder, route pages and their charts, the Library 
 ### Tests
 
 `ParchmentTests` pass. `RouteDesignScreenshots` passes on iPhone 17 Pro and iPhone SE. The follow-up's before and after shots and recordings are in `/tmp/parchment-native/ipad-card/` (`before/`, `after/`, `pairs/`, `route/`). On the iPad, `test1Builder`'s second save can't find the name field after a relaunch, which is test timing, not the app. `bun scripts/export-native-strings.ts --check` passes, and no strings were added.
+
+## Mac (2026-12-11)
+
+The first hands-on pass of the Mac Catalyst build ("Optimize Interface for Mac"), against Apple Maps on macOS 26 at the same window size (1539 × 1025 pt). Branch `feature/mac-design-pass`. Shots in `/tmp/mac-pass/`: `maps/` (Apple Maps references), `before/`, `after/`, `white-sweep/` (every reachable screen, light and dark) and `sheets/` (contact sheets).
+
+### How the shots were taken
+
+The signed Debug build, launched with a placeholder session against a closed port (`-parchment-selected-server http://localhost:5099 -session-token …`) plus the friends, timeline and frequents fixtures, so no real account was used. Windows were captured with `screencapture -l` and driven with posted `CGEvent`s. Input only goes out while the build's window is frontmost under the pointer.
+
+### Layout: Maps on the Mac
+
+| Was | Now |
+|---|---|
+| The iPad's floating card at the bottom-leading corner, with a custom resize grip | `MacSidebarLayout`: a `NavigationSplitView` with the system sidebar floating over a full-window map. The sidebar is a `List(selection:)` in `.sidebar` style (`MacSidebar`): search at the top, Directions, Ask, Lookout, Timeline and Offline maps, then Frequents, Library and Recents. Rows are `Label`s with system selection, badges and 28 pt height |
+| Pages in the card's own navigation stack | Pages push in the sidebar column, with Back and Close in the window's toolbar beside the traffic lights, as Mail does. Choosing a row replaces the open page |
+| A custom `NSToolbar` with search, Directions, layers and location, plus the same buttons on the map | Only the system's sidebar toggle in the toolbar. The map's top-trailing edge holds the account and sync status, map modes, location, zoom and the compass, as Maps does. Street view sits at the bottom, beside the sidebar |
+| ⌥⌘S to raise the card | The system's View › Show/Hide Sidebar (⌃⌘S). ⌥⌘S stays on iPad |
+
+### Root cause of the broken card
+
+SwiftUI hands a `NavigationStack` to the nearest UIKit navigation container instead of keeping it inside the view that declares it. In the card on Mac (and in any panel floating over a split view's detail) the stack's navigation controller was laid out against the window or column rather than the card, so the card's content was shifted and its background drew past the card. A frame dump showed the panel's hosting view with no subviews at all. A navigation stack therefore only lives in a column on the Mac.
+
+### Findings and fixes
+
+| Where | Was | Fix |
+|---|---|---|
+| Horizontal strips (Library tabs, frequents, filters, galleries, trip timeline) | `.scrollIndicators(.hidden)` still draws the legacy scroller when a mouse is connected | `.never` everywhere, and `.never` for the horizontal axis at the root so no strip shows a bar |
+| Page backgrounds (Library list, Directions' stops, trip rows' pinned column, the time axis corner) | Opaque `systemBackground` fills over the card's glass read as white blocks | Pages sit on one opaque `systemBackground` surface in the sidebar column, so those fills are flush. Grouped pages (Lookout, Timeline) keep their grouped background throughout |
+| Map controls | `.buttonStyle(.glass)` took the app's tint and drew brown discs | Neutral glass on the Mac (`ControlGlass`), as the zoom capsule |
+| Menus with a custom label (account, rows' More) | Drawn as Mac pop-up buttons ("F ⌄") | `.menuStyle(.button)` and a hidden indicator for the Mac window |
+| Guidance return bar, restore notice | Spanned the sidebar | Over the map only |
+| About, Settings and new windows in dark mode | A window made after launch missed the app's light or dark choice | `ThemeStore` styles each window as it becomes visible |
+| Layer picker opened at launch | Crashed: the popover missed the window's stores | The popover gets the window scope |
+| Wheel zoom | Each detent arrives as a burst of 8 to 12 pans of about 100 pt in total; the old code zoomed ⅓ level per pan, so about 3 levels per detent | `ScrollZoom`: levels from the distance scrolled, 0.125 per detent, at most 0.5 per event. Wheel up zooms out, as Maps does with the same event |
+| Trackpad | Always panned | Settings › Behavior › Trackpad scrolling: *Moves the map* (default) or *Zooms the map* (the web's behaviour, about the pointer). Synced as `app.map.pointerGestures`; the wheel and pinch always zoom |
+
+### Intentional differences from Maps
+
+- **Pages open in the sidebar, not a second floating panel.** Maps opens places and directions in a panel beside its sidebar. A SwiftUI navigation stack can't live in a floating panel (see the root cause), and a third split-view column can't hide on its own.
+- **Pages are opaque.** Maps' panel is frosted glass. Ours is the window background so pinned columns and masks stay flush, in light and dark.
+- **No large page title.** On the Mac the page's title moves into the window's toolbar, whose title is hidden, as Mail's sidebar shows none.
+- **Search suggestions replace the sidebar list** rather than dropping down under the field, so the one suggestion list (recents, categories, Ask, stops) serves every platform.
+- **No 2D/3D button or scale bar.** Parchment has neither control yet; ⇧-drag and the compass's drag tilt the map.
+- **The sidebar is 320 pt, not Maps' 230 pt.** Catalyst on macOS 26 lays the sidebar out at UIKit's default width whatever `navigationSplitViewColumnWidth` or the split view's `preferredPrimaryColumnWidth` ask; the divider still drags it.
+
+### Not reachable without the API
+
+Search results, a place, trip results and a trip, transit stops and lines, collections and routes with items, Ask, notes and quick edit. The development API wasn't running and these have no fixtures.

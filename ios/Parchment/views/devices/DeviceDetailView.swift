@@ -32,11 +32,13 @@ struct DeviceDetailView: View {
         .toolbar { SheetCloseRoom() }
         .removeDeviceConfirmation($removing) { Router.shared.replace(with: .lookout) }
         .task(id: id) {
+            store.openDeviceId = id
             if !store.loaded { await store.load() }
             guard device != nil else { return Router.shared.replace(with: .lookout) }
             fly()
         }
         .onChange(of: device?.location?.coordinates) { _, _ in fly() }
+        .onDisappear { if store.openDeviceId == id { store.openDeviceId = nil } }
     }
 
     private func content(_ device: DeviceView) -> some View {

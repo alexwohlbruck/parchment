@@ -4,7 +4,7 @@ import ParchmentKit
 import UIKit
 
 /// `friend-locations-layer.ts` as annotation views: one live plate per friend sharing with the user, while the Friends
-/// layer is on, with 20g's tracker plates beside them. The map engine moves the views with the camera; a marker's coordinate changes only when it has drifted
+/// layer is on, with 20g's tracker plates and the user's own devices beside them. The map engine moves the views with the camera; a marker's coordinate changes only when it has drifted
 /// half a pixel along its glide or dead reckoning (`markerStep`), so a still map costs nothing.
 @MainActor
 final class FriendMarkers {
@@ -15,9 +15,11 @@ final class FriendMarkers {
     private var pacing: [String: Task<Void, Never>] = [:]
     private var images: [URL: UIImage] = [:]
     private let trackers = TrackerMarkers()
+    private let devices = DeviceMarkers()
 
     func attach(to mapView: MLNMapView) {
         trackers.attach(to: mapView)
+        devices.attach(to: mapView)
         guard self.mapView !== mapView else { return }
         self.mapView = mapView
         observe()
@@ -25,6 +27,7 @@ final class FriendMarkers {
 
     func view(for annotation: MLNAnnotation) -> MLNAnnotationView? {
         if let tracker = trackers.view(for: annotation) { return tracker }
+        if let device = devices.view(for: annotation) { return device }
         guard let annotation = annotation as? FriendAnnotation else { return nil }
         let view = FriendMarkerView(annotation: annotation)
         view.show(annotation.marker, image: annotation.marker.pictureURL.flatMap { images[$0] })
@@ -35,6 +38,7 @@ final class FriendMarkers {
     func tap(at point: CGPoint) -> Bool {
         guard VehiclesStore.shared.picking == nil else { return false }
         if trackers.tap(at: point) { return true }
+        if devices.tap(at: point) { return true }
         guard let mapView else { return false }
         for annotation in annotations.values {
             guard let view = mapView.view(for: annotation), !view.isHidden,

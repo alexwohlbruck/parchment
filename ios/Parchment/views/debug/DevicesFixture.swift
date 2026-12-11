@@ -25,7 +25,11 @@ enum DevicesFixture {
             id: "fixture-tablet", platform: .android, formFactor: .tablet, appVersion: "0.1.0", osVersion: "16", isPrimary: false,
             isCurrent: false, lastSeenAt: ago(5 * 3600), info: .init(name: "Sam's Galaxy Tab", model: "Samsung SM-X710"),
             location: at(39.9490, -75.1930, 5 * 3600, battery: 0.12), locationUpdatedAt: ago(5 * 3600))
-        return [phone, pad, tablet]
+        let pixel = DeviceView(
+            id: "fixture-pixel", platform: .android, formFactor: .phone, appVersion: "0.1.0", osVersion: "16", isPrimary: false,
+            isCurrent: false, lastSeenAt: ago(6 * 60), info: .init(name: "Sam's Pixel", model: "Google Pixel 9"),
+            location: at(39.9440, -75.1560, 6 * 60, battery: 0.58), locationUpdatedAt: ago(6 * 60))
+        return [phone, pad, pixel, tablet]
     }
 }
 #endif

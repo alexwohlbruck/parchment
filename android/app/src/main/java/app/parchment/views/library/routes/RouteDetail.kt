@@ -14,8 +14,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import app.parchment.components.sheet.SheetHeader
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -104,8 +109,10 @@ fun RouteDetail(route: Route.RouteDetail) {
         map.fitBounds(GeometryBounds(geometry.minOf { it[1] }, geometry.minOf { it[0] }, geometry.maxOf { it[1] }, geometry.maxOf { it[0] }), FIT_MAX_ZOOM)
     }
 
+    if (saved != null) return RouteContent(saved, body)
+    Column(Modifier.fillMaxWidth()) {
+    SheetHeader(t("library.entities.routes.title.singular").replaceFirstChar { it.uppercase() })
     when {
-        saved != null -> RouteContent(saved, body)
         loading -> Loading()
         else -> Text(
             t("library.routeDetail.notFound"),
@@ -114,45 +121,39 @@ fun RouteDetail(route: Route.RouteDetail) {
             textAlign = TextAlign.Center,
         )
     }
+    }
 }
 
 @Composable
 private fun RouteContent(saved: SavedRoute, body: RouteBody?) {
     val container = LocalAppContainer.current
     val store = container.routesStore
+    val navigator = LocalAppNavigator.current
     val unreadable = saved.isPrivate && saved.body == null
-    LazyColumn(Modifier.fillMaxWidth()) {
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LucideIcon(routeModeIcon(saved.mode), 20.dp, tint = cssColor(getTravelModeColor(saved.mode)))
-                Text(
-                    store.displayName(saved),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (saved.isPrivate) LucideIcon("Lock", 16.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val subtitle = listOfNotNull(
+        t("directions.modes.${saved.mode}"),
+        t("library.privacy.schemes.user-e2ee.title").takeIf { saved.isPrivate },
+        saved.description?.takeIf { it.isNotEmpty() },
+    ).joinToString(" · ")
+    Column(Modifier.fillMaxWidth()) {
+        SheetHeader(store.displayName(saved)) {
+            RouteMenu(saved, onDeleted = navigator::back, deleteLabel = t("library.routeDetail.deleteRoute"))
         }
-        saved.description?.takeIf { it.isNotEmpty() }?.let { description ->
+        LazyColumn(Modifier.fillMaxWidth()) {
             item {
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            }
+            item {
+                if (unreadable) {
+                    Text(t("library.routeDetail.unreadable"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+                } else {
+                    Actions(saved, body)
+                    StatsCard(saved, body)
+                }
             }
         }
-        item {
-            if (unreadable) {
-                Text(t("library.routeDetail.unreadable"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
-            } else {
-                StatsCard(saved, body)
-            }
-        }
-        item { Actions(saved, body) }
     }
 }
 
@@ -162,7 +163,8 @@ internal fun StatsCard(saved: SavedRoute, body: RouteBody?) {
     val unitSystem by LocalAppContainer.current.appStore.unitSystem.collectAsStateWithLifecycle()
     val metric = unitSystem == UnitSystem.Metric
     val stats = routeStats(saved, body)
-    OutlinedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(formatDistance(stats.distance, metric), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -196,11 +198,10 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
     val name = store.displayName(saved)
     val waypoints = body?.waypoints.orEmpty()
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, bottom = 16.dp),
-        verticalAlignment = Alignment.Top,
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(
+        Button(
             onClick = {
                 val ends = listOf(waypoints.first(), waypoints.last()).map { DirectionsUrlWaypoint(it.lat, it.lng, it.name) }
                 val query = serializeDirectionsQuery(DirectionsUrlState(ends, mode = routeDirectionsMode(saved.mode)))
@@ -213,10 +214,9 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
             Spacer(Modifier.width(8.dp))
             Text(t("directions.title"))
         }
-        GpxButton(name, saved, body)
         if (!saved.isPrivate) {
             val copied = t("library.routeDetail.linkCopied")
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = {
                     val linked = saved.publicToken != null
                     scope.launch {
@@ -231,8 +231,7 @@ private fun Actions(saved: SavedRoute, body: RouteBody?) {
                 Text(t(if (saved.publicToken != null) "library.routeDetail.copyLink" else "general.share"))
             }
         }
-        }
-        RouteMenu(saved, onDeleted = navigator::back, deleteLabel = t("library.routeDetail.deleteRoute"))
+        GpxButton(name, saved, body)
     }
 }
 
@@ -246,7 +245,7 @@ internal fun GpxButton(name: String, saved: SavedRoute, body: RouteBody?) {
         val gpx = routeGpx(name, saved.description, saved.mode, body)
         scope.launch { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)?.use { it.write(gpx.encodeToByteArray()) } } }
     }
-    OutlinedButton(
+    FilledTonalButton(
         onClick = { export.launch(geoFilename(name, "gpx")) },
         enabled = !body?.geometry.isNullOrEmpty(),
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,

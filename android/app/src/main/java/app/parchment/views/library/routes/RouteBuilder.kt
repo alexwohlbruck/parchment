@@ -26,7 +26,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.FlowRow
+import app.parchment.components.sheet.SheetHeader
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -123,10 +127,11 @@ fun RouteBuilder(route: Route) {
         }
     }
 
+    Column(Modifier.fillMaxWidth()) {
+    SheetHeader(t(if (state.editingRouteId != null) "library.routeBuilder.title.edit" else "library.routeBuilder.title.create"))
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(t(if (state.editingRouteId != null) "library.routeBuilder.title.edit" else "library.routeBuilder.title.create"),
-            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+        SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
             MODES.forEachIndexed { i, (mode, icon) ->
                 SegmentedButton(
                     selected = state.mode == mode,
@@ -138,6 +143,9 @@ fun RouteBuilder(route: Route) {
                     label = { Glyph(icon, t("directions.modes.$mode")) },
                 )
             }
+        }
+        Action("general.undo", "Undo2", state.canUndo, store::undo)
+        Action("general.redo", "Redo2", state.canRedo, store::redo)
         }
         Options(state.mode, state.followRoads, state.intent.preferences)
         Shaping()
@@ -156,6 +164,7 @@ fun RouteBuilder(route: Route) {
             }
         }
     }
+    }
     if (saving) RouteSaveDialog(onDismiss = { saving = false }) { saved ->
         saving = false
         if (state.editingRouteId != null) navigator.back() else navigator.replace(Route.RouteDetail(saved.id))
@@ -171,7 +180,7 @@ private fun Options(mode: String, followRoads: Boolean, preferences: app.parchme
         Chip("library.routeBuilder.followRoads", "Route", followRoads) { store.setFollowRoads(!followRoads) }
         if (mode != "driving") Chip("library.routeBuilder.avoidHills", "Mountain", preferences.avoidHills) { store.setPreferences { it.copy(avoidHills = !it.avoidHills) } }
         if (mode == "cycling") {
-            Chip("library.routeBuilder.pavedOnly", "Square", preferences.preferPaved) { store.setPreferences { it.copy(preferPaved = !it.preferPaved) } }
+            Chip("library.routeBuilder.pavedOnly", "BrickWall", preferences.preferPaved) { store.setPreferences { it.copy(preferPaved = !it.preferPaved) } }
             Box {
                 FilterChip(
                     selected = preferences.bicycleType != null,
@@ -202,7 +211,7 @@ private fun Chip(key: String, icon: String, selected: Boolean, onClick: () -> Un
     FilterChip(selected = selected, onClick = onClick, label = { Text(t(key)) }, leadingIcon = { LucideIcon(icon, 18.dp, tint = LocalContentColor.current) })
 }
 
-/** Undo, Redo, Reverse, Out & back, Close loop, and More: Export GPX, Remove last point, Clear all. */
+/** Reverse, Out & back and Close loop as labelled assist chips, and More: Export GPX, Remove last point, Clear all. */
 @Composable
 private fun Shaping() {
     val store = LocalAppContainer.current.routeBuilderStore
@@ -219,12 +228,11 @@ private fun Shaping() {
     }
     val loopKey = "library.routeBuilder.alreadyLoop"
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Action("general.undo", "Undo2", state.canUndo, store::undo)
-        Action("general.redo", "Redo2", state.canRedo, store::redo)
-        Action("library.routeBuilder.reverse", "ArrowLeftRight", state.canRoute, store::reverse)
-        Action(if (state.closedLoop) loopKey else "library.routeBuilder.outAndBack", "Repeat", state.canRoute && !state.closedLoop, store::outAndBack)
-        Action(if (state.closedLoop) loopKey else "library.routeBuilder.closeLoop", "IterationCcw", state.canRoute && !state.closedLoop, store::closeLoop)
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShapeChip("library.routeBuilder.reverse", "ArrowLeftRight", state.canRoute, onClick = store::reverse)
+            ShapeChip("library.routeBuilder.outAndBack", "Repeat", state.canRoute && !state.closedLoop, if (state.closedLoop) loopKey else null, store::outAndBack)
+            ShapeChip("library.routeBuilder.closeLoop", "IterationCcw", state.canRoute && !state.closedLoop, if (state.closedLoop) loopKey else null, store::closeLoop)
+        }
         Box {
             IconButton(onClick = { more = true }) { Glyph("Ellipsis", t("general.more")) }
             DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
@@ -242,6 +250,18 @@ private fun Shaping() {
 }
 
 @Composable
+private fun ShapeChip(key: String, icon: String, enabled: Boolean, hint: String? = null, onClick: () -> Unit) {
+    val label = t(hint ?: key)
+    AssistChip(
+        onClick = onClick,
+        enabled = enabled,
+        label = { Text(t(key)) },
+        leadingIcon = { LucideIcon(icon, 18.dp, tint = LocalContentColor.current) },
+        modifier = Modifier.semantics { contentDescription = label },
+    )
+}
+
+@Composable
 private fun Action(key: String, icon: String, enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled) { Glyph(icon, t(key)) }
 }
@@ -253,11 +273,11 @@ private fun Stats() {
     val state by container.routeBuilderStore.state.collectAsStateWithLifecycle()
     val unitSystem by container.appStore.unitSystem.collectAsStateWithLifecycle()
     val metric = unitSystem == UnitSystem.Metric
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (!state.canRoute) {
             Text(t("library.routeBuilder.hint"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(16.dp))
-            return@OutlinedCard
+            return@Card
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -266,7 +286,7 @@ private fun Stats() {
                 if (state.routing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
             state.path?.stats?.let { stats ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Stat("Clock", longDuration(stats.duration))
                     stats.elevationGain?.let { Stat("ArrowUpRight", formatElevation(it, metric)) }
                     stats.elevationLoss?.let { Stat("ArrowDownRight", formatElevation(it, metric)) }

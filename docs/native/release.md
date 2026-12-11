@@ -140,6 +140,9 @@ Both stores get the newest released section of `CHANGELOG.md` as plain text, thr
   App Store Connect API. It waits up to 30 minutes for the build to appear.
 - Play's "What's new", 500 characters. Put the notable changes first.
 
+Until the apps ship, native-only bullets wait in [`release-notes-pending.md`](release-notes-pending.md) so web releases
+don't announce them. Move them into `[Unreleased]` in the release that first turns on `NATIVE_RELEASE`.
+
 ## Running it again
 
 A failed native job doesn't block the other release jobs. Re-run it from the workflow run, or dispatch Tag Release

@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import app.parchment.components.shell.LaunchTiming
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
         openFrom(intent)
         watchPictureInPicture(container)
         holdFirstFrameUntil { container.storage.isLoaded }
+        LaunchTiming.mark("activity created")
         setContent {
             CompositionLocalProvider(LocalAppContainer provides container) {
                 App(launch)

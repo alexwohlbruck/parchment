@@ -99,7 +99,7 @@ struct TripResults: View {
             }
             .frame(width: Self.column + Self.inset * 2 + content, alignment: .leading)
         }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.x } action: { _, x in scrollX = max(0, x) }
     }
 

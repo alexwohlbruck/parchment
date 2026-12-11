@@ -30,7 +30,7 @@ struct TransitRouteDetailView: View {
     var body: some View {
         Group {
             switch model.phase {
-            case .loading: ScrollView { loading }.scrollIndicators(.hidden).scrollDisabled(true)
+            case .loading: ScrollView { loading }.scrollIndicators(.never).scrollDisabled(true)
             case .loaded: if let line = model.route { content(line) }
             case .notFound:
                 ContentUnavailableView("place.transit.routeNotFound", systemImage: "mappin.slash")

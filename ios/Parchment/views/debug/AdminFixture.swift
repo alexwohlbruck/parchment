@@ -23,6 +23,10 @@ actor AdminFixture: AdminService, IntegrationsService, AccessTokenService {
 
     nonisolated static var allPermissions: Set<String> { Set(permissionList.map(\.id)) }
 
+    /// The repository's `server/`, whose logos the simulator can read straight off the Mac.
+    nonisolated static let iconBase = URL(filePath: #filePath).deletingLastPathComponent()
+        .appending(path: "../../../../server/", directoryHint: .isDirectory).standardized
+
     private var roleList: [Role] = [
         Role(id: "user", name: "User", description: "A free user that can browse the map", isDefault: true),
         Role(id: "premium", name: "Premium", description: "A paying subscriber with access to all premium features", isDefault: true),
@@ -65,15 +69,15 @@ actor AdminFixture: AdminService, IntegrationsService, AccessTokenService {
     nonisolated static let definitions: [IntegrationDefinition] = [
         definition("barrelman", "Barrelman", "#7C3AED", [.system], ["search", "autocomplete", "geocoding", "routing"], "barrelmanSchema"),
         definition("dawarich", "Dawarich", "#0EA5E9", [.user], ["locationHistory"], "dawarichSchema", schemes: ["user-e2ee"]),
-        definition("esri", "Esri", "#2563EB", [.system], ["mapLayer"], "esriSchema", paid: true, cloud: true),
-        definition("google-maps", "Google Maps", "#16A34A", [.system], ["search", "placeInfo", "reviews"], "googleMapsSchema", paid: true, cloud: true),
-        definition("graphhopper", "GraphHopper", "#65A30D", [.system], ["routing"], "graphhopperSchema"),
-        definition("mapillary", "Mapillary", "#059669", [.system], ["streetView"], "mapillarySchema", cloud: true),
+        definition("esri", "Esri", "#2563EB", [.system], ["mapLayer"], "esriSchema", paid: true, cloud: true, icon: "esri"),
+        definition("google-maps", "Google Maps", "#16A34A", [.system], ["search", "placeInfo", "reviews"], "googleMapsSchema", paid: true, cloud: true, icon: "googlemaps"),
+        definition("graphhopper", "GraphHopper", "#65A30D", [.system], ["routing"], "graphhopperSchema", icon: "openstreetmap"),
+        definition("mapillary", "Mapillary", "#059669", [.system], ["streetView"], "mapillarySchema", cloud: true, icon: "mapillary"),
         definition("openrouter", "OpenRouter", "#475569", [.user, .system], ["languageModel"], "openrouterSchema", paid: true, cloud: true),
-        definition("openstreetmap-account", "OpenStreetMap", "#7EBC6F", [.user], ["mapLayer"], "openstreetmapOAuthSchema", auth: "oauth2"),
+        definition("openstreetmap-account", "OpenStreetMap", "#7EBC6F", [.user], ["mapLayer"], "openstreetmapOAuthSchema", auth: "oauth2", icon: "openstreetmap"),
         definition("openweathermap", "OpenWeatherMap", "#EA580C", [.system], ["weather"], "apiKeySchema", cloud: true),
         definition("transitland", "Transitland", "#DB2777", [.system], ["transitRouting"], "transitlandSchema", cloud: true),
-        definition("wikipedia", "Wikipedia", "#525252", [.system], ["placeInfo"], "wikipediaSchema", cloud: true),
+        definition("wikipedia", "Wikipedia", "#525252", [.system], ["placeInfo"], "wikipediaSchema", cloud: true, icon: "wikipedia"),
     ]
 
     private var records: [ConfiguredIntegration] = [
@@ -102,8 +106,8 @@ actor AdminFixture: AdminService, IntegrationsService, AccessTokenService {
 
     nonisolated private static func definition(_ id: String, _ name: String, _ color: String, _ scope: [IntegrationScope], _ capabilities: [String],
                                    _ schema: String, paid: Bool = false, cloud: Bool = false, auth: String? = nil,
-                                   schemes: [String]? = nil) -> IntegrationDefinition {
-        IntegrationDefinition(id: id, name: name, color: color, paid: paid, cloud: cloud, scope: scope, capabilities: capabilities,
+                                   schemes: [String]? = nil, icon: String? = nil) -> IntegrationDefinition {
+        IntegrationDefinition(id: id, name: name, color: color, icon: icon, paid: paid, cloud: cloud, scope: scope, capabilities: capabilities,
                               configSchema: schema, authType: auth, supportedSchemes: schemes)
     }
 

@@ -252,9 +252,15 @@ struct IntegrationTile: View {
             .fill(color.gradient)
             .frame(width: size, height: size)
             .overlay {
-                Text(verbatim: String(integration.name.prefix(1)).uppercased())
-                    .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                AsyncImage(url: integration.iconURL(server: ServerStore.shared.selected)) { phase in
+                    if let image = phase.image {
+                        image.renderingMode(.template).resizable().scaledToFit().padding(size * 0.22)
+                    } else {
+                        Text(verbatim: String(integration.name.prefix(1)).uppercased())
+                            .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
+                    }
+                }
+                .foregroundStyle(.white)
             }
             .accessibilityHidden(true)
     }

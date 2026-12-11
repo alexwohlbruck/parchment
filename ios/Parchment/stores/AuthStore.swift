@@ -44,6 +44,7 @@ final class AuthStore {
 
         #if DEBUG
         if LaunchOptions.adminFixture {
+            IntegrationDefinition.iconBase = AdminFixture.iconBase
             isSignedIn = true
             me = AdminFixture.me
             permissions = AdminFixture.allPermissions

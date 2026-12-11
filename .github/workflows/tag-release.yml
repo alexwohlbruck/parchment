@@ -31,7 +31,7 @@ on:
         type: boolean
         default: false
 
-# The release workflow needs contents:write (GitHub Releases, tauri uploads)
+# The release workflow needs contents:write (GitHub Releases)
 # and id-token:write (Docker Hub OIDC). These must be set at the top level
 # because workflow_call inherits the caller's top-level permissions.
 permissions:

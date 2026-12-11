@@ -1,18 +1,8 @@
-# Release pipeline: on tag push v*, build all artifacts, then publish each
-# channel independently. A failing native build (e.g. iOS) no longer blocks
-# the others — Docker, the GitHub Release, desktop updater, and Google Play
-# still publish. Each store upload is gated only on its own build.
-#
-# Flow: test → build (docker, tauri, android, ios) → publish (push images, create release, upload to stores)
+# Release pipeline: on tag push v*, test, build the Docker images, then publish each channel independently: push
+# the images, create the GitHub Release, deploy the API, and release the native apps.
 #
 # Required secrets:
 # - DOCKERHUB_USERNAME, DOCKERHUB_TOKEN: Docker Hub credentials
-# - APPLE_MACOS_CERTIFICATE_BASE64, APPLE_MACOS_CERTIFICATE_PASSWORD: macOS code signing (Developer ID Application cert)
-# - APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD: iOS code signing (Apple Distribution cert)
-# - APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_CONTENT: App Store Connect API for notarization & upload
-# - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: Google Play upload
-# - TAURI_SIGNING_PRIVATE_KEY: Tauri updater signing key (generate with: bunx tauri signer generate)
-# - TAURI_SIGNING_PRIVATE_KEY_PASSWORD: Password for the encrypted Tauri updater signing key
 #
 # The native iOS and Android apps release from native-release.yml (the native-apps job); its secrets are in
 # docs/native/release.md.
@@ -32,8 +22,6 @@ on:
 env:
   REGISTRY: docker.io
   RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-  # vue-tsc outgrows the ~2 GB default heap on the macOS runners
-  NODE_OPTIONS: --max-old-space-size=4096
 
 # ─── PHASE 1: TEST ────────────────────────────────────────────────────────────
 
@@ -57,7 +45,7 @@ jobs:
         working-directory: web
         run: bun run test -- run
 
-# ─── PHASE 2: BUILD (all in parallel, no publishing) ─────────────────────────
+# ─── PHASE 2: BUILD (no publishing) ───────────────────────────────────────────
 
   build-docker:
     needs: [test]
@@ -99,274 +87,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  build-tauri:
-    needs: [test]
-    name: Build desktop app (${{ matrix.target }})
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: 'macos-latest'
-            target: 'aarch64-apple-darwin'
-            args: '--target aarch64-apple-darwin'
-          - platform: 'macos-latest'
-            target: 'x86_64-apple-darwin'
-            args: '--target x86_64-apple-darwin'
-          - platform: 'ubuntu-22.04'
-            target: 'x86_64-unknown-linux-gnu'
-            args: ''
-
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.3.14
-
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: lts/*
-
-      - name: Install dependencies
-        run: |
-          cd server && bun install --frozen-lockfile
-          cd ../web && bun install --frozen-lockfile
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: 'web/src-tauri -> target'
-
-      - name: Install system dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-
-      - name: Setup macOS code signing
-        if: matrix.platform == 'macos-latest'
-        env:
-          CERTIFICATE_BASE64: ${{ secrets.APPLE_MACOS_CERTIFICATE_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_MACOS_CERTIFICATE_PASSWORD }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
-        run: |
-          if [ -z "$CERTIFICATE_BASE64" ]; then
-            echo "Warning: APPLE_MACOS_CERTIFICATE_BASE64 not set. macOS app will not be signed."
-            exit 0
-          fi
-          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-          KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
-          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
-          printf '%s' "$CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
-          security import $CERTIFICATE_PATH -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
-          security list-keychain -d user -s $KEYCHAIN_PATH
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-          SIGNING_IDENTITY=$(security find-identity -v -p codesigning $KEYCHAIN_PATH | grep "Developer ID Application" | head -1 | grep -o '".*"' | tr -d '"')
-          if [ -z "$SIGNING_IDENTITY" ]; then
-            echo "Error: No 'Developer ID Application' certificate found."
-            exit 1
-          fi
-          echo "APPLE_SIGNING_IDENTITY=$SIGNING_IDENTITY" >> $GITHUB_ENV
-          if [ -n "$APPLE_API_ISSUER" ]; then
-            mkdir -p ~/.appstoreconnect/private_keys
-            printf '%s\n' "$APPLE_API_KEY_CONTENT" > ~/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY.p8
-            echo "APPLE_API_ISSUER=$APPLE_API_ISSUER" >> $GITHUB_ENV
-            echo "APPLE_API_KEY=$APPLE_API_KEY" >> $GITHUB_ENV
-            echo "APPLE_API_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY.p8" >> $GITHUB_ENV
-          fi
-          rm $CERTIFICATE_PATH
-
-      - name: Build frontend
-        working-directory: web
-        run: bun run build
-
-      - name: Build Tauri app
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          TAURI_SIGNING_PUBLIC_KEY: ${{ secrets.TAURI_SIGNING_PUBLIC_KEY }}
-        working-directory: web
-        run: bun tauri build ${{ matrix.args }}
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: tauri-${{ matrix.target }}
-          path: |
-            web/src-tauri/target/**/release/bundle/**/*.dmg
-            web/src-tauri/target/**/release/bundle/**/*.app.tar.gz
-            web/src-tauri/target/**/release/bundle/**/*.app.tar.gz.sig
-            web/src-tauri/target/**/release/bundle/**/*.deb
-            web/src-tauri/target/**/release/bundle/**/*.AppImage
-            web/src-tauri/target/**/release/bundle/**/*.AppImage.tar.gz
-            web/src-tauri/target/**/release/bundle/**/*.AppImage.tar.gz.sig
-          retention-days: 1
-
-  build-android:
-    needs: [test]
-    name: Build Android app
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.3.14
-
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: lts/*
-
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: platform-tools ndk;26.1.10909125
-
-      - name: Install dependencies
-        run: |
-          cd server && bun install --frozen-lockfile
-          cd ../web && bun install --frozen-lockfile
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
-
-      - name: Setup Android NDK
-        run: echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/26.1.10909125" >> $GITHUB_ENV
-
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: 'web/src-tauri -> target'
-
-      - name: Build frontend
-        working-directory: web
-        run: bun run build
-
-      - name: Build app bundle
-        working-directory: web
-        run: bun tauri android build --aab
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: android-aab
-          path: web/src-tauri/gen/android/app/build/outputs/bundle/universalRelease/*.aab
-          retention-days: 1
-
-  build-ios:
-    needs: [test]
-    name: Build iOS app
-    # macos-latest ships Xcode 26 (iOS 26 SDK). macos-15 defaults to Xcode 16
-    # (iOS 18.5 SDK), which App Store Connect now rejects on upload (error 90725:
-    # apps must be built with the iOS 26 SDK or later). Match the upload runner.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: 1.3.14
-
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: lts/*
-
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          targets: aarch64-apple-ios,x86_64-apple-ios,aarch64-apple-ios-sim
-
-      - name: Install dependencies
-        run: |
-          cd server && bun install --frozen-lockfile
-          cd ../web && bun install --frozen-lockfile
-
-      - name: Install ImageMagick
-        run: brew install imagemagick
-
-      - name: Regenerate iOS icons
-        working-directory: web
-        run: |
-          bun tauri icon src-tauri/icons/app-icon.svg --ios-color "#1a1a1a"
-          echo "Removing alpha channel from iOS icons..."
-          cd src-tauri/gen/apple/Assets.xcassets/AppIcon.appiconset
-          for file in *.png; do
-            magick "$file" -background "#1a1a1a" -alpha remove -alpha off "$file"
-            echo "Flattened: $file"
-          done
-
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: 'web/src-tauri -> target'
-
-      - name: Setup code signing
-        env:
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
-          CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
-          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
-        run: |
-          if [ -n "$APPLE_API_ISSUER" ]; then
-            echo "Using automatic signing with App Store Connect API"
-            mkdir -p ~/.appstoreconnect/private_keys
-            printf '%s\n' "$APPLE_API_KEY_CONTENT" > ~/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY.p8
-            echo "APPLE_API_ISSUER=$APPLE_API_ISSUER" >> $GITHUB_ENV
-            echo "APPLE_API_KEY=$APPLE_API_KEY" >> $GITHUB_ENV
-            echo "APPLE_API_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY.p8" >> $GITHUB_ENV
-          else
-            echo "Using manual signing with certificates"
-            KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
-            KEYCHAIN_PASSWORD=$(openssl rand -base64 32)
-            security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-            security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
-            security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-            CERTIFICATE_PATH=$RUNNER_TEMP/certificate.p12
-            printf '%s' "$CERTIFICATE_BASE64" | base64 --decode -o $CERTIFICATE_PATH
-            security import $CERTIFICATE_PATH -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
-            security list-keychain -d user -s $KEYCHAIN_PATH
-            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
-            PP_PATH=$RUNNER_TEMP/build_pp.mobileprovision
-            printf '%s' "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o $PP_PATH
-            mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-            PP_UUID=$(openssl smime -inform der -verify -noverify -in $PP_PATH 2>/dev/null | plutil -extract UUID raw -)
-            cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles/$PP_UUID.mobileprovision
-            cd src-tauri/gen/apple
-            sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' app.xcodeproj/project.pbxproj
-            rm $CERTIFICATE_PATH
-            rm $PP_PATH
-          fi
-
-      - name: Build frontend
-        working-directory: web
-        run: bun run build
-
-      - name: Build app bundle
-        working-directory: web
-        run: bun tauri ios build --export-method app-store-connect
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: ios-ipa
-          path: web/src-tauri/gen/apple/build/arm64/*.ipa
-          retention-days: 1
-
   native-apps:
     needs: [test]
     name: Native apps
@@ -375,7 +95,7 @@ jobs:
       tag: ${{ inputs.tag || github.ref_name }}
     secrets: inherit
 
-# ─── PHASE 3: DEPLOY (only after ALL builds succeed) ─────────────────────────
+# ─── PHASE 3: DEPLOY ─────────────────────────────────────────────────────────
 
   deploy-docker:
     name: Push Docker images
@@ -424,21 +144,12 @@ jobs:
 
   deploy-github-release:
     name: Create GitHub Release
-    needs: [build-docker, build-tauri, build-android, build-ios]
-    # Publish the release as long as at least one app artifact built. A single
-    # failed native target (e.g. iOS) must not withhold the whole release.
-    if: ${{ !cancelled() && (needs.build-tauri.result == 'success' || needs.build-android.result == 'success' || needs.build-ios.result == 'success') }}
+    needs: [build-docker]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          path: artifacts
-          pattern: '{tauri-*,android-*,ios-*}'
 
       - name: Set release title
         id: release_title
@@ -462,14 +173,6 @@ jobs:
           echo "$CHANGELOG" >> $GITHUB_OUTPUT
           echo "EOF" >> $GITHUB_OUTPUT
 
-      - name: Collect release files
-        id: files
-        run: |
-          mkdir -p release-files
-          find artifacts -type f \( -name '*.dmg' -o -name '*.app.tar.gz' -o -name '*.app.tar.gz.sig' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.AppImage.tar.gz' -o -name '*.AppImage.tar.gz.sig' -o -name '*.aab' -o -name '*.ipa' \) -exec cp {} release-files/ \;
-          echo "Collected files:"
-          ls -lh release-files/
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
@@ -478,106 +181,14 @@ jobs:
           body: ${{ steps.changelog.outputs.body }}
           draft: false
           prerelease: false
-          files: release-files/*
-
-  deploy-google-play:
-    name: Upload to Google Play
-    # Gated only on the Android build — independent of iOS or the GitHub Release.
-    needs: [build-android]
-    if: ${{ !cancelled() && needs.build-android.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Download Android artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: android-aab
-          path: android-aab
-
-      - name: Extract version
-        id: version
-        run: echo "VERSION=${RELEASE_TAG#v}" >> $GITHUB_OUTPUT
-
-      - name: Prepare release notes
-        # Play's "what's new" is plain text with a hard 500-character limit, so
-        # take the newest version's section as plain text and drop whole trailing
-        # lines until it fits. awk counts bytes, which over-counts multibyte
-        # characters like the bullets and em-dashes — that errs toward truncating
-        # early, never over. The previous `tail -n +7` chopped a fixed six lines
-        # to strip a header the file never had, silently losing the first
-        # section's entries.
-        run: |
-          mkdir -p play-release-notes
-          NOTES=$(./scripts/changelog.sh latest --plain || true)
-          if [ -z "$NOTES" ]; then
-            echo "Release ${RELEASE_TAG}" > play-release-notes/whatsnew-en-US
-          else
-            printf '%s\n' "$NOTES" \
-              | awk '{ if (n + length($0) + 1 > 500) exit; print; n += length($0) + 1 }' \
-              > play-release-notes/whatsnew-en-US
-          fi
-          echo "whatsnew-en-US ($(wc -c < play-release-notes/whatsnew-en-US) bytes):"
-          cat play-release-notes/whatsnew-en-US
-
-      - name: Upload to Google Play
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.parchment
-          releaseFiles: android-aab/*.aab
-          track: ${{ secrets.GOOGLE_PLAY_TRACK || 'internal' }}
-          releaseName: ${{ steps.version.outputs.VERSION }}
-          whatsNewDirectory: play-release-notes
-          status: completed
-        continue-on-error: true
-
-  deploy-app-store:
-    name: Upload to App Store
-    # Gated only on the iOS build — skips cleanly when the iOS build fails.
-    needs: [build-ios]
-    if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
-    runs-on: macos-latest
-    env:
-      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
-      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-    steps:
-      - name: Download iOS artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: ios-ipa
-          path: ios-ipa
-
-      - name: Setup App Store Connect API key
-        if: ${{ env.APPLE_API_ISSUER != '' }}
-        env:
-          APPLE_API_KEY_CONTENT: ${{ secrets.APPLE_API_KEY_CONTENT }}
-        run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s\n' "$APPLE_API_KEY_CONTENT" > ~/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY.p8
-
-      - name: Upload to App Store Connect
-        if: ${{ env.APPLE_API_ISSUER != '' }}
-        run: |
-          IPA_PATH=$(find ios-ipa -name "*.ipa" | head -1)
-          if [ -z "$IPA_PATH" ]; then
-            echo "Error: IPA file not found"
-            exit 1
-          fi
-          echo "Uploading $IPA_PATH to App Store Connect..."
-          xcrun altool --upload-app \
-            -t ios \
-            -f "$IPA_PATH" \
-            --apiKey "$APPLE_API_KEY" \
-            --apiIssuer "$APPLE_API_ISSUER"
 
   # ── Deploy ────────────────────────────────────────────────────────────
   #
   # Roll the new server image onto the production API host (the
-  # DEPLOY_HOST repository variable). Only the API is deployed here: the web frontend is
-  # served off-homelab, and the release's app artifacts go to the stores and
-  # the auto-updater from the jobs above. Nothing on that host polls Docker
-  # Hub, so a release that skips this job never reaches production.
+  # DEPLOY_HOST repository variable). Only the API is deployed here: the web
+  # frontend is served off-homelab, and the native apps go to the stores from
+  # native-apps. Nothing on that host polls Docker Hub, so a release that skips
+  # this job never reaches production.
   #
   # DEPLOY_KNOWN_HOSTS pins the host key (`ssh-keyscan <host>`, checked
   # against the host's own fingerprint).

@@ -121,13 +121,7 @@ struct SearchView: View {
     private var emptyState: some View {
         if isCurrent, places.isEmpty, !store.isLoading {
             if store.isOffline {
-                ContentUnavailableView {
-                    Label("offline.emptyState.title", systemImage: "wifi.slash")
-                } description: {
-                    Text("offline.emptyState.description")
-                } actions: {
-                    Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
-                }
+                OfflineListState(retry: { service.retry() })
             } else if let error = store.error {
                 ContentUnavailableView {
                     Label("search.error.title", systemImage: "exclamationmark.triangle")

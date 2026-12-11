@@ -159,7 +159,7 @@ struct TransitRouteDetailView: View {
                     .font(.body.weight(.medium))
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, 12)
-                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                    .insetCard()
                 }
                 .buttonStyle(.plain)
             }
@@ -213,7 +213,7 @@ struct TransitRouteDetailView: View {
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+            .insetCard()
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: model.selectedVehicle)
@@ -255,7 +255,7 @@ struct TransitRouteDetailView: View {
         }
         .padding(.leading, 12)
         .frame(minHeight: 44)
-        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+        .insetCard()
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
@@ -308,16 +308,16 @@ struct TransitRouteDetailView: View {
 
     @ViewBuilder
     private func unavailable(offline: Bool) -> some View {
-        ContentUnavailableView {
-            if offline {
-                Label("offline.emptyState.title", systemImage: "wifi.slash")
-            } else {
+        if offline {
+            OfflineListState(retry: { attempt += 1 })
+        } else {
+            ContentUnavailableView {
                 Label("place.unavailable.title", systemImage: "tram")
+            } description: {
+                Text("place.unavailable.description")
+            } actions: {
+                Button("offline.retry") { attempt += 1 }.buttonStyle(.bordered)
             }
-        } description: {
-            Text(LocalizedStringKey(offline ? "offline.emptyState.description" : "place.unavailable.description"))
-        } actions: {
-            Button("offline.retry") { attempt += 1 }.buttonStyle(.bordered)
         }
     }
 }

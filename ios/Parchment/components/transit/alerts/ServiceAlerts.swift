@@ -189,7 +189,7 @@ private struct ScheduledChip: View {
             }
             .padding(10)
             .frame(width: 190, alignment: .leading)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
             .overlay {
                 if isOpen { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.primary, lineWidth: 1.5) }
             }
@@ -229,7 +229,7 @@ struct ServiceAlertCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 }

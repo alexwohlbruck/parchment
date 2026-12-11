@@ -169,7 +169,7 @@ struct CollectionView: View {
                 .font(.subheadline.weight(.medium))
         }
         .padding(12)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     private func removeButton(_ bookmark: Bookmark, _ collection: Collection) -> some View {

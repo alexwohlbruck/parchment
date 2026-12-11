@@ -182,7 +182,7 @@ struct AliasEditor: View {
                 availabilityMark
             }
             .padding(10)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+            .insetCard()
             if !isValid {
                 Text("onboarding.alias.hint").font(.footnote).foregroundStyle(.secondary)
             } else if availability == .taken {

@@ -228,7 +228,7 @@ struct SearchSuggestionList: View {
                         }
                         .padding(.horizontal, 10)
                         .frame(width: 160, height: 48, alignment: .leading)
-                        .background(.fill.quaternary, in: .rect(cornerRadius: 12, style: .continuous))
+                        .insetCard()
                     }
                     .buttonStyle(.plain)
                     .hoverEffect(.highlight)

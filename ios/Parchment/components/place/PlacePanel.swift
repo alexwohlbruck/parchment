@@ -307,13 +307,7 @@ struct PlacePanel: View {
     @ViewBuilder
     private var unavailable: some View {
         if failure == .offline {
-            ContentUnavailableView {
-                Label("offline.emptyState.title", systemImage: "wifi.slash")
-            } description: {
-                Text("offline.emptyState.description")
-            } actions: {
-                Button("offline.retry", action: onRetry).buttonStyle(.bordered)
-            }
+            OfflineListState(retry: onRetry)
         } else {
             ContentUnavailableView("place.unavailable.title", systemImage: "mappin.slash",
                                    description: Text("place.unavailable.description"))

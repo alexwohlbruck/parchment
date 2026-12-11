@@ -35,7 +35,7 @@ struct OpenStreetMapStep: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12))
+                .insetCard()
                 .accessibilityElement(children: .combine)
             }
             if let error {

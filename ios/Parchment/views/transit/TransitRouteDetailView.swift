@@ -312,9 +312,9 @@ struct TransitRouteDetailView: View {
             OfflineListState(retry: { attempt += 1 })
         } else {
             ContentUnavailableView {
-                Label("place.unavailable.title", systemImage: "tram")
+                Label("place.transit.lineUnavailable", systemImage: "tram")
             } description: {
-                Text("place.unavailable.description")
+                Text("place.transit.lineUnavailableDescription")
             } actions: {
                 Button("offline.retry") { attempt += 1 }.buttonStyle(.bordered)
             }

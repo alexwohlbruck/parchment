@@ -65,6 +65,7 @@
 
 * Android: sheets keep Back and Close in the title row, Directions has lighter stop fields, and status colours follow your theme.
 * Android: station boards fit twice as many departures, place summaries are shorter so Directions stays in reach, and arriving shows only your destination.
+* iPhone: place cards keep the name beside Close and five actions at most, search results read like Maps, and the departure countdown leads with "Departs in".
 * Ask keeps working on a question after you close it, and its dashboard tile tells you when the answer is ready.
 * iPhone and Android: the app opens on the Parchment mark in light or dark, then fades into the map once it's drawn, with no blank screen in between.
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
@@ -80,6 +81,7 @@
 
 * Android: opening a GPX or KML file as a route no longer fails on every file.
 * iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
+* iPhone: departure times no longer wrap or cut off mid-number, and the directions toolbar fits small phones.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
 * Android: the compass and map info buttons match the other map buttons in light and dark.
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.

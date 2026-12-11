@@ -19,10 +19,11 @@ struct PlaceActions: View {
 
     private var website: URL? { PlaceDetails.websites(place).lazy.compactMap(SafeHref.url).first }
 
-    /// Every button at one label size: when the row can't hold them, Website and then Call move into More.
+    /// Every button at one label size: when the row can't hold them, or would pass five, Website and then Call move into
+    /// More.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row(call: phoneURL, website: website)
+            row(call: phoneURL, website: fitsFive ? website : nil)
             row(call: phoneURL, website: nil)
             row(call: nil, website: nil)
         }
@@ -71,7 +72,7 @@ struct PlaceActions: View {
                 }
             }
 
-            if !place.externalIds.isEmpty, canSave {
+            if showsSave {
                 SaveButton(place: place)
             }
 
@@ -127,6 +128,13 @@ struct PlaceActions: View {
         store.directionsFrom(place, at: destination)
         router.push(.directions(DirectionsQuery(url: store.query)))
     }
+
+    /// Directions, Share and More always show; Save, Call and Website share the other two places.
+    private var fitsFive: Bool {
+        [showsSave, phoneURL != nil, website != nil].filter { $0 }.count <= 2
+    }
+
+    private var showsSave: Bool { !place.externalIds.isEmpty && canSave }
 
     private var canSave: Bool {
         let auth = AuthStore.shared

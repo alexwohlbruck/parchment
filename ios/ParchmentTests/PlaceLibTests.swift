@@ -27,6 +27,12 @@ struct AddressLinesTests {
         #expect(AddressLines.full(given) == "as given")
     }
 
+    @Test func rowsPromoteTheCityWithoutAStreet() {
+        #expect(AddressLines.rows(structured) == ("1 Main St", "Springfield, IL 62701"))
+        #expect(AddressLines.rows(Address(locality: "Charlotte", region: "NC")) == ("Charlotte, NC", ""))
+        #expect(AddressLines.rows(formattedOnly) == ("1 Main St, Springfield, IL", ""))
+    }
+
     @Test func noAddress() {
         #expect(AddressLines.display(nil) == "")
         #expect(AddressLines.secondary(nil) == "")

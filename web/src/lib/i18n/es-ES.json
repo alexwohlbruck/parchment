@@ -3297,7 +3297,9 @@
       "operatedBy": "Operado por {agency}",
       "providedBy": "Información de transporte proporcionada por {agency}",
       "toStop": "Hacia {stop}",
-      "routeNotFound": "Línea no encontrada"
+      "routeNotFound": "Línea no encontrada",
+      "lineUnavailable": "Línea no disponible",
+      "lineUnavailableDescription": "No pudimos cargar esta línea"
     },
     "header": {
       "showMore": "Ver más",

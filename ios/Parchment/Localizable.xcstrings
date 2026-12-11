@@ -53250,6 +53250,40 @@
         }
       }
     },
+    "place.transit.lineUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea no disponible"
+          }
+        }
+      }
+    },
+    "place.transit.lineUnavailableDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't load this line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pudimos cargar esta línea"
+          }
+        }
+      }
+    },
     "place.transit.live": {
       "extractionState": "manual",
       "localizations": {

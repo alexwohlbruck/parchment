@@ -36,8 +36,68 @@ The local API wasn't running. Signed-in screens used a session token against an 
 - **Dashboard gap between Library and Navigation** when signed in to an unreachable server. The frequents row keeps its height while bookmarks load, so the half height stays put (13c). With bookmarks (`-frequents-fixture 3`) the row fills the gap.
 - **iPad compact card truncates "Invitations 1"** in Lookout's segmented control at 320 pt. A segmented control can't badge a segment, and moving the tabs to another control is a behaviour change, so this is left for a follow-up.
 - **Fixed-point glyphs inside fixed frames** (brand letters, street view peek badge, speed sign). They are drawn to the frame's size, so scaling the type alone would overflow it.
-- **Place card, directions results, guidance, transit boards, street view imagery, widgets and Live Activities.** These need a server or a lock screen to render, so this pass only covered their empty, offline and loading states. They need a pass against a running API.
+- **Place card, directions results, guidance, transit boards, street view imagery, widgets and Live Activities.** These need a server or a lock screen to render, so this pass only covered their empty, offline and loading states. The [second pass](#second-pass-live-data-2026-12-11) shot them with real data.
 
 ## Tests
 
 `ParchmentTests`: 2,287 passed, 1 skipped. No UI test relied on the presentation that changed. `TransitLineScreenshots` still finds the "Try again" button through the shared offline state. `bun scripts/export-native-strings.ts --check` passes, and no strings were added.
+
+## Second pass: live data (2026-12-11)
+
+The screens the first pass could only see empty, shot with production data. Shots are in `/tmp/parchment-native/design-ios-2/` (`before/`, `after/`, and `pairs/` with before on the left).
+
+The route builder, layer editor, route pages and charts and the Library Routes tab were again out of scope.
+
+### How the shots were taken
+
+- **Data:** a throwaway Bun proxy on `localhost:5099`, launched with `-parchment-selected-server http://localhost:5099 -session-token design-pass`, since the local API wasn't running.
+  - It answered `auth/sessions/current` with a fake user and empty permissions, and returned 404 for account paths (`users/me`, `library`, `friends`, `devices` and so on).
+  - It refused every write with 405. The read-only POSTs (`/directions`, `/directions/estimates`, `/directions/reroute`, `/directions/alternatives`, `/search/category`, `/search/brand`, `/search/along-route`) went to production, as did every other GET, with no session.
+  - It recorded responses and replayed them. It has been deleted.
+- **Driving the app:** a temporary UI test, deleted afterwards, read its launch arguments and a list of tap, wait and screenshot steps from `TEST_RUNNER_*`. It was used for trip detail, guidance (`-expand start -simulate 2–6`) and street view.
+- **Lock Screen and Home Screen:** `-platform-fixture YES`, `-activity-preview drive|transit-waiting|transit-riding|departure`, and the existing `PlatformScreenshots` tests (`testShowLockScreen`, `testAddHomeScreenWidgets` with pages `0,1,2,3`).
+- **Devices:** iPhone 17 Pro in light, dark and AX5 (`-dynamic-type ax5`), iPhone SE (3rd generation), and iPad Pro 11-inch (M5) in light and dark.
+- **Places:** Amélie's (`node/3313321873`), Mint Museum Uptown (`way/131139755`), CTC/Arena (`way/1186330002`), the West Trade St at Church St stop (`node/9215059836`) and the LYNX Blue Line (`886/501`), all in Charlotte.
+
+### Findings and fixes
+
+| Screen | Issue | Fix |
+|---|---|---|
+| Place card, one-line names (`pairs/place-poi-full.png`) | The title row was as tall as the 44 pt Close room, so a one-line name had about 20 pt of air under it instead of 10's 4 pt. The name's first line also sat about 11 pt above Close's centre | `PlaceTitleRow` reserves only a line's height for Back and Close and lets them overhang it by 8 pt each way. The row moves down 8 pt, so the name's first line lines up with Close. The transit line header uses the same row |
+| Place card actions | Mint Museum showed six buttons (Directions, Call, Website, Save, Share, More); 10 allows five | When Save, Call and Website would all show, Website moves into More |
+| Place card at AX5 (`pairs/ax-place-stop.png`) | The 52 pt tiles grew their text: symbols spilled out of the tiles, "Share" was clipped off the edge, and the name was cut off at two lines | `ActionTile` caps its text at xLarge and shows the large content viewer on long press. At accessibility sizes the name wraps up to four lines |
+| Station address (`pairs/place-station.png`) | CTC/Arena has a city but no street, so the Address row showed a blank line with "Charlotte, NC" under it in secondary | `AddressLines.rows` makes the city the value when there's no street (tested) |
+| Stop departures (`pairs/place-stop.png`) | The next run wrapped ("1h / 13m") and later runs were cut off mid-number ("1h 32m, 6:…") | The next run never wraps. Later runs drop out whole, last first, when the row is too narrow; on the iPad card only the next run shows |
+| Search results and every `PlaceRow` (`pairs/search-results-full.png`) | Detail lines carried the web's Lucide pin, clock and phone glyphs, and only some rows had them | Maps' layout: `Type · Open until 9 PM` on one line, with the hours in the status colour, then the address as a plain line |
+| Directions toolbar, iPhone SE (`pairs/se-directions-transit.png`) | "Now" was cut to "N…" because the sort label had a fixed width | The time button takes priority, and Sort shows only its icon when its label doesn't fit. Its accessibility label still names the order |
+| Transit line error | A line that failed to load said "Place unavailable / We couldn't load this place" | New `place.transit.lineUnavailable` and `lineUnavailableDescription` strings (en, es) |
+| Departure Live Activity (`pairs/live-departure.png`) | A large "5:58" countdown sat right above "5:31 AM", so it read as two clock times | It now matches the transit guidance card: "Departs in 5:58" as the headline, the line and stop under it, and the clock time on its own at the trailing edge |
+| Leave by widget, medium (`pairs/widgets-home-1.png`) | The header lived in the left column, so the next arrow floated mid-card | The header spans the card, and the arrow sits at the trailing edge as in the small size |
+
+### Checked and left as they are
+
+- **Directions results' time axis** runs off the trailing edge. It's a horizontal scroller, so that's where it continues.
+- **Trip detail, guidance banner, guidance sheet and transit guidance** match Maps' structure: a green maneuver banner with Then, a time · distance · End card, and the trip timeline behind the grabber. No changes.
+- **"Unnamed road" in the current-road pill.** This is the web's copy and behaviour (`guidance.road.road`). Hiding the pill as Maps does would be a behaviour change on both platforms.
+- **"arrive 5:46 AM" in lowercase** on the Leave by widget. The same string runs mid-line ("8:51 · arrive 9:14"), so capitalising it needs its own key. Left for the widget strings.
+- **"toward Outbound"** in transit results is the feed's headsign.
+- **Street view, transit line pages, the stop board, Lock Screen Live Activities (drive and transit) and the Nearby departures widgets** looked native in light and dark. No changes.
+
+### Not shot
+
+- **Arrival.** `-expand start` didn't start guidance for the short walking trip, and the drive ran past its timeout before arriving. The arrival card is still unreviewed with live data.
+- **Transit guidance on a long trip** (to UNC Charlotte), because of the crash below. The South End park-and-ride trip stands in.
+- **Lock Screen accessory widgets and Dynamic Island** (expanded and compact). The simulator's Lock Screen editor can't be scripted from the existing tests.
+- **iPad landscape and the iPad in AX sizes.**
+
+### Crash found
+
+The app sometimes traps on launch in SwiftUI's glass renderer (`SDFLayer.finishUpdatingStyle`, `EXC_BREAKPOINT`, with no app frame in the backtrace). Once it starts it repeats on every launch, including the bare dashboard, until the app is reinstalled.
+
+It first appeared after a simulated guidance run, and later after a transit line page. Removing the app's preferences, databases, caches, saved state and App Group files didn't clear it; reinstalling did. That points at state the system holds for the app, such as a Live Activity that outlived the process.
+
+The simulator log also shows SwiftUI's "Invalid frame dimension (negative or non-finite)" fault just before it. `TripResults.timeline` builds frames from `viewport - inset` before `viewport` is measured, which is one candidate. Not fixed here: this pass was presentation only, and the trigger isn't confirmed. It needs its own investigation.
+
+### Tests
+
+`ParchmentTests`: 2,289 passed, including the new `AddressLinesTests.rowsPromoteTheCityWithoutAStreet`, with the same suite skipped as before. No UI test depends on the labels or layouts that changed. `bun scripts/export-native-strings.ts --check` passes with the 2 new keys.

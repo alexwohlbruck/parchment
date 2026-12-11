@@ -70,15 +70,13 @@ private struct DepartureCard: View {
                 HStack(alignment: .center, spacing: 12) {
                     ActivityBullet(line: context.attributes.line, size: .lg)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: context.attributes.headsign).font(.headline).lineLimit(2)
+                        DepartureHeadline(context: context).font(.title3.bold()).lineLimit(1)
+                        Text(verbatim: context.attributes.headsign).font(.subheadline).lineLimit(1)
                         Text(verbatim: context.attributes.stop).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     }
                     .layoutPriority(1)
                     Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 1) {
-                        DepartureFigure(context: context).font(.title.weight(.semibold)).multilineTextAlignment(.trailing)
-                        Text(context.state.departure, style: .time).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                    }
+                    Text(context.state.departure, style: .time).font(.headline).monospacedDigit().fixedSize().layoutPriority(2)
                 }
                 HStack {
                     Freshness(state: context.state, stale: context.isStale)
@@ -100,6 +98,19 @@ private struct DepartureFigure: View {
             Text("platform.departure.departed")
         } else {
             Countdown(date: context.state.departure)
+        }
+    }
+}
+
+/// "Departs in 4:32", or Departed once the run has left.
+private struct DepartureHeadline: View {
+    let context: ActivityViewContext<DepartureActivityAttributes>
+
+    var body: some View {
+        if context.isStale || context.state.departure <= .now {
+            Text("platform.departure.departed")
+        } else {
+            DepartsIn(date: context.state.departure)
         }
     }
 }

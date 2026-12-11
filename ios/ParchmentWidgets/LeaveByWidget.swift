@@ -119,11 +119,18 @@ private struct LeaveByLayout: View {
         case .accessoryCircular: circular
         case .accessoryRectangular: rectangular
         case .systemMedium:
-            HStack(alignment: .top, spacing: 16) {
-                main.frame(maxWidth: .infinity, alignment: .leading)
-                options.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                HStack(alignment: .top, spacing: 16) {
+                    summary.frame(maxWidth: .infinity, alignment: .leading)
+                    options.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-        default: main
+        default:
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                summary
+            }
         }
     }
 
@@ -143,9 +150,8 @@ private struct LeaveByLayout: View {
         }
     }
 
-    private var main: some View {
+    private var summary: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
             Spacer(minLength: 4)
             if mode == nil {
                 Text("platform.widget.noLocation").font(.subheadline).foregroundStyle(.secondary).lineLimit(3)

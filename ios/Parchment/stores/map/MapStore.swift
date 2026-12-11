@@ -19,6 +19,8 @@ protocol MapEngine: AnyObject {
     /// The wide layout's panel covers the map's leading side; fits and the centre keep clear of it.
     func setLeadingPadding(_ padding: CGFloat)
     func updateAttribution()
+    /// The data providers the loaded style's sources credit.
+    var attributions: [MapAttribution] { get }
     func showSelectedPlace(_ place: SelectedPlace?)
     /// Frames a place with the content sheet at `sheetCover` points tall.
     func frame(_ framing: PlaceCamera.Framing, sheetCover: CGFloat)

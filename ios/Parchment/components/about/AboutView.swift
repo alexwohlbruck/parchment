@@ -1,0 +1,246 @@
+import ParchmentKit
+import SwiftUI
+
+/// The About sheet (`AboutDialog.vue`): the brand, the map's credits, contributors, open source, and where to follow along.
+struct AboutView: View {
+    enum Page: Hashable { case contributors, openSource }
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var mapData: [MapAttribution] = []
+    @State private var path: [Page] = AboutView.launchPath
+
+    private let links = Credits.links
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            List {
+                Section { AboutHeader() }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+
+                Section("attribution.poweredBy") {
+                    ForEach(links.poweredBy) { link in ExternalLinkRow(url: link.url) { Text(verbatim: link.name) } }
+                }
+
+                if !mapData.isEmpty {
+                    Section("attribution.mapData") {
+                        ForEach(mapData, id: \.self) { attribution in
+                            if let url = attribution.url {
+                                ExternalLinkRow(url: url) { Text(verbatim: attribution.title) }
+                            } else {
+                                Text(verbatim: attribution.title)
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    NavigationLink(value: Page.contributors) {
+                        LabeledContent("attribution.contributors") {
+                            Text(verbatim: Credits.contributors.map(\.name).formatted(.list(type: .and)))
+                        }
+                    }
+                    NavigationLink(value: Page.openSource) {
+                        LabeledContent {
+                            Text(verbatim: t("attribution.openSourceCount", count: Credits.projectCount(Credits.openSource)))
+                        } label: {
+                            Text("attribution.openSource")
+                        }
+                    }
+                }
+
+                Section {
+                    Link(destination: links.contribute) {
+                        Label { Text("attribution.contribute") } icon: { Image("brand-openstreetmap") }
+                    }
+                    .tint(.primary)
+                }
+
+                Section {
+                    AboutSocialLinks(links: links.social)
+                } footer: {
+                    madeWith
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+            .scrollContentBackground(.hidden)
+            .background { AboutBackdrop() }
+            .navigationTitle("about.title")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+            }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .contributors: ContributorsView()
+                case .openSource: OpenSourceView()
+                }
+            }
+        }
+        .onAppear {
+            mapData = Credits.mapData(MapStore.shared.engine?.attributions ?? [], excluding: links.poweredBy)
+        }
+    }
+
+    private static var launchPath: [Page] {
+        #if DEBUG
+        switch LaunchOptions.about {
+        case "contributors": [.contributors]
+        case "open-source": [.openSource]
+        default: []
+        }
+        #else
+        []
+        #endif
+    }
+
+    private var madeWith: some View {
+        HStack(spacing: 4) {
+            Text("attribution.madeWith")
+            Link(destination: links.author.url) { Text(verbatim: links.author.name) }
+                .fontWeight(.medium)
+                .foregroundStyle(.primary)
+        }
+        .font(.footnote)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 20)
+    }
+}
+
+/// The mark, the name in the system serif, and the version.
+private struct AboutHeader: View {
+    var body: some View {
+        VStack(spacing: 2) {
+            Image("ParchmentLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 72, height: 72)
+                .foregroundStyle(.primary)
+                .shadow(color: .black.opacity(0.15), radius: 8, y: 4)
+                .padding(.bottom, 12)
+            Text(verbatim: AppInfo.name)
+                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+            Text(verbatim: "v\(AppInfo.version)")
+                .font(.subheadline.weight(.medium))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The antique world map behind the header, fading into the sheet's background.
+private struct AboutBackdrop: View {
+    var body: some View {
+        Color(.systemGroupedBackground)
+            .overlay(alignment: .top) {
+                Image("AboutWorldMap")
+                    .resizable()
+                    .scaledToFit()
+                    .containerRelativeFrame(.horizontal) { width, _ in width * 1.4 }
+                    .foregroundStyle(.primary)
+                    .opacity(0.35)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.5), location: 0.45), .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .accessibilityHidden(true)
+            }
+            .clipped()
+            .ignoresSafeArea()
+    }
+}
+
+private struct AboutSocialLinks: View {
+    let links: [SocialLink]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(links) { link in
+                Link(destination: link.url) {
+                    VStack(spacing: 4) {
+                        Image("brand-\(link.id)")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 20, height: 20)
+                        Text(verbatim: link.name)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .tint(.primary)
+            }
+        }
+    }
+}
+
+private struct ContributorsView: View {
+    var body: some View {
+        List(Credits.contributors, id: \.self) { contributor in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: contributor.name)
+                Text(verbatim: t(contributor.creditKey))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 44, alignment: .leading)
+        }
+        .navigationTitle("attribution.contributors")
+    }
+}
+
+private struct OpenSourceView: View {
+    var body: some View {
+        List(Credits.openSource, id: \.self) { group in
+            Section {
+                ForEach(group.projects, id: \.self) { project in
+                    ExternalLinkRow(url: project.url, detail: project.license) { Text(verbatim: project.name) }
+                }
+            } header: {
+                if let name = group.name { Text(verbatim: name) } else { Text("attribution.openData") }
+            }
+        }
+        .navigationTitle("attribution.openSource")
+    }
+}
+
+/// A row opening a web page, in the label colour with an outward arrow rather than the tint of a bare `Link`.
+private struct ExternalLinkRow<Title: View>: View {
+    let url: URL
+    var detail: String?
+    @ViewBuilder let title: Title
+
+    var body: some View {
+        Link(destination: url) {
+            HStack(spacing: 8) {
+                title.foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if let detail {
+                    Text(verbatim: detail).foregroundStyle(.secondary)
+                }
+                Image(systemName: "arrow.up.forward")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .tint(.primary)
+    }
+}
+
+extension View {
+    /// Presents About from whichever sheet is on top, as `syncQueueSheet` does.
+    func aboutSheet(when active: Bool = true) -> some View {
+        sheet(isPresented: Binding(get: { active && AboutStore.shared.isOpen }, set: { if !$0 { AboutStore.shared.isOpen = false } })) {
+            AboutView()
+        }
+    }
+}

@@ -36,6 +36,10 @@ targets:
       - path: Parchment
         excludes:
           - Info.plist
+      # The About screen's credits, shared with the web.
+      - path: ../web/src/lib/about/credits
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: ParchmentKit
         embed: true

@@ -1,3 +1,4 @@
+import ParchmentKit
 import SwiftUI
 
 /// The account button and its menu, as `AccountDropdown.vue` on the web. A due recovery words reminder
@@ -33,6 +34,14 @@ struct AccountMenu: View {
             }
 
             Button("settings.title", systemImage: "gear") { router.push(.settings) }
+
+            Section {
+                Button { AboutStore.shared.isOpen = true } label: {
+                    Text("about.title")
+                    Text(verbatim: "v\(AppInfo.version)")
+                    Image(systemName: "info.circle")
+                }
+            }
 
             Section {
                 Button("palette.commands.signOut.name", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {

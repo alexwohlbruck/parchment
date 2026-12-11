@@ -47,6 +47,7 @@ struct AppView: View {
                     .onChange(of: commands.isPaletteOpen || commands.confirmingSignOut) { _, visible in
                         CommandPaletteWindow.update(visible: visible)
                     }
+                    .aboutSheet(when: !showsSheets)
                     .sheet(isPresented: .constant(showsSheets && !layout.usesCard)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
@@ -72,6 +73,7 @@ struct AppView: View {
         .onAppear {
             #if DEBUG
             launchPalette()
+            if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif
             ThemeStore.shared.apply()
             CanvasMapAppearance.restore()
@@ -139,10 +141,12 @@ struct AppView: View {
                         .presentationSizing(.page)
                         .accessibilityAction(.escape) { router.home() }
                         .syncQueueSheet()
+                        .aboutSheet()
                 }
                 .droppedPinCard(when: !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
                 .mapToolSheet(when: !router.isSettingsOpen)
                 .syncQueueSheet(when: !router.isSettingsOpen)
+                .aboutSheet(when: !router.isSettingsOpen)
         }
     }
 

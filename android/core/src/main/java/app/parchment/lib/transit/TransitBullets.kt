@@ -151,5 +151,12 @@ fun bulletGeometry(shape: BulletShape, compact: Boolean, height: Double): Bullet
     }
 }
 
+/** How far to move a label from advance-centred, and how far below the box's centre its baseline goes. */
+data class LabelNudge(val dx: Float, val baseline: Float)
+
+/** Centres a label by its ink: the glyphs' own bounds across, capital height down, rather than the font's metrics. */
+fun labelNudge(advance: Float, inkLeft: Float, inkRight: Float, capHeight: Float) =
+    LabelNudge(advance / 2 - (inkLeft + inkRight) / 2, capHeight / 2)
+
 /** One or two glyphs sit in a 1:1 box; a longer label is a pill. */
 fun isCompactBullet(label: String) = label.length <= 2

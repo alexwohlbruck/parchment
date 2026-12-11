@@ -33,6 +33,8 @@
 * Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
 * CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
 * CarPlay: Home and Work on the Dashboard open their route in one tap.
+* iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
+* Android: canvases get a Select tool, and data sources show their names and descriptions.
 
 ### Changed
 

@@ -61,6 +61,8 @@ The screens the first pass could only read in code, shot with real data on the s
 | Transit | Station departures board | Every line had a heading row (bullet and name) and then a row for its one direction, so a Metro-North board spent 2 rows on each train | A line that runs one way and has no alert is one row: bullet, headsign with the line name under it, times. Lines with several directions or an alert keep their heading. About twice as many departures fit on a screen |
 | Guidance | Arrival | The sheet opened onto the trip's options (Search along route, Routes, Steps, map view, sound) under the arrival card | Once arrived, the panel closes and the sheet holds only the arrival card with Done |
 | Widgets | Your week, dark | The empty-day marks stayed light at night while the ring's track darkened | Both use one track colour that follows night mode |
+| Transit | Station departures board | Metro-North names each train (1404, 1504…) as its own route, so bullet order listed the board by train number | Where one route id carries several short names, groups follow their next departure (`groupDepartures`, both apps) |
+| Place | Address link | A Pelias id holds slashes (`openaddresses:address:us/ny/…`), so a link that left them unencoded opened Not found | The provider route takes the rest of the path as the id (`RoutePath`, `RouteParser`) |
 | Onboarding | Recovery words and passkey steps | Their buttons sat inline mid-screen while every other step pins its action in a bottom bar | The steps describe their buttons (`StepActions`: primary, secondary, dismiss) and hand body and buttons to a `StepFrame`. Settings' identity dialogs use `StackedStepFrame`, which lays them out as before. Onboarding pins Skip and the primary action in its bottom bar and keeps an alternative ("Add new instead") at the end of the body |
 
 ## Checked and left alone
@@ -76,9 +78,8 @@ The screens the first pass could only read in code, shot with real data on the s
 
 ## Not changed, and why
 
-- **Station board order:** groups follow the board's route order, so Metro-North trains, which each have their own short name, sort by train number rather than by time. That's board logic from 15, not presentation.
 - **Map buildings in guidance** look washed out at street level in 3D. That's the engine's rendering, not app UI.
-- **Still not shot:** the bike and walk trip pages (only drive and transit were opened), a real address page from search (`/place/provider/pelias/…` stayed on the splash; an address from coordinates was shot instead), and widgets on a real launcher (the gallery hosts them at launcher cell sizes).
+- **Still not shot:** the bike and walk trip pages (only drive and transit were opened), a real address page from search (an address from coordinates was shot instead), and widgets on a real launcher (the gallery hosts them at launcher cell sizes).
 
 ## Shots
 

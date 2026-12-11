@@ -105,6 +105,7 @@ fun IdentitySettings(onOpen: (RecoveryWordsMode) -> Unit) {
                             ),
                         ),
                         title = title,
+                        footer = stringResource(R.string.friends__identity__configuredDescription),
                     )
                     HandleBlock(state.handle, editingAlias, state.alias) { editingAlias = false }
                 }

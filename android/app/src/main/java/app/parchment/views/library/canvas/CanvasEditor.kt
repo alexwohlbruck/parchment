@@ -71,6 +71,8 @@ import app.parchment.components.library.canvas.editor.CanvasTools
 import app.parchment.lib.canvas.adoptStyle
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
@@ -503,7 +505,7 @@ private fun Editor(id: String) {
             }
             shown == EditorPage.Sources -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 CanvasSourcesPage(reading, back = { page = EditorPage.Stack }, SourcesActions(
-                    addSource = { source -> addLayerJson(librarySourceLayer(source, source.name)) },
+                    addSource = { source -> addLayerJson(librarySourceLayer(source, strings.t(source.nameKey))) },
                     openFile = { openFile.launch(arrayOf("application/geo+json", "application/vnd.google-earth.kml+xml", "application/vnd.google-earth.kmz", "application/gpx+xml", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream", "text/plain", "text/xml", "application/xml")) },
                     importUrl = { url ->
                         reading = "url"
@@ -584,7 +586,7 @@ private fun StackPage(
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
-                    LucideIcon("FolderPlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LucideIcon("FolderPlus", 20.dp, Modifier.semantics { contentDescription = strings.t("canvases.groups.add") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 AddLayerButton(choose)
             }

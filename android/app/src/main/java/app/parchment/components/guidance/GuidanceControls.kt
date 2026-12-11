@@ -45,6 +45,7 @@ import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.Handoff
 import app.parchment.lib.guidance.NavStep
 import app.parchment.lib.guidance.SoundMode
+import app.parchment.lib.guidance.SpeedDisplay
 import app.parchment.lib.guidance.VehicleChoice
 import app.parchment.lib.guidance.handoffText
 import app.parchment.lib.i18n.rememberTranslate
@@ -155,7 +156,7 @@ fun HandoffCard(handoff: Handoff, onGo: () -> Unit, modifier: Modifier = Modifie
     }
 }
 
-/** The expanded sheet (`GuidanceMenu`): Routes, Steps and the marker, then map view, map faces and sound. */
+/** The expanded sheet (`GuidanceMenu`): Routes, Steps and the marker, then map view, map faces, sound and, when given, speed. */
 @Composable
 fun GuidanceMenu(
     cameraMode: CameraMode,
@@ -168,6 +169,8 @@ fun GuidanceMenu(
     onCameraMode: (CameraMode) -> Unit,
     onBearingMode: (BearingMode) -> Unit,
     onSound: (SoundMode) -> Unit,
+    speedDisplay: SpeedDisplay? = null,
+    onSpeedDisplay: (SpeedDisplay) -> Unit = {},
     extraRows: @Composable () -> Unit = {},
     showSteps: Boolean = true,
 ) {
@@ -182,6 +185,7 @@ fun GuidanceMenu(
         Choice(t("guidance.settings.cameraMode"), CameraMode.entries, cameraMode, { t("guidance.camera.modes.${it.id}") }, onCameraMode)
         Choice(t("guidance.settings.bearingMode"), BearingMode.entries, bearingMode, { t("guidance.camera.bearing.${it.id}") }, onBearingMode)
         Choice(t("guidance.sound.title"), SoundMode.entries, sound, { t("guidance.sound.${it.id}") }, onSound)
+        speedDisplay?.let { Choice(t("guidance.settings.speedDisplay"), SpeedDisplay.entries, it, { d -> t("guidance.speed.displaysShort.${d.id}") }, onSpeedDisplay) }
     }
 }
 

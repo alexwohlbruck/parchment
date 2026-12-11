@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.ServerSelect
+import app.parchment.components.ui.t
 import app.parchment.lib.identity.EmailAddress
 import app.parchment.lib.identity.PasskeyDomain
 import kotlinx.coroutines.CancellationException
@@ -112,7 +113,7 @@ fun SigninForm(
                 if (EmailAddress.isValid(it)) showEmailError = false
             },
             label = { Text(stringResource(R.string.auth__signIn__email)) },
-            placeholder = { Text(stringResource(R.string.signin_email_placeholder)) },
+            placeholder = { Text(t("auth.signIn.emailPlaceholder")) },
             singleLine = true,
             isError = showEmailError,
             supportingText = if (showEmailError) {

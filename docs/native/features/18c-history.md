@@ -82,7 +82,7 @@ No new keys. The shortcut names ("Undo", "Take back the last change", "Put back 
 
 ## iOS build notes
 
-- `stores/HistoryStore` ports the web store: `record`, `undo`, `redo`, `claim`, `undoKey` and `redoKey`, plus `clear` on account close. `BannerStore.undoable` records into it. Every library change now has a redo, except the canvas delete, which waits for the canvas editor's own work (17).
+- `stores/HistoryStore` ports the web store: `record`, `undo`, `redo`, `claim`, `undoKey` and `redoKey`, plus `clear` on account close. `BannerStore.undoable` records into it. Every library change now has a redo; a deleted canvas is re-made under a new id, which Redo deletes.
 - **Keys:** the scene's `.commands` replaces the Edit menu's Undo and Redo (`components/shell/UndoCommands`), with ⌘Z and ⇧⌘Z. A focused text field keeps its own undo: the command forwards to that field's `undoManager` unless the newest scope asked for the keys.
 - **Not run live:** undoing and redoing against the server is covered by `HistoryStoreTests` and the existing library tests. The hardware-keyboard path still needs a check on a device.
 

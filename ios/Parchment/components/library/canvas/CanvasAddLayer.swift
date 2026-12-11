@@ -138,6 +138,8 @@ struct CanvasDataSources: View {
                     }
                 } header: {
                     Text("canvases.sources.sections.library")
+                } footer: {
+                    Text("canvases.sources.description")
                 }
                 Section {
                     Button {

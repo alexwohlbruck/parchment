@@ -98,6 +98,7 @@ import app.parchment.components.guidance.VehiclePickerSheet
 import app.parchment.lib.guidance.vehicleChoice
 import app.parchment.lib.guidance.withVehicle
 import app.parchment.lib.guidance.puckMode
+import app.parchment.lib.guidance.modeProfile
 import app.parchment.services.guidance.canReroute
 import app.parchment.lib.guidance.upcomingHazard
 import app.parchment.components.guidance.bannerContent
@@ -305,6 +306,8 @@ fun Guidance(route: Route) {
                     onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
                     onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
                     onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
+                    speedDisplay = prefs.speedDisplay.takeIf { modeProfile(travelMode).speedometer },
+                    onSpeedDisplay = { display -> container.navigationPreferencesStore.updateGuidance { it.copy(speedDisplay = display) } },
                     extraRows = {
                         if (roam != null) FreeRoamMenuRows(
                             mode = roam.mode,

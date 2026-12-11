@@ -43,6 +43,7 @@ import app.parchment.components.ui.CompactListRow
 import app.parchment.components.ui.ItemIconSize
 import app.parchment.components.ui.ItemIconVariant
 import app.parchment.components.ui.LucideIcon
+import app.parchment.components.ui.rememberStrings
 import app.parchment.components.ui.t
 import app.parchment.lib.canvas.DATABASE_CONNECTORS
 import app.parchment.lib.canvas.DataSource
@@ -127,7 +128,7 @@ private fun SearchField(state: androidx.compose.foundation.text.input.TextFieldS
 class SourcesActions(val addSource: (DataSource) -> Unit, val openFile: () -> Unit, val importUrl: (String) -> Unit, val connector: () -> Unit)
 
 /**
- * `CanvasDataSourcesDialog.vue` as a page: the curated library (named by provider until the catalogue has keys), then
+ * `CanvasDataSourcesDialog.vue` as a page: the curated library, then
  * the user's own data from a file or a link, and the database connectors still to come. [busy] marks the row reading.
  */
 @Composable
@@ -138,11 +139,13 @@ fun CanvasSourcesPage(busy: String?, back: () -> Unit, actions: SourcesActions) 
         Text(t("canvases.sources.description"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
         SectionTitle(t("canvases.sources.sections.library"))
         SearchField(query, t("canvases.sources.search"))
-        val found = searchLibrary(query.text.toString()) { it.provider }
+        val strings = rememberStrings()
+        val found = searchLibrary(query.text.toString()) { strings.t(it.nameKey) + " " + strings.t(it.descriptionKey) }
         if (found.isEmpty()) Text(t("canvases.sources.noResults"), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
         found.forEach { source ->
             CompactListRow(
-                headline = { Text(source.provider, maxLines = 1) },
+                headline = { Text(t(source.nameKey), maxLines = 1) },
+                supporting = { Text("${t(source.descriptionKey)} · ${source.provider}", maxLines = 2) },
                 onClick = { if (busy == null) actions.addSource(source) },
                 leading = { LucideIcon(source.icon, 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             )

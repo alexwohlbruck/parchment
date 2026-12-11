@@ -35,6 +35,8 @@
 * CarPlay: Home and Work on the Dashboard open their route in one tap.
 * Phones on their side keep the map in view, with the search card at the side instead of a sheet over the map.
 * Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
+* iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
+* Android: canvases get a Select tool, and data sources show their names and descriptions.
 
 ### Changed
 

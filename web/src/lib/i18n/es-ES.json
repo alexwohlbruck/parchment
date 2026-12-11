@@ -4211,11 +4211,6 @@
         "streetView": "Vista de calle",
         "locate": "Ubicación",
         "weather": "Clima",
-        "trackpadScroll": "Desplazamiento en el trackpad",
-        "trackpadScrollValues": {
-          "pan": "Mueve el mapa",
-          "zoom": "Acerca o aleja el mapa"
-        },
         "visibility": {
           "always": "Siempre",
           "never": "Nunca",

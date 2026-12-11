@@ -4253,11 +4253,6 @@
         "streetView": "Street view",
         "locate": "Locate",
         "weather": "Weather",
-        "trackpadScroll": "Trackpad scrolling",
-        "trackpadScrollValues": {
-          "pan": "Moves the map",
-          "zoom": "Zooms the map"
-        },
         "visibility": {
           "always": "Always",
           "never": "Never",

@@ -6,16 +6,16 @@ import org.junit.Test
 
 class PointerZoomTest {
     @Test fun wheelAlwaysZoomsAndTrackpadFollowsTheSetting() {
-        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Wheel, TrackpadScroll.Pan))
-        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Wheel, TrackpadScroll.Zoom))
-        assertEquals(ScrollAction.Pan, scrollAction(ScrollInput.Trackpad, TrackpadScroll.Pan))
-        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Trackpad, TrackpadScroll.Zoom))
+        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Wheel, PointerGestures.Natural))
+        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Wheel, PointerGestures.Classic))
+        assertEquals(ScrollAction.Pan, scrollAction(ScrollInput.Trackpad, PointerGestures.Natural))
+        assertEquals(ScrollAction.Zoom, scrollAction(ScrollInput.Trackpad, PointerGestures.Classic))
     }
 
-    @Test fun settingDefaultsToPan() {
-        assertEquals(TrackpadScroll.Pan, TrackpadScroll.from(null))
-        assertEquals(TrackpadScroll.Pan, TrackpadScroll.from("unknown"))
-        assertEquals(TrackpadScroll.Zoom, TrackpadScroll.from("zoom"))
+    @Test fun settingDefaultsToNatural() {
+        assertEquals(PointerGestures.Natural, PointerGestures.from(null))
+        assertEquals(PointerGestures.Natural, PointerGestures.from("unknown"))
+        assertEquals(PointerGestures.Classic, PointerGestures.from("classic"))
     }
 
     @Test fun oneWheelNotchZoomsAboutAnEighthOfALevel() {

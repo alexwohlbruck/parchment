@@ -4041,9 +4041,6 @@
     <string name="settings__mapSettings__controls__scale">Scale bar</string>
     <string name="settings__mapSettings__controls__streetView">Street view</string>
     <string name="settings__mapSettings__controls__title">Map controls</string>
-    <string name="settings__mapSettings__controls__trackpadScroll">Trackpad scrolling</string>
-    <string name="settings__mapSettings__controls__trackpadScrollValues__pan">Moves the map</string>
-    <string name="settings__mapSettings__controls__trackpadScrollValues__zoom">Zooms the map</string>
     <string name="settings__mapSettings__controls__visibility__always">Always</string>
     <string name="settings__mapSettings__controls__visibility__never">Never</string>
     <string name="settings__mapSettings__controls__visibility__whileActive">While active</string>

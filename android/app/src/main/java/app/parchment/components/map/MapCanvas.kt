@@ -822,7 +822,7 @@ fun MapCanvas(
     val thermal = rememberThermalTier()
     val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
     val mapSettings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
-    SideEffect { mapView.trackpadScroll = mapSettings.trackpadScrolling }
+    SideEffect { mapView.pointerGestures = mapSettings.pointerGesture }
     LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d, carConnected) {
         val map = state.map ?: return@LaunchedEffect
         frameCap.carConnected = carConnected

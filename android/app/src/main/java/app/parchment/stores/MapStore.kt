@@ -6,7 +6,7 @@ import app.parchment.lib.imagery.DEFAULT_IMAGERY_STACK
 import app.parchment.lib.map.CompassVisibility
 import app.parchment.lib.map.ZoomVisibility
 import app.parchment.lib.map.ShadowMode
-import app.parchment.lib.map.TrackpadScroll
+import app.parchment.lib.map.PointerGestures
 import app.parchment.lib.map.MapCamera
 import app.parchment.lib.map.camera.LocateFlySpeed
 import app.parchment.lib.mapstyle.Basemap
@@ -14,6 +14,7 @@ import app.parchment.lib.mapstyle.LabelSettings
 import app.parchment.lib.mapstyle.MapProjection
 import app.parchment.lib.mapstyle.MapStyleVariant
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -54,10 +55,17 @@ data class MapSettings(
     val zoom: String? = null,
     /** `controlSettings.weather`: `always` or `never`. Kept on the device, as on the web. */
     val weather: String = "always",
-    /** What a trackpad's two-finger scroll does; kept on the device, which owns the trackpad. */
-    val trackpadScroll: String = TrackpadScroll.Pan.id,
+    /** What a trackpad's two-finger scroll does. */
+    val pointerGestures: String = PointerGestures.Natural.id,
+    /** The device-only setting [pointerGestures] replaced, read once by [migrated]. */
+    @SerialName("trackpadScroll") val legacyTrackpadScroll: String? = null,
 ) {
-    val trackpadScrolling get() = TrackpadScroll.from(trackpadScroll)
+    val pointerGesture get() = PointerGestures.from(pointerGestures)
+
+    /** Carries a setting chosen before it synced into [pointerGestures]. */
+    fun migrated() = legacyTrackpadScroll?.let {
+        copy(pointerGestures = PointerGestures.fromTrackpadScroll(it).id, legacyTrackpadScroll = null)
+    } ?: this
 
     val weatherShown get() = weather != "never"
 
@@ -113,7 +121,11 @@ data class StoredCamera(val center: List<Double>, val zoom: Double, val bearing:
 }
 
 class MapStore(storage: PreferenceStorage) {
-    private val stored = storage.json(SETTINGS, MapSettings())
+    private val stored = storage.persisted(
+        SETTINGS,
+        read = { text -> text?.let { runCatching { storedJson.decodeFromString(MapSettings.serializer(), it) }.getOrNull() }?.migrated() ?: MapSettings() },
+        write = { storedJson.encodeToString(MapSettings.serializer(), it) },
+    )
     private val camera = storage.json<StoredCamera?>(CAMERA, null)
     private val parked = storage.json<Map<String, JsonElement>?>(PARKED, null)
 

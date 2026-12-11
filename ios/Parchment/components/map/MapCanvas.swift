@@ -698,6 +698,7 @@ struct MapCanvas: UIViewRepresentable {
             // MapLibre places ornaments inside the content inset, so take it back out to sit beside the card.
             mapView.attributionButtonMargins = trailing > 0
                 ? CGPoint(x: trailing + 8 - inset.left, y: FloatingSheetMetrics.margin - inset.bottom)
+                : CanvasMapStore.shared.toolbarHeight > 0 ? CGPoint(x: 16, y: CanvasMapStore.shared.toolbarHeight + 4)
                 : MapCanvas.phoneAttributionMargins
         }
 

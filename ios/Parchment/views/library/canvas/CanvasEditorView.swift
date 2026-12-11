@@ -70,18 +70,6 @@ struct CanvasEditorView: View {
                 CanvasFeatureCallout(feature: inspected.feature) { editor.closeCallout() }
             }
             Section {
-                HStack {
-                    Text("canvases.stack.title").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                    Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("canvases.groups.add"))
-                    Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: { Image(systemName: "plus") }
-                        .accessibilityLabel(Text("canvases.add.trigger"))
-                        .padding(.leading, 12)
-                }
-                .listRowSeparator(.hidden)
-                .accessibilityAddTraits(.isHeader)
                 if editor.entries.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -97,9 +85,22 @@ struct CanvasEditorView: View {
                 } else {
                     CanvasStackRows(entries: editor.entries, groupId: nil, editor: editor, renaming: $renaming)
                 }
+            } header: {
+                HStack {
+                    Text("canvases.stack.title")
+                    Spacer()
+                    Menu {
+                        Button("canvases.groups.add", systemImage: "folder.badge.plus") { editor.addGroup() }
+                        CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople)
+                    } label: {
+                        Image(systemName: "plus").imageScale(.large).frame(width: 44, height: 44).contentShape(.rect)
+                    }
+                    .accessibilityLabel(Text("canvases.add.trigger"))
+                }
             }
         }
         .listStyle(.plain)
+        .contentMargins(.top, 0, for: .scrollContent)
         .environment(\.defaultMinListRowHeight, 44)
         .onChange(of: editor.freshId) { _, id in
             guard let id else { return }
@@ -127,6 +128,12 @@ struct CanvasEditorView: View {
     @ToolbarContentBuilder
     private func toolbar(_ editor: CanvasEditorStore) -> some ToolbarContent {
         ToolbarItem(placement: .principal) { CanvasEditorHeader(editor: editor) }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("canvases.toolbar.undoEdit", systemImage: "arrow.uturn.backward") { editor.undo() }
+                .disabled(!editor.canUndo)
+            Button("canvases.toolbar.redoEdit", systemImage: "arrow.uturn.forward") { editor.redo() }
+                .disabled(!editor.canRedo)
+        }
         if let canvas = editor.canvas {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

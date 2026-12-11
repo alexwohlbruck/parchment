@@ -503,8 +503,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
      */
     var mapOverlay by mutableStateOf<(@Composable (sheetTop: () -> Float) -> Unit)?>(null)
 
-    /** How far the map's corner controls rise to clear something floating above the sheet, as the canvas tool bar. */
-    var controlsLift by mutableStateOf(0.dp)
+    /** Whether the phone's bottom corner controls move up under the compass, clearing something floating above the sheet. */
+    var controlsAtTop by mutableStateOf(false)
 
     /** Each raw touch on the map, seen before its gestures and never taken from them. */
     var touchObserver: ((android.view.MotionEvent) -> Unit)? = null

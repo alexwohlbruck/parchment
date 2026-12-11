@@ -63,27 +63,37 @@ struct MapControls: View {
 
     private var phone: some View {
         HStack(alignment: .top) {
-            // The clock holds the status bar's leading side, so this corner starts under it.
             topLeading.padding(.top, map.topInset)
             Spacer()
             VStack(alignment: .trailing) {
                 if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                 CompassControl()
+                if drawsOnCanvas { stack }
                 Spacer()
-                VStack(spacing: 8) {
-                    StreetViewControl()
-                    LayerControl()
-                    LocateControl()
+                if !drawsOnCanvas {
+                    stack.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { stackHeight = $0 }
             }
+            .padding(.top, map.topInset)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, min(bottomInset, max(dashboardClearance, height - stackHeight - 64)))
+        .animation(.smooth, value: drawsOnCanvas)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { safeBottom = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
     }
+
+    private var stack: some View {
+        VStack(spacing: 8) {
+            StreetViewControl()
+            LayerControl()
+            LocateControl()
+        }
+    }
+
+    /// The canvas tool bar takes the bottom of the map, so the controls move to the top corner, as Maps keeps them.
+    private var drawsOnCanvas: Bool { CanvasMapStore.shared.toolbarHeight > 0 }
 
     /// `Map.vue`'s top-left corner: weather, then the battery saver.
     private var topLeading: some View {
@@ -98,7 +108,7 @@ struct MapControls: View {
     /// Clears the dashboard's peek, or rides just above the content sheet or the map tool's sheet.
     private var bottomInset: CGFloat {
         let cover = max(map.contentSheetCover, mapTools.sheetTop.map { map.screenHeight - $0 } ?? 0)
-        let aboveSheet = cover + CanvasMapStore.shared.toolbarHeight - (map.screenHeight - safeBottom) + 8
+        let aboveSheet = cover - (map.screenHeight - safeBottom) + 8
         return max(dashboardClearance, aboveSheet)
     }
 

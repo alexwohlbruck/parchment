@@ -280,10 +280,14 @@ class CanvasTools(
         return armed == "polygon" && positions.size >= 3 && screen(positions[0])?.let { hypot(it.x - x, it.y - y) <= CLOSE_DP * map.density } == true
     }
 
+    /** Touch aims the armed tool with the crosshair and Add point; Doodle draws and Erase takes marks away. */
+    val placesByCrosshair: Boolean
+        get() = armed.let { it != null && it != "doodle" && it != "erase" } && map.placement == PlacementMode.Crosshair && typing == null
+
     /** What Add point would do with the crosshair at [aim], while touch places the armed tool's points. */
     fun crosshairAction(aim: Offset): CrosshairAction? {
         val tool = armed ?: return null
-        if (map.placement != PlacementMode.Crosshair || tool == "doodle" || tool == "erase" || typing != null) return null
+        if (!placesByCrosshair) return null
         return app.parchment.lib.canvas.crosshairAction(tool, model.drawing.positions.size, closesAt(aim.x, aim.y))
     }
 

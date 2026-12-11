@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest'
 import type { DeviceWire } from '@/types/devices.types'
 import {
   deviceKindKey,
+  deviceMarkers,
+  isReportFresh,
   isDeviceFresh,
   isPrimaryQuiet,
   openDevice,
@@ -97,5 +99,35 @@ describe('deviceKindKey', () => {
     expect(deviceKindKey({ platform: 'ios', formFactor: 'phone' })).toBe('iphone')
     expect(deviceKindKey({ platform: 'ios', formFactor: 'tablet' })).toBe('ipad')
     expect(deviceKindKey({ platform: 'android', formFactor: 'tablet' })).toBe('tablet')
+  })
+})
+
+describe('deviceMarkers', () => {
+  const devices = [
+    view({ id: 'this', isCurrent: true }),
+    view({ id: 'ipad', formFactor: 'tablet', locationUpdatedAt: new Date(now - DEVICE_FRESH_MS) }),
+    view({ id: 'pixel', info: null }),
+    view({ id: 'silent', location: null, locationUpdatedAt: null }),
+  ]
+
+  test('draws every other device with a location, never the one in hand', () => {
+    const markers = deviceMarkers(devices, { showAll: true })
+    expect(markers.map((m) => m.id)).toEqual(['ipad', 'pixel'])
+  })
+
+  test('a marker goes stale with its report, after 10 min', () => {
+    const [ipad, pixel] = deviceMarkers(devices, { showAll: true })
+    expect(isReportFresh(ipad.updatedAt, now)).toBe(false)
+    expect(isReportFresh(pixel.updatedAt, now)).toBe(true)
+  })
+
+  test('leaves the name empty when the info will not open', () => {
+    const pixel = deviceMarkers(devices, { showAll: true }).find((m) => m.id === 'pixel')
+    expect(pixel?.name).toBeNull()
+  })
+
+  test('with the layer off, only the device whose page is open', () => {
+    expect(deviceMarkers(devices, { showAll: false })).toEqual([])
+    expect(deviceMarkers(devices, { showAll: false, openDeviceId: 'ipad' }).map((m) => m.id)).toEqual(['ipad'])
   })
 })

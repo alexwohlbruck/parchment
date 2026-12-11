@@ -14,6 +14,7 @@ import { useRouter } from 'vue-router'
 import { useLayersStore } from '@/stores/layers/layers.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useFriendsStore } from '@/stores/friends/friends.store'
+import { useDevicesStore } from '@/stores/devices/devices.store'
 import { useFriendLocations } from '@/composables/friends/useFriendLocations'
 import { useMapService } from '@/services/map/map.service'
 import { mapEventBus } from '@/lib/event-bus'
@@ -23,6 +24,7 @@ function friendLocationsLayerComposable() {
   const layersStore = useLayersStore()
   const identityStore = useIdentityStore()
   const friendsStore = useFriendsStore()
+  const devicesStore = useDevicesStore()
   const friendLocations = useFriendLocations()
   const mapService = useMapService()
   const router = useRouter()
@@ -50,6 +52,7 @@ function friendLocationsLayerComposable() {
     initialized = true
 
     mapEventBus.on('click:friend-marker', handleFriendMarkerClick)
+    mapEventBus.on('click:device-marker', handleDeviceMarkerClick)
     const stopVisible = watch(isLayerVisible, (visible) => {
       if (visible && isSetupComplete.value) void hydrate()
     })
@@ -78,7 +81,12 @@ function friendLocationsLayerComposable() {
     })
   }
 
+  function handleDeviceMarkerClick({ deviceId }: { deviceId: string }) {
+    router.push({ name: AppRoute.DEVICE_DETAIL, params: { id: deviceId } })
+  }
+
   async function hydrate() {
+    devicesStore.load().catch((err) => console.warn('[devices] load failed', err))
     await friendsStore.syncKeys()
     await friendLocations.fetchLocations()
   }
@@ -89,6 +97,7 @@ function friendLocationsLayerComposable() {
     stopWatchers = null
     friendLocations.cleanup()
     mapEventBus.off('click:friend-marker', handleFriendMarkerClick)
+    mapEventBus.off('click:device-marker', handleDeviceMarkerClick)
     initialized = false
   }
 

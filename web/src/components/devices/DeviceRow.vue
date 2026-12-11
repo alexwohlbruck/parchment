@@ -10,13 +10,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { BatteryChargingIcon, MoreVerticalIcon, RefreshCwIcon, TrashIcon } from 'lucide-vue-next'
+import { BatteryChargingIcon, MapPinIcon, MoreVerticalIcon, RefreshCwIcon, TrashIcon } from 'lucide-vue-next'
 import { useDevice } from '@/composables/devices/useDevice'
 import type { DeviceView } from '@/lib/devices/devices'
 import DeviceDisc from './DeviceDisc.vue'
 
 const props = defineProps<{ device: DeviceView }>()
-defineEmits<{ open: [] }>()
+const emit = defineEmits<{ open: []; showOnMap: [] }>()
 
 const { t } = useI18n()
 const { name, fresh, lastReportAgo, updating, battery, locate, remove } = useDevice(
@@ -61,6 +61,10 @@ const { name, fresh, lastReportAgo, updating, battery, locate, remove } = useDev
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem :disabled="!device.location" @click="emit('showOnMap')">
+            <MapPinIcon class="size-4" />
+            {{ t('friends.devices.showOnMap') }}
+          </DropdownMenuItem>
           <DropdownMenuItem :disabled="updating" @click="locate">
             <RefreshCwIcon class="size-4" />
             {{ t('friends.devices.update') }}

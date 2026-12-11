@@ -18,6 +18,7 @@
 * iPhone: continue a place, directions or canvas on your Mac or iPad with Handoff.
 * iPhone: Visual Intelligence finds your saved places in what the camera or a screenshot shows.
 * New app icon, with dark and tinted versions on iPhone and a themed icon on Android.
+* See your other phones and tablets on the map with your friends, and tap one to open it.
 * See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.

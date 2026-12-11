@@ -56436,7 +56436,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa."
+            "value": "Los cambios rápidos y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa."
           }
         }
       }
@@ -66806,7 +66806,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cualquier id de modelo de OpenRouter que admita herramientas"
+            "value": "Cualquier ID de modelo de OpenRouter que admita herramientas"
           }
         }
       }
@@ -66840,7 +66840,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Debe coincidir con la URI registrada en tu app OAuth de OSM. OSM exige HTTPS."
+            "value": "Debe coincidir con la URI de redirección registrada en tu aplicación OAuth de OSM. OSM exige HTTPS."
           }
         }
       }
@@ -66908,7 +66908,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otro Barrelman por el que calcular rutas. El host de arriba responde cuando este no puede."
+            "value": "Otro Barrelman con el que calcular rutas. Si no puede, responde el host de arriba."
           }
         }
       }
@@ -67112,7 +67112,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo de Quackback: Ajustes → Widget → Instalar."
+            "value": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo en Quackback, en Settings → Widget → Install."
           }
         }
       }
@@ -67520,7 +67520,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola"
+            "value": "Esta instancia no puede recibir la redirección. Después de autorizar, copia la URL a la que te lleva OpenStreetMap y ejecuta window.__osmDevCallback('URL') en la consola"
           }
         }
       }
@@ -70002,7 +70002,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina el rol para siempre. | Esto quita el rol a {count} usuario y lo elimina para siempre. | Esto quita el rol a {count} usuarios y lo elimina para siempre."
+            "value": "Se eliminará el rol para siempre. | Se quitará el rol a {count} usuario y se eliminará para siempre. | Se quitará el rol a {count} usuarios y se eliminará para siempre."
           }
         }
       }
@@ -70257,7 +70257,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina al usuario para siempre y cierra todas sus sesiones."
+            "value": "Se eliminará al usuario para siempre y se cerrarán todas sus sesiones."
           }
         }
       }

@@ -4492,7 +4492,7 @@
         "disconnect": "Desconectar",
         "viewProfile": "Ver perfil de OSM",
         "configureOAuthApp": "Configurar aplicación OAuth en el servidor OSM",
-        "devCallbackInstructions": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola",
+        "devCallbackInstructions": "Esta instancia no puede recibir la redirección. Después de autorizar, copia la URL a la que te lleva OpenStreetMap y ejecuta window.__osmDevCallback('URL') en la consola",
         "manualCallbackNoCode": "Esa URL no tiene código de autorización. Copia la dirección completa, incluido todo lo que va después del ?",
         "connect": "Conectar"
       },
@@ -4524,7 +4524,7 @@
         },
         "model": {
           "label": "Modelo",
-          "description": "Cualquier id de modelo de OpenRouter que admita herramientas"
+          "description": "Cualquier ID de modelo de OpenRouter que admita herramientas"
         },
         "whitelabelUrl": {
           "label": "Sitio de marca blanca",
@@ -4532,7 +4532,7 @@
         },
         "widgetSecret": {
           "label": "Secreto de firma del widget",
-          "description": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo de Quackback: Ajustes → Widget → Instalar."
+          "description": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo en Quackback, en Settings → Widget → Install."
         },
         "server": {
           "label": "Servidor",
@@ -4554,11 +4554,11 @@
         },
         "redirectUri": {
           "label": "URI de redirección",
-          "description": "Debe coincidir con la URI registrada en tu app OAuth de OSM. OSM exige HTTPS."
+          "description": "Debe coincidir con la URI de redirección registrada en tu aplicación OAuth de OSM. OSM exige HTTPS."
         },
         "routingHost": {
           "label": "Host de rutas",
-          "description": "Otro Barrelman por el que calcular rutas. El host de arriba responde cuando este no puede."
+          "description": "Otro Barrelman con el que calcular rutas. Si no puede, responde el host de arriba."
         },
         "routingApiKey": {
           "label": "Clave de API de rutas",
@@ -4605,7 +4605,7 @@
         "updated": "Usuario actualizado",
         "updateFailed": "No se pudo actualizar el usuario",
         "deleteTitle": "¿Eliminar a {name}?",
-        "deleteDescription": "Esto elimina al usuario para siempre y cierra todas sus sesiones.",
+        "deleteDescription": "Se eliminará al usuario para siempre y se cerrarán todas sus sesiones.",
         "deleted": "Usuario eliminado",
         "deleteFailed": "No se pudo eliminar el usuario"
       },
@@ -4621,7 +4621,7 @@
         "updated": "Rol actualizado",
         "updateFailed": "No se pudo actualizar el rol",
         "deleteTitle": "¿Eliminar «{name}»?",
-        "deleteDescription": "Esto elimina el rol para siempre. | Esto quita el rol a {count} usuario y lo elimina para siempre. | Esto quita el rol a {count} usuarios y lo elimina para siempre.",
+        "deleteDescription": "Se eliminará el rol para siempre. | Se quitará el rol a {count} usuario y se eliminará para siempre. | Se quitará el rol a {count} usuarios y se eliminará para siempre.",
         "deleted": "Rol eliminado",
         "deleteFailed": "No se pudo eliminar el rol",
         "notFound": "Rol no encontrado",
@@ -5482,7 +5482,7 @@
     "defaultEditComment": "Actualizar {name}",
     "connectTitle": "Conecta tu cuenta de OpenStreetMap",
     "connectDescription": "Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.",
-    "connectHereDescription": "Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.",
+    "connectHereDescription": "Los cambios rápidos y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.",
     "connectAction": "Conectar cuenta",
     "rawKey": "clave",
     "rawValue": "valor",

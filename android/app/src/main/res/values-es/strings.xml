@@ -3319,7 +3319,7 @@
     <string name="quickEdit__conflictError">Este lugar cambió en OpenStreetMap mientras lo editabas. Se ha cargado la versión más reciente.</string>
     <string name="quickEdit__connectAction">Conectar cuenta</string>
     <string name="quickEdit__connectDescription">Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.</string>
-    <string name="quickEdit__connectHereDescription">Las ediciones rápidas y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.</string>
+    <string name="quickEdit__connectHereDescription">Los cambios rápidos y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.</string>
     <string name="quickEdit__connectTitle">Conecta tu cuenta de OpenStreetMap</string>
     <string name="quickEdit__defaultAddComment">Añadir {name}</string>
     <string name="quickEdit__defaultEditComment">Actualizar {name}</string>
@@ -3929,13 +3929,13 @@
     <string name="settings__integrations__fields__endpoint__label">Endpoint</string>
     <string name="settings__integrations__fields__host__label">Host</string>
     <string name="settings__integrations__fields__mapKey__label">MAP_KEY</string>
-    <string name="settings__integrations__fields__model__description">Cualquier id de modelo de OpenRouter que admita herramientas</string>
+    <string name="settings__integrations__fields__model__description">Cualquier ID de modelo de OpenRouter que admita herramientas</string>
     <string name="settings__integrations__fields__model__label">Modelo</string>
-    <string name="settings__integrations__fields__redirectUri__description">Debe coincidir con la URI registrada en tu app OAuth de OSM. OSM exige HTTPS.</string>
+    <string name="settings__integrations__fields__redirectUri__description">Debe coincidir con la URI de redirección registrada en tu aplicación OAuth de OSM. OSM exige HTTPS.</string>
     <string name="settings__integrations__fields__redirectUri__label">URI de redirección</string>
     <string name="settings__integrations__fields__routingApiKey__description">La clave de API del host de rutas, si es distinta</string>
     <string name="settings__integrations__fields__routingApiKey__label">Clave de API de rutas</string>
-    <string name="settings__integrations__fields__routingHost__description">Otro Barrelman por el que calcular rutas. El host de arriba responde cuando este no puede.</string>
+    <string name="settings__integrations__fields__routingHost__description">Otro Barrelman con el que calcular rutas. Si no puede, responde el host de arriba.</string>
     <string name="settings__integrations__fields__routingHost__label">Host de rutas</string>
     <string name="settings__integrations__fields__server__description">A qué instancia de OpenStreetMap conectarse</string>
     <string name="settings__integrations__fields__server__label">Servidor</string>
@@ -3947,7 +3947,7 @@
     <string name="settings__integrations__fields__url__label">URL de la instancia</string>
     <string name="settings__integrations__fields__whitelabelUrl__description">Tu sitio de reservas, donde los huéspedes pagan</string>
     <string name="settings__integrations__fields__whitelabelUrl__label">Sitio de marca blanca</string>
-    <string name="settings__integrations__fields__widgetSecret__description">Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo de Quackback: Ajustes → Widget → Instalar.</string>
+    <string name="settings__integrations__fields__widgetSecret__description">Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo en Quackback, en Settings → Widget → Install.</string>
     <string name="settings__integrations__fields__widgetSecret__label">Secreto de firma del widget</string>
     <string name="settings__integrations__filter__cloud">En la nube</string>
     <string name="settings__integrations__filter__connected">Conectado</string>
@@ -3971,7 +3971,7 @@
     <string name="settings__integrations__osm__configureOAuthApp">Configurar aplicación OAuth en el servidor OSM</string>
     <string name="settings__integrations__osm__connect">Conectar</string>
     <string name="settings__integrations__osm__connected">Cuenta de OpenStreetMap conectada exitosamente</string>
-    <string name="settings__integrations__osm__devCallbackInstructions">Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback(\'URL\') en la consola</string>
+    <string name="settings__integrations__osm__devCallbackInstructions">Esta instancia no puede recibir la redirección. Después de autorizar, copia la URL a la que te lleva OpenStreetMap y ejecuta window.__osmDevCallback(\'URL\') en la consola</string>
     <string name="settings__integrations__osm__disconnect">Desconectar</string>
     <string name="settings__integrations__osm__disconnectError">Error al desconectar la cuenta de OpenStreetMap</string>
     <string name="settings__integrations__osm__disconnected">Cuenta de OpenStreetMap desconectada</string>
@@ -4117,7 +4117,7 @@
     <string name="settings__users__roles__create">Crear rol</string>
     <string name="settings__users__roles__created">Rol creado</string>
     <string name="settings__users__roles__custom">Personalizado</string>
-    <string name="settings__users__roles__deleteDescription">Esto elimina el rol para siempre. | Esto quita el rol a {count} usuario y lo elimina para siempre. | Esto quita el rol a {count} usuarios y lo elimina para siempre.</string>
+    <string name="settings__users__roles__deleteDescription">Se eliminará el rol para siempre. | Se quitará el rol a {count} usuario y se eliminará para siempre. | Se quitará el rol a {count} usuarios y se eliminará para siempre.</string>
     <string name="settings__users__roles__deleteFailed">No se pudo eliminar el rol</string>
     <string name="settings__users__roles__deleteTitle">¿Eliminar «{name}»?</string>
     <string name="settings__users__roles__deleted">Rol eliminado</string>
@@ -4132,7 +4132,7 @@
     <string name="settings__users__roles__updateFailed">No se pudo actualizar el rol</string>
     <string name="settings__users__roles__updated">Rol actualizado</string>
     <string name="settings__users__title">Usuarios y Roles</string>
-    <string name="settings__users__users__deleteDescription">Esto elimina al usuario para siempre y cierra todas sus sesiones.</string>
+    <string name="settings__users__users__deleteDescription">Se eliminará al usuario para siempre y se cerrarán todas sus sesiones.</string>
     <string name="settings__users__users__deleteFailed">No se pudo eliminar el usuario</string>
     <string name="settings__users__users__deleteTitle">¿Eliminar a {name}?</string>
     <string name="settings__users__users__deleted">Usuario eliminado</string>

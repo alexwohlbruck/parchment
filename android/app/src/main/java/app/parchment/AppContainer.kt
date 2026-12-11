@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.debounce
 import app.parchment.services.platform.SharedPlaceService
 import app.parchment.services.platform.MapLinkService
 import app.parchment.services.platform.PlatformShortcuts
+import app.parchment.services.platform.SystemSearchIndex
+import app.parchment.lib.platform.systemSearchEntries
 import app.parchment.services.platform.DirectionsHomeTile
 import app.parchment.services.platform.PlatformSnapshotStore
 import app.parchment.services.widgets.WidgetStore
@@ -614,10 +616,13 @@ class AppContainer(context: Context) {
         },
         awaitSettings = storage::awaitLoaded,
     )
-    /** A search shortcut asked for the search field. */
+    /** Debug builds: a guidance card shown in picture-in-picture without a route (`notification-fixture pip-…`). */
+    val pipPreview = MutableStateFlow<app.parchment.services.guidance.GuidanceNotificationContent?>(null)
+        /** A search shortcut asked for the search field. */
     val searchRequested = MutableStateFlow(false)
     val platformSnapshot = PlatformSnapshotStore(context.applicationContext, scope) { strings.t(it) }
     val widgetStore = WidgetStore(context.applicationContext)
+    private val systemSearch = SystemSearchIndex(context.applicationContext, strings)
     val mapLinks = MapLinkService(api)
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
     val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
@@ -682,6 +687,7 @@ class AppContainer(context: Context) {
             if (!snapshot.signedIn) {
                 widgetStore.clear()
                 PlatformShortcuts.clear(context)
+                scope.launch { systemSearch.clear() }
             }
             PlatformShortcuts.publish(context, snapshot, strings)
             DirectionsHomeTile.refresh(context)
@@ -696,6 +702,10 @@ class AppContainer(context: Context) {
             combine(platformSnapshot.snapshot, collectionsStore.collections, bookmarksStore.bookmarks) { snapshot, collections, bookmarks ->
                 if (snapshot.signedIn) shareCollections(collections, bookmarks).map { it.id to collectionsStore.displayName(it) } else emptyList()
             }.debounce(SHARE_TARGETS_DEBOUNCE_MS).distinctUntilChanged().collect { PlatformShortcuts.publishShareTargets(context, it) }
+        }
+        scope.launch {
+            combine(platformSnapshot.snapshot, collectionsStore.collections, routesStore.routes, canvasesStore.canvases, recentsStore.searches.entries, ::systemSearchEntries)
+                .debounce(SHARE_TARGETS_DEBOUNCE_MS).distinctUntilChanged().collect { systemSearch.replace(it) }
         }
         authBootstrap.observe(ProcessLifecycleOwner.get().lifecycle)
         authBootstrap.onForeground(guidanceStore::foregrounded)

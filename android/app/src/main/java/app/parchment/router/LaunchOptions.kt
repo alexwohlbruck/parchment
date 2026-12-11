@@ -173,6 +173,8 @@ data class LaunchOptions(
     val settingsSheet: String? = null,
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
+    /** `--es tile-status-fixture busy|settled|failed`: the dashboard tiles' statuses from a scenario (30). */
+    val tileStatusFixture: String? = null,
     /** `--es lookout-tab friends|devices|trackers|invitations` opens Lookout on that tab. */
     val lookoutTab: String? = null,
     /** With the friends fixture, `--es devices-fixture secondary|no-primary` sets the Devices tab's state. */
@@ -262,6 +264,7 @@ data class LaunchOptions(
                 adminFixture = intent.getBooleanExtra("admin-fixture", false),
                 settingsSheet = intent.getStringExtra("settings-sheet"),
                 askFixture = intent.getStringExtra("ask-fixture"),
+                tileStatusFixture = intent.getStringExtra("tile-status-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },

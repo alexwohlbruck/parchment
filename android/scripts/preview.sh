@@ -8,7 +8,7 @@
 #                      [--layers map|collections|canvases[:full]] [--expand <groupId>[,…]] [--all-layers]
 #                      [--layer-on <groupId>[,…]] [--layer-appearance <groupId>=<id>] [--map-time <day>,<minutes>]
 #                      [--basemap standard|hybrid|satellite] [--accent <id>|wallpaper] [--time <ISO instant>] [--search <query>]
-#                      [--settings-search <query>] [--preview <settings-preview>]
+#                      [--settings-search <query>] [--preview <settings-preview>] [--tile-status-fixture busy|settled|failed]
 #                      [--avd <name>] [--wait <seconds>] [--headless]
 #
 # --url opens any web path (e.g. /place/node/1, /settings, /nope); --route and --sheet
@@ -70,6 +70,7 @@ while [[ $# -gt 0 ]]; do
     --search) EXTRAS+=(--es search "'$2'"); shift 2 ;;
     --settings-search) EXTRAS+=(--es settings-search "'$2'"); shift 2 ;;
     --preview) EXTRAS+=(--es preview "$2"); shift 2 ;;
+    --tile-status-fixture) EXTRAS+=(--es tile-status-fixture "$2"); shift 2 ;;
     --signed-out) SIGNED_OUT=true; shift ;;
     --avd) AVD="$2"; shift 2 ;;
     --wait) WAIT="$2"; shift 2 ;;

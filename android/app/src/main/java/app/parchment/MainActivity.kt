@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
         if (launch.widgetFixture) app.parchment.views.debug.WidgetFixture.install(container)
         launch.frequentsFixture?.let { container.bookmarksStore.fixture = app.parchment.views.debug.FrequentsFixture.bookmarks(it) }
         launch.notificationFixture?.let { app.parchment.views.debug.NotificationFixture.post(this, container, it) }
+        container.tileStatusFixture = launch.tileStatusFixture
         launch.askFixture?.let { container.useAskFixture(app.parchment.views.debug.AskFixture(this, it)) }
         if (launch.fillDock) container.fillWatchedDock()
         container.offlineStore.fixture = launch.offlineFixtureAreas

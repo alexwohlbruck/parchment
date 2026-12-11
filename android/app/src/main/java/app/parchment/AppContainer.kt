@@ -295,6 +295,9 @@ class AppContainer(context: Context) {
     /** `--ez allow-screenshots true` (debug): the recovery words skip `FLAG_SECURE`, so the spec's screenshots can be taken. */
     @Volatile var allowSecureScreenshots = false
 
+    /** `--es tile-status-fixture <scenario>` (debug): the dashboard tiles' statuses (30). */
+    @Volatile var tileStatusFixture: String? = null
+
     /** `--es ask-fixture <scenario>` (debug): Ask answers from the stand-in, signed in or not. */
     @Volatile var askFixture = false
 

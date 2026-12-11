@@ -5395,7 +5395,8 @@
     "autoOn": {
       "normal": "Batería al {percent}%: ahorro de batería activado",
       "extreme": "Batería al {percent}%: ahorro de batería extremo activado"
-    }
+    },
+    "system": "El ahorro de batería del teléfono está activado, así que el mapa consume menos energía"
   },
   "geoFile": {
     "export": "Exportar",

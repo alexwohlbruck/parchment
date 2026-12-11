@@ -3223,6 +3223,7 @@
     <string name="powerSaver__autoOn__extreme" formatted="false">Batería al {percent}%: ahorro de batería extremo activado</string>
     <string name="powerSaver__autoOn__normal" formatted="false">Batería al {percent}%: ahorro de batería activado</string>
     <string name="powerSaver__indicator">El ahorro de batería está activado</string>
+    <string name="powerSaver__system">El ahorro de batería del teléfono está activado, así que el mapa consume menos energía</string>
     <string name="profileMenu__accountAndSettings">Cuenta y configuración</string>
     <string name="profileMenu__apiDocs">API Docs</string>
     <string name="profileMenu__checkForUpdates">Buscar actualizaciones</string>

@@ -1,0 +1,184 @@
+# 25 · My location, weather and battery saver
+
+Three small web features the apps only had placeholders for:
+
+- **My location:** the page that opens when the user taps their own location dot. It names where they are, how precise the fix is, and offers free roam (14f's split button) and Directions from here.
+- **Weather:** a chip in the map's top-left corner with the temperature and air quality at the map's centre, which opens the current conditions.
+- **Battery saver indicator:** a leaf in the same corner while battery saver is on.
+
+Needs [02](02-layout.md) (the top-left slot), [10](10-place.md) (the place panel), [14f](14f-guidance-extras.md) (free roam) and [11](11-settings.md) (Map controls). It clones:
+
+- `web/src/views/my-location/MyLocation.vue`, its slots in `components/place/PlacePanel.vue`, and `services/layers/markers/user-location-layer.ts` (tapping the dot opens it)
+- `web/src/components/weather/WeatherControl.vue` and `WeatherDetailsDialog.vue`
+- `web/src/services/weather.service.ts`, `web/src/lib/weather/weather-units.ts` and `lib/weather/aqi.ts`
+- `server/src/controllers/environment/weather.controller.ts` (`GET /weather`) and `WeatherData` in `server/src/types/integration/weather.types.ts`
+- `web/src/components/power/BatterySaverControl.vue`, `stores/power.store.ts` and `lib/power/power-saver.ts`
+- `web/src/views/Map.vue`, which places `WeatherControl`, `BatterySaverControl` and `ScaleControl` top-left
+
+## Scope
+
+**In this phase:**
+
+1. The top-left corner: the weather chip, then the battery saver leaf.
+2. The weather details sheet.
+3. The Weather row in Settings › Appearance › Map controls.
+4. The My location page and opening it from the location dot.
+
+**Deferred:**
+
+- **The scale bar.** Neither app has a scale control yet; the corner leaves room for it after the leaf.
+- **The in-app battery saver levels** (11's Behavior › Battery saver row: Off, On, Extreme, and turning on at a battery level). Until that ships, the apps' battery saver is the system's: Low Power Mode on iOS, Battery Saver on Android, which the apps' power budget already follows (14e, perf). The leaf shows while it's on.
+
+## Top-left corner (`views/Map.vue`)
+
+A column at the top leading corner, under the safe area, on the same top line as the compass: the weather chip, then the leaf, 8 pt / 8 dp apart. Both fade in and out (the web's `TransitionFade`). On the wide layout the corner sits beside the floating card, as the web's desktop map does.
+
+## Weather
+
+### When it shows
+
+All of:
+
+- the Map controls setting **Weather** is Always (`controlSettings.weather`, default Always; stored per device as `map-control-weather`, not synced, as on the web)
+- the map is at zoom 9 or closer (`MIN_ZOOM_LEVEL`)
+- the last request for this area succeeded
+
+While a request is in flight the chip hides (the web's `!loading`), then shows the new reading. A failure hides it silently: no toast, no error. A server without a weather integration answers 503, so the chip stays hidden there. The web also checks `integrationsStore.isWeatherActive`; the apps don't (see *Platform differences*).
+
+### When it refreshes (`weather.service.ts`)
+
+On every camera change, debounced by 500 ms. Below zoom 9 the reading clears at once. Otherwise it fetches when any of these holds:
+
+- there's no cached reading
+- the cached one is older than 10 minutes
+- the map's centre has moved more than 25 km from where it was taken (haversine)
+
+Otherwise the cached reading stays.
+
+### Request
+
+`GET /weather?lat=<centre lat>&lng=<centre lng>&lang=<app language's base code, e.g. en, es>`. Public; signed-in sessions get the higher rate limit. The answer is `WeatherData`:
+
+```
+locationName?, temperature, temperatureFeelsLike, temperatureMin?, temperatureMax?, humidity?, pressure?,
+windSpeed? (m/s), windDirection? (deg), cloudiness? (%), visibility? (m), condition, conditionDescription,
+conditionIcon, airQuality? { standard, index, severity 1–6, dominant, source?, stationName? }, timestamp,
+sunrise?, sunset? (ISO 8601)
+```
+
+All temperatures are Celsius; the apps convert.
+
+### Units (`weather-units.ts`)
+
+- **Temperature:** whole degrees; Fahrenheit is `round(c × 9 / 5 + 32)` in imperial, else `round(c)`. A missing or NaN reading shows `–`.
+- **Wind:** `round(m/s × 2.237)` mph, or `× 3.6` km/h. Direction as one of 16 compass points: `N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW`, index `round(deg / 22.5) mod 16`.
+- **Visibility:** miles (÷ 1609.34) or km (÷ 1000); whole from 10 up, one decimal below.
+- Unit labels: `guidance.units.{mph,kmh,mi,km}`; `°F` / `°C`, `%` and `hPa` are symbols, not copy.
+
+### Condition icon
+
+From `condition`, `conditionDescription` (both lowercased) and whether `conditionIcon` ends in `n` (night), first match wins — `WeatherControl.vue`'s order, which both the chip and the sheet use:
+
+| Match | Icon |
+|---|---|
+| condition has `thunder` or `storm` | cloud with lightning |
+| `drizzle`: description `light` by day | sun behind rain cloud; else drizzle |
+| `rain`: description `freezing` or `sleet` | hail / sleet |
+| `rain`: `light` or `shower` by day | sun behind rain cloud |
+| `rain`: `heavy`, `extreme` or `ragged` | heavy rain |
+| `rain` | rain |
+| `snow`: description `sleet` or `rain` | sleet; `heavy` → snowflake; else snow cloud |
+| `mist`, `fog`, `haze`, `dust`, `sand`, `ash`, `smoke` | fog |
+| `squall`, `tornado` | wind |
+| `cloud`: description `few` or `scattered` | sun (moon at night) behind cloud; else cloud |
+| `clear`, or nothing matched | sun, or moon at night |
+
+### Chip
+
+- The condition icon and the temperature with a degree sign (`8°`), the temperature in bold.
+- Under it, when the reading has air quality: the severity word `weather.aqi.levels.<severity>` in small bold type, then a 6 pt dot in the severity colour.
+- Accessibility label: `conditionDescription, 8°F` and, with air quality, ` • weather.airQuality: <word>` (the web's `title`).
+- Tapping it opens the details sheet.
+
+**Severity colours** (1–6): green, yellow, orange, red, purple, maroon (the web's forest, amber, compass, coral, violet, compass-900). They're a data scale, like transit line colours, so they don't follow the theme or Wallpaper colours.
+
+### Details sheet (`WeatherDetailsDialog.vue`)
+
+- **Title:** `locationName`, or `weather.title`. **Subtitle:** `weather.subtitle`.
+- **Now:** the condition icon, the temperature large (`8°`), `conditionDescription` capitalised, and when both are present `H: 9°  L: 6°`.
+- **Air quality**, when present: `weather.airQuality` as the label; the category word from the reading's own standard, `weather.aqi.categories.<standard>.<severity>`, falling back to `weather.aqi.levels.<severity>`; a line `<index> · weather.aqi.standards.<standard> · weather.aqi.dominant: weather.aqi.pollutants.<dominant>`; then `OpenAQ · <stationName>` or `OpenAQ` (required by OpenAQ's terms). The severity dot trails.
+- **Readings**, each only when present: Feels like (`weather.feelsLike`, `5°F`), Humidity (`weather.humidity`, `78%`), Wind (`weather.wind`, `15 mph NNW`), Visibility (`weather.visibility`, `6.2 mi`), Pressure (`weather.pressure`, `1005 hPa`), Cloudiness (`weather.cloudiness`, `100%`). Feels like, humidity, wind speed, visibility and pressure hide at 0, as the web's truthiness checks do; cloudiness shows at 0.
+- **Sun:** Sunrise (`weather.sunrise`) and Sunset (`weather.sunset`) in the device's short time format.
+- The sheet shows the reading it opened with; it doesn't refresh while open.
+
+## Battery saver indicator (`BatterySaverControl.vue`)
+
+- **Shows** while battery saver is on: in the apps, while the system's Low Power Mode (iOS) or Battery Saver (Android) is on, followed live.
+- **Look:** a map control with the leaf glyph, the size of the compass. Label `powerSaver.indicator` ("Battery saver is on") for accessibility and the pointer tooltip.
+- **Tap:** shows `powerSaver.indicator` with `powerSaver.system` under it ("Your phone's battery saver is on, so the map uses less power"), anchored to the leaf. The web opens Settings › Behavior › Battery saver; the apps open it there once 11's row ships.
+- **The low-battery toast** (`powerSaver.autoOn.*`) belongs to the in-app levels and is deferred with them. The system already announces its own saver.
+
+## My location (`MyLocation.vue`)
+
+**Opens** at `/location` (`AppRoute.myLocation`), by tapping the user's location dot on the map, or by a link. While open, the map stays where it is; nothing else is selected.
+
+**Locating:** the page reads the app's location service. With no fix yet it shows the header's waiting line and disables the free-roam button.
+
+**The place:** on the first fix, and only once per opening, it asks for the place there: `GET /places/details?lat=<lat>&lng=<lng>` (the web's `fetchPlaceDetailsByCoordinates`). Until it answers, and if it fails, the page is built from a place with just that point, so the panel still shows the coordinates. While it loads, the panel's loading placeholder shows under the header.
+
+**Header** (replaces the place header):
+
+- Title `myLocation.title` ("My location").
+- Second line: `<label> · <accuracy>`, or `guidance.waitingForLocation` with no fix.
+  - **Label:** the resolved place's name, else its formatted address (`formatAddress`), else the coordinates to 5 decimals: `35.22712, -80.84313`.
+  - **Accuracy:** `myLocation.accuracy` with `{distance}` = the fix's horizontal accuracy through `bannerDistance` (14e) and `guidance.units.<unit>`: "Within 10 m", "Within 30 ft". Left out when the fix has no accuracy.
+
+**Actions** (replace the place's action row):
+
+- **Free roam split button** (14f): the main part reads `guidance.free.start.<mode>` ("Drive") with the mode's icon, for the remembered mode (`free-roam-mode`, default driving); the other part (`guidance.free.otherModes`, "Other ways to go") lists the two other modes the same way. Either starts free roam through guidance's permission flow (14e) and opens guidance. Disabled without a fix.
+- **Directions** (`directions.directions`): From becomes Current location (the place's Directions rule, 14), and Directions opens.
+- **Share** (`general.share`): the apps' share sheet with a link to the point, `/place/coords/<lat>/<lng>` (see *Platform differences*). Disabled without a fix.
+
+**Below:** the place panel's body for the resolved place, as on any place page: at a glance, Details (address, coordinates, what3words and so on), widgets and sources. The title that stays pinned as the card scrolls reads `myLocation.title`.
+
+## Strings
+
+New: `powerSaver.system` ("Your phone's battery saver is on, so the map uses less power"), read only by the apps until the in-app levels ship. The rest exist: `myLocation.{title, accuracy}`, `guidance.waitingForLocation`, `guidance.units.*`, `guidance.free.start.*`, `guidance.free.otherModes`, `directions.directions`, `general.share`, `weather.*`, `powerSaver.indicator`, `settings.mapSettings.controls.{weather, visibility.always, visibility.never}`.
+
+## Acceptance checks
+
+1. At zoom 12 over New York the chip shows the temperature in the unit system's unit; changing Units flips it without a new request.
+2. Zooming out past 9 hides the chip at once; zooming back in shows the cached reading without a request (within 10 minutes and 25 km).
+3. Panning 30 km fetches again (one request, 500 ms after the camera settles).
+4. With air quality in the answer, the chip shows the severity word and dot; the sheet shows the regional category (US: "Unhealthy for Sensitive Groups" at severity 3) and the OpenAQ line.
+5. A failed or 503 answer hides the chip and shows nothing else.
+6. Map controls › Weather › Never hides it; Always brings it back.
+7. Low Power Mode / Battery Saver on shows the leaf within a second; off hides it. Tapping it explains battery saver.
+8. Tapping the location dot opens My location: "My location", then the address and "Within 10 m" once the fix and place arrive.
+9. Without a fix the second line reads "Waiting for your location…" and Drive is disabled.
+10. Drive starts free roam; the other part lists Ride and Walk; after riding once, the button reads Ride.
+11. Directions opens with From set to Current location.
+12. Spanish: "Mi ubicación", "Precisión de 10 m", the weather sheet's labels.
+13. VoiceOver / TalkBack read the chip as "overcast clouds, 8°F", the leaf as "Battery saver is on".
+
+## Screenshots
+
+Light and dark of each, under `/tmp/parchment-native/25/` (the repo keeps none), named `<platform>-<light|dark>-<name>.png`:
+
+| Name | State |
+|---|---|
+| `map-weather` | the map at zoom 12 with the chip top-left |
+| `map-weather-aqi` | the chip with an air-quality reading |
+| `map-power` | the chip and the leaf, Low Power Mode / Battery Saver on |
+| `weather-sheet` | the details sheet, with air quality |
+| `my-location` | the page with an address and accuracy |
+| `my-location-waiting` | no fix yet |
+| `my-location-modes` | the split button's other modes open |
+
+## Platform differences
+
+- **The scale bar** isn't in the corner yet: the apps have no scale control.
+- **Battery saver is the system's** until 11's in-app levels ship (*Scope*). The leaf's tap explains it in place instead of opening a settings row that doesn't exist yet, and there's no low-battery toast.
+- **Weather isn't gated on the integrations list.** The apps load the configured integrations only for a signed-in user's own sealed configs (18), so they can't see the server's system-level OpenWeatherMap record; a server without one answers 503 and the chip stays hidden, which is the same outcome.
+- **Share on My location** isn't on the web page: Apple Maps and Google Maps both offer sharing your location from its card, so the apps do. It shares the point's link, which opens the same place on the web and in the apps.
+- **The sheet's icon mapping** is the chip's. The web's dialog has its own slightly different copy of the mapping; the apps use one.

@@ -47,7 +47,7 @@
             android:configChanges="locale|layoutDirection|orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
-            <layout android:minWidth="360dp" android:minHeight="480dp" />
+            <layout android:minWidth="280dp" android:minHeight="320dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

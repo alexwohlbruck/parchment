@@ -1,6 +1,7 @@
 package app.parchment.components.map.controls
 
 import androidx.compose.ui.semantics.role
+import app.parchment.components.shell.LocalScreenLayout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -75,9 +76,11 @@ fun CompassControl(state: MapCanvasState, modifier: Modifier = Modifier) {
             lingering = false
         }
     }
+    // A narrow window has room for the compass only while the map is turned.
+    val narrow = LocalScreenLayout.current.narrow
     AnimatedVisibility(
         visible = when (settings.compassVisibility) {
-            CompassVisibility.Always -> true
+            CompassVisibility.Always -> !narrow || tilted || lingering
             CompassVisibility.Never -> false
             CompassVisibility.WhileRotating -> tilted || lingering
         },

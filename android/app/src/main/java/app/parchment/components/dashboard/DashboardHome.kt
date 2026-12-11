@@ -21,6 +21,7 @@ import app.parchment.lib.shortcuts.chordFor
 import app.parchment.lib.shortcuts.keycaps
 import app.parchment.components.ui.focusOutline
 import app.parchment.components.ui.LARGE_TEXT_SCALE
+import app.parchment.components.shell.LocalScreenLayout
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.predictiveBackCollapse
 import app.parchment.components.ui.rememberPredictiveBack
@@ -285,7 +286,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
 private fun TileSection(title: String, tiles: List<DashboardTile>, onNavigate: (Route) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(title)
-        val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT_SCALE) 1 else 2
+        val columns = LocalScreenLayout.current.tileColumns(LocalDensity.current.fontScale, LARGE_TEXT_SCALE)
         tiles.chunked(columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { TileCard(it, { onNavigate(it.route) }, Modifier.weight(1f)) }

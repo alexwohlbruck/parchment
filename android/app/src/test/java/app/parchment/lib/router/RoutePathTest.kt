@@ -64,6 +64,7 @@ class RoutePathTest {
         "/routes/r1" to Route.RouteDetail("r1"),
         "/lookout" to Route.Lookout,
         "/lookout/friend/ada" to Route.FriendDetail("ada"),
+        "/lookout/device/d1" to Route.DeviceDetail("d1"),
         "/lookout/tracker/v1" to Route.TrackerDetail("v1"),
         "/timeline" to Route.Timeline(),
         "/timeline?day=2026-11-02" to Route.Timeline("2026-11-02"),

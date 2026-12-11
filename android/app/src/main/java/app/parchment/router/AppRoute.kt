@@ -58,6 +58,7 @@ enum class AppRoute(val id: String) {
     QUICK_EDIT_ELEMENT("quick-edit-element"),
     LOOKOUT("lookout"),
     FRIEND_DETAIL("friend-detail"),
+    DEVICE_DETAIL("device-detail"),
     TRACKER_DETAIL("tracker-detail"),
     TRANSIT_ROUTE("transit-route"),
     DASHBOARD("dashboard"),

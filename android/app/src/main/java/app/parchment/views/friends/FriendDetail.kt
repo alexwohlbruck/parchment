@@ -1,5 +1,15 @@
 package app.parchment.views.friends
 
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import app.parchment.components.friends.FriendLocationRequest
+import app.parchment.components.friends.rememberFriendLocationRequest
+import app.parchment.lib.friends.RequestAnswer
+import app.parchment.lib.time.isoString
+import app.parchment.router.LocalLaunchOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,10 +102,32 @@ fun FriendDetail(route: Route.FriendDetail) {
     val loaded by container.friendsStore.loaded.collectAsStateWithLifecycle()
     val positions by container.friendLocationsStore.positions.collectAsStateWithLifecycle()
     val identity by container.identityStore.state.collectAsStateWithLifecycle()
+    val launch = LocalLaunchOptions.current
     val friend = friends.firstOrNull { Handle.same(it.friendHandle, route.handle) }
     val position = positions[Handle.canonical(route.handle)]
     var panel by remember { mutableStateOf(FriendPanel.Card) }
     var flown by remember { mutableStateOf(false) }
+    val local = !Handle.isRemote(route.handle, identity.domain.orEmpty())
+    val request = rememberFriendLocationRequest(
+        route.handle, enabled = local,
+        lastFixAt = { container.friendLocationsStore.position(route.handle)?.location?.timestamp?.toLong() },
+        send = { reason ->
+            if (container.friendsFixture) {
+                val now = isoString(System.currentTimeMillis())
+                RequestAnswer("fresh", requestedAt = now, expiresAt = now)
+            } else container.locationSharingStore.request(route.handle, reason)
+        },
+    )
+    LaunchedEffect(request) {
+        if (container.friendsFixture && launch.requestFixture) {
+            val now = System.currentTimeMillis()
+            request?.showPending(RequestAnswer("requested", "fixture", isoString(now), isoString(now + 3_600_000)))
+        }
+    }
+    DisposableEffect(route.handle) {
+        container.friendLocationsStore.reveal(route.handle)
+        onDispose { container.friendLocationsStore.conceal(route.handle) }
+    }
 
     LaunchedEffect(route.handle) {
         container.friendsStore.loadAll()
@@ -127,14 +159,14 @@ fun FriendDetail(route: Route.FriendDetail) {
     }
     PanelSwitch(panel, FriendPanel::depth, onBack = { panel = FriendPanel.Card }.takeIf { panel != FriendPanel.Card }) { shown ->
         when (shown) {
-            FriendPanel.Card -> FriendCard(friend, position, safetyNumber, onSecurity = { panel = FriendPanel.Security })
+            FriendPanel.Card -> FriendCard(friend, position, safetyNumber, request, onSecurity = { panel = FriendPanel.Security })
             FriendPanel.Security -> FriendSecurity(friend, safetyNumber)
         }
     }
 }
 
 @Composable
-private fun FriendCard(friend: Friendship, position: FriendPosition?, safetyNumber: String?, onSecurity: () -> Unit) {
+private fun FriendCard(friend: Friendship, position: FriendPosition?, safetyNumber: String?, request: FriendLocationRequest?, onSecurity: () -> Unit) {
     val container = LocalAppContainer.current
     val records by container.friendKeyPinsStore.records.collectAsStateWithLifecycle()
     val unreadable by container.friendKeyPinsStore.unreadable.collectAsStateWithLifecycle()
@@ -144,11 +176,31 @@ private fun FriendCard(friend: Friendship, position: FriendPosition?, safetyNumb
     val flow = rememberBackgroundLocationFlow()
     val actions = rememberShareActions(flow)
     val sharing = remember(configs, tick) { container.locationSharingStore.config(friend.friendHandle) != null }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Hero(friend, position, tick)
+    val updating = request?.isUpdating(tick) == true
+    Column(
+        Modifier.fillMaxSize()
+            .pointerInput(request) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                        request?.interact()
+                    }
+                }
+            }
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Hero(friend, position, tick, updating, onStatus = { request?.open() })
         if (records[Handle.canonical(friend.friendHandle)]?.status == PinStatus.Mismatch) KeysChangedNotice(friend, safetyNumber)
         if (unreadable) PinsUnreadableNotice()
-        position?.let { LocationBlock(it) }
+        if (position != null && !(friend.locationOnRequest && updating)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LocationBlock(position)
+                if (friend.locationOnRequest) TheyllKnowLine(friend)
+            }
+        } else if (friend.locationOnRequest) {
+            OnRequestBlock(friend, updating || request?.answered != true)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SettingsSection(listOf(shareLocationRow(friend, actions, detailed = true)))
             if (sharing) BackgroundSharingLine(Modifier.padding(horizontal = 16.dp))
@@ -169,7 +221,7 @@ private fun FriendCard(friend: Friendship, position: FriendPosition?, safetyNumb
 }
 
 @Composable
-private fun Hero(friend: Friendship, position: FriendPosition?, tick: Long) {
+private fun Hero(friend: Friendship, position: FriendPosition?, tick: Long, updating: Boolean, onStatus: () -> Unit) {
     val container = LocalAppContainer.current
     val navigator = LocalAppNavigator.current
     val context = LocalContext.current
@@ -191,11 +243,21 @@ private fun Hero(friend: Friendship, position: FriendPosition?, tick: Long) {
                 Icon(painterResource(R.drawable.ic_content_copy), contentDescription = t("general.copy"), modifier = Modifier.size(18.dp))
             }
         }
-        position?.let { entry ->
+        if (updating) {
+            Row(
+                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                CircularProgressIndicator(Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                Text(t("friends.detail.updating"), style = MaterialTheme.typography.labelMedium)
+            }
+        } else position?.let { entry ->
             val sampled = entry.location.timestamp.toLong()
             val stale = FriendLocation.isStale(sampled, tick)
             Row(
-                Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+                Modifier.clip(CircleShape).clickable(onClick = onStatus)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -244,6 +306,36 @@ private fun Hero(friend: Friendship, position: FriendPosition?, tick: Long) {
         }
     }
     if (removing) RemoveFriendDialog(friend, onDismiss = { removing = false }) { navigator.replace(Route.Lookout) }
+}
+
+/** An on-request friend before their fix arrives: "Updating…", or that it isn't available, and that they'll know. */
+@Composable
+private fun OnRequestBlock(friend: Friendship, waiting: Boolean) {
+    val name = friendDisplayName(friend)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SettingsSection(
+            listOf(
+                SettingsRow(
+                    headline = if (waiting) t("friends.detail.updating") else t("friends.looks.unavailable", mapOf("name" to name)),
+                    leading = {
+                        if (waiting) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else SettingsIcon(painterResource(R.drawable.ic_visibility_off))
+                    },
+                ),
+            ),
+        )
+        TheyllKnowLine(friend)
+    }
+}
+
+@Composable
+private fun TheyllKnowLine(friend: Friendship) {
+    Text(
+        t("friends.looks.theyllKnow", mapOf("name" to friendDisplayName(friend))),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
 }
 
 /** Coordinates, then accuracy, altitude, speed, heading and battery, each only when known. */

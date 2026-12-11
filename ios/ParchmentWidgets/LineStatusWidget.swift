@@ -35,7 +35,7 @@ struct LineStatusProvider: TimelineProvider {
         guard let snapshot = PlatformSnapshotFile.read(), let api = SharedApi.client(snapshot) else {
             return LineStatusEntry(date: now, content: .signedOut)
         }
-        let lines = WidgetFeedFile.read().lines
+        let lines = LineStatus.watched(WidgetFeedFile.read().lines, ridden: TripMemoryFile.read().recentLines(now: now))
         guard !lines.isEmpty else { return LineStatusEntry(date: now, content: .noLines) }
         return LineStatusEntry(date: now, content: .status(lines, await WidgetSources.problems(lines, api: api, now: now)))
     }

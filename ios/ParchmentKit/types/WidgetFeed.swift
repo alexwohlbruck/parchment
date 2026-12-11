@@ -42,3 +42,21 @@ public nonisolated enum WidgetFeedFile {
         AppGroup.remove(name)
     }
 }
+
+public nonisolated enum TripMemoryFile {
+    static let name = "trip-memory.json"
+
+    public static func read() -> TripMemory {
+        AppGroup.read(name).flatMap { try? JSONDecoder().decode(TripMemory.self, from: $0) } ?? TripMemory()
+    }
+
+    public static func update(_ change: (inout TripMemory) -> Void) {
+        var memory = read()
+        change(&memory)
+        try? AppGroup.write(try JSONEncoder().encode(memory), to: name)
+    }
+
+    public static func clear() {
+        AppGroup.remove(name)
+    }
+}

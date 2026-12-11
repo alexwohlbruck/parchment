@@ -176,7 +176,10 @@ struct AskView: View {
         }
         if store.access?.allowed != true { await service.loadAccess(fresh: true) }
         if let id = query.thread {
-            if store.threadId == id { return }
+            if store.threadId == id {
+                if let current = store.current, let trip = current.trip, current.plan == nil { service.replan(trip) }
+                return
+            }
             await AskHistoryStore.shared.load()
             if let thread = AskHistoryStore.shared.thread(id) {
                 service.cancel()
@@ -223,6 +226,7 @@ struct AskView: View {
 
     /// The cited places through the search results layer, as search draws them, and the reach under them.
     private func showOnMap() {
+        store.enter()
         store.isOnMap = true
         search.begin(route)
         search.setResults(store.mapPlaces)
@@ -241,14 +245,14 @@ struct AskView: View {
         map.fit(centers + reach, maxZoom: 16)
     }
 
-    /// A view pushed over Ask keeps the question running; leaving Ask cancels it and clears the map.
+    /// Leaving Ask clears the map; a question still running carries on, and the dashboard reports it (30).
     private func leave() {
         store.isOnMap = false
         if search.route == route { search.isCovered = true }
         guard !Router.shared.contentStack.contains(where: { if case .ask = $0 { true } else { false } }) else { return }
-        service.cancel()
+        store.leave()
         if store.exchanges.contains(where: { $0.trip != nil }), !Self.keepsTrip(Router.shared.route) { DirectionsStore.shared.clearTrip() }
-        store.reset()
+        if !store.isRunning { store.reset() }
         if search.route == route { search.clear() }
         map.onSearchResultTap = nil
     }

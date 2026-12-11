@@ -76,7 +76,7 @@ final class AskService {
         store.apply(event)
         switch event {
         case .trip(let trip):
-            if let id = store.current?.id { preview(trip, exchange: id) }
+            if store.isOpen, let id = store.current?.id { preview(trip, exchange: id) }
         case .archived(let kind, let id, let archived):
             if kind == "route" { RoutesStore.shared.applyArchived(id, archived: archived) }
             if kind == "canvas" { CanvasesStore.shared.applyArchived(id, archived: archived) }

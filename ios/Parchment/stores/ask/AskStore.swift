@@ -18,6 +18,9 @@ final class AskStore {
     var suggests: Bool { isOffered && Self.preference("suggest") }
     /// Ask's reach and cited places are on the map: Ask is open and nothing covers it.
     var isOnMap = false
+    /// Ask is in the content stack; a question that ends while it isn't is reported on the dashboard (30).
+    private(set) var isOpen = false
+    private(set) var unseen: TileStatuses.AskUnseen?
 
     static func preference(_ key: String) -> Bool {
         AskPreferencesStore.shared.preferences.json[key]?.boolValue ?? true
@@ -37,13 +40,27 @@ final class AskStore {
         exchanges = AskReducer.start(exchanges, question: question, skill: skill, placeId: placeId, point: point, followUp: followUp, now: .now)
     }
 
-    func apply(_ event: AskEvent) { exchanges = AskReducer.apply(event, to: exchanges, now: .now) }
+    func apply(_ event: AskEvent) { finishing { exchanges = AskReducer.apply(event, to: exchanges, now: .now) } }
     func setPlan(_ id: UUID, _ plan: AskTripPlan) {
         guard let index = exchanges.firstIndex(where: { $0.id == id }) else { return }
         exchanges[index].plan = plan
     }
 
-    func fail(_ message: String) { exchanges = AskReducer.fail(exchanges, message: message, now: .now) }
+    func fail(_ message: String) { finishing { exchanges = AskReducer.fail(exchanges, message: message, now: .now) } }
+
+    func enter() {
+        isOpen = true
+        unseen = nil
+    }
+
+    func leave() { isOpen = false }
+
+    private func finishing(_ change: () -> Void) {
+        let wasRunning = isRunning
+        change()
+        guard wasRunning, !isOpen, let status = current?.status, status != .running else { return }
+        unseen = status == .error ? .error : .done
+    }
 
     /// Stop: the running exchange goes, and its question comes back for the composer.
     func removeRunning() -> String? {
@@ -62,5 +79,6 @@ final class AskStore {
     func reset() {
         exchanges = []
         threadId = nil
+        unseen = nil
     }
 }

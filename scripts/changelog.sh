@@ -20,6 +20,7 @@
 #   scripts/changelog.sh unreleased          Print the [Unreleased] body
 #   scripts/changelog.sh latest              Print the newest released section's body
 #   scripts/changelog.sh latest --plain      Same, rendered as plain text
+#   scripts/changelog.sh latest --plain N    Same, cut to whole lines within N bytes (store notes limits)
 #   scripts/changelog.sh release X.Y.Z       Stamp [Unreleased] as X.Y.Z, open a fresh one
 #
 set -euo pipefail
@@ -86,7 +87,9 @@ case "${1:-}" in
 
     latest)
         if [ "${2:-}" = "--plain" ]; then
-            section latest | drop_empty_sections | trim | plain
+            # Bytes over-count multibyte characters, so the cut errs short of the limit, never over.
+            section latest | drop_empty_sections | trim | plain \
+                | LC_ALL=C awk -v max="${3:-0}" '{ if (max && n + length($0) + 1 > max) exit; print; n += length($0) + 1 }'
         else
             section latest | drop_empty_sections | trim
         fi

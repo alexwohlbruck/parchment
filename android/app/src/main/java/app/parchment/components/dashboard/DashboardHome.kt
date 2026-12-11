@@ -197,10 +197,11 @@ private fun SearchRow(
     modifier: Modifier = Modifier,
 ) {
     val height = rememberSearchHeight()
+    val narrow = LocalScreenLayout.current.narrow
     Row(
         modifier = modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (narrow) 4.dp else 10.dp),
     ) {
         SearchField(search, onFocus, onSubmit, Modifier.weight(1f))
         if (!search.active) {
@@ -271,7 +272,7 @@ private fun SearchField(search: SearchSession, onFocus: () -> Unit, onSubmit: (S
                         IconButton(onClick = { search.query.clearText() }) {
                             Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.general__clearSearch), tint = colors.onSurfaceVariant)
                         }
-                    } else if (!search.active && rememberPaletteAvailable()) {
+                    } else if (!search.active && rememberPaletteAvailable() && !LocalScreenLayout.current.narrow) {
                         PaletteKeycap()
                     } else {
                         Spacer(Modifier.width(16.dp))

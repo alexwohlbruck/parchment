@@ -11,6 +11,10 @@ import app.parchment.lib.widgets.LeaveRide
 import app.parchment.lib.widgets.OpenSpan
 import app.parchment.lib.widgets.WantToGoPlace
 import app.parchment.lib.widgets.WidgetFriend
+import app.parchment.lib.widgets.WeekEntry
+import app.parchment.lib.widgets.WeekSummary
+import app.parchment.lib.widgets.weekStartMs
+import app.parchment.lib.widgets.weekSummary
 import app.parchment.lib.widgets.LineProblem
 import app.parchment.lib.widgets.WatchedLine
 import app.parchment.lib.widgets.NearbyCache
@@ -23,6 +27,23 @@ import kotlinx.coroutines.launch
 
 /** Widgets, shortcuts and the tile (23d, 23e) filled from fixtures, for the design pass. */
 object WidgetFixture {
+    /** A week of commuting by train, walking at lunch and a weekend drive. */
+    private fun fixtureWeek(now: Long): WeekSummary {
+        val zone = java.time.ZoneId.systemDefault()
+        val firstDay = java.time.temporal.WeekFields.of(java.util.Locale.getDefault()).firstDayOfWeek
+        val start = weekStartMs(now, zone, firstDay)
+        val at = { day: Int, hour: Double -> start + day * 86_400_000L + (hour * 3_600_000).toLong() }
+        val entries = (0 until 7).flatMap { day ->
+            (if (day < 5) listOf(
+                WeekEntry.Segment("walking", at(day, 8.0), 900.0), WeekEntry.Segment("transit", at(day, 8.2), 9_500.0),
+                WeekEntry.Segment("walking", at(day, 12.5), 1_800.0), WeekEntry.Segment("transit", at(day, 17.5), 9_500.0),
+                WeekEntry.Stop(Coordinates(35.2271 + day * 0.002, -80.8431), at(day, 12.6)),
+            ) else listOf(WeekEntry.Segment("driving", at(day, 11.0), 32_000.0), WeekEntry.Segment("cycling", at(day, 15.0), 6_000.0))) +
+                WeekEntry.Segment("walking", at(day - 7, 9.0), 22_000.0)
+        }
+        return weekSummary(entries, now, zone, firstDay)
+    }
+
     /** Where the fixture's user is. */
     val HERE = Coordinates(35.2101, -80.8590)
 
@@ -109,6 +130,8 @@ object WidgetFixture {
                     WidgetFriend("lee", "Lee Chen", "LC", "violet", lat = 35.1520, lng = -80.8270, updatedAtMs = now - 90 * 60_000L, place = "SouthPark"),
                 ),
                 friendsAtMs = now,
+                week = fixtureWeek(now),
+                weekAtMs = now,
             )
         }
         container.platformSnapshot.useFixture(PlatformSnapshot(true, listOf(home, work, stop)))

@@ -20,6 +20,9 @@ interface WidgetSurfaces {
     /** Whether an Around you widget is on the home screen. */
     suspend fun aroundYou(): Boolean
 
+    /** Whether a Your week widget is on the home screen. */
+    suspend fun yourWeek(): Boolean
+
     /** Whether a Leave by widget is on the home screen. */
     suspend fun leaveBy(): Boolean
 

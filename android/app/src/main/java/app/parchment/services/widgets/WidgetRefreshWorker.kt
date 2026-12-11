@@ -91,6 +91,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             if (surfaces.wantToGo()) WantToGoRefresh.refresh(context, container, now)
             if (surfaces.friends() || surfaces.aroundYou()) FriendsRefresh.refresh(container, now)
             if (surfaces.aroundYou()) AroundYouRefresh.refresh(context, container, now)
+            if (surfaces.yourWeek()) WeekRefresh.refresh(container, now)
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
             val cache = container.widgetStore.cache()

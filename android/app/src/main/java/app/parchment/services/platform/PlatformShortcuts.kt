@@ -12,6 +12,10 @@ import app.parchment.lib.i18n.Translate
 import app.parchment.lib.platform.PlatformSnapshot
 import app.parchment.lib.platform.SnapshotPlace
 import app.parchment.types.FrequentType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The launcher's shortcuts (23e): Search and Directions, then *Directions to* each frequent, at most four in all; and a
@@ -25,7 +29,10 @@ object PlatformShortcuts {
     private const val SHARE_PREFIX = "share-collection-"
     private const val SHARE_CATEGORY = "app.parchment.category.SAVE_TO_COLLECTION"
 
-    fun publish(context: Context, snapshot: PlatformSnapshot, t: Translate) {
+    /** ShortcutManager blocks on a system service that can stall start-up, so its calls run here, one at a time, in order. */
+    private val queue = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+    fun publish(context: Context, snapshot: PlatformSnapshot, t: Translate) = queue.launch {
         val fixed = listOf(
             ShortcutInfoCompat.Builder(context, SEARCH)
                 .setShortLabel(t("platform.shortcuts.search"))
@@ -55,7 +62,7 @@ object PlatformShortcuts {
     }
 
     /** Direct Share targets for [collections], kept off the launcher's long-press menu. */
-    fun publishShareTargets(context: Context, collections: List<Pair<String, String>>) {
+    fun publishShareTargets(context: Context, collections: List<Pair<String, String>>) = queue.launch {
         val current = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(SHARE_PREFIX) }
         val next = collections.mapIndexed { i, (id, name) ->
             ShortcutInfoCompat.Builder(context, SHARE_PREFIX + id)
@@ -76,7 +83,7 @@ object PlatformShortcuts {
     fun collectionOfShareShortcut(id: String): String? = id.takeIf { it.startsWith(SHARE_PREFIX) }?.removePrefix(SHARE_PREFIX)
 
     /** Tells the launcher a frequent's shortcut was used, so it ranks it. */
-    fun reportUsed(context: Context, placeId: String) = ShortcutManagerCompat.reportShortcutUsed(context, FREQUENT_PREFIX + placeId)
+    fun reportUsed(context: Context, placeId: String) = queue.launch { ShortcutManagerCompat.reportShortcutUsed(context, FREQUENT_PREFIX + placeId) }
 
     fun canPin(context: Context): Boolean = ShortcutManagerCompat.isRequestPinShortcutSupported(context)
 
@@ -92,7 +99,7 @@ object PlatformShortcuts {
     }
 
     /** Sign-out: no frequent of the account stays on the launcher, and pinned places stop opening. */
-    fun clear(context: Context) {
+    fun clear(context: Context) = queue.launch {
         val frequents = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.filter { it.startsWith(FREQUENT_PREFIX) || it.startsWith(SHARE_PREFIX) }
         ShortcutManagerCompat.removeDynamicShortcuts(context, frequents)
         context.getSystemService(ShortcutManager::class.java)?.pinnedShortcuts?.map { it.id }?.filter { it.startsWith("place:") }?.takeIf { it.isNotEmpty() }

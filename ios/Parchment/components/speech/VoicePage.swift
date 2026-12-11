@@ -10,13 +10,36 @@ struct VoicePage: View {
     @State private var installed = DeviceVoices.installed()
     @State private var online: [SpeechVoice] = []
     @State private var showingSteps = false
+    @State private var regionFilter: String?
+    @State private var genderFilter: String?
     @Environment(\.scenePhase) private var scenePhase
 
     private var language: String { AppLanguage.current.rawValue }
     private var deviceChoice: String? { settings.deviceVoices[language] }
     private var cloudChoice: String? { settings.speech.voice(for: language) }
-    private var neuralVoices: [NeuralVoice] { VoiceSelection.ranked(neural.voices, language: language) }
-    private var groups: [(quality: VoiceQuality, voices: [DeviceVoice])] { VoiceSelection.groups(installed, language: language) }
+    private var neuralVoices: [NeuralVoice] {
+        VoiceSelection.ranked(neural.voices, language: language).filter { shows($0.language, gender: $0.gender) }
+    }
+    private var groups: [(quality: VoiceQuality, voices: [DeviceVoice])] {
+        VoiceSelection.groups(installed, language: language).compactMap { group in
+            let voices = group.voices.filter { shows($0.language, gender: nil) }
+            return voices.isEmpty ? nil : (group.quality, voices)
+        }
+    }
+    private var onlineVoices: [SpeechVoice] { online.filter { shows($0.language, gender: $0.gender) }.sorted { $0.name < $1.name } }
+    private var base: String { VoiceFilters.baseLanguage(language) }
+    private var regions: [String] {
+        VoiceFilters.regions(neural.voices.map(\.language) + installed.map(\.language) + online.map(\.language), language: base)
+    }
+    private var genders: [String] {
+        VoiceFilters.genders(neural.voices.filter { VoiceFilters.baseLanguage($0.language) == base }.map(\.gender) + online.map(\.gender))
+    }
+    private var filtering: Bool { regionFilter != nil || genderFilter != nil }
+    private var nothingMatches: Bool { filtering && neuralVoices.isEmpty && groups.isEmpty && onlineVoices.isEmpty }
+
+    private func shows(_ tag: String, gender: String?) -> Bool {
+        VoiceFilters.matches(language: tag, gender: gender, region: regionFilter, wantedGender: genderFilter)
+    }
     private var premium: [DeviceVoice] { groups.first { $0.quality == .mostNatural }?.voices ?? [] }
 
     var body: some View {
@@ -30,6 +53,32 @@ struct VoicePage: View {
                 }
             } footer: {
                 Text("guidance.settings.voice.pickerDescription")
+            }
+            if regions.count > 1 || genders.count > 1 {
+                Section {
+                    HStack(spacing: 8) {
+                        if regions.count > 1 {
+                            Picker("guidance.settings.voice.allRegions", selection: $regionFilter) {
+                                Text("guidance.settings.voice.allRegions").tag(String?.none)
+                                ForEach(regions, id: \.self) { code in
+                                    Text(verbatim: Locale.current.localizedString(forRegionCode: code) ?? code).tag(Optional(code))
+                                }
+                            }
+                        }
+                        if genders.count > 1 {
+                            Picker("guidance.settings.voice.anyGender", selection: $genderFilter) {
+                                Text("guidance.settings.voice.anyGender").tag(String?.none)
+                                ForEach(genders, id: \.self) { Text(verbatim: t("guidance.settings.voice.genders.\($0)")).tag(Optional($0)) }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .pickerStyle(.menu)
+                    .labelsHidden()
+                    if nothingMatches {
+                        Text("guidance.settings.voice.noMatches").foregroundStyle(.secondary)
+                    }
+                }
             }
             Section {
                 Button { showingSteps = true } label: {
@@ -45,6 +94,7 @@ struct VoicePage: View {
                     }
                 }
             }
+            if !(filtering && neuralVoices.isEmpty && premium.isEmpty) {
             Section("guidance.settings.voice.qualities.mostNatural") {
                 if neural.state == .ready {
                     ForEach(neuralVoices) { voice in
@@ -59,14 +109,15 @@ struct VoicePage: View {
                 }
                 ForEach(premium) { voice in deviceRow(voice) }
             }
+            }
             ForEach(groups.filter { $0.quality != .mostNatural }, id: \.quality) { group in
                 Section(t("guidance.settings.voice.qualities.\(group.quality.key)")) {
                     ForEach(group.voices) { voice in deviceRow(voice) }
                 }
             }
-            if !online.isEmpty {
+            if !onlineVoices.isEmpty {
                 Section {
-                    ForEach(online.sorted { $0.name < $1.name }) { voice in
+                    ForEach(onlineVoices) { voice in
                         VoiceRow(name: voice.name, caption: caption(voice.language, gender: voice.gender),
                                  selected: deviceChoice == nil && cloudChoice == voice.id) {
                             settings.setVoice(language, cloud: voice.id)

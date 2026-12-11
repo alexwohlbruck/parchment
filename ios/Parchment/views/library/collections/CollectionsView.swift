@@ -66,7 +66,7 @@ struct CollectionsView: View {
                 if store.isFetching && !store.hasFetched {
                     ProgressView()
                 } else if store.isOffline {
-                    OfflineListState { Task { await store.refresh() } }
+                    OfflineListState(retry: { Task { await store.refresh() } })
                 } else {
                     LibraryEmptyState(kind: .nothing(systemImage: "folder", action: actions.create), singular: singular, plural: plural)
                 }
@@ -96,19 +96,31 @@ struct CollectionsView: View {
     private var plural: String { String(localized: "library.entities.collections.title.plural") }
 }
 
-/// A list with nothing cached and no connection (`offline.emptyState.*`).
-struct OfflineListState: View {
+/// A list with nothing cached and no connection (`offline.emptyState.*`). A list whose items can be made offline
+/// passes [create] in place of Retry, and says they'll sync (`offline-actions`).
+struct OfflineListState<Create: View>: View {
     var retry: () -> Void
+    @ViewBuilder var create: Create
 
     var body: some View {
         ContentUnavailableView {
             Label("offline.emptyState.title", systemImage: "wifi.slash")
         } description: {
-            Text("offline.emptyState.description")
+            Text(Create.self == EmptyView.self ? "offline.emptyState.description" : "offline.emptyState.descriptionCreatable")
         } actions: {
-            Button("offline.retry", action: retry)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+            if Create.self == EmptyView.self {
+                Button("offline.retry", action: retry)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            } else {
+                create
+            }
         }
+    }
+}
+
+extension OfflineListState where Create == EmptyView {
+    init(retry: @escaping () -> Void) {
+        self.init(retry: retry) { EmptyView() }
     }
 }

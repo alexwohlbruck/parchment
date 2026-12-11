@@ -48,7 +48,7 @@ struct RoutesView: View {
                 if store.isFetching && !store.hasFetched {
                     ProgressView()
                 } else if store.isOffline {
-                    OfflineListState { Task { await store.refresh() } }
+                    OfflineListState(retry: { Task { await store.refresh() } })
                 } else {
                     ContentUnavailableView(String(localized: "library.empty.noRoutes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }

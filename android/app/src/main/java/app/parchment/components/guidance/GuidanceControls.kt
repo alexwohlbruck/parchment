@@ -55,7 +55,7 @@ private val CAMERA_ICONS = mapOf(CameraMode.Follow3d to "Box", CameraMode.Headin
 
 private val SOUND_ICONS = mapOf(SoundMode.All to "Volume2", SoundMode.Alerts to "BellRing", SoundMode.Silent to "VolumeX")
 
-/** Sound, Overview and the camera mode, stacked bottom-right (`GuidanceMapButtons`). */
+/** Sound, Overview and the camera mode, stacked bottom-right (`GuidanceMapButtons`); [large] for the roomy dash. */
 @Composable
 fun GuidanceMapButtons(
     sound: SoundMode,
@@ -65,18 +65,21 @@ fun GuidanceMapButtons(
     onOverview: () -> Unit,
     onCamera: () -> Unit,
     modifier: Modifier = Modifier,
+    large: Boolean = false,
 ) {
     val t = rememberTranslate()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val size = if (large) Modifier.size(56.dp) else Modifier
+    val glyph = if (large) 26.dp else 22.dp
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (large) 16.dp else 12.dp)) {
         val soundLabel = t("guidance.sound.${sound.id}")
-        MapControlButton(onSound, Modifier.semantics { contentDescription = soundLabel }) { LucideIcon(SOUND_ICONS.getValue(sound), 22.dp) }
+        MapControlButton(onSound, size.semantics { contentDescription = soundLabel }) { LucideIcon(SOUND_ICONS.getValue(sound), glyph) }
         val overview = t("guidance.camera.overview")
-        MapControlButton(onOverview, Modifier.semantics { contentDescription = overview }) { LucideIcon("Route", 22.dp) }
+        MapControlButton(onOverview, size.semantics { contentDescription = overview }) { LucideIcon("Route", glyph) }
         val camera = if (following) t("guidance.camera.modes.${cameraMode.id}") else t("guidance.camera.resume")
-        MapControlButton(onCamera, Modifier.semantics { contentDescription = camera }) {
+        MapControlButton(onCamera, size.semantics { contentDescription = camera }) {
             if (following && cameraMode == CameraMode.NorthUp) {
-                CompassNeedle(Modifier.size(22.dp))
-            } else LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", 22.dp)
+                CompassNeedle(Modifier.size(glyph))
+            } else LucideIcon(if (following) CAMERA_ICONS.getValue(cameraMode) else "LocateFixed", glyph)
         }
     }
 }

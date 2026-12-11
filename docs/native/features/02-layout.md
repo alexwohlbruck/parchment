@@ -74,7 +74,7 @@ Positions match the web's mobile layout.
 The compass and the attribution ("i") are controls like Layers and Locate, and look like them on each platform:
 
 - **iOS:** the compass is a 44 pt glass coin (`CompassControl.swift`); the attribution is MapLibre's info button, tinted with the label colour.
-- **Android:** both are drawn by the app in Material 3, not MapLibre's bitmaps. The compass is a 40 dp `surfaceContainer` disc at the small FAB's elevation (3 dp), inside a 48 dp touch target, with the needle and cardinal ticks drawn as vectors and the dial leaning back with the pitch. The attribution is a 32 dp `surfaceContainer` circle at the same elevation with a 20 dp `info` glyph in `onSurfaceVariant`, inside a 48 dp touch target, at the bottom start above the sheet; tapping it opens MapLibre's attribution dialog (`AttributionDialogManager`). MapLibre's own attribution view stays hidden. Both follow the theme in light and dark and with Wallpaper colours.
+- **Android:** both are drawn by the app in Material 3, not MapLibre's bitmaps. The compass is a 40 dp `surfaceContainer` disc at the small FAB's elevation (3 dp), inside a 48 dp touch target, with the needle and cardinal ticks drawn as vectors and the dial leaning back with the pitch. The attribution is a 32 dp `surfaceContainer` circle at the same elevation with a 20 dp `info` glyph in `onSurfaceVariant`, inside a 48 dp touch target, at the bottom start above the sheet; tapping it opens MapLibre's attribution dialog (`AttributionDialogManager`). MapLibre's own attribution view stays hidden. Both follow the theme in light and dark and with Wallpaper colours. Shots: `android-light`/`dark-map-controls` (before: `-before`) and `compare-map-controls-ios-android`.
 
 ## Acceptance checks
 

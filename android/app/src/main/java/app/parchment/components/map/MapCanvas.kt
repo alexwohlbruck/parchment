@@ -8,6 +8,7 @@ import app.parchment.components.map.controls.AttributionControl
 import androidx.compose.ui.platform.LocalConfiguration
 import app.parchment.lib.layout.floatingSheetWidth
 import app.parchment.components.sheet.FLOATING_MARGIN
+import app.parchment.components.sheet.rememberFloatingCard
 import androidx.compose.ui.platform.LocalDensity
 import app.parchment.components.shell.LocalLayoutMode
 import app.parchment.components.map.markers.UserLocationDotEffect
@@ -1108,8 +1109,8 @@ fun MapCanvas(
         state.loadedStyle?.style?.showSelection(state.selection, accent)
     }
 
-    val wide = LocalLayoutMode.current.wide
-    val windowWidth = LocalConfiguration.current.screenWidthDp.toFloat()
+    val wide = LocalLayoutMode.current.floating
+    val floatingCard = rememberFloatingCard()
     // MapLibre's own "i" is a fixed bitmap; the app draws its attribution as a map control instead.
     LaunchedEffect(state.map) { state.map?.uiSettings?.isAttributionEnabled = false }
 
@@ -1124,7 +1125,7 @@ fun MapCanvas(
         state.map?.let { map ->
             val density = LocalDensity.current
             // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
-            val card = if (wide) FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp else ATTRIBUTION_MARGIN
+            val card = if (wide) floatingCard.end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
             val start = maxOf(card, with(density) { state.guidanceStartPadding.toDp() } + ATTRIBUTION_MARGIN)
             val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
             AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom))

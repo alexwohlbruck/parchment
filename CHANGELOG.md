@@ -33,6 +33,8 @@
 * Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
 * CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
 * CarPlay: Home and Work on the Dashboard open their route in one tap.
+* Phones on their side keep the map in view, with the search card at the side instead of a sheet over the map.
+* Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
 
 ### Changed
 

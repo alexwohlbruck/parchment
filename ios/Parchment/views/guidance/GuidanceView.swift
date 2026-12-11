@@ -144,6 +144,9 @@ struct GuidanceView: View {
         ZStack(alignment: .top) {
             Color.clear
             bannerStack.padding(.horizontal, 12)
+                // A phone on its side keeps the banner to the leading column, the card's, and the map beside it.
+                .frame(maxWidth: layout == .landscape ? FloatingSheetMetrics.compactWidth + 24 : nil)
+                .frame(maxWidth: .infinity, alignment: layout == .landscape ? .leading : .center)
         }
         .overlay(alignment: .bottomLeading) {
             SpeedPanel(store: store)

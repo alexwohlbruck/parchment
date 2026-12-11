@@ -86,8 +86,10 @@ final class MapStore {
     var floatingCardTrailing: CGFloat = 0 {
         didSet { if floatingCardTrailing != oldValue { engine?.updateAttribution() } }
     }
-    /// The wide layout's card floats beside or below the map rather than over half of it.
-    var isWide = false
+    /// The shell's layout, as the root last chose it.
+    var layout = LayoutMode.phone
+    /// The floating card (wide, or a phone on its side) sits beside or below the map rather than over half of it.
+    var isWide: Bool { layout.usesCard }
     /// How far the guidance dash's column covers the map from its leading edge (24e); guidance cameras frame beside it.
     var guidanceLeadingInset: CGFloat = 0
     var selectedPlace: SelectedPlace? {

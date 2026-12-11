@@ -16,6 +16,7 @@ struct DashboardHome: View {
     @State private var suggestions = SearchSuggestionsModel()
     @FocusState private var searchFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isNarrowWindow) private var narrow
 
     private static let sectionsTop: CGFloat = 12
     private static let sectionSpacing: CGFloat = 24
@@ -148,7 +149,7 @@ struct DashboardHome: View {
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: narrow ? 4 : 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
@@ -172,7 +173,7 @@ struct DashboardHome: View {
             .padding(.trailing, 12)
             .padding(.vertical, 2)
             .frame(minHeight: MobileNavigation.searchHeight)
-            .frame(minWidth: 160)
+            .frame(minWidth: CompactWidth.searchFieldMinimum)
             .background(.fill.tertiary, in: .capsule)
             .contentShape(.capsule)
             .onTapGesture { searchFocused = true }
@@ -188,16 +189,19 @@ struct DashboardHome: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("general.close"))
             } else {
-                SyncStatusChip(height: MobileNavigation.searchHeight)
-                AccountMenu(size: MobileNavigation.searchHeight)
+                // At 280 wide the field keeps its 160 beside both only with the smallest targets and gaps.
+                SyncStatusChip(height: narrow ? 44 : MobileNavigation.searchHeight)
+                AccountMenu(size: narrow ? 44 : MobileNavigation.searchHeight)
             }
         }
     }
 
+    private var tileColumns: Int { CompactWidth.tileColumns(narrow: narrow, accessibilitySize: dynamicTypeSize.isAccessibilitySize) }
+
     private func section(_ title: LocalizedStringKey, tiles: [DashboardTile]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionHeader(title: title)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: tileColumns), spacing: 8) {
                 ForEach(tiles) { tile in
                     Button { router.push(tile.route) } label: {
                         HStack(spacing: 12) {

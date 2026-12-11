@@ -60,7 +60,8 @@ import app.parchment.lib.router.isPublicLink
 import androidx.compose.runtime.LaunchedEffect
 import app.parchment.components.map.accessibility.MapAccessibilityLayer
 import app.parchment.components.shell.LocalLayoutMode
-import app.parchment.components.shell.rememberLayoutMode
+import app.parchment.components.shell.LocalScreenLayout
+import app.parchment.components.shell.rememberScreenLayout
 import app.parchment.components.shell.AppShortcutHandler
 import app.parchment.components.command.CommandPaletteHost
 import java.time.Instant
@@ -115,11 +116,13 @@ fun AppRouterView(
         }
     }
 
+    val screen = rememberScreenLayout(launch.posture)
     CompositionLocalProvider(
         LocalAppNavigator provides navigator,
         LocalMapCanvasState provides mapCanvasState,
         LocalLaunchOptions provides launch,
-        LocalLayoutMode provides rememberLayoutMode(),
+        LocalScreenLayout provides screen,
+        LocalLayoutMode provides screen.mode,
     ) {
         if (onLeavePublic == null) AppShortcutHandler(navigator, mapCanvasState)
         DirectionsSession(mapCanvasState, navigator)

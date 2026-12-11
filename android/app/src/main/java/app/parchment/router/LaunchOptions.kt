@@ -179,6 +179,8 @@ data class LaunchOptions(
     val widgetFixture: Boolean = false,
     /** `--ei frequents-fixture <n>`: the dashboard's frequents row shows the first n of [app.parchment.views.debug.FrequentsFixture]. */
     val frequentsFixture: Int? = null,
+    /** `--es posture tabletop|book`: a fake hinge across the middle of the window, for an emulator that can't fold (24d). */
+    val posture: String? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -248,6 +250,7 @@ data class LaunchOptions(
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
+                posture = intent.getStringExtra("posture"),
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 devicesFixture = intent.getStringExtra("devices-fixture"),
                 requestFixture = intent.getBooleanExtra("request-fixture", false),

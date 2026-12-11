@@ -10,7 +10,7 @@ struct LayerControl: View {
         let button = MapControlButton(label: String(localized: "layers.title"), systemImage: "square.3.layers.3d") {
             map.isLayerSelectorOpen = true
         }
-        if layout == .wide {
+        if layout.usesCard {
             button.popover(isPresented: $map.isLayerSelectorOpen, arrowEdge: .trailing) {
                 LayerSelector()
                     .frame(idealWidth: 400, idealHeight: 640)

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Direct Share: the most used collections, published at runtime with this category. -->
+    <share-target android:targetClass="app.parchment.components.share.ShareTargetActivity">
+        <data android:mimeType="text/plain" />
+        <category android:name="app.parchment.category.SAVE_TO_COLLECTION" />
+    </share-target>
+</shortcuts>

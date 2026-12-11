@@ -25,7 +25,6 @@ export const OPEN_SOURCE: readonly OpenSourceGroup[] = [
       project('Vaul Vue', 'https://github.com/unovue/vaul-vue'),
       project('Tailwind CSS', 'https://tailwindcss.com'),
       project('Vite', 'https://vite.dev'),
-      project('Tauri', 'https://tauri.app'),
       project('MapLibre GL JS', 'https://maplibre.org'),
       project('Turf', 'https://turfjs.org'),
       project('Mapillary JS', 'https://github.com/mapillary/mapillary-js'),

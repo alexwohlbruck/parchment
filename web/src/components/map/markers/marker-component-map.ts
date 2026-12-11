@@ -1,4 +1,5 @@
 import type { MarkerComponents } from '@/services/map/marker-components'
+import DeviceMarker from './DeviceMarker.vue'
 import FriendLocationMarker from './FriendLocationMarker.vue'
 import InstructionPointMarker from './InstructionPointMarker.vue'
 import NoteMarker from './NoteMarker.vue'
@@ -12,6 +13,7 @@ import UserLocationMarker from './UserLocationMarker.vue'
 import WaypointMarker from './WaypointMarker.vue'
 
 export const markerComponents: MarkerComponents = {
+  device: DeviceMarker,
   friendLocation: FriendLocationMarker,
   instructionPoint: InstructionPointMarker,
   note: NoteMarker,

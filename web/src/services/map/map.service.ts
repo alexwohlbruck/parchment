@@ -1621,6 +1621,14 @@ function mapService() {
       return p && typeof p.x === 'number' && typeof p.y === 'number' ? { x: p.x, y: p.y } : null
     },
 
+    /** Map container pixel coordinates to lng/lat. */
+    unproject(point: { x: number; y: number }): LngLat | null {
+      const map = mapStrategy?.mapInstance
+      if (!map?.unproject) return null
+      const ll = map.unproject([point.x, point.y])
+      return ll ? { lng: ll.lng, lat: ll.lat } : null
+    },
+
     // Reactive state for conditional control visibility
     isMapReady,
     isRotatedOrPitched,

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { LayerAppearance } from '@/lib/layers/layer-appearances'
+import { PREVIEW_PATHS, type LayerAppearance } from '@/lib/layers/layer-appearances'
 
 const props = defineProps<{
   appearances: LayerAppearance[]
@@ -11,14 +11,6 @@ const props = defineProps<{
 const emit = defineEmits<{ select: [id: string] }>()
 
 const { t } = useI18n()
-
-/** The street pattern every preview tile draws its strokes along. */
-const PATHS = [
-  { d: 'M-5 30 L40 18 L105 26', width: 4 },
-  { d: 'M30 -5 L48 47', width: 3 },
-  { d: 'M60 -5 C70 15 75 30 105 38', width: 2.5 },
-  { d: 'M-5 8 L28 2', width: 3 },
-]
 
 const legend = computed(
   () => props.appearances.find(a => a.id === props.selected)?.legend,
@@ -55,9 +47,9 @@ const legend = computed(
           <path
             v-for="(stroke, i) in appearance.swatch"
             :key="i"
-            :d="PATHS[i % PATHS.length].d"
+            :d="PREVIEW_PATHS[i % PREVIEW_PATHS.length].d"
             :stroke="stroke.color"
-            :stroke-width="PATHS[i % PATHS.length].width"
+            :stroke-width="PREVIEW_PATHS[i % PREVIEW_PATHS.length].width"
             :stroke-dasharray="stroke.dash"
             stroke-linecap="round"
             fill="none"

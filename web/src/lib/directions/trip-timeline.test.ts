@@ -10,6 +10,7 @@ type Wp = { role: string; id: string }
 const fallback = {
   origin: () => ({ role: 'origin', id: 'made-origin' }),
   destination: () => ({ role: 'destination', id: 'made-destination' }),
+  stopLabel: 'Stop',
 }
 const seg = (mode: string, legIndex = 0, extra: object = {}) => ({ mode, legIndex, ...extra })
 

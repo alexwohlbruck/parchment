@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import type { Place } from '@/types/place.types'
 import type { FilterOption } from '@/types/search.types'
+import type { Translate } from '@/lib/i18n/translate.types'
 import { matchesHoursFilter, parseHoursFilter } from '@/lib/search/hours-filter'
 import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import * as turf from '@turf/turf'
@@ -70,11 +71,13 @@ function getOptionLabel(opt: string | { title: string }): string {
 
 export const HOURS_FILTER_ID = 'hours'
 
-export const FILTER_DEFINITIONS: FilterDef[] = [
+const ACCESS_VALUES = ['private', 'permissive', 'customers', 'permit', 'destination'] as const
+
+export const filterDefinitions = (t: Translate): FilterDef[] => [
   {
     id: HOURS_FILTER_ID,
     type: 'custom',
-    label: 'Hours',
+    label: t('search.hours.label'),
     icon: ClockIcon,
     defaultValue: null,
     isAvailable: () => true,
@@ -89,17 +92,13 @@ export const FILTER_DEFINITIONS: FilterDef[] = [
   {
     id: 'access',
     type: 'multi-select',
-    label: 'Access',
+    label: t('place.osmTags.labels.access'),
     icon: LockIcon,
     defaultValue: [],
     isAvailable: () => true,
     getOptions: () => [
-      { label: 'Public', value: 'yes' },
-      { label: 'Private', value: 'private' },
-      { label: 'Permissive', value: 'permissive' },
-      { label: 'Customers', value: 'customers' },
-      { label: 'Permit Only', value: 'permit' },
-      { label: 'Destination Only', value: 'destination' },
+      { label: t('search.filters.access.public'), value: 'yes' },
+      ...ACCESS_VALUES.map(value => ({ label: t(`search.filters.access.${value}`), value })),
     ],
     match: (place, selected: string[]) => {
       if (!selected.length) return true
@@ -111,13 +110,13 @@ export const FILTER_DEFINITIONS: FilterDef[] = [
   {
     id: 'fee',
     type: 'select',
-    label: 'Fee',
+    label: t('place.osmTags.labels.fee'),
     icon: DollarSignIcon,
     defaultValue: null,
     isAvailable: () => true,
     getOptions: () => [
-      { label: 'Free', value: 'free' },
-      { label: 'Paid', value: 'paid' },
+      { label: t('search.filters.fee.free'), value: 'free' },
+      { label: t('search.filters.fee.paid'), value: 'paid' },
     ],
     match: (place, value: string | null) => {
       if (!value) return true
@@ -214,17 +213,17 @@ function createSemiComboFilter(field: FieldDefinition): FilterDef {
   }
 }
 
-export const SORT_DEFINITIONS: SortDef[] = [
+export const sortDefinitions = (t: Translate): SortDef[] => [
   {
     id: 'relevance',
-    label: 'Best match',
+    label: t('search.sort.relevance'),
     isAvailable: () => true,
     compare: () => 0,
     serverValue: 'relevance',
   },
   {
     id: 'distance',
-    label: 'Distance',
+    label: t('search.sort.distance'),
     isAvailable: () => true,
     compare: (a, b, { mapCenter }) => {
       const distA = turf.distance(mapCenter, placeCenter(a))
@@ -235,7 +234,7 @@ export const SORT_DEFINITIONS: SortDef[] = [
   },
   {
     id: 'rating',
-    label: 'Top rated',
+    label: t('search.sort.rating'),
     isAvailable: (places) =>
       places.some(p => p.ratings?.rating?.value != null),
     compare: (a, b) => {

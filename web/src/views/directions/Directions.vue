@@ -233,7 +233,7 @@ useMapListener(
 
     <!-- Collapsing header — title + tabs scroll up and out of view. -->
     <div class="space-y-3">
-      <h1 class="text-2xl font-semibold">Directions</h1>
+      <h1 class="text-2xl font-semibold">{{ t('directions.title') }}</h1>
       <ModeToggles :travel-times="showTravelTimes ? travelTimes : null" />
     </div>
 
@@ -341,7 +341,7 @@ useMapListener(
               size="sm"
               class="h-7 w-7 p-0 shrink-0"
               :class="showPreferences && 'bg-accent'"
-              title="Route preferences"
+              :title="t('directions.preferences.title')"
             >
               <SlidersHorizontalIcon class="size-3.5" />
             </Button>
@@ -425,7 +425,7 @@ useMapListener(
       v-else-if="waypoints.some(wp => wp.lngLat)"
       class="flex items-center justify-center min-h-[40dvh] text-center text-muted-foreground"
     >
-      <p class="text-sm">No routes found</p>
+      <p class="text-sm">{{ t('directions.noRoutes') }}</p>
     </div>
   </PanelLayout>
 </template>

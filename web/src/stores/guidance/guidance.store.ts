@@ -78,6 +78,7 @@ import {
 } from '@/lib/guidance/free-roam'
 import { drawnVehicle, vehicleChoice, withVehicle, type PuckMode, type VehicleChoice } from '@/lib/guidance/vehicle-indicator'
 import { stationGuideTarget, type StationGuideTarget } from '@/lib/guidance/station-guide'
+import { spokenRoadNumbers } from '@/lib/guidance/road-numbers'
 import { advanceProgress, sensedReading, startProgress, updateProgress, type StationProgress, type StationReading } from '@/lib/guidance/station-progress'
 import { DEFAULT_STRIDE } from '@/lib/guidance/pedometer'
 import { stationStepText } from '@/lib/transit/station/station-walks'
@@ -216,9 +217,10 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const source: RichSource | null = route.value
       ? { route: route.value, from: puck?.s ?? 0, speed: puck?.speed ?? 0, lanes: lanePlans.value, home: headingHome, destinationSide: arrivalSide }
       : null
-    return source
+    const text = source
       ? speechFor(announcement, source, richGuidance.value, metric, translate)
       : announcementText(announcement, metric, translate)
+    return spokenRoadNumbers(text, storedLocale.value)
   }
 
   /** The warning last spoken for each upcoming maneuver, so the prompt at it doesn't say it again. */
@@ -245,7 +247,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     const available = speechWindow(announcement, route.value?.steps ?? [], s, progress.value?.puck.speed ?? 0, preferences.value.adaptiveSpeech)
     const { rate, maxAgeMs } = speechDelivery(text, speech.rate, available)
     speak(text, { lang: storedLocale.value, urgent, rate, voice: speech.voices[storedLocale.value], maxAgeMs })
-    if (urgent) void hapticImpact('medium')
+    if (urgent) hapticImpact('medium')
   }
   const progress = shallowRef<GuidanceProgress | null>(null)
   const preferences = toRef(navigationPreferences, 'guidance')
@@ -375,7 +377,7 @@ export const useGuidanceStore = defineStore('guidance', () => {
     if (spokenTransit.has(key)) return
     spokenTransit.add(key)
     announce(transitAnnouncement(stage, event, segments.value[stage.segmentIndex], nowMs), puck.s)
-    if (isPressingTransitEvent(event)) void hapticImpact('heavy')
+    if (isPressingTransitEvent(event)) hapticImpact('heavy')
   }
 
   function updateStationGuide(navRoute: NavRoute, puck: PuckState) {

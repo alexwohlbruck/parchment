@@ -37,8 +37,8 @@ export const POI_BADGE_PREFIX = 'poi|'
 const RING_WIDTH = MARKER_BADGE_RING_WIDTH
 
 /** How far the lift under the badge spreads, and how far it falls, in CSS px. */
-const LIFT_BLUR = 2.2
-const LIFT_DROP = 0.7
+export const LIFT_BLUR = 2.2
+export const LIFT_DROP = 0.7
 
 /**
  * Room for the ring and the lift, beyond the padding the sprite already leaves

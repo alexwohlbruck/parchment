@@ -6,6 +6,7 @@ import {
   belowRoadsBeforeId,
   mapboxSlot,
   routeBandLift,
+  slotAnchors,
   slotBeforeId,
 } from './layer-slots'
 
@@ -269,5 +270,29 @@ describe('a trip line over the transit network', () => {
     expect(routeBandLift([STYLE[0], ...trip, ...STYLE.slice(1)])).toEqual({ ids: ['trip-a-case', 'trip-a'], before: 'portolan-stations' })
     expect(routeBandLift([...STYLE.slice(0, 4), ...trip, ...STYLE.slice(4)])).toBeNull()
     expect(routeBandLift(STYLE)).toBeNull()
+  })
+})
+
+describe('slotAnchors', () => {
+  test('names the beforeId of every anchored slot, null for the top', () => {
+    const style = [
+      { id: 'Background', type: 'background' },
+      { id: 'River', type: 'line' },
+      { id: 'Road labels', type: 'symbol' },
+    ]
+    expect(slotAnchors(style)).toEqual({
+      bottom: 'River',
+      middle: 'Road labels',
+      top: null,
+      poi: 'Road labels',
+      grade: 'Road labels',
+      bridge: 'Road labels',
+      tunnel: 'River',
+      route: 'Road labels',
+    })
+  })
+
+  test('leaves every slot on top of an empty style', () => {
+    expect(Object.values(slotAnchors([])).every(anchor => anchor === null)).toBe(true)
   })
 })

@@ -21,7 +21,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import ShelfPack from '@mapbox/shelf-pack'
+import { packSprite, sdfToRgba, spritePng } from './lib/sprite-sheet.mjs'
 import { SDF_BUFFER, alphaToSdf } from '../src/lib/map-style/sdf.mjs'
 import {
   MARKER_GLYPH_RATIO,
@@ -604,50 +604,15 @@ async function buildSheet(icons, ratio) {
     }
   }
 
-  // Pack. shelf-pack grows the sheet as needed; a power-of-two width keeps
-  // the texture friendly to older GL drivers.
-  const packer = new ShelfPack(1, 1, { autoResize: true })
-  const placed = []
-  for (const icon of rendered) {
-    const bin = packer.packOne(icon.width, icon.height, icon.name)
-    placed.push({ ...icon, x: bin.x, y: bin.y })
-  }
-
-  const sheetWidth = packer.w
-  const sheetHeight = packer.h
-
-  // Compose a single grey+alpha image: MapLibre reads the alpha channel of an
-  // SDF sprite, so the distance field goes in alpha and RGB stays white.
-  const sheet = Buffer.alloc(sheetWidth * sheetHeight * 4)
-  for (let i = 0; i < sheetWidth * sheetHeight; i++) {
-    sheet[i * 4] = 255
-    sheet[i * 4 + 1] = 255
-    sheet[i * 4 + 2] = 255
-    sheet[i * 4 + 3] = 0
-  }
-
-  const manifest = {}
-  for (const icon of placed) {
-    for (let y = 0; y < icon.height; y++) {
-      for (let x = 0; x < icon.width; x++) {
-        const dst = ((icon.y + y) * sheetWidth + (icon.x + x)) * 4
-        const src = y * icon.width + x
-        if (icon.rgba) {
-          for (let c = 0; c < 4; c++) sheet[dst + c] = icon.rgba[src * 4 + c]
-        } else {
-          sheet[dst + 3] = icon.sdf[src]
-        }
-      }
-    }
-    manifest[icon.name] = {
-      x: icon.x,
-      y: icon.y,
+  const { width: sheetWidth, height: sheetHeight, data: sheet, manifest } = packSprite(
+    rendered.map(icon => ({
+      name: icon.name,
       width: icon.width,
       height: icon.height,
-      pixelRatio: ratio,
-      sdf: !icon.rgba,
-    }
-  }
+      data: icon.rgba ?? sdfToRgba(icon.sdf),
+      meta: { pixelRatio: ratio, sdf: !icon.rgba },
+    })),
+  )
 
   // Aliases point at an existing box rather than packing the icon twice.
   for (const [alias, target] of Object.entries(ALIASES)) {
@@ -670,11 +635,7 @@ async function buildSheet(icons, ratio) {
     if (!manifest[underscored]) manifest[underscored] = { ...manifest[name] }
   }
 
-  const png = await sharp(sheet, {
-    raw: { width: sheetWidth, height: sheetHeight, channels: 4 },
-  })
-    .png({ compressionLevel: 9 })
-    .toBuffer()
+  const png = await spritePng({ width: sheetWidth, height: sheetHeight, data: sheet })
 
   return { png, manifest, sheetWidth, sheetHeight }
 }

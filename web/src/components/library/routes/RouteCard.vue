@@ -76,7 +76,7 @@ async function share() {
   if (url) await navigator.clipboard.writeText(url).catch(() => {})
 }
 async function remove() {
-  await routesService.deleteRoute(props.route.id)
+  await routesService.confirmAndDeleteRoute(props.route.id)
 }
 </script>
 
@@ -109,10 +109,10 @@ async function remove() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" @click.stop>
           <DropdownMenuItem @click="edit">
-            <PencilIcon class="size-4" /> Edit
+            <PencilIcon class="size-4" /> {{ t('general.edit') }}
           </DropdownMenuItem>
           <DropdownMenuItem v-if="!isPrivate" @click="share">
-            <Share2Icon class="size-4" /> Copy share link
+            <Share2Icon class="size-4" /> {{ t('library.routeDetail.copyShareLink') }}
           </DropdownMenuItem>
           <DropdownMenuItem
             @click="routesService.setArchived(route.id, !route.archivedAt)"
@@ -125,7 +125,7 @@ async function remove() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem class="text-destructive" @click="remove">
-            <Trash2Icon class="size-4" /> Delete
+            <Trash2Icon class="size-4" /> {{ t('general.delete') }}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

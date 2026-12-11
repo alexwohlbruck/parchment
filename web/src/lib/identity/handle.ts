@@ -1,3 +1,9 @@
+// Aliases are ASCII and looked up case-insensitively, so two sides may spell
+// the same handle in different cases.
+export function canonicalHandle(handle: string): string {
+  return handle.toLowerCase()
+}
+
 export function handleDomain(handle: string): string {
   const at = handle.lastIndexOf('@')
   return at === -1 ? '' : handle.slice(at + 1).toLowerCase()

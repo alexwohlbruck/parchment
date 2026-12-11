@@ -3,9 +3,7 @@
  *
  * Not sensitive: a random UUID that the server uses as the second half of
  * the composite key on `device_wrap_secrets`. Persisted in `localStorage`
- * so the same browser keeps the same id across reloads. Desktop Tauri
- * doesn't need this (seed is in the OS keychain) but it's harmless if
- * loaded there.
+ * so the same browser keeps the same id across reloads.
  */
 
 const DEVICE_ID_KEY = 'parchment-device-id'

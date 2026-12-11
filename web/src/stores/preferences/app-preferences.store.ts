@@ -7,9 +7,11 @@ import { useAppStore, type HomeSheetStart } from '@/stores/app.store'
 import { useIdentityStore } from '@/stores/identity/identity.store'
 import { useLayerAppearanceStore } from '@/stores/layers/layer-appearance.store'
 import { useMapStore } from '@/stores/map/map.store'
-import { allColors, allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type UiTheme } from '@/stores/theme.store'
+import { allRadii, colorSchemes, uiThemes, useThemeStore, type ColorScheme, type UiTheme } from '@/stores/theme.store'
+import { ACCENT_COLORS } from '@/lib/theme/themes'
 import {
   BASEMAPS,
+  ControlVisibility,
   ENGINE_PROJECTIONS,
   FloorNumbering,
   GridSnapMode,
@@ -17,6 +19,7 @@ import {
   MAP_STYLE_IDS,
   MapProjection,
   StartupLocation,
+  type MapControlSettings,
   type MapSettings,
 } from '@/types/map.types'
 import { useAccountSync } from './account-sync'
@@ -52,8 +55,13 @@ type SyncedMapSettings = Pick<
   | 'satelliteImagery'
 >
 
+/** Synced in the `map` section beside the map settings. */
+const CONTROLS: Validators<Pick<MapControlSettings, 'compass'>> = {
+  compass: oneOf([ControlVisibility.ALWAYS, ControlVisibility.WHILE_ROTATING, ControlVisibility.NEVER]),
+}
+
 const THEME: Validators<ThemeSettings> = {
-  accentColor: oneOf<string>(allColors),
+  accentColor: oneOf<string>(ACCENT_COLORS),
   radius: oneOf(allRadii),
   colorScheme: oneOf(colorSchemes),
   uiTheme: oneOf(uiThemes),
@@ -93,7 +101,10 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
     'app',
     {
       theme: () => pickKnown(THEME, themeStore),
-      map: () => pickKnown(MAP, mapStore.ownSettings),
+      map: () => ({
+        ...pickKnown(MAP, mapStore.ownSettings),
+        ...(mapStore.compassChosen && pickKnown(CONTROLS, mapStore.controlSettings)),
+      }),
       general: () => pickKnown(GENERAL, appStore),
       layerAppearances: () => layerAppearanceStore.chosen,
       // Sent only once set here, so loading never writes over another device's.
@@ -116,6 +127,8 @@ export const useAppPreferencesStore = defineStore('appPreferences', () => {
       delete map.projection
     }
     mapStore.setOwnSettings(map)
+    const { compass } = pickValid(CONTROLS, remote)
+    if (compass) mapStore.chooseCompass(compass)
   }
 
   function adopt(remote: AppPreferences) {

@@ -10,6 +10,7 @@ import { ref, type Ref } from 'vue'
 import { BaseMarkerLayer, type MarkerData } from './base-marker-layer'
 import { markerComponent } from '@/services/map/marker-components'
 import { tripPlaceStops, type TripStopSegment } from '@/lib/directions/trip-stops'
+import { translate } from '@/lib/i18n'
 
 interface TripWithStops {
   segments: TripStopSegment[]
@@ -28,7 +29,7 @@ export class TripStopsLayer extends BaseMarkerLayer {
   }
 
   protected getData(): MarkerData[] {
-    return tripPlaceStops(this.currentTrip.value?.segments).map(stop => ({
+    return tripPlaceStops(this.currentTrip.value?.segments, translate('directions.waypointName.stop')).map(stop => ({
       id: stop.id,
       lngLat: stop.lngLat,
       props: {

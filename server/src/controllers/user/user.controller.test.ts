@@ -436,6 +436,14 @@ describe('PATCH /users/me/alias', () => {
   })
 })
 
+describe('PATCH /users/me/profile', () => {
+  test('clears a name sent as null and leaves unsent fields alone', async () => {
+    const res = await req(app).patch('/users/me/profile', { body: { firstName: 'Ada', lastName: null } })
+    expect(res.status).toBe(204)
+    expect(updateUserDisplayProfile).toHaveBeenCalledWith(TEST_USER.id, { firstName: 'Ada', lastName: null })
+  })
+})
+
 describe('GET /users/alias/check', () => {
   test('asks the service, exempting the caller’s own alias', async () => {
     isAliasAvailable.mockImplementationOnce(async () => false)

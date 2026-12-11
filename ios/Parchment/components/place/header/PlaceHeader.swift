@@ -1,0 +1,179 @@
+import CoreLocation
+import ParchmentKit
+import SwiftUI
+
+/// Under the name in the sheet's title: category · distance, the open status and the description, as
+/// `PlaceHeader.vue` holds them and a Maps place card lays them out.
+struct PlaceHeader: View {
+    let place: Place
+
+    @Environment(\.locale) private var locale
+    @State private var isDescriptionExpanded = false
+    @State private var descriptionHeight: CGFloat = 0
+
+    private let map = MapStore.shared
+
+    private static let geometryTypes: Set = ["Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi"]
+    private static let descriptionClampHeight: CGFloat = 128
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            subtitle
+            openStatus
+            description.padding(.top, 6)
+        }
+    }
+
+    /// The name, else the type, for the sheet's title.
+    static func title(_ place: Place) -> String {
+        place.name?.value.nilIfEmpty ?? type(place) ?? ""
+    }
+
+    static func type(_ place: Place) -> String? {
+        guard let type = place.placeType?.value, !type.isEmpty, !geometryTypes.contains(type) else { return nil }
+        return type
+    }
+
+    // MARK: Category · distance
+
+    /// The type shows only beside a real name; an unnamed place already uses it as its title.
+    private var placeType: String? { place.name?.value.nilIfEmpty == nil ? nil : Self.type(place) }
+
+    @ViewBuilder
+    private var subtitle: some View {
+        if placeType != nil || distance != nil {
+            HStack(spacing: 4) {
+                if let placeType { categoryButton(placeType) }
+                if placeType != nil, distance != nil { Text(verbatim: "·") }
+                if let distance { Text(verbatim: distance) }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func categoryButton(_ type: String) -> some View {
+        if let presetId = place.icon?.presetId {
+            Button {
+                Router.shared.push(.searchResults(SearchQuery(
+                    categoryId: presetId, categoryName: type, categoryIconCategory: place.icon?.category
+                )))
+            } label: { Text(type) }
+            .buttonStyle(.plain)
+        } else {
+            Text(type)
+        }
+    }
+
+    private var distance: String? {
+        guard let user = map.engine?.userLocation, let center = place.geometry?.value.center else { return nil }
+        let meters = CLLocation(latitude: user.lat, longitude: user.lng).distance(from: CLLocation(latitude: center.lat, longitude: center.lng))
+        return DistanceFormat.format(meters: meters, units: AppStore.shared.unitSystem, locale: locale)
+    }
+
+    // MARK: Status
+
+    @ViewBuilder
+    private var openStatus: some View {
+        if let status = PlaceHours.resolve(place.openingHours?.value, timezone: place.timezone) {
+            let text = PlaceHours.describe(status, locale: locale)
+            let permanentlyClosed = status.state == .permanentlyClosed
+            VStack(alignment: .leading, spacing: 2) {
+                (Text(text.text)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(permanentlyClosed ? Color.secondary : status.isOpen ? .green : .red)
+                 + Text(verbatim: text.detail.map { " · \($0)" } ?? "")
+                    .foregroundStyle(.secondary))
+                    .font(.subheadline)
+                if !permanentlyClosed, let notice = PlaceHours.timezoneDifference(place.timezone, locale: locale) {
+                    Text(verbatim: t("place.hours.localTimeNotice", ["time": notice.localTime, "zone": notice.label]))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    // MARK: Description
+
+    @ViewBuilder
+    private var description: some View {
+        if let text = place.description?.value.nilIfEmpty {
+            let clamps = descriptionHeight > Self.descriptionClampHeight
+            VStack(alignment: .leading, spacing: 8) {
+                Text(text)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(clamps && !isDescriptionExpanded ? 5 : nil)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: clamps && !isDescriptionExpanded ? .clear : .black, location: 1)],
+                                       startPoint: .top, endPoint: .bottom)
+                    }
+                    .background {
+                        Text(text)
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { descriptionHeight = $0 }
+                    }
+                if clamps {
+                    Button {
+                        withAnimation(.smooth) { isDescriptionExpanded.toggle() }
+                    } label: {
+                        Label(isDescriptionExpanded ? "place.header.showLess" : "place.header.showMore",
+                              systemImage: isDescriptionExpanded ? "chevron.up" : "chevron.down")
+                            .font(.footnote)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tint)
+                }
+            }
+        }
+    }
+}
+
+/// The name as the card's heading, wrapping before Back, which sits on its first line beside the sheet's Close as a
+/// Maps place card's buttons do.
+struct PlaceTitleRow<Leading: View>: View {
+    let title: String
+    var subtitle: String?
+    @ViewBuilder var leading: Leading
+
+    private let router = Router.shared
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                leading
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: title)
+                        .font(.title2.bold())
+                        .lineLimit(subtitle == nil ? 2 : 1)
+                        .accessibilityAddTraits(.isHeader)
+                    if let subtitle {
+                        Text(verbatim: subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if router.canGoBack {
+                Button { router.back() } label: {
+                    Image(systemName: "chevron.backward").scaledFont(17, weight: .medium, relativeTo: .body, cap: .xxxLarge)
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
+                .frame(width: SheetCloseButton.size, height: SheetCloseButton.size)
+                .accessibilityLabel(Text("general.back"))
+            }
+            Color.clear.frame(width: SheetCloseButton.size, height: SheetCloseButton.size).accessibilityHidden(true)
+        }
+    }
+}
+
+extension PlaceTitleRow where Leading == EmptyView {
+    init(title: String) {
+        self.init(title: title) { EmptyView() }
+    }
+}

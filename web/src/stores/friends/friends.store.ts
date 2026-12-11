@@ -16,7 +16,9 @@ import {
   type RemoteUserInfo,
 } from '@/services/friends/friends.service'
 import { useIdentityStore } from '@/stores/identity/identity.store'
+import { useFriendKeyPinsStore } from '@/stores/friends/friend-key-pins.store'
 import { cacheableFriend } from '@/lib/friends/friend-cache'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useFriendsStore = defineStore('friends', () => {
   const identityStore = useIdentityStore()
@@ -205,6 +207,7 @@ export const useFriendsStore = defineStore('friends', () => {
 
     if (result.success) {
       friends.value = friends.value.filter(f => f.id !== friendship.id)
+      await useFriendKeyPinsStore().forget(friendship.friendHandle)
     }
 
     return result
@@ -259,3 +262,9 @@ export const useFriendsStore = defineStore('friends', () => {
     clear,
   }
 })
+
+export const friendsAccountScope: AccountScope = {
+  storageKeys: ['friends', 'friend-invitations-incoming', 'friend-invitations-outgoing'],
+  storeId: useFriendsStore.$id,
+  clear: () => useFriendsStore().clear(),
+}

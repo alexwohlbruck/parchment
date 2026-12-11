@@ -6,8 +6,4 @@
 **/coverage
 **/.DS_Store
 **/build
-**/target
-**/*.rs.bk
-**/*.pdb
 **/*.log
-web/src-tauri

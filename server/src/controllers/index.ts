@@ -28,6 +28,7 @@ export { default as wrappedMasterKeys } from './identity/wrapped-master-keys.con
 export { default as deviceTransfer } from './identity/device-transfer.controller'
 export { default as deviceWrapSecrets } from './identity/device-wrap-secrets.controller'
 export { default as publicController } from './library/public-link.controller'
+export { default as linkPreview } from './link-preview/link-preview.controller'
 export { default as realtime } from './realtime/realtime.controller'
 export { default as data } from './system/static-assets.controller'
 export { default as subscription } from './billing/subscription.controller'

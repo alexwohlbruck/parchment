@@ -821,11 +821,7 @@ app.use(requireAuth).put(
 app.use(requireAuth).patch(
   '/me/profile',
   async ({ user, body, set }) => {
-    await updateUserDisplayProfile(user.id, {
-      firstName: body.firstName ?? undefined,
-      lastName: body.lastName ?? undefined,
-      picture: body.picture ?? undefined,
-    })
+    await updateUserDisplayProfile(user.id, body)
     set.status = 200
     return status(204)
   },

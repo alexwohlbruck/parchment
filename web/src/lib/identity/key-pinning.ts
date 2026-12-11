@@ -19,6 +19,7 @@ import { bytesToBase64, base64ToBytes } from './base64'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
 import { getSeed } from './key-storage'
+import { canonicalHandle } from './handle'
 
 const PINS_STORAGE_KEY = 'parchment-friend-pins'
 
@@ -48,17 +49,49 @@ async function getKey(): Promise<Uint8Array | null> {
   return derivePersonalKey(seed)
 }
 
+/** The pin store exists but won't open: never treat it as empty. */
+export class PinStoreUnreadableError extends Error {
+  constructor() {
+    super('Saved friend keys could not be read')
+    this.name = 'PinStoreUnreadableError'
+  }
+}
+
+/** Key pins by canonical handle, keeping the oldest pin when two collide. */
+export function normalizePins(
+  pins: Record<string, FriendPin>,
+): Record<string, FriendPin> {
+  const normalized: Record<string, FriendPin> = {}
+  for (const pin of Object.values(pins)) {
+    const key = canonicalHandle(pin.handle)
+    const other = normalized[key]
+    if (!other) {
+      normalized[key] = pin
+      continue
+    }
+    const [first, second] =
+      other.firstSeenAt <= pin.firstSeenAt ? [other, pin] : [pin, other]
+    const sameKeys = comparePin(first, second) === 'match'
+    normalized[key] = { ...first, verified: first.verified || (sameKeys && second.verified) }
+  }
+  return normalized
+}
+
 async function loadPins(): Promise<Record<string, FriendPin>> {
   const env = getStorage().value
   if (!env) return {}
   const key = await getKey()
-  if (!key) return {}
+  if (!key) throw new Error('Cannot read pins: no seed loaded')
+  let pins: unknown
   try {
-    const plain = decrypt(env.ciphertext, env.nonce, key)
-    return JSON.parse(plain) as Record<string, FriendPin>
+    pins = JSON.parse(decrypt(env.ciphertext, env.nonce, key))
   } catch {
-    return {}
+    throw new PinStoreUnreadableError()
   }
+  if (!pins || typeof pins !== 'object' || Array.isArray(pins)) {
+    throw new PinStoreUnreadableError()
+  }
+  return normalizePins(pins as Record<string, FriendPin>)
 }
 
 async function savePins(pins: Record<string, FriendPin>): Promise<void> {
@@ -70,7 +103,7 @@ async function savePins(pins: Record<string, FriendPin>): Promise<void> {
 
 export async function getPin(handle: string): Promise<FriendPin | null> {
   const pins = await loadPins()
-  return pins[handle] ?? null
+  return pins[canonicalHandle(handle)] ?? null
 }
 
 export type PinDecision = 'pinned' | 'match' | 'mismatch'
@@ -104,7 +137,7 @@ export async function checkAndPinFriend(params: {
   | { action: 'mismatch'; pin: FriendPin }
 > {
   const pins = await loadPins()
-  const existing = pins[params.handle]
+  const existing = pins[canonicalHandle(params.handle)]
   const decision = comparePin(existing, params)
 
   if (decision === 'pinned') {
@@ -115,7 +148,7 @@ export async function checkAndPinFriend(params: {
       firstSeenAt: Date.now(),
       verified: false,
     }
-    pins[params.handle] = pin
+    pins[canonicalHandle(params.handle)] = pin
     await savePins(pins)
     return { action: 'pinned', pin }
   }
@@ -130,10 +163,9 @@ export async function checkAndPinFriend(params: {
  */
 export async function markPinVerified(handle: string): Promise<void> {
   const pins = await loadPins()
-  const pin = pins[handle]
+  const pin = pins[canonicalHandle(handle)]
   if (!pin) return
   pin.verified = true
-  pins[handle] = pin
   await savePins(pins)
 }
 
@@ -155,22 +187,37 @@ export async function rotatePin(params: {
     firstSeenAt: Date.now(),
     verified: false,
   }
-  pins[params.handle] = pin
+  pins[canonicalHandle(params.handle)] = pin
   await savePins(pins)
   return pin
 }
 
 export async function dropPin(handle: string): Promise<void> {
   const pins = await loadPins()
-  delete pins[handle]
+  const key = canonicalHandle(handle)
+  if (!(key in pins)) return
+  delete pins[key]
   await savePins(pins)
 }
 
-/** Re-encrypt the pins under whichever seed `swapSeed` leaves loaded. */
+/** Forget every pin, including an unreadable store. Only on the user's say-so. */
+export function resetPins(): void {
+  getStorage().value = null
+}
+
+/**
+ * Re-encrypt the pins under whichever seed `swapSeed` leaves loaded. An
+ * unreadable store is left sealed as it was.
+ */
 export async function keepPinsAcrossSeedChange(
   swapSeed: () => Promise<void>,
 ): Promise<void> {
-  const pins = await loadPins()
+  let pins: Record<string, FriendPin> = {}
+  try {
+    pins = await loadPins()
+  } catch (err) {
+    if (!(err instanceof PinStoreUnreadableError)) throw err
+  }
   await swapSeed()
   if (Object.keys(pins).length > 0) await savePins(pins)
 }

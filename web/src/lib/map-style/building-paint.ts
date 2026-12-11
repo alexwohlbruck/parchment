@@ -1,8 +1,10 @@
+import type { DataDrivenPropertyValueSpecification } from 'maplibre-gl'
 import { buildingColor, unpaintedBuildingColor } from '@/lib/map-style/building-color.mjs'
 import { buildingFacadeSeed } from '@/lib/map-style/building-facade'
 import { FACADE_UNKNOWN } from '@/lib/map/lighting/facade-shader'
 import { type FlavorId } from '@/lib/map-style/tokens'
 import { specLayers } from '@/lib/map-style/layer-groups'
+import { replaceablePaint } from '@/lib/map-objects/landmarks/landmarks'
 
 /**
  * The building layer's height and base as the spec defines them, zoom ramp and
@@ -14,6 +16,22 @@ const buildingLayer = specLayers.find(l => l.type === 'fill-extrusion')
 export const BUILDING_HEIGHT_EXPRESSION = buildingLayer?.paint?.['fill-extrusion-height']
 
 export const BUILDING_BASE_EXPRESSION = buildingLayer?.paint?.['fill-extrusion-base']
+
+/**
+ * The building layer's height and base with 3D buildings on or off. Off is still
+ * a zoom curve: a feature state written before the tiles are laid out again is
+ * read through the old one's shape.
+ */
+export function buildings3dPaint(on: boolean): Record<'fill-extrusion-height' | 'fill-extrusion-base', DataDrivenPropertyValueSpecification<number>> {
+  return {
+    'fill-extrusion-height': replaceablePaint(
+      'fill-extrusion',
+      'fill-extrusion-height',
+      on ? BUILDING_HEIGHT_EXPRESSION : ['interpolate', ['linear'], ['zoom'], 14, 0, 14.4, 0],
+    ),
+    'fill-extrusion-base': on ? BUILDING_BASE_EXPRESSION : 0,
+  }
+}
 
 /** The footprint outline that stands in for the roofline looking straight down. */
 export const BUILDING_ROOF_EDGE_LAYER = 'Building roof edge'

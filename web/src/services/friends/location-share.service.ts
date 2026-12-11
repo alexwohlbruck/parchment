@@ -1,5 +1,7 @@
+import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
 import { createSharedComposable } from '@vueuse/core'
+import type { RequestAnswer, RequestReason } from '@/types/devices.types'
 
 export interface LocationShareConfig {
   id: string
@@ -61,6 +63,40 @@ function locationService() {
     }>
   }
 
+  /**
+   * Ask a friend's primary device for a fresh fix. Over the per-viewer limit
+   * the server answers 429, which reads as `throttled`.
+   */
+  async function requestLocation(
+    friendHandle: string,
+    reason: RequestReason,
+  ): Promise<RequestAnswer> {
+    try {
+      const { data } = await api.post<RequestAnswer>(
+        '/location/e2ee/request',
+        { friendHandle, reason },
+        { silent: true },
+      )
+      return data
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 429) {
+        const now = new Date().toISOString()
+        return { status: 'throttled', requestedAt: now, expiresAt: now }
+      }
+      throw error
+    }
+  }
+
+  async function getSharingSettings(): Promise<{ notifyOnLook: boolean }> {
+    const { data } = await api.get('/location/e2ee/settings')
+    return data
+  }
+
+  async function setNotifyOnLook(notifyOnLook: boolean): Promise<{ notifyOnLook: boolean }> {
+    const { data } = await api.put('/location/e2ee/settings', { notifyOnLook })
+    return data
+  }
+
   return {
     // Configuration
     getE2eeConfigs,
@@ -69,6 +105,11 @@ function locationService() {
 
     // Location Updates
     getFriendLocations,
+    requestLocation,
+
+    // Settings
+    getSharingSettings,
+    setNotifyOnLook,
   }
 }
 

@@ -1,17 +1,22 @@
 import { defineStore } from 'pinia'
-import { computed } from 'vue'
-import { useStorage } from '@vueuse/core'
+import { computed, ref } from 'vue'
 import type { Route } from '@/types/routes.types'
 import { keepOfflineRows, replaceOfflineRow } from '@/lib/sync/offline-rows'
+import type { AccountScope } from '@/types/account-scope.types'
+import { useAuthStore } from '@/stores/auth.store'
+import { persistSealed } from '@/services/storage/sealed-state.service'
 
-/**
- * Saved custom routes. Holds the full route objects (with decrypted display
- * fields + decrypted body merged on by the routes service). Persisted to
- * localStorage so the library renders instantly on reload before the
- * network refetch lands.
- */
+/** Saved routes, decrypted, kept sealed on this device so the library opens offline. */
 export const useRoutesStore = defineStore('routes', () => {
-  const routes = useStorage<Route[]>('routes', [])
+  const authStore = useAuthStore()
+  const routes = ref<Route[]>([])
+  persistSealed({
+    storageKey: 'routes',
+    state: routes,
+    userId: () => authStore.me?.id,
+    isEmpty: list => list.length === 0,
+    merge: keepOfflineRows,
+  })
 
   const getRouteById = computed(() => {
     return (id: string) => routes.value.find((r) => r.id === id)
@@ -38,6 +43,10 @@ export const useRoutesStore = defineStore('routes', () => {
     routes.value = routes.value.filter((r) => r.id !== id)
   }
 
+  function clear() {
+    routes.value = []
+  }
+
   return {
     routes,
     getRouteById,
@@ -45,5 +54,12 @@ export const useRoutesStore = defineStore('routes', () => {
     upsertRoute,
     replaceRoute,
     removeRoute,
+    clear,
   }
 })
+
+export const routesAccountScope: AccountScope = {
+  storageKeys: ['routes'],
+  storeId: useRoutesStore.$id,
+  clear: () => useRoutesStore().clear(),
+}

@@ -667,7 +667,7 @@ const filterFunction = computed(() => {
           <div v-if="loadingOptions" class="py-6 text-center">
             <Spinner size="icon" class="mx-auto opacity-50" />
             <p class="mt-2 text-sm text-muted-foreground">
-              Loading suggestions...
+              {{ t('palette.commands.search.loading') }}
             </p>
           </div>
 
@@ -679,7 +679,7 @@ const filterFunction = computed(() => {
               class="mx-2 mt-2"
             />
             <CommandEmpty v-if="groupedArgumentOptions.length === 0">
-              No results found.
+              {{ t('palette.commands.search.noResults') }}
             </CommandEmpty>
             <CommandGroup
               v-for="group in groupedArgumentOptions"
@@ -804,7 +804,7 @@ const filterFunction = computed(() => {
           <!-- Default flat rendering for non-search commands -->
           <CommandGroup v-else :heading="activeArgument.name">
             <CommandEmpty v-if="argumentOptions.length === 0">
-              No results found.
+              {{ t('palette.commands.search.noResults') }}
             </CommandEmpty>
             <CommandItem
               v-for="argumentOption in filteredArgumentOptions"

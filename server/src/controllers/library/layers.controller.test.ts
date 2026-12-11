@@ -82,8 +82,18 @@ const resolveProxyUrls = mock((config: any, serverUrl: string) => ({
 mock.module('../../constants/default-layers', () => ({
   DEFAULT_LAYER_TEMPLATES: [
     { templateId: 'tpl-layer', name: 'Default Traffic', configuration: { kind: 'raster' } },
+    {
+      templateId: 'tpl-imagery',
+      name: 'Imagery',
+      type: 'imagery',
+      groupId: 'tpl-imagery-group',
+      configuration: { kind: 'raster' },
+    },
   ],
-  DEFAULT_GROUP_TEMPLATES: [{ templateId: 'tpl-group', name: 'Default Group' }],
+  DEFAULT_GROUP_TEMPLATES: [
+    { templateId: 'tpl-group', name: 'Default Group' },
+    { templateId: 'tpl-imagery-group', name: 'Imagery' },
+  ],
   resolveProxyUrls,
 }))
 
@@ -135,7 +145,6 @@ describe('permission gating', () => {
     ['put', '/layers/layer-1/move'],
     ['put', '/layers/groups/group-1/move'],
     ['put', '/layers/reorder'],
-    ['get', '/layers/defaults'],
     ['get', '/layers/default-state'],
     ['put', '/layers/default-state'],
     ['delete', '/layers/default-state'],
@@ -397,7 +406,18 @@ describe('GET /layers/defaults', () => {
     expect(res.body.layers[0].configuration.tiles[0]).toContain(
       'https://api.parchment.test',
     )
-    expect(res.body.groups).toHaveLength(1)
+    expect(res.body.layers).toHaveLength(2)
+    expect(res.body.groups).toHaveLength(2)
+  })
+
+  test('serves only the imagery templates to a signed-out caller', async () => {
+    setAuthUser(null)
+
+    const res = await req(app).get('/layers/defaults')
+
+    expect(res.status).toBe(200)
+    expect(res.body.layers.map((l: any) => l.templateId)).toEqual(['tpl-imagery'])
+    expect(res.body.groups.map((g: any) => g.templateId)).toEqual(['tpl-imagery-group'])
   })
 
   test('resolves against SERVER_ORIGIN when SERVER_URL is unset', async () => {

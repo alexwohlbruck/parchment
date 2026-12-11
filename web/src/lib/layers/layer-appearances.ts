@@ -1,4 +1,5 @@
 import { bikeSuitabilityColor } from '@server/lib/directions/bike-suitability'
+import { themeHslToHex } from '@/lib/color/color-convert'
 
 /** One way a built-in layer can draw; a layer shows exactly one at a time. */
 export interface LayerAppearance {
@@ -17,6 +18,14 @@ export interface Swatch {
   color: string
   dash?: string
 }
+
+/** The street pattern a preview tile (100 × 42) draws its swatch along, stroke `i` on path `i % length`. */
+export const PREVIEW_PATHS = [
+  { d: 'M-5 30 L40 18 L105 26', width: 4 },
+  { d: 'M30 -5 L48 47', width: 3 },
+  { d: 'M60 -5 C70 15 75 30 105 38', width: 2.5 },
+  { d: 'M-5 8 L28 2', width: 3 },
+] as const
 
 export const CYCLING_GROUP_ID = 'default:group:cycling'
 
@@ -84,4 +93,26 @@ export function appearanceGroupVisibility(
     }
   }
   return visibility
+}
+
+function hex(color: string): string {
+  const resolved = color.startsWith('#') ? color : themeHslToHex(color)
+  if (!resolved) throw new Error(`No hex for ${color}`)
+  return resolved
+}
+
+/** The appearances with every swatch and legend colour as hex. */
+export function hexAppearances(
+  appearances: Record<string, LayerAppearance[]> = LAYER_APPEARANCES,
+): Record<string, LayerAppearance[]> {
+  return Object.fromEntries(
+    Object.entries(appearances).map(([layerId, options]) => [
+      layerId,
+      options.map(({ swatch, legend, ...rest }) => ({
+        ...rest,
+        swatch: swatch.map(s => ({ ...s, color: hex(s.color) })),
+        ...(legend ? { legend: { ...legend, colors: legend.colors.map(hex) } } : {}),
+      })),
+    ]),
+  )
 }

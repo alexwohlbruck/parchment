@@ -29,6 +29,7 @@ import {
   serializeDirectionsQuery,
   parseDirectionsQuery,
   directionsQueryEquals,
+  startsHere,
   shareableWaypointId,
 } from '@/lib/directions/directions-url'
 import {
@@ -537,13 +538,26 @@ function directionsService() {
     if (!state) return false
 
     const wps = sharedLinkWaypoints(state.waypoints)
+    const fromHere = startsHere(route.query)
+    if (fromHere) wps.unshift(getCurrentLocationWaypoint() ?? ({ lngLat: null } as Waypoint))
     while (wps.length < MIN_WAYPOINTS) wps.push({ lngLat: null } as Waypoint)
 
     if (state.mode) store.selectedMode = state.mode as typeof selectedMode.value
     if (TRIP_SORTS.includes(state.sort as TripSort)) store.sortPreference = state.sort as TripSort
     if (state.depart) store.departureTime = state.depart
     store.setWaypoints(wps)
+    if (fromHere && !wps[0].lngLat) fillOriginOnFirstFix()
     return true
+  }
+
+  /** A link that starts from here, opened before the first fix: From fills in once one arrives, unless it's been set. */
+  function fillOriginOnFirstFix() {
+    const stop = watch(coords, () => {
+      const here = getCurrentLocationWaypoint()
+      if (!here) return
+      stop()
+      if (!waypoints.value[0]?.lngLat) store.setWaypoint(0, here)
+    })
   }
 
   /** Reflect the current inputs into the URL (replace — no history spam). */

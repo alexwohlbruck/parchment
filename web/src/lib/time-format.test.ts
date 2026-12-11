@@ -93,6 +93,10 @@ describe('timeAgoParts', () => {
     expect(timeAgoParts(ms).value).toBe(5)
   })
 
+  it('measures from a given clock instead of the system time', () => {
+    expect(timeAgoParts('2026-08-02T11:55:00Z', new Date('2026-08-02T13:00:00Z'))).toMatchObject({ unit: 'hour', value: 1 })
+  })
+
   it('clamps a future timestamp to "now" rather than going negative', () => {
     vi.useFakeTimers().setSystemTime(new Date('2026-08-02T12:00:00Z'))
     expect(timeAgoParts('2026-08-02T12:05:00Z')).toMatchObject({ unit: 'now' })

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Parchment" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- The share sheet sits over the sending app. -->
+    <style name="Theme.Parchment.Translucent" parent="Theme.Parchment">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

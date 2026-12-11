@@ -42,7 +42,6 @@ import DetailActions from './DetailActions.vue'
 import DetailDisclosure from './DetailDisclosure.vue'
 import CopyButton from '@/components/ui/copy-button/CopyButton.vue'
 import { formatClockTime } from '@/lib/time-format'
-import { getOsmTagLabel } from '@/lib/place/osm-tag-labels'
 import {
   getAddressDisplay,
   getAddressSecondary,
@@ -115,18 +114,12 @@ const wifiSubfields = computed(() => {
   return [
     {
       key: 'ssid',
-      label: t(
-        'place.osmTags.labels.internet_access_ssid',
-        getOsmTagLabel('internet_access:ssid'),
-      ),
+      label: t('place.osmTags.labels.internet_access_ssid'),
       value: wifiStatus.value.ssid,
     },
     {
       key: 'password',
-      label: t(
-        'place.osmTags.labels.internet_access_password',
-        getOsmTagLabel('internet_access:password'),
-      ),
+      label: t('place.osmTags.labels.internet_access_password'),
       value: wifiStatus.value.password,
     },
   ].filter(
@@ -464,7 +457,7 @@ const hoursTimezoneNotice = computed(() =>
                 {{ t('place.osmTags.labels.internet_access') }}
               </div>
               <div class="leading-snug break-words">
-                {{ wifiStatus.label }}
+                {{ t(wifiStatus.labelKey) }}
               </div>
             </div>
 

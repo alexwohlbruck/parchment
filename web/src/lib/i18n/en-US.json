@@ -79,7 +79,11 @@
     "unarchive": "Unarchive",
     "undo": "Undo",
     "redo": "Redo",
-    "saved": "Saved"
+    "saved": "Saved",
+    "comingSoon": "Coming soon",
+    "retry": "Retry",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "history": {
     "undone": "Undone",
@@ -239,6 +243,8 @@
           "askLast": "Ask",
           "browse": "Browse"
         },
+        "loading": "Loading suggestions…",
+        "noResults": "No results found",
         "commonCategories": {
           "restaurants": "Restaurants",
           "coffee": "Coffee",
@@ -541,7 +547,8 @@
         "description": "Sign out of your account",
         "keywords": "logout exit account user",
         "confirmTitle": "Sign out?",
-        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in."
+        "confirmDescription": "Make sure you have your recovery words saved — you'll need them or a passkey to sign back in.",
+        "confirmUnsynced": "Changes you made offline haven't synced and will be lost. Keep your recovery words or a passkey to sign back in."
       },
       "ask": {
         "name": "Ask",
@@ -635,15 +642,29 @@
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
       "resetNorth": "Reset to north",
+      "compassNorth": "N",
       "mapInfo": "Map info",
-      "swapViews": "Swap views"
+      "swapViews": "Swap views",
+      "locate": "Show my location",
+      "panNorth": "Move north",
+      "panSouth": "Move south",
+      "panEast": "Move east",
+      "panWest": "Move west"
     },
     "contextMenu": {
       "edit": "Edit map",
       "viewIn": "View in",
       "copyLocation": "Copy location",
       "loadingAddress": "Loading address...",
-      "measure": "Measure"
+      "measure": "Measure",
+      "dropPin": "Drop a pin"
+    },
+    "features": {
+      "route": "Route",
+      "saved": "Saved places",
+      "stops": "Stops",
+      "vehicles": "Vehicles",
+      "cluster": "{n} place | {n} places"
     }
   },
   "measure": {
@@ -661,7 +682,9 @@
     "units": "Units",
     "saveToCanvas": "Save to canvas",
     "unitsMetricShort": "km",
-    "unitsImperialShort": "mi"
+    "unitsImperialShort": "mi",
+    "addPoint": "Add point",
+    "openLoop": "Open loop"
   },
   "radius": {
     "title": "Radius",
@@ -669,7 +692,9 @@
     "radius": "Radius",
     "circumference": "Circumference",
     "empty": "Tap the map to place the center",
-    "clickToConfirm": "Tap again to set the radius"
+    "clickToConfirm": "Tap again to set the radius",
+    "setCenter": "Set center",
+    "setRadius": "Set radius"
   },
   "isochrone": {
     "title": "Travel time",
@@ -704,6 +729,11 @@
         "canvases": "Canvases"
       },
       "baseMap": "Base map",
+      "basemaps": {
+        "standard": "Standard",
+        "hybrid": "Hybrid",
+        "aerial": "Aerial"
+      },
       "overlays": "Overlays",
       "pois": "Points of interest",
       "labels": "Labels",
@@ -782,7 +812,8 @@
       "editGroup": "Edit group",
       "deleteGroup": "Delete group",
       "deleteLayer": "Delete layer",
-      "ungroupLayer": "Ungroup layer"
+      "ungroupLayer": "Ungroup layer",
+      "moveToGroup": "Move to group"
     },
     "empty": {
       "message": "No layers configured",
@@ -1192,7 +1223,8 @@
           "3": "OK",
           "4": "Prefer"
         }
-      }
+      },
+      "title": "Route preferences"
     },
     "refresh": "Refresh",
     "view": {
@@ -1262,7 +1294,7 @@
         "driving": "Drive"
       },
       "yourVehicle": "your {vehicle}",
-      "allTurns": "All {n} turns",
+      "allTurns": "{n} turn | All {n} turns",
       "hideTurns": "Hide turns",
       "showCompleted": "Show completed",
       "hideCompleted": "Hide completed",
@@ -1294,7 +1326,7 @@
         "getIn": "Get in your {vehicle}",
         "getOn": "Get on your {vehicle}"
       },
-      "stops": "{n} stops",
+      "stops": "{n} stop | {n} stops",
       "via": "via {streets}",
       "hazardAt": "in {distance}",
       "getOn": "Get on",
@@ -1317,7 +1349,54 @@
     "findingTrips": "Finding trips…",
     "colorBy": {
       "label": "Color by",
-      "mode": "Travel mode"
+      "mode": "Travel mode",
+      "profiles": {
+        "stress": "Comfort",
+        "infrastructure": "Infrastructure",
+        "surface": "Surface",
+        "incline": "Incline"
+      },
+      "surface": {
+        "paved": "Paved",
+        "roughPaved": "Rough paved",
+        "compacted": "Compacted",
+        "gravel": "Gravel",
+        "dirt": "Dirt",
+        "path": "Path",
+        "impassable": "Impassable"
+      },
+      "incline": {
+        "steepUp": "Steep uphill",
+        "up": "Uphill",
+        "gentleUp": "Gentle uphill",
+        "flat": "Flat",
+        "gentleDown": "Gentle downhill",
+        "down": "Downhill",
+        "steepDown": "Steep downhill"
+      },
+      "stress": {
+        "veryComfortable": "Very comfortable",
+        "comfortable": "Comfortable",
+        "moderate": "Moderate",
+        "stressful": "Stressful",
+        "veryStressful": "Very stressful"
+      },
+      "infrastructure": {
+        "path": "Bike path",
+        "protected": "Protected lane",
+        "lane": "Bike lane",
+        "shared": "Shared",
+        "none": "Mixed traffic"
+      },
+      "unknown": "Unknown",
+      "mixed": {
+        "surface": "Mixed surfaces",
+        "incline": "Varied terrain",
+        "stress": "Mixed comfort",
+        "infrastructure": "Mixed infrastructure"
+      },
+      "mostly": "Mostly {label}",
+      "pair": "{first} & {second}"
     },
     "entrance": {
       "enterAt": "Enter at {place}",
@@ -1342,7 +1421,16 @@
       "tomorrow": "Tomorrow",
       "stay": "Time here",
       "ariaSet": "Time for {place}: {time}",
-      "ariaUnset": "Set a time for {place}"
+      "ariaUnset": "Set a time for {place}",
+      "setTime": "Set time",
+      "editTime": "Edit time",
+      "from": "From {time}",
+      "by": "By {time}",
+      "warning": {
+        "passed": "That time has passed.",
+        "previousBusy": "The stop before this one isn't free until {time}.",
+        "missesNext": "Leaving at {time} misses the next stop."
+      }
     },
     "legs": {
       "planning": "Planning…",
@@ -1353,7 +1441,48 @@
       "setTime": "Set a time",
       "next": "Then on to {place}",
       "planNext": "Plan it"
-    }
+    },
+    "noRoutes": "No routes found",
+    "noResults": "No results found.",
+    "swap": "Swap",
+    "waypointName": {
+      "origin": "Origin",
+      "destination": "Destination",
+      "stop": "Stop",
+      "numbered": "Stop {n}"
+    },
+    "fare": {
+      "estimate": "≈ {price}",
+      "unlock": "{price} unlock",
+      "perMinute": "{unlock} + {price}/min"
+    },
+    "departure": {
+      "now": "now",
+      "departed": "departed",
+      "minutes": "{n} min",
+      "hours": "{h}h",
+      "hoursMinutes": "{h}h {m}m",
+      "late": "{n} min late",
+      "early": "{n} min early",
+      "title": {
+        "cancelled": "Cancelled — the {line} at {time} isn't running",
+        "mayNotRun": "May not run — a later {line} is being tracked but this one isn't",
+        "planned": "Planned departure",
+        "departed": "Departed at {time}",
+        "unreachable": "You may miss this one — the {line} leaves at {time}, sooner than you can reach the stop. Pick it anyway if you're closer than we think",
+        "run": "Catchable if you run — the {line} leaves at {time}",
+        "hurry": "Catchable if you hurry — the {line} leaves at {time}",
+        "switchTo": "Switch to the {line} at {time}"
+      }
+    },
+    "duration": {
+      "minutes": "min",
+      "hours": "h",
+      "hourMinutes": "m",
+      "hoursLong": "hr",
+      "seconds": "s"
+    },
+    "tripCount": "{n} trip | {n} trips"
   },
   "library": {
     "routeBuilder": {
@@ -1461,7 +1590,8 @@
         "title": {
           "singular": "route",
           "plural": "routes"
-        }
+        },
+        "untitled": "Untitled route"
       },
       "layers": {
         "title": {
@@ -1499,6 +1629,14 @@
       "deleteCollection": {
         "title": "Delete \"{name}\"?",
         "description": "Its places stay saved. Anyone you shared it with loses access."
+      },
+      "deleteRoute": {
+        "title": "Delete \"{name}\"?",
+        "description": "This route will be removed from your library. This can't be undone."
+      },
+      "deleteTrip": {
+        "title": "Delete \"{name}\"?",
+        "description": "This trip will be removed from your library. This can't be undone."
       }
     },
     "form": {
@@ -1595,7 +1733,15 @@
       "turnOffLink": "Turn off link",
       "linkOff": "Link turned off",
       "gpx": "GPX",
-      "deleteRoute": "Delete route"
+      "deleteRoute": "Delete route",
+      "notFound": "Route not found",
+      "deleted": "Route deleted",
+      "unreadable": "Can't open this route on this device",
+      "copyShareLink": "Copy share link",
+      "linkPrivate": "Private (end-to-end encrypted) routes can’t be shared by link",
+      "linkCreateFailed": "Failed to create share link",
+      "linkRevokeFailed": "Failed to revoke share link",
+      "deleteFailed": "Couldn't delete this route"
     },
     "routeImport": {
       "draw": "Draw a route",
@@ -1764,6 +1910,18 @@
       "cycling": "Cycled {distance}",
       "walking": "Walked {distance}",
       "transit": "Rode transit {distance}"
+    },
+    "lessThanMinute": "<1m",
+    "visits": {
+      "count": "You've visited once | You've visited {n} times",
+      "lastVisit": "Last visit {time}",
+      "since": "Since {date}",
+      "total": "{duration} total",
+      "unit": "visit | visits",
+      "lastVisitLabel": "Last visit",
+      "sinceLabel": "Since",
+      "totalTime": "Total time",
+      "days": "{n} day | {n} days"
     }
   },
   "friends": {
@@ -1833,7 +1991,8 @@
       "restoreIdentityDescription": "Restore your handle on this device to see your friends",
       "staleTitle": "This device is out of sync",
       "staleDescription": "Your keys were rotated on another device. Tap a passkey to sync this device — until you do, your saved data here won't match what's on your other devices.",
-      "syncWithPasskey": "Sync with passkey"
+      "syncWithPasskey": "Sync with passkey",
+      "syncFailed": "Couldn't sync. Try again."
     },
     "rotateKeys": {
       "title": "Rotate all keys",
@@ -1870,7 +2029,21 @@
         "confirmingRecoveryWords": "Waiting for you to save your new recovery words"
       },
       "recoveryWordsTitle": "Save your new recovery words",
-      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe."
+      "recoveryWordsDescription": "Your old words stop working once this finishes. Write these down and keep them somewhere safe.",
+      "errors": {
+        "staleKeys": "Your keys changed on another device. Unlock them here first.",
+        "remoteRecipients": "Stop sharing your private collections with {handles} first. They're on another server, so new keys can't reach them.",
+        "missingFriendKey": "Couldn't find {handle}'s keys, so nothing was changed. Open your friends list to refresh them, then try again.",
+        "unreadable": "Couldn't read {what} with your current keys, so nothing was changed. Sign out and back in on this device, then try again.",
+        "records": {
+          "collection": "a collection",
+          "savedPlace": "a saved place",
+          "route": "a route",
+          "canvas": "a canvas",
+          "trip": "a trip",
+          "blob": "your {type} data"
+        }
+      }
     },
     "security": {
       "title": "Encryption keys",
@@ -1937,7 +2110,9 @@
       "markVerified": "Mark as verified",
       "verified": "Verified",
       "keysTrusted": "Keys trusted",
-      "loadFailed": "Couldn't load this friend"
+      "trustFailed": "Couldn't trust the new keys",
+      "loadFailed": "Couldn't load this friend",
+      "updating": "Updating…"
     },
     "sharing": {
       "title": "Share my location",
@@ -1953,7 +2128,59 @@
       "untilTomorrow": "Until tomorrow, {time}",
       "untilTurnedOff": "Until you turn it off",
       "change": "Change how long",
-      "fromApp": "Shared from the Parchment app on your phone"
+      "stopAll": "Stop sharing",
+      "activeCount": "Sharing with {n} friend | Sharing with {n} friends",
+      "failed": "Couldn't change sharing",
+      "locationDenied": "Location is off for Parchment. Turn it on in Settings to share."
+    },
+    "pins": {
+      "unreadableTitle": "We couldn't check your friends' keys",
+      "unreadableDescription": "Your saved keys for friends won't open on this device, so nothing is shared until they're checked. Unlock with your current keys and try again.",
+      "reset": "Start over",
+      "resetTitle": "Start over with friends' keys?",
+      "resetDescription": "Parchment will forget the keys it saved and trust the ones your friends have now. Compare safety numbers afterwards to be sure."
+    },
+    "devices": {
+      "title": "Your devices",
+      "thisDevice": "This device",
+      "primary": "Shares your location",
+      "useThis": "Use this {kind} as my location",
+      "kind": {
+        "iphone": "iPhone",
+        "ipad": "iPad",
+        "phone": "phone",
+        "tablet": "tablet",
+        "phoneTitle": "Phone",
+        "tabletTitle": "Tablet"
+      },
+      "usingOther": "Shared from {name}",
+      "noPrimary": "Your location isn't being shared from any device",
+      "primaryQuiet": "{name} hasn't updated in a day",
+      "noLocation": "No location yet",
+      "battery": "{n}%",
+      "lastReport": "Last update",
+      "update": "Update location",
+      "updating": "Updating…",
+      "showOnMap": "Show on map",
+      "remove": "Remove device",
+      "removeTitle": "Remove {name}?",
+      "removeConfirmation": "It will be signed out and stop sharing its location.",
+      "empty": "Sign in to the Parchment app on your phone to see it here",
+      "system": "System",
+      "appVersion": "App version"
+    },
+    "looks": {
+      "setting": "Let me know when friends check my location",
+      "settingDescription": "Friends won't see you on their map. They can open your page to check where you are, and you'll get a notification.",
+      "needsPush": "Friends can't check your location from this device yet",
+      "notificationsOff": "Notifications are off, so you won't hear when friends check",
+      "tapToSee": "Tap to see location",
+      "theyllKnow": "{name} gets a notification when you check",
+      "unavailable": "{name}'s location isn't available right now",
+      "notification": "{name} checked your location",
+      "notificationGeneric": "A friend checked your location",
+      "summary": "{n} friends checked your location",
+      "channel": "Location checks"
     }
   },
   "dashboard": {
@@ -2029,9 +2256,28 @@
         "allRegions": "All regions",
         "anyGender": "Any voice",
         "noMatches": "No voices match these filters.",
+        "qualities": {
+          "mostNatural": "Most natural",
+          "natural": "Natural",
+          "basic": "Basic"
+        },
+        "online": "Online voices",
+        "onlineCaption": "Needs a data connection",
+        "automaticUses": "Uses {voice}",
+        "automaticOnline": "Uses an online voice until you add a natural one",
+        "getMore": "Get more natural voices",
+        "getMoreDescription": "Free downloads that work offline",
+        "getMoreSteps": "In Settings, go to Accessibility › Read & Speak › Voices, pick {language} and download a voice marked Enhanced or Premium.",
+        "numbered": "Voice {number}",
         "genders": {
           "female": "Female",
           "male": "Male"
+        },
+        "neural": {
+          "download": "Download natural voices",
+          "downloadCaption": "{size}, then works offline",
+          "downloading": "Downloading natural voices…",
+          "failed": "Couldn't download. Tap to try again"
         }
       }
     },
@@ -2053,7 +2299,9 @@
       "ft": "ft",
       "mi": "mi",
       "m": "m",
-      "km": "km"
+      "km": "km",
+      "kmh": "km/h",
+      "mph": "mph"
     },
     "speed": {
       "limitSign": "LIMIT",
@@ -2824,6 +3072,68 @@
     "pick": {
       "minutes": "{n} min",
       "walk": "walk"
+    },
+    "background": {
+      "permission": {
+        "title": "Directions that keep going",
+        "body": "Parchment keeps guiding you with the screen locked or another app open, and stops when you end the trip.",
+        "notification": "A notification shows the next turn",
+        "continue": "Continue",
+        "deniedTitle": "Location is off for Parchment",
+        "deniedBody": "Turn on location in Settings to get turn-by-turn directions. You can still preview the route.",
+        "preciseTitle": "Precise location is off",
+        "preciseBody": "Directions need your precise location to follow the road. Turn on Precise Location in Settings.",
+        "notificationsOff": "Notifications are off, so the next turn won't show on your lock screen."
+      },
+      "openSettings": "Open Settings",
+      "locationOff": "Location is off",
+      "locationOffHint": "Turn location back on to keep going",
+      "eta": "Arrive {time}",
+      "stale": "Open Parchment to update",
+      "resume": "Continue to {place}",
+      "unavailable": "Directions stop when you leave the app",
+      "batterySaver": "Battery Saver turns off location when the screen is off",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "channel": {
+        "name": "Directions",
+        "description": "The next turn while you navigate"
+      },
+      "alertChannel": {
+        "name": "Get-off alerts",
+        "description": "When to get off while you ride transit"
+      }
+    },
+    "car": {
+      "places": "Places",
+      "pan": "Move map",
+      "driveTime": "{duration} drive",
+      "browse": {
+        "empty": "Places you save and open show up here",
+        "signedOut": "Sign in on your phone to see your places",
+        "libraryLocked": "Unlock your library on your phone to see your places"
+      },
+      "offlineResults": "Showing places from your saved areas",
+      "preview": {
+        "fastest": "Fastest",
+        "offline": "Driving directions need a connection"
+      },
+      "permission": {
+        "location": "Allow location on your phone to start",
+        "precise": "Turn on precise location on your phone to start"
+      },
+      "handoff": {
+        "phone": "Keep going on your phone"
+      },
+      "phoneOnly": {
+        "walking": "Walking directions are on your phone",
+        "cycling": "Cycling directions are on your phone",
+        "transit": "Transit directions are on your phone"
+      },
+      "offline": {
+        "reroute": "Can't reroute without a connection"
+      },
+      "stoppedForOther": "Directions stopped when another app started navigating"
     }
   },
   "attribution": {
@@ -2868,14 +3178,8 @@
     "apiDocs": "API docs",
     "whatsNew": "What's new",
     "fullChangelog": "Full changelog",
-    "checkForUpdates": "Check for updates",
-    "updateAvailable": "Update available",
-    "updateInstalling": "Installing update…",
-    "updateBanner": "New version available",
-    "versionAvailable": "Version",
-    "restartToUpdate": "Restart to update",
-    "later": "Later",
-    "osmContributions": "{count} contributions"
+    "osmContributions": "{count} contributions",
+    "accountAndSettings": "Account and settings"
   },
   "place": {
     "transit": {
@@ -2906,6 +3210,8 @@
       "activeVehicles": "{count} {type} active",
       "selectVehicle": "Select a {type}",
       "closestVehicle": "Closest",
+      "nearStop": "Near {stop}",
+      "updatedAgo": "Updated {ago}",
       "followedRun": "To {destination}",
       "followedRunUnknown": "This {type}",
       "stopFollowing": "Stop following",
@@ -2949,7 +3255,13 @@
       "transfers": "Transfers",
       "nearby": "Nearby",
       "transfer": "transfer",
-      "notRunning": "not running now"
+      "notRunning": "not running now",
+      "stopCode": "Stop ID: {code}",
+      "moreRuns": "+{n} more",
+      "operatedBy": "Operated by {agency}",
+      "providedBy": "Transit information provided by {agency}",
+      "toStop": "To {stop}",
+      "routeNotFound": "Route not found"
     },
     "header": {
       "showMore": "Show more",
@@ -3014,6 +3326,7 @@
       }
     },
     "details": {
+      "title": "Details",
       "address": "Address",
       "coordinates": "Coordinates",
       "plusCode": "Plus code",
@@ -3034,7 +3347,13 @@
       "noRestroom": "No restroom",
       "viewOnOpenStreetMap": "View on OpenStreetMap",
       "addressCopied": "Address copied to clipboard",
-      "hoursCopied": "Hours copied to clipboard"
+      "hoursCopied": "Hours copied to clipboard",
+      "wifi": {
+        "available": "WiFi available",
+        "free": "Free WiFi available",
+        "customers": "WiFi for customers",
+        "paid": "Paid WiFi available"
+      }
     },
     "hours": {
       "permanentlyClosed": "Permanently closed",
@@ -3111,6 +3430,7 @@
     "tabs": {
       "overview": "Overview",
       "reviews": "Reviews",
+      "about": "About",
       "visits": "Visits"
     },
     "collections": {
@@ -3210,6 +3530,7 @@
         "internet_access": "Internet access",
         "internet_access_fee": "Fee",
         "internet_access_ssid": "Network name",
+        "internet_access_password": "Password",
         "smoking": "Smoking",
         "smoking_outside": "Outdoor smoking",
         "voltage": "Voltage",
@@ -3283,6 +3604,76 @@
       "pasteUrl": "Paste the {provider} page link",
       "invalidUrl": "That isn't a venue page on {provider}",
       "save": "Save"
+    },
+    "bikeshare": {
+      "bikes": "Bike | Bikes",
+      "ebikes": "E-bike | E-bikes",
+      "scooters": "Scooter | Scooters",
+      "docks": "Dock | Docks",
+      "outOfService": "Out of service",
+      "notRenting": "Not renting",
+      "noOpenDocks": "No open docks",
+      "updated": "Updated {time}"
+    }
+  },
+  "search": {
+    "results": {
+      "title": "Search results",
+      "updating": "Updating…",
+      "count": "{n} result | {n} results"
+    },
+    "error": {
+      "title": "Search error",
+      "description": "Search failed"
+    },
+    "sort": {
+      "title": "Sort",
+      "relevance": "Best match",
+      "distance": "Distance",
+      "rating": "Top rated"
+    },
+    "context": {
+      "thisArea": "This area",
+      "nearMe": "Near me"
+    },
+    "filters": {
+      "title": "Filters",
+      "clearAll": "Clear all",
+      "access": {
+        "public": "Public",
+        "private": "Private",
+        "permissive": "Permissive",
+        "customers": "Customers",
+        "permit": "Permit only",
+        "destination": "Destination only"
+      },
+      "fee": {
+        "free": "Free",
+        "paid": "Paid"
+      }
+    },
+    "hours": {
+      "label": "Hours",
+      "modes": {
+        "now": "Open now",
+        "at": "Open at",
+        "until": "Open until"
+      },
+      "openNow": "Open now",
+      "at": "At {time}",
+      "until": "Until {time}",
+      "dayAt": "{day} at {time}",
+      "dayUntil": "{day} until {time}",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "preview": {
+        "open": "{count} open",
+        "none": "None open",
+        "noHours": "{count} no hours"
+      },
+      "clear": "Clear",
+      "apply": "Apply",
+      "notListed": "Hours not listed"
     }
   },
   "settings": {
@@ -3300,7 +3691,9 @@
     "account": {
       "title": "Account",
       "user": {
-        "title": "User"
+        "title": "User",
+        "setName": "Set your name",
+        "nameFailed": "Couldn't update your name"
       },
       "sessions": {
         "title": "Sessions"
@@ -3317,7 +3710,8 @@
           "importantDescription": "If you lose every device and passkey, these words are your only way to restore encrypted data.",
           "generating": "Generating...",
           "keyCopiedToast": "Recovery words copied. Paste them into your password manager.",
-          "failedFallback": "Setup failed"
+          "failedFallback": "Setup failed",
+          "alreadyHasKeys": "Your account already has keys. Restore them with your recovery words or a passkey instead."
         },
         "passkeyOffer": {
           "title": "Add a passkey for recovery?",
@@ -3358,7 +3752,9 @@
           "wordCount": "Enter all 24 words",
           "wrongOrder": "Those words don't fit together. Check their order",
           "oldKey": "Old recovery keys no longer work. Open Parchment on a device that's still signed in to see your 24 words",
-          "failed": "Couldn't restore. Check your connection and try again"
+          "failed": "Couldn't restore. Check your connection and try again",
+          "noPrfOutput": "This passkey doesn't support PRF, or your browser didn't return a PRF output. Try a different passkey or use your recovery words.",
+          "noSlotForPasskey": "The passkey you tapped has no recovery slot. Use a different passkey or use your recovery words."
         },
         "reset": {
           "confirmTitle": "Reset your account?",
@@ -3474,7 +3870,9 @@
         "refreshKeysAction": "Refresh",
         "deleteUnlockDescription": "You'll no longer sign in with this passkey, or use it to unlock your encrypted data on a new device.",
         "deleteLastUnlockTitle": "Delete your only way back in?",
-        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places."
+        "deleteLastUnlockDescription": "This is the only passkey that can unlock your encrypted data on a new device. Make sure you have your 24 recovery words first, or you could lose your saved places.",
+        "added": "Added {date}",
+        "empty": "No passkeys yet"
       },
       "sessions": {
         "columns": {
@@ -3495,7 +3893,8 @@
         "signOutOthersTitle": "Sign out other devices?",
         "signOutOthersDescription": "You'll stay signed in here. Recommended if a device was lost or stolen.",
         "signOutOthersSuccess": "Signed out of other devices.",
-        "signOutOthersFailed": "Couldn't sign out other devices."
+        "signOutOthersFailed": "Couldn't sign out other devices.",
+        "signedIn": "Signed in {date}"
       },
       "scopes": {
         "places:read": {
@@ -3703,6 +4102,9 @@
         "autoDescription": "Only while your phone isn't charging",
         "normalAt": "Battery saver at",
         "extremeAt": "Extreme at"
+      },
+      "locationSharing": {
+        "title": "Location sharing"
       }
     },
     "appearance": {
@@ -3736,7 +4138,8 @@
             "indigo": "Indigo",
             "violet": "Violet",
             "iris": "Iris",
-            "magenta": "Magenta"
+            "magenta": "Magenta",
+            "wallpaper": "Wallpaper"
           }
         },
         "radius": {
@@ -4317,14 +4720,19 @@
       "addDescription": "Enter your Parchment server's address",
       "invalidUrl": "Enter a valid URL",
       "invalidProtocol": "Start with http:// or https://",
-      "cannotDeleteMain": "The main server can't be removed"
+      "cannotDeleteMain": "The main server can't be removed",
+      "remove": "Remove {name}",
+      "status": {
+        "connected": "Connected",
+        "checking": "Checking…",
+        "unreachable": "Can't connect"
+      }
     },
     "passkey": {
       "restoringTitle": "Restoring your data…",
       "restoringDescription": "Tap your passkey one more time to unlock your encrypted data.",
       "restoredSuccess": "Your data is ready.",
       "restoreFailed": "Couldn't restore your data — try again from Settings → Encryption keys.",
-      "unsupported": "Passkeys aren't supported here yet",
       "signInFailed": "Couldn't sign in with your passkey"
     }
   },
@@ -4576,7 +4984,10 @@
       "revokeConfirm": {
         "title": "Revoke this link?",
         "description": "Anyone holding it will stop being able to open this canvas."
-      }
+      },
+      "private": "Private canvases can’t be shared by link",
+      "createFailed": "Could not create a share link",
+      "revokeFailed": "Could not revoke the share link"
     },
     "public": {
       "subtitle": "Shared with you",
@@ -4618,7 +5029,18 @@
         "text": "Click to place text",
         "note": "Click to pin a note"
       },
-      "advanced": "More tools"
+      "advanced": "More tools",
+      "tapHints": {
+        "line": "Tap to add points",
+        "route": "Tap to add stops along the way",
+        "polygon": "Tap the corners, then the first one to close",
+        "rectangle": "Tap 2 corners, then tap again for the depth",
+        "circle": "Tap the center, then the edge",
+        "isochrone": "Tap to see how far you can get",
+        "doodle": "Drag to draw · 2 fingers move the map",
+        "text": "Tap to place text",
+        "note": "Tap to pin a note"
+      }
     },
     "annotations": {
       "remove": "Delete annotation",
@@ -4678,7 +5100,8 @@
         "halo": "Outline",
         "plate": "Card"
       },
-      "editText": "Edit text"
+      "editText": "Edit text",
+      "removePoint": "Delete point"
     },
     "sources": {
       "title": "Data sources",
@@ -4693,6 +5116,32 @@
       "sections": {
         "library": "Library",
         "new": "Your data"
+      },
+      "catalogue": {
+        "timezones": {
+          "name": "Time zones",
+          "description": "The world’s time zone boundaries, as filled regions."
+        },
+        "osm-raster": {
+          "name": "OpenStreetMap",
+          "description": "The standard OpenStreetMap raster tiles."
+        },
+        "opentopomap": {
+          "name": "Topographic",
+          "description": "Contours, relief shading and trails over OSM data."
+        },
+        "terrain-dem": {
+          "name": "Elevation",
+          "description": "Terrain elevation tiles, drawn as shaded relief."
+        },
+        "openrailwaymap": {
+          "name": "Railways",
+          "description": "Railway lines, stations and infrastructure."
+        },
+        "openseamap": {
+          "name": "Nautical",
+          "description": "Seamarks, buoys and navigation aids."
+        }
       }
     },
     "saving": "Saving…",
@@ -4743,7 +5192,12 @@
       "other": "Other",
       "fewer": "Fewer",
       "more": "More"
-    }
+    },
+    "untitled": "Untitled canvas",
+    "loadFailed": "Failed to load canvas",
+    "createFailed": "Couldn't create this canvas",
+    "saveFailed": "Couldn't save this canvas",
+    "deleteFailed": "Couldn't delete this canvas"
   },
   "colors": {
     "compass": "Compass",
@@ -5124,7 +5578,9 @@
     "saveFailed": "Couldn't update your photo"
   },
   "recents": {
-    "remove": "Remove from recents"
+    "remove": "Remove from recents",
+    "untitledPlace": "Location",
+    "empty": "Places and searches you open show up here"
   },
   "oauthConsent": {
     "title": "{name} wants to use your account",
@@ -5137,5 +5593,271 @@
     "invalidTitle": "This sign-in link doesn't work",
     "invalidDescription": "Go back to the app and try connecting again.",
     "failed": "Couldn't connect the app"
+  },
+  "systemPermissions": {
+    "location": "Parchment shows where you are on the map, and keeps guiding you with the screen off while you navigate.",
+    "preciseLocation": {
+      "guidance": "Turn-by-turn directions need your precise location to follow the road."
+    },
+    "camera": "Parchment uses the camera to scan the code your other device shows.",
+    "motion": "Parchment uses motion to keep your position steady in tunnels and when the signal drops.",
+    "locationAlways": "Parchment uses your location in the background only for what you turn on: saving your location history to your own tracker, and sharing your location with friends you choose."
+  },
+  "streetView": {
+    "previewLabel": "Street-level view near this place",
+    "stepBack": "Step back",
+    "stepForward": "Step forward",
+    "facing": "Facing {heading}",
+    "move": "Move {heading}",
+    "capturedBy": "{creator} · {date}",
+    "openInMapillary": "Open in Mapillary",
+    "unavailable": {
+      "title": "Street view unavailable",
+      "description": "This image couldn't be loaded"
+    }
+  },
+  "backgroundLocation": {
+    "explainer": {
+      "titleRecording": "Record where you go",
+      "titleSharing": "Keep sharing when Parchment is closed",
+      "leadRecording": "Parchment will save the places you visit and the routes between them to your Dawarich, even when the app is closed.",
+      "leadSharing": "Friends you share with will keep seeing where you are, even when the app is closed or your phone restarts.",
+      "continue": "Continue"
+    },
+    "settings": {
+      "title": "Allow location all the time",
+      "body": "To keep this working when Parchment is closed, set Location to \"{option}\" in Settings.",
+      "open": "Open Settings"
+    },
+    "precise": {
+      "title": "Turn on Precise Location",
+      "body": "Location history needs your exact location. Turn on Precise Location in Settings."
+    },
+    "notificationsOff": "Notifications are off, so you won't see when Parchment is using your location",
+    "title": "Background location",
+    "state": {
+      "always": "Always",
+      "whileUsing": "While using the app",
+      "off": "Off"
+    },
+    "usedBy": "Used by {uses}",
+    "uses": {
+      "recording": "Location history",
+      "sharing": "Sharing with {n} friend | Sharing with {n} friends"
+    },
+    "sharing": {
+      "stopsWhenClosed": "Stops when Parchment is closed",
+      "continuesWhenClosed": "Keeps sharing when Parchment is closed"
+    },
+    "channel": {
+      "name": "Location in use",
+      "description": "Shows when Parchment is recording a trip or sharing your location"
+    },
+    "notification": {
+      "recording": "Recording this trip",
+      "sharing": "Sharing your location with {n} friend | Sharing your location with {n} friends",
+      "both": "Recording this trip · Sharing with {n} friends",
+      "locating": "Updating your location"
+    }
+  },
+  "locationRecording": {
+    "sectionTitle": "Location history",
+    "title": "Record location history",
+    "descriptionOff": "Saves where you go to your Dawarich",
+    "detail": {
+      "title": "Detail",
+      "routes": "Places and routes",
+      "places": "Places only",
+      "routesHint": "Uses more battery while you travel",
+      "placesHint": "Barely uses battery"
+    },
+    "pause": "Pause",
+    "resume": "Resume",
+    "pauseFor": {
+      "1h": "For 1 hour",
+      "tomorrow": "Until tomorrow",
+      "untilResumed": "Until I resume"
+    },
+    "pausedUntil": "Paused until {time}",
+    "pausedIndefinitely": "Paused",
+    "queue": {
+      "title": "Waiting to upload",
+      "count": "{n} point | {n} points",
+      "upload": "Upload now",
+      "delete": "Delete",
+      "deleteConfirm": "Delete {n} points that haven't been saved yet? They can't be recovered.",
+      "dropped": "Your tracker was unreachable for too long, so the oldest points were removed"
+    },
+    "status": {
+      "recording": "Recording",
+      "lastSaved": "Saved {time}",
+      "needsTracker": "Connect Dawarich to record your history",
+      "needsAlways": "Needs location access all the time",
+      "needsPrecise": "Needs Precise Location",
+      "trackerRefused": "Your tracker turned down the upload. Check its API key and point limit.",
+      "needsHttps": "Your tracker needs an https address to record from this phone",
+      "savingBattery": "Places only while saving battery"
+    },
+    "openTracker": "Open my tracker",
+    "timelineEntry": "Record on this phone",
+    "privacy": "Your location goes straight from this phone to your own Dawarich. Parchment's servers never see it. Points waiting to upload are encrypted on this phone."
+  },
+  "lookout": {
+    "title": "Lookout",
+    "tabs": {
+      "friends": "Friends",
+      "trackers": "Trackers",
+      "invitations": "Invitations",
+      "devices": "Devices"
+    },
+    "trackers": {
+      "empty": "No trackers yet. Add vehicles in settings to track their locations on the map.",
+      "addVehicles": "Add vehicles",
+      "noLocation": "No location",
+      "noLocationSet": "No location set",
+      "showOnMap": "Show on map",
+      "setLocation": "Set location",
+      "manage": "Manage vehicles",
+      "fuel": "Fuel",
+      "status": "Status",
+      "inactive": "Inactive",
+      "source": "Source",
+      "sources": {
+        "manual": "Set by you",
+        "inferred": "Estimated",
+        "tracker": "Tracker"
+      },
+      "pickPrompt": "Tap the map to set {name}'s location"
+    }
+  },
+  "platform": {
+    "departure": {
+      "track": "Count down on Lock Screen",
+      "stop": "Stop",
+      "live": "Live",
+      "scheduled": "Scheduled",
+      "departed": "Departed",
+      "in": "In {duration}"
+    },
+    "chip": {
+      "stops": "{n} stop | {n} stops"
+    },
+    "widget": {
+      "departures": {
+        "title": "Departures"
+      },
+      "refresh": "Refresh",
+      "signIn": "Sign in to Parchment",
+      "noPlaces": "Save a stop or place to see it here",
+      "noDepartures": "No departures soon",
+      "chooseStop": "Stop",
+      "choosePlace": "Place",
+      "leaveBy": {
+        "title": "Leave by",
+        "description": "When to leave for where you're headed next",
+        "leaveIn": "Leave in {duration}",
+        "leaveNow": "Leave now",
+        "late": "You're late by {duration}",
+        "or": "or {depart} → {arrive}",
+        "arrive": "arrive {time}"
+      },
+      "nearby": {
+        "title": "Nearby departures",
+        "description": "What's leaving from stops near you",
+        "none": "No stops nearby"
+      },
+      "around": {
+        "title": "Around you",
+        "description": "Friends, saved places and vehicles near you",
+        "friendAway": "{name} is {duration} away",
+        "noMap": "Open Parchment to draw your map"
+      },
+      "friends": {
+        "title": "Friends",
+        "description": "Where your friends are",
+        "fresh": "{place} · {distance} · {ago}",
+        "none": "No friends are sharing with you"
+      },
+      "lines": {
+        "title": "Line status",
+        "description": "Delays on the lines you ride",
+        "normal": "Your lines are running normally",
+        "none": "Save a stop to watch its lines"
+      },
+      "wantToGo": {
+        "title": "Want to go",
+        "description": "Places you saved that are open nearby",
+        "openUntil": "Open until {time}",
+        "none": "Nothing saved is open nearby",
+        "walk": "{duration} walk"
+      },
+      "week": {
+        "title": "Your week",
+        "description": "How you got around this week",
+        "places": "{count} place | {count} places",
+        "newPlaces": "{count} new | {count} new",
+        "needsHistory": "Turn on location history to see your week"
+      },
+      "noLocation": "Open Parchment to find where you are",
+      "next": "Next"
+    },
+    "shortcuts": {
+      "directionsTo": "Directions to {place}",
+      "directionsHome": "Directions home",
+      "departuresAt": "Departures at {stop}",
+      "search": "Search",
+      "directions": "Directions",
+      "addToHome": "Add to Home screen",
+      "openPlace": "Open {place}",
+      "phrase": {
+        "directions": {
+          "1": "Directions to {place} in {applicationName}",
+          "2": "Get directions to {place} with {applicationName}",
+          "3": "Navigate to {place} with {applicationName}"
+        },
+        "departures": {
+          "1": "Departures at {stop} in {applicationName}",
+          "2": "Next departures at {stop} in {applicationName}"
+        },
+        "home": {
+          "1": "Directions home with {applicationName}",
+          "2": "Take me home with {applicationName}",
+          "3": "Get home with {applicationName}"
+        }
+      }
+    },
+    "share": {
+      "title": "Save to Parchment",
+      "saveTo": "Save to",
+      "save": "Save",
+      "saved": "Saved",
+      "open": "Open in Parchment",
+      "notAPlace": "Couldn't find a place in this",
+      "signIn": "Sign in to Parchment to save places"
+    },
+    "links": {
+      "unsupported": "Parchment can't open this link",
+      "notFound": "This link couldn't be opened"
+    },
+    "processText": "Search in Parchment",
+    "files": {
+      "signIn": "Sign in to open map files in Parchment"
+    },
+    "contacts": {
+      "choose": "Choose a contact",
+      "notFound": "Couldn't find {name}'s address"
+    },
+    "search": {
+      "place": "Saved place",
+      "collection": "Collection",
+      "route": "Saved route",
+      "canvas": "Canvas",
+      "recent": "Recent search"
+    }
+  },
+  "errors": {
+    "location": {
+      "notPrimary": "Your location is shared from another device"
+    }
   }
 }

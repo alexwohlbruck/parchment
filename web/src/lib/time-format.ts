@@ -112,14 +112,14 @@ export function joinClockTime({ hour, minute, period }: ClockParts): string {
 }
 
 /** Which bucket an elapsed time falls into, and how many of that unit. */
-export function timeAgoParts(input: Date | string | number): {
+export function timeAgoParts(input: Date | string | number, now: Date = new Date()): {
   unit: 'now' | 'minute' | 'hour' | 'day'
   value: number
   date: Date
 } {
   const date =
     input instanceof Date ? input : new Date(input)
-  const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000))
+  const seconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000))
   const minutes = Math.floor(seconds / 60)
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
@@ -140,9 +140,9 @@ export function timeAgoParts(input: Date | string | number): {
 export function formatTimeAgo(
   input: Date | string | number,
   t: Translate,
-  { absoluteAfterDays = 7 }: { absoluteAfterDays?: number } = {},
+  { absoluteAfterDays = 7, now }: { absoluteAfterDays?: number; now?: Date } = {},
 ): string {
-  const { unit, value, date } = timeAgoParts(input)
+  const { unit, value, date } = timeAgoParts(input, now)
 
   switch (unit) {
     case 'now':

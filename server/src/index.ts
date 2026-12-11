@@ -38,6 +38,7 @@ import {
   deviceTransfer as deviceTransferController,
   deviceWrapSecrets as deviceWrapSecretsController,
   publicController,
+  linkPreview as linkPreviewController,
   realtime as realtimeController,
   data as dataController,
   subscription as subscriptionController,
@@ -140,6 +141,7 @@ async function main() {
   app.use(deviceTransferController)
   app.use(deviceWrapSecretsController)
   app.use(publicController)
+  app.use(linkPreviewController)
   app.use(realtimeController)
   app.use(dataController)
   app.use(subscriptionController)

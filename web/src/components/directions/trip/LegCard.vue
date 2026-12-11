@@ -252,7 +252,7 @@ const turnText = (instruction: RouteInstruction, index: number) =>
             class="flex h-11 w-full cursor-pointer items-center text-[13px] font-medium text-primary"
             @click="turnsOpen = !turnsOpen"
           >
-            {{ turnsOpen ? t('directions.leg.hideTurns') : t('directions.leg.allTurns', { n: instructions.length }) }}
+            {{ turnsOpen ? t('directions.leg.hideTurns') : t('directions.leg.allTurns', instructions.length) }}
           </button>
           <ol v-if="turnsOpen" class="pb-2">
             <li

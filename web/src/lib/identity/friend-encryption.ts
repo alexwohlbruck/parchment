@@ -17,6 +17,7 @@ import {
   type AAD,
 } from './crypto-envelope'
 import { base64ToBytes, bytesToBase64 } from '@/lib/identity/base64'
+import { canonicalHandle } from '@/lib/identity/handle'
 import { type LocationData } from '@/lib/friends/location-data'
 
 
@@ -186,13 +187,6 @@ export interface FriendShareBinding {
   recipientId: string
   relationshipId: string
   timestamp: string // RFC 3339
-}
-
-// Aliases are ASCII and looked up case-insensitively, so each side may hold
-// the other's handle in a different case. Everything bound into a share is
-// lowercased first.
-function canonicalHandle(handle: string): string {
-  return handle.toLowerCase()
 }
 
 export function buildRelationshipId(a: string, b: string): string {

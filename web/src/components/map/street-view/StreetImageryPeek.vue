@@ -8,6 +8,7 @@
  * fade-out as the bottom sheet expands.
  */
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { LngLat } from 'maplibre-gl'
 import { usePlaceService } from '@/services/place/place.service'
 import { useStreetImagery, type Coordinates } from '@/composables/place/useStreetImagery'
@@ -15,6 +16,7 @@ import { mapEventBus } from '@/lib/event-bus'
 import type { MapillaryImage } from '@/types/map.types'
 import { Binoculars } from 'lucide-vue-next'
 
+const { t } = useI18n()
 const { currentPlace } = usePlaceService()
 
 const coords = computed<Coordinates | null>(() => {
@@ -59,7 +61,7 @@ function openViewer() {
   >
     <img
       :src="preview!.thumbUrl"
-      alt="Street-level view near this place"
+      :alt="t('streetView.previewLabel')"
       class="size-full object-cover transition-all duration-500 ease-out"
       :class="loaded ? 'scale-100 opacity-100' : 'scale-[1.04] opacity-0'"
       @load="loaded = true"

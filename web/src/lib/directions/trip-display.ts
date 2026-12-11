@@ -57,22 +57,25 @@ export function formatTimeRange(start: Date, end: Date): string {
 export function depCountdown(
   ms: number,
   nowMs: number,
-): { lead: string; sub: string } {
+  t: Translate,
+): { lead: string; sub: string; now: boolean } {
   const sub = formatClockCompact(new Date(ms))
   const deltaMs = ms - nowMs
 
   if (deltaMs < 0) {
     const ago = Math.max(1, Math.round(-deltaMs / 60_000))
-    return { lead: ago < 60 ? `${ago}m ago` : 'departed', sub }
+    const lead = ago < 60 ? t('general.timeAgo.minutesAgo', { n: ago }) : t('directions.departure.departed')
+    return { lead, sub, now: false }
   }
 
   const min = Math.round(deltaMs / 60_000)
-  if (min === 0) return { lead: 'now', sub }
-  if (min < 60) return { lead: `${min} min`, sub }
+  if (min === 0) return { lead: t('directions.departure.now'), sub, now: true }
+  if (min < 60) return { lead: t('directions.departure.minutes', { n: min }), sub, now: false }
 
   const h = Math.floor(min / 60)
   const m = min % 60
-  return { lead: m ? `${h}h ${m}m` : `${h}h`, sub }
+  const lead = m ? t('directions.departure.hoursMinutes', { h, m }) : t('directions.departure.hours', { h })
+  return { lead, sub, now: false }
 }
 
 export function joinStatus(base: string, extra: string | null): string {
@@ -196,13 +199,13 @@ interface RentalPricing {
 }
 
 /** "≈ $12.12" — estimated single-ride fare. */
-export function formatRentalFare(p: RentalPricing): string {
-  return `≈ ${formatCurrency({ currency: p.currency, amount: p.estimatedCost })}`
+export function formatRentalFare(p: RentalPricing, t: Translate): string {
+  return t('directions.fare.estimate', { price: formatCurrency({ currency: p.currency, amount: p.estimatedCost }) })
 }
 
 /** "$4.99 unlock + $0.41/min" — the rate card behind the estimate. */
-export function formatFareBreakdown(p: RentalPricing): string {
-  const unlock = `${formatCurrency({ currency: p.currency, amount: p.unlockPrice })} unlock`
+export function formatFareBreakdown(p: RentalPricing, t: Translate): string {
+  const unlock = t('directions.fare.unlock', { price: formatCurrency({ currency: p.currency, amount: p.unlockPrice }) })
   if (p.perMinuteRate <= 0) return unlock
-  return `${unlock} + ${formatCurrency({ currency: p.currency, amount: p.perMinuteRate })}/min`
+  return t('directions.fare.perMinute', { unlock, price: formatCurrency({ currency: p.currency, amount: p.perMinuteRate }) })
 }

@@ -4,10 +4,9 @@ import { AppRoute } from '@/router/app-route'
 import { defineStore } from 'pinia'
 import { PermissionId, User } from '@/types/auth.types'
 import { Session } from '@/types/session.types'
-import { isTauri } from '@/lib/platform/tauri'
-import { auth as deviceStore } from '@/lib/platform/device-store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useAuthStore = defineStore('auth', () => {
   const router = useRouter()
@@ -65,10 +64,6 @@ export const useAuthStore = defineStore('auth', () => {
     router.push(stashedPath.value || { name: AppRoute.MAP })
   }
 
-  function setAuthToken(token: Session['id']) {
-    sessionId.value = token
-  }
-
   const needsOnboarding = computed(
     () => me.value != null && me.value.onboardingCompletedAt == null,
   )
@@ -77,10 +72,6 @@ export const useAuthStore = defineStore('auth', () => {
     me.value = user
     cachedUser.value = user // Persist to localStorage
     sessionId.value = _sessionId
-
-    if (isTauri && _sessionId) {
-      await deviceStore.setToken(_sessionId)
-    }
 
     if (!user.onboardingCompletedAt) return
 
@@ -113,9 +104,6 @@ export const useAuthStore = defineStore('auth', () => {
     roles.value = [] // Clear cached role membership
     sessionId.value = null
     authenticatedUserPromise.value = undefined // Clear the promise to prevent router guards from waiting
-    if (isTauri) {
-      await deviceStore.clearToken()
-    }
     router.push({ name: AppRoute.SIGNIN })
   }
 
@@ -173,7 +161,6 @@ export const useAuthStore = defineStore('auth', () => {
     sessionId,
     stashPath,
     goToStashedPath,
-    setAuthToken,
     setAuthenticatedUser,
     updateUser,
     setPermissions,
@@ -190,3 +177,7 @@ export const useAuthStore = defineStore('auth', () => {
     stopImpersonation,
   }
 })
+
+export const authAccountScope: AccountScope = {
+  storageKeys: ['parchment-user', 'parchment-permissions', 'parchment-subscription', 'parchment-roles'],
+}

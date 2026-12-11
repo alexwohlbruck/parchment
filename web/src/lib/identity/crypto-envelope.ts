@@ -109,14 +109,7 @@ export function encryptEnvelopeBytes(params: {
   const nonce = randomBytes(NONCE_LEN)
   const aadBytes = encodeAAD(params.aad)
   const cipher = gcm(params.key, nonce, aadBytes)
-  const ciphertext = cipher.encrypt(params.plaintext)
-
-  const envelope = new Uint8Array(HEADER_LEN + NONCE_LEN + ciphertext.length)
-  envelope[0] = ENVELOPE_VERSION_V2
-  envelope[1] = ALGO_AES_256_GCM
-  envelope.set(nonce, HEADER_LEN)
-  envelope.set(ciphertext, HEADER_LEN + NONCE_LEN)
-  return envelope
+  return assembleEnvelope(nonce, cipher.encrypt(params.plaintext))
 }
 
 /**
@@ -128,13 +121,22 @@ export function decryptEnvelopeBytes(params: {
   key: Uint8Array
   aad: AAD
 }): Uint8Array {
-  if (params.envelope.length < MIN_ENVELOPE_LEN) {
+  const { nonce, ciphertext } = splitEnvelope(params.envelope)
+  const cipher = gcm(params.key, nonce, encodeAAD(params.aad))
+  return cipher.decrypt(ciphertext)
+}
+
+function splitEnvelope(envelope: Uint8Array): {
+  nonce: Uint8Array<ArrayBuffer>
+  ciphertext: Uint8Array<ArrayBuffer>
+} {
+  if (envelope.length < MIN_ENVELOPE_LEN) {
     throw new EnvelopeError(
-      `Envelope too short: ${params.envelope.length} bytes, need ≥ ${MIN_ENVELOPE_LEN}`,
+      `Envelope too short: ${envelope.length} bytes, need ≥ ${MIN_ENVELOPE_LEN}`,
     )
   }
-  const version = params.envelope[0]
-  const algo = params.envelope[1]
+  const version = envelope[0]
+  const algo = envelope[1]
   if (version !== ENVELOPE_VERSION_V2) {
     throw new EnvelopeError(
       `Unsupported envelope version 0x${version.toString(16).padStart(2, '0')}`,
@@ -145,11 +147,51 @@ export function decryptEnvelopeBytes(params: {
       `Unsupported algorithm 0x${algo.toString(16).padStart(2, '0')}`,
     )
   }
-  const nonce = params.envelope.slice(HEADER_LEN, HEADER_LEN + NONCE_LEN)
-  const ciphertext = params.envelope.slice(HEADER_LEN + NONCE_LEN)
-  const aadBytes = encodeAAD(params.aad)
-  const cipher = gcm(params.key, nonce, aadBytes)
-  return cipher.decrypt(ciphertext)
+  return {
+    nonce: new Uint8Array(envelope.subarray(HEADER_LEN, HEADER_LEN + NONCE_LEN)),
+    ciphertext: new Uint8Array(envelope.subarray(HEADER_LEN + NONCE_LEN)),
+  }
+}
+
+function assembleEnvelope(nonce: Uint8Array, ciphertext: Uint8Array): Uint8Array {
+  const envelope = new Uint8Array(HEADER_LEN + NONCE_LEN + ciphertext.length)
+  envelope[0] = ENVELOPE_VERSION_V2
+  envelope[1] = ALGO_AES_256_GCM
+  envelope.set(nonce, HEADER_LEN)
+  envelope.set(ciphertext, HEADER_LEN + NONCE_LEN)
+  return envelope
+}
+
+/**
+ * The same v2 envelope, sealed under a WebCrypto key so the key itself can
+ * stay non-extractable.
+ */
+export async function encryptEnvelopeWithCryptoKey(params: {
+  plaintext: Uint8Array<ArrayBuffer>
+  key: CryptoKey
+  aad: AAD
+}): Promise<Uint8Array> {
+  const nonce = crypto.getRandomValues(new Uint8Array(NONCE_LEN))
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: new Uint8Array(encodeAAD(params.aad)) },
+    params.key,
+    params.plaintext,
+  )
+  return assembleEnvelope(nonce, new Uint8Array(ciphertext))
+}
+
+export async function decryptEnvelopeWithCryptoKey(params: {
+  envelope: Uint8Array
+  key: CryptoKey
+  aad: AAD
+}): Promise<Uint8Array> {
+  const { nonce, ciphertext } = splitEnvelope(params.envelope)
+  const plaintext = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: nonce, additionalData: new Uint8Array(encodeAAD(params.aad)) },
+    params.key,
+    ciphertext,
+  )
+  return new Uint8Array(plaintext)
 }
 
 /**

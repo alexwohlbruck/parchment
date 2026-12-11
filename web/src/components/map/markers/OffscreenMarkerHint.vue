@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, watch } from 'vue'
-import { useElementBounding } from '@vueuse/core'
 import { MapPinIcon } from 'lucide-vue-next'
 import type { LngLat } from 'maplibre-gl'
 import { useMapService } from '@/services/map/map.service'
-import { useAppStore } from '@/stores/app.store'
 import { mapEventBus } from '@/lib/event-bus'
-import { toContainerRect } from '@/lib/map/camera/map-padding'
-import { edgeHint, intersectRect, type Point } from '@/lib/map-marker'
+import { edgeHint, type Point } from '@/lib/map-marker'
+import { useVisibleMapRect } from '@/composables/map/useVisibleMapRect'
 
 const { lngLat } = defineProps<{ lngLat: LngLat | null }>()
 const emit = defineEmits<{ select: [] }>()
@@ -15,12 +13,8 @@ const emit = defineEmits<{ select: [] }>()
 const EDGE_INSET = 36
 
 const mapService = useMapService()
-const appStore = useAppStore()
 
-const container = computed(() =>
-  mapService.isMapReady.value ? mapService.getContainer() : null,
-)
-const containerBounds = useElementBounding(container)
+const { container, rect: visibleArea } = useVisibleMapRect()
 
 const point = shallowRef<Point | null>(null)
 const reproject = () => {
@@ -29,17 +23,6 @@ const reproject = () => {
 watch([() => lngLat, container], reproject, { immediate: true })
 mapEventBus.on('move', reproject)
 onUnmounted(() => mapEventBus.off('move', reproject))
-
-const visibleArea = computed(() => {
-  const { left, top, width, height } = containerBounds
-  const area = toContainerRect(appStore.visibleMapArea, { left: left.value, top: top.value })
-  // The drawer's obstruction includes its button column, which only covers the map's top corner.
-  const overhang = Math.min(appStore.leftSheetButtonColumnWidth, Math.max(0, area.x))
-  return intersectRect(
-    { ...area, x: area.x - overhang, width: area.width + overhang },
-    { x: 0, y: 0, width: width.value, height: height.value },
-  )
-})
 
 const hint = computed(() =>
   point.value ? edgeHint(point.value, visibleArea.value, EDGE_INSET) : null,

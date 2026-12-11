@@ -1,6 +1,7 @@
 import type { OpeningHours } from '@/types/place.types'
 import { isPlaceOpenAt, isPlaceOpenNow, isPlaceOpenUntil } from '@/lib/place/place-hours'
 import { formatClockTime } from '@/lib/time-format'
+import type { Translate } from '@/lib/i18n/translate.types'
 
 export type HoursFilterMode = 'now' | 'at' | 'until'
 
@@ -9,7 +10,13 @@ export type HoursFilter =
   /** `day` is 0 (Sunday) to 6, or null for whatever today is. */
   | { mode: 'at' | 'until'; time: string; day: number | null }
 
-export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+/** 1 January 2023 was a Sunday. */
+const SUNDAY = Date.UTC(2023, 0, 1)
+
+/** The locale's short name for `day`, 0 (Sunday) to 6. */
+export function weekdayLabel(day: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(SUNDAY + day * 86_400_000)
+}
 
 const TIMED = /^(at|until)@((?:[01]\d|2[0-3]):[0-5]\d)(?:@([0-6]))?$/
 
@@ -31,11 +38,12 @@ export function parseHoursFilter(raw: unknown): HoursFilter | null {
   }
 }
 
-export function hoursFilterLabel(filter: HoursFilter): string {
-  if (filter.mode === 'now') return 'Open now'
+export function hoursFilterLabel(filter: HoursFilter, t: Translate, locale: string): string {
+  if (filter.mode === 'now') return t('search.hours.openNow')
   const time = formatClockTime(filter.time, { omitZeroMinutes: true })
-  if (filter.day === null) return `${filter.mode === 'at' ? 'At' : 'Until'} ${time}`
-  return `${WEEKDAY_LABELS[filter.day]} ${filter.mode} ${time}`
+  if (filter.day === null) return t(`search.hours.${filter.mode}`, { time })
+  const key = filter.mode === 'at' ? 'dayAt' : 'dayUntil'
+  return t(`search.hours.${key}`, { day: weekdayLabel(filter.day, locale), time })
 }
 
 /** null when the place has no schedule to check. */

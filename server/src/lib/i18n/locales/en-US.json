@@ -556,5 +556,23 @@
   },
   "push": {
     "lookGeneric": "A friend checked your location"
+  },
+  "linkPreview": {
+    "app": {
+      "title": "Parchment",
+      "description": "Maps, directions and transit, with your places kept private"
+    },
+    "private": {
+      "title": "Shared on Parchment",
+      "description": "Open this link to see it in Parchment"
+    },
+    "droppedPin": "Dropped pin",
+    "place": "A place on Parchment",
+    "directions": "Directions",
+    "directionsTo": "Directions to {{place}}",
+    "fromTo": "From {{from}} to {{to}}",
+    "route": "A route on Parchment",
+    "collection": "A collection of places on Parchment",
+    "canvas": "A map made in Parchment"
   }
 }

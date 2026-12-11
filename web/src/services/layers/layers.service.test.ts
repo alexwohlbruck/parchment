@@ -10,7 +10,7 @@
 
 import { describe, test, expect, beforeEach, vi } from 'vitest'
 import { useLayersService } from '@/services/layers/layers.service'
-import type { Layer } from '@/types/map.types'
+import { MapEngine, type Layer } from '@/types/map.types'
 import type { MapStrategy } from '@/services/map/strategies/map-strategy'
 
 // Mock specialized services
@@ -71,6 +71,7 @@ describe('useLayersService', () => {
     
     // Create a mock MapStrategy
     mockMapStrategy = {
+      options: { engine: MapEngine.MAPLIBRE },
       addLayer: vi.fn(),
       removeLayer: vi.fn(),
     } as any

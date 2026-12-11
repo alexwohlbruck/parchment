@@ -4,6 +4,7 @@ import { useStorage } from '@vueuse/core'
 import type { Bookmark } from '@/types/library.types'
 import { isOfflineId } from '@/lib/sync/offline-id'
 import { useCollectionsStore } from '@/stores/library/collections.store'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useBookmarksStore = defineStore('bookmarks', () => {
   const bookmarks = useStorage<Bookmark[]>('bookmarks', [])
@@ -84,6 +85,10 @@ export const useBookmarksStore = defineStore('bookmarks', () => {
     bookmarks.value = bookmarks.value.filter(place => place.id !== id)
   }
 
+  function clear() {
+    bookmarks.value = []
+  }
+
   return {
     bookmarks,
     getBookmarkById,
@@ -92,5 +97,12 @@ export const useBookmarksStore = defineStore('bookmarks', () => {
     updateBookmark,
     replaceBookmark,
     removeBookmark,
+    clear,
   }
 })
+
+export const bookmarksAccountScope: AccountScope = {
+  storageKeys: ['bookmarks'],
+  storeId: useBookmarksStore.$id,
+  clear: () => useBookmarksStore().clear(),
+}

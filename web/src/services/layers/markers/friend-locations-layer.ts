@@ -78,7 +78,7 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
   }
 
   protected getData(): MarkerData[] {
-    const locations = this.friendLocations.locations.value
+    const locations = this.friendLocations.mapLocations.value
 
     return locations.map(loc => ({
       id: loc.friendHandle,
@@ -110,7 +110,7 @@ export class FriendLocationsLayer extends BaseMarkerLayer {
       () => {
         // Stable shape that only changes when a sample materially
         // differs — avoids noisy watcher fires from unrelated reactivity.
-        return this.friendLocations.locations.value.map(loc => ({
+        return this.friendLocations.mapLocations.value.map(loc => ({
           handle: loc.friendHandle,
           lat: loc.lngLat.lat,
           lng: loc.lngLat.lng,

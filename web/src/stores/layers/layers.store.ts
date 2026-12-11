@@ -18,6 +18,7 @@ import { LayerType, MapEngine } from '@/types/map.types'
 import { useLayerCrudService } from '@/services/layers/core/layer-crud.service'
 import { useLayersService } from '@/services/layers/layers.service'
 import { useIntegrationsStore } from '@/stores/integrations.store'
+import { useAuthStore } from '@/stores/auth.store'
 import { useStorage } from '@vueuse/core'
 import { jsonSerializer } from '@/lib/storage/json-serializer'
 import { CORE_LAYERS, CORE_LAYER_IDS } from '@/lib/layers/core-layers'
@@ -59,6 +60,7 @@ import {
   type ReorderUpdate,
 } from '@/lib/layers/layer-reorder'
 import { rewriteProxyTiles } from '@/lib/layers/proxy-tile-urls'
+import type { AccountScope } from '@/types/account-scope.types'
 
 export const useLayersStore = defineStore('layers', () => {
   const layersService = useLayersService()
@@ -306,15 +308,13 @@ export const useLayersStore = defineStore('layers', () => {
     return [...projected, ...customs]
   })
 
-  // Lowercased ids of configured integrations, computed once per change rather
-  // than scanned for every layer on every merge.
-  const configuredIntegrationSet = computed(() => {
-    const set = new Set<string>()
-    for (const i of integrationsStore.configuredIntegrations) {
-      set.add(i.id.toLowerCase())
-    }
-    return set
-  })
+  // Configured on this server or by the user, whoever may see it in settings.
+  const configuredIntegrationSet = computed(
+    () =>
+      new Set(
+        integrationsStore.configurations.map(c => c.integrationId.toLowerCase()),
+      ),
+  )
 
   function isIntegrationAvailable(integrationId?: string | null) {
     if (!integrationId) return true
@@ -400,12 +400,13 @@ export const useLayersStore = defineStore('layers', () => {
       cachedDefaultTemplates.value !== null
 
     const fetchAll = async () => {
+      const signedIn = Boolean(useAuthStore().me)
       const [userLayersData, userGroupsData, templates, stateRows] =
         await Promise.all([
-          crudService.getLayers(),
-          crudService.getLayerGroups(),
+          signedIn ? crudService.getLayers() : [],
+          signedIn ? crudService.getLayerGroups() : [],
           crudService.getDefaultTemplates(),
-          crudService.getDefaultUserState(),
+          signedIn ? crudService.getDefaultUserState() : [],
         ])
       userOwnedLayers.value = userLayersData
       userOwnedGroups.value = userGroupsData
@@ -1077,3 +1078,9 @@ export const useLayersStore = defineStore('layers', () => {
     clearCache,
   }
 })
+
+export const layersAccountScope: AccountScope = {
+  storageKeys: ['parchment-user-layers', 'parchment-layer-groups', 'parchment-default-state'],
+  storeId: useLayersStore.$id,
+  clear: () => useLayersStore().clearCache(),
+}

@@ -2229,7 +2229,8 @@ async function main() {
       type: 'line',
       source: SOURCE,
       'source-layer': 'building',
-      minzoom: layers[building3d].minzoom ?? 15,
+      // Matches the line-width ramp start; avoids building a z14 LineBucket over every building polygon.
+      minzoom: 15,
       layout: { 'line-join': 'round' },
       paint: {
         'line-color': '@building_roof_edge',
@@ -2237,6 +2238,26 @@ async function main() {
         'line-opacity': 0,
       },
     })
+  }
+
+  // Skip tile bucketing for line layers while their line-width is still 0 (e.g. rail hatching below z14.5, footway tunnel outline below z16).
+  for (const layer of layers) {
+    if (layer.type !== 'line') continue
+    const width = layer.paint?.['line-width']
+    const stops = width && typeof width === 'object' && Array.isArray(width.stops)
+      ? width.stops
+      : Array.isArray(width) && width[0] === 'interpolate'
+        ? Array.from({ length: Math.floor((width.length - 3) / 2) }, (_, i) => [width[3 + i * 2], width[4 + i * 2]])
+        : null
+    if (!stops) continue
+    let zeroUntil
+    for (const [z, value] of stops) {
+      if (value === 0 && typeof z === 'number') zeroUntil = z
+      else break
+    }
+    if (zeroUntil !== undefined && zeroUntil > (layer.minzoom ?? 0)) {
+      layer.minzoom = zeroUntil
+    }
   }
 
   // Rewriting the POI layers strands MapTiler's 11 family colours, which

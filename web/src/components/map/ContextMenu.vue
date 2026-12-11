@@ -38,6 +38,7 @@ import {
   type MapEditor,
 } from '@/lib/map/interaction/external-map-links'
 import { nextMeasurePoints } from '@/lib/measure/measure-click'
+import { measureThresholds } from '@/lib/measure/measure'
 import { siOpenstreetmap, siGooglemaps, siApple } from 'simple-icons/icons'
 import {
   PencilIcon,
@@ -88,6 +89,7 @@ const contextMenuPosition = ref({ x: 0, y: 0 })
 const clickedLngLat = ref<LngLat | null>(null)
 /** Raw map container pixel coords from contextmenu (for measure tool hit testing) */
 const clickedPoint = ref<{ x: number; y: number } | null>(null)
+const clickedPointerType = ref<string | null>(null)
 const geocodedPlaceName = ref<string | null>(null)
 const geocodedAddress = ref<string | null>(null)
 /** Route to the geocoded place's detail page, when its ids resolve to one. */
@@ -113,6 +115,7 @@ function openContextMenu(e: MapEvents['contextmenu']) {
   contextMenuPosition.value = { x: e.point.x + 52, y: e.point.y - 4 } // TODO: Fix offset (something to do with viewport width, sidebar)
   clickedLngLat.value = e.lngLat
   clickedPoint.value = e.point
+  clickedPointerType.value = e.pointerType
   showContextMenu.value = true
 }
 
@@ -481,7 +484,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
 
     // First click starts a measurement rather than extending one.
     if (mapToolsStore.activeTool !== 'measure') {
-      mapToolsStore.setActiveTool('measure')
+      mapToolsStore.setActiveTool('measure', clickedPointerType.value)
       mapToolsStore.pushMeasureState([lngLat])
       return
     }
@@ -491,6 +494,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
       { lngLat, point },
       ll => mapService.project(ll),
       mapToolsStore.isMeasureClosed,
+      measureThresholds(mapToolsStore.placementMode),
     )
     if (next) mapToolsStore.pushMeasureState(next)
   }
@@ -498,7 +502,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
   const measureCircleOnSelect = () => {
     const lngLat = clickedLngLat.value
     if (!lngLat) return
-    mapToolsStore.setActiveTool('radius')
+    mapToolsStore.setActiveTool('radius', clickedPointerType.value)
     mapToolsStore.setRadiusCenter(lngLat)
   }
 
@@ -507,7 +511,7 @@ const menuItems = computed<MenuItemDefinition[]>(() => {
     if (!lngLat) return
     // Activate first: switching tools clears the isochrone store, which would
     // otherwise throw away the origin we just set.
-    mapToolsStore.setActiveTool('isochrone')
+    mapToolsStore.setActiveTool('isochrone', clickedPointerType.value)
     isochroneStore.setOrigin(lngLat)
   }
 

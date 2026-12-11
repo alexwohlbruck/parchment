@@ -4,6 +4,8 @@ import { translator } from '@/test/fixtures/guidance/nav-routes'
 import {
   depCountdown,
   entrancePhrase,
+  formatFareBreakdown,
+  formatRentalFare,
   formatTimeRange,
   joinStatus,
   modeColor,
@@ -15,31 +17,32 @@ import {
   waitMinutes,
 } from '@/lib/directions/trip-display'
 
+const t = translator(en)
 const NOW = new Date('2026-01-01T12:00:00Z').getTime()
 const min = (n: number) => NOW + n * 60_000
 
 describe('depCountdown', () => {
   test('reads "now" only at the rounded minute, never once departed', () => {
-    expect(depCountdown(NOW, NOW).lead).toBe('now')
+    expect(depCountdown(NOW, NOW, t).lead).toBe('now')
     // 20s out still rounds to 0 minutes, so it is "now"
-    expect(depCountdown(NOW + 20_000, NOW).lead).toBe('now')
+    expect(depCountdown(NOW + 20_000, NOW, t)).toMatchObject({ lead: 'now', now: true })
     // 20s gone is negative, so it must not read "now"
-    expect(depCountdown(NOW - 20_000, NOW).lead).toBe('1m ago')
+    expect(depCountdown(NOW - 20_000, NOW, t)).toMatchObject({ lead: '1m ago', now: false })
   })
 
   test('counts minutes up to the hour', () => {
-    expect(depCountdown(min(1), NOW).lead).toBe('1 min')
-    expect(depCountdown(min(59), NOW).lead).toBe('59 min')
+    expect(depCountdown(min(1), NOW, t).lead).toBe('1 min')
+    expect(depCountdown(min(59), NOW, t).lead).toBe('59 min')
   })
 
   test('switches to hours past sixty minutes', () => {
-    expect(depCountdown(min(60), NOW).lead).toBe('1h')
-    expect(depCountdown(min(95), NOW).lead).toBe('1h 35m')
+    expect(depCountdown(min(60), NOW, t).lead).toBe('1h')
+    expect(depCountdown(min(95), NOW, t).lead).toBe('1h 35m')
   })
 
   test('gives up on minutes an hour after departure', () => {
-    expect(depCountdown(min(-30), NOW).lead).toBe('30m ago')
-    expect(depCountdown(min(-90), NOW).lead).toBe('departed')
+    expect(depCountdown(min(-30), NOW, t).lead).toBe('30m ago')
+    expect(depCountdown(min(-90), NOW, t).lead).toBe('departed')
   })
 })
 
@@ -66,8 +69,6 @@ describe('movingDuration', () => {
 })
 
 describe('entrancePhrase', () => {
-  const t = translator(en)
-
   test('prefers a real entrance name', () => {
     expect(entrancePhrase({ role: 'entrance', name: 'Main St' }, t)).toBe('Enter at Main St')
     expect(entrancePhrase({ role: 'exit', name: 'Main St' }, t)).toBe('Exit at Main St')
@@ -165,5 +166,18 @@ describe('formatTimeRange', () => {
       new Date('2026-06-12T12:10:00'),
     )
     expect(range).toBe('11:50 AM – 12:10 PM')
+  })
+})
+
+describe('rental fares', () => {
+  const pricing = { currency: 'USD', estimatedCost: 12.12, unlockPrice: 4.99, perMinuteRate: 0.41 }
+
+  test('estimates the ride and spells out the rate card', () => {
+    expect(formatRentalFare(pricing, t)).toBe('≈ $12.12')
+    expect(formatFareBreakdown(pricing, t)).toBe('$4.99 unlock + $0.41/min')
+  })
+
+  test('leaves off a per-minute rate of zero', () => {
+    expect(formatFareBreakdown({ ...pricing, perMinuteRate: 0 }, t)).toBe('$4.99 unlock')
   })
 })

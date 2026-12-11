@@ -57,6 +57,8 @@ import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
 import MeasureToolPanel from './MeasureToolPanel.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
+import MapCrosshair from './MapCrosshair.vue'
+import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
@@ -97,6 +99,17 @@ const { isActive, close: closeTool, captureClicks, releaseClicks } = useMapTool(
   onStyleLoad: () => syncOriginMarker(),
 })
 
+const {
+  enabled: crosshairOn,
+  target: crosshairTarget,
+  container: mapContainer,
+} = useMapCrosshair(isActive)
+
+function placeAtCrosshair() {
+  const target = crosshairTarget.value
+  if (target) isochroneStore.setOrigin(target.lngLat)
+}
+
 /** Skip marker re-sync mid-drag so we don't remove the marker being dragged. */
 const isDraggingOrigin = ref(false)
 
@@ -133,6 +146,14 @@ const errorMessage = computed(() => {
   return error.value === 'unreachable'
     ? t('isochrone.unreachable')
     : (error.value ?? t('isochrone.errorGeneric'))
+})
+
+const announcement = computed(() => {
+  if (status.value === 'loading') return t('isochrone.loading')
+  if (status.value === 'error') return errorMessage.value ?? ''
+  const band = bands.value[0]
+  if (!band) return ''
+  return `${t('isochrone.minutes', { count: Math.round(band.durationMinutes) })}, ${formatArea(band.reachableAreaSquareMeters)}`
 })
 
 const { color: bandColor } = useAreaLayer(
@@ -205,6 +226,7 @@ onUnmounted(deactivate)
     :title="t('isochrone.title')"
     :close-label="t('isochrone.close')"
     width-class="w-[19rem]"
+    :announcement="announcement"
     @close="closeTool"
   >
     <template #header-actions>
@@ -217,6 +239,15 @@ onUnmounted(deactivate)
         class="text-muted-foreground"
       />
     </template>
+
+        <MapCrosshair
+          v-if="crosshairOn"
+          :container="mapContainer"
+          :point="crosshairTarget?.point ?? null"
+          :label="t('library.routeBuilder.point.startHere')"
+          :disabled="!crosshairTarget"
+          @place="placeAtCrosshair"
+        />
 
         <!-- Travel mode -->
         <ToggleGroup

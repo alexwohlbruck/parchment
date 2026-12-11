@@ -1,34 +1,9 @@
 /**
- * Tests for the runtime-aware key-storage wrapper.
- *
- * Covers the browser path (localStorage-backed, wrapped under a
- * server-held device secret) in full, and the Tauri path via a mocked
- * @tauri-apps/api/core module. We can't actually exercise the Rust
- * keychain from vitest — that's a manual end-to-end test on a desktop
- * build — but we verify the frontend routes correctly, probes for
- * command availability, and handles the "command not registered" mobile
- * fallback.
+ * Tests for the identity-seed storage, wrapped in localStorage under a
+ * server-held device secret.
  */
 
-import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest'
-
-// ---------------------------------------------------------------------------
-// Mock @tauri-apps/api/core. The mock is swap-able per-test via `mockInvoke`.
-// ---------------------------------------------------------------------------
-
-type InvokeImpl = (
-  cmd: string,
-  args?: Record<string, unknown>,
-) => Promise<unknown>
-
-let mockInvoke: InvokeImpl = async () => {
-  throw new Error('invoke mock not configured for this test')
-}
-
-vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (cmd: string, args?: Record<string, unknown>) =>
-    mockInvoke(cmd, args),
-}))
+import { describe, test, expect, beforeEach, vi } from 'vitest'
 
 // ---------------------------------------------------------------------------
 // Mock the axios `api` client used to fetch wrap secrets. Each test
@@ -41,11 +16,8 @@ let apiGetImpl: ApiGetImpl = async () => {
 }
 const apiGetSpy = vi.fn((url: string) => apiGetImpl(url))
 
-vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
 vi.mock('@/lib/api', () => ({
   api: { get: apiGetSpy },
-  isTauri: false,
-  getIsTauri: async () => false,
 }))
 
 // Fixed per-test wrap secret so we can sanity-check envelope structure.
@@ -62,18 +34,6 @@ function randomSecretB64(): string {
 }
 
 // ---------------------------------------------------------------------------
-// Helpers: toggle Tauri runtime detection.
-// ---------------------------------------------------------------------------
-
-function enableTauriRuntime() {
-  ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
-}
-
-function disableTauriRuntime() {
-  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
-}
-
-// ---------------------------------------------------------------------------
 // Common fixture seed.
 // ---------------------------------------------------------------------------
 
@@ -84,7 +44,7 @@ function makeSeed(byte = 0x42): Uint8Array {
 }
 
 // ---------------------------------------------------------------------------
-// Fresh module import per test so the backend cache + wrap-key cache are clean.
+// Fresh module import per test so the storage and wrap-key caches are clean.
 // ---------------------------------------------------------------------------
 
 async function freshKeyStorage() {
@@ -94,26 +54,13 @@ async function freshKeyStorage() {
 
 beforeEach(() => {
   window.localStorage.clear()
-  disableTauriRuntime()
-  mockInvoke = async () => {
-    throw new Error('invoke mock not configured')
-  }
   apiGetImpl = async () => {
     throw new Error('api.get mock not configured')
   }
   apiGetSpy.mockClear()
 })
 
-afterEach(() => {
-  disableTauriRuntime()
-})
-
-describe('browser path (no Tauri runtime) — wrapped localStorage', () => {
-  test('getActiveStorageBackend returns localStorage-wrapped', async () => {
-    const ks = await freshKeyStorage()
-    expect(await ks.getActiveStorageBackend()).toBe('localStorage-wrapped')
-  })
-
+describe('wrapped localStorage', () => {
   test('storeSeed + getSeed round-trips via device wrap secret', async () => {
     const secret = randomSecretB64()
     apiGetImpl = async () => makeSecretResponse(secret)
@@ -244,93 +191,5 @@ describe('browser path (no Tauri runtime) — wrapped localStorage', () => {
     // The stored blob must have been cleared so the app falls through
     // to setup instead of looping on an unreadable value.
     expect(window.localStorage.getItem('parchment-identity-seed')).toBeNull()
-  })
-})
-
-describe('tauri-keychain path (unchanged by wrap feature)', () => {
-  test('getActiveStorageBackend returns tauri-keychain when invoke works', async () => {
-    enableTauriRuntime()
-    mockInvoke = async () => null // probe call returns null cleanly
-    const ks = await freshKeyStorage()
-    expect(await ks.getActiveStorageBackend()).toBe('tauri-keychain')
-  })
-
-  test('storeSeed + getSeed go through invoke, no wrap-secret fetch', async () => {
-    enableTauriRuntime()
-
-    const store = new Map<string, string>()
-    mockInvoke = async (cmd, args) => {
-      const key = (args as { key: string }).key
-      if (cmd === 'keychain_set') {
-        store.set(key, (args as { value: string }).value)
-        return undefined
-      }
-      if (cmd === 'keychain_get') return store.get(key) ?? null
-      if (cmd === 'keychain_delete') {
-        store.delete(key)
-        return undefined
-      }
-      throw new Error(`unexpected command ${cmd}`)
-    }
-
-    const ks = await freshKeyStorage()
-    const seed = makeSeed(0x22)
-    await ks.storeSeed(seed)
-
-    const out = await ks.getSeed()
-    expect(out).not.toBeNull()
-    expect(Array.from(out!)).toEqual(Array.from(seed))
-
-    // And the seed actually went through the mock, not localStorage.
-    expect(store.size).toBeGreaterThan(0)
-    expect(window.localStorage.getItem('parchment-identity-seed')).toBeNull()
-    // Desktop Tauri must NEVER hit the wrap-secret endpoint.
-    expect(apiGetSpy).not.toHaveBeenCalled()
-  })
-
-  test('clearIdentity invokes keychain_delete', async () => {
-    enableTauriRuntime()
-    const deleted: string[] = []
-    mockInvoke = async (cmd, args) => {
-      if (cmd === 'keychain_get') return null
-      if (cmd === 'keychain_delete') {
-        deleted.push((args as { key: string }).key)
-        return undefined
-      }
-      return undefined
-    }
-
-    const ks = await freshKeyStorage()
-    await ks.clearIdentity()
-    expect(deleted).toContain('parchment-identity-seed')
-  })
-
-  test('falls back to localStorage when commands are not registered (mobile)', async () => {
-    enableTauriRuntime()
-    mockInvoke = async () => {
-      throw new Error('command keychain_get not registered')
-    }
-
-    const ks = await freshKeyStorage()
-    expect(await ks.getActiveStorageBackend()).toBe('localStorage-wrapped')
-  })
-
-  test('does NOT fall back when command exists but throws a real error', async () => {
-    // If keychain_get exists but fails with a real error (e.g. user denied
-    // keychain access), we should surface the failure rather than silently
-    // demoting to localStorage. Probe returns cleanly — actual call fails.
-    enableTauriRuntime()
-    let probeDone = false
-    mockInvoke = async (cmd) => {
-      if (!probeDone && cmd === 'keychain_get') {
-        probeDone = true
-        return null
-      }
-      throw new Error('User denied keychain access')
-    }
-
-    const ks = await freshKeyStorage()
-    expect(await ks.getActiveStorageBackend()).toBe('tauri-keychain')
-    await expect(ks.storeSeed(makeSeed())).rejects.toThrow(/denied/)
   })
 })

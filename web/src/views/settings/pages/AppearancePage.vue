@@ -26,13 +26,13 @@ import {
 } from 'lucide-vue-next'
 import {
   useThemeStore,
-  allColors,
   colorSchemes,
   uiScales,
   uiThemes,
   type ColorScheme,
   type UiTheme,
 } from '@/stores/theme.store'
+import { ACCENT_COLORS, type AccentColor } from '@/lib/theme/themes'
 import { useMapStore } from '@/stores/map/map.store'
 import { usePowerStore } from '@/stores/power.store'
 import { useMapService } from '@/services/map/map.service'
@@ -81,7 +81,7 @@ const updateRadius = (value: number[] | undefined) => {
 
 // Function to handle theme color selection
 const handleColorChange = (value: unknown) => {
-  setAccentColor(value as (typeof allColors)[number])
+  setAccentColor(value as AccentColor)
 }
 </script>
 
@@ -122,7 +122,7 @@ const handleColorChange = (value: unknown) => {
           <SelectContent>
             <SelectGroup>
               <SelectItem
-                v-for="color in allColors"
+                v-for="color in ACCENT_COLORS"
                 :key="color"
                 :value="color"
               >

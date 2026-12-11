@@ -6,10 +6,10 @@ import type { FilterOption } from '@/types/search.types'
 import { useMapStore } from '@/stores/map/map.store'
 import { useGeolocationService } from '@/services/device/geolocation.service'
 import {
-  FILTER_DEFINITIONS,
   HOURS_FILTER_ID,
-  SORT_DEFINITIONS,
+  filterDefinitions,
   generateFiltersFromFields,
+  sortDefinitions,
   type FilterDef,
   type SortDef,
   type SortContext,
@@ -18,6 +18,7 @@ import {
   type SearchContext,
 } from '@/lib/search/search-filters'
 import { resolveMapCenter } from '@/lib/map/camera/map-camera'
+import { translate } from '@/lib/i18n'
 import { matchesHoursFilter, parseHoursFilter, type HoursFilter } from '@/lib/search/hours-filter'
 
 export const useSearchStore = defineStore('search', () => {
@@ -53,8 +54,10 @@ export const useSearchStore = defineStore('search', () => {
            lastResultCount.value >= lastMaxResults.value
   })
 
+  const sortDefs = computed(() => sortDefinitions(translate))
+
   const allFilterDefs = computed<FilterDef[]>(() => [
-    ...FILTER_DEFINITIONS,
+    ...filterDefinitions(translate),
     ...generateFiltersFromFields(categoryFields.value),
   ])
 
@@ -75,7 +78,7 @@ export const useSearchStore = defineStore('search', () => {
 
   const activeSortDefs = computed<SortDef[]>(() => {
     const ctx = getSortContext()
-    return SORT_DEFINITIONS.filter(def => def.isAvailable(searchResults.value, ctx))
+    return sortDefs.value.filter(def => def.isAvailable(searchResults.value, ctx))
   })
 
   const dynamicFilterOptions = computed<Record<string, FilterOption[]>>(() => {
@@ -101,7 +104,7 @@ export const useSearchStore = defineStore('search', () => {
       }),
     )
 
-    const sortDef = SORT_DEFINITIONS.find(s => s.id === sortBy.value)
+    const sortDef = sortDefs.value.find(s => s.id === sortBy.value)
     if (sortDef && sortDef.id !== 'relevance') {
       const ctx = getSortContext()
       // When searching nearby, use user location as the distance reference
@@ -170,7 +173,7 @@ export const useSearchStore = defineStore('search', () => {
         }
       }
     }
-    const sortDef = SORT_DEFINITIONS.find(s => s.id === sortBy.value)
+    const sortDef = sortDefs.value.find(s => s.id === sortBy.value)
     return {
       sort: sortDef?.serverValue || undefined,
       filter: Object.keys(filterObj).length > 0 ? filterObj : undefined,

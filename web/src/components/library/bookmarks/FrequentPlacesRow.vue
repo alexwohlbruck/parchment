@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, ref, markRaw, h, type Component } from 'vue'
+import { onLongPress } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { LngLat } from 'maplibre-gl'
@@ -13,7 +14,7 @@ import {
 import { useBookmarksStore } from '@/stores/library/bookmarks.store'
 import { useBookmarksService } from '@/services/library/bookmarks.service'
 import { useDirectionsService } from '@/services/directions/directions.service'
-import { PlaceCard } from '@/components/place/card'
+import { Card } from '@/components/ui/card'
 import { ItemIcon } from '@/components/ui/item-icon'
 import { AppRoute } from '@/router/app-route'
 import type { Bookmark } from '@/types/library.types'
@@ -63,10 +64,8 @@ const directionsService = useDirectionsService()
 // no-op default.
 const minimizeSheet = inject(HOME_SHEET_MINIMIZE, () => {})
 
-// Every frequent bookmark, with the title/subtitle overrides its row needs:
-// canonical types show their fixed label ("Home") over the address; a custom
-// frequent shows its own name. The icon and colour come from the bookmark
-// itself, resolved by PlaceCard.
+// Canonical types show their fixed label ("Home") over the address; a custom
+// frequent shows its own name.
 const frequentPlaces = computed(() =>
   bookmarksStore.bookmarks
     .filter(b => b.frequentType)
@@ -75,14 +74,26 @@ const frequentPlaces = computed(() =>
       const isCanonical = !!meta.labelKey
       return {
         bookmark: b,
+        meta,
         title: isCanonical ? t(meta.labelKey as string) : meta.title ?? b.name,
         secondary: isCanonical ? b.address || b.name : b.address || '',
       }
     }),
 )
 
-// Keep the label while the row is sparse (0–1 places); once it's filling up,
-// collapse to an icon-only button to save horizontal room.
+const props = withDefaults(defineProps<{ inset?: number }>(), { inset: 0 })
+
+// The row scrolls under the panel's padding, so its tiles still start at the inset.
+const rowStyle = computed(() => {
+  const inset = `${props.inset}px`
+  return {
+    margin: `0 -${inset}`,
+    padding: `0 ${inset}`,
+    scrollPaddingLeft: inset,
+    scrollPaddingRight: inset,
+  }
+})
+
 const showAddLabel = computed(() => frequentPlaces.value.length <= 1)
 
 const pickerOpen = ref(false)
@@ -154,6 +165,29 @@ function openBookmark(bookmark: Bookmark) {
   }
 }
 
+const menuId = ref<string | null>(null)
+const rowRef = ref<HTMLElement | null>(null)
+let longPressed = false
+
+onLongPress(
+  rowRef,
+  event => {
+    const id = (event.target as HTMLElement).closest<HTMLElement>('[data-frequent-id]')?.dataset.frequentId
+    if (!id) return
+    longPressed = true
+    menuId.value = id
+  },
+  { delay: 500, distanceThreshold: 10 },
+)
+
+function onTileClick(bookmark: Bookmark) {
+  if (longPressed) {
+    longPressed = false
+    return
+  }
+  startDirections(bookmark)
+}
+
 async function removePreset(bookmark: Bookmark) {
   await bookmarksService.clearFrequent(bookmark.id)
 }
@@ -188,43 +222,60 @@ function placeMenuItems(bookmark: Bookmark): MenuItemDefinition[] {
 
 <template>
   <div>
-    <!-- Horizontally scrolling so a long list of places stays one row -->
-    <div class="flex items-stretch gap-2 overflow-x-auto scrollbar-hidden -mx-1 px-1 py-0.5">
-      <!-- Tapping the tile starts directions rather than opening the place, so
-           the card doesn't navigate on its own. -->
-      <PlaceCard
+    <div
+      ref="rowRef"
+      class="flex gap-2 overflow-x-auto scrollbar-hidden snap-x snap-mandatory"
+      :style="rowStyle"
+    >
+      <div
         v-for="entry in frequentPlaces"
         :key="entry.bookmark.id"
-        :bookmark="entry.bookmark"
-        variant="tile"
-        size="xs"
-        icon-variant="ghost"
-        :title="entry.title"
-        :subtitle="entry.secondary"
-        :navigate="false"
-        class="w-44 cursor-pointer hover:bg-secondary/40"
-        @click="startDirections(entry.bookmark)"
+        :data-frequent-id="entry.bookmark.id"
+        class="group relative shrink-0 snap-start"
       >
-        <template #trailing>
-          <ResponsiveDropdown
-            align="end"
-            content-class="w-44"
-            :items="placeMenuItems(entry.bookmark)"
-            :title="entry.title"
-          >
-            <template #trigger="{ open }">
-              <button
-                type="button"
-                class="shrink-0 size-5 rounded-md flex items-center justify-center text-muted-foreground hover:bg-secondary/70 hover:text-foreground transition-colors"
-                :aria-label="t('general.more')"
-                @click.stop="open"
-              >
-                <MoreVerticalIcon class="size-3.5" />
-              </button>
-            </template>
-          </ResponsiveDropdown>
-        </template>
-      </PlaceCard>
+        <Card
+          role="button"
+          tabindex="0"
+          class="w-40 min-h-15 p-3 flex items-center gap-3 border cursor-pointer select-none [-webkit-touch-callout:none] hover:bg-secondary/40 transition-colors"
+          @click="onTileClick(entry.bookmark)"
+          @keydown.enter.space.prevent="startDirections(entry.bookmark)"
+          @contextmenu.prevent="menuId = entry.bookmark.id"
+        >
+          <ItemIcon
+            :icon="entry.meta.icon"
+            :icon-pack="entry.meta.iconPack"
+            :color="entry.meta.color"
+            size="sm"
+            variant="ghost"
+          />
+          <div class="flex flex-col min-w-0">
+            <span class="font-medium text-sm truncate">{{ entry.title }}</span>
+            <span v-if="entry.secondary" class="text-xs text-muted-foreground truncate">
+              {{ entry.secondary }}
+            </span>
+          </div>
+        </Card>
+
+        <ResponsiveDropdown
+          :open="menuId === entry.bookmark.id"
+          align="end"
+          content-class="w-44"
+          :items="placeMenuItems(entry.bookmark)"
+          :title="entry.title"
+          @update:open="open => (menuId = open ? entry.bookmark.id : null)"
+        >
+          <template #trigger="{ open }">
+            <button
+              type="button"
+              class="absolute right-2 top-1/2 -translate-y-1/2 size-7 rounded-md flex items-center justify-center bg-secondary text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 touch-only:pointer-events-none transition-opacity"
+              :aria-label="t('general.more')"
+              @click.stop="open"
+            >
+              <MoreVerticalIcon class="size-4" />
+            </button>
+          </template>
+        </ResponsiveDropdown>
+      </div>
 
       <!-- Add: pick a category first — dropdown on desktop, sheet on mobile -->
       <ResponsiveDropdown
@@ -236,14 +287,14 @@ function placeMenuItems(bookmark: Bookmark): MenuItemDefinition[] {
         <template #trigger="{ open }">
           <button
             type="button"
-            class="shrink-0 self-stretch rounded-xl border border-dashed flex items-center justify-center gap-1.5 text-muted-foreground hover:bg-secondary/30 hover:text-foreground transition-colors"
-            :class="showAddLabel ? 'px-3' : 'w-9'"
+            class="shrink-0 snap-start min-h-15 rounded-lg border border-dashed flex items-center justify-center gap-2 text-muted-foreground hover:bg-secondary/40 hover:text-foreground transition-colors"
+            :class="showAddLabel ? 'w-40' : 'w-15'"
             :aria-label="t('dashboard.yourPlaces.add')"
             :title="t('dashboard.yourPlaces.add')"
             @click="open"
           >
             <PlusIcon class="size-4" />
-            <span v-if="showAddLabel" class="text-xs whitespace-nowrap">
+            <span v-if="showAddLabel" class="text-sm font-medium whitespace-nowrap">
               {{ t('dashboard.yourPlaces.add') }}
             </span>
           </button>

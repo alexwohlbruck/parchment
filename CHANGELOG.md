@@ -4,7 +4,11 @@
 
 ### Changed
 
+* iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
+
 ### Fixed
+
+* iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 
 ## [0.29.0] - 2026-12-11
 
@@ -99,7 +103,6 @@
 * Mac and iPad: choose whether trackpad scrolling moves or zooms the map, in Settings under Behavior.
 * Android: your trackpad scrolling choice now syncs with your other devices.
 * The trip strip is cleaner, with dashed walks, matching ends, and line bullets that stay clear of your position during guidance.
-* iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 
 ### Fixed
 
@@ -132,7 +135,6 @@
 * Signing a watch in on the web shows its Sign in button and a clear message when there have been too many tries.
 * iPhone, Mac and Android: the map's ground stays sharp at street level when the device is warm or saving power.
 * Labels no longer start at half size when a map opens zoomed in.
-* iPhone: the map's compass no longer sits under the battery and Wi-Fi icons.
 
 ## [0.28.13] - 2026-12-11
 

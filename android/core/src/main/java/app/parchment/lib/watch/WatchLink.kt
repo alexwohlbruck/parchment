@@ -1,0 +1,125 @@
+package app.parchment.lib.watch
+
+import java.util.UUID
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** Data Layer paths and capabilities between the phone and the watch (31a, *The phone link*). */
+object WatchPaths {
+    const val WATCH_CAPABILITY = "parchment_watch"
+    const val PHONE_CAPABILITY = "parchment_phone"
+    const val SESSION = "/parchment/session"
+    const val CONTEXT = "/parchment/context"
+    const val GUIDANCE = "/parchment/guidance"
+    const val SIGN_OUT = "/parchment/signOut"
+    const val COMMAND = "/parchment/cmd/"
+    const val REPLY = "/parchment/reply/"
+}
+
+/** A session the phone made for its watch with `POST /auth/sessions/companion`. */
+@Serializable
+data class WatchSession(val server: String, val token: String, val expiresAt: String, val sessionId: String, val handle: String? = null)
+
+@Serializable
+data class WatchDestination(val name: String, val lat: Double, val lng: Double, val placeId: String? = null)
+
+/** What the watch asks of the phone. Each is sent to `/parchment/cmd/<name>` and answered with a [WatchReply]. */
+sealed interface WatchCommand {
+    val name: String
+
+    @Serializable
+    data class RequestSession(val deviceId: String, val model: String, val appVersion: String) : WatchCommand {
+        override val name get() = "requestSession"
+    }
+
+    @Serializable
+    data class StartGuidance(val destination: WatchDestination, val mode: String) : WatchCommand {
+        override val name get() = "startGuidance"
+    }
+
+    @Serializable
+    data object EndGuidance : WatchCommand {
+        override val name get() = "endGuidance"
+    }
+
+    @Serializable
+    data class SetMuted(val muted: Boolean) : WatchCommand {
+        override val name get() = "setMuted"
+    }
+
+    @Serializable
+    data object RefreshContext : WatchCommand {
+        override val name get() = "refreshContext"
+    }
+
+    @Serializable
+    data class WatchActive(val active: Boolean) : WatchCommand {
+        override val name get() = "watchActive"
+    }
+}
+
+@Serializable
+enum class WatchError { needsPhone, signedOut, failed }
+
+@Serializable
+data class WatchReply(val ok: Boolean, val error: WatchError? = null)
+
+/** A message as it crosses: its path and JSON bytes. */
+class WatchMessage(val path: String, val bytes: ByteArray)
+
+/** Encodes everything that crosses the phone link, so both ends read the same JSON. */
+object WatchCodec {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false; explicitNulls = false }
+
+    fun <T> encode(serializer: KSerializer<T>, value: T): ByteArray = json.encodeToString(serializer, value).toByteArray()
+
+    fun <T> decode(serializer: KSerializer<T>, bytes: ByteArray): T? = runCatching { json.decodeFromString(serializer, bytes.decodeToString()) }.getOrNull()
+
+    fun context(context: WatchContext) = encode(WatchContext.serializer(), context)
+    fun context(bytes: ByteArray) = decode(WatchContext.serializer(), bytes)
+
+    fun guidance(state: WatchGuidanceState) = encode(WatchGuidanceState.serializer(), state)
+    fun guidance(bytes: ByteArray) = decode(WatchGuidanceState.serializer(), bytes)
+
+    fun session(session: WatchSession) = encode(WatchSession.serializer(), session)
+    fun session(bytes: ByteArray) = decode(WatchSession.serializer(), bytes)
+
+    /** The command at `/parchment/cmd/<name>/<id>`; [id] routes the reply back. */
+    fun command(id: String, command: WatchCommand): WatchMessage {
+        val bytes = when (command) {
+            is WatchCommand.RequestSession -> encode(WatchCommand.RequestSession.serializer(), command)
+            is WatchCommand.StartGuidance -> encode(WatchCommand.StartGuidance.serializer(), command)
+            is WatchCommand.SetMuted -> encode(WatchCommand.SetMuted.serializer(), command)
+            is WatchCommand.WatchActive -> encode(WatchCommand.WatchActive.serializer(), command)
+            WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
+        }
+        return WatchMessage("${WatchPaths.COMMAND}${command.name}/$id", bytes)
+    }
+
+    /** The command and its id, or null for another path or a payload this version can't read. */
+    fun command(path: String, bytes: ByteArray): Pair<String, WatchCommand>? {
+        if (!path.startsWith(WatchPaths.COMMAND)) return null
+        val (name, id) = path.removePrefix(WatchPaths.COMMAND).split('/').takeIf { it.size == 2 } ?: return null
+        val command = when (name) {
+            "requestSession" -> decode(WatchCommand.RequestSession.serializer(), bytes)
+            "startGuidance" -> decode(WatchCommand.StartGuidance.serializer(), bytes)
+            "endGuidance" -> WatchCommand.EndGuidance
+            "setMuted" -> decode(WatchCommand.SetMuted.serializer(), bytes)
+            "refreshContext" -> WatchCommand.RefreshContext
+            "watchActive" -> decode(WatchCommand.WatchActive.serializer(), bytes)
+            else -> null
+        } ?: return null
+        return id to command
+    }
+
+    fun reply(id: String, reply: WatchReply) = WatchMessage("${WatchPaths.REPLY}$id", encode(WatchReply.serializer(), reply))
+
+    fun reply(path: String, bytes: ByteArray): Pair<String, WatchReply>? {
+        if (!path.startsWith(WatchPaths.REPLY)) return null
+        return decode(WatchReply.serializer(), bytes)?.let { path.removePrefix(WatchPaths.REPLY) to it }
+    }
+}
+
+/** The watch's device id for companion sessions: stable per Data Layer node, so a new session replaces its old one. */
+fun watchDeviceId(nodeId: String): String = UUID.nameUUIDFromBytes("parchment-watch:$nodeId".toByteArray()).toString()

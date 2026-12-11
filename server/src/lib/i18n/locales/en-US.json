@@ -22,7 +22,13 @@
       "otpExpired": "That code has expired. Request a new one to sign in.",
       "insufficientPermissions": "Insufficient permissions",
       "tokenScope": "This token doesn't allow that",
-      "tokenNotAllowed": "Tokens can't be used here. Sign in instead."
+      "tokenNotAllowed": "Tokens can't be used here. Sign in instead.",
+      "companionNotAllowed": "A watch can only be signed in from a phone or browser session",
+      "deviceCodePending": "Waiting for the code to be entered",
+      "deviceCodeSlowDown": "Polling too fast. Wait longer between requests",
+      "deviceCodeExpired": "This code has expired",
+      "deviceCodeDenied": "Sign-in was declined",
+      "deviceCodeNotFound": "That code didn't work. Check it and try again"
     },
     "notFound": {
       "place": "Place not found",

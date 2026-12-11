@@ -140,6 +140,17 @@ struct HotkeyTests {
         #expect(Hotkey.items(in: .map) == [.zoomIn, .zoomOut, .locate, .resetNorth, .layers])
     }
 
+    /// All but the card toggle, which the Mac leaves to the system's Show Sidebar.
+    @Test func everyShortcutIsInAMacMenu() {
+        let listed = Hotkey.items(inMac: .app) + Hotkey.items(inMac: .edit) + Hotkey.items(inMac: .view) + Hotkey.items(inMac: .go)
+        let expected = Hotkey.allCases.filter { $0 != .toggleCard }
+        #expect(listed.count == expected.count)
+        #expect(Set(listed) == Set(expected))
+        #expect(Hotkey.items(inMac: .app) == [.settings])
+        #expect(Hotkey.items(inMac: .edit) == [.search])
+        #expect(Hotkey.items(inMac: .view) == [.zoomIn, .zoomOut, .resetNorth, .layers])
+    }
+
     @Test func onlyEscapeWorksInImmersiveRoutes() {
         #expect(Hotkey.allCases.filter { $0.isAllowed(immersive: true) } == [.close])
         #expect(Hotkey.allCases.allSatisfy { $0.isAllowed(immersive: false) })

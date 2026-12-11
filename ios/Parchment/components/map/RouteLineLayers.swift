@@ -6,6 +6,7 @@ import UIKit
 struct RouteLineDrawing: Equatable {
     var geometry: [[Double]]
     var mode: String
+    var arrows: [RouteArrows.Piece] = []
 }
 
 /// The read-only half of the web's `route-builder-layer.ts`, for a saved route's page: a case and a main line in the
@@ -23,6 +24,8 @@ final class RouteLineLayers {
     private weak var style: MLNStyle?
     private var anchor: String?
     private var drawing: RouteLineDrawing?
+    /// After the line is drawn again, for layers that sit among its layers.
+    var onDraw: (() -> Void)?
 
     func attach(to style: MLNStyle, styleJSON: String?) {
         self.style = style
@@ -45,6 +48,9 @@ final class RouteLineLayers {
         style.addSource(source)
         insert(line(Self.caseId, source, color: TravelModeColors.caseColor(drawing.mode), width: 8), in: style)
         insert(line(Self.lineId, source, color: TravelModeColors.color(drawing.mode), width: 5), in: style)
+        RouteArrowLayers.add(drawing.arrows, prefix: "route-builder", to: style,
+                             below: anchor.flatMap(style.layer(withIdentifier:)) ?? style.layer(withIdentifier: SelectedPlaceLayers.pinLayerId))
+        defer { onDraw?() }
 
         let handle = PaletteHue.cobalt.shade(500)
         style.setImage(Self.endpoint(end: false, color: handle), forName: Self.startImage)
@@ -73,6 +79,7 @@ final class RouteLineLayers {
     }
 
     private func clear(_ style: MLNStyle) {
+        RouteArrowLayers.remove(prefix: "route-builder", from: style)
         for id in [Self.endsId, Self.lineId, Self.caseId] {
             if let layer = style.layer(withIdentifier: id) { style.removeLayer(layer) }
         }

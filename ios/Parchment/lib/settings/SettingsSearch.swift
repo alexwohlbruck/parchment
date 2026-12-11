@@ -68,9 +68,17 @@ nonisolated enum SettingsSearch {
 
     /// The sections this app renders, as `page.section`. Each feature that fills a section adds it here.
     static let shippedSections: Set<String> = [
-        "account.user", "account.sessions", "account.passkeys",
-        "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.home-screen",
+        "account.user", "account.identity", "account.security", "account.sessions", "account.passkeys",
+        "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.location-sharing",
+        "behavior.home-screen",
+        "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
+        "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",
+        "navigation.vehicles",
+        "ask.ask", "ask.ask-data", "ask.ask-history", "ask.ask-key",
+        "connections.assistants", "connections.access-tokens", "connections.developers",
         "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
+        "integrations.integrations", "system-integrations.system-integrations",
+        "users.users", "users.roles", "users.permissions",
     ]
 
     /// Rows of shipped sections that the app leaves out.
@@ -82,7 +90,6 @@ nonisolated enum SettingsSearch {
         "settings.mapSettings.controls.scale",
         "settings.mapSettings.controls.streetView",
         "settings.mapSettings.controls.locate",
-        "settings.mapSettings.controls.weather",
         "settings.mapSettings.controls.camera",
     ]
 

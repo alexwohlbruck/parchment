@@ -4,6 +4,8 @@ import ParchmentKit
 /// A place as a list row, the native form of `PlaceCard.vue`'s `row` variant at size `sm`: its icon, name, rating
 /// and detail lines. Tapping opens the place, seeded with the record in hand. Lists group the rows themselves.
 struct PlaceRow: View {
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     let place: Place
     var density: Density = .rich
     /// Where tapping goes; a related place's own route by default.
@@ -19,8 +21,8 @@ struct PlaceRow: View {
         let lines = Lines(display, density: density)
         let destination = route ?? RelatedPlaces.route(place.id)
         Button {
-            SheetZoom.shared.push(destination, from: Self.zoomID(place))
-            PlaceService.shared.open(place, route: destination)
+            zoom.push(destination, from: Self.zoomID(place))
+            scope.places.open(place, route: destination)
         } label: {
             HStack(alignment: lines.count > 1 ? .top : .center, spacing: 12) {
                 icon(display)
@@ -67,35 +69,28 @@ struct PlaceRow: View {
             if lines.primary, let text = display.placeType ?? display.address ?? display.summary {
                 Text(verbatim: text).lineLimit(1)
             }
-            if lines.typeAndHours {
-                HStack(spacing: 8) {
-                    if let type = display.placeType { Text(verbatim: type) }
-                    if display.openState != nil || display.hoursText != nil { hours(display) }
-                }
-            }
+            if lines.typeAndHours { typeAndHours(display).lineLimit(1) }
             if lines.summary, let summary = display.summary { Text(verbatim: summary) }
-            if lines.address, let address = display.address { glyphLine("MapPin", address).lineLimit(1) }
-            if lines.phone, let phone = display.phone { glyphLine("Phone", phone) }
+            if lines.address, let address = display.address { Text(verbatim: address).lineLimit(1) }
+            if lines.phone, let phone = display.phone { Text(verbatim: phone) }
         }
         .font(.subheadline)
         .foregroundStyle(.secondary)
     }
 
-    private func hours(_ display: PlaceDisplay) -> some View {
-        let text = display.hoursText ?? String(localized: display.openState == .open ? "place.listItem.openNow" : "place.hours.closed")
+    /// "Cafe · Open until 9 PM" on one line, as Maps lists a result, with the hours in the status colour.
+    private func typeAndHours(_ display: PlaceDisplay) -> Text {
+        let type = display.placeType.map { Text(verbatim: $0) }
+        guard display.openState != nil || display.hoursText != nil else { return type ?? Text(verbatim: "") }
         let color: Color = switch display.openState {
         case .open: .green
         case .closed: .red
         case nil: .secondary
         }
-        return glyphLine("Clock", text, spacing: 4).foregroundStyle(color).lineLimit(1)
-    }
-
-    private func glyphLine(_ icon: String, _ text: String, spacing: CGFloat = 6) -> some View {
-        HStack(spacing: spacing) {
-            LucideGlyph(name: icon, size: 13)
-            Text(verbatim: text)
-        }
+        let hours = Text(verbatim: display.hoursText
+            ?? String(localized: display.openState == .open ? "place.listItem.openNow" : "place.hours.closed"))
+            .foregroundStyle(color)
+        return type.map { $0 + Text(verbatim: " · ") + hours } ?? hours
     }
 
     private func ratingLabel(_ rating: Double, count: Double?) -> some View {

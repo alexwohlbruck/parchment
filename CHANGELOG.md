@@ -2,9 +2,127 @@
 
 ### Added
 
+* Apple Watch and Wear OS: Parchment on your wrist. It signs in from your phone or with a code, and shows travel times to Home, Work and your saved places.
+* Apple Watch and Wear OS: pick a place, see how long it takes by foot, bike, transit or car, and start directions on your phone with one tap.
+* Apple Watch and Wear OS: follow your phone's directions on your wrist, with a tap before each turn and Mute and End at hand.
+* iPad and Mac: open as many windows as you like, each with its own map, search and directions, so you can compare two routes side by side.
+* Chromebooks, Googlebooks and Android desktop windows: a navigation drawer on the left that folds into a rail, with your page in a resizable panel beside the map.
+* iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.
+* Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.
+* iPhone and Android: draw a route on the map, edit a saved one, or open a GPX or KML track as a new route.
+* iPhone and Android: make and edit your own map layers from tile URLs, GeoJSON or a pasted style, previewed on the map as you go.
+* iPhone and Android: your own map layers now show on the map, switch on and off from the Layers sheet, and can be designed straight into a canvas.
+* iPhone and Android: routes show an elevation chart you can scrub, coloured by incline or surface, plus how much is paved and arrows for the way to go.
+* iPhone and Android: routes you save or edit offline are kept and sync when you're back online.
+* iPhone and Android: routes list their climbs, each picked out on the chart and the map, and every turn along the way.
+* iPhone and Android: add your own satellite imagery source from the Satellite imagery settings.
+* iPhone and Android: when drawing a route with touch, aim with the centre crosshair and tap Add point, as in Measure; a mouse or trackpad still clicks to place.
+* Canvas drawing, the web route builder and setting a vehicle's location now place points with touch the same way: aim with the centre crosshair, then tap Add point.
+* iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
+* iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.
+* iPhone and Android: a leaf at the top of the map shows when your phone's battery saver is on.
+* iPhone and Android: premium members can add Google Photorealistic 3D to their satellite imagery, so Hybrid and Aerial show cities in 3D up close.
+* iPad and Android tablets: guidance keeps the next turn and your trip in a column beside the map, with larger turn and speed signs.
+* iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
+* iPhone: count down to a departure on the Lock Screen from any departure row.
+* iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.
+* iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
+* iPhone: Parchment links open in the app, and Apple Maps can hand directions to Parchment.
+* iPhone: share a Google or Apple Maps place to Parchment to save it to a collection.
+* Long-press Parchment's app icon for Search, Directions and directions to your Home and Work.
+* Find your saved places, routes, canvases and recent searches from your phone's system search.
+* Android: guidance shrinks to a picture-in-picture window with the next turn when you leave the app.
+* Android: select text in any app and choose Search in Parchment.
+* Open GPX, KML, KMZ and GeoJSON files from other apps as a new canvas.
+* Get directions to a contact's address from the directions field.
+* iPhone: continue a place, directions or canvas on your Mac or iPad with Handoff.
+* iPhone: Visual Intelligence finds your saved places in what the camera or a screenshot shows.
+* New app icon, with dark and tinted versions on iPhone and a themed icon on Android.
+* Mac: Parchment runs as a Mac app, with a menu bar, a toolbar, a side panel you can widen and Settings in its own window.
+* Android laptops and Chromebooks: the app opens in a laptop-sized window, and guidance stays in the window instead of shrinking to picture-in-picture.
+* See your other phones and tablets on the map with your friends, and tap one to open it.
+* See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
+* Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
+* New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
+* iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
+* Leave by widget: when to leave for where you're likely headed next, counting down on its own.
+* Nearby departures widget: what's leaving from the stations closest to you, by line, with alerts marked.
+* Line status widget: stays quiet until a line you ride has delays or changes.
+* Want to go widget: places from your list of places to try that are open now and close by.
+* Friends widget: where friends sharing with you are, how far away, and how recently.
+* Around you widget: a map of your surroundings with friends and saved places on it.
+* Your week widget: how far you moved this week, new places, and how you got around each day.
+* Other apps and automations can open Parchment with Google Maps-style links for directions, search, a place or a map view, on the web and in both apps.
+* CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
+* CarPlay: Home and Work on the Dashboard open their route in one tap.
+* Phones on their side keep the map in view, with the search card at the side instead of a sheet over the map.
+* Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
+* iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
+* Android: canvases get a Select tool, and data sources show their names and descriptions.
+* iPhone and Android: new accounts get a short setup after signing in, for your name and username, look and units, recovery words and a passkey, and OpenStreetMap.
+* iPhone and Android: approve apps that ask to use your Parchment account.
+* iPhone and Android: send feedback with screenshots from the account menu.
+* iPhone and Android: filter guidance voices by region and gender.
+* iPhone and Android: the map's info button opens About, with the map's credits, contributors, and the open-source projects behind Parchment with their licences.
+* iPhone and Android: manage API keys and connected apps, and set up integrations, from Settings.
+* iPhone and Android: admins can invite people and manage users, roles and permissions from Settings.
+* iPhone and Android: see OpenStreetMap notes on the map, read and reply to them, mark them resolved, and leave a new note from a long press.
+* iPhone and Android: suggest edits to a place's details on OpenStreetMap, mark a closed business, or add a missing place from a long press.
+* Android with a mouse or trackpad: choose whether two-finger trackpad scrolling moves or zooms the map, and the scroll wheel now zooms in smaller, smoother steps.
+* Sign a watch in by entering its code at map.parchment.app/link. Watches show up in Settings under Sessions, and signing out the device that approved them signs them out too.
+* iPhone and Android: links to map.parchment.app/link open in the app, so you can sign a watch in with its code without a browser.
+
 ### Changed
 
+* Android: sheets keep Back and Close in the title row, Directions has lighter stop fields, and status colours follow your theme.
+* Android: station boards fit twice as many departures, place summaries are shorter so Directions stays in reach, and arriving shows only your destination.
+* iPhone: place cards keep the name beside Close and five actions at most, search results read like Maps, and the departure countdown leads with "Departs in".
+* Ask keeps working on a question after you close it, and its dashboard tile tells you when the answer is ready.
+* iPhone and Android: the app opens on the Parchment mark in light or dark, then fades into the map once it's drawn, with no blank screen in between.
+* iPhone and Android: panning back over hills and mountains is smoother, since the map reuses the ground it just drew.
+* The old desktop and mobile apps are retired, replaced by the new iPhone and Android apps. On a computer, use Parchment on the web.
+* Android: the Leave by widget says "Leave in 5 min" instead of a ticking timer.
+* Leave by plans each trip the way you last travelled to that place.
+* Line status also watches the lines you've ridden in the last two weeks.
+* The large Nearby departures widget shows a map of the stations around you.
+* iPad: scrolling a list in the card grows it to full height first, and pulling down at the top shrinks it, as on iPhone. Long route names keep their start and end.
+* Mac: Parchment is laid out like Apple Maps, with a sidebar beside a full-window map. Pages open in the sidebar with Back and Close.
+* Mac: the map's own controls are your account, map modes, location, zoom and the compass, with nothing repeated in the toolbar.
+* Mac and iPad: choose whether trackpad scrolling moves or zooms the map, in Settings under Behavior.
+* Android: your trackpad scrolling choice now syncs with your other devices.
+* The trip strip is cleaner, with dashed walks, matching ends, and line bullets that stay clear of your position during guidance.
+
 ### Fixed
+
+* Timeline: subway and bus rides no longer show as drives. Matched rides show their line and stations, and draw along the line in its colour.
+* Android: line letters and numbers sit in the middle of their bullets everywhere, including widgets, notifications, the map and Wear OS.
+* Android: the trip strip has roomier ends, lighter times and a ringed dot for your position.
+* iPhone and Android: Aerial no longer shows a black wedge at the horizon, and the sky draws above it as on the web.
+* iPhone and Android: 3D buildings keep their walls and shadows at street level during guidance, and photorealistic 3D no longer disappears in some tilted views.
+* Android: opening a GPX or KML file as a route no longer fails on every file.
+* iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
+* iPhone: departure times no longer wrap or cut off mid-number, and the directions toolbar fits small phones.
+* Android: pulling up the guidance card no longer shifts the map while you navigate.
+* Android: the compass and map info buttons match the other map buttons in light and dark.
+* iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
+* Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
+* Opening a map file while signed out now says you need to sign in.
+* iPhone: the map credit on the Around you widget sits small in a corner instead of running across your friends.
+* iPhone: a line's bullet on the live trip strip no longer hides under your position.
+* iPhone: the map info button matches the other map buttons.
+* Android: the command palette no longer drops the first key you type after Ctrl+K.
+* Android: the Around you widget no longer stays blank when the app closes while drawing its map.
+* Settings search on iPhone and Android finds Navigation, Ask, Connections and admin pages, and opens them at the right section.
+* iPhone and Android: an address link opens the address instead of a missing-page notice.
+* iPhone and iPad: the app no longer crashes on every launch after the map was left tilted or rotated.
+* Mac: the mouse wheel zooms in small steps around the pointer instead of jumping several levels per notch.
+* Mac: rows that scroll sideways no longer show a scroll bar when a mouse is connected.
+* Mac and iPad: About and new windows follow the app's light or dark setting.
+* Mac and iPad: the app no longer crashes when it opens with the layer picker showing.
+* Apple Watch: the Start button no longer covers the transit line on a route's overview.
+* Signing a watch in on the web shows its Sign in button and a clear message when there have been too many tries.
+* iPhone, Mac and Android: the map's ground stays sharp at street level when the device is warm or saving power.
+* Labels no longer start at half size when a map opens zoomed in.
 
 ## [0.28.13] - 2026-12-11
 

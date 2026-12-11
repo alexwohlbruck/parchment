@@ -5,6 +5,13 @@ struct AccountPage: View {
 
     @State private var confirmingSignOut = false
     @State private var editingName = false
+    @State private var subpage: Subpage?
+
+    /// Account's own pages, opened by a link to their section (`#import`, `#export`).
+    private enum Subpage: String, Identifiable {
+        case `import`, export
+        var id: String { rawValue }
+    }
 
     private let auth = AuthStore.shared
 
@@ -28,6 +35,17 @@ struct AccountPage: View {
             IdentitySettings()
 
             Section {
+                NavigationLink { LibraryImportPage() } label: {
+                    SettingsItem(title: "libraryImport.title", description: "libraryImport.description", systemImage: "square.and.arrow.down.on.square")
+                }
+                .id("import")
+                NavigationLink { DataExportPage() } label: {
+                    SettingsItem(title: "dataExport.title", description: "dataExport.description", systemImage: "square.and.arrow.up.on.square")
+                }
+                .id("export")
+            }
+
+            Section {
                 Button("palette.commands.signOut.name", role: .destructive) {
                     confirmingSignOut = true
                 }
@@ -44,5 +62,12 @@ struct AccountPage: View {
             ProfileNameEditor()
         }
         .signOutConfirmation(isPresented: $confirmingSignOut)
+        .navigationDestination(item: $subpage) { page in
+            switch page {
+            case .import: LibraryImportPage()
+            case .export: DataExportPage()
+            }
+        }
+        .task(id: section) { subpage = section.flatMap(Subpage.init) }
     }
 }

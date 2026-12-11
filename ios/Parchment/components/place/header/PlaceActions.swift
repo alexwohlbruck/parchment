@@ -4,6 +4,8 @@ import SwiftUI
 /// Maps' action row: equal-width glass buttons, each a symbol over a short label. Directions leads, then Call and
 /// Website when the place has them, Save, Share and More, as `PlaceActions.vue` offers them.
 struct PlaceActions: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(MapStore.self) private var map
     let place: Place
     let route: AppRoute
 
@@ -11,7 +13,7 @@ struct PlaceActions: View {
     @Environment(\.openInApp) private var openInApp
     @State private var isSharing = false
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     private var phoneURL: URL? {
         place.contactInfo?.phone?.value.nilIfEmpty.flatMap { URL(string: "tel:\($0.filter { !$0.isWhitespace })") }
@@ -19,10 +21,11 @@ struct PlaceActions: View {
 
     private var website: URL? { PlaceDetails.websites(place).lazy.compactMap(SafeHref.url).first }
 
-    /// Every button at one label size: when the row can't hold them, Website and then Call move into More.
+    /// Every button at one label size: when the row can't hold them, or would pass five, Website and then Call move into
+    /// More.
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            row(call: phoneURL, website: website)
+            row(call: phoneURL, website: fitsFive ? website : nil)
             row(call: phoneURL, website: nil)
             row(call: nil, website: nil)
         }
@@ -71,7 +74,7 @@ struct PlaceActions: View {
                 }
             }
 
-            if !place.externalIds.isEmpty, canSave {
+            if showsSave {
                 SaveButton(place: place)
             }
 
@@ -81,6 +84,7 @@ struct PlaceActions: View {
             }
 
             Menu {
+                OpenInNewWindowButton(route: route)
                 if call == nil, let phoneURL {
                     Button { openURL(phoneURL) } label: { Label("palette.commands.place.call.name", systemImage: "phone") }
                 }
@@ -110,23 +114,30 @@ struct PlaceActions: View {
 
     /// The pin the user opened, which can sit metres from the record's canonical centre.
     private var destination: Coordinates? {
-        let pin = MapStore.shared.selectedPlace
+        let pin = map.selectedPlace
         return pin?.owner == route ? pin?.center : place.geometry?.value.center
     }
 
     private func directionsTo() {
         guard let destination else { return }
-        let store = DirectionsStore.shared
+        let store = directions
         store.directionsTo(place, at: destination)
         router.push(.directions(DirectionsQuery(url: store.query)))
     }
 
     private func directionsFrom() {
         guard let destination else { return }
-        let store = DirectionsStore.shared
+        let store = directions
         store.directionsFrom(place, at: destination)
         router.push(.directions(DirectionsQuery(url: store.query)))
     }
+
+    /// Directions, Share and More always show; Save, Call and Website share the other two places.
+    private var fitsFive: Bool {
+        [showsSave, phoneURL != nil, website != nil].filter { $0 }.count <= 2
+    }
+
+    private var showsSave: Bool { !place.externalIds.isEmpty && canSave }
 
     private var canSave: Bool {
         let auth = AuthStore.shared
@@ -155,7 +166,7 @@ struct PlaceActions: View {
 private struct PlaceDirectionsLabel: View {
     let destination: Coordinates?
 
-    private let store = DirectionsStore.shared
+    @Environment(DirectionsStore.self) private var store
     private let location = LocationService.shared
 
     var body: some View {

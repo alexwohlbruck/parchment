@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.util.DisplayMetrics
 import app.parchment.lib.transit.BulletShape
 import app.parchment.lib.transit.portolan.DIM_SUFFIX
+import app.parchment.services.transit.labelNudge
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -105,8 +106,8 @@ class PortolanImages {
         else canvas.drawPath(outline(shape, w, h), fill)
         text.color = if (luma(hex) > 160) Color.parseColor("#111111") else Color.WHITE
         text.alpha = alpha
-        val baseline = h / 2 + (if (shape == BulletShape.Triangle) 2.5f else 0.5f) - (text.descent() + text.ascent()) / 2
-        canvas.drawText(label, w / 2, baseline, text)
+        val nudge = text.labelNudge(label)
+        canvas.drawText(label, w / 2 + nudge.dx, h / 2 + nudge.baseline + if (shape == BulletShape.Triangle) 2.5f else 0f, text)
         bitmap
     }
 

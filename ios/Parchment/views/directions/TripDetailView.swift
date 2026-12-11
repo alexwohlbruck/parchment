@@ -6,6 +6,7 @@ import SwiftUI
 /// (`pt`) or a re-plan matching `sig`. Transit trips run live (14c): advice, a board per ride and moving onto another run.
 /// Start and Preview are 14e's.
 struct TripDetailView: View {
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var stored: TripOption?
@@ -22,11 +23,11 @@ struct TripDetailView: View {
     @State private var transit = TripTransitModel()
     @Environment(\.scenePhase) private var scenePhase
 
-    private let store = DirectionsStore.shared
+    @Environment(DirectionsStore.self) private var store
     private let savedTrips = SavedTripsStore.shared
     private let auth = AuthStore.shared
-    private let sheets = SheetStore.shared
-    private let map = MapStore.shared
+    @Environment(SheetStore.self) private var sheets
+    @Environment(MapStore.self) private var map
 
     private var id: String {
         if case .trip(let id, _) = route { id } else { "" }
@@ -82,7 +83,7 @@ struct TripDetailView: View {
         .onChange(of: trip?.id, initial: true) { _, _ in showTrip() }
         .task(id: liveKey(trip)) { await runLive() }
         .onChange(of: drawing(trip, details: details), initial: true) { _, drawing in store.tripPageDrawing = drawing }
-        .onChange(of: redirects) { _, redirect in if redirect { Router.shared.replace(with: .directions(query)) } }
+        .onChange(of: redirects) { _, redirect in if redirect { router.replace(with: .directions(query)) } }
         .onDisappear(perform: leave)
         #if DEBUG
         .onAppear {
@@ -133,7 +134,7 @@ struct TripDetailView: View {
     private func leave() {
         store.tripPageDrawing = nil
         store.showOpenedTrip(nil)
-        let stack = Router.shared.contentStack
+        let stack = router.contentStack
         guard !stack.contains(route), !stack.contains(where: { if case .directions = $0 { true } else { false } }) else { return }
         store.clearTrip()
     }
@@ -163,7 +164,7 @@ struct TripDetailView: View {
             Spacer(minLength: 0)
             Button("directions.legs.planNext") {
                 store.legs.activeLeg = onward.leg
-                Router.shared.back()
+                router.back()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -264,7 +265,7 @@ struct TripDetailView: View {
         let base = origin.hasSuffix("/") ? String(origin.dropLast()) : origin
         guard let url = URL(string: base + RouteParser.path(for: .trip(id: trip.id, query: shared))) else { return }
         link = (key, url)
-        if query.pt != pt { Router.shared.setQuery(shared, for: route) }
+        if query.pt != pt { router.setQuery(shared, for: route) }
     }
 
     @ToolbarContentBuilder
@@ -351,12 +352,7 @@ struct TripDetailView: View {
             startButton(trip, now: now).padding(.top, 10)
             if let blocker = GuidanceStarter.shared.activeBlocker { LocationBlockedNotice(blocker: blocker).padding(.top, 4) }
             if let note = transit.switchedNote {
-                Label(note, systemImage: "arrow.triangle.2.circlepath")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                InlineNotice(verbatim: note, systemImage: "arrow.triangle.2.circlepath")
                     .padding(.top, 8)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -409,13 +405,13 @@ struct TripDetailView: View {
 
     private func start(_ trip: TripOption, leg: Int) {
         Task {
-            if await GuidanceStarter.shared.start(trip: trip, legIndex: leg) { Router.shared.push(.guidance) }
+            if await GuidanceStarter.shared.start(trip: trip, legIndex: leg) { router.push(.guidance) }
         }
     }
 
     private func preview(_ trip: TripOption, leg: Int) {
         RoutePreviewStore.shared.open(trip: trip, legIndex: leg)
-        Router.shared.push(.routePreview)
+        router.push(.routePreview)
     }
 
     /// Leave – arrive, then where the boarded run's times come from, then the fare.
@@ -508,7 +504,7 @@ struct TripDetailView: View {
             Text("directions.tripPage.goneBody")
         } actions: {
             Button {
-                Router.shared.replace(with: .directions(query))
+                router.replace(with: .directions(query))
             } label: {
                 Label("directions.tripPage.planAgain", systemImage: "arrow.clockwise")
             }

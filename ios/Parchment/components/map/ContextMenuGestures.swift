@@ -14,7 +14,7 @@ final class ContextMenuGestures: NSObject, UIEditMenuInteractionDelegate {
     private weak var mapView: MLNMapView?
     private static let dismissSettle: Duration = .milliseconds(600)
 
-    init(mapView: MLNMapView, delegate: UIGestureRecognizerDelegate, store: MapContextMenuStore = .shared) {
+    init(mapView: MLNMapView, delegate: UIGestureRecognizerDelegate, store: MapContextMenuStore) {
         self.mapView = mapView
         self.store = store
         super.init()
@@ -103,6 +103,8 @@ final class ContextMenuGestures: NSObject, UIEditMenuInteractionDelegate {
             return UIAction(title: String(localized: "directions.directionsHere"), image: UIImage(systemName: "arrow.turn.up.right")) { _ in store.directionsHere() }
         case .addStop:
             return UIAction(title: String(localized: "directions.addStop"), image: UIImage(systemName: "plus")) { _ in store.addStop() }
+        case .addNote:
+            return UIAction(title: String(localized: "notes.addNote"), image: UIImage(systemName: "text.bubble")) { _ in store.addNote() }
         case .measure(let adding):
             return UIMenu(title: String(localized: "map.contextMenu.measure"), image: UIImage(systemName: "ruler"), children: [
                 UIAction(title: String(localized: adding ? "measure.addMeasurement" : "measure.distance"), image: UIImage(systemName: "ruler")) { _ in store.measureDistance() },
@@ -120,10 +122,13 @@ final class ContextMenuGestures: NSObject, UIEditMenuInteractionDelegate {
                               }
                           })
         case .edit(let editors):
-            return UIMenu(title: String(localized: "map.contextMenu.edit"), image: UIImage(systemName: "pencil"),
-                          children: editors.map { editor in
-                              UIAction(title: editor.name) { _ in if let url = store.url(editor) { UIApplication.shared.open(url) } }
-                          })
+            let add = UIAction(title: String(localized: "quickEdit.addPlace"), image: UIImage(systemName: "mappin.and.ellipse")) { _ in store.addPlace() }
+            return UIMenu(title: String(localized: "map.contextMenu.edit"), image: UIImage(systemName: "pencil"), children: [
+                UIMenu(options: .displayInline, children: [add]),
+                UIMenu(options: .displayInline, children: editors.map { editor in
+                    UIAction(title: editor.name) { _ in if let url = store.url(editor) { UIApplication.shared.open(url) } }
+                }),
+            ])
         }
     }
 

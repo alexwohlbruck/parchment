@@ -73,6 +73,9 @@ mock.module('../../services/auth/session.service', () => ({
   destroyAllSessions,
   destroyOtherSessions,
 }))
+let companionGrant: { token: string; expiresAt: Date; sessionId: string } | null = null
+const createCompanionSession = mock(async (_userId: string, _parentId: string, _input: unknown) => companionGrant)
+mock.module('../../services/auth/companion-session.service', () => ({ createCompanionSession }))
 const forgetSessionDevices = mock(async (_sessionIds: string[]) => undefined)
 mock.module('../../services/devices/devices.service', () => ({
   forgetSessionDevices,
@@ -176,6 +179,8 @@ beforeEach(() => {
   anyUsersExist = true
   tokenValidation = 'valid'
   createSession.mockClear()
+  createCompanionSession.mockClear()
+  companionGrant = { token: 'watch-token', expiresAt: new Date('2027-01-10T00:00:00Z'), sessionId: 'watch-public-id' }
   destroySession.mockClear()
   destroyAllSessions.mockClear()
   destroyOtherSessions.mockClear()
@@ -463,6 +468,51 @@ describe('session teardown', () => {
 
     expect(res.status).toBe(401)
     expect(dbMock.deleteCount).toBe(0)
+  })
+})
+
+describe('POST /auth/sessions/companion', () => {
+  const watch = {
+    platform: 'watchos',
+    model: 'Watch7,5',
+    appVersion: '1.4.0',
+    deviceId: '9b2c1e7a-4f3d-4a8b-b5e6-0c1d2e3f4a5b',
+  }
+
+  test("mints the watch's session as a child of the caller's", async () => {
+    const res = await req(app).post('/auth/sessions/companion', { body: watch })
+
+    expect(res.status).toBe(201)
+    expect(res.body).toEqual({
+      token: 'watch-token',
+      expiresAt: '2027-01-10T00:00:00.000Z',
+      sessionId: 'watch-public-id',
+    })
+    expect(createCompanionSession).toHaveBeenCalledWith(TEST_USER.id, 'test-session-1', watch)
+  })
+
+  test('403s when the caller may not sign a watch in', async () => {
+    companionGrant = null
+
+    const res = await req(app).post('/auth/sessions/companion', { body: watch })
+
+    expect(res.status).toBe(403)
+  })
+
+  test('needs a session and a well-formed watch', async () => {
+    expect((await req(app).post('/auth/sessions/companion', { body: { ...watch, platform: 'ios' } })).status).toBe(422)
+    setAuthUser(null)
+    expect((await req(app).post('/auth/sessions/companion', { body: watch })).status).toBe(401)
+    expect(createCompanionSession).not.toHaveBeenCalled()
+  })
+
+  test('allows 10 an hour per user', async () => {
+    setAuthUser({ ...TEST_USER, id: 'watch-collector' })
+    for (let i = 0; i < 10; i++) {
+      expect((await req(app).post('/auth/sessions/companion', { body: watch })).status).toBe(201)
+    }
+
+    expect((await req(app).post('/auth/sessions/companion', { body: watch })).status).toBe(429)
   })
 })
 

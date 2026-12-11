@@ -45,6 +45,9 @@ export function shortcutPhraseMessages(messages: Record<string, Messages>, baseT
 }
 const ANDROID_RES = 'android/app/src/main/res'
 const ANDROID_SOURCES = 'android/app/src/main/java'
+/** The Wear OS app (31) gets the same catalogue. */
+const WEAR_RES = 'android/wear/src/main/res'
+const WEAR_SOURCES = 'android/wear/src/main/java'
 const IOS_SOURCES = 'ios/Parchment'
 
 export type Messages = Record<string, string>
@@ -53,6 +56,35 @@ export interface Locale {
   tag: string
   ios: string
   androidQualifier: string | null
+}
+
+/** Keys repeated within one object, which `JSON.parse` silently collapses to the last copy (a text merge can leave them). */
+export function duplicateKeys(json: string): string[] {
+  const found: string[] = []
+  const stack: { keys: Set<string>; path: string }[] = []
+  let pending = ''
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i]
+    if (c === '"') {
+      let end = i + 1
+      while (json[end] !== '"') end += json[end] === '\\' ? 2 : 1
+      const text = JSON.parse(json.slice(i, end + 1)) as string
+      let next = end + 1
+      while (/\s/.test(json[next] ?? '')) next++
+      const top = stack[stack.length - 1]
+      if (json[next] === ':' && top) {
+        if (top.keys.has(text)) found.push(top.path + text)
+        top.keys.add(text)
+        pending = top.path + text + '.'
+      }
+      i = end
+    } else if (c === '{') {
+      stack.push({ keys: new Set(), path: pending })
+    } else if (c === '}') {
+      stack.pop()
+    }
+  }
+  return found
 }
 
 export function flatten(tree: unknown, prefix = '', out: Messages = {}, errors: string[] = []): Messages {
@@ -197,6 +229,7 @@ function sourceFiles(dir: string, extension: string): string[] {
 function hardCodedUiText(platforms: Platform[]): string[] {
   const scans: [Platform, string, string, (source: string) => string[], (literal: string) => string][] = [
     ['android', ANDROID_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
+    ['android', WEAR_SOURCES, '.kt', hardCodedText, literal => `Text("${literal}")`],
     ['ios', IOS_SOURCES, '.swift', hardCodedSwiftText, call => `Text(${call})`],
     ['ios', IOS_SOURCES, '.swift', swiftRuntimeKeys, call => `${call}… builds a key at runtime; use t()`],
   ]
@@ -237,7 +270,9 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   const warnings: string[] = []
   const messages: Record<string, Messages> = {}
   for (const tag of tags) {
-    messages[tag] = flatten(JSON.parse(readFileSync(join(i18nDir, `${tag}.json`), 'utf8')), '', {}, errors)
+    const json = readFileSync(join(i18nDir, `${tag}.json`), 'utf8')
+    for (const key of duplicateKeys(json)) errors.push(`${tag}.json repeats ${key}`)
+    messages[tag] = flatten(JSON.parse(json), '', {}, errors)
   }
   const baseKeys = Object.keys(messages[baseTag]).sort()
 
@@ -264,7 +299,9 @@ export function buildExport(platforms: Platform[] = PLATFORMS): Export {
   if (platforms.includes('android')) {
     for (const locale of all) {
       const dir = locale === base ? 'values' : `values-${locale.androidQualifier}`
-      files[`${ANDROID_RES}/${dir}/strings.xml`] = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+      const xml = renderStringsXml(baseKeys, messages[locale.tag], locale === base)
+      files[`${ANDROID_RES}/${dir}/strings.xml`] = xml
+      files[`${WEAR_RES}/${dir}/strings.xml`] = xml
     }
     files[`${ANDROID_RES}/xml/locales_config.xml`] = renderLocaleConfig(all)
   }

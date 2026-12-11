@@ -23,6 +23,67 @@ nonisolated struct LocationHistorySegment: Codable, Sendable, Equatable, Identif
     var geometry: [Coordinates]
     var fromStopId: String?
     var toStopId: String?
+    /// The lines ridden, when the server matched the trip to a scheduled ride.
+    var transitLegs: [LocationHistoryTransitLeg]?
+
+    init(id: String, mode: String, startTime: String, endTime: String, duration: Double, distance: Double, geometry: [Coordinates],
+         fromStopId: String? = nil, toStopId: String? = nil, transitLegs: [LocationHistoryTransitLeg]? = nil) {
+        self.id = id
+        self.mode = mode
+        self.startTime = startTime
+        self.endTime = endTime
+        self.duration = duration
+        self.distance = distance
+        self.geometry = geometry
+        self.fromStopId = fromStopId
+        self.toStopId = toStopId
+        self.transitLegs = transitLegs
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, mode, startTime, endTime, duration, distance, geometry, fromStopId, toStopId, transitLegs
+    }
+
+    /// A leg that doesn't read is dropped rather than failing the trip.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        mode = try c.decode(String.self, forKey: .mode)
+        startTime = try c.decode(String.self, forKey: .startTime)
+        endTime = try c.decode(String.self, forKey: .endTime)
+        duration = try c.decode(Double.self, forKey: .duration)
+        distance = try c.decode(Double.self, forKey: .distance)
+        geometry = try c.decode([Coordinates].self, forKey: .geometry)
+        fromStopId = try c.decodeIfPresent(String.self, forKey: .fromStopId)
+        toStopId = try c.decodeIfPresent(String.self, forKey: .toStopId)
+        let legs = try? c.decodeIfPresent([JSONValue].self, forKey: .transitLegs)
+        transitLegs = legs?.compactMap { json in
+            (try? JSONEncoder().encode(json)).flatMap { try? JSONDecoder().decode(LocationHistoryTransitLeg.self, from: $0) }
+        }
+    }
+}
+
+nonisolated struct LocationHistoryTransitLine: Codable, Sendable, Equatable {
+    /// The route's short name ("R"), else its long name.
+    var name: String
+    /// GTFS hex, without `#`.
+    var color: String?
+    var textColor: String?
+    var routeType: String?
+}
+
+nonisolated struct LocationHistoryStation: Codable, Sendable, Equatable {
+    var name: String
+    var coordinate: Coordinates
+}
+
+nonisolated struct LocationHistoryTransitLeg: Codable, Sendable, Equatable {
+    var line: LocationHistoryTransitLine
+    var from: LocationHistoryStation
+    var to: LocationHistoryStation
+    var startTime: String
+    var endTime: String
+    var geometry: [Coordinates]
 }
 
 nonisolated enum LocationHistoryEntry: Sendable, Equatable, Identifiable {

@@ -1,0 +1,136 @@
+import Foundation
+
+/// Who the watch is, sent with its first message so the phone can make it a session and size snapshots for it.
+public nonisolated struct WatchHello: Codable, Equatable, Sendable {
+    public var deviceId: String
+    public var model: String
+    public var appVersion: String
+
+    public init(deviceId: String, model: String, appVersion: String) {
+        self.deviceId = deviceId
+        self.model = model
+        self.appVersion = appVersion
+    }
+}
+
+/// The watch's own session, made by the phone (`POST /auth/sessions/companion`) or by a device code.
+public nonisolated struct WatchSession: Codable, Equatable, Sendable {
+    public var server: URL
+    public var token: String
+    public var sessionId: String
+    public var expiresAt: Date?
+    /// Shown while signing in, as *Signing in as {handle}*.
+    public var handle: String?
+    public var deviceId: String
+
+    public init(server: URL, token: String, sessionId: String, expiresAt: Date? = nil, handle: String? = nil, deviceId: String) {
+        self.server = server
+        self.token = token
+        self.sessionId = sessionId
+        self.expiresAt = expiresAt
+        self.handle = handle
+        self.deviceId = deviceId
+    }
+}
+
+/// A watch destination: a saved place, a recent or a search result.
+public nonisolated struct WatchDestination: Codable, Equatable, Hashable, Sendable {
+    public var name: String
+    public var coordinates: Coordinates
+
+    public init(name: String, coordinates: Coordinates) {
+        self.name = name
+        self.coordinates = coordinates
+    }
+}
+
+/// What the watch asks of the phone. Each gets a `WatchReply`.
+public nonisolated enum WatchCommand: Codable, Equatable, Sendable {
+    case requestSession(WatchHello)
+    case startGuidance(destination: WatchDestination, mode: String)
+    case endGuidance
+    case setMuted(Bool)
+    case watchActive(Bool)
+    case refreshContext
+}
+
+public nonisolated enum WatchReply: Codable, Equatable, Sendable {
+    public enum Failure: String, Codable, Sendable { case needsPhone, signedOut, failed }
+
+    case ok
+    case session(WatchSession)
+    case error(Failure)
+}
+
+/// Everything that crosses between the phone and the watch, as one dictionary WatchConnectivity can carry: a kind and
+/// a JSON payload, so neither side depends on property-list types.
+public nonisolated enum WatchMessage: Equatable, Sendable {
+    case hello(WatchHello)
+    case session(WatchSession)
+    case signOut
+    case context(WatchContext)
+    case guidance(WatchGuidanceState)
+    case command(WatchCommand)
+    case reply(WatchReply)
+
+    static let kindKey = "kind"
+    static let payloadKey = "payload"
+
+    private enum Kind: String { case hello, session, signOut, context, guidance, command, reply }
+
+    private static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .millisecondsSince1970
+        return encoder
+    }()
+
+    private static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        return decoder
+    }()
+
+    public func encoded() throws -> [String: Any] {
+        let (kind, payload): (Kind, Data?) = switch self {
+        case .hello(let hello): (.hello, try Self.encoder.encode(hello))
+        case .session(let session): (.session, try Self.encoder.encode(session))
+        case .signOut: (.signOut, nil)
+        case .context(let context): (.context, try Self.encoder.encode(context))
+        case .guidance(let state): (.guidance, try Self.encoder.encode(state))
+        case .command(let command): (.command, try Self.encoder.encode(command))
+        case .reply(let reply): (.reply, try Self.encoder.encode(reply))
+        }
+        var message: [String: Any] = [Self.kindKey: kind.rawValue]
+        if let payload { message[Self.payloadKey] = payload }
+        return message
+    }
+
+    /// Nil for a kind or payload this build doesn't know, such as one from a newer phone.
+    public init?(_ message: [String: Any]) {
+        guard let raw = message[Self.kindKey] as? String, let kind = Kind(rawValue: raw) else { return nil }
+        let payload = message[Self.payloadKey] as? Data
+        func decode<T: Decodable>(_ type: T.Type) -> T? { payload.flatMap { try? Self.decoder.decode(type, from: $0) } }
+        switch kind {
+        case .hello: guard let value = decode(WatchHello.self) else { return nil }; self = .hello(value)
+        case .session: guard let value = decode(WatchSession.self) else { return nil }; self = .session(value)
+        case .signOut: self = .signOut
+        case .context: guard let value = decode(WatchContext.self) else { return nil }; self = .context(value)
+        case .guidance: guard let value = decode(WatchGuidanceState.self) else { return nil }; self = .guidance(value)
+        case .command: guard let value = decode(WatchCommand.self) else { return nil }; self = .command(value)
+        case .reply: guard let value = decode(WatchReply.self) else { return nil }; self = .reply(value)
+        }
+    }
+
+    /// The context's version, read before decoding the rest, so a newer phone's context asks for an update rather than
+    /// failing quietly.
+    public static func contextVersion(_ message: [String: Any]) -> Int? {
+        guard message[kindKey] as? String == Kind.context.rawValue, let payload = message[payloadKey] as? Data else { return nil }
+        struct Versioned: Decodable { var version: Int }
+        return try? decoder.decode(Versioned.self, from: payload).version
+    }
+
+    /// The JSON payload's size in bytes, for the context's 48 KB budget.
+    public static func payloadSize(_ context: WatchContext) -> Int {
+        (try? encoder.encode(context).count) ?? 0
+    }
+}

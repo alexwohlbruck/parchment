@@ -1,6 +1,7 @@
 import type { Coordinate, TravelMode } from './unified-routing.types'
 import type { Address } from './place.types'
 import type { IntegrationId } from './integration.enums'
+import type { TransitRouteType } from './trip.types'
 
 /**
  * Unified location-history domain types.
@@ -39,6 +40,32 @@ export interface LocationHistorySegment {
   geometry: Coordinate[]
   fromStopId?: string
   toStopId?: string
+  /** The lines ridden, when the trip was matched to a scheduled transit ride. */
+  transitLegs?: LocationHistoryTransitLeg[]
+}
+
+export interface LocationHistoryTransitLine {
+  /** Route short name ("R"), else its long name. */
+  name: string
+  /** GTFS hex, without '#'. */
+  color: string | null
+  textColor: string | null
+  routeType: TransitRouteType
+}
+
+export interface LocationHistoryStation {
+  name: string
+  coordinate: Coordinate
+}
+
+export interface LocationHistoryTransitLeg {
+  line: LocationHistoryTransitLine
+  from: LocationHistoryStation
+  to: LocationHistoryStation
+  startTime: string // ISO 8601
+  endTime: string // ISO 8601
+  /** The route's shape between the two stations. */
+  geometry: Coordinate[]
 }
 
 export type LocationHistoryEntry = LocationHistoryStop | LocationHistorySegment
@@ -69,6 +96,13 @@ export interface LocationHistory {
      */
     instanceUrlHash?: string
   }
+}
+
+/** A recorded fix. `time` is epoch ms, absent when only the track's shape is known. */
+export interface LocationTracePoint {
+  lat: number
+  lng: number
+  time?: number
 }
 
 export interface LocationHistoryRequest {

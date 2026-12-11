@@ -152,7 +152,8 @@ The stores keep `passedSegments` (empty at start and stop) and append `segments.
 
 - a veil from that x to the strip's right end, the background colour at 55 %, over the part still ahead;
 - a 14 pt dot on the bar's centre line, primary fill with a 2 pt background-coloured border;
-- over the elevation silhouette (when drawn), a 1.5 pt dashed primary line (2 on, 2 off) from the top to the bar.
+- over the elevation silhouette (when drawn), a 1.5 pt dashed primary line (2 on, 2 off) from the top to the bar;
+- each ride's bullet starts at its boarding point, as `TripBar.vue` lays it out. Where the dot would cover a bullet (closer than 9 pt to either edge), the bullet slides to start 9 pt past the dot, and it is hidden when the ride is too short to hold it there (`badgeLeading`). The web draws the dot over the bullet instead.
 
 **Timeline** (`TripTimeline`, live props `current`, `progress`, `stage`):
 
@@ -651,6 +652,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 - **iOS: the timeline lives in the sheet's `.medium` detent** and scrolls with the menu; the sheet keeps its two detents rather than fitting its content. The sheet already framed the camera from the peek (`bottomObstruction`), so opening it moved nothing; checked at the same moment at peek and open (`light-guidance-sheet-peek` / `-open`).
 - **Android: the open sheet stops 20 dp under the banner** and its panel scrolls past that, as the web's snap point. Before this, the follow camera and `coversMapBottom` both used the sheet's live top, so pulling it up pushed the puck and the maneuver up the screen; both now use the peek (`coversMapBottom(cap =)`), checked mid-drag.
 - **Android: `passedSegments`** is filled in the store's one `reshape`, as the leading run of segments behind the traveller's that the new leg leaves out, which matches each of the web's `reshape(next, passed)` call sites without threading counts through the transit and stop hosts (`GuidanceStoreTest`). iOS passes the count at each call site as the web does.
+- **iOS: ride bullets on the strip** start at their boarding point (they were centred 9 pt in, which pushed a wide bullet like 501 over the start dot) and keep clear of the live dot through `TripStrip.badgeLeading`, laid out by `RideBadgeLayout` in `TripBar`, with tests. Rendered before and after in `/tmp/parchment-native/polish/` (`*-ios-*-strip-*`), light and dark, at boarding and mid-ride. Android's strip wasn't checked for the same overlap.
 - **Live timeline screenshots** (`/tmp/parchment-native/guidance-timeline/`, real production plans through a no-auth proxy): iOS `light`/`dark-guidance-timeline-drive`, `light-guidance-timeline-transit-riding`, `light`/`dark-guidance-timeline-completed` (waiting at the stop with Show completed on); Android `light`/`dark-guidance-timeline-drive`, `light-guidance-timeline-transit-waiting`, and `light-guidance-sheet-peek` / `-drag` / `-open`. Not shot: Android riding (the debug simulator ends the trip before the run departs, and uiautomator hangs over the animating map).
 
 ## Open questions

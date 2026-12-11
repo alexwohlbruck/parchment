@@ -33,6 +33,10 @@ fun placeWebsites(place: Place?): List<String> {
     return listOfNotNull(place?.contactInfo?.website?.value?.takeIf { it.isNotEmpty() })
 }
 
+/** A website as Google Maps shows it: no scheme, no `www.`, no trailing slash. */
+fun websiteLabel(url: String): String =
+    url.trim().replaceFirst(Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://"), "").removePrefix("www.").trimEnd('/')
+
 fun parseCuisines(cuisine: String?): List<String>? {
     if (cuisine.isNullOrEmpty()) return null
     return cuisine.split(';')

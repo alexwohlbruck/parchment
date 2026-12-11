@@ -11,7 +11,7 @@ struct CanvasEditorView: View {
     @State private var renaming: CanvasRename?
     @State private var adding: CanvasAddStep?
     private let store = CanvasesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {
@@ -76,7 +76,7 @@ struct CanvasEditorView: View {
                     Button { editor.addGroup() } label: { Image(systemName: "folder.badge.plus") }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text("canvases.groups.add"))
-                    Menu { CanvasAddMenu(step: $adding, addPeople: editor.addPeople) } label: { Image(systemName: "plus") }
+                    Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: { Image(systemName: "plus") }
                         .accessibilityLabel(Text("canvases.add.trigger"))
                         .padding(.leading, 12)
                 }
@@ -88,7 +88,7 @@ struct CanvasEditorView: View {
                             Text("canvases.stack.empty")
                             Text("canvases.stack.emptyHint").font(.subheadline).foregroundStyle(.secondary)
                         }
-                        Menu { CanvasAddMenu(step: $adding, addPeople: editor.addPeople) } label: {
+                        Menu { CanvasAddMenu(step: $adding, canvasId: editor.id, addPeople: editor.addPeople) } label: {
                             Label("canvases.add.trigger", systemImage: "plus")
                         }
                         .buttonStyle(.bordered)

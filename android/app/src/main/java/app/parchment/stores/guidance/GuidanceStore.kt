@@ -193,6 +193,7 @@ class GuidanceStore(
     private val home: () -> Coordinates? = { null },
     private val now: () -> Long = System::currentTimeMillis,
     rememberFreeMode: (FreeMode) -> Unit = {},
+    private val tripStarted: (TripOption, List<TimelineSegment>) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(GuidanceState())
     val state: StateFlow<GuidanceState> = _state.asStateFlow()
@@ -293,7 +294,9 @@ class GuidanceStore(
             )
         }
         batterySaverShown = false
-        follow(transit.staged(segments ?: legSegments(trip, leg)))
+        val guided = segments ?: legSegments(trip, leg)
+        tripStarted(trip, guided)
+        follow(transit.staged(guided))
         startSensors()
         startTicker()
         saveSnapshot()
@@ -725,8 +728,12 @@ class GuidanceStore(
         read(at) { glyphs -> if (laneWatch === watch && watch.settle(next, at, glyphs)) _state.update { it.copy(lanePlans = watch.plans) } }
     }
 
+    /** Every announcement as it's made, spoken or not; the watch taps the wrist for some (31c). */
+    var onAnnounced: ((Announcement) -> Unit)? = null
+
     private fun announce(announcement: Announcement, s: Double) {
         val route = _state.value.route ?: return
+        onAnnounced?.invoke(announcement)
         val prefs = preferences.guidance.value
         val sound = prefs.soundMode(travelModeAt(route, s))
         if (sound == SoundMode.Silent) {

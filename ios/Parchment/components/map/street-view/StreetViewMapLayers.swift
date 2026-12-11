@@ -9,13 +9,18 @@ final class StreetViewMapLayers: StreetViewMap {
     private static let photoTemplate = "default:mapillary-image"
 
     private weak var mapView: MLNMapView?
+    private unowned let scope: WindowScope
     private var pegman: Pegman?
     private var annotation: PegmanAnnotation?
     private var pin: StreetViewPinAnnotation?
 
+    init(scope: WindowScope) {
+        self.scope = scope
+    }
+
     func attach(to mapView: MLNMapView) {
         self.mapView = mapView
-        StreetViewStore.shared.map = self
+        scope.streetView.map = self
     }
 
     /// Opens the photo dot under a tap, or moves street view to it; false when there's none.
@@ -25,7 +30,7 @@ final class StreetViewMapLayers: StreetViewMap {
         guard let feature = mapView.visibleFeatures(in: box, styleLayerIdentifiers: [id]).first,
               let imageId = (feature.attribute(forKey: "id")).map({ "\($0)" }), !imageId.isEmpty else { return false }
         let coordinate = (feature as? MLNPointFeature)?.coordinate ?? mapView.convert(point, toCoordinateFrom: mapView)
-        StreetViewStore.shared.open(StreetViewRequest(imageId: imageId, position: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)))
+        scope.streetView.open(StreetViewRequest(imageId: imageId, position: Coordinates(lat: coordinate.latitude, lng: coordinate.longitude)))
         return true
     }
 
@@ -59,7 +64,7 @@ final class StreetViewMapLayers: StreetViewMap {
             added.coordinate = coordinate
             annotation = added
             mapView.addAnnotation(added)
-            liftPin(MapStore.shared.selectedPlace?.center)
+            liftPin(scope.map.selectedPlace?.center)
         }
         cameraChanged()
     }

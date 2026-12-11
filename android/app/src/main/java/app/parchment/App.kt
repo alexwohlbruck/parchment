@@ -1,5 +1,6 @@
 package app.parchment
 
+import app.parchment.components.shell.LaunchSplash
 import app.parchment.components.sync.SyncQueueSheet
 
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,6 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Alignment
+import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
@@ -33,6 +42,7 @@ import app.parchment.components.map.layerVisibility
 import app.parchment.components.map.rememberMapCanvasState
 import app.parchment.components.map.rememberMapStyleSource
 import app.parchment.lib.imagery.availableImagery
+import app.parchment.lib.imagery.canPickPhotorealistic
 import app.parchment.lib.imagery.drawnBasemap
 import app.parchment.lib.imagery.resolveImageryStack
 import app.parchment.lib.geo.GriddedCity
@@ -58,6 +68,7 @@ import app.parchment.views.auth.SigninScreen
 import app.parchment.components.onboarding.OnboardingScreen
 import app.parchment.views.debug.ItemIconGallery
 import app.parchment.views.debug.RouteBulletGallery
+import app.parchment.components.about.AboutSheet
 import app.parchment.components.guidance.GuidancePip
 import app.parchment.components.guidance.rememberInPictureInPicture
 import kotlinx.coroutines.delay
@@ -103,7 +114,11 @@ fun App(launch: LaunchOptions) {
             publicRoute != null -> ShellMode.Public
             else -> ShellMode.SignIn
         }
+        LaunchedEffect(mode) {
+            if (mode == ShellMode.SignIn || mode == ShellMode.Onboarding) LaunchSplash.release()
+        }
         val inPip = rememberInPictureInPicture()
+        KeepFullSizeInPip(inPip) {
         Crossfade(mode, label = "auth") { shown ->
             when (shown) {
                 ShellMode.SignedIn -> Shell(launch.copy(route = afterSignIn), dark)
@@ -115,12 +130,39 @@ fun App(launch: LaunchOptions) {
                 ShellMode.Onboarding -> OnboardingScreen()
             }
         }
+        }
         if (signedIn) SyncQueueSheet()
+        AboutSheet(launch.about)
         if (inPip) GuidancePip()
     }
 }
 
 private enum class ShellMode { SignedIn, Public, SignIn, Onboarding }
+
+/**
+ * In picture-in-picture the app beneath [GuidancePip] keeps its last full-window size, hidden, so sheets and the map are
+ * never measured at the tiny window's size and come back as they were.
+ */
+@Composable
+private fun KeepFullSizeInPip(inPip: Boolean, content: @Composable () -> Unit) {
+    val activity = LocalActivity.current
+    val density = LocalDensity.current
+    var fullSize by remember { mutableStateOf(IntSize.Zero) }
+    val keep = inPip && fullSize != IntSize.Zero
+    Box(
+        Modifier.fillMaxSize().onSizeChanged { if (activity?.isInPictureInPictureMode != true) fullSize = it },
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            if (keep) {
+                with(density) { Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(fullSize.width.toDp(), fullSize.height.toDp()) }
+                    .graphicsLayer { alpha = 0f }
+            } else {
+                Modifier.fillMaxSize()
+            },
+        ) { content() }
+    }
+}
 
 /** [onLeavePublic] set: the signed-out shell around a public link, left for sign-in with the route to open after. */
 @Composable
@@ -139,8 +181,9 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val mapTime by container.mapTimeStore.time.collectAsStateWithLifecycle()
     val terrain3d = terrain3d(launch.terrain)
     val objects3d = settings.objects3d && !launch.objectsOff
-    val imagery = remember(settings.satelliteImagery, library) {
-        resolveImageryStack(settings.satelliteImagery, availableImagery(library.layers, photorealistic = false))
+    val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
+    val imagery = remember(settings.satelliteImagery, library, permissions) {
+        resolveImageryStack(launch.imagery ?: settings.satelliteImagery, availableImagery(library.layers, canPickPhotorealistic(permissions)))
     }
     val basemap = drawnBasemap(launch.overlays.basemap ?: settings.storedBasemap, imagery)
     val source = rememberMapStyleSource(
@@ -154,9 +197,10 @@ private fun Shell(launch: LaunchOptions, dark: Boolean, onLeavePublic: ((Route?)
     val guidanceStore = container.guidanceStore
     val isGuiding by remember { guidanceStore.state.map { it.route != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
     val stationStep by remember { guidanceStore.transit.state.map { it.stationGuide != null }.distinctUntilChanged() }.collectAsStateWithLifecycle(false)
-    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep) {
+    val previewHidden by container.layerPreviewStore.hiddenLayerId.collectAsStateWithLifecycle()
+    val visibility = remember(source, settings, library, poisStandDown, quiet, isGuiding, stationStep, previewHidden) {
         val shown = settings.copy(poiLabels = settings.poiLabels && !poisStandDown, transitLabels = settings.transitLabels && !quiet)
-        withGuidanceFixtures(source?.let { layerVisibility(it, shown, library) }.orEmpty(), isGuiding, stationStep)
+        withGuidanceFixtures(source?.let { layerVisibility(it, shown, library, previewHidden) }.orEmpty(), isGuiding, stationStep)
     }
     val dayNightOn = library.layer(DAYNIGHT_TEMPLATE_ID)?.visible == true
     val dayNight = source?.canvas?.dayNightDrawnAt?.let {

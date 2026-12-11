@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.parchment.lib.color.ThemeColor
 import app.parchment.lib.offline.formatBytes
 import androidx.compose.ui.graphics.Color
+import app.parchment.lib.color.PaletteHue
 import app.parchment.lib.color.shade
 
 /** One slice of the meter: an included option or Use offline row and what it takes. */
@@ -58,4 +59,5 @@ fun StorageMeter(parts: List<StoragePart>, modifier: Modifier = Modifier) {
     }
 }
 
-private fun paletteColor(color: ThemeColor) = color.hue?.let { Color(it.shade(500)) } ?: Color.Gray
+private fun paletteColor(color: ThemeColor) = color.hue?.let { Color(it.shade(500)) } ?: NEUTRAL
+private val NEUTRAL = Color(PaletteHue.Ink.shade(400))

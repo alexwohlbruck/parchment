@@ -24,10 +24,16 @@ struct AroundYouTests {
 
     @Test func drawnAgainOnceMovedOrOld() {
         let now = Date(timeIntervalSince1970: 1_796_860_800)
-        let snapshot = MapSnapshot(file: "m.png", frame: MapFrame(center: center, zoom: 14, width: 170, height: 170), drawnAt: now)
+        let snapshot = MapSnapshot(file: "m.png", frame: MapFrame(center: center, zoom: 14, width: 170, height: 170), drawnAt: now, attribution: "© OpenStreetMap")
         #expect(!AroundYou.needsRedraw(snapshot, here: center, now: now.addingTimeInterval(60)))
         #expect(AroundYou.needsRedraw(snapshot, here: Coordinates(lat: center.lat + 0.005, lng: center.lng), now: now))
         #expect(AroundYou.needsRedraw(snapshot, here: center, now: now.addingTimeInterval(7 * 3600)))
         #expect(AroundYou.needsRedraw(nil, here: center, now: now))
+    }
+
+    @Test func drawnAgainWhenTheImageCarriesTheEngineAttribution() {
+        let now = Date(timeIntervalSince1970: 1_796_860_800)
+        let snapshot = MapSnapshot(file: "m.png", frame: MapFrame(center: center, zoom: 14, width: 170, height: 170), drawnAt: now)
+        #expect(AroundYou.needsRedraw(snapshot, here: center, now: now.addingTimeInterval(60)))
     }
 }

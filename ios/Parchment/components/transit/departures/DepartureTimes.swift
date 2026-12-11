@@ -19,12 +19,18 @@ struct DepartureTimes: View {
             if let first = shown.first {
                 time(first, soon: TransitDepartures.isSoon(first.departure, now: now))
                     .font(.title3.weight(.semibold).monospacedDigit())
+                    .fixedSize()
             }
             if shown.count > 1 {
-                later(Array(shown.dropFirst()))
-                    .font(.subheadline.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // Later runs drop whole rather than truncating mid-time when the row is narrow.
+                ViewThatFits(in: .horizontal) {
+                    ForEach((1..<shown.count).reversed(), id: \.self) { last in
+                        later(Array(shown[1...last])).fixedSize()
+                    }
+                    Color.clear.frame(width: 0, height: 0)
+                }
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
             }
         }
         .contentTransition(.numericText())

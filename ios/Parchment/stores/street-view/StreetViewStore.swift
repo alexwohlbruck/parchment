@@ -14,7 +14,7 @@ protocol StreetViewMap: AnyObject {
 /// the view looks, which view is large, and whether street view turned the coverage on.
 @Observable
 final class StreetViewStore {
-    static let shared = StreetViewStore()
+    static var shared: StreetViewStore { WindowRegistry.shared.active.streetView }
 
     enum Phase: Equatable { case loading, shown, unavailable, offline }
 
@@ -70,7 +70,7 @@ final class StreetViewStore {
     @ObservationIgnored private let router: Router
     @ObservationIgnored private let layers: LayersStore
 
-    init(service: MapillaryService = .shared, router: Router = .shared, layers: LayersStore = .shared, defaults: UserDefaults = .standard) {
+    init(service: MapillaryService = .shared, router: Router, layers: LayersStore = .shared, defaults: UserDefaults = .standard) {
         self.service = service
         self.router = router
         self.layers = layers

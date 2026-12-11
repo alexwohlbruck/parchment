@@ -52,6 +52,9 @@ class SearchSession {
     /** The next focus only places the cursor: search opens on the first key typed, as at a keyboard launch. */
     var focusQuietly = false
 
+    /** Whether the field holds focus, so an overlay that takes it can hand it back. */
+    var hasFocus = false
+
     /** Leaves search: clears the query and gives the dashboard back. */
     fun end() {
         query.clearText()

@@ -85,10 +85,11 @@ struct DetailsList: View {
             copyMessage: String(localized: "place.details.addressCopied"),
             osmURL: DetailActions.osm(osmURL, at: center)
         )
+        let lines = AddressLines.rows(address)
         if let center {
-            DetailDisclosure(label: String(localized: "place.details.address"), subtitle: AddressLines.secondary(address),
+            DetailDisclosure(label: String(localized: "place.details.address"), subtitle: lines.detail,
                              actions: actions, isExpanded: $isAddressExpanded) {
-                Text(AddressLines.display(address)).multilineTextAlignment(.leading)
+                Text(lines.value).multilineTextAlignment(.leading)
             } content: {
                 let coordinates = String(format: "%.6f, %.6f", center.lat, center.lng)
                 DetailRow(label: String(localized: "place.details.coordinates"), value: coordinates,
@@ -102,8 +103,8 @@ struct DetailsList: View {
                 }
             }
         } else {
-            DetailRow(label: String(localized: "place.details.address"), value: AddressLines.display(address),
-                      description: AddressLines.secondary(address), actions: actions)
+            DetailRow(label: String(localized: "place.details.address"), value: lines.value,
+                      description: lines.detail, actions: actions)
         }
     }
 

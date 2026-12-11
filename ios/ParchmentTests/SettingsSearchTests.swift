@@ -57,9 +57,9 @@ struct SettingsSearchTests {
 
     @Test func onlyShippedSectionsAndRenderedItemsAreSearchable() throws {
         let all = try entries(granted: ["users:read"])
-        #expect(all.map(\.title) == ["User", "Passkeys", "Units", "App theme", "Theme", "Map configuration",
-                                     "3D trees and street furniture", "3D terrain"])
-        #expect(try titles("voice").isEmpty)
+        #expect(all.map(\.title) == ["User", "Identity", "Passkeys", "Units", "Voice", "App theme", "Theme", "Map configuration",
+                                     "3D trees and street furniture", "3D terrain", "Roles"])
+        #expect(try titles("voice") == ["Voice"])
         #expect(try titles("radius").isEmpty)
         #expect(try titles("battery").isEmpty)
     }
@@ -70,6 +70,8 @@ struct SettingsSearchTests {
         #expect(!users.allows([]))
         #expect(users.allows(["roles:read"]))
         #expect(try titles("roles").isEmpty)
+        let roles = try #require(SettingsSearch.search("roles", in: try entries(granted: ["roles:read"])).first)
+        #expect(RouteParser.route(from: roles.path) == .roles)
     }
 
     @Test func itemsOpenTheirSectionWithPageAndSectionAsSubtitle() throws {
@@ -111,7 +113,10 @@ struct SettingsSearchTests {
         #expect(RouteParser.route(from: terrain.path) == .appearance(section: "configuration"))
         #expect(RouteParser.route(from: try #require(search("passkey").first).path) == .passkeys)
         #expect(search("metric").contains { $0.title == "Units" })
-        #expect(search("voice").isEmpty)
+        let voice = try #require(search("voice").first { $0.pageId == "navigation" })
+        #expect(RouteParser.route(from: voice.path) == .navigationSettings(section: "voice"))
+        let history = try #require(search("history").first { $0.pageId == "ask" })
+        #expect(RouteParser.route(from: history.path) == .askSettings(section: "ask-history"))
         #expect(search("radius").isEmpty)
         #expect(search("roles").isEmpty)
         #expect(entries.allSatisfy { !$0.title.contains(".") || $0.title.first?.isNumber == true })

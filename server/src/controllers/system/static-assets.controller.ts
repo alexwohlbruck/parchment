@@ -1,5 +1,5 @@
-import { Elysia } from 'elysia'
-import { readFileSync } from 'fs'
+import { Elysia, t } from 'elysia'
+import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 
 const app = new Elysia({ prefix: '/data' })
@@ -50,5 +50,34 @@ app.get('/logo.png', () => {
     },
   })
 })
+
+const ICON_TYPES = { svg: 'image/svg+xml', png: 'image/png' } as const
+const iconCache = new Map<string, Buffer<ArrayBuffer>>()
+
+/** The integration logos clients draw on their tiles, written by `scripts/export-integration-icons.ts`. */
+app.get(
+  '/integration-icons/:file',
+  ({ params, status }) => {
+    const match = /^([a-z0-9-]+)\.(svg|png)$/.exec(params.file)
+    if (!match) return status(404, { message: 'Not found' })
+    const path = resolve(dataDir, 'integration-icons', params.file)
+    let body = iconCache.get(path)
+    if (!body) {
+      if (!existsSync(path)) return status(404, { message: 'Not found' })
+      body = readFileSync(path)
+      iconCache.set(path, body)
+    }
+    return new Response(body, {
+      headers: {
+        'Content-Type': ICON_TYPES[match[2] as keyof typeof ICON_TYPES],
+        'Cache-Control': 'public, max-age=604800',
+      },
+    })
+  },
+  {
+    params: t.Object({ file: t.String({ description: 'A logo slug with `.svg` (a mask path) or `.png` (white, 96 px)' }) }),
+    detail: { tags: ['System'], summary: 'An integration logo' },
+  },
+)
 
 export default app

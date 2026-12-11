@@ -21,20 +21,26 @@ class DawarichCredentials(val url: String, val apiToken: String) {
 object DawarichConfig {
     const val INTEGRATION_ID = "dawarich"
     const val CAPABILITY = "locationHistory"
-    const val BLOB_TYPE = "integration-config:dawarich"
 
     /** Null when the envelope won't open, or either value is empty. */
     fun open(envelope: String, seed: ByteArray, userId: String): DawarichCredentials? {
-        val json = try {
-            LibraryCrypto.openPersonalBlob(envelope, seed, userId, BLOB_TYPE) as? JsonObject
-        } catch (_: GeneralSecurityException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        } ?: return null
+        val json = IntegrationConfigEnvelope.open(envelope, INTEGRATION_ID, seed, userId) ?: return null
         fun text(key: String) = (json[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
         return DawarichCredentials(text("url") ?: return null, text("apiToken") ?: return null)
     }
 
     fun isHttps(url: String) = runCatching { java.net.URI(url).scheme?.lowercase() == "https" }.getOrDefault(false)
+}
+
+/** A `user-e2ee` integration's config, sealed under the personal key as the blob `integration-config:<integrationId>`. */
+object IntegrationConfigEnvelope {
+    fun blobType(integrationId: String) = "integration-config:$integrationId"
+
+    fun open(envelope: String, integrationId: String, seed: ByteArray, userId: String): JsonObject? = try {
+        LibraryCrypto.openPersonalBlob(envelope, seed, userId, blobType(integrationId)) as? JsonObject
+    } catch (_: GeneralSecurityException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 }

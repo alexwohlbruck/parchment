@@ -83,7 +83,8 @@
     "comingSoon": "Coming soon",
     "retry": "Retry",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "openInNewWindow": "Open in new window"
   },
   "history": {
     "undone": "Undone",
@@ -1511,6 +1512,25 @@
         "straightToHere": "Straight line to here",
         "roadsToHere": "Follow roads to here",
         "remove": "Remove point"
+      },
+      "title": {
+        "create": "Create a route",
+        "edit": "Edit route"
+      },
+      "hint": "Tap the map to drop points. The route follows paths between them.",
+      "save": {
+        "route": "Save route",
+        "changes": "Save changes",
+        "description": "Give your route a name so you can find it later.",
+        "namePlaceholder": "Route name",
+        "descriptionPlaceholder": "Description (optional)",
+        "private": "Private route",
+        "privateHint": "End-to-end encrypted. Can't be shared by link."
+      },
+      "errors": {
+        "noRoute": "Couldn't update the route. Try moving a point",
+        "failed": "Couldn't find a route. Try again",
+        "saveFailed": "Couldn't save the route"
       }
     },
     "title": "Library",
@@ -1743,6 +1763,24 @@
       "linkRevokeFailed": "Failed to revoke share link",
       "deleteFailed": "Couldn't delete this route"
     },
+    "routeInsights": {
+      "chart": "Elevation along the route",
+      "highest": "Highest",
+      "lowest": "Lowest",
+      "steepest": "Steepest",
+      "surfaces": {
+        "paved": "Paved",
+        "unpaved": "Unpaved",
+        "unknown": "Unknown"
+      },
+      "share": "{percent} {surface}",
+      "climbs": "Climbs",
+      "climb": "{distance} at {grade}",
+      "climbDetail": "+{gain} · up to {grade} · at {distance}",
+      "category": "Cat {category}",
+      "categoryHC": "HC",
+      "turns": "Turns"
+    },
     "routeImport": {
       "draw": "Draw a route",
       "action": "Import GPX or KML",
@@ -1910,6 +1948,10 @@
       "cycling": "Cycled {distance}",
       "walking": "Walked {distance}",
       "transit": "Rode transit {distance}"
+    },
+    "ride": {
+      "stations": "{from} → {to}",
+      "label": "Rode the {lines} from {from} to {to}"
     },
     "lessThanMinute": "<1m",
     "visits": {
@@ -2185,6 +2227,15 @@
   },
   "dashboard": {
     "title": "Dashboard",
+    "status": {
+      "thinking": "Thinking…",
+      "answerReady": "Answer ready",
+      "invitations": "1 invitation | {count} invitations",
+      "sharing": "Sharing with 1 | Sharing with {count}",
+      "pending": "1 to sync | {count} to sync",
+      "notSaved": "Couldn't save all",
+      "notAnswered": "Couldn't answer"
+    },
     "yourPlaces": {
       "title": "Frequents",
       "add": "Add frequent",
@@ -2209,6 +2260,8 @@
     "maximize": "Maximize",
     "showPanel": "Show panel",
     "hidePanel": "Hide panel",
+    "goMenu": "Go",
+    "panelWidth": "Panel width",
     "toggle": "Toggle navigation",
     "toggleDescription": "Toggle the navigation sidebar between minimized and expanded"
   },
@@ -3134,10 +3187,16 @@
         "reroute": "Can't reroute without a connection"
       },
       "stoppedForOther": "Directions stopped when another app started navigating"
+    },
+    "otherWindow": {
+      "title": "Already navigating in another window",
+      "moveHere": "Navigate here instead",
+      "show": "Show that window"
     }
   },
   "attribution": {
     "poweredBy": "Powered by",
+    "mapData": "Map data",
     "contribute": "Contribute",
     "improveThisMap": "Improve this map",
     "madeWith": "Made with ❤️ by",
@@ -3261,7 +3320,9 @@
       "operatedBy": "Operated by {agency}",
       "providedBy": "Transit information provided by {agency}",
       "toStop": "To {stop}",
-      "routeNotFound": "Route not found"
+      "routeNotFound": "Route not found",
+      "lineUnavailable": "Line unavailable",
+      "lineUnavailableDescription": "We couldn't load this line"
     },
     "header": {
       "showMore": "Show more",
@@ -4234,6 +4295,11 @@
         "gridSnapModeNorthUp": "North up only",
         "gridSnapModeAll": "All 90° rotations"
       },
+      "pointer": {
+        "title": "Trackpad scrolling",
+        "natural": "Moves the map",
+        "classic": "Zooms the map"
+      },
       "style": {
         "title": "Style",
         "mapStyle": "Map style",
@@ -4475,7 +4541,8 @@
         "viewProfile": "View OSM profile",
         "configureOAuthApp": "Configure OAuth application on OSM server",
         "devCallbackInstructions": "This deployment can't be redirected back to. After authorizing, copy the URL OpenStreetMap lands on and run window.__osmDevCallback('URL') in the console",
-        "manualCallbackNoCode": "That URL has no authorization code in it — copy the whole address, including everything after the ?"
+        "manualCallbackNoCode": "That URL has no authorization code in it — copy the whole address, including everything after the ?",
+        "connect": "Connect"
       },
       "viewDocs": "View documentation",
       "degraded": {
@@ -4483,6 +4550,84 @@
         "hint": "Requests to this service are failing. Check its connection settings.",
         "bannerTitle": "{names} isn't responding | Some integrations aren't responding: {names}",
         "bannerBody": "Check that the service is running, then open it below and test the connection. | Check that the services are running, then open them below and test their connections."
+      },
+      "fields": {
+        "apiKey": {
+          "label": "API key"
+        },
+        "mapKey": {
+          "label": "MAP_KEY"
+        },
+        "accessToken": {
+          "label": "Access token"
+        },
+        "apiToken": {
+          "label": "API token"
+        },
+        "host": {
+          "label": "Host"
+        },
+        "url": {
+          "label": "Instance URL"
+        },
+        "model": {
+          "label": "Model",
+          "description": "Any OpenRouter model id that supports tools"
+        },
+        "whitelabelUrl": {
+          "label": "White-label site",
+          "description": "Your booking site, where guests check out"
+        },
+        "widgetSecret": {
+          "label": "Widget signing secret",
+          "description": "Optional. Turns on sign-in to the feedback portal. Copy it from Quackback Settings → Widget → Install."
+        },
+        "server": {
+          "label": "Server",
+          "description": "Which OpenStreetMap instance to connect to",
+          "values": {
+            "production": "Production",
+            "sandbox": "Sandbox",
+            "custom": "Custom"
+          }
+        },
+        "customServerUrl": {
+          "label": "Custom server URL"
+        },
+        "clientId": {
+          "label": "Client ID"
+        },
+        "clientSecret": {
+          "label": "Client secret"
+        },
+        "redirectUri": {
+          "label": "Redirect URI",
+          "description": "Must match the redirect URI registered in your OSM OAuth app. OSM requires HTTPS."
+        },
+        "routingHost": {
+          "label": "Routing host",
+          "description": "Another Barrelman to route through. The host above answers when it can't."
+        },
+        "routingApiKey": {
+          "label": "Routing API key",
+          "description": "The routing host's API key, if it differs"
+        },
+        "endpoint": {
+          "label": "Endpoint"
+        },
+        "dataset": {
+          "label": "Dataset"
+        },
+        "signerClientId": {
+          "label": "Signer client ID",
+          "description": "Lets people sign in with Mangrove to write reviews."
+        }
+      },
+      "validation": {
+        "required": "Required",
+        "url": "Enter a valid URL",
+        "https": "Use an https URL",
+        "hostOrKey": "Enter a host or an API key"
       }
     },
     "system-integrations": {
@@ -4491,13 +4636,63 @@
     "users": {
       "title": "Users & Roles",
       "users": {
-        "title": "Users"
+        "title": "Users",
+        "invite": "Invite user",
+        "inviteAction": "Send invite",
+        "inviteFailed": "Couldn't send the invite",
+        "email": "Email",
+        "emailInvalid": "Enter a valid email",
+        "status": {
+          "invited": "Invited"
+        },
+        "sessions": "{count} session | {count} sessions",
+        "empty": "No users",
+        "notFound": "User not found",
+        "thisUser": "this user",
+        "editTitle": "Edit {name}",
+        "updated": "User updated",
+        "updateFailed": "Couldn't update the user",
+        "deleteTitle": "Delete {name}?",
+        "deleteDescription": "This permanently removes the user and signs them out everywhere.",
+        "deleted": "User deleted",
+        "deleteFailed": "Couldn't delete the user"
       },
       "roles": {
-        "title": "Roles"
+        "title": "Roles",
+        "create": "Create role",
+        "created": "Role created",
+        "idPreview": "ID: {id}",
+        "duplicate": "A role with this ID already exists",
+        "system": "System",
+        "custom": "Custom",
+        "editTitle": "Edit role",
+        "updated": "Role updated",
+        "updateFailed": "Couldn't update the role",
+        "deleteTitle": "Delete \"{name}\"?",
+        "deleteDescription": "This permanently removes the role. | This permanently removes the role from {count} user. | This permanently removes the role from {count} users.",
+        "deleted": "Role deleted",
+        "deleteFailed": "Couldn't delete the role",
+        "notFound": "Role not found",
+        "adminAll": "Administrators have every permission",
+        "systemLocked": "Built-in roles can't be changed",
+        "saveFailed": "Couldn't change the role's permissions",
+        "assignedUsers": "Assigned users"
       },
       "permissions": {
-        "title": "Permissions"
+        "title": "Permissions",
+        "rolesHint": "Roles that include this permission. Built-in roles can't be changed.",
+        "notFound": "Permission not found"
+      },
+      "confirmTyping": "Type {value} to confirm",
+      "detail": {
+        "id": "ID",
+        "created": "Created",
+        "sessions": "Sessions",
+        "noRoles": "No roles",
+        "permissions": "Effective permissions",
+        "permissionCount": "{count} permission | {count} permissions",
+        "filterPermissions": "Filter permissions",
+        "noPermissions": "No permissions"
       }
     },
     "roles": {
@@ -5293,6 +5488,7 @@
     "defaultEditComment": "Update {name}",
     "connectTitle": "Connect your OpenStreetMap account",
     "connectDescription": "Quick edits are published under your own OpenStreetMap account. Connect it once in settings to start editing the map.",
+    "connectHereDescription": "Quick edits and notes are published under your own OpenStreetMap account. Connect it once to start editing the map.",
     "connectAction": "Connect account",
     "rawKey": "key",
     "rawValue": "value",
@@ -5445,7 +5641,8 @@
     "autoOn": {
       "normal": "Battery at {percent}%, so battery saver is on",
       "extreme": "Battery at {percent}%, so extreme battery saver is on"
-    }
+    },
+    "system": "Your phone's battery saver is on, so the map uses less power"
   },
   "geoFile": {
     "export": "Export",
@@ -5853,6 +6050,70 @@
       "route": "Saved route",
       "canvas": "Canvas",
       "recent": "Recent search"
+    }
+  },
+  "watch": {
+    "signIn": {
+      "title": "Sign in to see your places and directions",
+      "onPhone": "Sign in on your phone",
+      "useCode": "Use a code",
+      "codeHint": "Go to map.parchment.app/link and enter this code",
+      "finishOnPhone": "Finish on your phone",
+      "fromPhone": "Signing in as {handle}",
+      "expired": "This code has expired",
+      "newCode": "Get a new code",
+      "phoneNotification": "Sign in to use Parchment on your watch",
+      "denied": "Sign-in was declined"
+    },
+    "link": {
+      "title": "Sign in on a watch",
+      "codeLabel": "Code from your watch",
+      "confirm": "Sign in to Parchment on your {device}?",
+      "done": "Your watch is signed in",
+      "invalid": "That code didn't work. Check it and try again",
+      "signIn": "Sign in",
+      "failed": "Couldn't sign your watch in. Try again",
+      "tooMany": "Too many tries. Wait a minute and try again"
+    },
+    "companion": {
+      "needed": "Open Parchment on your phone to see your places",
+      "update": "Update Parchment on your phone"
+    },
+    "home": {
+      "noPlaces": "Save places on your phone to see them here",
+      "saved": "Saved places"
+    },
+    "account": {
+      "signedInAs": "Signed in as {handle}"
+    },
+    "route": {
+      "startOnPhone": "Start on your phone"
+    },
+    "guidance": {
+      "phoneAway": "Phone out of reach",
+      "needsPhone": "Open Parchment on your phone to start",
+      "then": "Then {road}"
+    },
+    "departure": {
+      "countDown": "Count down"
+    },
+    "leaveBy": {
+      "notify": "Leave now for {place} · {plan}"
+    },
+    "offline": {
+      "times": "Times need a connection",
+      "search": "Search needs a connection"
+    },
+    "settings": {
+      "haptics": "Tap my wrist before turns",
+      "leaveBy": "Remind me when to leave"
+    },
+    "sessions": {
+      "appleWatch": "Apple Watch",
+      "wearOs": "Wear OS watch"
+    },
+    "store": {
+      "name": "Parchment"
     }
   },
   "errors": {

@@ -2,21 +2,23 @@ import SwiftUI
 
 /// The sheet over the dashboard that holds every map content view, as `Map.vue`'s mobile `BottomSheet`.
 struct ContentSheet: View {
-    @Bindable private var router = Router.shared
+    @Environment(MapToolsStore.self) private var mapTools
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(Router.self) private var router
     @State private var detent: PresentationDetent
     @Namespace private var pushZoom
 
-    private let map = MapStore.shared
-    private let sheets = SheetStore.shared
+    @Environment(MapStore.self) private var map
+    @Environment(SheetStore.self) private var sheets
 
-    init() {
-        _detent = State(initialValue: Self.launchDetent ?? Router.shared.route.sheet.initial.detent)
+    init(route: AppRoute) {
+        _detent = State(initialValue: Self.launchDetent(route) ?? route.sheet.initial.detent)
     }
 
     /// `--sheet` opens a content view at that height too, for screenshots.
-    private static var launchDetent: PresentationDetent? {
+    private static func launchDetent(_ route: AppRoute) -> PresentationDetent? {
         #if DEBUG
-        let points = Router.shared.route.sheet.snapPoints
+        let points = route.sheet.snapPoints
         switch LaunchOptions.sheet {
         case "peek": return points.first?.detent
         case "full": return .large
@@ -40,7 +42,7 @@ struct ContentSheet: View {
         .onChange(of: router.route) { _, route in
             if route.container == .contentSheet { detent = route.sheet.initial.detent }
         }
-        .onChange(of: router.contentStack) { _, stack in SheetZoom.shared.keep(stack) }
+        .onChange(of: router.contentStack) { _, stack in zoom.keep(stack) }
         .environment(\.pushZoomNamespace, pushZoom)
         .overlay(alignment: .topTrailing) { SheetCloseButton() }
         .accessibilityAction(.escape) { router.canGoBack ? router.back() : router.home() }
@@ -55,7 +57,7 @@ struct ContentSheet: View {
         }
         .onDisappear { map.contentSheetTop = nil }
         .layerSelectorSheet()
-        .droppedPinCard(when: MapToolsStore.shared.activeTool == .none)
+        .droppedPinCard(when: mapTools.activeTool == .none)
         .mapToolSheet()
     }
 

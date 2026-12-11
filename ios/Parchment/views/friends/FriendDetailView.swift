@@ -5,6 +5,9 @@ import UIKit
 /// `FriendDetail.vue`, as Find My's person card: who they are, where they are, whether the user shares back, and
 /// whether their keys can still be trusted.
 struct FriendDetailView: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var removing: Friendship?
@@ -39,10 +42,10 @@ struct FriendDetailView: View {
         .navigationTitle(friend?.displayName ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
-        .removeFriendConfirmation($removing) { Router.shared.replace(with: .lookout) }
+        .removeFriendConfirmation($removing) { router.replace(with: .lookout) }
         .task(id: handle) { await load() }
         .onChange(of: location?.location.coordinates) { old, new in
-            if old == nil, let new { MapStore.shared.frame(.fly(new, zoom: 15)) }
+            if old == nil, let new { map.frame(.fly(new, zoom: 15)) }
         }
         .onAppear { locations.reveal(handle) }
         .onDisappear {
@@ -283,12 +286,12 @@ struct FriendDetailView: View {
 
     private func load() async {
         await friends.loadAll()
-        if friend == nil, friends.hasLoaded { return Router.shared.replace(with: .lookout) }
+        if friend == nil, friends.hasLoaded { return router.replace(with: .lookout) }
         if let friend { _ = await pins.check(friend) }
         async let shares: Void = sharing.refresh()
         async let positions: Void = locations.fetch()
         _ = await (shares, positions)
-        if !loaded, let point = location?.location.coordinates { MapStore.shared.frame(.fly(point, zoom: 15)) }
+        if !loaded, let point = location?.location.coordinates { map.frame(.fly(point, zoom: 15)) }
         if !loaded { startRequests() }
         loaded = true
     }
@@ -303,9 +306,9 @@ struct FriendDetailView: View {
         var place = Place(id: "friend:\(friend.friendHandle)")
         place.name = AttributedValue(value: friend.displayName, sourceId: "friend")
         place.placeType = AttributedValue(value: "friend", sourceId: "friend")
-        let store = DirectionsStore.shared
+        let store = directions
         store.directionsTo(place, at: point)
-        Router.shared.push(.directions(DirectionsQuery(url: store.query)))
+        router.push(.directions(DirectionsQuery(url: store.query)))
     }
 
     private func trust(_ friend: Friendship) {

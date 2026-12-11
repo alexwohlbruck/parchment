@@ -22,4 +22,5 @@ extension String {
 
 extension String {
     public nonisolated var nilIfEmpty: String? { isEmpty ? nil : self }
+    public nonisolated var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }

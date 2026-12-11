@@ -6,7 +6,7 @@ import Observation
 /// (`useContextualCommands`), the palette's usage history, and the requests keyboard shortcuts make of views.
 @Observable
 final class CommandStore {
-    static let shared = CommandStore()
+    static var shared: CommandStore { WindowRegistry.shared.active.commands }
     static let searchId = "search"
 
     private(set) var isPaletteOpen = false

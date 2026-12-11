@@ -22,6 +22,7 @@ enum RouteParser {
         case .offline(let from): build("offline", query: ["from": from])
         case .signin: build("signin")
         case .oauthConsent(let query): build("oauth", "authorize", query: query)
+        case .linkWatch(let code): build("link", query: ["code": code])
         case .map: "/"
         case .place(let type, let id, let q): build("place", type, id, query: q.items)
         case .placeProvider(let provider, let placeId, let q): build("place", "provider", provider, placeId, query: q.items)
@@ -50,8 +51,8 @@ enum RouteParser {
         case .connectOpenrouter: build("connect", "openrouter")
         case .library(let tab): build("library", tab.rawValue)
         case .libraryArchive(let kind): build("library", "archive", kind.rawValue)
-        case .layerEditorNew: build("layers", "new")
-        case .layerEditor(let id): build("layers", id, "edit")
+        case .layerEditorNew(let canvas, let imagery): build("layers", "new", query: ["canvas": canvas, "imagery": imagery ? "1" : nil])
+        case .layerEditor(let id, let canvas): build("layers", id, "edit", query: ["canvas": canvas])
         case .canvasEditor(let id): build("canvases", id)
         case .canvasPublic(let token): build("c", token)
         case .routePublic(let token): build("r", token)
@@ -74,15 +75,18 @@ enum RouteParser {
         case .permissionsPage: build("settings", "permissions")
         case .permissionDetail(let id): build("settings", "permissions", id)
         case .navigationSettings(let section): build("settings", "navigation", fragment: section)
-        case .askSettings: build("settings", "ask")
-        case .connections: build("settings", "connections")
-        case .integrations: build("settings", "integrations")
+        case .askSettings(let section): build("settings", "ask", fragment: section)
+        case .connections(let section): build("settings", "connections", fragment: section)
+        case .integrations(let capability, let focus):
+            build("settings", "integrations", query: ["capability": capability, "integration": focus])
         case .systemIntegrations: build("settings", "system-integrations")
+        #if DEBUG
         case .developer: build("settings", "developer")
+        #endif
         case .note(let id): build("note", id)
-        case .noteCreate: build("note", "create")
-        case .quickEditNew: build("edit", "new")
-        case .quickEditElement(let type, let id): build("edit", type.rawValue, String(id))
+        case .noteCreate(let q): build("note", "create", query: ["lat": q.lat.map(format), "lng": q.lng.map(format), "text": q.text, "place": q.place])
+        case .quickEditNew(let q): build("edit", "new", query: ["lat": q.lat.map(format), "lng": q.lng.map(format), "place": q.place])
+        case .quickEditElement(let type, let id, let place): build("edit", type.rawValue, String(id), query: ["place": place])
         case .lookout: build("lookout")
         case .friendDetail(let handle): build("lookout", "friend", handle)
         case .deviceDetail(let id): build("lookout", "device", id)
@@ -103,6 +107,7 @@ enum RouteParser {
         if p.match() != nil { return .map }
         if p.match("signin") != nil { return .signin }
         if p.match("oauth", "authorize") != nil { return .oauthConsent(query: p.query) }
+        if p.match("link") != nil { return .linkWatch(code: p.query["code"]) }
         if p.match("offline") != nil { return .offline(from: p.query["from"]) }
         if p.match("dashboard") != nil { return .dashboard }
         if p.match("directions") != nil { return .directions(p.directionsQuery) }
@@ -126,6 +131,10 @@ enum RouteParser {
         if p.match("navigate", "preview") != nil { return .routePreview }
         let place = PlaceQuery(tab: p.query["tab"], complex: p.query["complex"] != nil)
         if let m = p.match("place", "provider", ":", ":") { return .placeProvider(provider: m[0], placeId: m[1], query: place) }
+        // A Pelias id holds slashes (`openaddresses:address:us/ny/…`), which a link may leave unencoded.
+        if p.segments.count > 4, p.segments[0].lowercased() == "place", p.segments[1].lowercased() == "provider" {
+            return .placeProvider(provider: p.segments[2], placeId: p.segments.dropFirst(3).joined(separator: "/"), query: place)
+        }
         if let m = p.match("place", "location", ":", ":", ":") {
             guard let lat = Double(m[1]), let lng = Double(m[2]) else { return nil }
             return .placeLocation(name: m[0], lat: lat, lng: lng, query: place)
@@ -140,13 +149,18 @@ enum RouteParser {
             let query = TransitRouteQuery(direction: p.query["direction"], trip: p.query["trip"], vehicle: p.query["vehicle"])
             return .transitRoute(feedId: m[0], routeId: m[1], query: query)
         }
-        if p.match("note", "create") != nil { return .noteCreate }
+        if p.match("note", "create") != nil {
+            return .noteCreate(NoteCreateQuery(lat: p.query["lat"].flatMap(Double.init), lng: p.query["lng"].flatMap(Double.init),
+                                               text: p.query["text"], place: p.query["place"]))
+        }
         if let m = p.match("note", ":") { return .note(id: m[0]) }
-        if p.match("edit", "new") != nil { return .quickEditNew }
+        if p.match("edit", "new") != nil {
+            return .quickEditNew(QuickEditQuery(lat: p.query["lat"].flatMap(Double.init), lng: p.query["lng"].flatMap(Double.init), place: p.query["place"]))
+        }
         if let m = p.match("edit", ":", ":") {
             guard let type = OsmElementType(rawValue: m[0]), m[1].allSatisfy(\.isASCIIDigit), let id = Int(m[1])
             else { return nil }
-            return .quickEditElement(type: type, id: id)
+            return .quickEditElement(type: type, id: id, place: p.query["place"])
         }
         if p.match("library") != nil { return .library(tab: .collections) }
         if let m = p.match("library", ":"), let tab = LibraryKind(rawValue: m[0]) { return .library(tab: tab) }
@@ -155,8 +169,8 @@ enum RouteParser {
             return .libraryArchive(kind: kind)
         }
         if let m = p.match("library", "collections", ":") { return .collection(id: m[0]) }
-        if p.match("layers", "new") != nil { return .layerEditorNew }
-        if let m = p.match("layers", ":", "edit") { return .layerEditor(id: m[0]) }
+        if p.match("layers", "new") != nil { return .layerEditorNew(canvas: p.query["canvas"], imagery: p.query["imagery"] != nil) }
+        if let m = p.match("layers", ":", "edit") { return .layerEditor(id: m[0], canvas: p.query["canvas"]) }
         if let m = p.match("canvases", ":") { return .canvasEditor(id: m[0]) }
         if let m = p.match("c", ":") { return .canvasPublic(token: m[0]) }
         if let m = p.match("r", ":") { return .routePublic(token: m[0]) }
@@ -192,15 +206,23 @@ enum RouteParser {
         }
         if p.match("settings", "navigation") != nil { return .navigationSettings(section: p.fragment) }
         if p.match("settings", "vehicles") != nil { return .navigationSettings(section: "vehicles") }
-        if p.match("settings", "ask") != nil { return .askSettings }
-        if p.match("settings", "connections") != nil { return .connections }
-        if p.match("settings", "users") != nil { return .users }
+        if p.match("settings", "ask") != nil { return .askSettings(section: p.fragment) }
+        if p.match("settings", "connections") != nil { return .connections(section: p.fragment) }
+        if p.match("settings", "users") != nil {
+            switch p.fragment {
+            case "roles": return .roles
+            case "permissions": return .permissionsPage
+            default: return .users
+            }
+        }
         if let m = p.match("settings", "users", ":") { return .userDetail(id: m[0]) }
         if p.match("settings", "roles") != nil { return .roles }
         if let m = p.match("settings", "roles", ":") { return .roleDetail(id: m[0]) }
         if p.match("settings", "permissions") != nil { return .permissionsPage }
         if let m = p.match("settings", "permissions", ":") { return .permissionDetail(id: m[0]) }
-        if p.match("settings", "integrations") != nil { return .integrations }
+        if p.match("settings", "integrations") != nil {
+            return .integrations(capability: p.query["capability"], focus: p.query["integration"])
+        }
         if p.match("settings", "system-integrations") != nil { return .systemIntegrations }
         #if DEBUG
         if p.match("settings", "developer") != nil { return .developer }

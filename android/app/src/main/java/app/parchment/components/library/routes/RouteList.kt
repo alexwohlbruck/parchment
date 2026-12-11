@@ -30,6 +30,7 @@ import app.parchment.router.LocalAppNavigator
 import app.parchment.router.Route
 import app.parchment.types.SavedRoute
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private val ROUTE_SORT_OPTIONS = SORT_OPTIONS.filter { it.first != LibrarySortField.CreatedAt } + (LibrarySortField.Distance to "library.sort.distance")
 
@@ -52,18 +53,58 @@ fun RouteList() {
     val active = routes.filter { it.archivedAt == null }
     val searched = fuzzyFilter(active, query.text.toString(), listOf({ r: SavedRoute -> r.name }, { r: SavedRoute -> r.description }), preserveOrder = true)
     val shown = sortItems(searched, routeComparator(sort.by), sort.order)
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var imported by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<app.parchment.lib.library.ImportedTrack?>(null) }
+    val importFailed = { key: String -> container.historyStore.error(container.strings.t(key)) }
+    val picker = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        scope.launch {
+            readRouteFile(context, uri).onSuccess { imported = it }.onFailure { importFailed((it as? RouteImportFailure)?.key ?: "library.routeImport.failed") }
+        }
+    }
+    val launchImport = app.parchment.router.LocalLaunchOptions.current.routeImport
+    LaunchedEffect(launchImport) {
+        val path = launchImport ?: return@LaunchedEffect
+        readRouteFile(context, android.net.Uri.fromFile(java.io.File(path))).onSuccess { imported = it }
+            .onFailure { importFailed((it as? RouteImportFailure)?.key ?: "library.routeImport.failed") }
+    }
+    imported?.let { track -> RouteImportDialog(track, onDismiss = { imported = null }) { imported = null; navigator.navigate(Route.RouteBuilder) } }
 
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
-            LibraryListToolbar(query, t("library.search.routes"), sort, { sort = it }, sortOptions = ROUTE_SORT_OPTIONS)
+            LibraryListToolbar(query, t("library.search.routes"), sort, { sort = it }, sortOptions = ROUTE_SORT_OPTIONS, actions = {
+                RouteAddMenu(onDraw = { navigator.navigate(Route.RouteBuilder) }, onImport = { picker.launch(arrayOf("*/*")) })
+            })
         }
         when {
             active.isEmpty() && fetching -> item { Loading() }
             shown.isEmpty() && query.text.isNotEmpty() -> item { LibraryNoMatches(t("library.entities.routes.title.plural")) { query.clearText() } }
-            shown.isEmpty() -> item { EmptyState(t("library.empty.noRoutes"), null) { LucideIcon("Route", 32.dp, tint = LocalContentColor.current) } }
+            shown.isEmpty() -> item {
+                EmptyState(t("library.empty.noRoutes"), null, action = t("library.routeImport.draw") to { navigator.navigate(Route.RouteBuilder) }) {
+                    LucideIcon("Route", 32.dp, tint = LocalContentColor.current)
+                }
+            }
             else -> items(shown, key = { it.id }) { route ->
                 RouteRow(route, onOpen = { navigator.navigate(Route.RouteDetail(route.id)) }, modifier = Modifier.animateItem())
             }
+        }
+    }
+}
+
+/** `library.actions.newRoute`: draw a route, or import a GPX or KML file. */
+@Composable
+private fun RouteAddMenu(onDraw: () -> Unit, onImport: () -> Unit) {
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.foundation.layout.Box {
+        androidx.compose.material3.IconButton(onClick = { open = true }) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(app.parchment.R.drawable.ic_add), contentDescription = t("library.actions.newRoute"))
+        }
+        androidx.compose.material3.DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("library.routeImport.draw")) },
+                leadingIcon = { LucideIcon("PencilLine", 20.dp, tint = LocalContentColor.current) }, onClick = { open = false; onDraw() })
+            androidx.compose.material3.DropdownMenuItem(text = { androidx.compose.material3.Text(t("library.routeImport.action")) },
+                leadingIcon = { LucideIcon("Upload", 20.dp, tint = LocalContentColor.current) }, onClick = { open = false; onImport() })
         }
     }
 }

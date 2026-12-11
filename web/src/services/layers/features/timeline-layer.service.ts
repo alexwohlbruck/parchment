@@ -20,11 +20,15 @@ import type {
   LocationHistorySegment,
   LocationHistoryStop,
 } from '@server/types/location-history.types'
+import { transitLegFeatures } from '@/lib/timeline/timeline-transit'
+import { TravelMode } from '@/types/directions.types'
 
 const STOP_PREFIX = 'timeline-stop-'
 const PATHS_SOURCE = 'timeline-paths'
 const PATHS_CASE_LAYER_ID = 'timeline-paths-case'
 const PATHS_LAYER_ID = 'timeline-paths-line'
+const TRANSIT_SOURCE = 'timeline-transit'
+const TRANSIT_LAYER_ID = 'timeline-transit'
 
 const EMPTY_FC = {
   type: 'FeatureCollection' as const,
@@ -35,6 +39,7 @@ function pathsBaseLayer(
   id: string,
   paint: Record<string, unknown>,
   order: number,
+  source = PATHS_SOURCE,
 ): Layer {
   return {
     id,
@@ -52,7 +57,7 @@ function pathsBaseLayer(
     configuration: {
       id,
       type: MapboxLayerType.LINE,
-      source: PATHS_SOURCE,
+      source,
       slot: 'middle',
       layout: { 'line-join': 'round', 'line-cap': 'round' },
       paint,
@@ -108,8 +113,10 @@ export function useTimelineLayerService() {
 
     function clearPaths() {
       try {
+        mapStrategy.removeLayer(TRANSIT_LAYER_ID)
         mapStrategy.removeLayer(PATHS_LAYER_ID)
         mapStrategy.removeLayer(PATHS_CASE_LAYER_ID)
+        mapStrategy.removeSource(TRANSIT_SOURCE)
         mapStrategy.removeSource(PATHS_SOURCE)
       } catch {
         // Idempotent — fine if any of these don't exist yet.
@@ -117,13 +124,12 @@ export function useTimelineLayerService() {
     }
 
     function ensurePathsScaffolding() {
-      try {
-        mapStrategy.addSource(PATHS_SOURCE, {
-          type: 'geojson',
-          data: EMPTY_FC,
-        })
-      } catch {
-        // Source may already exist (style change re-init). Ignore.
+      for (const id of [PATHS_SOURCE, TRANSIT_SOURCE]) {
+        try {
+          mapStrategy.addSource(id, { type: 'geojson', data: EMPTY_FC })
+        } catch {
+          // Source may already exist (style change re-init). Ignore.
+        }
       }
 
       // Match the directions/trips overlay: per-mode case + main lines, both
@@ -155,6 +161,21 @@ export function useTimelineLayerService() {
           9991,
         ),
       )
+
+      mapStrategy.addLayer(
+        pathsBaseLayer(
+          TRANSIT_LAYER_ID,
+          {
+            'line-color': ['get', 'color'],
+            'line-width': 4,
+            'line-opacity': 1,
+            'line-emissive-strength': 1,
+            'line-occlusion-opacity': 0.5,
+          },
+          9992,
+          TRANSIT_SOURCE,
+        ),
+      )
     }
 
     function setPaths(segments: LocationHistorySegment[]) {
@@ -172,15 +193,17 @@ export function useTimelineLayerService() {
           })),
       }
 
-      const source: any = mapStrategy.mapInstance?.getSource(PATHS_SOURCE)
-      if (source?.setData) {
-        source.setData(fc)
-      } else {
-        // Source doesn't exist yet — recreate scaffolding then set.
-        ensurePathsScaffolding()
-        const after: any = mapStrategy.mapInstance?.getSource(PATHS_SOURCE)
-        after?.setData?.(fc)
+      const transit = {
+        type: 'FeatureCollection' as const,
+        features: transitLegFeatures(segments, getTravelModeColor(TravelMode.TRANSIT)),
       }
+
+      const getSource = (id: string): any => mapStrategy.mapInstance?.getSource(id)
+      if (!getSource(PATHS_SOURCE)?.setData || !getSource(TRANSIT_SOURCE)?.setData) {
+        ensurePathsScaffolding()
+      }
+      getSource(PATHS_SOURCE)?.setData?.(fc)
+      getSource(TRANSIT_SOURCE)?.setData?.(transit)
     }
 
     function render(list: LocationHistoryEntry[]) {
@@ -267,8 +290,10 @@ export function useTimelineLayerService() {
     if (!mapStrategy) return
     mapStrategy.removeMarkersByPrefix(STOP_PREFIX)
     try {
+      mapStrategy.removeLayer(TRANSIT_LAYER_ID)
       mapStrategy.removeLayer(PATHS_LAYER_ID)
       mapStrategy.removeLayer(PATHS_CASE_LAYER_ID)
+      mapStrategy.removeSource(TRANSIT_SOURCE)
       mapStrategy.removeSource(PATHS_SOURCE)
     } catch {
       // ignore

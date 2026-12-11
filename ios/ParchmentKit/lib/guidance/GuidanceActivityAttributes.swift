@@ -1,9 +1,11 @@
+#if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import Foundation
 
 /// The lock-screen and Dynamic Island card while guidance runs, shared by the app and `ParchmentWidgets`. The app
 /// formats every string, so the widget only lays them out.
-public nonisolated struct GuidanceActivityAttributes: ActivityAttributes {
+public nonisolated struct GuidanceActivityAttributes: Codable {
     public nonisolated enum Status: String, Codable, Hashable, Sendable {
         case navigating, rerouting, offRoute, away, signalLost, locationOff, arrived
     }
@@ -84,3 +86,8 @@ public nonisolated struct GuidanceActivityAttributes: ActivityAttributes {
         self.mode = mode
     }
 }
+
+// Live Activities aren't on the Mac.
+#if os(iOS) && !targetEnvironment(macCatalyst)
+nonisolated extension GuidanceActivityAttributes: ActivityAttributes {}
+#endif

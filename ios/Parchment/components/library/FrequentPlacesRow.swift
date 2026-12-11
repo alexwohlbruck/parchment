@@ -3,8 +3,14 @@ import SwiftUI
 /// `FrequentPlacesRow.vue`: a tile per frequent, styled as the dashboard's Library tiles, then Add (13c *Frequents row design*).
 /// A tap starts directions; Directions, Open and Remove sit in the context menu.
 struct FrequentPlacesRow: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(Router.self) private var router
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     /// The leading edge the tiles line up with; the row scrolls to the edges past it.
     var inset: CGFloat = 16
+    /// Rows in a Mac sidebar's section rather than a strip of tiles.
+    var inSidebar = false
 
     @State private var setting: FrequentType?
 
@@ -18,6 +24,38 @@ struct FrequentPlacesRow: View {
 
     /// Keeps its height while bookmarks load, so the dashboard's half height measured around it stays put.
     var body: some View {
+        if inSidebar { sidebarRows } else { strip }
+    }
+
+    private var sidebarRows: some View {
+        Group {
+            ForEach(bookmarks.frequents) { bookmark in
+                let info = info(bookmark)
+                Button { directions(bookmark) } label: {
+                    Label {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: info.title)
+                            if let subtitle = info.subtitle { Text(verbatim: subtitle).font(.caption).foregroundStyle(.secondary) }
+                        }
+                        .lineLimit(1)
+                    } icon: {
+                        ItemIcon(look: info.look, size: .xs, variant: .ghost)
+                    }
+                }
+                .buttonStyle(.plain)
+                .contextMenu { actions(bookmark) }
+            }
+            if bookmarks.hasLoaded {
+                Menu { addMenu } label: { Label("dashboard.yourPlaces.add", systemImage: "plus") }
+                    .menuStyle(.button)
+                    .buttonStyle(.plain)
+                    .menuIndicator(.hidden)
+            }
+        }
+        .sheet(item: $setting) { SetFrequentSheet(type: $0) }
+    }
+
+    private var strip: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
                 if bookmarks.hasLoaded {
@@ -31,18 +69,37 @@ struct FrequentPlacesRow: View {
         }
         .contentMargins(.horizontal, inset, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .sheet(item: $setting) { SetFrequentSheet(type: $0) }
     }
 
-    private func tile(_ bookmark: Bookmark) -> some View {
+    private func info(_ bookmark: Bookmark) -> (title: String, subtitle: String?, look: IconLook) {
         let meta = Frequents.chipMeta(bookmark)
         let isCanonical = meta.labelKey != nil
         let title = meta.labelKey.map { String(localized: String.LocalizationValue($0)) } ?? meta.title ?? bookmark.name
         let subtitle = bookmark.address.flatMap { $0.isEmpty ? nil : $0 } ?? (isCanonical ? bookmark.name : nil)
+        return (title, subtitle, meta.look)
+    }
+
+    @ViewBuilder
+    private func actions(_ bookmark: Bookmark) -> some View {
+        Button("directions.directions", systemImage: "arrow.triangle.turn.up.right.diamond") { directions(bookmark) }
+        Button("general.open", systemImage: "arrow.up.right") { open(bookmark) }
+        Button("general.remove", systemImage: "trash", role: .destructive) { Task { await saved.clearFrequent(bookmark) } }
+    }
+
+    @ViewBuilder
+    private var addMenu: some View {
+        ForEach(FrequentType.allCases, id: \.self) { type in
+            Button(LocalizedStringKey(Frequents.meta(type).labelKey), systemImage: Self.symbol(type)) { setting = type }
+        }
+    }
+
+    private func tile(_ bookmark: Bookmark) -> some View {
+        let (title, subtitle, look) = info(bookmark)
         return Button { directions(bookmark) } label: {
             HStack(spacing: 12) {
-                ItemIcon(look: meta.look, size: .sm, variant: .ghost)
+                ItemIcon(look: look, size: .sm, variant: .ghost)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: title).font(.subheadline.weight(.medium)).foregroundStyle(.primary)
                     if let subtitle {
@@ -62,20 +119,12 @@ struct FrequentPlacesRow: View {
         }
         .buttonStyle(.plain)
         .hoverEffect(.lift)
-        .contextMenu {
-            Button("directions.directions", systemImage: "arrow.triangle.turn.up.right.diamond") { directions(bookmark) }
-            Button("general.open", systemImage: "arrow.up.right") { open(bookmark) }
-            Button("general.remove", systemImage: "trash", role: .destructive) { Task { await saved.clearFrequent(bookmark) } }
-        }
+        .contextMenu { actions(bookmark) }
         .accessibilityElement(children: .combine)
     }
 
     private func addTile(compact: Bool) -> some View {
-        Menu {
-            ForEach(FrequentType.allCases, id: \.self) { type in
-                Button(LocalizedStringKey(Frequents.meta(type).labelKey), systemImage: Self.symbol(type)) { setting = type }
-            }
-        } label: {
+        Menu { addMenu } label: {
             HStack(spacing: 8) {
                 Image(systemName: "plus").font(.subheadline.weight(.medium))
                 if !compact { Text("dashboard.yourPlaces.add").font(.subheadline.weight(.medium)).lineLimit(1) }
@@ -105,14 +154,14 @@ struct FrequentPlacesRow: View {
 
     private func directions(_ bookmark: Bookmark) {
         guard let (place, _) = BookmarkSeed.place(bookmark), let point = bookmark.coordinates else { return }
-        DirectionsStore.shared.directionsTo(place, at: point)
-        if case .directions = Router.shared.route {} else { Router.shared.push(.directions()) }
+        directions.directionsTo(place, at: point)
+        if case .directions = router.route {} else { router.push(.directions()) }
     }
 
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
-        SheetZoom.shared.sourceID = Self.zoomID(bookmark)
-        PlaceService.shared.open(place, route: route)
+        zoom.sourceID = Self.zoomID(bookmark)
+        scope.places.open(place, route: route)
     }
 }
 

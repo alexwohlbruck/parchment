@@ -21,6 +21,10 @@ final class DevicesStore: AccountScoped {
     /// This device holds the `locate` capability with a working push route.
     private(set) var hasPushRoute = false
     private(set) var isSwitching = false
+    /// The Devices tab is open, so every device is on the map.
+    var listOpen = false
+    /// The device whose page is open, drawn even with the Friends layer off.
+    var openDeviceId: String?
 
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var lastReportAt: Date?
@@ -68,6 +72,8 @@ final class DevicesStore: AccountScoped {
         push = .init(ios: false, android: false)
         loaded = false
         locating = [:]
+        listOpen = false
+        openDeviceId = nil
         primaryDeviceId = nil
         primaryKnown = false
         hasPushRoute = false

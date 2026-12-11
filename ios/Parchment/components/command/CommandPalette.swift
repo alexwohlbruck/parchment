@@ -11,8 +11,8 @@ struct CommandPalette: View {
     @FocusState private var fieldFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @Bindable private var store = CommandStore.shared
-    private let router = Router.shared
+    @Environment(CommandStore.self) private var store
+    @Environment(Router.self) private var router
     private let auth = AuthStore.shared
 
     static let width: CGFloat = 640
@@ -62,7 +62,8 @@ struct CommandPalette: View {
     // MARK: Field
 
     private var field: some View {
-        HStack(spacing: 10) {
+        @Bindable var store = store
+        return HStack(spacing: 10) {
             Image(systemName: store.activeCommand?.systemImage ?? "magnifyingglass")
                 .font(.title3)
                 .foregroundStyle(.secondary)

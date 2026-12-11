@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -129,24 +128,19 @@ fun shareLocationRow(friend: Friendship, actions: ShareActions, detailed: Boolea
                 tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
-        caption = if (detailed && on && !unavailable && status != null) {
+        caption = (if (detailed && on && !unavailable) status else if (!detailed) timeLeft else null)?.let { shown ->
             {
                 Text(
-                    status,
+                    shown,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (detailed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.clickable { choosing = true }.semantics { contentDescription = changeLabel },
                 )
             }
-        } else null,
+        },
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                when {
-                    busy -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    !detailed && timeLeft != null -> TextButton(onClick = { choosing = true }, modifier = Modifier.semantics { contentDescription = changeLabel }) {
-                        Text(timeLeft, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                 Box {
                     Switch(
                         checked = on,

@@ -5,9 +5,32 @@ public enum TypeScale {
     public static func scaled(_ base: CGFloat, relativeTo style: Font.TextStyle = .body, at size: DynamicTypeSize,
                        cap: DynamicTypeSize? = nil) -> CGFloat {
         let clamped = cap.map { min(size, $0) } ?? size
+        #if os(watchOS)
+        return base * watchFactor(clamped)
+        #else
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(clamped))
         return UIFontMetrics(forTextStyle: style.uiTextStyle).scaledValue(for: base, compatibleWith: traits)
+        #endif
     }
+
+    #if os(watchOS)
+    /// watchOS has no font metrics to ask: body text's growth per size, near enough for a bullet's label.
+    private static func watchFactor(_ size: DynamicTypeSize) -> CGFloat {
+        switch size {
+        case .xSmall: 0.82
+        case .small: 0.88
+        case .medium: 0.94
+        case .large: 1
+        case .xLarge: 1.12
+        case .xxLarge: 1.24
+        case .xxxLarge: 1.35
+        case .accessibility1: 1.6
+        case .accessibility2: 1.9
+        case .accessibility3: 2.2
+        default: 2.6
+        }
+    }
+    #endif
 }
 
 private struct ScaledFont: ViewModifier {
@@ -32,6 +55,7 @@ public extension View {
     }
 }
 
+#if !os(watchOS)
 public extension Font.TextStyle {
     var uiTextStyle: UIFont.TextStyle {
         switch self {
@@ -49,3 +73,4 @@ public extension Font.TextStyle {
         }
     }
 }
+#endif

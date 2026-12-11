@@ -39,4 +39,25 @@ class MapStoreStorageTest {
         assertFalse(settings.objects3d)
         scope.cancel()
     }
+
+    @Test
+    fun `a trackpad setting stored before it synced carries over`() = runTest {
+        for ((legacy, expected) in listOf("zoom" to "classic", "pan" to "natural")) {
+            val file = File.createTempFile("map", ".preferences_pb").apply { delete() }
+            val seed = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+            PreferenceDataStoreFactory.create(scope = seed) { file }.edit {
+                it[stringPreferencesKey("map-settings")] = """{"mapStyle":"charlotte","trackpadScroll":"$legacy"}"""
+            }
+            seed.cancel()
+            advanceUntilIdle()
+
+            val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+            val store = MapStore(PreferenceStorage(PreferenceDataStoreFactory.create(scope = scope) { file }, scope))
+            advanceUntilIdle()
+
+            assertEquals(expected, store.settings.value.pointerGestures)
+            assertEquals(null, store.settings.value.legacyTrackpadScroll)
+            scope.cancel()
+        }
+    }
 }

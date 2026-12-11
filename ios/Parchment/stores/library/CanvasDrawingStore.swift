@@ -52,6 +52,12 @@ final class CanvasDrawingStore {
     private(set) var isochroneMinutes = 15
     private(set) var pending = false
     var typing: Typing?
+    /// How a new point goes down: under the crosshair with Add point for touch, where the pointer taps otherwise.
+    var placementMode: PlacementMode = .crosshair
+    /// Add point here closes the polygon, as a tap on its first point does.
+    private(set) var crosshairCloses = false
+    /// The map point under the crosshair, `[lng, lat]`.
+    @ObservationIgnored private(set) var crosshair: [Double]?
 
     @ObservationIgnored var onCommit: ((CanvasAnnotation) -> Void)?
     @ObservationIgnored var onErase: ((String) -> Void)?
@@ -128,6 +134,27 @@ final class CanvasDrawingStore {
     func tool(in slot: Slot) -> CanvasTool? { slotTools[slot] ?? slot.tools.first }
 
     // MARK: Placing
+
+    /// The armed tool places points, so touch aims it with the crosshair; Doodle draws and Erase takes marks away.
+    var placesByCrosshair: Bool { placementMode == .crosshair && drawing != nil && drawing != .doodle && typing == nil }
+
+    func aim(_ position: [Double]?, closes: Bool) {
+        crosshair = position
+        if crosshairCloses != closes { crosshairCloses = closes }
+    }
+
+    var crosshairAction: AnnotationTools.CrosshairAction? {
+        guard placesByCrosshair, let drawing else { return nil }
+        return AnnotationTools.crosshairAction(drawing, placed: positions.count, closes: crosshairCloses)
+    }
+
+    /// Add point: what a tap at the crosshair does.
+    func placeAtCrosshair() {
+        guard let crosshair, let drawing else { return }
+        let closes = crosshairCloses && !positions.isEmpty
+        tap(closes ? positions[0] : crosshair, closes: closes)
+        if !drawing.isText { Haptics.play(closes ? .success : .selection) }
+    }
 
     /// A tap on the map while a drawing tool is armed: closing a polygon, typing, or a new point.
     func tap(_ position: [Double], closes: Bool = false, shift: Bool = false) {

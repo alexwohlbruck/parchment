@@ -17,6 +17,7 @@ import {
   LocateFlySpeed,
   StartupLocation,
   GridSnapMode,
+  PointerGestures,
   ShadowMode,
   MAP_STYLE_IDS,
 } from '@/types/map.types'
@@ -49,6 +50,7 @@ const defaultSettings: MapSettings = {
   indoorMaps: true,
   northUpSnap: true,
   gridSnapMode: GridSnapMode.NORTH_UP,
+  pointerGestures: PointerGestures.NATURAL,
   locateFlySpeed: LocateFlySpeed.NORMAL,
   startupLocation: StartupLocation.LAST_VISITED,
   satelliteImagery: [...DEFAULT_IMAGERY_STACK],

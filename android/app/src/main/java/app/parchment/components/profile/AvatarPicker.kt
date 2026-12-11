@@ -12,7 +12,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The user's photo with its menu, like the web's `AvatarPicker`: Change or Remove when there is one,
- * an outlined camera button when there isn't. [onUnreadable] reports a picked file that isn't an image.
+ * a tonal camera button when there isn't. [onUnreadable] reports a picked file that isn't an image.
  */
 @Composable
 fun AvatarPicker(
@@ -61,8 +61,8 @@ fun AvatarPicker(
 
     if (picture == null) {
         val label = stringResource(R.string.profilePhoto__add)
-        OutlinedIconButton(onClick = pick, enabled = !busy, modifier = Modifier.size(size).semantics { contentDescription = label }) {
-            Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null)
+        FilledTonalIconButton(onClick = pick, enabled = !busy, modifier = Modifier.size(size).semantics { contentDescription = label }) {
+            Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null, modifier = Modifier.size(size * 0.4f))
         }
     } else {
         val label = stringResource(R.string.profilePhoto__edit)

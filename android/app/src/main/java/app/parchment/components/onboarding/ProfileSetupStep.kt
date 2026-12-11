@@ -1,10 +1,12 @@
 package app.parchment.components.onboarding
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.parchment.components.ui.PositiveColor
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,15 +17,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -187,7 +186,7 @@ private fun AliasStatus(availability: Availability?) {
     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
         when (availability) {
             Availability.Checking -> CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            Availability.Available -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = Color(0xFF2E7D32))
+            Availability.Available -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = PositiveColor)
             Availability.Taken -> Icon(painterResource(R.drawable.ic_error), contentDescription = null, tint = MaterialTheme.colorScheme.error)
             null -> {}
         }

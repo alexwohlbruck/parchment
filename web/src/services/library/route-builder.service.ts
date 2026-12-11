@@ -8,6 +8,7 @@ import { useRoutesService } from '@/services/library/routes.service'
 import { useDirectionsStore } from '@/stores/directions/directions.store'
 import { useGeocodingService } from '@/services/search/geocoding.service'
 import { getSearchResultName } from '@/lib/search/search-result'
+import { translate as t } from '@/lib/i18n'
 import type { Place } from '@/types/place.types'
 import {
   backendMode,
@@ -76,7 +77,7 @@ function routeBuilderService() {
       if (!path) {
         // Keep the last good geometry — a transient engine miss shouldn't
         // erase the route the user just built. Surface a soft error only.
-        store.routeError = 'Couldn’t update the route — try nudging a point'
+        store.routeError = t('library.routeBuilder.errors.noRoute')
         return
       }
 
@@ -90,7 +91,7 @@ function routeBuilderService() {
       if (error instanceof RouteSnapAborted || axios.isCancel(error)) return
       console.error('[RouteBuilder] failed to connect waypoints:', error)
       // Preserve the last good geometry; surface a soft, retryable error.
-      store.routeError = 'Routing failed — try again'
+      store.routeError = t('library.routeBuilder.errors.failed')
       lastKey.value = '' // allow the next change to retry from scratch
     } finally {
       if (abortController.value === controller) {

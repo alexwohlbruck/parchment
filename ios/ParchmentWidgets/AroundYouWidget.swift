@@ -1,6 +1,5 @@
 import ParchmentKit
 import SwiftUI
-import UIKit
 import WidgetKit
 
 struct AroundYouEntry: TimelineEntry {
@@ -46,9 +45,9 @@ struct AroundYouWidget: Widget {
     }
 }
 
-/// A point moved in from the edges, so a marker drawn there stays whole.
+/// A point moved in from the edges and above the credit line, so a marker drawn there stays whole.
 private func inside(_ point: CGPoint, _ size: CGSize, inset: CGFloat) -> CGPoint {
-    CGPoint(x: min(max(point.x, inset), size.width - inset), y: min(max(point.y, inset), size.height - inset))
+    CGPoint(x: min(max(point.x, inset), size.width - inset), y: min(max(point.y, inset), size.height - MapCredit.height - inset))
 }
 
 private struct AroundYouView: View {
@@ -71,36 +70,30 @@ private struct AroundYouView: View {
         case .signedOut:
             WidgetMessage(text: "platform.widget.signIn").padding().containerBackground(.fill.tertiary, for: .widget)
         case .map(let feed, let places, let here):
-            if let map = feed.maps[MapSnapshot.key(familyKey, dark: colorScheme == .dark)],
-               let image = AppGroup.read(map.file).flatMap({ UIImage(data: $0, scale: familyKey == "large" ? 2 : 3) }) {
-                content(map: map, image: image, feed: feed, places: places, here: here)
+            if let map = WidgetMapImage(feed.maps, family: familyKey, dark: colorScheme == .dark) {
+                content(map: map, feed: feed, places: places, here: here)
             } else {
                 WidgetMessage(text: "platform.widget.around.noMap", systemImage: "map.fill").padding().containerBackground(.fill.tertiary, for: .widget)
             }
         }
     }
 
-    private func content(map: MapSnapshot, image: UIImage, feed: WidgetFeed, places: [Coordinates], here: Coordinates?) -> some View {
-        let friends = FriendsNearby.rows(feed.friends, here: here ?? map.frame.center, now: entry.date).map(\.friend).filter { map.frame.contains($0.coordinates, margin: 0) }
-        let nearest = AroundYou.nearest(feed.friends, here: here ?? map.frame.center, now: entry.date)
+    private func content(map: WidgetMapImage, feed: WidgetFeed, places: [Coordinates], here: Coordinates?) -> some View {
+        let frame = map.snapshot.frame
+        let friends = FriendsNearby.rows(feed.friends, here: here ?? frame.center, now: entry.date).map(\.friend).filter { frame.contains($0.coordinates, margin: 0) }
+        let nearest = AroundYou.nearest(feed.friends, here: here ?? frame.center, now: entry.date)
         return GeometryReader { geometry in
-            let place = { (point: Coordinates) -> CGPoint in
-                let p = map.frame.position(point)
-                return CGPoint(x: p.x * geometry.size.width, y: p.y * geometry.size.height)
-            }
+            let place = { map.point($0, in: geometry.size) }
             ZStack(alignment: .topLeading) {
-                Image(uiImage: image).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill()
+                Image(uiImage: map.image).resizable().widgetAccentedRenderingMode(.desaturated).scaledToFill()
                     .frame(width: geometry.size.width, height: geometry.size.height).clipped()
-                ForEach(Array(places.filter { map.frame.contains($0) }.enumerated()), id: \.offset) { _, point in
+                ForEach(Array(places.filter { frame.contains($0) && place($0).y < geometry.size.height - MapCredit.height - 5 }.enumerated()), id: \.offset) { _, point in
                     Circle().fill(Color.accentColor).frame(width: 9, height: 9)
                         .overlay { Circle().strokeBorder(.white, lineWidth: 1.5) }
                         .position(place(point))
                 }
-                if let here, map.frame.contains(here, margin: 0) {
-                    Circle().fill(Color.blue).frame(width: 14, height: 14)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: 2.5) }
-                        .shadow(color: .black.opacity(0.25), radius: 2)
-                        .position(place(here))
+                if let here, frame.contains(here, margin: 0) {
+                    PositionDot().position(place(here))
                 }
                 ForEach(friends.prefix(family == .systemSmall ? 2 : 5)) { friend in
                     Link(destination: AppLinks.path(friend.path)) {
@@ -118,6 +111,7 @@ private struct AroundYouView: View {
                         .background(renderingMode == .fullColor ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.clear), in: .capsule)
                         .padding(10)
                 }
+                map.credit
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
         }

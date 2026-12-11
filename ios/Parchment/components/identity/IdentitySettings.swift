@@ -15,8 +15,8 @@ struct IdentitySettings: View {
     var body: some View {
         Group {
             if identity.status == .outOfSync { staleSection }
-            identitySection
-            if identity.status == .ready { keysSection }
+            identitySection.id("identity")
+            if identity.status == .ready { keysSection.id("security") }
         }
         .sheet(item: $sheet) { mode in
             RecoveryWordsSheet(mode: mode)
@@ -182,7 +182,7 @@ struct AliasEditor: View {
                 availabilityMark
             }
             .padding(10)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+            .insetCard()
             if !isValid {
                 Text("onboarding.alias.hint").font(.footnote).foregroundStyle(.secondary)
             } else if availability == .taken {

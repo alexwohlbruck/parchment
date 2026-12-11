@@ -165,7 +165,5 @@ struct ItemIcon: View {
         return (background, foreground)
     }
 
-    private static func color(css: String) -> Color? {
-        CSSColor(css).map { Color(uiColor: UIColor(css: $0)) }
-    }
+    private static func color(css: String) -> Color? { Color(css: css) }
 }

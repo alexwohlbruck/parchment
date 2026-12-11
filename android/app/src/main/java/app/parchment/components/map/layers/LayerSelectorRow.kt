@@ -53,8 +53,10 @@ class SelectorNode(
     val appearance: LayerAppearance? = null,
     val onAppearance: (String) -> Unit = {},
     val filters: List<SelectorNode> = emptyList(),
+    /** A custom group's layers and groups, each with its own switch. */
+    val children: List<SelectorNode> = emptyList(),
 ) {
-    val hasOptions get() = appearances.size > 1 || filters.isNotEmpty()
+    val hasOptions get() = appearances.size > 1 || filters.isNotEmpty() || children.isNotEmpty()
 }
 
 private val CHEVRON_SIZE = 20.dp
@@ -125,6 +127,18 @@ private fun LayerOptions(node: SelectorNode, catalog: LayerAppearanceCatalog, mo
         val appearance = node.appearance
         if (node.appearances.size > 1 && appearance != null) {
             LayerAppearancePicker(node.appearances, appearance.id, catalog.paths, node.onAppearance)
+        }
+        for (child in node.children) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = ROW_HEIGHT),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ItemIcon(child.icon?.removeSuffix("Icon") ?: "Layers3", size = ItemIconSize.Xs, plain = true)
+                Text(child.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis)
+                Switch(checked = child.visible, onCheckedChange = child.onToggle, modifier = Modifier.semantics { contentDescription = child.name })
+            }
         }
         if (node.filters.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

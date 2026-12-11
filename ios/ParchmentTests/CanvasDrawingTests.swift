@@ -18,6 +18,43 @@ struct AnnotationToolsTests {
         #expect(abs((circle.radiusMeters ?? 0) - 500) < 0.5)
     }
 
+    @Test func theCrosshairButtonNamesWhatThePlacementDoes() {
+        #expect(AnnotationTools.crosshairAction(.line, placed: 2, closes: false) == .addPoint)
+        #expect(AnnotationTools.crosshairAction(.polygon, placed: 3, closes: true) == .close)
+        #expect(AnnotationTools.crosshairAction(.line, placed: 3, closes: true) == .addPoint)
+        #expect(AnnotationTools.crosshairAction(.circle, placed: 0, closes: false) == .setCenter)
+        #expect(AnnotationTools.crosshairAction(.circle, placed: 1, closes: false) == .setRadius)
+        #expect(AnnotationTools.crosshairAction(.isochrone, placed: 0, closes: false) == .startHere)
+    }
+
+    @Test func addPointAtTheCrosshairPlacesAndClosesAsATapWould() {
+        let drawing = CanvasDrawingStore()
+        var committed: [CanvasAnnotation] = []
+        drawing.onCommit = { committed.append($0) }
+        drawing.arm(.polygon)
+        for p in [[0.0, 0.0], [1, 0], [1, 1]] {
+            drawing.aim(p, closes: false)
+            drawing.placeAtCrosshair()
+        }
+        #expect(drawing.positions.count == 3)
+        #expect(drawing.crosshairAction == .addPoint)
+        drawing.aim([0.0001, 0], closes: true)
+        #expect(drawing.crosshairAction == .close)
+        drawing.placeAtCrosshair()
+        #expect(committed.count == 1)
+        #expect(committed.first?.positions.count == 3)
+    }
+
+    @Test func pointerInputHidesTheCrosshairButton() {
+        let drawing = CanvasDrawingStore()
+        drawing.arm(.line)
+        drawing.placementMode = .tap
+        #expect(drawing.crosshairAction == nil)
+        drawing.arm(.doodle)
+        drawing.placementMode = .crosshair
+        #expect(drawing.crosshairAction == nil)
+    }
+
     @Test func aNoteDefaultsToStickyYellow() {
         #expect(AnnotationTools.create(.note, [[0, 0]]).color == "citrine")
         #expect(AnnotationTools.create(.pin, [[0, 0]]).color == "compass")

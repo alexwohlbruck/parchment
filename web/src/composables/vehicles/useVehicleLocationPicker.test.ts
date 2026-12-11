@@ -62,4 +62,15 @@ describe('vehicle location picker', () => {
     mapEventBus.emit('click', click)
     expect(service.putVehicleLocation).not.toHaveBeenCalled()
   })
+
+  test('Set location saves the point under the crosshair, and nothing once the pick is over', async () => {
+    const { startPicking, pickAt } = useVehicleLocationPicker()
+    startPicking('v1')
+    pickAt({ lat: 3, lng: 4 })
+    await vi.waitFor(() => expect(useVehiclesStore().pickingLocationForVehicleId).toBeNull())
+    expect(service.putVehicleLocation).toHaveBeenCalledWith('v1', { lat: 3, lng: 4 }, 'manual')
+
+    pickAt({ lat: 5, lng: 6 })
+    expect(service.putVehicleLocation).toHaveBeenCalledTimes(1)
+  })
 })

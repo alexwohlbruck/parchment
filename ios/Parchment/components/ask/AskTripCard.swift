@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `AskTripCard.vue`: the trip the answer proposes, planned through Directions, with All ways and Open trip.
 struct AskTripCard: View {
+    @Environment(Router.self) private var router
     let trip: AskTrip
     let plan: AskTripPlan
 
@@ -15,7 +16,7 @@ struct AskTripCard: View {
                 .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
         case .failed:
             Button {
-                Router.shared.push(.directions())
+                router.push(.directions())
             } label: {
                 Label {
                     Text(verbatim: trip.to.name.map { t("ask.trip.directionsTo", ["name": $0]) } ?? String(localized: "ask.trip.directions"))
@@ -39,7 +40,7 @@ struct AskTripCard: View {
             Divider()
             HStack(spacing: 8) {
                 Spacer()
-                Button("ask.trip.allWays") { Router.shared.push(.directions()) }
+                Button("ask.trip.allWays") { router.push(.directions()) }
                     .buttonStyle(.bordered)
                 Button("ask.trip.open") { TripOpener.open(option) }
                     .buttonStyle(.borderedProminent)
@@ -66,6 +67,7 @@ struct AskTripCard: View {
 
 /// `AskRouteCard.vue`: a route Ask saved to the library, fetched when the library doesn't hold it yet.
 struct AskRouteCard: View {
+    @Environment(Router.self) private var router
     let saved: AskSaved
 
     @State private var actions = RouteActions()
@@ -74,7 +76,7 @@ struct AskRouteCard: View {
     var body: some View {
         Group {
             if let route = routes.route(saved.id) {
-                Button { Router.shared.push(.routeDetail(id: route.id)) } label: {
+                Button { router.push(.routeDetail(id: route.id)) } label: {
                     RouteRow(route: route, actions: actions).padding(.horizontal, 12).padding(.vertical, 8)
                 }
                 .buttonStyle(PressedRowStyle())
@@ -91,6 +93,7 @@ struct AskRouteCard: View {
 
 /// A canvas Ask saved to the library, with Open.
 struct AskCanvasRow: View {
+    @Environment(Router.self) private var router
     let saved: AskSaved
 
     var body: some View {
@@ -104,7 +107,7 @@ struct AskCanvasRow: View {
                 Text("ask.canvas.saved").font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            Button("ask.canvas.open") { Router.shared.push(.canvasEditor(id: saved.id)) }
+            Button("ask.canvas.open") { router.push(.canvasEditor(id: saved.id)) }
                 .buttonStyle(.bordered)
                 .controlSize(.small)
         }

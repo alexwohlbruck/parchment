@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.parchment.R
 import app.parchment.components.place.card.PlaceCategoryIcon
+import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.map.ContextMenuItem
 import app.parchment.stores.map.MapContextMenu
 import kotlin.math.roundToInt
@@ -84,6 +86,11 @@ private fun RootItem(item: ContextMenuItem, actions: ContextMenuActions, openSub
         is ContextMenuItem.OpenCoords -> DropdownMenuItem(
             text = { Text(item.label) },
             leadingIcon = { SymbolIcon(R.drawable.ic_my_location) },
+            onClick = { actions.run(item) },
+        )
+        ContextMenuItem.AddNote -> DropdownMenuItem(
+            text = { Text(stringResource(R.string.notes__addNote)) },
+            leadingIcon = { LucideIcon("MessageSquarePlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
             onClick = { actions.run(item) },
         )
         else -> Unit

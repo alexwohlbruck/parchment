@@ -23,6 +23,18 @@ nonisolated enum AnnotationTools {
 
     static func isComplete(_ tool: AnnotationTool, _ count: Int) -> Bool { count >= tool.minimum }
 
+    /// What Add point does at the crosshair (`crosshairAction`), named on the button.
+    enum CrosshairAction: Equatable { case addPoint, close, setCenter, setRadius, startHere }
+
+    static func crosshairAction(_ tool: AnnotationTool, placed: Int, closes: Bool) -> CrosshairAction {
+        switch tool {
+        case .polygon where closes: .close
+        case .circle: placed == 0 ? .setCenter : .setRadius
+        case .isochrone: .startHere
+        default: .addPoint
+        }
+    }
+
     /// `createAnnotation`: a fresh mark from a tool, its taps and the tool's style; a circle keeps its radius.
     static func create(_ tool: AnnotationTool, _ positions: [[Double]], style: DrawStyle = [:], routed: JSONValue? = nil,
                        id: String = CanvasBody.newId("an")) -> CanvasAnnotation {

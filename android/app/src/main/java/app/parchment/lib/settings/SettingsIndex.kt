@@ -60,12 +60,17 @@ data class SettingsSearchEntry(
 
 /** Sections the app renders, as `page.section`. Each later feature adds its own. */
 val SHIPPED_SECTIONS = setOf(
-    "account.user", "account.sessions", "account.passkeys",
-    "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.home-screen",
-    "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
+    "account.user", "account.identity", "account.security", "account.sessions", "account.passkeys",
+    "behavior.language", "behavior.map-behavior", "behavior.location", "behavior.units", "behavior.location-sharing",
+    "behavior.home-screen",
     "navigation.modes", "navigation.trip-preference", "navigation.routing", "navigation.routing-walking", "navigation.routing-biking",
     "navigation.routing-transit", "navigation.routing-driving", "navigation.guidance", "navigation.voice", "navigation.location-marker",
     "navigation.vehicles",
+    "ask.ask", "ask.ask-data", "ask.ask-history", "ask.ask-key",
+    "connections.assistants", "connections.access-tokens", "connections.developers",
+    "appearance.app-theme", "appearance.configuration", "appearance.controls", "appearance.style",
+    "integrations.integrations", "system-integrations.system-integrations",
+    "users.users", "users.roles", "users.permissions",
 )
 
 /** Items under a shipped section whose row the app leaves out. */
@@ -77,7 +82,6 @@ val OMITTED_ITEMS = setOf(
     "settings.mapSettings.controls.scale",
     "settings.mapSettings.controls.streetView",
     "settings.mapSettings.controls.locate",
-    "settings.mapSettings.controls.weather",
     "settings.mapSettings.controls.camera",
 )
 

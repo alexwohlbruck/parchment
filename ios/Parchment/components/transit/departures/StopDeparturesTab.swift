@@ -23,12 +23,7 @@ struct StopDeparturesTab: View {
                     Text(verbatim: t("place.transit.stopCode", ["code": code])).font(.footnote).foregroundStyle(.secondary)
                 }
                 if TransitDepartures.isClosedForToday(stop.groups) {
-                    Label("place.transit.noMoreToday", systemImage: "moon.zzz")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+                    InlineNotice("place.transit.noMoreToday", systemImage: "moon.zzz")
                 }
                 ServiceAlerts(inEffect: board.inEffect(now), upcoming: board.upcoming(now), now: now, title: "place.transit.alerts.atThisStop")
                 if stop.groups.isEmpty {

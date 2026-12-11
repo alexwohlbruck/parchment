@@ -10,6 +10,7 @@ import {
   siInstagram,
   siMapbox,
   siOpenstreetmap,
+  type SimpleIcon,
 } from 'simple-icons'
 import BrandIcon from '@/components/ui/brand-icon/BrandIcon.vue'
 import { useMapStore } from '@/stores/map/map.store'
@@ -17,6 +18,7 @@ import { MapEngine } from '@/types/map.types'
 import { APP_NAME, APP_VERSION } from '@/lib/app-info'
 import { CONTRIBUTORS } from '@/lib/about/contributors'
 import { OPEN_SOURCE, openSourceCount } from '@/lib/about/open-source'
+import { AUTHOR, CONTRIBUTE_URL, POWERED_BY, SOCIAL_LINKS } from '@/lib/about/links'
 import AboutDisclosure from '@/components/about/AboutDisclosure.vue'
 import ParchmentLogo from '@/assets/parchment.svg'
 import parchmentMapBg from '@/assets/img/parchment-map.png'
@@ -52,54 +54,16 @@ const feedbackUrl = computed(() => {
 const attributionLinks = computed(() => {
   if (mapStore.settings.engine === MapEngine.MAPBOX) {
     return [
-      {
-        text: '© Mapbox',
-        url: 'https://www.mapbox.com/',
-      },
-      {
-        text: '© OpenStreetMap',
-        url: 'http://www.openstreetmap.org/copyright',
-      },
+      { name: '© Mapbox', url: 'https://www.mapbox.com/' },
+      { name: '© OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' },
     ]
   }
-  return [
-    {
-      text: '© MapLibre',
-      url: 'https://maplibre.org/',
-    },
-    {
-      text: '© OpenStreetMap',
-      url: 'http://www.openstreetmap.org/copyright',
-    },
-  ]
+  return POWERED_BY
 })
 
-const socialLinks = [
-  {
-    text: 'GitHub',
-    url: 'https://github.com/alexwohlbruck/parchment?ref=parchment',
-    icon: siGithub,
-    color: `#${siGithub.hex}`,
-  },
-  {
-    text: 'Twitter',
-    url: 'https://twitter.com/parchmentmaps?ref=parchment',
-    icon: siX,
-    color: `#${siX.hex}`,
-  },
-  {
-    text: 'Threads',
-    url: 'https://www.threads.net/@parchmentmaps?ref=parchment',
-    icon: siThreads,
-    color: `#${siThreads.hex}`,
-  },
-  {
-    text: 'Instagram',
-    url: 'https://www.instagram.com/parchmentmaps?ref=parchment',
-    icon: siInstagram,
-    color: `#${siInstagram.hex}`,
-  },
-]
+const SOCIAL_ICONS: Record<string, SimpleIcon> = { github: siGithub, x: siX, threads: siThreads, instagram: siInstagram }
+
+const socialLinks = SOCIAL_LINKS.map(link => ({ ...link, icon: SOCIAL_ICONS[link.id] }))
 </script>
 
 <template>
@@ -165,7 +129,7 @@ const socialLinks = [
                 :href="link.url"
                 target="_blank"
                 rel="noopener noreferrer"
-                :label="link.text"
+                :label="link.name"
                 size="sm"
               />
             </div>
@@ -209,7 +173,7 @@ const socialLinks = [
           <div class="flex gap-2">
             <Button
               as="a"
-              href="https://wiki.openstreetmap.org/wiki/How_to_contribute"
+              :href="CONTRIBUTE_URL"
               target="_blank"
               rel="noopener noreferrer"
               variant="outline"
@@ -258,7 +222,7 @@ const socialLinks = [
                 use-theme-color
               />
               <span class="text-[10px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-                {{ link.text }}
+                {{ link.name }}
               </span>
             </Button>
           </div>
@@ -267,12 +231,12 @@ const socialLinks = [
           <div class="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
             {{ t('attribution.madeWith') }}
             <a
-              href="https://alex.wohlbruck.com"
+              :href="AUTHOR.url"
               target="_blank"
               rel="noopener noreferrer"
               class="font-medium text-foreground hover:text-primary transition-colors"
             >
-              Alex Wohlbruck
+              {{ AUTHOR.name }}
             </a>
           </div>
         </div>

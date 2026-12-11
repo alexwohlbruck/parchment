@@ -43,6 +43,16 @@ fun isAreaTool(tool: String) = tool in AREA_TOOLS
 
 fun isComplete(tool: String, count: Int) = count >= (TOOL_MINIMUM[tool] ?: 1)
 
+/** What Add point does at the crosshair (`crosshairAction`), named on the button. */
+enum class CrosshairAction { AddPoint, Close, SetCenter, SetRadius, StartHere }
+
+fun crosshairAction(tool: String, placed: Int, closes: Boolean): CrosshairAction = when {
+    tool == "polygon" && closes -> CrosshairAction.Close
+    tool == "circle" -> if (placed == 0) CrosshairAction.SetCenter else CrosshairAction.SetRadius
+    tool == "isochrone" -> CrosshairAction.StartHere
+    else -> CrosshairAction.AddPoint
+}
+
 /** `turf.toMercator`. */
 fun toMercator(p: Position): Position {
     val lng = p[0]

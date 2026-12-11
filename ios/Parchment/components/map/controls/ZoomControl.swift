@@ -3,7 +3,7 @@ import ParchmentKit
 
 /// `ZoomControl.vue`: zoom in over zoom out in one glass capsule split by a hairline, as Maps' zoom buttons.
 struct ZoomControl: View {
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         VStack(spacing: 0) {

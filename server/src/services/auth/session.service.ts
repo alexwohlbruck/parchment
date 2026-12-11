@@ -5,11 +5,9 @@ import { db } from '../../db'
 import { User } from '../../schema/users.schema'
 import { sessions } from '../../schema/sessions.schema'
 import { rotateAllForUser } from '../identity/device-wrap-secrets.service'
-import { forgetSessionDevices, forgetUserDevices } from '../devices/devices.service'
-import {
-  closeSessions,
-  closeUserConnections,
-} from '../realtime/registry.service'
+import { forgetUserDevices } from '../devices/devices.service'
+import { endSessions } from './user-sessions.service'
+import { closeUserConnections } from '../realtime/registry.service'
 
 /**
  * Create a new session for a user, sign in
@@ -49,21 +47,12 @@ export async function createSession(
   return session
 }
 
-/**
- * Destroy a user session and sign out
- * @param set Elysia set object
- * @returns Newly created session
- */
 /** Ends the session the request signed in with, whether it came as a cookie or a bearer token. */
 export async function destroySession(
   sessionId: string | null,
   cookie: Context['cookie'],
 ) {
-  if (sessionId) {
-    await forgetSessionDevices([sessionId])
-    await db.delete(sessions).where(eq(sessions.id, sessionId))
-    closeSessions([sessionId])
-  }
+  if (sessionId) await endSessions([sessionId])
   const sessionCookie = cookie['auth_session']
   sessionCookie.path = '/'
   sessionCookie.remove()

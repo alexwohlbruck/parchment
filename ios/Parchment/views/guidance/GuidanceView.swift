@@ -6,6 +6,9 @@ import SwiftUI
 /// the wide layout the same pieces form the dash (`GuidanceDashLayout`). Leaving the view leaves guidance running; End
 /// stops it.
 struct GuidanceView: View {
+    @Environment(WindowScope.self) private var scope
+    @Environment(CommandStore.self) private var commands
+    @Environment(DirectionsStore.self) private var directions
     let route: AppRoute
 
     @State private var camera = GuidanceCamera(mode: GuidanceSettingsStore.shared.guidance.cameraMode)
@@ -19,7 +22,7 @@ struct GuidanceView: View {
 
     private let store = GuidanceStore.shared
     private let settings = GuidanceSettingsStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let alternatives = AlternativeRoutesStore.shared
     private let parking = ParkingStore.shared
     private let docks = DockWatchStore.shared
@@ -27,7 +30,7 @@ struct GuidanceView: View {
     private let recovery = MissedRecoveryStore.shared
     private let vehicles = VehicleSwitchStore.shared
     private let runs = RunChoicesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {
@@ -266,7 +269,6 @@ struct GuidanceView: View {
     private func findAnotherWay() {
         guard let session = store.session, let end = session.route.points.last else { return }
         let destination = session.destinationPlace
-        let directions = DirectionsStore.shared
         store.stop()
         if let here = directions.currentLocationStop() { directions.setStop(0, here) }
         directions.setStop(directions.waypoints.count - 1, Waypoint(point: end, place: destination))
@@ -379,6 +381,7 @@ struct GuidanceView: View {
 
     private func appear() {
         guard store.isActive else { return router.replace(with: .directions()) }
+        WindowRegistry.shared.claimGuidance(for: scope)
         UIApplication.shared.isIdleTimerDisabled = true
         map.engine?.showGuidancePuck(true)
         alternatives.start()
@@ -387,7 +390,7 @@ struct GuidanceView: View {
         recovery.start()
         vehicles.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
-        CommandStore.shared.immersiveEscape = { [panels] in panels.close() }
+        commands.immersiveEscape = { [panels] in panels.close() }
         camera.resume()
         #if DEBUG
         if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
@@ -446,7 +449,7 @@ struct GuidanceView: View {
         UIApplication.shared.isIdleTimerDisabled = false
         map.onUserCameraGesture = nil
         map.guidanceLeadingInset = 0
-        CommandStore.shared.immersiveEscape = nil
+        commands.immersiveEscape = nil
         map.engine?.showStationSigns(false)
         map.engine?.showGuidancePuck(false)
     }

@@ -63,23 +63,41 @@ struct TimelineSegmentRow: View {
                     .foregroundStyle(Color(css: TravelModeColors.color(segment.mode)))
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: t("timeline.modes.\(TimelineSegmentMode(segment.mode).rawValue)",
-                                 ["distance": TimelineDays.formatDistance(segment.distance, units: units)]))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    if let ride {
+                        HStack(spacing: 2) {
+                            ForEach(Array(ride.legs.enumerated()), id: \.offset) { _, leg in
+                                RouteBullet(label: leg.line.name, color: leg.line.color, textColor: leg.line.textColor)
+                            }
+                        }
+                    }
+                    Text(verbatim: title)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 Text(verbatim: detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
             }
             .padding(.vertical, 6)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 44)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [ride?.label ?? title, detail].joined(separator: ", ")))
+    }
+
+    private var ride: TimelineRide? { TimelineRide(segment) }
+
+    private var distance: String { TimelineDays.formatDistance(segment.distance, units: units) }
+
+    private var title: String {
+        ride?.stations ?? t("timeline.modes.\(TimelineSegmentMode(segment.mode).rawValue)", ["distance": distance])
     }
 
     private var detail: String {
         guard let start = ISODate.parse(segment.startTime) else { return "" }
-        return "\(TimelineDays.startLabel(start, dayKey: dayKey)) · \(TimelineFormat.duration(segment.duration))"
+        let time = "\(TimelineDays.startLabel(start, dayKey: dayKey)) · \(TimelineFormat.duration(segment.duration))"
+        return ride == nil ? time : "\(time) · \(distance)"
     }
 }
 

@@ -4,6 +4,8 @@ import SwiftUI
 /// `StreetImageryPeek.vue`, as Look Around's thumbnail over Maps: the nearest street photo to the open place, floating
 /// over the map at the leading edge just above the sheet, opening street view facing the place.
 struct StreetImageryPeek: View {
+    @Environment(PlaceStore.self) private var placeStore
+    @Environment(StreetViewStore.self) private var streetView
     private static let size = CGSize(width: 128, height: 80)
 
     @State private var preview: StreetImageryPreview?
@@ -12,8 +14,8 @@ struct StreetImageryPeek: View {
     @State private var failed = false
     @State private var frame = CGRect.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let map = MapStore.shared
-    private let router = Router.shared
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
 
     var body: some View {
         let center = placeCenter
@@ -24,7 +26,7 @@ struct StreetImageryPeek: View {
                         .padding(.leading, map.isWide ? map.floatingCardTrailing + FloatingSheetMetrics.margin : geo.safeAreaInsets.leading + 8)
                         .padding(.bottom, map.isWide ? geo.safeAreaInsets.bottom + FloatingSheetMetrics.margin + 32
                                                      : max(map.contentSheetCover, geo.safeAreaInsets.bottom) + 8)
-                    .transition(StreetViewStore.shared.returnedToPeek ? .identity : reduceMotion ? .opacity : .asymmetric(
+                    .transition(streetView.returnedToPeek ? .identity : reduceMotion ? .opacity : .asymmetric(
                         insertion: .opacity.combined(with: .offset(y: 8)).animation(.easeOut(duration: 0.3)),
                         removal: .opacity.combined(with: .offset(y: 8)).animation(.easeIn(duration: 0.2))))
                 }
@@ -47,7 +49,7 @@ struct StreetImageryPeek: View {
     /// The open place's centre, on a place route with street view closed.
     private var placeCenter: Coordinates? {
         switch router.route {
-        case .place, .placeProvider, .placeLocation, .placeCoords: PlaceStore.shared.currentPlace?.geometry?.value.center
+        case .place, .placeProvider, .placeLocation, .placeCoords: placeStore.currentPlace?.geometry?.value.center
         default: nil
         }
     }
@@ -55,7 +57,7 @@ struct StreetImageryPeek: View {
     private func button(_ preview: StreetImageryPreview, target: Coordinates?) -> some View {
         Button {
             let origin = reduceMotion || frame.isEmpty ? nil : StreetPeekOrigin(frame: frame, thumbUrl: preview.thumbUrl)
-            StreetViewStore.shared.open(StreetViewRequest(imageId: preview.imageId, position: preview.point, target: target), from: origin)
+            streetView.open(StreetViewRequest(imageId: preview.imageId, position: preview.point, target: target), from: origin)
         } label: {
             AsyncImage(url: URL(string: preview.thumbUrl), transaction: Transaction(animation: .easeOut(duration: 0.5))) { phase in
                 switch phase {

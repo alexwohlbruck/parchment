@@ -9,10 +9,25 @@ enum LaunchOptions {
     /// `ax5` runs the app at the largest accessibility text size, for the audit and screenshots.
     static var dynamicType: String? { UserDefaults.standard.string(forKey: "dynamic-type") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
+    /// Web paths, `|`-separated, each opened in a window of its own beside the first.
+    static var windows: [String] { UserDefaults.standard.string(forKey: "windows")?.split(separator: "|").map(String.init) ?? [] }
+    /// `-placement-input pointer` reports every touch as a mouse or trackpad, so tap placement can be seen on a simulator.
+    static var placementInput: PlacementMode.Input? {
+        UserDefaults.standard.string(forKey: "placement-input") == "pointer" ? .pointer : nil
+    }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
+    /// Opens About on a page: `home`, `end` (scrolled to the bottom), `contributors` or `open-source`.
+    static var about: String? { UserDefaults.standard.string(forKey: "about") }
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// A GPX, KML or KMZ file the Routes tab opens as if just picked, for the import confirmation's screenshots.
+    static var routeImport: String? { UserDefaults.standard.string(forKey: "route-import") }
+    /// A hex seed held for this launch with no server check, so library writes seal against a stand-in server.
+    static var fixtureSeed: Data? {
+        guard let hex = UserDefaults.standard.string(forKey: "fixture-seed"), hex.count == 64 else { return nil }
+        return Data((0..<32).compactMap { UInt8(hex.dropFirst($0 * 2).prefix(2), radix: 16) })
+    }
     /// Opens onboarding on this step (`welcome`, `profile`, `theme`, `recovery-key`, `passkey`, `openstreetmap`), whatever
     /// the server says (28a screenshots).
     static var onboarding: String? { UserDefaults.standard.string(forKey: "onboarding") }
@@ -34,18 +49,46 @@ enum LaunchOptions {
     static var objects: String? { UserDefaults.standard.string(forKey: "objects") }
     /// Timeline and place visits answer from fixture data, with no tracker or request.
     static var timelineFixture: Bool { UserDefaults.standard.bool(forKey: "timeline-fixture") }
+    /// The dashboard tiles' statuses from a scenario: `busy`, `settled` or `failed` (30).
+    static var tileStatusFixture: String? { UserDefaults.standard.string(forKey: "tile-status-fixture") }
     /// Friends, invitations, locations and shares from fixture data, with no request (20, 22).
     static var friendsFixture: Bool { UserDefaults.standard.bool(forKey: "friends-fixture") }
+    /// A fixture admin holding every permission, with users, roles, integrations and keys from `AdminFixture` (11c).
+    static var adminFixture: Bool { UserDefaults.standard.bool(forKey: "admin-fixture") }
+    /// Opens a settings editor once its page loads: `new-key`, `invite`, `edit`, `create` or `editor:<integration id>`.
+    static var settingsSheet: String? { UserDefaults.standard.string(forKey: "settings-sheet") }
+
+    /// Waits out the settings push, which drops a sheet presented during it.
+    static func settle() async { try? await Task.sleep(for: .milliseconds(800)) }
     /// Opens Lookout on this tab: `friends`, `devices`, `trackers` or `invitations`.
     static var lookoutTab: String? { UserDefaults.standard.string(forKey: "lookout-tab") }
     /// With the friends fixture, the Devices tab's state: `secondary` (this phone isn't primary) or `no-primary`.
     static var devicesFixture: String? { UserDefaults.standard.string(forKey: "devices-fixture") }
     /// With the friends fixture, a friend detail shows "Updating…" as if a request were in flight.
     static var requestFixture: Bool { UserDefaults.standard.bool(forKey: "request-fixture") }
+    /// The value after `<name>:` in `expand`, such as `preset:amenity/cafe` (26 screenshots).
+    static func expandValue(_ name: String) -> String? {
+        expand?.split(separator: ",").first { $0.hasPrefix("\(name):") }.map { String($0.dropFirst(name.count + 1)) }
+    }
+    /// Shows the battery saver leaf as if Low Power Mode were on, which the simulator can't switch (25).
+    static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
+    /// Opens the weather details once the first reading arrives (25).
+    static var weatherDetails: Bool { UserDefaults.standard.bool(forKey: "weather-details") }
+    /// Logs the engine's frame times and draw calls once a second under `ParchmentFrames`.
+    /// `name.png`: renders each window into the app's temporary directory after 8 s and logs the paths, for screenshots
+    /// where the screen can't be captured (a locked Mac, 24g).
+    static var windowSnapshot: String? { UserDefaults.standard.string(forKey: "window-snapshot") }
+    /// Logs each wheel and trackpad zoom event's translation under `ParchmentScroll`, to tune the wheel's step.
+    static var scrollLog: Bool { UserDefaults.standard.bool(forKey: "scroll-log") }
+    static var frameStats: Bool { UserDefaults.standard.string(forKey: "frame-stats") == "on" }
+    /// The OpenStreetMap account reads as connected, and note and quick edit writes answer locally without a request (26).
+    static var osmFixture: Bool { UserDefaults.standard.bool(forKey: "osm-fixture") }
     /// Holds live markers' pulses at their first frame, for screenshots.
     static var freezeMotion: Bool { UserDefaults.standard.bool(forKey: "freeze-motion") }
     /// Writes a sample App Group snapshot on production's public endpoints, for the widget screenshots (23).
     static var platformFixture: Bool { UserDefaults.standard.bool(forKey: "platform-fixture") }
+    /// Sends the Apple Watch a fixed context and guidance state, e.g. `home` or `guidance-walk` (31).
+    static var watchFixture: String? { UserDefaults.standard.string(forKey: "watch-fixture") }
     /// Starts a sample Live Activity: `drive`, `transit-waiting`, `transit-riding` or `departure` (23b).
     static var activityPreview: String? { UserDefaults.standard.string(forKey: "activity-preview") }
     /// The dashboard's frequents row shows the first n of `FrequentsFixture`, with no account.

@@ -11,6 +11,7 @@ struct AskExchangeActions {
 
 /// `AskExchange.vue`: the question as the user's bubble, then the trace, the answer, its places, sources and follow-ups.
 struct AskExchangeView: View {
+    @Environment(WindowScope.self) private var scope
     let exchange: AskExchange
     let isLatest: Bool
     let actions: AskExchangeActions
@@ -78,7 +79,7 @@ struct AskExchangeView: View {
                 return .systemAction
             }
             let place = exchange.places[index].place
-            PlaceService.shared.open(place, route: RelatedPlaces.route(place.id))
+            scope.places.open(place, route: RelatedPlaces.route(place.id))
             return .handled
         })
         .onChange(of: browsing) { _, url in

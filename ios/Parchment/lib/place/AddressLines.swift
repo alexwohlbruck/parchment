@@ -15,6 +15,12 @@ nonisolated enum AddressLines {
         return "\(locality)\(region) \(address.postalCode ?? "")".trimmingCharacters(in: .whitespaces)
     }
 
+    /// The address as a row shows it: the street over the city, or the city alone when there's no street.
+    static func rows(_ address: Address?) -> (value: String, detail: String) {
+        let street = display(address), city = secondary(address)
+        return street.isEmpty ? (city, "") : (street, city)
+    }
+
     static func full(_ address: Address?) -> String {
         guard let address else { return "" }
         if let formatted = address.formatted, !formatted.isEmpty { return formatted }

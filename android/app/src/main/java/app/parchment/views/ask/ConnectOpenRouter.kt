@@ -66,7 +66,7 @@ fun ConnectOpenRouter(route: Route.ConnectOpenRouter) {
         SheetHeader(t("ask.connect.action"))
         Box(Modifier.fillMaxSize().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
             if (failed) {
-                EmptyState(t("ask.connect.failed"), null, action = t("ask.locked.addKey") to { navigator.replace(Route.Integrations) }) {
+                EmptyState(t("ask.connect.failed"), null, action = t("ask.locked.addKey") to { navigator.replace(Route.Integrations(focus = "openrouter")) }) {
                     Icon(painterResource(R.drawable.ic_warning), contentDescription = null, modifier = Modifier.size(32.dp))
                 }
             } else {

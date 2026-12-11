@@ -65,30 +65,36 @@ struct TimelinePresetPicker: View {
     }
 }
 
-/// The range's totals: places, distance and time moving, in one card of three columns.
+/// The range's totals: places, distance and time moving, in one card of three columns, or three rows at accessibility
+/// text sizes so the labels don't break mid-word.
 struct TimelineTotals: View {
     let summary: TimelineSummary
     let units: UnitSystem
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(spacing: 0) {
-            column("timeline.stats.places", value: summary.places.formatted())
-            column("timeline.stats.distance", value: TimelineDays.formatDistance(summary.distance, units: units))
-            column("timeline.stats.moving", value: TimelineFormat.duration(summary.moving))
+        let stacked = typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
+            column("timeline.stats.places", value: summary.places.formatted(), stacked: stacked)
+            column("timeline.stats.distance", value: TimelineDays.formatDistance(summary.distance, units: units), stacked: stacked)
+            column("timeline.stats.moving", value: TimelineFormat.duration(summary.moving), stacked: stacked)
         }
         .padding(.vertical, 12)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 12))
+        .padding(.horizontal, stacked ? 16 : 0)
+        .insetCard()
     }
 
-    private func column(_ label: LocalizedStringKey, value: String) -> some View {
-        VStack(spacing: 2) {
+    private func column(_ label: LocalizedStringKey, value: String, stacked: Bool) -> some View {
+        VStack(alignment: stacked ? .leading : .center, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
             Text(verbatim: value)
                 .font(.title3.weight(.semibold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
         .accessibilityElement(children: .combine)
     }
 }

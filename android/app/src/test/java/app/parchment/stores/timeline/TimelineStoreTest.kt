@@ -157,4 +157,28 @@ class LocationHistoryDecodingTest {
         assertEquals(listOf("stop:s", "segment:g"), history.entries.map { it.key })
         assertEquals(1, history.dailyStats.size)
     }
+
+    @Test
+    fun `reads transit legs and drops one that doesn't read`() {
+        val leg = """{"line":{"name":"R","color":"FCCC0A","textColor":"000000","routeType":"subway"},
+            "from":{"name":"Atlantic Av–Barclays Ctr","coordinate":{"lat":40.684,"lng":-73.9776}},
+            "to":{"name":"25 St","coordinate":{"lat":40.6604,"lng":-73.998}},
+            "startTime":"a","endTime":"b","geometry":[{"lat":40.684,"lng":-73.9776},{"lat":40.6604,"lng":-73.998}]}"""
+        val history = LocationHistory.decode(
+            """{"entries":[{"type":"segment","id":"g","mode":"transit","startTime":"t","endTime":"t","duration":5,"distance":9,
+               "geometry":[],"transitLegs":[$leg,{"line":{"name":"Q"}}]}]}""",
+        )
+        val legs = (history.entries.single() as LocationHistoryEntry.Segment).segment.transitLegs
+        assertEquals(listOf("R"), legs.map { it.line.name })
+        assertEquals("FCCC0A", legs.single().line.color)
+        assertEquals(2, legs.single().geometry.size)
+    }
+
+    @Test
+    fun `a segment without transit legs has none`() {
+        val history = LocationHistory.decode(
+            """{"entries":[{"type":"segment","id":"g","mode":"driving","startTime":"t","endTime":"t","duration":5,"distance":9}]}""",
+        )
+        assertEquals(emptyList<Any>(), (history.entries.single() as LocationHistoryEntry.Segment).segment.transitLegs)
+    }
 }

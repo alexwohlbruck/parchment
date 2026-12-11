@@ -108,6 +108,7 @@ final class PreferencesStore {
             "projection": .string(map.projection.rawValue), "poiLabels": .bool(map.poiLabels), "roadLabels": .bool(map.roadLabels),
             "transitLabels": .bool(map.transitLabels), "placeLabels": .bool(map.placeLabels), "indoorMaps": .bool(map.indoorMaps),
             "northUpSnap": .bool(map.northUpSnap), "gridSnapMode": .string(map.gridSnapMode.rawValue),
+            "pointerGestures": .string(map.pointerGestures.rawValue),
             "locateFlySpeed": .string(map.locateFlySpeed.rawValue), "startupLocation": .string(map.startupLocation.rawValue),
             "satelliteImagery": .array(map.satelliteImagery.map(JSONValue.string)),
         ]
@@ -135,6 +136,7 @@ final class PreferencesStore {
         flag("indoorMaps") { map.indoorMaps = $0 }
         flag("northUpSnap") { map.northUpSnap = $0 }
         if let value = string("gridSnapMode").flatMap(GridSnapMode.init) { map.gridSnapMode = value }
+        if let value = string("pointerGestures").flatMap(PointerGestures.init) { map.pointerGestures = value }
         if let value = string("locateFlySpeed").flatMap(LocateFlySpeed.init) { map.locateFlySpeed = value }
         if let value = string("startupLocation").flatMap(StartupLocation.init) { map.startupLocation = value }
         if let value = fields["satelliteImagery"]?.stringArrayValue { map.satelliteImagery = value }
@@ -192,6 +194,7 @@ final class PreferencesStore {
                 "transitLabels": SettingValidators.isBoolean, "placeLabels": SettingValidators.isBoolean,
                 "indoorMaps": SettingValidators.isBoolean, "northUpSnap": SettingValidators.isBoolean,
                 "gridSnapMode": SettingValidators.oneOf(GridSnapMode.allCases.map(\.rawValue)),
+                "pointerGestures": SettingValidators.oneOf(PointerGestures.allCases.map(\.rawValue)),
                 "locateFlySpeed": SettingValidators.oneOf(LocateFlySpeed.allCases.map(\.rawValue)),
                 "startupLocation": SettingValidators.oneOf(StartupLocation.allCases.map(\.rawValue)),
                 "satelliteImagery": SettingValidators.isStringArray,

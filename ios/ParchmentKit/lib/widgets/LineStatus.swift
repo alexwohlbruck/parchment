@@ -1,6 +1,6 @@
 import Foundation
 
-/// A line the user rides: on a saved stop, or on a saved trip.
+/// A line the user rides: on a saved stop or saved trip, or ridden in the last two weeks.
 public nonisolated struct WatchedLine: Codable, Hashable, Sendable, Identifiable {
     public var id: String { "\(feedId ?? "")|\(routeId)" }
     public var feedId: String?
@@ -54,6 +54,12 @@ public nonisolated enum LineStatus {
             }
         }
         return named(lines)
+    }
+
+    /// The saved stops' and trips' lines with those ridden lately, once each.
+    public static func watched(_ saved: [WatchedLine], ridden: [WatchedLine]) -> [WatchedLine] {
+        var seen = Set<String>()
+        return named((saved + ridden).filter { seen.insert($0.id).inserted })
     }
 
     /// A line without a long name goes by its bullet.

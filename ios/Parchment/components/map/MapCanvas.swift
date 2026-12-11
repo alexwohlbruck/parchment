@@ -29,23 +29,29 @@ struct MapCanvas: UIViewRepresentable {
     var guidanceRoute: GuidanceRouteDrawing?
     /// The route guidance follows, laid over the 3D bridge decks it rides.
     var guidanceDeckRoute: NavRoute?
+    /// The window this map is in.
+    var scope: WindowScope
 
     /// Above the phone's peek, clear of the floating sheet on Home-button phones too, where it sits higher off the bottom edge.
     @MainActor static var phoneAttributionMargins: CGPoint { CGPoint(x: 16, y: MobileNavigation.peekHeight + 24) }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(store: .shared, styles: .shared, settings: .shared)
+        Coordinator(scope: scope, styles: .shared, settings: .shared)
     }
 
     func makeUIView(context: Context) -> CanvasMapView {
         MLNOfflineStorage.shared.delegate = BasemapAssetTransform.shared
+        MapRequestAuth.shared.install()
         let view = CanvasMapView(frame: .zero)
         view.delegate = context.coordinator
         view.onResize = { [weak coordinator = context.coordinator] in coordinator?.viewDidResize() }
         view.compassView.compassVisibility = .hidden
         view.logoView.isHidden = true
         view.attributionButtonPosition = .bottomLeft
+        AttributionButton.style(view.attributionButton)
         view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
+        view.attributionButton.removeTarget(nil, action: nil, for: .allEvents)
+        view.attributionButton.addAction(UIAction { _ in AboutStore.shared.isOpen = true }, for: .primaryActionTriggered)
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).
         view.toleranceForSnappingToNorth = 0
@@ -53,12 +59,20 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.mapView = view
         context.coordinator.scenePause.install(on: view)
         context.coordinator.deckRoute.mapView = view
-        context.coordinator.pointerGestures = MapPointerGestures(mapView: view)
+        context.coordinator.pointerGestures = MapPointerGestures(mapView: view, map: context.coordinator.store)
         context.coordinator.addTapRecognizer(to: view)
         context.coordinator.addStopDragRecognizer(to: view)
-        context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator)
+        context.coordinator.contextGestures = ContextMenuGestures(mapView: view, delegate: context.coordinator,
+                                                                  store: context.coordinator.scope.contextMenu)
         context.coordinator.mapTools.install(on: view)
+        context.coordinator.photorealisticMark.install(on: view)
+        context.coordinator.centrePin.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
+        context.coordinator.routeBuilder.install(on: view)
+        context.coordinator.vehiclePick.install(on: view)
+        let insights = context.coordinator.routeInsights
+        context.coordinator.routeBuilder.onDraw = { [weak insights] in insights?.restack() }
+        context.coordinator.routeLine.onDraw = { [weak insights] in insights?.restack() }
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -106,6 +120,7 @@ struct MapCanvas: UIViewRepresentable {
 
     final class Coordinator: NSObject, @preconcurrency MLNMapViewDelegate, MapEngine {
         let store: MapStore
+        let scope: WindowScope
         let styles: BasemapStyleService
         let settings: MapSettingsStore
         weak var mapView: MLNMapView?
@@ -133,8 +148,6 @@ struct MapCanvas: UIViewRepresentable {
         private var guidedMove = GuidedMove()
         private var guidedRest: Task<Void, Never>?
         private var isGuiding = false
-        private var warmSince: Date?
-        private var warmEscalationTask: Task<Void, Never>?
         private var pendingBottomPadding: CGFloat?
         private var hasLoadedStyle = false
         /// Locate was asked for before the first fix.
@@ -150,24 +163,32 @@ struct MapCanvas: UIViewRepresentable {
         let timeline = TimelineLayers()
         let transitRoute = TransitRouteLayers()
         let transitVehicles = TransitVehicleLayers()
-        let transitNetwork = TransitNetworkLayers()
+        lazy var transitNetwork = TransitNetworkLayers(transitRoute: scope.transitRoute)
         let contextPin = ContextMenuPin()
         var contextGestures: ContextMenuGestures?
         var pointerGestures: MapPointerGestures?
         let guidanceRoute = GuidanceRouteLayers()
         let deckRoute = GuidanceDeckRoute()
-        let mapTools = MapToolLayers()
-        let streetView = StreetViewMapLayers()
+        lazy var mapTools = MapToolLayers(store: scope.mapTools)
+        let photorealisticMark = PhotorealisticMark()
+        lazy var streetView = StreetViewMapLayers(scope: scope)
         let canvases = CanvasMapLayers()
         let friendMarkers = FriendMarkers()
+        let noteMarkers = NoteMarkers()
+        lazy var centrePin = CentrePin(store: scope.centrePin, map: scope.map)
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
+        let routeBuilder = RouteBuilderMapLayers()
+        let vehiclePick = VehiclePickLayers()
+        let layerPreview = LayerPreviewLayers()
+        let routeInsights = RouteInsightsLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
 
-        init(store: MapStore, styles: BasemapStyleService, settings: MapSettingsStore) {
-            self.store = store
+        init(scope: WindowScope, styles: BasemapStyleService, settings: MapSettingsStore) {
+            self.scope = scope
+            store = scope.map
             self.styles = styles
             self.settings = settings
             super.init()
@@ -182,7 +203,6 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         deinit {
-            warmEscalationTask?.cancel()
             NotificationCenter.default.removeObserver(self)
         }
 
@@ -197,6 +217,7 @@ struct MapCanvas: UIViewRepresentable {
         }
 
         func load(_ selection: BasemapSelection) {
+            MapRequestAuth.shared.update(server: selection.server, token: ApiClient.shared.sessionToken(for: selection.server))
             let decks = Decks3d.wanted(terrain: terrainOn, objects: objectsOn && selection.variant.basemap == .standard)
             guard selection.loaded != basemap?.loaded || decks != styleHasDecks,
                   let mapView,
@@ -331,24 +352,7 @@ struct MapCanvas: UIViewRepresentable {
         func applyFrameCap() {
             guard let mapView else { return }
             let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-            let state = ProcessInfo.processInfo.thermalState
-            if state == .fair {
-                if warmSince == nil {
-                    warmSince = Date()
-                    warmEscalationTask?.cancel()
-                    warmEscalationTask = Task { [weak self] in
-                        try? await Task.sleep(for: .seconds(ThermalTier.sustainedWarmDuration))
-                        guard !Task.isCancelled else { return }
-                        await MainActor.run { self?.applyFrameCap() }
-                    }
-                }
-            } else {
-                warmSince = nil
-                warmEscalationTask?.cancel()
-                warmEscalationTask = nil
-            }
-            let warmDuration = warmSince.map { Date().timeIntervalSince($0) } ?? 0
-            let thermal = ThermalTier(state, warmDuration: warmDuration)
+            let thermal = ThermalTier(ProcessInfo.processInfo.thermalState)
             let memory = ProcessInfo.processInfo.physicalMemory
             let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)
             let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(
@@ -553,6 +557,7 @@ struct MapCanvas: UIViewRepresentable {
             if let marker = annotation as? NavigationMarkerAnnotation { return NavigationMarkerView(annotation: marker) }
             if let pegman = streetView.view(for: annotation) { return pegman }
             if let friend = friendMarkers.view(for: annotation) { return friend }
+            if let note = noteMarkers.view(for: annotation) { return note }
             return nil
         }
 
@@ -804,9 +809,11 @@ struct MapCanvas: UIViewRepresentable {
         /// A single tap on a search result's badge or a basemap POI opens its place; a tap anywhere else does nothing.
         @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
-            if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
+            if scope.contextMenu.spot != nil { return scope.contextMenu.close() }
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
+            if routeBuilder.tap(at: recognizer.location(in: mapView)) { return }
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
+            if noteMarkers.tap(at: recognizer.location(in: mapView)) { return }
             if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
             if canvases.publicTap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
@@ -816,7 +823,10 @@ struct MapCanvas: UIViewRepresentable {
                 let coordinate = mapView.convert(point, toCoordinateFrom: mapView)
                 return onMapTap(Coordinates(lat: coordinate.latitude, lng: coordinate.longitude), poi(at: point, in: mapView, style: style)?.0)
             }
-            if let onVehicleTap = TransitRouteStore.shared.onVehicleTap,
+            if !isGuidanceDecluttered, userDotHit(at: point, in: mapView) {
+                return scope.router.route == .myLocation ? () : scope.router.push(.myLocation)
+            }
+            if let onVehicleTap = scope.transitRoute.onVehicleTap,
                let id = transitVehicles.vehicleId(at: point, in: mapView, hitSize: PoiTap.hitSize) {
                 return onVehicleTap(id)
             }
@@ -831,10 +841,17 @@ struct MapCanvas: UIViewRepresentable {
                 return store.onRecentPlaceTap?(id) ?? ()
             }
             if transitNetwork.open(at: point, in: mapView, hitSize: PoiTap.hitSize) { return }
-            let streetOpen = StreetViewStore.shared.isOpen, tappedPoi = streetOpen ? nil : poi(at: point, in: mapView, style: style)
+            let streetOpen = scope.streetView.isOpen, tappedPoi = streetOpen ? nil : poi(at: point, in: mapView, style: style)
             if tappedPoi == nil, streetView.openPhoto(at: point, hitSize: PoiTap.hitSize) { return }
             guard let (poi, point) = tappedPoi else { return }
-            PlaceService.shared.openPoi(poi, at: point)
+            scope.places.openPoi(poi, at: point)
+        }
+
+        /// A tap on the location dot opens My location, as `user-location-layer.ts`.
+        private func userDotHit(at point: CGPoint, in mapView: MLNMapView) -> Bool {
+            guard mapView.showsUserLocation, let coordinate = mapView.userLocation?.location?.coordinate else { return false }
+            let dot = mapView.convert(coordinate, toPointTo: mapView)
+            return hypot(dot.x - point.x, dot.y - point.y) <= PoiTap.hitSize / 2 + 8
         }
 
         /// The basemap POI under a tap, with the point it sits at.
@@ -966,6 +983,9 @@ struct MapCanvas: UIViewRepresentable {
             applyGuidanceDeclutter()
             if !hasLoadedStyle {
                 hasLoadedStyle = true
+                #if DEBUG
+                LaunchTiming.mark("style loaded")
+                #endif
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
             }
             dayNight.attach(to: style, globe: isGlobe)
@@ -985,8 +1005,12 @@ struct MapCanvas: UIViewRepresentable {
             }
             transitVehicles.attach(to: style)
             mapTools.attach(to: style, styleJSON: styleJSON)
+            routeBuilder.attach(to: style, styleJSON: styleJSON)
+            layerPreview.attach(to: style, styleJSON: styleJSON)
+            routeInsights.attach(to: style)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
+            noteMarkers.attach(to: mapView)
             canvases.attach(to: mapView)
             canvases.attach(to: style, dark: basemap?.variant.flavor == .dark)
             areaOverlays.attach(to: style, mapView: mapView)
@@ -1117,6 +1141,23 @@ struct MapCanvas: UIViewRepresentable {
             applyFrameCap()
         }
 
+        #if DEBUG
+        private lazy var frameStats = LaunchOptions.frameStats ? FrameStatsLog() : nil
+        #endif
+
+        func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool, renderingStats: MLNRenderingStats) {
+            #if DEBUG
+            frameStats?.add(renderingStats)
+            LaunchTiming.mark("first map frame")
+            if fullyRendered { LaunchTiming.mark("map fully rendered") }
+            #endif
+            if isStyleLoaded { LaunchCover.mapDrew(fullyRendered: fullyRendered) }
+        }
+
+        func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {
+            photorealisticMark.show(credits: credits)
+        }
+
         func mapView(_ mapView: MLNMapView, regionIsChangingWith reason: MLNCameraChangeReason) {
             publishOrientation(mapView)
             updateCameraProjection()
@@ -1124,11 +1165,18 @@ struct MapCanvas: UIViewRepresentable {
             streetView.cameraChanged()
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
+            routeBuilder.cameraDidChange()
+            vehiclePick.cameraDidChange()
+            centrePin.cameraDidChange()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
+            routeBuilder.cameraDidChange()
+            vehiclePick.cameraDidChange()
+            centrePin.cameraDidChange()
+            noteMarkers.cameraDidRest()
             let wait = guidedMove.restsIn(at: CACurrentMediaTime())
             guard wait <= 0 else {
                 publishOrientation(mapView)

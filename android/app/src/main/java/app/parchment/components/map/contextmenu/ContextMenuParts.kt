@@ -1,17 +1,20 @@
 package app.parchment.components.map.contextmenu
 
-import app.parchment.lib.map.MeasureMenuRow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.parchment.R
+import app.parchment.components.ui.LucideIcon
 import app.parchment.lib.map.ContextMenuItem
 import app.parchment.lib.map.ExternalMapService
+import app.parchment.lib.map.MeasureMenuRow
 
 /** The label and Material symbol of an item that opens a submenu; null for any other item. */
 internal fun submenuOf(item: ContextMenuItem): Pair<Int, Int>? = when (item) {
@@ -32,8 +35,14 @@ internal fun SubmenuItems(item: ContextMenuItem, actions: ContextMenuActions) {
         is ContextMenuItem.ViewIn -> item.services.forEach { service ->
             DropdownMenuItem(text = { Text(service.brand) }, leadingIcon = { ServiceIcon(service) }, onClick = { actions.viewIn(service) })
         }
-        is ContextMenuItem.EditMap -> item.editors.forEach { editor ->
-            DropdownMenuItem(text = { Text(editor.brand) }, onClick = { actions.edit(editor) })
+        is ContextMenuItem.EditMap -> {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.quickEdit__addPlace)) },
+                leadingIcon = { LucideIcon("MapPinPlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                onClick = actions.addPlace,
+            )
+            HorizontalDivider()
+            item.editors.forEach { editor -> DropdownMenuItem(text = { Text(editor.brand) }, onClick = { actions.edit(editor) }) }
         }
         is ContextMenuItem.Measure -> MeasureMenuRow.entries.forEach { row ->
             val (label, icon) = measureRowOf(row, item.measuring)

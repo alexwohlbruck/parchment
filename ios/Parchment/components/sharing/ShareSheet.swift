@@ -20,7 +20,7 @@ struct ShareSheet: View {
     private let identity = IdentityStore.shared
     private let auth = AuthStore.shared
     private let banners = BannerStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     private var collection: Collection? { collections.collection(collectionId) }
 

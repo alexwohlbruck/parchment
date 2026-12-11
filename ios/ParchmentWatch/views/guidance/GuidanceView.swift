@@ -1,0 +1,174 @@
+import ParchmentKit
+import SwiftUI
+
+/// The phone's guidance on the wrist (31c): the turn, then the trip, a page each, turned with the Digital Crown.
+struct GuidanceView: View {
+    @State private var mirror = GuidanceMirrorStore.shared
+    @State private var page = {
+        #if DEBUG
+        LaunchFixture.screen == "trip" ? 1 : 0
+        #else
+        0
+        #endif
+    }()
+
+    var body: some View {
+        if let state = mirror.state {
+            if state.arrived {
+                ArrivedPage(state: state)
+            } else {
+                TimelineView(.periodic(from: mirror.receivedAt, by: 15)) { timeline in
+                    let stale = WatchGuidanceDisplay.isStale(state, receivedAt: mirror.receivedAt, now: timeline.date)
+                    TabView(selection: $page) {
+                        TurnPage(state: state, stale: stale)
+                            .containerBackground(Color.accentColor.gradient, for: .tabView)
+                            .tag(0)
+                        TripPage(state: state)
+                            .tag(1)
+                    }
+                    .tabViewStyle(.verticalPage)
+                }
+            }
+        }
+    }
+}
+
+/// Page 1: the next turn, its distance, the road and the route's progress (E3 glyph, E6 tint).
+private struct TurnPage: View {
+    let state: WatchGuidanceState
+    let stale: Bool
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            switch WatchGuidanceDisplay.card(state) {
+            case .transit(let transit):
+                TransitCard(state: state, transit: transit)
+            case .turn, .arrived:
+                ManeuverGlyph(maneuver: state.maneuver, exit: state.roundaboutExit, relativeTo: .title, base: 44)
+                Text(verbatim: WatchGuidanceDisplay.title(state))
+                    .font(.title)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                if let road = WatchGuidanceDisplay.road(state) {
+                    Text(verbatim: road)
+                        .lineLimit(2)
+                }
+                if let then = state.thenRoad, let maneuver = state.thenManeuver {
+                    Label {
+                        Text(t("watch.guidance.then", ["road": then]))
+                    } icon: {
+                        ManeuverGlyph(maneuver: maneuver, relativeTo: .footnote, base: 14)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            if stale {
+                Label(t("watch.guidance.phoneAway"), systemImage: "iphone.slash")
+                    .font(.footnote)
+            } else if let progress = state.progress {
+                ProgressView(value: progress)
+            }
+        }
+        .foregroundStyle(stale ? .secondary : .primary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(WatchGuidanceDisplay.spoken(state))
+    }
+}
+
+/// 14g's stages: waiting with a countdown, riding with stops left, and getting off.
+private struct TransitCard: View {
+    let state: WatchGuidanceState
+    let transit: GuidanceActivityAttributes.TransitState
+
+    var body: some View {
+        RouteBullet(label: transit.line.name, color: transit.line.color, textColor: transit.line.textColor, size: .md)
+        if let headline = state.headline {
+            Text(verbatim: headline)
+                .font(.title3)
+                .lineLimit(2)
+        }
+        if transit.stage == .waiting, let departure = transit.departure {
+            DepartsIn(date: departure)
+                .font(.title3)
+        }
+        if transit.stage == .riding, let stops = transit.stopsLeft {
+            Text(t("guidance.transit.stopsLeft", ["n": stops], count: stops))
+                .monospacedDigit()
+        }
+        if let road = state.road {
+            Text(verbatim: road)
+                .font(.footnote)
+                .lineLimit(2)
+        }
+    }
+}
+
+/// "Departs in 4:32", the countdown ticking by itself in place of the banner's duration.
+private struct DepartsIn: View {
+    let date: Date
+
+    var body: some View {
+        let parts = t("guidance.transit.departsIn").components(separatedBy: "{duration}")
+        Text(verbatim: parts.first ?? "") + Text(timerInterval: Date.now...max(date, .now), countsDown: true) + Text(verbatim: parts.dropFirst().first ?? "")
+    }
+}
+
+/// Page 2: when it arrives, what's left, and Mute and End, which the phone carries out.
+private struct TripPage: View {
+    let state: WatchGuidanceState
+    @State private var mirror = GuidanceMirrorStore.shared
+
+    var body: some View {
+        List {
+            VStack(alignment: .leading) {
+                Text(t("guidance.background.eta", ["time": state.arrival.formatted(date: .omitted, time: .shortened)]))
+                    .font(.headline)
+                Text(verbatim: [state.remaining, state.destination].filter { !$0.isEmpty }.joined(separator: " · "))
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Button {
+                Task { await mirror.setMuted(!state.muted) }
+            } label: {
+                Label(state.muted ? t("guidance.background.unmute") : t("guidance.background.mute"),
+                      systemImage: state.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+            }
+            .handGestureShortcut(.primaryAction)
+            Button(role: .destructive) {
+                Task { await mirror.end() }
+            } label: {
+                Label(t("guidance.exitShort"), systemImage: "xmark")
+            }
+        }
+    }
+}
+
+/// Arrived: where, and Done back to home.
+private struct ArrivedPage: View {
+    let state: WatchGuidanceState
+
+    var body: some View {
+        List {
+            Label {
+                VStack(alignment: .leading) {
+                    Text(t("guidance.banner.arrived"))
+                        .font(.headline)
+                    Text(verbatim: state.destination)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "flag.checkered")
+            }
+            .accessibilityElement(children: .combine)
+            Button(t("guidance.arrival.done")) {
+                GuidanceMirrorStore.shared.clear()
+                WatchRouter.shared.home()
+            }
+            .handGestureShortcut(.primaryAction)
+        }
+    }
+}

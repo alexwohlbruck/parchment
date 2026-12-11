@@ -265,7 +265,7 @@ private fun Style.setSegmentRouteProfile(trip: TripOption, index: Int, profile: 
     addLayerBelow(main, above)
 }
 
-private fun gradient(stops: List<GradientStop>): Expression = Expression.interpolate(
+internal fun gradient(stops: List<GradientStop>): Expression = Expression.interpolate(
     Expression.linear(),
     Expression.lineProgress(),
     *stops.map { Expression.stop(it.fraction, Expression.color(android.graphics.Color.parseColor(it.color))) }.toTypedArray(),

@@ -14,6 +14,10 @@ final class VehiclesStore: AccountScoped {
     private(set) var isLoading = false
     /// The vehicle whose location the next map tap sets.
     private(set) var picking: UserVehicle?
+    /// How the pick goes down: under the crosshair with Set location for touch, where the pointer taps otherwise.
+    var placementMode: PlacementMode = .crosshair
+    /// The map point under the crosshair while touch picks.
+    @ObservationIgnored var crosshair: Coordinates?
 
     @ObservationIgnored private var account: AccountSession?
     @ObservationIgnored private var pickReturn: (() -> Void)?
@@ -99,6 +103,13 @@ final class VehiclesStore: AccountScoped {
         picking = vehicle
         pickReturn = restore
         MapStore.shared.onMapTap = { [weak self] point, _ in self?.picked(point) }
+    }
+
+    /// Set location: the point under the crosshair.
+    func pickAtCrosshair() {
+        guard let crosshair else { return }
+        Haptics.play(.selection)
+        picked(crosshair)
     }
 
     func cancelPick() {

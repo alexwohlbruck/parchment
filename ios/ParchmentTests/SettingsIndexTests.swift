@@ -6,13 +6,13 @@ struct SettingsIndexTests {
         let groups = SettingsIndex.groups(granted: [], pages: SettingsIndex.pages.filter { $0.route != .developer })
         #expect(groups.count == 1)
         #expect(groups[0].titleKey == nil)
-        #expect(groups[0].pages.map(\.route) == [.account(), .behavior(), .navigationSettings(), .askSettings, .connections, .appearance()])
+        #expect(groups[0].pages.map(\.route) == [.account(), .behavior(), .navigationSettings(), .askSettings(), .connections(), .appearance()])
     }
 
     @Test func adminPagesNeedTheirPermission() {
         let groups = SettingsIndex.groups(granted: ["roles:read", "integrations:write:system", "integrations:read:user"])
         #expect(groups.map(\.titleKey) == ["settings.groups.personal", "settings.groups.admin"])
-        #expect(groups[0].pages.last?.route == .integrations)
+        #expect(groups[0].pages.last?.route == .integrations())
         #expect(Array(groups[1].pages.map(\.route).prefix(2)) == [.systemIntegrations, .users])
 
         let usersOnly = SettingsIndex.groups(granted: ["users:read"], pages: SettingsIndex.pages.filter { $0.route != .developer })

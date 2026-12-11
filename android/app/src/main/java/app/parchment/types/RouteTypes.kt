@@ -59,4 +59,6 @@ data class RouteBody(
     val name: String? = null,
     val pathMode: String? = null,
     val stats: RouteStats? = null,
+    /** The engine's legs, each with its `geometry`, `distance`, `edges` and `cues`. */
+    val segments: List<JsonObject> = emptyList(),
 )

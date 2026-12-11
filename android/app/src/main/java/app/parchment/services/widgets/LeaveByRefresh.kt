@@ -58,7 +58,8 @@ object LeaveByRefresh {
         val (frequents, places) = destinations(snapshot)
         val ranked = rankDestinations(nowMs, here, frequents, places, container.widgetStore.cache().patterns, upcomingTrips(container, nowMs))
         val shown = container.widgetStore.pick(KIND, ranked)
-        val mode = container.directionsStore.state.value.selectedMode.takeIf { it in ESTIMATE_MODES } ?: SelectedMode.DRIVING
+        val remembered = shown?.let { container.widgetStore.cache().tripMemory.modeTo(Coordinates(it.lat, it.lng)) }
+        val mode = (remembered ?: container.directionsStore.state.value.selectedMode).takeIf { it in ESTIMATE_MODES } ?: SelectedMode.DRIVING
         val plans = if (here != null && shown != null) plan(container, here, shown, mode) else emptyList()
         container.widgetStore.update { it.copy(leaveBy = LeaveByCache(nowMs, ranked, shown?.id, mode, plans, located = here != null)) }
         return leaveByReloadAtMs(nowMs, upcomingPlans(plans, shown?.arriveByMs, nowMs).firstOrNull()?.leaveMs)

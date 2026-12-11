@@ -68,6 +68,15 @@ struct LayerSelectorRow: View {
                     onSelect: node.onAppearance
                 )
             }
+            ForEach(node.children) { child in
+                HStack(spacing: 10) {
+                    ItemIcon(child.icon ?? "Layers3", size: .xs, plain: true)
+                    Text(child.name).lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                    Spacer(minLength: 4)
+                    Toggle(child.name, isOn: Binding(get: { child.visible }, set: child.onToggle)).labelsHidden()
+                }
+                .frame(minHeight: 44)
+            }
             if !node.filters.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(node.filters) { filter in

@@ -970,6 +970,23 @@
         }
       }
     },
+    "attribution.mapData": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Map data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos del mapa"
+          }
+        }
+      }
+    },
     "attribution.openData": {
       "extractionState": "manual",
       "localizations": {
@@ -6954,6 +6971,125 @@
         }
       }
     },
+    "dashboard.status.answerReady": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer ready"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta lista"
+          }
+        }
+      }
+    },
+    "dashboard.status.invitations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 invitation | {count} invitations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 invitación | {count} invitaciones"
+          }
+        }
+      }
+    },
+    "dashboard.status.notAnswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo responder"
+          }
+        }
+      }
+    },
+    "dashboard.status.notSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save all"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se guardó todo"
+          }
+        }
+      }
+    },
+    "dashboard.status.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 to sync | {count} to sync"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 por sincronizar | {count} por sincronizar"
+          }
+        }
+      }
+    },
+    "dashboard.status.sharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sharing with 1 | Sharing with {count}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartiendo con 1 | Compartiendo con {count}"
+          }
+        }
+      }
+    },
+    "dashboard.status.thinking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thinking…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pensando…"
+          }
+        }
+      }
+    },
     "dashboard.title": {
       "extractionState": "manual",
       "localizations": {
@@ -9308,6 +9444,12 @@
             "state": "translated",
             "value": "Enter at {place}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra por {place}"
+          }
         }
       }
     },
@@ -9319,6 +9461,12 @@
             "state": "translated",
             "value": "Enter · {description}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra · {description}"
+          }
         }
       }
     },
@@ -9329,6 +9477,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Exit at {place}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal por {place}"
           }
         }
       }
@@ -13897,6 +14051,12 @@
             "state": "translated",
             "value": "Open feedback board"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el tablero de comentarios"
+          }
         }
       }
     },
@@ -13908,6 +14068,12 @@
             "state": "translated",
             "value": "Allow pop-ups to open the feedback board."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite las ventanas emergentes para abrir el tablero de comentarios."
+          }
         }
       }
     },
@@ -13918,6 +14084,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Could not open the feedback board. Please try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el tablero de comentarios. Inténtalo de nuevo."
           }
         }
       }
@@ -14784,7 +14956,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Estás seguro de que quieres eliminar a {name} como amigo? Esto también detendrá todo el intercambio de ubicación."
+            "value": "Ninguno de los dos verá ya la ubicación del otro."
           }
         }
       }
@@ -18461,6 +18633,23 @@
         }
       }
     },
+    "general.openInNewWindow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in new window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una ventana nueva"
+          }
+        }
+      }
+    },
     "general.optional": {
       "extractionState": "manual",
       "localizations": {
@@ -18570,6 +18759,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pinned"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fijados"
           }
         }
       }
@@ -19465,6 +19660,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finding routes…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando rutas…"
           }
         }
       }
@@ -22197,6 +22398,12 @@
             "state": "translated",
             "value": "{lines}, then the {line}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{lines}, luego el {line}"
+          }
         }
       }
     },
@@ -22417,6 +22624,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opciones"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.moveHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate here instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navegar aquí"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show that window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar esa ventana"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already navigating in another window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estás navegando en otra ventana"
           }
         }
       }
@@ -27920,6 +28178,12 @@
             "state": "translated",
             "value": "Another route"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra ruta"
+          }
         }
       }
     },
@@ -28253,6 +28517,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Next {line}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente {line}"
           }
         }
       }
@@ -35494,7 +35764,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+            "value": "Sus lugares siguen guardados. Las personas con las que la compartiste pierden el acceso."
           }
         }
       }
@@ -35511,7 +35781,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminar Colección"
+            "value": "¿Eliminar «{name}»?"
           }
         }
       }
@@ -36978,6 +37248,57 @@
         }
       }
     },
+    "library.routeBuilder.errors.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't find a route. Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró una ruta. Inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.errors.noRoute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't update the route. Try moving a point"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo actualizar la ruta. Prueba a mover un punto"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.errors.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save the route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar la ruta"
+          }
+        }
+      }
+    },
     "library.routeBuilder.exportGpx": {
       "extractionState": "manual",
       "localizations": {
@@ -37008,6 +37329,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguir calles"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the map to drop points. The route follows paths between them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el mapa para añadir puntos. La ruta sigue los caminos entre ellos."
           }
         }
       }
@@ -37195,6 +37533,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Invertir"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar cambios"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give your route a name so you can find it later."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponle nombre a tu ruta para encontrarla después."
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.descriptionPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description (optional)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descripción (opcional)"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.namePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Route name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de la ruta"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.private": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruta privada"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.privateHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End-to-end encrypted. Can't be shared by link."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cifrada de extremo a extremo. No se puede compartir por enlace."
+          }
+        }
+      }
+    },
+    "library.routeBuilder.save.route": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar ruta"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.title.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear una ruta"
+          }
+        }
+      }
+    },
+    "library.routeBuilder.title.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar ruta"
           }
         }
       }
@@ -37603,6 +38094,244 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo leer ese archivo"
+          }
+        }
+      }
+    },
+    "library.routeInsights.category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat {category}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cat. {category}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.categoryHC": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HC"
+          }
+        }
+      }
+    },
+    "library.routeInsights.chart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elevation along the route"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altitud a lo largo de la ruta"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climb": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} at {grade}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{distance} al {grade}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climbDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+{gain} · up to {grade} · at {distance}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+{gain} · hasta {grade} · a {distance}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.climbs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Climbs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subidas"
+          }
+        }
+      }
+    },
+    "library.routeInsights.highest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más alto"
+          }
+        }
+      }
+    },
+    "library.routeInsights.lowest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lowest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más bajo"
+          }
+        }
+      }
+    },
+    "library.routeInsights.share": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{percent} {surface}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{percent} {surface}"
+          }
+        }
+      }
+    },
+    "library.routeInsights.steepest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steepest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más empinado"
+          }
+        }
+      }
+    },
+    "library.routeInsights.surfaces.paved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asfaltado"
+          }
+        }
+      }
+    },
+    "library.routeInsights.surfaces.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconocido"
+          }
+        }
+      }
+    },
+    "library.routeInsights.surfaces.unpaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin asfaltar"
+          }
+        }
+      }
+    },
+    "library.routeInsights.turns": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giros"
           }
         }
       }
@@ -40497,6 +41226,23 @@
         }
       }
     },
+    "navigation.goMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir"
+          }
+        }
+      }
+    },
     "navigation.hidePanel": {
       "extractionState": "manual",
       "localizations": {
@@ -40544,6 +41290,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minimizar"
+          }
+        }
+      }
+    },
+    "navigation.panelWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panel width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho del panel"
           }
         }
       }
@@ -44347,6 +45110,12 @@
             "state": "translated",
             "value": "help"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ayuda"
+          }
         }
       }
     },
@@ -46211,6 +46980,12 @@
             "state": "translated",
             "value": "find locate"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encontrar localizar"
+          }
         }
       }
     },
@@ -46885,6 +47660,12 @@
             "state": "translated",
             "value": "mode system"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modo sistema oscuro claro"
+          }
         }
       }
     },
@@ -46947,6 +47728,12 @@
             "state": "translated",
             "value": "locale translate"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "idioma traducir"
+          }
         }
       }
     },
@@ -47008,6 +47795,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "accent palette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "acento paleta"
           }
         }
       }
@@ -47308,6 +48101,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No matching commands"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comandos coincidentes"
           }
         }
       }
@@ -52658,6 +53457,12 @@
             "state": "translated",
             "value": "Departures"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salidas"
+          }
         }
       }
     },
@@ -52668,6 +53473,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Every {n} min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada {n} min"
           }
         }
       }
@@ -52719,6 +53530,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este {type}"
+          }
+        }
+      }
+    },
+    "place.transit.lineUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea no disponible"
+          }
+        }
+      }
+    },
+    "place.transit.lineUnavailableDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "We couldn't load this line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pudimos cargar esta línea"
           }
         }
       }
@@ -55001,6 +55846,23 @@
         }
       }
     },
+    "powerSaver.system": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your phone's battery saver is on, so the map uses less power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El ahorro de batería del teléfono está activado, así que el mapa consume menos energía"
+          }
+        }
+      }
+    },
     "profileMenu.accountAndSettings": {
       "extractionState": "manual",
       "localizations": {
@@ -55728,6 +56590,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa."
+          }
+        }
+      }
+    },
+    "quickEdit.connectHereDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick edits and notes are published under your own OpenStreetMap account. Connect it once to start editing the map."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios rápidos y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa."
           }
         }
       }
@@ -62302,6 +63181,12 @@
             "state": "translated",
             "value": "Record battery drain through a navigation run, such as a 20 minute simulated drive, and copy the result."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mide el consumo de batería durante una navegación, como un trayecto simulado de 20 minutos, y copia el resultado."
+          }
         }
       }
     },
@@ -62313,6 +63198,12 @@
             "state": "translated",
             "value": "Battery run"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba de batería"
+          }
         }
       }
     },
@@ -62323,6 +63214,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tune the shadows, occlusion and edges on the 3D buildings. Changes apply to the map live and are not saved."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajusta las sombras, la oclusión y los bordes de los edificios 3D. Los cambios se ven en el mapa al momento y no se guardan."
           }
         }
       }
@@ -62352,6 +63249,12 @@
             "state": "translated",
             "value": "Choose file"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir archivo"
+          }
         }
       }
     },
@@ -62362,6 +63265,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replay a recorded GPX file as if it were live GPS. Lets you test location-aware features without physically moving."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce un archivo GPX grabado como si fuera GPS en tiempo real. Sirve para probar funciones que usan la ubicación sin moverte."
           }
         }
       }
@@ -62374,6 +63283,12 @@
             "state": "translated",
             "value": "or drop a .gpx file here"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o suelta aquí un archivo .gpx"
+          }
         }
       }
     },
@@ -62384,6 +63299,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rumbo"
           }
         }
       }
@@ -62396,6 +63317,12 @@
             "state": "translated",
             "value": "Loop"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repetir"
+          }
         }
       }
     },
@@ -62406,6 +63333,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restart from the beginning when the track ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a empezar cuando termine el recorrido"
           }
         }
       }
@@ -62418,6 +63351,12 @@
             "state": "translated",
             "value": "No track loaded"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún recorrido cargado"
+          }
         }
       }
     },
@@ -62428,6 +63367,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick a .gpx file to start. The app will receive simulated GPS positions instead of real ones."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un archivo .gpx para empezar. La app recibirá posiciones GPS simuladas en lugar de las reales."
           }
         }
       }
@@ -62440,6 +63385,12 @@
             "state": "translated",
             "value": "Pause"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar"
+          }
         }
       }
     },
@@ -62450,6 +63401,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Play"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir"
           }
         }
       }
@@ -62462,6 +63419,12 @@
             "state": "translated",
             "value": "Playback speed"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad de reproducción"
+          }
         }
       }
     },
@@ -62472,6 +63435,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Position"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición"
           }
         }
       }
@@ -62484,6 +63453,12 @@
             "state": "translated",
             "value": "Replace"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar"
+          }
         }
       }
     },
@@ -62494,6 +63469,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver al inicio"
           }
         }
       }
@@ -62506,6 +63487,12 @@
             "state": "translated",
             "value": "Simulate navigation"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular navegación"
+          }
         }
       }
     },
@@ -62517,6 +63504,12 @@
             "state": "translated",
             "value": "Drive each navigated route with simulated GPS as soon as navigation starts"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorre cada ruta con GPS simulado en cuanto empieza la navegación"
+          }
         }
       }
     },
@@ -62527,6 +63520,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad"
           }
         }
       }
@@ -62556,6 +63555,12 @@
             "state": "translated",
             "value": "{count} points · {duration}"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} puntos · {duration}"
+          }
         }
       }
     },
@@ -62566,6 +63571,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unload"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar"
           }
         }
       }
@@ -62595,6 +63606,12 @@
             "state": "translated",
             "value": "This page is only visible in development mode."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta página solo se ve en modo de desarrollo."
+          }
         }
       }
     },
@@ -62605,6 +63622,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Development-only tooling lives here. None of it ships to production."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí están las herramientas solo para desarrollo. Nada de esto llega a producción."
           }
         }
       }
@@ -62617,6 +63640,12 @@
             "state": "translated",
             "value": "Development build"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión de desarrollo"
+          }
         }
       }
     },
@@ -62627,6 +63656,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "About this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre esta página"
           }
         }
       }
@@ -65291,6 +66326,12 @@
             "state": "translated",
             "value": "Interactive maps, geocoding, and navigation"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapas interactivos, geocodificación y navegación"
+          }
         }
       }
     },
@@ -65753,6 +66794,516 @@
         }
       }
     },
+    "settings.integrations.fields.accessToken.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Access token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de acceso"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.apiKey.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.apiToken.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de API"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.clientId.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de cliente"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.clientSecret.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client secret"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secreto de cliente"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.customServerUrl.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom server URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL del servidor personalizado"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.dataset.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dataset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conjunto de datos"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.endpoint.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endpoint"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endpoint"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.host.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.mapKey.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MAP_KEY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MAP_KEY"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.model.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any OpenRouter model id that supports tools"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cualquier ID de modelo de OpenRouter que admita herramientas"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.model.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.redirectUri.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Must match the redirect URI registered in your OSM OAuth app. OSM requires HTTPS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debe coincidir con la URI de redirección registrada en tu aplicación OAuth de OSM. OSM exige HTTPS."
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.redirectUri.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redirect URI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URI de redirección"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.routingApiKey.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The routing host's API key, if it differs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave de API del host de rutas, si es distinta"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.routingApiKey.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routing API key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API de rutas"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.routingHost.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another Barrelman to route through. The host above answers when it can't."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro Barrelman con el que calcular rutas. Si no puede, responde el host de arriba."
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.routingHost.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Routing host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host de rutas"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.server.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which OpenStreetMap instance to connect to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A qué instancia de OpenStreetMap conectarse"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.server.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.server.values.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.server.values.production": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Production"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Producción"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.server.values.sandbox": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sandbox"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruebas"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.signerClientId.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets people sign in with Mangrove to write reviews."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite iniciar sesión con Mangrove para escribir reseñas."
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.signerClientId.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signer client ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de cliente del firmante"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.url.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instance URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL de la instancia"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.whitelabelUrl.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your booking site, where guests check out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sitio de reservas, donde los huéspedes pagan"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.whitelabelUrl.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White-label site"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sitio de marca blanca"
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.widgetSecret.description": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Turns on sign-in to the feedback portal. Copy it from Quackback Settings → Widget → Install."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo en Quackback, en Settings → Widget → Install."
+          }
+        }
+      }
+    },
+    "settings.integrations.fields.widgetSecret.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widget signing secret"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secreto de firma del widget"
+          }
+        }
+      }
+    },
     "settings.integrations.filter.cloud": {
       "extractionState": "manual",
       "localizations": {
@@ -65760,6 +67311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la nube"
           }
         }
       }
@@ -65789,6 +67346,12 @@
             "state": "translated",
             "value": "Cost"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coste"
+          }
         }
       }
     },
@@ -65799,6 +67362,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disabled"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
           }
         }
       }
@@ -65845,6 +67414,12 @@
             "state": "translated",
             "value": "Free"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratis"
+          }
         }
       }
     },
@@ -65855,6 +67430,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hosting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alojamiento"
           }
         }
       }
@@ -65867,6 +67448,12 @@
             "state": "translated",
             "value": "Filter"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar"
+          }
         }
       }
     },
@@ -65877,6 +67464,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No conectado"
           }
         }
       }
@@ -65889,6 +67482,12 @@
             "state": "translated",
             "value": "Paid"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De pago"
+          }
         }
       }
     },
@@ -65900,6 +67499,12 @@
             "state": "translated",
             "value": "Clear all"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar todo"
+          }
         }
       }
     },
@@ -65910,6 +67515,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Self-hosted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoalojado"
           }
         }
       }
@@ -65938,6 +67549,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
           }
         }
       }
@@ -65984,6 +67601,12 @@
             "state": "translated",
             "value": "No integrations match your filters"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna integración coincide con los filtros"
+          }
         }
       }
     },
@@ -66021,6 +67644,23 @@
         }
       }
     },
+    "settings.integrations.osm.connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
     "settings.integrations.osm.connected": {
       "extractionState": "manual",
       "localizations": {
@@ -66050,7 +67690,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola"
+            "value": "Esta instancia no puede recibir la redirección. Después de autorizar, copia la URL a la que te lleva OpenStreetMap y ejecuta window.__osmDevCallback('URL') en la consola"
           }
         }
       }
@@ -66113,6 +67753,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "That URL has no authorization code in it — copy the whole address, including everything after the ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa URL no tiene código de autorización. Copia la dirección completa, incluido todo lo que va después del ?"
           }
         }
       }
@@ -66193,6 +67839,12 @@
             "state": "translated",
             "value": "Search integrations..."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar integraciones..."
+          }
         }
       }
     },
@@ -66203,6 +67855,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alphabetical"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alfabético"
           }
         }
       }
@@ -66215,6 +67873,12 @@
             "state": "translated",
             "value": "Date modified"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha de modificación"
+          }
         }
       }
     },
@@ -66226,6 +67890,12 @@
             "state": "translated",
             "value": "Sort"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordenar"
+          }
         }
       }
     },
@@ -66236,6 +67906,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Popularity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Popularidad"
           }
         }
       }
@@ -66406,6 +68082,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Integración {name} actualizada exitosamente"
+          }
+        }
+      }
+    },
+    "settings.integrations.validation.hostOrKey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a host or an API key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un host o una clave de API"
+          }
+        }
+      }
+    },
+    "settings.integrations.validation.https": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use an https URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa una URL https"
+          }
+        }
+      }
+    },
+    "settings.integrations.validation.required": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obligatorio"
+          }
+        }
+      }
+    },
+    "settings.integrations.validation.url": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid URL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce una URL válida"
           }
         }
       }
@@ -67328,6 +69072,57 @@
         }
       }
     },
+    "settings.mapSettings.pointer.classic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zooms the map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace zoom en el mapa"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.natural": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moves the map"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mueve el mapa"
+          }
+        }
+      }
+    },
+    "settings.mapSettings.pointer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad scrolling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplazamiento con trackpad"
+          }
+        }
+      }
+    },
     "settings.mapSettings.rotation.gridSnap": {
       "extractionState": "manual",
       "localizations": {
@@ -68127,6 +69922,193 @@
         }
       }
     },
+    "settings.users.confirmTyping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type {value} to confirm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe {value} para confirmar"
+          }
+        }
+      }
+    },
+    "settings.users.detail.created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creado"
+          }
+        }
+      }
+    },
+    "settings.users.detail.filterPermissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar permisos"
+          }
+        }
+      }
+    },
+    "settings.users.detail.id": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID"
+          }
+        }
+      }
+    },
+    "settings.users.detail.noPermissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin permisos"
+          }
+        }
+      }
+    },
+    "settings.users.detail.noRoles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No roles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin roles"
+          }
+        }
+      }
+    },
+    "settings.users.detail.permissionCount": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} permission | {count} permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} permiso | {count} permisos"
+          }
+        }
+      }
+    },
+    "settings.users.detail.permissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effective permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos efectivos"
+          }
+        }
+      }
+    },
+    "settings.users.detail.sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
+          }
+        }
+      }
+    },
+    "settings.users.permissions.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permiso no encontrado"
+          }
+        }
+      }
+    },
+    "settings.users.permissions.rolesHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roles that include this permission. Built-in roles can't be changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Roles que incluyen este permiso. Los roles integrados no se pueden cambiar."
+          }
+        }
+      }
+    },
     "settings.users.permissions.title": {
       "extractionState": "manual",
       "localizations": {
@@ -68140,6 +70122,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "Permisos"
+          }
+        }
+      }
+    },
+    "settings.users.roles.adminAll": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Administrators have every permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los administradores tienen todos los permisos"
+          }
+        }
+      }
+    },
+    "settings.users.roles.assignedUsers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned users"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuarios asignados"
+          }
+        }
+      }
+    },
+    "settings.users.roles.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear rol"
+          }
+        }
+      }
+    },
+    "settings.users.roles.created": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role created"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol creado"
+          }
+        }
+      }
+    },
+    "settings.users.roles.custom": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizado"
+          }
+        }
+      }
+    },
+    "settings.users.roles.deleteDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently removes the role. | This permanently removes the role from {count} user. | This permanently removes the role from {count} users."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminará el rol para siempre. | Se quitará el rol a {count} usuario y se eliminará para siempre. | Se quitará el rol a {count} usuarios y se eliminará para siempre."
+          }
+        }
+      }
+    },
+    "settings.users.roles.deleteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete the role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo eliminar el rol"
+          }
+        }
+      }
+    },
+    "settings.users.roles.deleteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"{name}\"?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar «{name}»?"
+          }
+        }
+      }
+    },
+    "settings.users.roles.deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol eliminado"
+          }
+        }
+      }
+    },
+    "settings.users.roles.duplicate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A role with this ID already exists"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya existe un rol con este ID"
+          }
+        }
+      }
+    },
+    "settings.users.roles.editTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar rol"
+          }
+        }
+      }
+    },
+    "settings.users.roles.idPreview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID: {id}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID: {id}"
+          }
+        }
+      }
+    },
+    "settings.users.roles.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol no encontrado"
+          }
+        }
+      }
+    },
+    "settings.users.roles.saveFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't change the role's permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron cambiar los permisos del rol"
+          }
+        }
+      }
+    },
+    "settings.users.roles.system": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sistema"
+          }
+        }
+      }
+    },
+    "settings.users.roles.systemLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in roles can't be changed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los roles integrados no se pueden cambiar"
           }
         }
       }
@@ -68161,6 +70415,40 @@
         }
       }
     },
+    "settings.users.roles.updateFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't update the role"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo actualizar el rol"
+          }
+        }
+      }
+    },
+    "settings.users.roles.updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Role updated"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rol actualizado"
+          }
+        }
+      }
+    },
     "settings.users.title": {
       "extractionState": "manual",
       "localizations": {
@@ -68178,6 +70466,261 @@
         }
       }
     },
+    "settings.users.users.deleteDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This permanently removes the user and signs them out everywhere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se eliminará al usuario para siempre y se cerrarán todas sus sesiones."
+          }
+        }
+      }
+    },
+    "settings.users.users.deleteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete the user"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo eliminar el usuario"
+          }
+        }
+      }
+    },
+    "settings.users.users.deleteTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete {name}?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar a {name}?"
+          }
+        }
+      }
+    },
+    "settings.users.users.deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario eliminado"
+          }
+        }
+      }
+    },
+    "settings.users.users.editTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit {name}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar a {name}"
+          }
+        }
+      }
+    },
+    "settings.users.users.email": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo electrónico"
+          }
+        }
+      }
+    },
+    "settings.users.users.emailInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid email"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce un correo válido"
+          }
+        }
+      }
+    },
+    "settings.users.users.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No users"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay usuarios"
+          }
+        }
+      }
+    },
+    "settings.users.users.invite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite user"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitar usuario"
+          }
+        }
+      }
+    },
+    "settings.users.users.inviteAction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send invite"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar invitación"
+          }
+        }
+      }
+    },
+    "settings.users.users.inviteFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't send the invite"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo enviar la invitación"
+          }
+        }
+      }
+    },
+    "settings.users.users.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario no encontrado"
+          }
+        }
+      }
+    },
+    "settings.users.users.sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} session | {count} sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{count} sesión | {count} sesiones"
+          }
+        }
+      }
+    },
+    "settings.users.users.status.invited": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invited"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitado"
+          }
+        }
+      }
+    },
+    "settings.users.users.thisUser": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this user"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este usuario"
+          }
+        }
+      }
+    },
     "settings.users.users.title": {
       "extractionState": "manual",
       "localizations": {
@@ -68191,6 +70734,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usuarios"
+          }
+        }
+      }
+    },
+    "settings.users.users.updateFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't update the user"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo actualizar el usuario"
+          }
+        }
+      }
+    },
+    "settings.users.users.updated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User updated"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario actualizado"
           }
         }
       }
@@ -69963,6 +72540,40 @@
         }
       }
     },
+    "timeline.ride.label": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rode the {lines} from {from} to {to}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viajaste en la {lines} de {from} a {to}"
+          }
+        }
+      }
+    },
+    "timeline.ride.stations": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} → {to}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "{from} → {to}"
+          }
+        }
+      }
+    },
     "timeline.stats.distance": {
       "extractionState": "manual",
       "localizations": {
@@ -70265,6 +72876,618 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayer"
+          }
+        }
+      }
+    },
+    "watch.account.signedInAs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as {handle}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión iniciada como {handle}"
+          }
+        }
+      }
+    },
+    "watch.companion.needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Parchment on your phone to see your places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Parchment en tu teléfono para ver tus lugares"
+          }
+        }
+      }
+    },
+    "watch.companion.update": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Parchment on your phone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiza Parchment en tu teléfono"
+          }
+        }
+      }
+    },
+    "watch.departure.countDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count down"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuenta atrás"
+          }
+        }
+      }
+    },
+    "watch.guidance.needsPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Parchment on your phone to start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre Parchment en tu teléfono para empezar"
+          }
+        }
+      }
+    },
+    "watch.guidance.phoneAway": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phone out of reach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teléfono fuera de alcance"
+          }
+        }
+      }
+    },
+    "watch.guidance.then": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then {road}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luego {road}"
+          }
+        }
+      }
+    },
+    "watch.home.noPlaces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save places on your phone to see them here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guarda lugares en tu teléfono para verlos aquí"
+          }
+        }
+      }
+    },
+    "watch.home.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved places"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugares guardados"
+          }
+        }
+      }
+    },
+    "watch.leaveBy.notify": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave now for {place} · {plan}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal ya hacia {place} · {plan}"
+          }
+        }
+      }
+    },
+    "watch.link.codeLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code from your watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de tu reloj"
+          }
+        }
+      }
+    },
+    "watch.link.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to Parchment on your {device}?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Iniciar sesión en Parchment en tu {device}?"
+          }
+        }
+      }
+    },
+    "watch.link.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your watch is signed in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu reloj ha iniciado sesión"
+          }
+        }
+      }
+    },
+    "watch.link.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't sign your watch in. Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "watch.link.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That code didn't work. Check it and try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese código no funcionó. Revísalo e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "watch.link.signIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión"
+          }
+        }
+      }
+    },
+    "watch.link.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in on a watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión en un reloj"
+          }
+        }
+      }
+    },
+    "watch.link.tooMany": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many tries. Wait a minute and try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiados intentos. Espera un minuto e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "watch.offline.search": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search needs a connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La búsqueda necesita conexión"
+          }
+        }
+      }
+    },
+    "watch.offline.times": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times need a connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los tiempos necesitan conexión"
+          }
+        }
+      }
+    },
+    "watch.route.startOnPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start on your phone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza en tu teléfono"
+          }
+        }
+      }
+    },
+    "watch.sessions.appleWatch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watch"
+          }
+        }
+      }
+    },
+    "watch.sessions.wearOs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wear OS watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reloj Wear OS"
+          }
+        }
+      }
+    },
+    "watch.settings.haptics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap my wrist before turns"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar mi muñeca antes de girar"
+          }
+        }
+      }
+    },
+    "watch.settings.leaveBy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remind me when to leave"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordarme cuándo salir"
+          }
+        }
+      }
+    },
+    "watch.signIn.codeHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to map.parchment.app/link and enter this code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ve a map.parchment.app/link e introduce este código"
+          }
+        }
+      }
+    },
+    "watch.signIn.denied": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign-in was declined"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha rechazado el inicio de sesión"
+          }
+        }
+      }
+    },
+    "watch.signIn.expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This code has expired"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este código ha caducado"
+          }
+        }
+      }
+    },
+    "watch.signIn.finishOnPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish on your phone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina en tu teléfono"
+          }
+        }
+      }
+    },
+    "watch.signIn.fromPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in as {handle}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando sesión como {handle}"
+          }
+        }
+      }
+    },
+    "watch.signIn.newCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get a new code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener un código nuevo"
+          }
+        }
+      }
+    },
+    "watch.signIn.onPhone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in on your phone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en tu teléfono"
+          }
+        }
+      }
+    },
+    "watch.signIn.phoneNotification": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to use Parchment on your watch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión para usar Parchment en tu reloj"
+          }
+        }
+      }
+    },
+    "watch.signIn.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in to see your places and directions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión para ver tus lugares y rutas"
+          }
+        }
+      }
+    },
+    "watch.signIn.useCode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar un código"
+          }
+        }
+      }
+    },
+    "watch.store.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parchment"
           }
         }
       }

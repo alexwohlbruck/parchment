@@ -29,6 +29,8 @@ import { useCanvasesService } from '@/services/library/canvases.service'
 import { useCollectionsService } from '@/services/library/collections.service'
 import { useCanvasRendering } from '@/composables/canvas/useCanvasRendering'
 import { useCanvasAnnotations } from '@/composables/canvas/useCanvasAnnotations'
+import MapCrosshair from '@/components/map/placement/MapCrosshair.vue'
+import type { CrosshairAction } from '@/lib/canvas/annotation-tools'
 import { useCanvasDrawStyle } from '@/composables/canvas/useCanvasDrawStyle'
 import { useAnnotationEditing } from '@/composables/canvas/useAnnotationEditing'
 import { useCanvasHistory } from '@/composables/canvas/useCanvasHistory'
@@ -225,6 +227,14 @@ const selectedAnnotationId = computed(() =>
  * the next one of its kind matches what you just pointed at.
  */
 const drawStyle = useCanvasDrawStyle()
+
+const CROSSHAIR_LABELS: Record<CrosshairAction, string> = {
+  addPoint: 'measure.addPoint',
+  close: 'library.routeBuilder.closeLoop',
+  setCenter: 'radius.setCenter',
+  setRadius: 'radius.setRadius',
+  startHere: 'library.routeBuilder.point.startHere',
+}
 
 const annotations = useCanvasAnnotations({
   styleFor: drawStyle.forTool,
@@ -1071,6 +1081,14 @@ const saveStatus = computed(() => {
               @update:isochrone-minutes="
                 value => (annotations.isochroneMinutes.value = value)
               "
+            />
+          </template>
+          <template v-if="annotations.crosshair.action.value" #placement>
+            <MapCrosshair
+              :container="annotations.crosshair.container.value"
+              :point="annotations.crosshair.target.value?.point ?? null"
+              :label="t(CROSSHAIR_LABELS[annotations.crosshair.action.value])"
+              @place="annotations.crosshair.place"
             />
           </template>
         </CanvasToolbar>

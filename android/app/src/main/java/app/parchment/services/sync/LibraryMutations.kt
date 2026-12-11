@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * The library's queued writes (`mutation-handlers.ts`), registered at launch so an entry from an earlier launch always
- * finds its handler. Route creates and edits and canvas creates register once the app can make them offline.
+ * finds its handler. Canvas creates register once the app can make them offline.
  */
 fun registerLibraryMutations(registry: MutationRegistry, bookmarks: BookmarksStore, canvases: CanvasesStore, routes: RoutesStore) {
     fun handler(execute: suspend (JsonElement, MutationContext) -> Unit, rollback: (JsonElement) -> Unit) = object : MutationHandler {
@@ -21,5 +21,7 @@ fun registerLibraryMutations(registry: MutationRegistry, bookmarks: BookmarksSto
     registry.register(BookmarksStore.REMOVE, handler(bookmarks::replayRemove) { bookmarks.rollbackRestore(it.field("bookmark")) })
     registry.register(CanvasesStore.UPDATE, handler(canvases::replayUpdate) { canvases.rollbackRestore(it.field("previous")) })
     registry.register(CanvasesStore.DELETE, handler(canvases::replayDelete) { canvases.rollbackRestore(it.field("previous")) })
+    registry.register(RoutesStore.CREATE, handler(routes::replayCreate, routes::rollbackCreate))
+    registry.register(RoutesStore.UPDATE, handler(routes::replayUpdate) { routes.rollbackRestore(it.field("previous")) })
     registry.register(RoutesStore.DELETE, handler(routes::replayDelete) { routes.rollbackRestore(it.field("previous")) })
 }

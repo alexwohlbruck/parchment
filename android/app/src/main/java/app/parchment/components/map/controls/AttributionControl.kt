@@ -1,48 +1,66 @@
 package app.parchment.components.map.controls
 
+import app.parchment.components.map.mapAttributions
+import app.parchment.LocalAppContainer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.parchment.R
-import org.maplibre.android.maps.AttributionDialogManager
 import org.maplibre.android.maps.MapLibreMap
 
 /**
  * The map's attribution ("i") as one of the map controls: a small `surfaceContainer` disc at the controls' elevation with
- * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens MapLibre's attributions dialog.
+ * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens About, which lists them. With [googleMark],
+ * Google's mark sits beside it, as the Map Tiles API's policies require while Photorealistic 3D Tiles draw.
  */
 @Composable
-fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val dialog = remember(map) { AttributionDialogManager(context, map) }
-    DisposableEffect(dialog) { onDispose { dialog.onStop() } }
+fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier, googleMark: Boolean = false) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        AttributionButton(map)
+        if (googleMark) {
+            Text(
+                GOOGLE_MARK,
+                style = MaterialTheme.typography.labelLarge.copy(shadow = Shadow(Color.Black.copy(alpha = 0.7f), blurRadius = 4f)),
+                color = Color.White,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AttributionButton(map: MapLibreMap) {
+    val about = LocalAppContainer.current.aboutStore
+    DisposableEffect(map, about) {
+        about.mapAttributions.value = { mapAttributions(map) }
+        onDispose { about.mapAttributions.value = { emptyList() } }
+    }
     val label = stringResource(R.string.map__controls__mapInfo)
     Box(
-        modifier
+        Modifier
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .clickable(onClickLabel = label, role = Role.Button) { dialog.onClick(view) }
+            .clickable(onClickLabel = label, role = Role.Button) { about.open.value = true }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
@@ -64,3 +82,5 @@ fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier) {
         }
     }
 }
+
+private const val GOOGLE_MARK = "Google"

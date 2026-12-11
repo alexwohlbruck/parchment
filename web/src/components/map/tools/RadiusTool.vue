@@ -11,8 +11,8 @@ import MeasureReadout from './MeasureReadout.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
-import MapCrosshair from './MapCrosshair.vue'
-import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
+import MapCrosshair from '@/components/map/placement/MapCrosshair.vue'
+import { useMapToolCrosshair } from '@/composables/map/useMapCrosshair'
 import { haversineMeters } from '@/lib/geo/geo-line'
 import {
   circleCircumferenceMeters,
@@ -79,7 +79,7 @@ const {
   enabled: crosshairOn,
   target: crosshairTarget,
   container: mapContainer,
-} = useMapCrosshair(isActive)
+} = useMapToolCrosshair(isActive)
 
 function metersFromCenter(lngLat: LngLat): number {
   const center = radiusCenter.value

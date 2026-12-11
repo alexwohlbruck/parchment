@@ -4,6 +4,8 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.flow.drop
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalConfiguration
 import app.parchment.LocalAppContainer
@@ -31,6 +33,17 @@ fun rememberDashboardSearch(initialSearch: String?): SearchSession {
         if (!hasHardwareKeyboard(configuration)) return@LaunchedEffect
         search.focusQuietly = true
         search.focus.requestFocus()
+    }
+    // The palette takes the cursor from the field; closing it puts the cursor back without opening search.
+    LaunchedEffect(search) {
+        var restore = false
+        container.commandStore.paletteOpen.drop(1).collect { open ->
+            if (open) return@collect run { restore = search.hasFocus && !search.active }
+            if (!restore || search.active) return@collect
+            withFrameNanos {}
+            search.focusQuietly = true
+            search.focus.requestFocus()
+        }
     }
     if (initialSearch != null) LaunchedEffect(Unit) {
         search.focus.requestFocus()

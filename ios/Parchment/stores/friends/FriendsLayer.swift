@@ -19,3 +19,13 @@ extension LayersStore {
         return library.layers.first { $0.configuration?["id"]?.stringValue == "trackers-locations" }?.visible ?? false
     }
 }
+
+/// OSM Notes (`default:osm-notes`) are drawn as markers fetched per viewport, never as style layers.
+extension LayersStore {
+    var isNotesLayerVisible: Bool {
+        #if DEBUG
+        if LaunchOptions.osmFixture { return true }
+        #endif
+        return library.layers.first { $0.configuration?["id"]?.stringValue == "osm-notes" }?.visible ?? false
+    }
+}

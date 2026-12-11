@@ -18,5 +18,10 @@ export const lucia = new Lucia(adapter, {
 declare module 'lucia' {
   interface Register {
     Lucia: typeof lucia
+    DatabaseSessionAttributes: {
+      userAgent?: string | null
+      parentSessionId?: string | null
+      deviceId?: string | null
+    }
   }
 }

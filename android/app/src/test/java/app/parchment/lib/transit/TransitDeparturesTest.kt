@@ -81,6 +81,17 @@ class TransitDeparturesTest {
         assertEquals("Red Line", group(listOf(noShort))[0].routeKey)
     }
 
+    @Test
+    fun `a feed that names its trains lists them by departure, not by number`() {
+        fun train(line: String, number: String, minutes: Long) = TransitDeparture(
+            route = TransitRoute(line, shortName = number, longName = "Line $line", color = "EE0034"),
+            headsign = "Stamford",
+            departureAt = NOW.plusSeconds(minutes * 60).toString(),
+        )
+        val board = group(listOf(train("3", "1504", 21), train("1", "703", 7), train("3", "1306", 28), train("3", "1404", 0), train("2", "501", 10)))
+        assertEquals(listOf("1404", "703", "501", "1504", "1306"), board.map { it.routeKey })
+    }
+
     private val labels = DayLabels("Tonight", "Tomorrow", DateTimeFormatter.ofPattern("EEE", Locale.US), DateTimeFormatter.ofPattern("MMM d", Locale.US))
 
     /** 20:00 on Thursday 2026-08-13 in New York. */

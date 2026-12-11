@@ -12,10 +12,10 @@ import MeasureReadout from './MeasureReadout.vue'
 import UnitSystemToggle from './UnitSystemToggle.vue'
 import MeasureDot from './MeasureDot.vue'
 import MeasureExportActions from './MeasureExportActions.vue'
-import MapCrosshair from './MapCrosshair.vue'
+import MapCrosshair from '@/components/map/placement/MapCrosshair.vue'
 import { Button } from '@/components/ui/button'
 import { Undo2Icon } from 'lucide-vue-next'
-import { useMapCrosshair } from '@/composables/map/useMapCrosshair'
+import { useMapToolCrosshair } from '@/composables/map/useMapCrosshair'
 import { pathLengthMeters, polygonAreaSquareMeters } from '@/lib/measure/measure'
 import { measureCrosshairAction, nextMeasurePoints } from '@/lib/measure/measure-click'
 import { measureAnnotation } from '@/lib/canvas/measurement-annotations'
@@ -323,7 +323,7 @@ const {
   target: crosshairTarget,
   thresholds: crosshairThresholds,
   container: mapContainer,
-} = useMapCrosshair(isActive)
+} = useMapToolCrosshair(isActive)
 const project = (lngLat: LngLat) => mapService.project(lngLat)
 
 function handleMapClick(click: { lngLat: LngLat; point: { x: number; y: number } }) {

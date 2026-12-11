@@ -65,11 +65,11 @@ private val settingsPages = listOfNotNull(
     SettingsEntry("account", R.string.settings__account__title, R.drawable.ic_person, ThemeColor.Indigo, Route.Account()),
     SettingsEntry("behavior", R.string.settings__behavior__title, R.drawable.ic_settings, ThemeColor.Parchment, Route.Behavior()),
     SettingsEntry("navigation", R.string.settings__navigation__title, R.drawable.ic_route, ThemeColor.Teal, Route.NavigationSettings()),
-    SettingsEntry("ask", R.string.settings__ask__title, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings),
-    SettingsEntry("connections", R.string.settings__connections__title, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections),
+    SettingsEntry("ask", R.string.settings__ask__title, R.drawable.ic_contact_support, ThemeColor.Violet, Route.AskSettings()),
+    SettingsEntry("connections", R.string.settings__connections__title, R.drawable.ic_cable, ThemeColor.Cobalt, Route.Connections()),
     SettingsEntry("appearance", R.string.settings__appearance__title, R.drawable.ic_palette, ThemeColor.Magenta, Route.Appearance()),
     SettingsEntry(
-        "integrations", R.string.settings__integrations__title, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations,
+        "integrations", R.string.settings__integrations__title, R.drawable.ic_widgets, ThemeColor.Amber, Route.Integrations(),
         permissions = PermissionRule(all = listOf(PermissionId.INTEGRATIONS_READ_USER)),
     ),
     SettingsEntry(

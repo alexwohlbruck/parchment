@@ -47,7 +47,11 @@ import {
 } from '../../middleware/rate-limit.middleware'
 import { i18nPlugin } from '../../middleware/i18n.middleware'
 import { NO_CONTENT, jsonObject } from '../../types/api-response.types'
+import { createCompanionSession } from '../../services/auth/companion-session.service'
+import { COMPANION_PLATFORMS } from '../../lib/auth/companion-device'
 import {
+  companionDeviceFields,
+  companionGrantSchema,
   jsonResponse,
   sessionAccessSchema,
   webauthnCreationOptionsSchema,
@@ -77,6 +81,12 @@ const prfEnrollRateLimit = rateLimitHandler(
 )
 
 const FIFTEEN_MINUTES = 15 * 60_000
+const ONE_HOUR = 60 * 60_000
+
+const companionLimit = rateLimitHandler(
+  { name: 'companion-session', limit: 10, windowMs: ONE_HOUR },
+  byUser,
+)
 
 const sessionUserSchema = t.Object({
   id: t.String(),
@@ -455,7 +465,7 @@ app.group('/sessions', (app) => {
     {
       detail: {
         tags: ['Auth'],
-        description: 'Sign out a user.',
+        description: 'Sign out a user. Ends the calling session and any watch sessions it signed in. A watch calls this to sign out on its own.',
         responses: { 204: NO_CONTENT },
       },
     },
@@ -523,6 +533,34 @@ app.group('/sessions', (app) => {
       },
     )
 
+    guarded.post(
+      '/companion',
+      async ({ user, session, body, status, t }) => {
+        const grant = await createCompanionSession(user.id, session.id, body)
+        if (!grant) return status(403, { message: t('errors.auth.companionNotAllowed') })
+        return status(201, grant)
+      },
+      {
+        beforeHandle: companionLimit,
+        body: t.Object({
+          ...companionDeviceFields,
+          appVersion: t.String({ minLength: 1, maxLength: 32, description: 'The watch app version.' }),
+        }),
+        response: { 201: companionGrantSchema, 403: messageSchema, 429: messageSchema },
+        detail: {
+          tags: ['Auth'],
+          summary: 'Create a session for a paired watch',
+          description:
+            "Called by the phone app to sign its paired watch in. The new session is a child of the caller's: " +
+            'revoking or signing out the phone\'s session signs the watch out too. Companion sessions can\'t create ' +
+            'further companion sessions.\n\n' +
+            'Bearer only; no cookie is set. One live session per `deviceId`: a new one revokes the old. ' +
+            'Answers 403 when the caller is a companion session, an API token or an OAuth token. ' +
+            'Limited to 10 an hour per user; past that it returns 429 with `Retry-After`.',
+        },
+      },
+    )
+
     guarded.get(
       'current/permissions',
       async ({ user }) => getSessionAccess(user.id),
@@ -548,13 +586,18 @@ app.group('/sessions', (app) => {
             expiresAt: t.Date(),
             ipv4: t.Nullable(t.String()),
             userAgent: t.Nullable(t.String()),
+            platform: t.Nullable(
+              t.UnionEnum(COMPANION_PLATFORMS, { description: "Set only on a paired watch's session." }),
+            ),
+            model: t.Nullable(t.String({ description: "The watch model; set only on a paired watch's session." })),
           }),
         ),
         detail: {
           tags: ['Auth'],
           summary: 'Get all sessions for current user',
           description:
-            'Each `id` is a hash of the session, never the session token itself.',
+            'Each `id` is a hash of the session, never the session token itself. ' +
+            'A paired watch\'s session carries `platform` (`watchos` or `wearos`) and `model`; both are null for every other session.',
         },
       },
     )
@@ -570,7 +613,8 @@ app.group('/sessions', (app) => {
         detail: {
           tags: ['Auth'],
           summary: 'Delete a session',
-          description: 'Takes the `id` returned by `GET /auth/sessions`.',
+          description:
+            'Takes the `id` returned by `GET /auth/sessions`. Ending a session also ends the watch sessions it signed in.',
           responses: { 204: NO_CONTENT },
         },
       },

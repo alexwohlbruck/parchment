@@ -576,3 +576,33 @@ describe('DawarichAdapter', () => {
     })
   })
 })
+
+describe('DawarichAdapter.toTracePoints', () => {
+  const adapter = new DawarichAdapter()
+
+  test('reads numeric, string and WKT coordinates with epoch-second timestamps', () => {
+    expect(
+      adapter.toTracePoints([
+        { latitude: 40.684, longitude: -73.9773, timestamp: 1_765_488_780 },
+        { latitude: '40.6604', longitude: '-73.998', timestamp: '1765489000' },
+        { lonlat: 'POINT (-73.9831 40.6773)', timestamp: 1_765_489_100 },
+      ]),
+    ).toEqual([
+      { lat: 40.684, lng: -73.9773, time: 1_765_488_780_000 },
+      { lat: 40.6604, lng: -73.998, time: 1_765_489_000_000 },
+      { lat: 40.6773, lng: -73.9831, time: 1_765_489_100_000 },
+    ])
+  })
+
+  test('drops rows missing a coordinate or a time, and anything not a list', () => {
+    expect(
+      adapter.toTracePoints([
+        { latitude: null, longitude: -73.9, timestamp: 1 },
+        { latitude: 40.6, longitude: -73.9, timestamp: null },
+        { latitude: 140, longitude: -73.9, timestamp: 1 },
+        'junk',
+      ]),
+    ).toEqual([])
+    expect(adapter.toTracePoints({ error: 'nope' })).toEqual([])
+  })
+})

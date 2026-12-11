@@ -15,6 +15,8 @@ class RoutePathTest {
         "/signin" to Route.Signin,
         "/oauth/authorize?client_id=cli&redirect_uri=http%3A%2F%2Flocalhost" to
             Route.OAuthConsent(mapOf("client_id" to "cli", "redirect_uri" to "http://localhost")),
+        "/link" to Route.LinkWatch(),
+        "/link?code=ABCDEF" to Route.LinkWatch("ABCDEF"),
         "/offline" to Route.Offline(),
         "/offline?from=%2Flibrary" to Route.Offline("/library"),
         "/dashboard" to Route.Dashboard,
@@ -42,8 +44,11 @@ class RoutePathTest {
         "/location" to Route.MyLocation,
         "/transit/route/cats/9" to Route.TransitRoute("cats", "9"),
         "/transit/route/cats/9?direction=To%20Uptown&trip=55" to Route.TransitRoute("cats", "9", TransitRouteQuery(direction = "To Uptown", trip = "55")),
-        "/note/create" to Route.NoteCreate,
-        "/edit/new" to Route.QuickEditNew,
+        "/note/create" to Route.NoteCreate(),
+        "/note/create?lat=35.2&lng=-80.8&text=Hi&place=web%2F1" to Route.NoteCreate(35.2, -80.8, "Hi", "web/1"),
+        "/edit/new" to Route.QuickEditNew(),
+        "/edit/new?lat=35.2&lng=-80.8" to Route.QuickEditNew(35.2, -80.8),
+        "/edit/node/7?place=web%2F1" to Route.QuickEditElement("node", "7", "web/1"),
         "/edit/way/42" to Route.QuickEditElement("way", "42"),
         "/note/7" to Route.Note("7"),
         "/library/collections" to Route.Library(LibraryKind.Collections),
@@ -54,8 +59,11 @@ class RoutePathTest {
         "/library/archive/collections" to Route.LibraryArchive(LibraryKind.Collections),
         "/library/archive/trips" to Route.LibraryArchive(LibraryKind.Trips),
         "/library/collections/c1" to Route.Collection("c1"),
-        "/layers/new" to Route.LayerEditorNew,
+        "/layers/new" to Route.LayerEditorNew(),
         "/layers/l1/edit" to Route.LayerEditor("l1"),
+        "/layers/new?canvas=c1" to Route.LayerEditorNew("c1"),
+        "/layers/new?imagery=1" to Route.LayerEditorNew(imagery = true),
+        "/layers/cl1/edit?canvas=c1" to Route.LayerEditor("cl1", "c1"),
         "/canvases/cv1" to Route.CanvasEditor("cv1"),
         "/c/tok" to Route.CanvasPublic("tok"),
         "/r/tok" to Route.RoutePublic("tok"),
@@ -85,15 +93,19 @@ class RoutePathTest {
         "/settings/appearance#configuration" to Route.Appearance("configuration"),
         "/settings/navigation" to Route.NavigationSettings(),
         "/settings/navigation#vehicles" to Route.NavigationSettings("vehicles"),
-        "/settings/ask" to Route.AskSettings,
-        "/settings/connections" to Route.Connections,
+        "/settings/ask" to Route.AskSettings(),
+        "/settings/ask#ask-data" to Route.AskSettings("ask-data"),
+        "/settings/connections" to Route.Connections(),
+        "/settings/connections#access-tokens" to Route.Connections("access-tokens"),
         "/settings/users" to Route.Users,
         "/settings/users/u1" to Route.UserDetail("u1"),
         "/settings/roles" to Route.Roles,
         "/settings/roles/admin" to Route.RoleDetail("admin"),
         "/settings/permissions" to Route.Permissions,
         "/settings/permissions/p1" to Route.PermissionDetail("p1"),
-        "/settings/integrations" to Route.Integrations,
+        "/settings/integrations" to Route.Integrations(),
+        "/settings/integrations?capability=locationHistory" to Route.Integrations(capability = "locationHistory"),
+        "/settings/integrations?integration=dawarich" to Route.Integrations(focus = "dawarich"),
         "/settings/system-integrations" to Route.SystemIntegrations,
         "/settings/developer" to Route.Developer,
     )
@@ -107,6 +119,19 @@ class RoutePathTest {
     fun `formats every route back to its path`() {
         routes.forEach { (path, route) -> assertEquals(path, RoutePath.parse(RoutePath.format(route)), RoutePath.parse(path)) }
         routes.filterKeys { '?' !in it }.forEach { (path, route) -> assertEquals(path, RoutePath.format(route)) }
+    }
+
+    @Test
+    fun `an address link keeps the slashes in its Pelias id`() {
+        val address = Route.PlaceProvider("pelias", "openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa")
+        assertEquals(address, RoutePath.parse("/place/provider/pelias/openaddresses:address:us/ny/city_of_new_york:0a3fe1b92ed7d1fa"))
+        assertEquals(address, RoutePath.parse(RoutePath.format(address)))
+    }
+
+    @Test
+    fun `the users page's sections open their own pages`() {
+        assertEquals(Route.Roles, RoutePath.parse("/settings/users#roles"))
+        assertEquals(Route.Permissions, RoutePath.parse("/settings/users#permissions"))
     }
 
     @Test

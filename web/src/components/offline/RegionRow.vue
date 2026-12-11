@@ -26,6 +26,7 @@ import {
 import { useAppService } from '@/services/app.service'
 import { useOfflineStore } from '@/stores/offline.store'
 import { formatBytes } from '@/lib/offline/format-bytes'
+import { regionPercent } from '@/lib/offline/region-percent'
 import { dayAsDate } from '@/lib/offline/keep-until'
 import KeepUntilPicker from '@/components/offline/KeepUntilPicker.vue'
 import type { OfflineRegion } from '@/types/offline.types'
@@ -36,9 +37,7 @@ const { t, locale } = useI18n()
 const offlineStore = useOfflineStore()
 const appService = useAppService()
 
-const percent = computed(() =>
-  props.region.total ? Math.floor(((props.region.saved + props.region.failed) / props.region.total) * 100) : 0,
-)
+const percent = computed(() => regionPercent(props.region))
 const inProgress = computed(() => props.region.status === 'downloading' || props.region.status === 'paused')
 
 const detail = computed(() => {

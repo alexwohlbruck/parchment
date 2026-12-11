@@ -2,7 +2,7 @@
 import Foundation
 import ParchmentKit
 
-/// A day in Philadelphia for every day of a range, as `embed/showcase/timeline.ts` shows Timeline, plus a visited
+/// A day in Philadelphia, ending with a ride on the R in Brooklyn, for every day of a range, as `embed/showcase/timeline.ts` shows Timeline, plus a visited
 /// place's history. Debug screenshots only.
 enum TimelineFixture {
     private static let calendar = Calendar.current
@@ -42,9 +42,10 @@ enum TimelineFixture {
             .stop(LocationHistoryStop(id: "\(key)-\(id)", name: name, coordinate: point, startTime: ISODate.format(from),
                                       endTime: ISODate.format(to), duration: to.timeIntervalSince(from)))
         }
-        func move(_ id: String, _ mode: String, _ from: Date, _ to: Date, _ meters: Double, _ path: [Coordinates]) -> LocationHistoryEntry {
+        func move(_ id: String, _ mode: String, _ from: Date, _ to: Date, _ meters: Double, _ path: [Coordinates],
+                  legs: [LocationHistoryTransitLeg]? = nil) -> LocationHistoryEntry {
             .segment(LocationHistorySegment(id: "\(key)-\(id)", mode: mode, startTime: ISODate.format(from), endTime: ISODate.format(to),
-                                            duration: to.timeIntervalSince(from), distance: meters, geometry: path))
+                                            duration: to.timeIntervalSince(from), distance: meters, geometry: path, transitLegs: legs))
         }
         return [
             stop("rittenhouse", "Rittenhouse Square", at(8, 5), at(8, 40), rittenhouse),
@@ -56,7 +57,23 @@ enum TimelineFixture {
             stop("market", "Reading Terminal Market", at(11, 48), at(12, 35), market),
             move("walk", "walking", at(12, 35), at(12, 50), 1100, [market, Coordinates(lat: 39.9510, lng: -75.1545), hall]),
             stop("hall", "Independence Hall", at(12, 50), at(13, 40), hall),
+            move("subway", "transit", at(16, 33), at(17, 1), 11265, fourthAvenue, legs: [rideOnTheR(at(16, 33), at(17, 1))]),
         ]
+    }
+
+    private static let barclays = Coordinates(lat: 40.6840, lng: -73.9776)
+    private static let twentyFifth = Coordinates(lat: 40.6604, lng: -73.9980)
+    private static let fourthAvenue = [
+        barclays, Coordinates(lat: 40.6835, lng: -73.9786), Coordinates(lat: 40.6774, lng: -73.9831),
+        Coordinates(lat: 40.6706, lng: -73.9888), Coordinates(lat: 40.6655, lng: -73.9929), twentyFifth,
+    ]
+
+    private static func rideOnTheR(_ from: Date, _ to: Date) -> LocationHistoryTransitLeg {
+        LocationHistoryTransitLeg(
+            line: LocationHistoryTransitLine(name: "R", color: "FCCC0A", textColor: "000000", routeType: "subway"),
+            from: LocationHistoryStation(name: "Atlantic Av–Barclays Ctr", coordinate: barclays),
+            to: LocationHistoryStation(name: "25 St", coordinate: twentyFifth),
+            startTime: ISODate.format(from), endTime: ISODate.format(to), geometry: fourthAvenue)
     }
 
     private static func stats(_ window: TimelineRange) -> [LocationHistoryDailyStats] {

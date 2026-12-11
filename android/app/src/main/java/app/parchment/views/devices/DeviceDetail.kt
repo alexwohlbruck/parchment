@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,6 +73,10 @@ fun DeviceDetail(route: Route.DeviceDetail) {
     var removing by remember { mutableStateOf(false) }
 
     LaunchedEffect(route.id) { if (!loaded) store.load() }
+    DisposableEffect(route.id) {
+        store.openDeviceId.value = route.id
+        onDispose { if (store.openDeviceId.value == route.id) store.openDeviceId.value = null }
+    }
     LaunchedEffect(device == null, loaded) { if (device == null && loaded) navigator.replace(Route.Lookout) }
     LaunchedEffect(device?.location?.coordinates, map.isStyleLoaded) {
         val point = device?.location?.coordinates ?: return@LaunchedEffect

@@ -1,8 +1,9 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { desc, eq, inArray } from 'drizzle-orm'
 import { db } from '../../db'
 import { sessions } from '../../schema/sessions.schema'
 import { publicSessionId } from '../../lib/auth/public-session-id'
 import type { SessionSummary } from '../../types/auth.types'
+import { companionDevice } from '../../lib/auth/companion-device'
 import { closeSessions } from '../realtime/registry.service'
 import { forgetSessionDevices } from '../devices/devices.service'
 
@@ -16,14 +17,19 @@ export async function listSessionSummaries(
     .from(sessions)
     .where(eq(sessions.userId, userId))
     .orderBy(desc(sessions.createdAt))
-  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent }) => ({
-    id: publicSessionId(id),
-    current: id === currentSessionId,
-    createdAt,
-    expiresAt,
-    ipv4,
-    userAgent,
-  }))
+  return rows.map(({ id, createdAt, expiresAt, ipv4, userAgent, parentSessionId }) => {
+    const watch = parentSessionId ? companionDevice(userAgent) : null
+    return {
+      id: publicSessionId(id),
+      current: id === currentSessionId,
+      createdAt,
+      expiresAt,
+      ipv4,
+      userAgent,
+      platform: watch?.platform ?? null,
+      model: watch?.model ?? null,
+    }
+  })
 }
 
 /** Ends the session with this public id if it is one of the user's; otherwise does nothing. */
@@ -35,9 +41,18 @@ export async function revokeSession(userId: string, publicId: string): Promise<v
   const target = rows.find((row) => publicSessionId(row.id) === publicId)
   if (!target) return
 
-  await forgetSessionDevices([target.id])
-  await db
-    .delete(sessions)
-    .where(and(eq(sessions.id, target.id), eq(sessions.userId, userId)))
-  closeSessions([target.id])
+  await endSessions([target.id])
+}
+
+/** Ends these sessions and the watch sessions they signed in, closing every socket they hold. */
+export async function endSessions(sessionIds: string[]): Promise<void> {
+  if (sessionIds.length === 0) return
+  const children = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .where(inArray(sessions.parentSessionId, sessionIds))
+  const ended = [...sessionIds, ...children.map((child) => child.id)]
+  await forgetSessionDevices(ended)
+  await db.delete(sessions).where(inArray(sessions.id, sessionIds))
+  closeSessions(ended)
 }

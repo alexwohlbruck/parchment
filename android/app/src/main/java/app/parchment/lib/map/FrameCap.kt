@@ -10,32 +10,27 @@ private const val POWER_SAVE_GESTURE_FPS = 60
 /** Device thermal pressure, mapped from Android's `PowerManager.THERMAL_STATUS_*` and `getThermalHeadroom`. */
 enum class ThermalTier { Nominal, Warm, Hot }
 
-/** How long `THERMAL_STATUS_LIGHT` must persist before escalating to [ThermalTier.Hot] to prevent sustained throttling. */
-const val SUSTAINED_WARM_MS = 30_000L
-
 private const val THERMAL_LIGHT = 1
-private const val THERMAL_MODERATE = 2
+private const val THERMAL_SEVERE = 3
 private const val WARM_HEADROOM_ENTER = 0.70f
 private const val WARM_HEADROOM_EXIT = 0.60f
-private const val HOT_HEADROOM_ENTER = 0.90f
-private const val HOT_HEADROOM_EXIT = 0.80f
+/** A forecast headroom of 1.0 is `THERMAL_STATUS_SEVERE`. */
+private const val HOT_HEADROOM_ENTER = 1.0f
+private const val HOT_HEADROOM_EXIT = 0.90f
 
 /**
  * Combines Android's discrete `THERMAL_STATUS_*` with `PowerManager.getThermalHeadroom` (0..1+, or NaN if
- * unavailable) using hysteresis so the app steps down before clock throttling starts and does not oscillate.
- * If OS `LIGHT` thermal status persists for [SUSTAINED_WARM_MS], escalates to [ThermalTier.Hot] so heavy
- * effects (shadows, AO, full-size drapes) shed load before sustained CPU throttling drags frame rate down.
+ * unavailable) using hysteresis so the tier does not oscillate. `LIGHT` and `MODERATE` are warm however long they
+ * last (a phone drawing street-level 3D sits there); only `SEVERE` and above are hot.
  */
 fun thermalTierOf(
     status: Int,
     headroom: Float = Float.NaN,
     current: ThermalTier = ThermalTier.Nominal,
-    warmForMs: Long = 0L,
 ): ThermalTier {
     val validHeadroom = !headroom.isNaN()
     val hotThreshold = if (current == ThermalTier.Hot) HOT_HEADROOM_EXIT else HOT_HEADROOM_ENTER
-    if (status >= THERMAL_MODERATE || (validHeadroom && headroom >= hotThreshold)) return ThermalTier.Hot
-    if (status >= THERMAL_LIGHT && warmForMs >= SUSTAINED_WARM_MS) return ThermalTier.Hot
+    if (status >= THERMAL_SEVERE || (validHeadroom && headroom >= hotThreshold)) return ThermalTier.Hot
     val warmThreshold = if (current != ThermalTier.Nominal) WARM_HEADROOM_EXIT else WARM_HEADROOM_ENTER
     if (status >= THERMAL_LIGHT || (validHeadroom && headroom >= warmThreshold)) return ThermalTier.Warm
     return ThermalTier.Nominal

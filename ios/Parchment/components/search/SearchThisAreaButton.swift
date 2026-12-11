@@ -3,14 +3,15 @@ import SwiftUI
 /// "Search this area", at the top centre of the visible map once the map has moved far enough from the last search,
 /// as `views/Map.vue` shows it to accounts without auto-refresh.
 struct SearchThisAreaButton: View {
-    private let map = MapStore.shared
-    private let search = SearchStore.shared
+    @Environment(WindowScope.self) private var scope
+    @Environment(MapStore.self) private var map
+    @Environment(SearchStore.self) private var search
 
     var body: some View {
         let visible = search.pendingAreaSearch && !search.isLoading && !search.isCovered && search.route != nil
         VStack {
             if visible {
-                Button { SearchResultsService.shared.searchThisArea() } label: {
+                Button { scope.searchResults.searchThisArea() } label: {
                     Label("map.searchThisArea", systemImage: "magnifyingglass")
                         .font(.subheadline.weight(.semibold))
                 }

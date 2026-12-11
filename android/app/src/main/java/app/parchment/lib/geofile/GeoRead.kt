@@ -150,10 +150,15 @@ private fun csvToCollection(text: String, delimiter: Char): JsonObject {
     return collection(features)
 }
 
+private val DOCTYPE = Regex("<!DOCTYPE", RegexOption.IGNORE_CASE)
+
+/** Doctypes are refused outright: Android's parser has no `disallow-doctype-decl` feature to do it for us. */
 private fun parseXml(text: String, error: String): Element = runCatching {
+    require(!DOCTYPE.containsMatchIn(text))
     val factory = DocumentBuilderFactory.newInstance().apply {
         isNamespaceAware = true
-        setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        isExpandEntityReferences = false
+        runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
     }
     factory.newDocumentBuilder().parse(text.trim().byteInputStream()).documentElement
 }.getOrElse { throw GeoImportError(error) }

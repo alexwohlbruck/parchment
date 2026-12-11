@@ -25,6 +25,9 @@ struct DashboardHalfDetent: CustomPresentationDetent {
 
 /// The persistent sheet over the map, hosting the dashboard. Content views and Settings stack above it.
 struct MobileNavigation: View {
+    @Environment(MapStore.self) private var map
+    @Environment(MapToolsStore.self) private var mapTools
+    @Environment(SheetZoom.self) private var zoomStore
     static let inset: CGFloat = 12
     static let searchHeight: CGFloat = 48
     static var peekHeight: CGFloat { (DashboardPeekDetent.searchHeight ?? searchHeight) + inset * 2 }
@@ -34,7 +37,7 @@ struct MobileNavigation: View {
     @State private var restingDetent: PresentationDetent?
     @Namespace private var zoom
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         DashboardHome(
@@ -46,30 +49,33 @@ struct MobileNavigation: View {
         .environment(\.sheetZoomNamespace, zoom)
         .sheetDetents([.peek, .half, .large], selection: $detent)
         .presentationDragIndicator(.hidden)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { MapStore.shared.dashboardSheetTop = $0 }
-        .onDisappear { MapStore.shared.dashboardSheetTop = nil }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { map.dashboardSheetTop = $0 }
+        .onDisappear { map.dashboardSheetTop = nil }
         .presentationBackgroundInteraction(.enabled(upThrough: .half))
         .interactiveDismissDisabled()
         .layerSelectorSheet(when: !router.isContentOpen && !router.isSettingsOpen)
-        .droppedPinCard(when: !router.isContentOpen && !router.isSettingsOpen && MapToolsStore.shared.activeTool == .none)
+        .droppedPinCard(when: !router.isContentOpen && !router.isSettingsOpen && mapTools.activeTool == .none)
         .mapToolSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .syncQueueSheet(when: !router.isContentOpen && !router.isSettingsOpen)
+        .aboutSheet(when: !router.isContentOpen && !router.isSettingsOpen)
         .sheet(isPresented: contentPresented) {
-            ContentSheet()
+            ContentSheet(route: router.route)
                 .syncQueueSheet()
+                .aboutSheet()
                 .sheetZoomTransition(in: zoom) { if router.isContentOpen { detent = .peek } }
         }
         .sheet(isPresented: settingsPresented) {
             SettingsView()
                 .accessibilityAction(.escape) { router.home() }
                 .syncQueueSheet()
+                .aboutSheet()
         }
         .onChange(of: router.isContentOpen, initial: true) { _, open in
             if open {
                 if restingDetent == nil { restingDetent = detent }
                 // A zoom needs its source on screen until the sheet has grown out of it, so the sheet collapses the
                 // dashboard once presented.
-                if SheetZoom.shared.sourceID == nil { detent = .peek }
+                if zoomStore.sourceID == nil { detent = .peek }
             } else if let restingDetent {
                 detent = restingDetent
                 self.restingDetent = nil

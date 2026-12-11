@@ -4,18 +4,26 @@ import ParchmentKit
 /// Opens places: seeds the first paint, fetches the details through a cache, and keeps the map's pin,
 /// outline and camera in step, as `place.service.ts` and `views/place/Place.vue` do.
 final class PlaceService {
-    static let shared = PlaceService()
+    static var shared: PlaceService { WindowRegistry.shared.active.places }
 
     private let api: ApiClient
     private let store: PlaceStore
     private let map: MapStore
+    private let search: SearchStore
+    private let router: Router
     let cache: PlaceCache
     private var inFlight: [String: Task<Place, Error>] = [:]
 
-    init(api: ApiClient = .shared, store: PlaceStore = .shared, map: MapStore = .shared, cache: PlaceCache = PlaceCache()) {
+    /// One cache for every window's places.
+    private static let sharedCache = PlaceCache()
+
+    init(api: ApiClient = .shared, store: PlaceStore, map: MapStore, search: SearchStore, router: Router,
+         cache: PlaceCache = PlaceService.sharedCache) {
         self.api = api
         self.store = store
         self.map = map
+        self.search = search
+        self.router = router
         self.cache = cache
         reconnected = ConnectivityService.shared.onReconnected { [weak self] in self?.reloadAfterReconnect() }
     }
@@ -31,7 +39,7 @@ final class PlaceService {
     }
 
     /// A tap on a basemap POI: show what the tile knows, then open its route. Tapping the open place does nothing.
-    func openPoi(_ poi: TappedPoi, at point: Coordinates, router: Router = .shared) {
+    func openPoi(_ poi: TappedPoi, at point: Coordinates) {
         let route = AppRoute.place(type: poi.type.rawValue, id: poi.osmId)
         guard router.route != route else { return }
         if store.currentPlace?.id != "osm/\(poi.type.rawValue)/\(poi.osmId)" {
@@ -42,7 +50,7 @@ final class PlaceService {
     }
 
     /// A place row: open its route, seeded with the record in hand (`setPartialPlace`).
-    func open(_ place: Place, route: AppRoute, router: Router = .shared) {
+    func open(_ place: Place, route: AppRoute) {
         guard router.route != route else { return }
         store.route = nil
         store.currentPlace = place
@@ -124,7 +132,7 @@ final class PlaceService {
 
     /// Lookups in order; Library adds its own here.
     private var seedLookups: [(String) -> Place?] {
-        [currentPlaceSeed, SearchStore.shared.place(id:), Self.bookmarkSeed, Self.recentSeed, Self.coordinateSeed]
+        [currentPlaceSeed, search.place(id:), Self.bookmarkSeed, Self.recentSeed, Self.coordinateSeed]
     }
 
     private func seed(for route: AppRoute) -> Place? {

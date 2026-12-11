@@ -29,13 +29,13 @@ enum SettingsIndex {
             SettingsPageDef(id: "navigation", route: .navigationSettings(), titleKey: "settings.navigation.title", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                             sectionKeys: ["settings.navigation.modes.title", "settings.navigation.tripPreference.title", "settings.navigation.routing.title",
                                           "guidance.settings.title", "guidance.settings.voiceTitle", "settings.vehicles.title"]),
-            SettingsPageDef(id: "ask", route: .askSettings, titleKey: "settings.ask.title", systemImage: "questionmark.bubble",
+            SettingsPageDef(id: "ask", route: .askSettings(), titleKey: "settings.ask.title", systemImage: "questionmark.bubble",
                             sectionKeys: ["settings.ask.title", "settings.ask.data.title", "settings.ask.history.title"]),
-            SettingsPageDef(id: "connections", route: .connections, titleKey: "settings.connections.title", systemImage: "cable.connector",
+            SettingsPageDef(id: "connections", route: .connections(), titleKey: "settings.connections.title", systemImage: "cable.connector",
                             sectionKeys: ["settings.connections.assistants.title", "settings.auth.tokens.title", "settings.connections.developers.title"]),
             SettingsPageDef(id: "appearance", route: .appearance(), titleKey: "settings.appearance.title", systemImage: "paintbrush",
                             sectionKeys: ["settings.appearance.appTheme.title", "settings.mapSettings.configuration.title", "settings.mapSettings.controls.title"]),
-            SettingsPageDef(id: "integrations", route: .integrations, titleKey: "settings.integrations.title", systemImage: "square.grid.2x2",
+            SettingsPageDef(id: "integrations", route: .integrations(), titleKey: "settings.integrations.title", systemImage: "square.grid.2x2",
                             permissions: .only(.integrationsReadUser), sectionKeys: ["settings.integrations.title"]),
             SettingsPageDef(id: "system-integrations", route: .systemIntegrations, titleKey: "settings.system-integrations.title", systemImage: "server.rack",
                             admin: true, permissions: .any([.integrationsReadSystem, .integrationsWriteSystem]),
@@ -46,7 +46,7 @@ enum SettingsIndex {
         ]
         #if DEBUG
         pages.append(SettingsPageDef(id: "developer", route: .developer, titleKey: "settings.developer.title", systemImage: "chevron.left.forwardslash.chevron.right",
-                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.impersonation.title", "settings.developer.buildingShading.title"]))
+                                     admin: true, sectionKeys: ["settings.developer.gpxSimulator.title", "settings.developer.info.title"]))
         #endif
         return pages
     }()

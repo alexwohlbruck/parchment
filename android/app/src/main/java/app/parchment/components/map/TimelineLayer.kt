@@ -22,12 +22,15 @@ import org.maplibre.geojson.Point
 private const val PATHS_SOURCE = "timeline-paths"
 private const val CASE_LAYER = "timeline-paths-case"
 private const val LINE_LAYER = "timeline-paths-line"
+private const val TRANSIT_SOURCE = "timeline-transit"
+private const val TRANSIT_LAYER = "timeline-transit"
 private const val STOPS_SOURCE = "timeline-stops"
 private const val STOPS_LAYER = "timeline-stops"
 
 /**
  * Draws [MapCanvasState.timeline] after every style load: each trip in its mode's case and main colours in the `middle`
- * slot, and a plain pin at every stop above them. Nothing is left behind when there's nothing to draw.
+ * slot, each transit leg over it in its line's colour, and a plain pin at every stop above them. Nothing is left behind
+ * when there's nothing to draw.
  */
 @Composable
 internal fun TimelineLayerEffect(state: MapCanvasState) {
@@ -46,8 +49,17 @@ internal fun TimelineLayerEffect(state: MapCanvasState) {
             }
         }
         style.addSource(GeoJsonSource(PATHS_SOURCE, FeatureCollection.fromFeatures(lines)))
-        style.addInSlot(line(CASE_LAYER, "case", 8f), "middle")
-        style.addInSlot(line(LINE_LAYER, "main", 6f), "middle")
+        style.addInSlot(line(CASE_LAYER, PATHS_SOURCE, "case", 8f), "middle")
+        style.addInSlot(line(LINE_LAYER, PATHS_SOURCE, "main", 6f), "middle")
+        if (drawing.rides.isNotEmpty()) {
+            val rides = drawing.rides.map { ride ->
+                Feature.fromGeometry(LineString.fromLngLats(ride.points.map { Point.fromLngLat(it.lng, it.lat) })).apply {
+                    addStringProperty("color", ride.color?.let { "#" + it.removePrefix("#") } ?: getTravelModeColor("transit"))
+                }
+            }
+            style.addSource(GeoJsonSource(TRANSIT_SOURCE, FeatureCollection.fromFeatures(rides)))
+            style.addInSlot(line(TRANSIT_LAYER, TRANSIT_SOURCE, "color", 4f), "middle")
+        }
 
         val (palette, metrics) = badges ?: return@LaunchedEffect
         val flavor = loaded.source.flavor
@@ -66,7 +78,7 @@ internal fun TimelineLayerEffect(state: MapCanvasState) {
     }
 }
 
-private fun line(id: String, colorKey: String, width: Float) = LineLayer(id, PATHS_SOURCE).withProperties(
+private fun line(id: String, source: String, colorKey: String, width: Float) = LineLayer(id, source).withProperties(
     PropertyFactory.lineColor(Expression.toColor(Expression.get(colorKey))),
     PropertyFactory.lineWidth(width),
     PropertyFactory.lineOpacity(1f),
@@ -76,6 +88,6 @@ private fun line(id: String, colorKey: String, width: Float) = LineLayer(id, PAT
 )
 
 private fun Style.clearTimeline() {
-    listOf(STOPS_LAYER, LINE_LAYER, CASE_LAYER).forEach { removeLayer(it) }
-    listOf(STOPS_SOURCE, PATHS_SOURCE).forEach { removeSource(it) }
+    listOf(STOPS_LAYER, TRANSIT_LAYER, LINE_LAYER, CASE_LAYER).forEach { removeLayer(it) }
+    listOf(STOPS_SOURCE, TRANSIT_SOURCE, PATHS_SOURCE).forEach { removeSource(it) }
 }

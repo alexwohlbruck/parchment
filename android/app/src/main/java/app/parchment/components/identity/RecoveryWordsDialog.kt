@@ -1,5 +1,7 @@
 package app.parchment.components.identity
 
+import app.parchment.components.ui.OnWarningContainer
+import app.parchment.components.ui.WarningContainer
 import app.parchment.components.ui.rememberSharedAxisX
 import android.os.Build
 import android.view.WindowManager
@@ -165,7 +167,7 @@ internal fun StepTitle(title: String, description: String) {
     Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/** The words, their optional check and, in setup, Continue; onboarding passes its own [header]. */
+/** The words, their optional check and, in setup, Continue; onboarding passes its own [header] and [frame]. */
 @Composable
 internal fun WordsStep(
     mode: RecoveryWordsMode,
@@ -174,6 +176,7 @@ internal fun WordsStep(
     onContinue: () -> Unit,
     snackbar: SnackbarHostState,
     header: (@Composable () -> Unit)? = null,
+    frame: StepFrame = StackedStepFrame,
 ) {
     val store = LocalAppContainer.current.identityStore
     val state by store.state.collectAsStateWithLifecycle()
@@ -186,103 +189,100 @@ internal fun WordsStep(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    if (header != null) {
-        header()
-    } else if (mode == RecoveryWordsMode.Setup) {
-        StepTitle(stringResource(R.string.settings__identity__recoveryKey__setup__title), stringResource(R.string.settings__identity__recoveryKey__setup__description))
-    } else {
-        StepTitle(
-            stringResource(R.string.settings__identity__recoveryKey__view__title),
-            stringResource(if (state.wordsSaved) R.string.settings__identity__recoveryKey__view__description else R.string.settings__identity__recoveryKey__view__descriptionUnsaved),
-        )
-        Card(colors = CardDefaults.cardColors(containerColor = WarningContainer, contentColor = OnWarningContainer)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretTitle), style = MaterialTheme.typography.titleSmall)
-                Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretDescription), style = MaterialTheme.typography.bodySmall)
+    fun submit() {
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                store.completeSetup(checked = passed)
+                onContinue()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: KeysAlreadyRegisteredException) {
+                error = resources.getString(R.string.settings__identity__recoveryKey__setup__alreadyHasKeys)
+            } catch (e: Exception) {
+                error = resources.getString(R.string.settings__identity__recoveryKey__setup__failedFallback)
             }
-        }
-        state.handle?.let { handle ->
-            Column {
-                Text(stringResource(R.string.settings__identity__recoveryKey__view__federationIdLabel), style = MaterialTheme.typography.labelMedium)
-                Text(handle, fontFamily = FontFamily.Monospace)
-            }
+            busy = false
         }
     }
 
-    if (words == null) {
-        Text(stringResource(R.string.settings__identity__recoveryKey__setup__generating))
-        return
-    }
+    val continueAction = StepAction(stringResource(R.string.general__continue), enabled = !busy && !checking, onClick = ::submit)
+    frame(StepActions(primary = continueAction.takeIf { mode == RecoveryWordsMode.Setup && words != null })) {
+        if (header != null) {
+            header()
+        } else if (mode == RecoveryWordsMode.Setup) {
+            StepTitle(stringResource(R.string.settings__identity__recoveryKey__setup__title), stringResource(R.string.settings__identity__recoveryKey__setup__description))
+        } else {
+            StepTitle(
+                stringResource(R.string.settings__identity__recoveryKey__view__title),
+                stringResource(if (state.wordsSaved) R.string.settings__identity__recoveryKey__view__description else R.string.settings__identity__recoveryKey__view__descriptionUnsaved),
+            )
+            Card(colors = CardDefaults.cardColors(containerColor = WarningContainer, contentColor = OnWarningContainer)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretTitle), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.settings__identity__recoveryKey__view__keepSecretDescription), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            state.handle?.let { handle ->
+                Column {
+                    Text(stringResource(R.string.settings__identity__recoveryKey__view__federationIdLabel), style = MaterialTheme.typography.labelMedium)
+                    Text(handle, fontFamily = FontFamily.Monospace)
+                }
+            }
+        }
 
-    if (!checking) {
-        if (mode == RecoveryWordsMode.View) Text(stringResource(R.string.settings__identity__recoveryKey__view__keyLabel), style = MaterialTheme.typography.labelMedium)
-        RecoveryWordGrid(words) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__setup__keyCopiedToast)) }
-            }
-        }
-        if (mode == RecoveryWordsMode.Setup) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                Icon(painterResource(R.drawable.ic_shield), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.settings__identity__recoveryKey__setup__importantDescription), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        if (!passed) {
-            OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.settings__identity__recoveryKey__check__start))
-            }
-        }
-    } else {
-        Text(stringResource(R.string.settings__identity__recoveryKey__check__prompt), style = MaterialTheme.typography.bodyMedium)
-        OutlinedTextField(
-            value = answer,
-            onValueChange = { value ->
-                answer = value
-                if (RecoveryWords.sameWord(value, words[checkPosition])) {
-                    passed = true
-                    onCheck(false)
-                    if (mode == RecoveryWordsMode.View && store.markWordsSaved()) {
-                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__check__savedToast)) }
+        when {
+            words == null -> Text(stringResource(R.string.settings__identity__recoveryKey__setup__generating))
+            !checking -> {
+                if (mode == RecoveryWordsMode.View) Text(stringResource(R.string.settings__identity__recoveryKey__view__keyLabel), style = MaterialTheme.typography.labelMedium)
+                RecoveryWordGrid(words) {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__setup__keyCopiedToast)) }
                     }
                 }
-            },
-            label = { Text(t(R.string.settings__identity__recoveryKey__check__wordLabel, mapOf("number" to checkPosition + 1))) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        TextButton(onClick = { onCheck(false) }) { Text(stringResource(R.string.settings__identity__recoveryKey__check__showAgain)) }
-    }
-
-    if (mode == RecoveryWordsMode.Setup) {
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        Button(
-            enabled = !busy && !checking,
-            onClick = {
-                busy = true
-                error = null
-                scope.launch {
-                    try {
-                        store.completeSetup(checked = passed)
-                        onContinue()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: KeysAlreadyRegisteredException) {
-                        error = resources.getString(R.string.settings__identity__recoveryKey__setup__alreadyHasKeys)
-                    } catch (e: Exception) {
-                        error = resources.getString(R.string.settings__identity__recoveryKey__setup__failedFallback)
+                if (mode == RecoveryWordsMode.Setup) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                        Icon(painterResource(R.drawable.ic_shield), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.settings__identity__recoveryKey__setup__importantDescription), style = MaterialTheme.typography.bodySmall)
                     }
-                    busy = false
                 }
-            },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.general__continue)) }
+                if (!passed) {
+                    OutlinedButton(onClick = { answer = ""; checkPosition = RecoveryWords.pickCheckPosition(); onCheck(true) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.settings__identity__recoveryKey__check__start))
+                    }
+                }
+            }
+            else -> {
+                Text(stringResource(R.string.settings__identity__recoveryKey__check__prompt), style = MaterialTheme.typography.bodyMedium)
+                OutlinedTextField(
+                    value = answer,
+                    onValueChange = { value ->
+                        answer = value
+                        if (RecoveryWords.sameWord(value, words[checkPosition])) {
+                            passed = true
+                            onCheck(false)
+                            if (mode == RecoveryWordsMode.View && store.markWordsSaved()) {
+                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings__identity__recoveryKey__check__savedToast)) }
+                            }
+                        }
+                    },
+                    label = { Text(t(R.string.settings__identity__recoveryKey__check__wordLabel, mapOf("number" to checkPosition + 1))) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None, keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                TextButton(onClick = { onCheck(false) }) { Text(stringResource(R.string.settings__identity__recoveryKey__check__showAgain)) }
+            }
+        }
+
+        if (mode == RecoveryWordsMode.Setup) error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
-/** `PasskeyOfferContent`; onboarding passes its own [header]. */
+/** `PasskeyOfferContent`; onboarding passes its own [header] and [frame]. */
 @Composable
-internal fun PasskeyOfferStep(onFinish: () -> Unit, header: (@Composable () -> Unit)? = null) {
+internal fun PasskeyOfferStep(onFinish: () -> Unit, header: (@Composable () -> Unit)? = null, frame: StepFrame = StackedStepFrame) {
     val container = LocalAppContainer.current
     val store = container.identityStore
     val state by store.state.collectAsStateWithLifecycle()
@@ -319,45 +319,44 @@ internal fun PasskeyOfferStep(onFinish: () -> Unit, header: (@Composable () -> U
         }
     }
 
-    if (header != null) {
-        header()
-    } else {
-        StepTitle(
-            stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__title),
-            stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__description),
+    val addNew = { run { store.enrollPasskey(activity!!) {} } }
+    val skip = StepAction(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__skipForNow), onClick = onFinish)
+    val actions = if (existing != null) {
+        StepActions(
+            primary = StepAction(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__useExisting), !busy) { run { store.enrollExistingPasskey(activity!!, existing.id) } },
+            secondary = StepAction(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addNewInstead), !busy, addNew),
+            dismiss = skip,
         )
+    } else {
+        StepActions(primary = StepAction(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addPasskey), !busy, addNew), dismiss = skip)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__alertDescription), style = MaterialTheme.typography.bodySmall)
-    }
-    if (existing != null) {
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_passkey), contentDescription = null)
-                Column {
-                    Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingLabel), style = MaterialTheme.typography.titleSmall)
-                    Text(existing.name, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingHint), style = MaterialTheme.typography.bodySmall)
+
+    frame(actions) {
+        if (header != null) {
+            header()
+        } else {
+            StepTitle(
+                stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__title),
+                stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__description),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(painterResource(R.drawable.ic_info), contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__alertDescription), style = MaterialTheme.typography.bodySmall)
+        }
+        if (existing != null) {
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_passkey), contentDescription = null)
+                    Column {
+                        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingLabel), style = MaterialTheme.typography.titleSmall)
+                        Text(existing.name, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__existingHint), style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
-    }
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-    if (existing != null) {
-        Button(enabled = !busy, onClick = { run { store.enrollExistingPasskey(activity!!, existing.id) } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__useExisting))
-        }
-        OutlinedButton(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addNewInstead))
-        }
-    } else {
-        Button(enabled = !busy, onClick = { run { store.enrollPasskey(activity!!) {} } }, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__addPasskey))
-        }
-    }
-    TextButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.settings__identity__recoveryKey__passkeyOffer__skipForNow))
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
     }
 }
 

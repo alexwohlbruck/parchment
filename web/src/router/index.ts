@@ -34,6 +34,15 @@ const router = createRouter({
         hideUI: true,
       },
     },
+    {
+      path: '/link',
+      name: AppRoute.LINK_WATCH,
+      component: () => import('@/views/auth/LinkWatch.vue'),
+      meta: {
+        auth: true,
+        hideUI: true,
+      },
+    },
     mapRoute,
     settingsRoute,
     {

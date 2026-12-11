@@ -4,7 +4,7 @@ import ParchmentKit
 struct NotFoundView: View {
     @State private var afloat = false
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         HStack(spacing: 16) {

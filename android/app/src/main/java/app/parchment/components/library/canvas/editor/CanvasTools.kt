@@ -1,5 +1,8 @@
 package app.parchment.components.library.canvas.editor
 
+import app.parchment.lib.canvas.CrosshairAction
+import app.parchment.lib.map.interaction.PlacementMode
+
 import android.graphics.PointF
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
@@ -260,8 +263,7 @@ class CanvasTools(
             return true
         }
         val positions = model.drawing.positions
-        val closes = tool == "polygon" && positions.size >= 3 && screen(positions[0])?.let { hypot(it.x - point.x, it.y - point.y) <= CLOSE_DP * map.density } == true
-        when (val step = drawStep(tool, positions, position(at), closes)) {
+        when (val step = drawStep(tool, positions, position(at), closesAt(point.x, point.y))) {
             is DrawStep.Commit -> commit(tool, step.positions)
             is DrawStep.Continue -> {
                 model.setDrawingState(model.drawing.copy(positions = step.positions))
@@ -270,6 +272,19 @@ class CanvasTools(
             }
         }
         return true
+    }
+
+    /** A tap here would close the polygon on its first point. */
+    private fun closesAt(x: Float, y: Float): Boolean {
+        val positions = model.drawing.positions
+        return armed == "polygon" && positions.size >= 3 && screen(positions[0])?.let { hypot(it.x - x, it.y - y) <= CLOSE_DP * map.density } == true
+    }
+
+    /** What Add point would do with the crosshair at [aim], while touch places the armed tool's points. */
+    fun crosshairAction(aim: Offset): CrosshairAction? {
+        val tool = armed ?: return null
+        if (map.placement != PlacementMode.Crosshair || tool == "doodle" || tool == "erase" || typing != null) return null
+        return app.parchment.lib.canvas.crosshairAction(tool, model.drawing.positions.size, closesAt(aim.x, aim.y))
     }
 
     /** A tap on a placed point other than the first adds a point there, as a tap on the map would. */

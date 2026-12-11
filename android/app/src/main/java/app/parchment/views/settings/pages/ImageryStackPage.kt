@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -46,11 +47,12 @@ import app.parchment.lib.imagery.availableImagery
 import app.parchment.lib.imagery.canPickPhotorealistic
 import app.parchment.lib.imagery.reorderStack
 import app.parchment.lib.layers.Layer
+import app.parchment.router.Route
 
-/** The satellite imagery stack, top source first: long-press a row to reorder it. */
+/** The satellite imagery stack, top source first: long-press a row to reorder it, or add a source from the menu. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ImageryStackPage(onBack: () -> Unit) {
+fun ImageryStackPage(onNavigate: (Route) -> Unit, onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val mapStore = container.mapStore
     val settings by mapStore.settings.collectAsStateWithLifecycle()
@@ -94,7 +96,7 @@ fun ImageryStackPage(onBack: () -> Unit) {
     SettingsPage(
         title = stringResource(R.string.settings__mapSettings__style__imagery__title),
         onBack = onBack,
-        actions = { AddMenu(unused) { save(stored + it) } },
+        actions = { AddMenu(unused, onCreate = { onNavigate(Route.LayerEditorNew(imagery = true)) }) { save(stored + it) } },
     ) {
         if (rows.isEmpty()) {
             item {
@@ -171,12 +173,12 @@ private fun StackPosition(position: Int) {
     }
 }
 
-/** `.add`: the imagery the stack doesn't have yet, by template name. */
+/** `.add`: the imagery the stack doesn't have yet, by template name, then a new source of your own. */
 @Composable
-private fun AddMenu(unused: List<Layer>, onAdd: (String) -> Unit) {
+private fun AddMenu(unused: List<Layer>, onCreate: () -> Unit, onAdd: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, enabled = unused.isNotEmpty()) {
+        IconButton(onClick = { open = true }) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.settings__mapSettings__style__imagery__add))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -186,6 +188,15 @@ private fun AddMenu(unused: List<Layer>, onAdd: (String) -> Unit) {
                     onAdd(layer.id)
                 })
             }
+            if (unused.isNotEmpty()) HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.settings__mapSettings__style__imagery__create)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                onClick = {
+                    open = false
+                    onCreate()
+                },
+            )
         }
     }
 }

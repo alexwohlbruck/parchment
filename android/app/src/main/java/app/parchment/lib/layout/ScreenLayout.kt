@@ -71,10 +71,16 @@ fun isCoverScreen(widthDp: Float, heightDp: Float): Boolean {
 }
 
 /**
- * The row of the screen matrix a window falls in, from its size and posture alone, never the device model. [tabletop] is
+ * The row of the screen matrix a window falls in, from its size, posture and input, never the device model. [tabletop] is
  * WindowManager's half-opened horizontal fold.
  */
-fun screenLayout(widthDp: Float, heightDp: Float, hinges: List<Hinge> = emptyList(), tabletop: Boolean = false): ScreenLayout {
+fun screenLayout(
+    widthDp: Float,
+    heightDp: Float,
+    hinges: List<Hinge> = emptyList(),
+    tabletop: Boolean = false,
+    input: InputEnvironment = InputEnvironment(),
+): ScreenLayout {
     val across = hinges.firstOrNull { !it.vertical && (tabletop || it.separating) }
     if (across != null) return ScreenLayout(LayoutMode.Tabletop, widthDp, heightDp, across)
     val book = hinges.firstOrNull { it.vertical && it.separating }
@@ -87,5 +93,5 @@ fun screenLayout(widthDp: Float, heightDp: Float, hinges: List<Hinge> = emptyLis
         heightDp < COMPACT_HEIGHT_DP && widthDp > heightDp -> LayoutMode.Landscape
         else -> LayoutMode.forWidth(widthDp)
     }
-    return ScreenLayout(mode, widthDp, heightDp)
+    return ScreenLayout(if (mode == LayoutMode.Expanded && input.desktop) LayoutMode.Desktop else mode, widthDp, heightDp)
 }

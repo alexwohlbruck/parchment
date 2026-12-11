@@ -275,6 +275,12 @@ final class CanvasesStore: AccountScoped {
         }
     }
 
+    /// Writes a designed layer into the canvas's stack; offline it waits in the queue like any body save.
+    func saveStyleLayer(_ layer: CanvasLayer, to canvasId: String) async -> SaveOutcome {
+        guard let canvas = canvas(canvasId) else { return .failed }
+        return await saveBody(canvasId, CanvasStyleLayer.upsert(layer, into: canvas.body))
+    }
+
     /// `replaySaveBody`: the queued body, sealed for the canvas's scheme as it is now.
     func replaySaveBody(_ payload: JSONValue, resolveId: (String) -> String) async throws {
         guard let account, let rawId = payload["id"]?.stringValue, let body = payload["body"]?.objectValue else { return }

@@ -21,6 +21,16 @@ class CanvasDrawingTest {
     }
 
     @Test
+    fun theCrosshairButtonNamesWhatThePlacementDoes() {
+        assertEquals(CrosshairAction.AddPoint, crosshairAction("line", 2, false))
+        assertEquals(CrosshairAction.Close, crosshairAction("polygon", 3, true))
+        assertEquals(CrosshairAction.AddPoint, crosshairAction("line", 3, true))
+        assertEquals(CrosshairAction.SetCenter, crosshairAction("circle", 0, false))
+        assertEquals(CrosshairAction.SetRadius, crosshairAction("circle", 1, false))
+        assertEquals(CrosshairAction.StartHere, crosshairAction("isochrone", 0, false))
+    }
+
+    @Test
     fun polygonClosesOnlyWithThreeCorners() {
         assertTrue(drawStep("polygon", listOf(p, p), p, true) is DrawStep.Continue)
         assertEquals(DrawStep.Commit(listOf(p, p, p)), drawStep("polygon", listOf(p, p, p), p, true))

@@ -15,6 +15,10 @@ final class PasskeyAuthorization: NSObject {
     /// `autoFill` offers the passkey in the keyboard's suggestions for a `.username` field instead of a sheet.
     func perform(_ request: ASAuthorizationRequest, autoFill: Bool = false) async throws -> ASAuthorization {
         cancel()
+        #if targetEnvironment(macCatalyst)
+        // The Mac has no passkey suggestions over the keyboard; the sign-in button runs the sheet instead.
+        if autoFill { throw PasskeyError.cancelled }
+        #endif
         let controller = ASAuthorizationController(authorizationRequests: [request])
         controller.delegate = self
         controller.presentationContextProvider = self
@@ -22,11 +26,15 @@ final class PasskeyAuthorization: NSObject {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 self.continuation = continuation
+                #if targetEnvironment(macCatalyst)
+                controller.performRequests()
+                #else
                 if autoFill {
                     controller.performAutoFillAssistedRequests()
                 } else {
                     controller.performRequests()
                 }
+                #endif
             }
         } onCancel: {
             Task { @MainActor in self.cancel() }

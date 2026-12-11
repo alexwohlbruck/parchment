@@ -1,15 +1,14 @@
 import Foundation
 
-/// Device thermal pressure, mapped from `ProcessInfo.ThermalState`.
+/// Device thermal pressure, mapped from `ProcessInfo.ThermalState`. `.fair` stays warm however long it lasts: a phone
+/// drawing street-level 3D sits there, and treating it as hot drops the map to battery quality while in use.
 enum ThermalTier: Equatable {
     case nominal, warm, hot
 
-    static let sustainedWarmDuration: TimeInterval = 30
-
-    init(_ state: ProcessInfo.ThermalState, warmDuration: TimeInterval = 0) {
+    init(_ state: ProcessInfo.ThermalState) {
         switch state {
         case .nominal: self = .nominal
-        case .fair: self = warmDuration >= Self.sustainedWarmDuration ? .hot : .warm
+        case .fair: self = .warm
         case .serious, .critical: self = .hot
         @unknown default: self = .warm
         }

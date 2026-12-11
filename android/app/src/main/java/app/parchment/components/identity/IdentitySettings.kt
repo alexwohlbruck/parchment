@@ -1,5 +1,7 @@
 package app.parchment.components.identity
 
+import app.parchment.components.ui.OnWarningContainer
+import app.parchment.components.ui.WarningContainer
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

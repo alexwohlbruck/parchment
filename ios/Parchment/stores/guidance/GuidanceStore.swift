@@ -180,6 +180,7 @@ final class GuidanceStore {
                            richGuidance: AuthStore.shared.hasPermission(.only(.premiumNavigation)),
                            headingHome: GuidanceDisplay.endsAtHome(route.points.last, home: Self.home))
         session = next
+        TripMemoryService.record(trip, segments: segments)
         setLanes(from: route)
         placeRides(next)
         engine = GuidanceEngine(route)
@@ -193,7 +194,7 @@ final class GuidanceStore {
         GuidanceSnapshot.write(next)
         startTicker()
         #if DEBUG
-        if let speed = LaunchOptions.simulate { replay(route, speed: speed) }
+        if let speed = DeveloperSettings.shared.replaySpeed { replay(route, speed: speed) }
         #endif
     }
 
@@ -209,6 +210,7 @@ final class GuidanceStore {
         stationGuide.reset()
         background.stop()
         liveActivity.end(immediately: true)
+        WatchLinkService.shared.guidanceEnded()
         voice?.stopped()
         GuidanceSnapshot.clear()
         RoutePrefetchService.shared.stop()
@@ -334,7 +336,7 @@ final class GuidanceStore {
         turnAround = puck.snapped && status != .away && status != .arrived ? updateTurnAround(session.route, puck) : nil
         guard status != .arrived, status != .away else { return publish() }
         RoutePrefetchService.shared.update(route: session.route, s: puck.s, mode: session.route.segment(at: puck.s)?.mode ?? session.mode,
-                                           zoom: MapStore.shared.engine?.cameraState?.zoom)
+                                           zoom: WindowRegistry.shared.guidanceScope.map.engine?.cameraState?.zoom)
 
         if isOffRoute, stationGuide.shown == nil, !rerouting, now - lastRerouteAt >= Self.rerouteGap, let index = session.route.segment(at: puck.s)?.index {
             let origin = Reroute.puckOrigin(puck)
@@ -454,6 +456,11 @@ final class GuidanceStore {
             }
         }
         liveActivity.update(content)
+        let then = summary?.then.map {
+            ($0.instruction.kind.rawValue, GuidanceText.nextRoad(session.route, $0, s: puck?.s ?? 0, destination: session.destination))
+        }
+        WatchLinkService.shared.publishGuidance(content, destination: session.destination ?? t("guidance.arrival.destination"), mode: session.mode,
+                                                then: then)
     }
 
     private var activityStatus: GuidanceActivityAttributes.Status {
@@ -945,6 +952,7 @@ final class GuidanceStore {
         content.road = puck.flatMap { GuidanceText.road(GuidanceDisplay.roadLabel(line, $0.s)) }
         content.remaining = DurationFormat.long(Date.now.timeIntervalSince(roam.startedAt))
         liveActivity.update(content)
+        WatchLinkService.shared.publishGuidance(content, destination: t("guidance.free.title.\(roam.mode.rawValue)"), mode: roam.mode.rawValue)
     }
 
     // MARK: Lanes

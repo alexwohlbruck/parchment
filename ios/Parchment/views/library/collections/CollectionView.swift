@@ -4,6 +4,9 @@ import SwiftUI
 /// `Collection.vue`: a collection's header, its archived banner or locked notice, and its places with a search,
 /// sort and type filter. The map draws its markers while it's open and fits them once.
 struct CollectionView: View {
+    @Environment(MapStore.self) private var map
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     let id: String
 
     @State private var query = ""
@@ -19,7 +22,7 @@ struct CollectionView: View {
     private let bookmarks = BookmarksStore.shared
     private let points = PrivatePointsStore.shared
     private let categories = CategoryStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let banners = BannerStore.shared
 
     var body: some View {
@@ -169,7 +172,7 @@ struct CollectionView: View {
                 .font(.subheadline.weight(.medium))
         }
         .padding(12)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 12, style: .continuous))
+        .insetCard()
     }
 
     private func removeButton(_ bookmark: Bookmark, _ collection: Collection) -> some View {
@@ -216,8 +219,8 @@ struct CollectionView: View {
 
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
-        SheetZoom.shared.push(route, from: Self.zoomID(bookmark))
-        PlaceService.shared.open(place, route: route)
+        zoom.push(route, from: Self.zoomID(bookmark))
+        scope.places.open(place, route: route)
     }
 
     /// Unlike the web, the page reloads when its id changes.
@@ -250,6 +253,6 @@ struct CollectionView: View {
         let coordinates = places.compactMap(\.coordinates)
         guard !coordinates.isEmpty else { return }
         fitted = true
-        MapStore.shared.fit(coordinates, maxZoom: 15)
+        map.fit(coordinates, maxZoom: 15)
     }
 }

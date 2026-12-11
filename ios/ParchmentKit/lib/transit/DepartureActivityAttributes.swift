@@ -1,4 +1,6 @@
+#if os(iOS) && !targetEnvironment(macCatalyst)
 import ActivityKit
+#endif
 import AppIntents
 import Foundation
 
@@ -18,7 +20,7 @@ public nonisolated struct ActivityLine: Codable, Hashable, Sendable {
 }
 
 /// The countdown to one departure, outside guidance. It ticks on its own; the app updates it only when the time moves.
-public nonisolated struct DepartureActivityAttributes: ActivityAttributes {
+public nonisolated struct DepartureActivityAttributes: Codable {
     public nonisolated struct ContentState: Codable, Hashable, Sendable {
         public var departure: Date
         public var realtime: Bool
@@ -49,6 +51,10 @@ public nonisolated struct DepartureActivityAttributes: ActivityAttributes {
     }
 }
 
+// Live Activities aren't on the Mac.
+#if os(iOS) && !targetEnvironment(macCatalyst)
+nonisolated extension DepartureActivityAttributes: ActivityAttributes {}
+
 public struct EndDepartureCountdownIntent: LiveActivityIntent {
     public static let title: LocalizedStringResource = "platform.departure.stop"
 
@@ -61,3 +67,4 @@ public struct EndDepartureCountdownIntent: LiveActivityIntent {
         return .result()
     }
 }
+#endif

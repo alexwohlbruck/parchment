@@ -1,14 +1,15 @@
 package app.parchment.lib.layout
 
 /**
- * The shell's layout, chosen from the window and its posture alone (24b, 24d): phone sheets; the floating bottom-start card on
- * a phone on its side and from medium width; a cover screen's map and search button; tabletop's map above the hinge.
+ * The shell's layout, chosen from the window, its posture and its input (24b, 24d, 24g): phone sheets; the floating
+ * bottom-start card on a phone on its side and from medium width; a cover screen's map and search button; tabletop's map
+ * above the hinge; and on an expanded window driven by a mouse or trackpad, the sidebar and side panel.
  */
 enum class LayoutMode {
-    Phone, Landscape, Cover, Tabletop, Medium, Expanded;
+    Phone, Landscape, Cover, Tabletop, Medium, Expanded, Desktop;
 
     /** The desktop control corners, the zoom default and the large Settings dialog. */
-    val wide: Boolean get() = this == Medium || this == Expanded
+    val wide: Boolean get() = this == Medium || this == Expanded || this == Desktop
 
     /** The sheets drawn as the floating card at the bottom-start corner. */
     val floating: Boolean get() = wide || this == Landscape

@@ -144,11 +144,13 @@ const endLabel = computed(() => (props.segments.length ? formatClock(end.value) 
         :px-per-minute="pxPerMinute"
         :waypoints="waypoints"
         :inset="INSET"
+        :marker="progressX"
       />
       <template v-if="progressX != null">
         <div
-          class="pointer-events-none absolute inset-y-0 right-[-12px] z-[30] bg-background/55"
-          :style="{ left: `${progressX}px` }"
+          v-if="profiles.length"
+          class="pointer-events-none absolute top-0 -right-3 z-[30] bg-background/55"
+          :style="{ left: `${progressX}px`, height: `${barY - BAR_CENTER}px` }"
         />
         <div
           class="pointer-events-none absolute z-[40] size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-background bg-primary shadow-sm"

@@ -62,6 +62,7 @@ sealed interface Route {
     data class Offline(val from: String? = null) : Route { override val name = AppRoute.OFFLINE }
     data object Signin : Route { override val name = AppRoute.SIGNIN }
     data class OAuthConsent(val query: kotlin.collections.Map<String, String> = emptyMap()) : Route { override val name = AppRoute.OAUTH_CONSENT }
+    data class LinkWatch(val code: String? = null) : Route { override val name = AppRoute.LINK_WATCH }
     data object Map : Route { override val name = AppRoute.MAP }
     data class Place(val type: String, val id: String, override val query: PlaceQuery = PlaceQuery()) : PlaceRoute {
         override val name = AppRoute.PLACE
@@ -121,8 +122,9 @@ sealed interface Route {
     /** `/library` itself redirects to its first tab, so every library route is a tab. */
     data class Library(val tab: LibraryKind) : Route { override val name = tab.tab }
     data class LibraryArchive(val kind: LibraryKind) : Route { override val name = AppRoute.LIBRARY_ARCHIVE }
-    data object LayerEditorNew : Route { override val name = AppRoute.LAYER_EDITOR_NEW }
-    data class LayerEditor(val id: String) : Route { override val name = AppRoute.LAYER_EDITOR }
+    /** [canvas] writes the layer into that canvas instead of the library (`?canvas=`); [imagery] starts a satellite imagery source (`?imagery=1`). */
+    data class LayerEditorNew(val canvas: String? = null, val imagery: Boolean = false) : Route { override val name = AppRoute.LAYER_EDITOR_NEW }
+    data class LayerEditor(val id: String, val canvas: String? = null) : Route { override val name = AppRoute.LAYER_EDITOR }
     data class CanvasEditor(val id: String) : Route { override val name = AppRoute.CANVAS_EDITOR }
     data class CanvasPublic(val token: String) : Route { override val name = AppRoute.CANVAS_PUBLIC }
     data class RoutePublic(val token: String) : Route { override val name = AppRoute.ROUTE_PUBLIC }
@@ -155,16 +157,23 @@ sealed interface Route {
 
     /** [section] is the page's scroll target, e.g. `vehicles` from the old `/settings/vehicles`. */
     data class NavigationSettings(val section: String? = null) : Route { override val name = AppRoute.NAVIGATION_SETTINGS }
-    data object AskSettings : Route { override val name = AppRoute.ASK_SETTINGS }
-    data object Connections : Route { override val name = AppRoute.CONNECTIONS }
-    data object Integrations : Route { override val name = AppRoute.INTEGRATIONS }
+    data class AskSettings(val section: String? = null) : Route { override val name = AppRoute.ASK_SETTINGS }
+    data class Connections(val section: String? = null) : Route { override val name = AppRoute.CONNECTIONS }
+
+    /** [capability] preselects a capability filter; [focus] seeds the search with one integration (`?integration=`). */
+    data class Integrations(val capability: String? = null, val focus: String? = null) : Route { override val name = AppRoute.INTEGRATIONS }
     data object SystemIntegrations : Route { override val name = AppRoute.SYSTEM_INTEGRATIONS }
     data object Developer : Route { override val name = AppRoute.DEVELOPER }
 
     data class Note(val id: String) : Route { override val name = AppRoute.NOTE }
-    data object NoteCreate : Route { override val name = AppRoute.NOTE_CREATE }
-    data object QuickEditNew : Route { override val name = AppRoute.QUICK_EDIT_NEW }
-    data class QuickEditElement(val type: String, val id: String) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
+    /** `/note/create?lat&lng&text&place`: the point, text to start from, and the place found on the web it's about. */
+    data class NoteCreate(val lat: Double? = null, val lng: Double? = null, val text: String? = null, val place: String? = null) : Route {
+        override val name = AppRoute.NOTE_CREATE
+    }
+    data class QuickEditNew(val lat: Double? = null, val lng: Double? = null, val place: String? = null) : Route {
+        override val name = AppRoute.QUICK_EDIT_NEW
+    }
+    data class QuickEditElement(val type: String, val id: String, val place: String? = null) : Route { override val name = AppRoute.QUICK_EDIT_ELEMENT }
     data object Lookout : Route { override val name = AppRoute.LOOKOUT }
     data class FriendDetail(val handle: String) : Route { override val name = AppRoute.FRIEND_DETAIL }
     data class DeviceDetail(val id: String) : Route { override val name = AppRoute.DEVICE_DETAIL }
@@ -186,10 +195,10 @@ val Route.container: RouteContainer
         Route.Map, Route.Signin -> RouteContainer.Dashboard
         Route.Guidance, Route.RoutePreview -> RouteContainer.Immersive
         is Route.Street -> RouteContainer.HiddenUi
-        is Route.OAuthConsent, is Route.NotFound -> RouteContainer.Page
+        is Route.OAuthConsent, is Route.LinkWatch, is Route.NotFound -> RouteContainer.Page
         Route.Settings, is Route.Account, Route.Passkeys, Route.Sessions, is Route.Behavior, is Route.Appearance, Route.SatelliteImagery, Route.Users,
         is Route.UserDetail, Route.Roles, is Route.RoleDetail, Route.Permissions, is Route.PermissionDetail,
-        is Route.NavigationSettings, Route.AskSettings, Route.Connections, Route.Integrations,
+        is Route.NavigationSettings, is Route.AskSettings, is Route.Connections, is Route.Integrations,
         Route.SystemIntegrations, Route.Developer -> RouteContainer.SettingsDialog
         else -> RouteContainer.ContentSheet
     }
@@ -199,6 +208,11 @@ val Route.sheet: SheetMeta
     get() = when (this) {
         is Route.Directions -> SheetMeta(half = null, headerControls = true)
         is Route.CanvasEditor -> SheetMeta(peekDp = 160, half = 0.4f, dismissable = false)
-        is PlaceRoute, is Route.SearchResults, is Route.TransitRoute -> SheetMeta(headerControls = true)
+        is PlaceRoute, is Route.SearchResults, is Route.TransitRoute, Route.MyLocation,
+        is Route.Library, is Route.LibraryArchive, Route.Lookout, is Route.Timeline, is Route.Ask, is Route.ConnectOpenRouter,
+        Route.OfflineMaps, Route.OfflineMapsNew, is Route.OfflineMapsEdit, is Route.Note, is Route.NoteCreate,
+        is Route.QuickEditNew, is Route.QuickEditElement, is Route.Trip,
+        Route.RouteBuilder, is Route.RouteBuilderEdit, is Route.RouteDetail, is Route.LayerEditorNew, is Route.LayerEditor,
+        -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

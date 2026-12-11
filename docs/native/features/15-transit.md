@@ -316,6 +316,7 @@ The route's own `?complex=1` is added at request time, which 10b already passes 
 
 - **Dropped:** runs more than 1 min past.
 - **Route key:** short name, else long name, else id. Routes are ordered by `orderBullets`, not by the soonest run.
+  - **Numbered trains (native only):** when one route id appears under several short names, the feed names each train (Metro-North's New Haven line runs as 1404, 1504…). The groups then follow their soonest run, bullet order breaking ties. The web still lists these by train number.
 - **Direction key:**
   1. `directionLabel` (the platform sign)
   2. else `headsign`

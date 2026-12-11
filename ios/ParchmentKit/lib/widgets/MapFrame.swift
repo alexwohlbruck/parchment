@@ -40,11 +40,14 @@ public nonisolated struct MapSnapshot: Codable, Hashable, Sendable {
     public var file: String
     public var frame: MapFrame
     public var drawnAt: Date
+    /// The short credit line the widget draws; the image carries none.
+    public var attribution: String?
 
-    public init(file: String, frame: MapFrame, drawnAt: Date) {
+    public init(file: String, frame: MapFrame, drawnAt: Date, attribution: String? = nil) {
         self.file = file
         self.frame = frame
         self.drawnAt = drawnAt
+        self.attribution = attribution
     }
 
     /// The feed's key for a widget size and appearance.
@@ -61,7 +64,7 @@ public nonisolated enum AroundYou {
     public static let redrawAfter: TimeInterval = 6 * 3600
 
     public static func needsRedraw(_ snapshot: MapSnapshot?, here: Coordinates, now: Date) -> Bool {
-        guard let snapshot else { return true }
+        guard let snapshot, snapshot.attribution != nil else { return true }
         return snapshot.frame.center.meters(to: here) > redrawDistance || now.timeIntervalSince(snapshot.drawnAt) > redrawAfter
     }
 

@@ -113,6 +113,25 @@ final class LayerEditsStore {
     }
 
     /// A new group goes after everything at the top level.
+    /// The layer editor's Save: a new layer goes last in the library, and new imagery first in the imagery stack.
+    func save(_ fields: [String: JSONValue], editing existing: UserLayer?) async -> Bool {
+        await write { server in
+            if let existing {
+                let updated = try await self.service.updateLayer(existing.id, fields, server: server)
+                self.replace(updated)
+                return
+            }
+            var create = fields
+            create["order"] = .number(Double(self.layers.library.layers.count))
+            create["groupId"] = .null
+            let created = try await self.service.createLayer(create, server: server)
+            self.layers.setUserLayers(self.layers.userLayers + [created])
+            if fields["type"]?.stringValue == LayerDraft.imagery {
+                MapSettingsStore.shared.satelliteImagery = [created.id] + MapSettingsStore.shared.satelliteImagery
+            }
+        }
+    }
+
     func createGroup(_ draft: GroupDraft) async -> Bool {
         let order = (layers.library.mainItems.map(\.order).max() ?? -1) + 1
         return await write { server in

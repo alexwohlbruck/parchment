@@ -4,13 +4,14 @@ import SwiftUI
 /// Search results for a text, category or brand search, as `views/search/Search.vue`: the list in the content sheet
 /// while the map shows them as badges.
 struct SearchView: View {
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     @Environment(\.locale) private var locale
     @State private var isNearEnd = false
 
-    private let store = SearchStore.shared
-    private let service = SearchResultsService.shared
+    @Environment(SearchStore.self) private var store
+    private var service: SearchResultsService { scope.searchResults }
     private let categories = CategoryStore.shared
     private let palette = CategoryPaletteStore.shared
 
@@ -121,13 +122,7 @@ struct SearchView: View {
     private var emptyState: some View {
         if isCurrent, places.isEmpty, !store.isLoading {
             if store.isOffline {
-                ContentUnavailableView {
-                    Label("offline.emptyState.title", systemImage: "wifi.slash")
-                } description: {
-                    Text("offline.emptyState.description")
-                } actions: {
-                    Button("offline.retry") { service.retry() }.buttonStyle(.bordered)
-                }
+                OfflineListState(retry: { service.retry() })
             } else if let error = store.error {
                 ContentUnavailableView {
                     Label("search.error.title", systemImage: "exclamationmark.triangle")

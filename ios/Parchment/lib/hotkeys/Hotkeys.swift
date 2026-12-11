@@ -94,6 +94,25 @@ nonisolated enum Hotkey: String, CaseIterable, Sendable {
         }
     }
 
+    /// The Mac's menu bar (24g): Settings in the app menu, search as Edit → Find, the map and the card in View, and
+    /// pages, Directions and location in Go, as Maps on Mac.
+    nonisolated enum MacMenu: Sendable {
+        case app, edit, view, go
+    }
+
+    var macMenu: MacMenu {
+        switch self {
+        case .settings: .app
+        case .search: .edit
+        case .zoomIn, .zoomOut, .resetNorth, .layers, .toggleCard: .view
+        case .palette, .directions, .gotoDashboard, .gotoDirections, .gotoLibrary, .gotoLookout, .gotoTimeline,
+             .gotoOfflineMaps, .back, .close, .locate: .go
+        }
+    }
+
+    /// The Mac's sidebar has the system's Show Sidebar (⌃⌘S), so ⌥⌘S isn't bound there.
+    static func items(inMac menu: MacMenu) -> [Hotkey] { allCases.filter { $0.macMenu == menu && $0 != .toggleCard } }
+
     /// The pages ⌘1 to ⌘6 open, in the spec's order.
     static let gotoPages: [Hotkey] = [.gotoDashboard, .gotoDirections, .gotoLibrary, .gotoLookout, .gotoTimeline, .gotoOfflineMaps]
 

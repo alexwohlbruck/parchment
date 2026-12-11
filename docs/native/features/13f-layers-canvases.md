@@ -28,7 +28,7 @@ Layers are plain text; canvases can be private. The layer editor and the canvas 
 
 | What | Waits for | Why |
 |---|---|---|
-| New layer and Edit layer (`/layers/new`, `/layers/:id/edit`, `LayerEditor.vue`, `SourceForm`, `StyleForm`, `ImportStyleDialog`) | Layer editor | A style and source editor |
+| New layer and Edit layer (`/layers/new`, `/layers/:id/edit`, `LayerEditor.vue`, `SourceForm`, `StyleForm`, `ImportStyleDialog`) | Layer editor | Built in [27](27-route-builder-layer-editor.md) |
 | Opening a canvas (`/canvases/:id`) and drawing canvases on the map: the row's **Show on the map** switch, and the layers sheet's Canvases tab rows | Canvas editor | Canvas rendering (`useCanvasRendering`, the layer stack, annotations) is the editor's engine. Until then the route keeps its placeholder, and the Canvases tab of the layers sheet keeps 09's empty state. |
 | Switching a canvas's privacy, and canvas share links | 13g, 13h | |
 

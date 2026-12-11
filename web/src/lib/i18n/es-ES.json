@@ -59,6 +59,7 @@
     "enabled": "Habilitado",
     "all": "Todos",
     "recents": "Recientes",
+    "pinned": "Fijados",
     "seeAll": "Ver todo",
     "timeAgo": {
       "justNow": "ahora mismo",
@@ -82,7 +83,8 @@
     "comingSoon": "Próximamente",
     "retry": "Reintentar",
     "moveUp": "Subir",
-    "moveDown": "Bajar"
+    "moveDown": "Bajar",
+    "openInNewWindow": "Abrir en una ventana nueva"
   },
   "history": {
     "undone": "Deshecho",
@@ -225,6 +227,7 @@
       "search": {
         "name": "Buscar lugares",
         "description": "Buscar lugares, negocios y servicios",
+        "keywords": "encontrar localizar",
         "arguments": {
           "places": {
             "name": "Lugares"
@@ -350,11 +353,13 @@
       },
       "toggleTheme": {
         "name": "Cambiar tema",
-        "description": "Cambiar entre temas claro y oscuro"
+        "description": "Cambiar entre temas claro y oscuro",
+        "keywords": "modo sistema oscuro claro"
       },
       "updateThemeColor": {
         "name": "Actualizar color del tema",
         "description": "Cambiar el color principal de la aplicación",
+        "keywords": "acento paleta",
         "arguments": {
           "color": {
             "name": "Color"
@@ -435,11 +440,13 @@
       },
       "openHotkeysMenu": {
         "name": "Atajos de teclado",
-        "description": "Ver todos los atajos de teclado disponibles"
+        "description": "Ver todos los atajos de teclado disponibles",
+        "keywords": "ayuda"
       },
       "updateLanguage": {
         "name": "Cambiar idioma",
         "description": "Cambiar el idioma de la aplicación",
+        "keywords": "idioma traducir",
         "arguments": {
           "language": {
             "name": "Idioma"
@@ -591,6 +598,7 @@
         }
       }
     },
+    "noResults": "Sin comandos coincidentes",
     "toggleState": {
       "shown": "Visible",
       "hidden": "Oculto"
@@ -1079,7 +1087,6 @@
     "toward": "hacia {headsign}",
     "arriveAtStop": "Llega a {stop}",
     "trainNumber": "Tren {number}",
-    "or": "o",
     "title": "Direcciones",
     "planRouteFromHere": "Planificar ruta desde aquí",
     "directionsHere": "Direcciones a aquí",
@@ -1288,7 +1295,6 @@
         "driving": "Conduce"
       },
       "yourVehicle": "tu {vehicle}",
-      "route": "Ruta",
       "allTurns": "{n} indicación | Las {n} indicaciones",
       "hideTurns": "Ocultar indicaciones",
       "showCompleted": "Mostrar completado",
@@ -1318,7 +1324,6 @@
       "handoff": {
         "lockUp": "Aparca la bici",
         "park": "Aparca",
-        "pickUp": "Recoge {vehicle}",
         "getIn": "Sube a tu {vehicle}",
         "getOn": "Súbete a tu {vehicle}"
       },
@@ -1428,6 +1433,11 @@
       "mostly": "Mayormente {label}",
       "pair": "{first} y {second}"
     },
+    "entrance": {
+      "enterAt": "Entra por {place}",
+      "exitAt": "Sal por {place}",
+      "enterToward": "Entra · {description}"
+    },
     "fare": {
       "estimate": "≈ {price}",
       "unlock": "{price} de desbloqueo",
@@ -1502,6 +1512,25 @@
         "straightToHere": "Línea recta hasta aquí",
         "roadsToHere": "Seguir calles hasta aquí",
         "remove": "Quitar punto"
+      },
+      "title": {
+        "create": "Crear una ruta",
+        "edit": "Editar ruta"
+      },
+      "hint": "Toca el mapa para añadir puntos. La ruta sigue los caminos entre ellos.",
+      "save": {
+        "route": "Guardar ruta",
+        "changes": "Guardar cambios",
+        "description": "Ponle nombre a tu ruta para encontrarla después.",
+        "namePlaceholder": "Nombre de la ruta",
+        "descriptionPlaceholder": "Descripción (opcional)",
+        "private": "Ruta privada",
+        "privateHint": "Cifrada de extremo a extremo. No se puede compartir por enlace."
+      },
+      "errors": {
+        "noRoute": "No se pudo actualizar la ruta. Prueba a mover un punto",
+        "failed": "No se encontró una ruta. Inténtalo de nuevo",
+        "saveFailed": "No se pudo guardar la ruta"
       }
     },
     "title": "Biblioteca",
@@ -1618,8 +1647,8 @@
         "description": "Modificar detalles del marcador"
       },
       "deleteCollection": {
-        "title": "Eliminar Colección",
-        "description": "¿Estás seguro de que deseas eliminar \"{name}\"? Esta acción no se puede deshacer."
+        "title": "¿Eliminar «{name}»?",
+        "description": "Sus lugares siguen guardados. Las personas con las que la compartiste pierden el acceso."
       },
       "deleteRoute": {
         "title": "¿Eliminar «{name}»?",
@@ -1734,6 +1763,24 @@
       "linkRevokeFailed": "No se pudo desactivar el enlace para compartir",
       "deleteFailed": "No se pudo eliminar esta ruta"
     },
+    "routeInsights": {
+      "chart": "Altitud a lo largo de la ruta",
+      "highest": "Más alto",
+      "lowest": "Más bajo",
+      "steepest": "Más empinado",
+      "surfaces": {
+        "paved": "Asfaltado",
+        "unpaved": "Sin asfaltar",
+        "unknown": "Desconocido"
+      },
+      "share": "{percent} {surface}",
+      "climbs": "Subidas",
+      "climb": "{distance} al {grade}",
+      "climbDetail": "+{gain} · hasta {grade} · a {distance}",
+      "category": "Cat. {category}",
+      "categoryHC": "HC",
+      "turns": "Giros"
+    },
     "routeImport": {
       "draw": "Dibujar una ruta",
       "action": "Importar GPX o KML",
@@ -1792,8 +1839,6 @@
       "deleteError": "Error al eliminar colección",
       "addBookmarkSuccess": "Añadido a {collectionName}",
       "addBookmarkError": "Error al añadir marcador a la colección",
-      "removeBookmarkSuccess": "Eliminado de la colección",
-      "removeBookmarkError": "Error al eliminar marcador de la colección",
       "fetchBookmarksError": "Error al obtener marcadores en la colección",
       "updateBookmarkSuccess": "Marcador actualizado correctamente en la colección",
       "updateBookmarkError": "Error al actualizar marcador en la colección"
@@ -1903,6 +1948,10 @@
       "cycling": "Pedaleaste {distance}",
       "walking": "Caminaste {distance}",
       "transit": "Viajaste en transporte {distance}"
+    },
+    "ride": {
+      "stations": "{from} → {to}",
+      "label": "Viajaste en la {lines} de {from} a {to}"
     },
     "lessThanMinute": "<1min",
     "visits": {
@@ -2088,7 +2137,7 @@
       "encryptionKey": "Clave de cifrado",
       "signingKey": "Clave de firma",
       "removeFriend": "Eliminar amigo",
-      "removeConfirmation": "¿Estás seguro de que quieres eliminar a {name} como amigo? Esto también detendrá todo el intercambio de ubicación.",
+      "removeConfirmation": "Ninguno de los dos verá ya la ubicación del otro.",
       "syncKeys": "Sincronizar claves",
       "syncingKeys": "Sincronizando claves…",
       "keysSynced": "Claves sincronizadas",
@@ -2178,6 +2227,15 @@
   },
   "dashboard": {
     "title": "Panel",
+    "status": {
+      "thinking": "Pensando…",
+      "answerReady": "Respuesta lista",
+      "invitations": "1 invitación | {count} invitaciones",
+      "sharing": "Compartiendo con 1 | Compartiendo con {count}",
+      "pending": "1 por sincronizar | {count} por sincronizar",
+      "notSaved": "No se guardó todo",
+      "notAnswered": "No se pudo responder"
+    },
     "yourPlaces": {
       "title": "Frecuentes",
       "add": "Añadir frecuente",
@@ -2202,6 +2260,8 @@
     "maximize": "Maximizar",
     "showPanel": "Mostrar panel",
     "hidePanel": "Ocultar panel",
+    "goMenu": "Ir",
+    "panelWidth": "Ancho del panel",
     "toggle": "Alternar navegación",
     "toggleDescription": "Alternar la barra lateral de navegación entre minimizada y expandida"
   },
@@ -2237,9 +2297,7 @@
       "adaptiveSpeechDescription": "Hasta 1,5× cuando los giros llegan rápido",
       "title": "Navegación paso a paso",
       "cameraMode": "Cámara",
-      "cameraModeDescription": "Cómo te sigue el mapa",
       "bearingMode": "Dirección de la cámara",
-      "bearingModeDescription": "Hacia dónde mira el mapa",
       "autoSwitchDocks": "Cambiar de estación",
       "autoSwitchDocksDescription": "Si la tuya está llena o sin bicis",
       "speedDisplay": "Indicador de velocidad",
@@ -2329,9 +2387,6 @@
     },
     "menu": {
       "searchAlongRoute": "Buscar en la ruta",
-      "search": "Buscar",
-      "addStop": "Añadir parada",
-      "report": "Reportar",
       "steps": "Pasos",
       "routes": "Rutas",
       "title": "Opciones",
@@ -2347,7 +2402,6 @@
     "arrival": {
       "destination": "Tu destino",
       "at": "Llegada a las {time}",
-      "nextLeg": "Siguiente tramo",
       "done": "Listo",
       "continue": "Continuar"
     },
@@ -2812,7 +2866,6 @@
         "transit": "viaja"
       },
       "go": "Vamos",
-      "notYet": "Todavía no",
       "docksFree": "{n} anclaje libre | {n} anclajes libres"
     },
     "transit": {
@@ -2857,9 +2910,7 @@
       },
       "gotOff": "Ya me bajé",
       "missedVehicle": "El {line} ya salió",
-      "missedVehicleHint": "Toma el siguiente o busca otra ruta",
       "nextDeparture": "Siguiente salida",
-      "anotherWay": "Otra ruta",
       "noLaterRun": "No hay más salidas hoy",
       "missedStop": "Pasaste {stop}",
       "missedStopHint": "Bájate en la próxima parada",
@@ -2895,7 +2946,9 @@
         "stepOf": "{n}/{total}",
         "advancesIn": "siguiente en {duration}",
         "left": "faltan {distance}"
-      }
+      },
+      "anotherRoute": "Otra ruta",
+      "nextLine": "Siguiente {line}"
     },
     "ahead": {
       "title": "En la ruta",
@@ -2956,11 +3009,13 @@
       "title": "Rutas",
       "current": "Ruta actual",
       "protectedShare": "{n}% protegido",
-      "empty": "No hay otras rutas ahora"
+      "empty": "No hay otras rutas ahora",
+      "loading": "Buscando rutas…"
     },
     "itinerary": {
       "sooner": "Llega {duration} antes",
-      "take": "Toma el {lines}"
+      "take": "Toma el {lines}",
+      "thenLine": "{lines}, luego el {line}"
     },
     "recovery": {
       "finding": "Buscando otra forma…",
@@ -3132,10 +3187,16 @@
         "reroute": "No se puede recalcular sin conexión"
       },
       "stoppedForOther": "Las indicaciones se detuvieron porque otra app empezó a navegar"
+    },
+    "otherWindow": {
+      "title": "Ya estás navegando en otra ventana",
+      "moveHere": "Navegar aquí",
+      "show": "Mostrar esa ventana"
     }
   },
   "attribution": {
     "poweredBy": "Desarrollado por",
+    "mapData": "Datos del mapa",
     "contribute": "Contribuir",
     "improveThisMap": "Mejorar este mapa",
     "madeWith": "Hecho con ❤️ por",
@@ -3148,6 +3209,9 @@
     "openData": "Datos abiertos"
   },
   "feedback": {
+    "openBoard": "Abrir el tablero de comentarios",
+    "portalFailed": "No se pudo abrir el tablero de comentarios. Inténtalo de nuevo.",
+    "popupBlocked": "Permite las ventanas emergentes para abrir el tablero de comentarios.",
     "title": "Comentarios",
     "description": "Informa de un error o sugiere una idea. Te avisaremos cuando se publique.",
     "titleLabel": "Resumen",
@@ -3185,6 +3249,7 @@
       "nearStop": "Cerca de {stop}",
       "updatedAgo": "Actualizado {ago}",
       "transitStop": "Parada de Tránsito",
+      "departures": "Salidas",
       "upcomingDepartures": "Próximas Salidas",
       "unknownDirection": "Dirección Desconocida",
       "now": "Ahora",
@@ -3210,6 +3275,7 @@
       "followedRunUnknown": "Este {type}",
       "stopFollowing": "Dejar de seguir",
       "followRun": "Seguir este trayecto",
+      "everyNMin": "Cada {n} min",
       "stops": "Paradas",
       "alerts": {
         "title": "Aviso de servicio",
@@ -3254,7 +3320,9 @@
       "operatedBy": "Operado por {agency}",
       "providedBy": "Información de transporte proporcionada por {agency}",
       "toStop": "Hacia {stop}",
-      "routeNotFound": "Línea no encontrada"
+      "routeNotFound": "Línea no encontrada",
+      "lineUnavailable": "Línea no disponible",
+      "lineUnavailableDescription": "No pudimos cargar esta línea"
     },
     "header": {
       "showMore": "Ver más",
@@ -3675,7 +3743,6 @@
       "personal": "Personal",
       "admin": "Administración"
     },
-    "description": "Administra la configuración de tu cuenta y el comportamiento de la aplicación",
     "search": {
       "placeholder": "Buscar configuración…",
       "clear": "Limpiar búsqueda",
@@ -4186,6 +4253,11 @@
         "gridSnapModeNorthUp": "Solo hacia el norte",
         "gridSnapModeAll": "Todas las rotaciones de 90°"
       },
+      "pointer": {
+        "title": "Desplazamiento con trackpad",
+        "natural": "Mueve el mapa",
+        "classic": "Hace zoom en el mapa"
+      },
       "style": {
         "title": "Estilo",
         "mapStyle": "Estilo del mapa",
@@ -4298,6 +4370,8 @@
       "available": "Integraciones Disponibles",
       "noConfigured": "No hay integraciones configuradas",
       "noAvailable": "No hay integraciones disponibles",
+      "noResults": "Ninguna integración coincide con los filtros",
+      "searchPlaceholder": "Buscar integraciones...",
       "configure": "Configurar {name}",
       "edit": "Editar {name}",
       "success": "Éxito",
@@ -4327,10 +4401,27 @@
         "validation_error": "Por favor corrige los errores de validación antes de probar"
       },
       "filter": {
+        "label": "Filtrar",
+        "reset": "Borrar todo",
+        "cost": "Coste",
+        "free": "Gratis",
+        "paid": "De pago",
+        "hosting": "Alojamiento",
+        "cloud": "En la nube",
+        "selfHosted": "Autoalojado",
+        "status": "Estado",
         "encryption": "Cifrado",
         "serverManaged": "Gestionado por el servidor",
         "endToEnd": "Cifrado de extremo a extremo",
-        "connected": "Conectado"
+        "connected": "Conectado",
+        "notConnected": "No conectado",
+        "disabled": "Desactivado"
+      },
+      "sort": {
+        "label": "Ordenar",
+        "popularity": "Popularidad",
+        "alphabetical": "Alfabético",
+        "dateModified": "Fecha de modificación"
       },
       "capabilities": {
         "mapLayer": "Capa de mapa",
@@ -4371,6 +4462,7 @@
         "nominatim": "Geocodificación de código abierto",
         "tripadvisor": "Reseñas y recomendaciones de viajes",
         "geoapify": "Geocodificación, rutas e información de lugares",
+        "mapbox": "Mapas interactivos, geocodificación y navegación",
         "valhalla": "Motor de rutas de código abierto para navegación multimodal",
         "transitland": "Teselas y APIs de rutas de tránsito",
         "wikidata": "Base de conocimiento estructurado para enriquecer información de lugares",
@@ -4406,7 +4498,9 @@
         "disconnect": "Desconectar",
         "viewProfile": "Ver perfil de OSM",
         "configureOAuthApp": "Configurar aplicación OAuth en el servidor OSM",
-        "devCallbackInstructions": "Modo dev: Después de autorizar en el navegador, copia la URL de redirección completa y ejecuta window.__osmDevCallback('URL') en la consola"
+        "devCallbackInstructions": "Esta instancia no puede recibir la redirección. Después de autorizar, copia la URL a la que te lleva OpenStreetMap y ejecuta window.__osmDevCallback('URL') en la consola",
+        "manualCallbackNoCode": "Esa URL no tiene código de autorización. Copia la dirección completa, incluido todo lo que va después del ?",
+        "connect": "Conectar"
       },
       "viewDocs": "Ver documentación",
       "degraded": {
@@ -4414,6 +4508,84 @@
         "hint": "Las solicitudes a este servicio están fallando. Revisa su configuración de conexión.",
         "bannerTitle": "{names} no responde | Algunas integraciones no responden: {names}",
         "bannerBody": "Comprueba que el servicio esté funcionando y luego ábrelo abajo y prueba la conexión. | Comprueba que los servicios estén funcionando y luego ábrelos abajo y prueba sus conexiones."
+      },
+      "fields": {
+        "apiKey": {
+          "label": "Clave de API"
+        },
+        "mapKey": {
+          "label": "MAP_KEY"
+        },
+        "accessToken": {
+          "label": "Token de acceso"
+        },
+        "apiToken": {
+          "label": "Token de API"
+        },
+        "host": {
+          "label": "Host"
+        },
+        "url": {
+          "label": "URL de la instancia"
+        },
+        "model": {
+          "label": "Modelo",
+          "description": "Cualquier ID de modelo de OpenRouter que admita herramientas"
+        },
+        "whitelabelUrl": {
+          "label": "Sitio de marca blanca",
+          "description": "Tu sitio de reservas, donde los huéspedes pagan"
+        },
+        "widgetSecret": {
+          "label": "Secreto de firma del widget",
+          "description": "Opcional. Activa el inicio de sesión en el portal de comentarios. Cópialo en Quackback, en Settings → Widget → Install."
+        },
+        "server": {
+          "label": "Servidor",
+          "description": "A qué instancia de OpenStreetMap conectarse",
+          "values": {
+            "production": "Producción",
+            "sandbox": "Pruebas",
+            "custom": "Personalizado"
+          }
+        },
+        "customServerUrl": {
+          "label": "URL del servidor personalizado"
+        },
+        "clientId": {
+          "label": "ID de cliente"
+        },
+        "clientSecret": {
+          "label": "Secreto de cliente"
+        },
+        "redirectUri": {
+          "label": "URI de redirección",
+          "description": "Debe coincidir con la URI de redirección registrada en tu aplicación OAuth de OSM. OSM exige HTTPS."
+        },
+        "routingHost": {
+          "label": "Host de rutas",
+          "description": "Otro Barrelman con el que calcular rutas. Si no puede, responde el host de arriba."
+        },
+        "routingApiKey": {
+          "label": "Clave de API de rutas",
+          "description": "La clave de API del host de rutas, si es distinta"
+        },
+        "endpoint": {
+          "label": "Endpoint"
+        },
+        "dataset": {
+          "label": "Conjunto de datos"
+        },
+        "signerClientId": {
+          "label": "ID de cliente del firmante",
+          "description": "Permite iniciar sesión con Mangrove para escribir reseñas."
+        }
+      },
+      "validation": {
+        "required": "Obligatorio",
+        "url": "Introduce una URL válida",
+        "https": "Usa una URL https",
+        "hostOrKey": "Introduce un host o una clave de API"
       }
     },
     "system-integrations": {
@@ -4422,13 +4594,63 @@
     "users": {
       "title": "Usuarios y Roles",
       "users": {
-        "title": "Usuarios"
+        "title": "Usuarios",
+        "invite": "Invitar usuario",
+        "inviteAction": "Enviar invitación",
+        "inviteFailed": "No se pudo enviar la invitación",
+        "email": "Correo electrónico",
+        "emailInvalid": "Introduce un correo válido",
+        "status": {
+          "invited": "Invitado"
+        },
+        "sessions": "{count} sesión | {count} sesiones",
+        "empty": "No hay usuarios",
+        "notFound": "Usuario no encontrado",
+        "thisUser": "este usuario",
+        "editTitle": "Editar a {name}",
+        "updated": "Usuario actualizado",
+        "updateFailed": "No se pudo actualizar el usuario",
+        "deleteTitle": "¿Eliminar a {name}?",
+        "deleteDescription": "Se eliminará al usuario para siempre y se cerrarán todas sus sesiones.",
+        "deleted": "Usuario eliminado",
+        "deleteFailed": "No se pudo eliminar el usuario"
       },
       "roles": {
-        "title": "Roles"
+        "title": "Roles",
+        "create": "Crear rol",
+        "created": "Rol creado",
+        "idPreview": "ID: {id}",
+        "duplicate": "Ya existe un rol con este ID",
+        "system": "Sistema",
+        "custom": "Personalizado",
+        "editTitle": "Editar rol",
+        "updated": "Rol actualizado",
+        "updateFailed": "No se pudo actualizar el rol",
+        "deleteTitle": "¿Eliminar «{name}»?",
+        "deleteDescription": "Se eliminará el rol para siempre. | Se quitará el rol a {count} usuario y se eliminará para siempre. | Se quitará el rol a {count} usuarios y se eliminará para siempre.",
+        "deleted": "Rol eliminado",
+        "deleteFailed": "No se pudo eliminar el rol",
+        "notFound": "Rol no encontrado",
+        "adminAll": "Los administradores tienen todos los permisos",
+        "systemLocked": "Los roles integrados no se pueden cambiar",
+        "saveFailed": "No se pudieron cambiar los permisos del rol",
+        "assignedUsers": "Usuarios asignados"
       },
       "permissions": {
-        "title": "Permisos"
+        "title": "Permisos",
+        "rolesHint": "Roles que incluyen este permiso. Los roles integrados no se pueden cambiar.",
+        "notFound": "Permiso no encontrado"
+      },
+      "confirmTyping": "Escribe {value} para confirmar",
+      "detail": {
+        "id": "ID",
+        "created": "Creado",
+        "sessions": "Sesiones",
+        "noRoles": "Sin roles",
+        "permissions": "Permisos efectivos",
+        "permissionCount": "{count} permiso | {count} permisos",
+        "filterPermissions": "Filtrar permisos",
+        "noPermissions": "Sin permisos"
       }
     },
     "ask": {
@@ -4533,13 +4755,43 @@
     "developer": {
       "title": "Desarrollador",
       "gpxSimulator": {
-        "title": "Simulador de recorridos GPX"
+        "title": "Simulador de recorridos GPX",
+        "description": "Reproduce un archivo GPX grabado como si fuera GPS en tiempo real. Sirve para probar funciones que usan la ubicación sin moverte.",
+        "noTrack": "Ningún recorrido cargado",
+        "noTrackHint": "Elige un archivo .gpx para empezar. La app recibirá posiciones GPS simuladas en lugar de las reales.",
+        "trackMeta": "{count} puntos · {duration}",
+        "choose": "Elegir archivo",
+        "replace": "Reemplazar",
+        "unload": "Descargar",
+        "dropHere": "o suelta aquí un archivo .gpx",
+        "play": "Reproducir",
+        "pause": "Pausar",
+        "reset": "Volver al inicio",
+        "playbackSpeed": "Velocidad de reproducción",
+        "loop": "Repetir",
+        "loopDescription": "Volver a empezar cuando termine el recorrido",
+        "position": "Posición",
+        "speed": "Velocidad",
+        "heading": "Rumbo",
+        "simulateNavigation": "Simular navegación",
+        "simulateNavigationDescription": "Recorre cada ruta con GPS simulado en cuanto empieza la navegación"
       },
       "impersonation": {
         "title": "Suplantar usuario"
       },
+      "info": {
+        "title": "Sobre esta página",
+        "description": "Esta página solo se ve en modo de desarrollo.",
+        "modeTitle": "Versión de desarrollo",
+        "modeDescription": "Aquí están las herramientas solo para desarrollo. Nada de esto llega a producción."
+      },
       "buildingShading": {
-        "title": "Iluminación de edificios"
+        "title": "Iluminación de edificios",
+        "description": "Ajusta las sombras, la oclusión y los bordes de los edificios 3D. Los cambios se ven en el mapa al momento y no se guardan."
+      },
+      "batteryRun": {
+        "title": "Prueba de batería",
+        "description": "Mide el consumo de batería durante una navegación, como un trayecto simulado de 20 minutos, y copia el resultado."
       }
     },
     "user-detail": {
@@ -5236,6 +5488,7 @@
     "defaultEditComment": "Actualizar {name}",
     "connectTitle": "Conecta tu cuenta de OpenStreetMap",
     "connectDescription": "Los cambios rápidos se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez en los ajustes para empezar a editar el mapa.",
+    "connectHereDescription": "Los cambios rápidos y las notas se publican con tu propia cuenta de OpenStreetMap. Conéctala una vez para empezar a editar el mapa.",
     "connectAction": "Conectar cuenta",
     "rawKey": "clave",
     "rawValue": "valor",
@@ -5388,7 +5641,8 @@
     "autoOn": {
       "normal": "Batería al {percent}%: ahorro de batería activado",
       "extreme": "Batería al {percent}%: ahorro de batería extremo activado"
-    }
+    },
+    "system": "El ahorro de batería del teléfono está activado, así que el mapa consume menos energía"
   },
   "geoFile": {
     "export": "Exportar",
@@ -5796,6 +6050,70 @@
       "route": "Ruta guardada",
       "canvas": "Lienzo",
       "recent": "Búsqueda reciente"
+    }
+  },
+  "watch": {
+    "signIn": {
+      "title": "Inicia sesión para ver tus lugares y rutas",
+      "onPhone": "Inicia sesión en tu teléfono",
+      "useCode": "Usar un código",
+      "codeHint": "Ve a map.parchment.app/link e introduce este código",
+      "finishOnPhone": "Termina en tu teléfono",
+      "fromPhone": "Iniciando sesión como {handle}",
+      "expired": "Este código ha caducado",
+      "newCode": "Obtener un código nuevo",
+      "phoneNotification": "Inicia sesión para usar Parchment en tu reloj",
+      "denied": "Se ha rechazado el inicio de sesión"
+    },
+    "link": {
+      "title": "Iniciar sesión en un reloj",
+      "codeLabel": "Código de tu reloj",
+      "confirm": "¿Iniciar sesión en Parchment en tu {device}?",
+      "done": "Tu reloj ha iniciado sesión",
+      "invalid": "Ese código no funcionó. Revísalo e inténtalo de nuevo",
+      "signIn": "Iniciar sesión",
+      "failed": "No se pudo iniciar sesión en tu reloj. Inténtalo de nuevo",
+      "tooMany": "Demasiados intentos. Espera un minuto e inténtalo de nuevo"
+    },
+    "companion": {
+      "needed": "Abre Parchment en tu teléfono para ver tus lugares",
+      "update": "Actualiza Parchment en tu teléfono"
+    },
+    "home": {
+      "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
+      "saved": "Lugares guardados"
+    },
+    "account": {
+      "signedInAs": "Sesión iniciada como {handle}"
+    },
+    "route": {
+      "startOnPhone": "Empieza en tu teléfono"
+    },
+    "guidance": {
+      "phoneAway": "Teléfono fuera de alcance",
+      "needsPhone": "Abre Parchment en tu teléfono para empezar",
+      "then": "Luego {road}"
+    },
+    "departure": {
+      "countDown": "Cuenta atrás"
+    },
+    "leaveBy": {
+      "notify": "Sal ya hacia {place} · {plan}"
+    },
+    "offline": {
+      "times": "Los tiempos necesitan conexión",
+      "search": "La búsqueda necesita conexión"
+    },
+    "settings": {
+      "haptics": "Tocar mi muñeca antes de girar",
+      "leaveBy": "Recordarme cuándo salir"
+    },
+    "sessions": {
+      "appleWatch": "Apple Watch",
+      "wearOs": "Reloj Wear OS"
+    },
+    "store": {
+      "name": "Parchment"
     }
   },
   "errors": {

@@ -68,7 +68,8 @@ fun lineBulletBitmap(
         glyph.draw(canvas)
     } else {
         ink.textSize = (ink.textSize * scale).coerceAtMost(height * GLYPH)
-        canvas.drawText(name, box.centerX(), box.centerY() - (ink.descent() + ink.ascent()) / 2, ink)
+        val nudge = ink.labelNudge(name)
+        canvas.drawText(name, box.centerX() + nudge.dx, box.centerY() + nudge.baseline, ink)
     }
     return bitmap
 }

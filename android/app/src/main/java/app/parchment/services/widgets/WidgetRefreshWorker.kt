@@ -14,9 +14,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import app.parchment.AppContainer
 import app.parchment.ParchmentApp
-import app.parchment.lib.widgets.leaveByChanges
+import app.parchment.lib.widgets.leaveByRedrawAtMs
 import app.parchment.lib.widgets.nearbyReloadDelayMs
-import app.parchment.lib.widgets.upcomingPlans
 import java.util.concurrent.TimeUnit
 
 /**
@@ -27,11 +26,13 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
     override suspend fun doWork(): Result {
         val container = (applicationContext as ParchmentApp).container
         if (!container.platformSnapshot.snapshot.value.signedIn) return Result.success()
-        if (applicationContext.getSystemService(PowerManager::class.java).isPowerSaveMode) return Result.success()
+        // A redraw fetches nothing, so it runs in battery saver too: a countdown left standing would be wrong.
         if (inputData.getBoolean(REDRAW_ONLY, false) || container.widgetStore.fixture) {
             container.widgetSurfaces.redraw()
+            scheduleRedraw(applicationContext, container)
             return Result.success()
         }
+        if (applicationContext.getSystemService(PowerManager::class.java).isPowerSaveMode) return Result.success()
         refresh(applicationContext, container)
         return Result.success()
     }
@@ -90,16 +91,21 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             if (surfaces.lineStatus()) LineStatusRefresh.refresh(container, now)
             if (surfaces.wantToGo()) WantToGoRefresh.refresh(context, container, now)
             if (surfaces.friends() || surfaces.aroundYou()) FriendsRefresh.refresh(container, now)
-            if (surfaces.aroundYou()) AroundYouRefresh.refresh(context, container, now)
+            if (surfaces.aroundYou() || surfaces.nearby()) AroundYouRefresh.refresh(context, container, now)
             if (surfaces.yourWeek()) WeekRefresh.refresh(container, now)
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
             val cache = container.widgetStore.cache()
             val boardsIn = listOfNotNull(cache.nearby?.let { nearbyReloadDelayMs(it.stations, now) })
             (boardsIn + listOfNotNull(leaveByAt?.minus(now)?.coerceAtLeast(MIN_RELOAD_MS))).minOrNull()?.let { soon(context, it) }
-            container.widgetStore.cache().leaveBy?.let { leaveBy ->
-                upcomingPlans(leaveBy.plans, null, now).firstOrNull()?.let { leaveByChanges(it.leaveMs, now).firstOrNull() }
-            }?.let { redrawIn(context, it - now) }
+            scheduleRedraw(context, container)
+        }
+
+        /** Leave by's words change each minute on their own; a redraw then is a re-render only, no fetch and no network. */
+        private suspend fun scheduleRedraw(context: Context, container: AppContainer) {
+            if (!container.widgetSurfaces.leaveBy()) return
+            val now = System.currentTimeMillis()
+            container.widgetStore.cache().leaveBy?.let { leaveByRedrawAtMs(it.plans, null, now) }?.let { redrawIn(context, it - now) }
         }
 
     }

@@ -6,7 +6,7 @@ import UIKit
 /// for it, and its actions.
 @Observable
 final class MapContextMenuStore {
-    static let shared = MapContextMenuStore()
+    static var shared: MapContextMenuStore { WindowRegistry.shared.active.contextMenu }
 
     enum Presentation: Equatable { case card, pointer }
 
@@ -27,8 +27,7 @@ final class MapContextMenuStore {
     private let map: MapStore
     private let tools: MapToolsStore
 
-    init(router: Router = .shared, directions: DirectionsStore = .shared, places: PlaceService = .shared, map: MapStore = .shared,
-         tools: MapToolsStore = .shared) {
+    init(router: Router, directions: DirectionsStore, places: PlaceService, map: MapStore, tools: MapToolsStore) {
         self.router = router
         self.directions = directions
         self.places = places
@@ -102,6 +101,18 @@ final class MapContextMenuStore {
     func directionsHere() { act { $0.directionsTo($1) } }
     func planRouteFrom() { act { $0.directionsFrom($1) } }
     func addStop() { act { $0.fillFromMap($1, place: nil) } }
+
+    func addNote() {
+        guard let p = spot?.point else { return }
+        close()
+        router.push(.noteCreate(NoteCreateQuery(lat: p.lat, lng: p.lng)))
+    }
+
+    func addPlace() {
+        guard let p = spot?.point else { return }
+        close()
+        router.push(.quickEditNew(QuickEditQuery(lat: p.lat, lng: p.lng)))
+    }
 
     private func act(_ change: (DirectionsStore, Coordinates) -> Void) {
         guard let p = spot?.point else { return }

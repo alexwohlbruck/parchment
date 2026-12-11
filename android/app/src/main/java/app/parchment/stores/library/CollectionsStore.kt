@@ -164,6 +164,12 @@ class CollectionsStore(
         }
     }
 
+    /** Creates one without an undoable notice, for an import that makes several at once. */
+    suspend fun createQuietly(draft: CollectionDraft): Collection {
+        val session = session ?: error("No account open")
+        return service.create(session.server, session.account.userId, draft).also(::upsert)
+    }
+
     suspend fun update(id: String, draft: CollectionDraft): Collection? {
         val session = session ?: return null
         val current = get(id) ?: return null

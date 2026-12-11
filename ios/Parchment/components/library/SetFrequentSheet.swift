@@ -16,7 +16,7 @@ struct SetFrequentSheet: View {
 
     private let saved = SavedPlaceActions()
     private let search = SearchService.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     private var label: String { String(localized: String.LocalizationValue(Frequents.meta(type).labelKey)) }
 

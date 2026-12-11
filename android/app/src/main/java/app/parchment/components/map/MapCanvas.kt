@@ -1,5 +1,7 @@
 package app.parchment.components.map
 
+import app.parchment.components.shell.LaunchSplash
+import app.parchment.components.shell.LaunchTiming
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,7 +34,6 @@ import app.parchment.lib.map.startCameraRecording
 import android.app.Activity
 import java.io.File
 import app.parchment.lib.map.RenderQuality
-import app.parchment.lib.map.SUSTAINED_WARM_MS
 import app.parchment.lib.map.ThermalTier
 import app.parchment.lib.map.isLowEndDevice
 import app.parchment.lib.map.mapPlacementIntervalMs
@@ -46,7 +47,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import app.parchment.lib.map.interaction.placementModeFor
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -147,11 +150,13 @@ import org.maplibre.android.style.sources.RasterDemSource
 import org.maplibre.android.style.sources.TileSet
 import org.maplibre.android.style.terrain.Terrain
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 private const val LOCATE_ZOOM = 15.0
+private const val USER_DOT_HIT_DP = 30f
 private const val TILT_EPSILON_DEG = 0.5f
 private const val DEFAULT_FIT_DURATION_MS = 1_000
 private const val SNAP_EASE_MS = 300
@@ -233,6 +238,9 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Pixels the guidance dash's column covers at the start edge (24e), which guidance cameras and fits frame beside. */
     var guidanceStartPadding by mutableIntStateOf(0)
+
+    /** Pixels the desktop sidebar and panel always cover at the start edge (24g), which the attribution sits past. */
+    var shellStartPadding by mutableIntStateOf(0)
 
     /** Whether the open view's sheet or panel has settled and the map's padding beneath it is final, for framing. */
     val framingReady: Boolean get() = contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
@@ -317,6 +325,10 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** Each gesture's first touch, and whether a mouse made it. */
     var onGestureStart: ((byMouse: Boolean) -> Unit)? = null
+
+    /** How a point goes down after the latest gesture: aimed with the crosshair by touch, tapped by a mouse. */
+    var placement by mutableStateOf(placementModeFor(null))
+        internal set
 
     /** Called for a single tap on a basemap POI, once a double tap is ruled out. */
     var onPoiTap: ((TappedPoi, Coordinates) -> Unit)? = null
@@ -409,6 +421,8 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** A saved route's line, while its page is open. */
     var routeLine by mutableStateOf<RouteLineDrawing?>(null)
+    /** Counts route line redraws, so layers that sit among the line's layers can restack after them. */
+    var routeLinesDrawn by mutableIntStateOf(0)
 
     /** The open Timeline's trips and stops. */
     var timeline by mutableStateOf<app.parchment.lib.timeline.TimelineDrawing?>(null)
@@ -462,6 +476,19 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
 
     /** A recent place's marker was tapped, by its place id. */
     var onRecentPlaceTap: ((String) -> Unit)? = null
+
+    /** A tap on the location dot, which opens My location (`user-location-layer.ts`). */
+    var onUserDotTap: (() -> Unit)? = null
+
+    /** The location dot, when it's on the map and within a finger of [screen]. */
+    internal fun userDotAt(screen: PointF, density: Float): Boolean {
+        val map = map ?: return false
+        val component = map.locationComponent
+        if (!component.isLocationComponentActivated || !component.isLocationComponentEnabled) return false
+        val location = component.lastKnownLocation ?: return false
+        val dot = map.projection.toScreenLocation(LatLng(location.latitude, location.longitude))
+        return hypot(dot.x - screen.x, dot.y - screen.y) <= USER_DOT_HIT_DP * density
+    }
 
     /** The canvases each renderer draws ([CanvasRenderKey]), bottom first. */
     var canvasDrawings by mutableStateOf<Map<String, List<app.parchment.lib.canvas.render.RenderableCanvas>>>(emptyMap())
@@ -798,6 +825,8 @@ fun MapCanvas(
     val powerSave = rememberPowerSaveMode()
     val thermal = rememberThermalTier()
     val carConnected by LocalAppContainer.current.carConnected.collectAsStateWithLifecycle()
+    val mapSettings by LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle()
+    SideEffect { mapView.pointerGestures = mapSettings.pointerGesture }
     LaunchedEffect(state.map, state.guidance != null, powerSave, thermal, terrain3d, carConnected) {
         val map = state.map ?: return@LaunchedEffect
         frameCap.carConnected = carConnected
@@ -807,6 +836,18 @@ fun MapCanvas(
         frameCap.heavy3d = terrain3d
         frameCap.apply()
         frameCap.applyQuality(map)
+    }
+    DisposableEffect(mapView) {
+        val listener = MapView.OnDidFinishRenderingFrameWithStatsListener { fully, _ ->
+            LaunchTiming.mark("first map frame")
+            if (state.isStyleLoaded) {
+                LaunchTiming.mark("first styled frame")
+                LaunchSplash.mapDrew(fully)
+            }
+            if (fully) LaunchTiming.mark("map fully rendered")
+        }
+        mapView.addOnDidFinishRenderingFrameListener(listener)
+        onDispose { mapView.removeOnDidFinishRenderingFrameListener(listener) }
     }
     if (frameStats) DisposableEffect(mapView) {
         val window = FrameStatsWindow()
@@ -942,6 +983,12 @@ fun MapCanvas(
                     return@addOnMapClickListener true
                 }
                 if (state.onPriorityTap?.invoke(screen) == true) return@addOnMapClickListener true
+                state.onUserDotTap?.let { onTap ->
+                    if (state.userDotAt(screen, density)) {
+                        onTap()
+                        return@addOnMapClickListener true
+                    }
+                }
                 map.searchResultAt(screen, density)?.let { id ->
                     state.onSearchResultTap?.invoke(id)
                     return@addOnMapClickListener true
@@ -976,7 +1023,10 @@ fun MapCanvas(
                 onPress(Coordinates(latLng.latitude, latLng.longitude), screen, mapView.startedByMouse)
                 true
             }
-            mapView.onGestureStart = { byMouse -> state.onGestureStart?.invoke(byMouse) }
+            mapView.onGestureStart = { byMouse ->
+                state.placement = placementModeFor(byMouse)
+                state.onGestureStart?.invoke(byMouse)
+            }
             mapView.touchObserver = { event -> state.touchObserver?.invoke(event) }
             mapView.onModifierDrag = { kind, dx, dy ->
                 val camera = map.cameraPosition
@@ -985,6 +1035,25 @@ fun MapCanvas(
                     ModifierDrag.Tilt -> CameraUpdateFactory.tiltTo((camera.tilt - dy * DRAG_DEGREES_PER_PX).coerceIn(0.0, map.maxPitch))
                 }
                 map.moveCamera(moved)
+            }
+            fun pointerGesture() {
+                state.gestureSinceIdle = true
+                state.onUserGesture?.invoke()
+            }
+            mapView.onPointerZoom = { levels, x, y ->
+                val held = map.projection.fromScreenLocation(PointF(x, y))
+                // zoomBy(_, Point) re-centres on the point rather than holding it, so the map is shifted back after.
+                map.moveCamera(CameraUpdateFactory.zoomBy(levels))
+                // Off the globe there's no point to hold, so the zoom stays about the centre.
+                if (held.latitude.isFinite() && abs(held.latitude) < 85) {
+                    val moved = map.projection.toScreenLocation(held)
+                    if (moved.x.isFinite() && moved.y.isFinite()) map.scrollBy(x - moved.x, y - moved.y)
+                }
+                pointerGesture()
+            }
+            mapView.onPointerPan = { dx, dy ->
+                map.scrollBy(dx, dy)
+                pointerGesture()
             }
             mapView.onSecondaryClick = { x, y ->
                 val latLng = map.projection.fromScreenLocation(PointF(x, y))
@@ -1023,6 +1092,7 @@ fun MapCanvas(
             applyBuildings3d(loaded, style.controls.buildings3d, currentBuildings3d)
             state.planView?.styleLoaded(style.globe)
             state.loadedStyle = LoadedStyle(loaded, style)
+            LaunchTiming.mark("style loaded")
         }
     }
 
@@ -1088,6 +1158,9 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
+    RouteBuilderLineEffect(state)
+    LayerPreviewEffect(state)
+    RouteInsightsEffect(state)
     TimelineLayerEffect(state)
     GuidanceRouteEffect(state, mapView)
     UserLocationDotEffect(state)
@@ -1120,15 +1193,23 @@ fun MapCanvas(
         state.map?.moveCamera(CameraUpdateFactory.paddingTo(if (state.isRtl) 0.0 else start, 0.0, if (state.isRtl) start else 0.0, state.bottomPadding.toDouble()))
     }
 
+    var meshCredits by remember { mutableStateOf(emptyList<String>()) }
+    DisposableEffect(mapView, state.map) {
+        val map = state.map
+        val listener = MapView.OnMeshCreditsChangedListener { meshCredits = map?.meshCredits?.toList().orEmpty() }
+        mapView.addOnMeshCreditsChangedListener(listener)
+        onDispose { mapView.removeOnMeshCreditsChangedListener(listener) }
+    }
+
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize().then(rememberMapSemantics(state)))
         state.map?.let { map ->
             val density = LocalDensity.current
             // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
             val card = if (wide) floatingCard.end + ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN
-            val start = maxOf(card, with(density) { state.guidanceStartPadding.toDp() } + ATTRIBUTION_MARGIN)
+            val start = maxOf(card, with(density) { maxOf(state.guidanceStartPadding, state.shellStartPadding).toDp() } + ATTRIBUTION_MARGIN)
             val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
-            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom))
+            AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom), googleMark = meshCredits.isNotEmpty())
         }
     }
 }
@@ -1267,35 +1348,19 @@ private fun rememberThermalTier(): ThermalTier {
     val power = remember(context) { context.getSystemService(PowerManager::class.java) }
     var status by remember(power) { mutableIntStateOf(power.currentThermalStatus) }
     var headroom by remember(power) { mutableFloatStateOf(Float.NaN) }
-    var lightSinceMs by remember(power) {
-        mutableStateOf(if (power.currentThermalStatus >= PowerManager.THERMAL_STATUS_LIGHT) SystemClock.elapsedRealtime() else null)
-    }
     var tier by remember(power) { mutableStateOf(thermalTierOf(status)) }
 
     fun recompute() {
-        val warmForMs = lightSinceMs?.let { SystemClock.elapsedRealtime() - it } ?: 0L
-        tier = thermalTierOf(status, headroom, tier, warmForMs)
+        tier = thermalTierOf(status, headroom, tier)
     }
 
     DisposableEffect(context, power) {
         val listener = PowerManager.OnThermalStatusChangedListener { next ->
             status = next
-            if (next >= PowerManager.THERMAL_STATUS_LIGHT) {
-                if (lightSinceMs == null) lightSinceMs = SystemClock.elapsedRealtime()
-            } else {
-                lightSinceMs = null
-            }
             recompute()
         }
         power.addThermalStatusListener(context.mainExecutor, listener)
         onDispose { power.removeThermalStatusListener(listener) }
-    }
-
-    LaunchedEffect(lightSinceMs) {
-        val since = lightSinceMs ?: return@LaunchedEffect
-        val remaining = SUSTAINED_WARM_MS - (SystemClock.elapsedRealtime() - since)
-        if (remaining > 0) delay(remaining)
-        recompute()
     }
 
     LaunchedEffect(power) {

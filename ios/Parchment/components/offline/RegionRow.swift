@@ -11,6 +11,7 @@ struct RegionRowActions {
 
 /// `RegionRow.vue`: an area's name, its status line and progress, with Pause or Resume, and the More menu.
 struct RegionRow: View {
+    @Environment(Router.self) private var router
     let region: OfflineRegion
     let actions: RegionRowActions
 
@@ -19,7 +20,7 @@ struct RegionRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Button {
-                Router.shared.push(.offlineMapsEdit(id: region.id))
+                router.push(.offlineMapsEdit(id: region.id))
             } label: {
                 HStack(spacing: 12) {
                     ItemIcon("Map", color: .cobalt, size: .sm)
@@ -110,13 +111,14 @@ struct RegionRow: View {
 
 /// The More menu, shared by the row's button and its context menu.
 struct RegionMenuItems: View {
+    @Environment(Router.self) private var router
     let region: OfflineRegion
     let actions: RegionRowActions
 
     private let store = OfflineStore.shared
 
     var body: some View {
-        Button("offlineMaps.actions.edit", systemImage: "crop") { Router.shared.push(.offlineMapsEdit(id: region.id)) }
+        Button("offlineMaps.actions.edit", systemImage: "crop") { router.push(.offlineMapsEdit(id: region.id)) }
         Button("offlineMaps.actions.update", systemImage: "arrow.clockwise") { Task { await store.update(region.id) } }
             .disabled(region.status == .downloading)
         Menu {

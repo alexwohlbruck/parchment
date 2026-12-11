@@ -93,9 +93,12 @@ class IdentityStore(
         private set
 
     /** Paints from disk: the seed, the cached identity and the reminder state. */
+    /** A debug launch's seed, held with no server check (`--es fixture-seed`). */
+    var fixtureSeed: ByteArray? = null
+
     override suspend fun open(account: AccountSession) {
         this.account = account
-        adoptSeed(seeds.load(account.account))
+        adoptSeed(fixtureSeed ?: seeds.load(account.account))
         val cached = account.documents.get(IDENTITY_DOCUMENT)?.let { runCatching { json.decodeFromString(Identity.serializer(), it) }.getOrNull() }
         val savedFor = account.settings.get(WORDS_SAVED_FOR)
         val remindAfter = account.settings.get(REMIND_AFTER)?.toLongOrNull()
@@ -118,6 +121,7 @@ class IdentityStore(
 
     /** The bootstrap step (`initialize` and `verifyAndSyncKeys`): revocation, then reconciling keys. */
     suspend fun refresh() {
+        if (fixtureSeed != null) return
         val account = account ?: return
         loading = true
         publish()

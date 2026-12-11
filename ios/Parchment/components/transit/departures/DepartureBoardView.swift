@@ -21,7 +21,7 @@ struct DepartureBoardView: View {
             .scrollTargetLayout()
         }
         .scrollPosition(id: $position, anchor: .leading)
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.never)
         .contentMargins(.horizontal, 16, for: .scrollContent)
         .padding(.horizontal, -16)
         .mask {
@@ -83,7 +83,7 @@ struct DepartureBoardView: View {
             .monospacedDigit()
             .frame(width: 78)
             .padding(.vertical, 10)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 12, style: .continuous))
+            .insetCard()
             .overlay {
                 if card.planned {
                     RoundedRectangle(cornerRadius: 12, style: .continuous)

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Measure's panel (`MeasureTool.vue`): the distance of an open path, or the area and perimeter of a closed one.
 struct MeasureToolView: View {
-    private let store = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var store
 
     var body: some View {
         let locale = MapToolsStore.locale

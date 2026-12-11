@@ -1,5 +1,9 @@
 package app.parchment.views.map
 
+import app.parchment.components.map.RouteBuilderCrosshair
+import app.parchment.components.map.RouteBuilderPlaceButton
+import app.parchment.components.power.BatterySaverControl
+import app.parchment.components.weather.WeatherControl
 import app.parchment.LocalAppContainer
 import androidx.compose.runtime.DisposableEffect
 import app.parchment.components.ui.HoverTooltip
@@ -91,12 +95,21 @@ import app.parchment.components.sheet.ContentSheet
 import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.components.shell.nav.MobileNavigation
+import app.parchment.components.shell.nav.DesktopShell
+import app.parchment.components.shell.nav.rememberDesktopShellState
+import app.parchment.components.shell.LocalShellStart
+import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.LayersPreview
 import app.parchment.router.LocalAppNavigator
 import app.parchment.components.map.OffscreenMarkerHint
+import app.parchment.components.map.markers.DeviceMarkers
 import app.parchment.components.map.markers.FriendMarkers
 import app.parchment.components.map.markers.TrackerMarkers
+import app.parchment.components.map.markers.NoteMarkers
+import app.parchment.components.map.markers.CentrePin
 import app.parchment.components.vehicles.VehiclePickBanner
+import app.parchment.components.vehicles.VehiclePickCrosshair
+import app.parchment.components.vehicles.VehiclePickPlaceButton
 import app.parchment.components.guidance.GuidanceResumeOffer
 import androidx.compose.animation.core.animateDpAsState
 import app.parchment.components.guidance.RETURN_BAR_INSET
@@ -158,12 +171,23 @@ fun MapScreen(
     val contentShown = contentOpen || contentState.detent != SheetDetent.Hidden
     val measuredPeeks = remember { mutableStateMapOf<Any, Dp>() }
 
+    val desktop = LocalLayoutMode.current == LayoutMode.Desktop && !publicOnly
+    val shell = rememberDesktopShellState(LocalScreenLayout.current.widthDp, LocalLaunchOptions.current.sidebar)
+    var shellEnd by remember { mutableStateOf(0.dp) }
+    if (!desktop) shellEnd = 0.dp
+
     ContentSheetEffects(contentState, dashboardState, content.lastOrNull(), onDismissed = navigator::home)
-    MapScreenShortcuts(enabled = !uiHidden && !publicOnly, onLayers = { layersOpen = true }, onToggleCard = { (if (contentOpen) contentState else dashboardState).toggleRaised() })
+    MapScreenShortcuts(
+        enabled = !uiHidden && !publicOnly,
+        onLayers = { layersOpen = true },
+        onToggleCard = { if (desktop) shell.panelShown = !shell.panelShown else (if (contentOpen) contentState else dashboardState).toggleRaised() },
+        onToggleSidebar = { shell.sidebarExpanded = !shell.sidebarExpanded }.takeIf { desktop },
+    )
 
     val photoViewer = remember { PhotoViewerState() }
     SharedTransitionLayout(Modifier.fillMaxSize()) {
     CompositionLocalProvider(LocalPhotoViewer provides photoViewer, LocalPhotoTransitionScope provides this) {
+    CompositionLocalProvider(LocalShellStart provides shellEnd) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
         val mode = LocalLayoutMode.current
@@ -171,10 +195,12 @@ fun MapScreen(
         val card = rememberFloatingCard()
         val wide = mode.floating
         val tabletopMapBottom = screen.mapBottom?.let { with(LocalDensity.current) { it.dp.toPx() } }
-        LaunchedEffect(dashboardState, containerHeight) {
+        LaunchedEffect(dashboardState, containerHeight, desktop) {
+            if (desktop) return@LaunchedEffect run { mapCanvasState.bottomInset = 0 }
             snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
         }
-        LaunchedEffect(contentState) {
+        LaunchedEffect(contentState, desktop) {
+            if (desktop) return@LaunchedEffect snapshotFlow { navigator.contentStack.isNotEmpty() && shell.panelShown }.collect { mapCanvasState.contentSheetAtRest = it }
             snapshotFlow { contentState.detent != SheetDetent.Hidden && abs(contentState.top - contentState.offsets.of(contentState.detent)) < 1f }
                 .collect { mapCanvasState.contentSheetAtRest = it }
         }
@@ -183,7 +209,14 @@ fun MapScreen(
         val cardEnd = with(LocalDensity.current) { card.mapStart.toPx() }
         // A floating sheet raised past its peek covers the start column, so the camera centres beside it; at its peek it covers the foot.
         // In tabletop the map has the half above the hinge to itself.
-        LaunchedEffect(containerHeight, cardEnd, tabletopMapBottom) {
+        val shellEndPx = with(LocalDensity.current) { shellEnd.toPx() }
+        LaunchedEffect(containerHeight, cardEnd, tabletopMapBottom, desktop, shellEndPx) {
+            // The desktop sidebar and panel cover the start column whatever they hold; only the map's own sheets cover the foot.
+            mapCanvasState.shellStartPadding = if (desktop) shellEndPx.roundToInt() else 0
+            if (desktop) return@LaunchedEffect snapshotFlow { mapCanvasState.coveredBottom.toFloat() }.collect { bottom ->
+                mapCanvasState.startPadding = shellEndPx.roundToInt()
+                mapCanvasState.bottomPadding = min(bottom, containerHeight * MAX_OBSTRUCTING_RATIO).roundToInt()
+            }
             if (tabletopMapBottom != null) {
                 mapCanvasState.startPadding = 0
                 mapCanvasState.bottomPadding = (containerHeight - tabletopMapBottom).roundToInt()
@@ -233,9 +266,15 @@ fun MapScreen(
         val offerInset by animateDpAsState(if (resumeOffer.shown) RETURN_BAR_INSET else 0.dp, label = "resumeOffer")
         val topBar = LocalTopBarInset.current
         TrackerMarkers(mapCanvasState)
+        DeviceMarkers(mapCanvasState)
         FriendMarkers(mapCanvasState)
+        NoteMarkers(mapCanvasState)
+        CentrePin(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)
+        app.parchment.components.map.RouteBuilderOverlay(mapCanvasState)
+        RouteBuilderCrosshair(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
+        VehiclePickCrosshair(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
         val mapStart = with(LocalDensity.current) { if (wide) mapCanvasState.startPadding.toDp() else 0.dp }
         Box(Modifier.fillMaxSize().padding(start = mapStart)) {
             SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar + offerInset))
@@ -244,7 +283,14 @@ fun MapScreen(
 
         val pinSheetTop = { if (pinSheetState.offsets.hidden > 0f) pinSheetState.top else containerHeight }
         val toolSheetTop = { if (toolsUi.sheet.offsets.hidden > 0f) toolsUi.sheet.top else containerHeight }
-        val sheetTop = { min(min(pinSheetTop(), toolSheetTop()), if (contentShown) min(contentState.top, dashboardState.top) else dashboardState.top) }
+        val sheetTop = {
+            val mapSheets = min(pinSheetTop(), toolSheetTop())
+            when {
+                desktop -> mapSheets
+                contentShown -> min(mapSheets, min(contentState.top, dashboardState.top))
+                else -> min(mapSheets, dashboardState.top)
+            }
+        }
         val statusTop = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat() + with(LocalDensity.current) { topBar.toPx() }
         toolsUi.visibleTop = { statusTop }
         toolsUi.visibleBottom = sheetTop
@@ -253,13 +299,18 @@ fun MapScreen(
         val chrome = Modifier.graphicsLayer { this.alpha = alpha() }
         val chromeVisible by remember(wide) { derivedStateOf { alpha() > 0f } }
 
-        // Weather and the battery saver will sit here, as on the web.
-        Row(
-            Modifier
+        // `Map.vue`'s top-left corner: weather, then the battery saver.
+        if (chromeVisible) Column(
+            chrome
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp, start = CONTROL_MARGIN),
-        ) {}
+                .padding(top = 8.dp + topBar + offerInset, start = CONTROL_MARGIN + mapStart),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (desktop) PanelToggleControl(shell.panelShown) { shell.panelShown = !shell.panelShown }
+            WeatherControl(mapCanvasState)
+            BatterySaverControl()
+        }
         val zoomShown = !screen.narrow && LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(mode.wide) == ZoomVisibility.Always
         if (chromeVisible) Column(
             chrome
@@ -310,7 +361,7 @@ fun MapScreen(
             onOpen = rememberOpenStreetView(),
             modifier = if (wide) {
                 Modifier.align(Alignment.BottomStart).windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(start = floatingCardTrailing + FLOATING_MARGIN, bottom = FLOATING_MARGIN + 32.dp)
+                    .padding(start = (if (desktop) shellEnd else floatingCardTrailing) + FLOATING_MARGIN, bottom = FLOATING_MARGIN + 32.dp)
             } else {
                 chrome
                     .align(Alignment.BottomStart)
@@ -325,13 +376,24 @@ fun MapScreen(
             chrome
                 .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 8.dp + topBar, start = 12.dp, end = 12.dp)
+                .padding(top = 8.dp + topBar, start = 12.dp + mapStart, end = 12.dp)
                 .widthIn(max = 560.dp),
         )
-        MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
+        if (desktop) {
+            DesktopShell(
+                shell,
+                navigator,
+                routeContent = routeContent,
+                onMapStart = { shellEnd = it },
+                accountMenuOpen = accountMenuOpen,
+                initialSearch = initialSearch,
+            )
+        } else {
+            MobileNavigation(dashboardState, navigator::navigate, Modifier.fillMaxSize(), covered = contentOpen, accountMenuOpen = accountMenuOpen, initialSearch = initialSearch)
+        }
 
         val shown = if (contentOpen) content else lastContent.routes
-        if (contentShown && shown.isNotEmpty()) {
+        if (!desktop && contentShown && shown.isNotEmpty()) {
             val meta = shown.last().sheet
             ContentSheet(
                 state = contentState,
@@ -356,6 +418,8 @@ fun MapScreen(
 
         MapToolsHost(mapCanvasState, toolsUi, containerHeight)
         MapToolPlaceButton(toolsUi, mapCanvasState, containerHeight)
+        RouteBuilderPlaceButton(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
+        VehiclePickPlaceButton(mapCanvasState, { toolsUi.visibleTop() }, { toolsUi.visibleBottom() }, containerHeight)
         MapContextMenuHost(mapCanvasState, pinSheetState) { row, menu ->
             val placement = if (menu.presentation == ContextPresentation.Pointer) PlacementMode.Tap else PlacementMode.Crosshair
             toolsUi.controller.openFromMenu(row, menu.spot.point, ScreenPoint(menu.x.toDouble(), menu.y.toDouble()), placement)
@@ -369,23 +433,29 @@ fun MapScreen(
             onDismiss = { layersOpen = false },
         )
     }
+    }
     PhotoViewerOverlay(photoViewer)
     }
     }
 }
 
-/** Ctrl+Shift+L opens Layers and Ctrl+Alt+S raises or lowers the top sheet, while the map's chrome shows. */
+/**
+ * Ctrl+Shift+L opens Layers and Ctrl+Alt+S raises or lowers the top sheet (shows or hides the desktop panel), while the
+ * map's chrome shows. Ctrl+Shift+S collapses or expands the desktop sidebar where there is one.
+ */
 @Composable
-private fun MapScreenShortcuts(enabled: Boolean, onLayers: () -> Unit, onToggleCard: suspend () -> Unit) {
+private fun MapScreenShortcuts(enabled: Boolean, onLayers: () -> Unit, onToggleCard: suspend () -> Unit, onToggleSidebar: (() -> Unit)?) {
     val shortcuts = LocalAppContainer.current.keyShortcuts
     val scope = rememberCoroutineScope()
     val layers by rememberUpdatedState(onLayers)
     val toggle by rememberUpdatedState(onToggleCard)
+    val toggleSidebar by rememberUpdatedState(onToggleSidebar)
     if (enabled) DisposableEffect(shortcuts) {
         val unregister = shortcuts.registerWhileTyping { event, typing ->
             when (event.shortcutAction(typing, immersive = false)) {
                 ShortcutAction.Layers -> layers()
                 ShortcutAction.ToggleCard -> scope.launch { toggle() }
+                ShortcutAction.ToggleSidebar -> toggleSidebar?.invoke() ?: return@registerWhileTyping false
                 else -> return@registerWhileTyping false
             }
             true
@@ -405,6 +475,17 @@ private fun MapControls(mapCanvasState: MapCanvasState, onLayers: () -> Unit) {
         }
     }
     LocateControl(mapCanvasState)
+}
+
+/** The desktop panel's show and hide, first in the map's start corner, as Google Maps' collapse tab beside its panel. */
+@Composable
+private fun PanelToggleControl(shown: Boolean, onToggle: () -> Unit) {
+    val label = stringResource(if (shown) R.string.navigation__hidePanel else R.string.navigation__showPanel)
+    HoverTooltip(label) {
+        MapControlButton(onClick = onToggle) {
+            Icon(painterResource(if (shown) R.drawable.ic_left_panel_close else R.drawable.ic_left_panel_open), contentDescription = label)
+        }
+    }
 }
 
 /**

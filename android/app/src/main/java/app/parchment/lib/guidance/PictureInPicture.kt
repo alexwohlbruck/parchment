@@ -11,3 +11,6 @@ fun pipPhase(state: GuidanceState): PipPhase = when {
     state.status == GuidanceStatus.Arrived -> PipPhase.Arrived
     else -> PipPhase.Guiding
 }
+
+/** Leaving the app shrinks guidance into picture-in-picture, except on a laptop, which nobody drives with (24g). */
+fun pipOnLeave(phase: PipPhase, laptop: Boolean): Boolean = !laptop && phase == PipPhase.Guiding

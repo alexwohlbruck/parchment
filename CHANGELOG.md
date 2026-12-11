@@ -63,6 +63,7 @@
 * iPhone and Android: the app opens on the Parchment mark in light or dark, then fades into the map once it's drawn, with no blank screen in between.
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
+* iPhone and Android: panning back over hills and mountains is smoother, since the map reuses the ground it just drew.
 * Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
 * The old desktop and mobile apps are retired, replaced by the new iPhone and Android apps. On a computer, use Parchment on the web.
 * Android: the Leave by widget says "Leave in 5 min" instead of a ticking timer.

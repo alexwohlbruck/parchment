@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
@@ -285,8 +288,22 @@ class FriendsStore(
             "friend-invitation:rejected" to run { loadInvitations() },
             "friend-invitation:cancelled" to run { loadInvitations() },
             "user:profile-updated" to run { refresh() },
+            "location-settings:changed" to { payload ->
+                val o = payload as? JsonObject
+                val sender = (o?.get("senderHandle") as? JsonPrimitive)?.contentOrNull
+                val onRequest = (o?.get("locationOnRequest") as? JsonPrimitive)?.booleanOrNull
+                if (sender != null && onRequest != null) setOnRequest(sender, onRequest)
+            },
             RealtimeEvents.RECONNECTED to run { loadAll() },
         )
+    }
+
+    /** A friend turned "Let me know when friends check my location" on or off; on, their marker goes at once. */
+    var onOnRequest: (handle: String) -> Unit = {}
+
+    fun setOnRequest(handle: String, onRequest: Boolean) {
+        _friends.value = _friends.value.map { if (Handle.same(it.friendHandle, handle)) it.copy(locationOnRequest = onRequest) else it }
+        if (onRequest) onOnRequest(handle)
     }
 
     companion object {

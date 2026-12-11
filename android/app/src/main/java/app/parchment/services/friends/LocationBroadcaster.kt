@@ -1,10 +1,7 @@
 package app.parchment.services.friends
 
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.location.Location
-import android.os.BatteryManager
 import android.os.PowerManager
 import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
@@ -13,6 +10,8 @@ import app.parchment.lib.identity.FriendShare
 import app.parchment.lib.identity.FriendShareBinding
 import app.parchment.lib.time.isoString
 import app.parchment.types.Coordinates
+import app.parchment.services.devices.withBattery
+import app.parchment.types.BroadcastResult
 import app.parchment.types.OutgoingLocation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,7 +37,16 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
 
     var sender: () -> Sender? = { null }
     var recipients: suspend () -> List<Recipient> = { emptyList() }
-    var send: suspend (List<OutgoingLocation>) -> Unit = {}
+    var send: suspend (List<OutgoingLocation>) -> List<BroadcastResult> = { emptyList() }
+
+    /** The server refused because another device is the primary. */
+    var onNotPrimary: () -> Unit = {}
+
+    /** A broadcast went out; the device's own report rides on it. */
+    var onSent: (LocationData, still: Boolean) -> Unit = { _, _ -> }
+
+    /** The device can be woken for a fix, so a still phone refreshes less (20h *Relaxed cadence*). */
+    var pushRoute: () -> Boolean = { false }
 
     private val _tier = MutableStateFlow(SharingTier.Foreground)
     val tier: StateFlow<SharingTier> = _tier.asStateFlow()
@@ -56,6 +64,11 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
     private var stillAnchor: Coordinates? = null
     private var stillSince: Long? = null
     private var still = false
+
+    val isStill get() = still
+
+    /** The last fix moved faster than walking pace. */
+    val isMoving get() = (fix?.speed ?: 0.0) > MOVING_SPEED
 
     fun start() {
         if (running) return
@@ -121,30 +134,20 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
     }
 
     private fun gate(fix: LocationData) =
-        running && !inFlight && FriendLocation.shouldBroadcast(fix.coordinates, clock(), retryAt, lastTime, lastPosition)
+        running && !inFlight && FriendLocation.shouldBroadcast(fix.coordinates, clock(), retryAt, lastTime, lastPosition, pushRoute())
 
     private suspend fun broadcast() {
         val location = fix ?: return
-        val me = sender() ?: return
         if (inFlight) return
         inFlight = true
         try {
             val targets = recipients()
             if (targets.isEmpty()) return mark(location)
-            val plaintext = withBattery(location).toJsonText()
-            val rows = targets.mapNotNull { target ->
-                val sentAt = isoString(clock())
-                try {
-                    val blob = FriendShare.encrypt(plaintext, me.signingPrivateKey, target.encryptionKey, FriendShareBinding(me.handle, target.handle, sentAt))
-                    OutgoingLocation(target.handle, blob, sentAt)
-                } catch (_: Exception) {
-                    null
-                }
-            }
-            if (rows.isNotEmpty()) send(rows)
+            sendOnce(location, targets)
             mark(location)
             failures = 0
             retryAt = null
+            onSent(location, still)
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -155,19 +158,32 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
         }
     }
 
+    /**
+     * One fix to these friends, sealed once each. Answers to a request carry its id. A `not-primary` refusal stops the
+     * broadcaster.
+     */
+    suspend fun sendOnce(location: LocationData, targets: List<Recipient>, requestId: String? = null) {
+        val me = sender() ?: return
+        val plaintext = withBattery(context, location).toJsonText()
+        val rows = targets.mapNotNull { target ->
+            val sentAt = isoString(clock())
+            try {
+                val blob = FriendShare.encrypt(plaintext, me.signingPrivateKey, target.encryptionKey, FriendShareBinding(me.handle, target.handle, sentAt))
+                OutgoingLocation(target.handle, blob, sentAt, requestId)
+            } catch (_: Exception) {
+                null
+            }
+        }
+        if (rows.isEmpty()) return
+        if (send(rows).any { it.reason == NOT_PRIMARY }) {
+            stop()
+            onNotPrimary()
+        }
+    }
+
     private fun mark(location: LocationData) {
         lastTime = clock()
         lastPosition = location.coordinates
-    }
-
-    private fun withBattery(location: LocationData): LocationData {
-        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return location
-        val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-        if (level < 0 || scale <= 0) return location
-        val status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-        return location.copy(battery = level.toDouble() / scale, batteryCharging = charging)
     }
 
     /** Still once no fix has left a 10 m circle for 3 minutes; any fix outside it is moving again. */
@@ -201,5 +217,7 @@ class LocationBroadcaster(private val context: Context, private val scope: Corou
     private companion object {
         const val STILL_AFTER_MS = 3 * 60_000L
         const val STILL_RADIUS_M = 10.0
+        const val MOVING_SPEED = 1.0
+        const val NOT_PRIMARY = "not-primary"
     }
 }

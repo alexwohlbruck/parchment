@@ -441,7 +441,7 @@ private fun Editor(id: String) {
     fun choose(kind: String) {
         if (kind == "people") {
             addLayerJson(peopleLayer())
-            val positions = container.friendLocationsStore.positions.value.values.map { listOf(it.location.lng, it.location.lat) }
+            val positions = container.friendLocationsStore.mapPositions.value.values.map { listOf(it.location.lng, it.location.lat) }
             boundsOf(positions)?.let(::frame)
             return
         }

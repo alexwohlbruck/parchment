@@ -74,7 +74,7 @@ fun FriendMarkers(state: MapCanvasState) {
     val navigator = LocalAppNavigator.current
     val library by container.layersStore.library.collectAsStateWithLifecycle()
     val permissions by container.authStore.permissions.collectAsStateWithLifecycle()
-    val positions by container.friendLocationsStore.positions.collectAsStateWithLifecycle()
+    val positions by container.friendLocationsStore.mapPositions.collectAsStateWithLifecycle()
     val tick by container.locationSharingStore.tick.collectAsStateWithLifecycle()
     val shown = (container.friendsFixture || library.isLayerVisible(FRIENDS_LAYER)) && remember(permissions) { container.canReadSocial() }
     LaunchedEffect(shown) { if (shown) container.friendLocationsStore.hydrate() }

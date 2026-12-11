@@ -17,6 +17,8 @@ data class Friendship(
     val status: String = "accepted",
     val establishedAt: String? = null,
     val createdAt: String = "",
+    /** They let friends check only on request (20h-d), and share with the user. */
+    val locationOnRequest: Boolean = false,
 )
 
 @Serializable

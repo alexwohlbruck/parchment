@@ -77,7 +77,7 @@ fun DesktopNavigation(
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
     val toggleLabel = stringResource(R.string.navigation__toggle)
     val settings = stringResource(R.string.settings__title)
-    val account = me?.name ?: stringResource(R.string.profileMenu__accountAndSettings)
+    val account = me?.name ?: stringResource(R.string.settings__account__title)
     val openSettings: () -> Unit = { open(SidebarDestination.Settings) }
 
     if (!expanded) {

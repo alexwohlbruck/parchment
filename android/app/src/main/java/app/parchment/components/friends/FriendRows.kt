@@ -43,7 +43,9 @@ fun friendRow(friend: Friendship, position: FriendPosition?, now: Long, onOpen: 
         supporting = "${Handle.alias(friend.friendHandle)}@${Handle.domain(friend.friendHandle)}",
         leading = { Avatar(friend.friendPicture, nameInitials(name), size = 40.dp) },
         trailing = { FriendMenu(onSyncKeys, onRemove) },
-        caption = position?.let { { LocationLine(it, now) } },
+        caption = if (friend.locationOnRequest) {
+            { TapToSeeLine() }
+        } else position?.let { { LocationLine(it, now) } },
         onClick = onOpen,
     )
 }
@@ -60,6 +62,15 @@ fun LocationLine(position: FriendPosition, now: Long) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** 20h-d: a friend who lets others check only on request shows no time ago, only how to look. */
+@Composable
+fun TapToSeeLine() {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_visibility), contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("friends.looks.tapToSee"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

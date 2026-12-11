@@ -23,6 +23,10 @@ settings:
     DEVELOPMENT_TEAM: QPNGAD5BD2
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # 20h push: YES once Push Notifications (`aps-environment`) and `com.apple.developer.location.push` are granted
+    # and added to the app's and ParchmentLocationPush's entitlements. With NO the app registers no push token.
+    PARCHMENT_PUSH: "NO"
+    PARCHMENT_LOCATION_PUSH: "NO"
 
 targets:
   Parchment:
@@ -38,6 +42,10 @@ targets:
       - target: ParchmentWidgets
         embed: true
       - target: ParchmentShare
+        embed: true
+      - target: ParchmentLocationPush
+        embed: true
+      - target: ParchmentNotificationService
         embed: true
       - package: GRDB
       - package: NeuralVoices
@@ -70,6 +78,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         AppIdentifierPrefix: $(AppIdentifierPrefix)
+        ParchmentPush: $(PARCHMENT_PUSH)
+        ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
         CFBundleLocalizations: [en, es]
         UILaunchScreen: {}
@@ -96,6 +106,14 @@ targets:
         # Offline maps' downloads, which the system shows with the area's name and percent (21b).
         BGTaskSchedulerPermittedIdentifiers: [app.parchment.offline.download.*]
         NSSupportsLiveActivities: true
+        # The CarPlay scene beside SwiftUI's window (14h).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
         # Titles are keys in InfoPlist.xcstrings; the frequents are added at runtime (QuickActions).
@@ -170,6 +188,9 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
+        # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
+        CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
 
   ParchmentKit:
     type: framework
@@ -262,6 +283,100 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.parchment.share
         PRODUCT_NAME: ParchmentShare
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  # 20h: answers a friend's request or a locate without launching the app. Needs `com.apple.developer.location.push`
+  # (requested from Apple) in its entitlements before a device build can use it; see docs/native/features/20h.
+  ParchmentLocationPush:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentLocationPush
+        excludes:
+          - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
+      - path: Parchment/services/devices/LocationPushCache.swift
+      - path: Parchment/Localizable.xcstrings
+      - path: Parchment/lib/identity/DeviceEncryption.swift
+      - path: Parchment/lib/identity/FriendShare.swift
+      - path: Parchment/lib/identity/FriendEncryption.swift
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
+      - path: Parchment/lib/friends/LocationData.swift
+      - path: Parchment/lib/devices/RequestFix.swift
+      - path: Parchment/services/devices/RequestLedger.swift
+      - path: Parchment/services/devices/OneShotLocator.swift
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentLocationPush/ParchmentLocationPush.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentLocationPush/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.location.push.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LocationPushService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.location-push
+        PRODUCT_NAME: ParchmentLocationPush
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  # 20h-d: names the friend in a look notification.
+  ParchmentNotificationService:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ParchmentNotificationService
+        excludes:
+          - Info.plist
+      - path: Parchment/lib/identity/CryptoEnvelope.swift
+      - path: Parchment/lib/identity/KeyDerivation.swift
+      - path: Parchment/lib/identity/Handle.swift
+      - path: Parchment/services/devices/LocationPushCache.swift
+      - path: Parchment/Localizable.xcstrings
+      - path: Parchment/lib/json/JSONText.swift
+      - path: Parchment/lib/json/JSONValue.swift
+    dependencies:
+      - target: ParchmentKit
+        embed: false
+    entitlements:
+      path: ParchmentNotificationService/ParchmentNotificationService.entitlements
+      properties:
+        com.apple.security.application-groups: [group.app.parchment]
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)app.parchment.shared
+    info:
+      path: ParchmentNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Parchment
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppIdentifierPrefix: $(AppIdentifierPrefix)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.notification-service
+        PRODUCT_NAME: ParchmentNotificationService
         TARGETED_DEVICE_FAMILY: "1,2"
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

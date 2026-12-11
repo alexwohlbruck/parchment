@@ -24,7 +24,7 @@ class VectorsTest {
 
     /** Kinds whose envelopes hold JSON: opening must match, byte-identical output is only expected. */
     private val jsonEnvelopeKinds = setOf(
-        "personal-blob", "collection-metadata", "collection-metadata-legacy-context", "collection-point", "sealed-record", "collection-share",
+        "personal-blob", "collection-metadata", "collection-metadata-legacy-context", "collection-point", "sealed-record", "collection-share", "device-record",
     )
 
     @Test
@@ -233,6 +233,28 @@ class VectorsTest {
                     JsonObject(mapOf("id" to JsonPrimitive(pointId)) + point.toJson())
                 },
             )
+        }
+        "device-record" -> {
+            val seed = i.hex("seed")
+            val userId = i.str("userId")
+            val deviceId = i.str("deviceId")
+            val value = i.getValue("value").jsonObject
+            if (i.str("record") == "device-info") {
+                val info = DeviceEncryption.Info(value.getValue("name").jsonPrimitive.content, value.getValue("model").jsonPrimitive.content)
+                Codec(
+                    "envelope",
+                    { r -> DeviceEncryption.sealInfo(info, seed, userId, deviceId, r) to null },
+                    { e, _ -> Json.parseToJsonElement(DeviceEncryption.openInfo(e, seed, userId, deviceId).toJsonText()) },
+                )
+            } else {
+                val location = checkNotNull(app.parchment.lib.friends.LocationData.parse(JsJson.stringify(value)))
+                val nonce = i.str("nonce")
+                Codec(
+                    "envelope",
+                    { r -> DeviceEncryption.sealLocation(location, seed, userId, deviceId, nonce, r) to null },
+                    { e, _ -> Json.parseToJsonElement(checkNotNull(DeviceEncryption.openLocation(e, seed, userId, deviceId, nonce)).toJsonText()) },
+                )
+            }
         }
         "sealed-record" -> {
             val record = checkNotNull(SealedRecordKind.fromRecordType(i.str("record")))

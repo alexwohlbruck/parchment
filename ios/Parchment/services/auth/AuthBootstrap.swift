@@ -42,7 +42,7 @@ final class AuthBootstrap {
         LegacyCaches.remove()
 
         let members: [AccountScoped] = [layers, sync, PlaceService.shared, IdentityStore.shared, IntegrationsStore.shared, TimelineStore.shared, PlaceVisitsStore.shared, HistoryStore.shared, FriendsStore.shared, FriendKeyPinsStore.shared, RevocationsStore.shared,
-                                        FriendLocationsStore.shared, LocationSharingStore.shared, VehiclesStore.shared,
+                                        FriendLocationsStore.shared, LocationSharingStore.shared, DevicesStore.shared, VehiclesStore.shared,
                                         CollectionKeysStore.shared, CollectionsStore.shared,
                                         BookmarksStore.shared, PrivatePointsStore.shared, RecentsStore.shared, AskHistoryStore.shared, RoutesStore.shared,
                                         SavedTripsStore.shared, CanvasesStore.shared, PortolanStore.shared, TransitAlertsStore.shared,
@@ -70,6 +70,7 @@ final class AuthBootstrap {
         onForeground { [weak self] in self?.foregroundRefresh() }
         onForeground { LocationRecordingStore.shared.foreground() }
         onForeground { LocationSharingStore.shared.foreground() }
+        onForeground { DevicesStore.shared.reportNow() }
         OfflineStore.shared.start()
         #if DEBUG
         if LaunchOptions.friendsFixture { FriendsFixture.install() }
@@ -119,6 +120,7 @@ final class AuthBootstrap {
         switch next {
         case .background:
             wasInBackground = true
+            DevicesStore.shared.reportNow()
             realtime.enterBackground()
             RecentsStore.shared.flushInBackground()
             OfflineStore.shared.enterBackground()

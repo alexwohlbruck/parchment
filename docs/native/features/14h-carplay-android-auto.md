@@ -336,6 +336,43 @@ Same file names on both platforms, light and dark unless noted:
 4. **Android Automotive OS** (cars running Android, Polestar, Volvo, GM): out of 14h. Shipping there means a separate build target, sign-in in the car and its own Play review.
 5. **The phone while the car shows guidance.** Default: the phone keeps the full guidance screen, as Apple Maps and Google Maps do, capped at 30 fps. Alternative: a still "Showing on your car" screen that stops the phone's map entirely while the car is connected, cooler but less useful to a passenger.
 
+## As built
+
+14h-a and 14h-b on both platforms, on `feature/native-car`. 14h-c (cluster scene, CarPlay Dashboard) isn't built.
+
+**Where it lives.** The repo's module rule wins over *The car app*'s `car/` folder: iOS `components/car/` (scene delegate, `CarApp`, `CarMapController`, `CarGuidance`, `CarGlyphs`, `CarPreviewLayers`), `services/car/CarPlanner`, `stores/car/CarStore`, `lib/car/` (`CarManeuvers`, `CarEstimates`, `CarPlaces`, `CarRoutes`); Android `services/car/` (`ParchmentCarAppService`, `CarPlanner`, `CarNotification`), `components/car/` (`CarMainSession`, `CarMapSurface`, the screens, `CarGlyphs`) and `lib/car/` (the same builders plus `CarNavigateRequest`). The car reads `GuidanceStore` and calls its existing start, stop/end, continue and mute; the only edits to shared code are the phone map's frame-cap hook, the notification's extender line and, on iOS, `MLNMapCamera.pitched` made internal.
+
+**Frame cap.** `FrameCap.carFps` / `carFrameCap` and `RenderTier.car` / `carRenderQuality` implement *Frame rate and heat*'s table; the phone's `fps(… carConnected:)` / `mapFrameCap(… carConnected =)` holds 30 without a finger and `lowered()` drops one render tier while `CarStore.isConnected` (iOS) or `AppContainer.carConnected` (Android) is set. Tests: `FrameCapTests`, `FrameCapTest`.
+
+**iOS engine check: no engine change.** `-[MLNMapView setHidden:]` already pauses the display link, so `MapScenePause` hides the phone's map on its own window scene's `didEnterBackground` and shows it on `willEnterForeground`. The car map needs nothing: the fork's `supportsBackgroundRendering` is true for a view on a screen other than the main one.
+
+**iOS.**
+- Scene manifest in `project.yml`: `UIApplicationSupportsMultipleScenes: true` plus the CarPlay role with `CarSceneDelegate`. SwiftUI keeps its own window scene, and `scenePhase` in `AppView` is that scene's. Side effect: iPad now allows more than one Parchment window.
+- **Entitlement:** `com.apple.developer.carplay-maps` is in `Parchment/CarPlaySimulator.entitlements`, used only for `sdk=iphonesimulator*` (`CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]`), so device builds still sign without it. Once Apple grants it, move the key into `project.yml`'s entitlement properties and delete the file.
+- **Map:** the user's basemap in the car's light or dark (`contentStyle`, `contentStyleDidChange`), Mercator, no decks or overlays; guidance declutters symbols as the phone does; the route uses `GuidanceRouteLayers`, the preview `CarPreviewLayers` (selected route on top, others faded); the arrow is the phone's `NavigationMarkerView`; following uses `FollowCamera` (follow-3d) in the map-button safe area. The preview fit leaves 45% of the width for CarPlay's trip card.
+- **Places:** `CarPlaces.sections` (signed out, locked, empty lines); drive times fill in per frequent through `CarPlanner.driveTime` (5 min cache). Saved places aren't drawn on the car map yet.
+- **Search:** `CPSearchTemplate` with autocomplete biased to the car map's centre (debounced 300 ms), recent searches while empty, saved-area search offline with its line. Transit lines are left out of results.
+- **Preview:** `CPTrip` with up to three `CPRouteChoice`s (`CarRoutes.choices`: drives, a final walk allowed, fastest first, "Fastest" / "{duration} slower", via the longest named road). No loading trip is shown: CarPlay rejects a trip with no choices. Failures show a `CPNavigationAlert` that stays until Done.
+- **Guidance:** `CarGuidance` mirrors `GuidanceStore` into `CPNavigationSession`: maneuver type, symbol, instruction variants, exit label, lanes (a second card with the `LaneGlyph` strip and `CPLaneGuidance`), statuses through `pauseTrip`, banner-rounded distances in the app's units (passed as both `distanceRemaining` and `distanceRemainingToDisplay`: CarPlay shows the former), time colour against the planned arrival. After a pause the maneuvers are replaced, not resumed with `resumeTrip(updatedRouteInformation:)`: CarPlay throws "Attempted to resume trip without pausing first" because a pause applies asynchronously. Faster-route offers, the leg Continue and the phone-only modes use `CPNavigationAlert`s. End calls `GuidanceStore.stop()`.
+- **Debug launch options** for screenshots: `-car-destination lat,lng,name` opens the preview on connect, `-car-start YES` starts its first route.
+
+**Android.**
+- `androidx.car.app:app` and `app-projected` 1.7.0, `minCarApiLevel` 7, navigation category, `NAVIGATION_TEMPLATES` and `ACCESS_SURFACE`, `automotive_app_desc.xml`; host validator allows all hosts in debuggable builds and the library's allowlist otherwise.
+- **Map:** `CarMapSurface` puts a `MapView` (texture mode) in a `Presentation` on a `VirtualDisplay` over the host surface; no engine change was needed to compile, and drawing on the head unit is unverified (no DHU here). The guidance route and the preview routes are GeoJSON line layers; the puck is a circle layer; following uses `frameCamera` (follow-3d, look-ahead) with padding placing the puck at the focal line of the stable area. Pan, fling, scale and click come from `SurfaceCallback`.
+- **Screens:** `CarHomeScreen` (`MapWithContentTemplate` + sectioned `ListTemplate`, Search in the header), `CarCollectionScreen`, `CarSearchScreen` (`SearchTemplate`, keyboard not shown by default), `CarPreviewScreen` (`MapWithContentTemplate`, rows with `setOnSelectedListener`, Start as the primary header action), `CarNavigationScreen` (`NavigationTemplate` from the phone's `bannerContent`, `RoutingInfo` with lanes and lanes image, `MessageInfo` statuses, End, Mute, Continue). `NavigationManager` gets `navigationStarted`, `updateTrip` when the step or shown estimate changes, and `navigationEnded`; `onStopNavigation` ends guidance; `onAutoDriveEnabled` makes the next Start drive at 15 m/s through `SimulatedLocation`, cleared when the session is destroyed.
+- **Requests from other apps:** `androidx.car.app.action.NAVIGATE` with `geo:` in `onCreateScreen` and `onNewIntent`, parsed by 23f's `geoTarget` (`carNavigateRequest`).
+- **Notification:** `GuidanceNotification` adds `carNotificationExtras`: a `CarAppExtender` with title, text, glyph, the car app as content intent and `IMPORTANCE_HIGH` for the car only (the phone's channel is unchanged).
+
+**Not built yet.**
+- 14h-c: cluster scene and metadata surfaces beyond what `add(_:)`/`updateTrip` already send, CarPlay Dashboard.
+- Android: faster-route offers in the car (the offer lives in the phone guidance screen's `AlternativeRoutes`, which isn't app-scoped); the arrival time on `Destination` uses the trip estimate for the step as well; drive times on the Frequents screen refresh by re-request only.
+- Both: the phone opening on `/navigate` after a car Start on Android (iOS pushes `.guidance`); `guidance.car.stoppedForOther` on the phone; the 8 s auto-resume of panning on Android while guiding; saved-place markers on the car map; offline banner on Android search uses the same one row.
+
+**Checked.**
+- iOS, in the Simulator's CarPlay window (opened from the command line through System Events: I/O → External Displays → CarPlay), against the production API for tiles, search and planning, with the in-app `-simulate 3` replay: connect and map, Places signed out, live search, preview with framing, Start into guidance with maneuver, distance, estimates, End and Mute. Only the dark appearance was shot: switching CarPlay's appearance means driving CarPlay's own Settings, which scripted clicks didn't reach reliably.
+- Android: compiled and unit-tested only. The Desktop Head Unit wasn't installed (no `sdkmanager` on this Mac and about 13 GB free); acceptance checks on the DHU are open.
+- Tests: `CarTests.swift` (maneuver types, exit labels, instruction variants, lanes, estimates and colours, frequents order, recents, library states, routes), `CarTest.kt` (the same on Android plus navigate intents), and the frame-cap rows on both.
+
 ## References
 
 - [CarPlay Developer Guide (PDF)](https://developer.apple.com/download/files/CarPlay-Developer-Guide.pdf): templates per category, navigation app requirements, dashboard and instrument cluster, maneuver metadata (iOS 17.4)

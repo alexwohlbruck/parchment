@@ -102,6 +102,7 @@ final class AuthStore {
 
     func signOut() async {
         let server = server
+        await DevicesStore.shared.signOut(server: server)
         await MangroveStore.shared.signOut()
         await userCache.signOut(server: server, userId: me?.id)
         if server == self.server { forget() }

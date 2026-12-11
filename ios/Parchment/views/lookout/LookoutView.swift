@@ -5,7 +5,7 @@ import SwiftUI
 struct LookoutView: View {
     let route: AppRoute
 
-    enum Tab: String, CaseIterable { case friends, trackers, invitations }
+    enum Tab: String, CaseIterable { case friends, devices, trackers, invitations }
 
     @State private var tab = Tab(rawValue: LaunchOptions.lookoutTab ?? "") ?? .friends
     @State private var adding = false
@@ -18,11 +18,13 @@ struct LookoutView: View {
     private let pins = FriendKeyPinsStore.shared
     private let identity = IdentityStore.shared
     private let vehicles = VehiclesStore.shared
+    private let devices = DevicesStore.shared
 
     var body: some View {
         List {
             switch tab {
             case .friends: friendsTab
+            case .devices: if friends.canReadSocial { DeviceList() }
             case .trackers: TrackerList()
             case .invitations: invitationsTab
             }
@@ -118,6 +120,9 @@ struct LookoutView: View {
             }
         } else {
             if pins.isStoreUnreadable { PinsUnreadableSection() }
+            if let offer = Devices.offer(devices: devices.devices, sharing: sharing.activeCount > 0, now: sharing.tick) {
+                DeviceOffer(offer: offer)
+            }
             ForEach(friends.friends) { friend in
                 Section {
                     NavigationLink(value: AppRoute.friendDetail(handle: friend.friendHandle)) {
@@ -132,6 +137,7 @@ struct LookoutView: View {
             }
             if sharing.activeCount > 0 {
                 Section {
+                    NotifyOnLookToggle()
                     Button("friends.sharing.stopAll", role: .destructive) { Task { await sharing.stopAll() } }
                 } header: {
                     Text(verbatim: t("friends.sharing.activeCount", count: sharing.activeCount))
@@ -224,7 +230,8 @@ struct LookoutView: View {
         async let shares: Void = sharing.refresh()
         async let positions: Void = locations.fetch()
         async let parked: Void = vehicles.refresh()
-        _ = await (all, shares, positions, parked)
+        async let own: Void = devices.load()
+        _ = await (all, shares, positions, parked, own)
     }
 
     private func syncKeys() {

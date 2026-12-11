@@ -99,6 +99,7 @@ object RoutePath {
         is Route.QuickEditElement -> path("edit", route.type, route.id)
         Route.Lookout -> "/lookout"
         is Route.FriendDetail -> path("lookout", "friend", route.handle)
+        is Route.DeviceDetail -> path("lookout", "device", route.id)
         is Route.TrackerDetail -> path("lookout", "tracker", route.id)
         is Route.TransitRoute -> path("transit", "route", route.feedId, route.routeId) +
             queryString("direction" to route.query.direction, "vehicle" to route.query.vehicle, "trip" to route.query.trip)
@@ -183,6 +184,7 @@ object RoutePath {
             at("lookout") || at("friends") || at("trackers") -> Route.Lookout
             at("lookout", "friend", null) -> Route.FriendDetail(s[2])
             at("friends", null) -> Route.FriendDetail(s[1])
+            at("lookout", "device", null) -> Route.DeviceDetail(s[2])
             at("lookout", "tracker", null) -> Route.TrackerDetail(s[2])
             at("trackers", null) -> Route.TrackerDetail(s[1])
             at("timeline") -> Route.Timeline(query["day"]?.ifEmpty { null })

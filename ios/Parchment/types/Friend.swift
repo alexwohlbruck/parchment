@@ -13,6 +13,10 @@ nonisolated struct Friendship: Codable, Identifiable, Equatable, Sendable {
     var status: String?
     var establishedAt: String?
     var createdAt: String?
+    /// They let friends check only on request (20h-d), and share with the user.
+    var locationOnRequest: Bool?
+
+    var isOnRequest: Bool { locationOnRequest == true }
 
     /// Their own name, or the alias part of their handle (`friendDisplayName`).
     var displayName: String { friendName?.nilIfEmpty ?? Handle.alias(of: friendHandle) }

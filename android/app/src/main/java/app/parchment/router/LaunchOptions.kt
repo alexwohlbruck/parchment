@@ -163,8 +163,12 @@ data class LaunchOptions(
     val friendsFixture: Boolean = false,
     /** `--es ask-fixture <scenario>`: Ask answers from [app.parchment.views.debug.AskFixture]. */
     val askFixture: String? = null,
-    /** `--es lookout-tab friends|trackers|invitations` opens Lookout on that tab. */
+    /** `--es lookout-tab friends|devices|trackers|invitations` opens Lookout on that tab. */
     val lookoutTab: String? = null,
+    /** With the friends fixture, `--es devices-fixture secondary|no-primary` sets the Devices tab's state. */
+    val devicesFixture: String? = null,
+    /** With the friends fixture, `--ez request-fixture true` shows a friend's page with a request in flight. */
+    val requestFixture: Boolean = false,
     /** `--ez offline-fixture-areas true`: Offline maps lists the screenshot areas, with no packs or writes. */
     val offlineFixtureAreas: Boolean = false,
     /** `--ez offline-clear-ambient true`: clears the engine's ambient cache, so only saved areas draw offline. */
@@ -245,6 +249,8 @@ data class LaunchOptions(
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
                 frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
                 lookoutTab = intent.getStringExtra("lookout-tab"),
+                devicesFixture = intent.getStringExtra("devices-fixture"),
+                requestFixture = intent.getBooleanExtra("request-fixture", false),
                 offlineFixtureAreas = intent.getBooleanExtra("offline-fixture-areas", false),
                 offlineClearAmbient = intent.getBooleanExtra("offline-clear-ambient", false),
             )

@@ -18,7 +18,8 @@ enum ThermalTier: Equatable {
 
 /// The most frames a second the map may draw, matching Android's `mapFrameCap`. A capable, cool device unlocks the
 /// display's own rate during gestures and flights when heavy 3D terrain is off; 3D terrain caps at 60 to stay cool.
-/// Low Power Mode or hot thermals hold 60 under a finger and 30 otherwise.
+/// Low Power Mode or hot thermals hold 60 under a finger and 30 otherwise. With a car screen connected, the phone's map
+/// holds 30 whenever no finger is on it.
 enum FrameCap {
     /// The display's own rate, as `MLNMapViewPreferredFramesPerSecondMaximum`.
     static let displayRate = 0
@@ -30,12 +31,22 @@ enum FrameCap {
         lowPower: Bool,
         thermal: ThermalTier = .nominal,
         lowEnd: Bool = false,
-        heavy3d: Bool = false
+        heavy3d: Bool = false,
+        carConnected: Bool = false
     ) -> Int {
         if lowPower || thermal == .hot { return gesture ? 60 : 30 }
+        if carConnected && !gesture { return 30 }
         if thermal == .warm || lowEnd || heavy3d { return 60 }
         if !gesture && (guiding || !moving) { return 60 }
         return displayRate
+    }
+
+    /// The car screen's map (14h): never the display's rate, since head units run at 60 Hz or less and CarPlay encodes
+    /// the frame as video. Following drops to 30 when warm, as does heavy 3D; Low Power Mode or hot thermals hold 30.
+    static func carFps(gesture: Bool, guiding: Bool, lowPower: Bool, thermal: ThermalTier = .nominal, heavy3d: Bool = false) -> Int {
+        if lowPower || thermal == .hot { return 30 }
+        if thermal == .warm && ((guiding && !gesture) || heavy3d) { return 30 }
+        return 60
     }
 
     static func placementInterval(quality: RenderTier, thermal: ThermalTier = .nominal) -> TimeInterval {
@@ -59,6 +70,14 @@ enum RenderTier: Equatable {
         if thermal == .warm || isOlderDevice(memory: memory, model: model) { return .balanced }
         return .high
     }
+
+    /// The car screen's map: balanced at most, battery in Low Power Mode or hot thermals.
+    static func car(lowPower: Bool, thermal: ThermalTier = .nominal) -> RenderTier {
+        lowPower || thermal == .hot ? .battery : .balanced
+    }
+
+    /// One tier down, for the phone's map while a car screen draws too.
+    var lowered: RenderTier { self == .high ? .balanced : .battery }
 
     static func isOlderDevice(memory: UInt64, model: String) -> Bool {
         if memory < roomyMemory { return true }

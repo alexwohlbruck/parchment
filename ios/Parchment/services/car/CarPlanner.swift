@@ -1,0 +1,76 @@
+import Foundation
+import ParchmentKit
+
+/// Driving plans for the car (14h-a): routes to a place with alternatives, drive times for Frequents and search, all
+/// without touching the phone's Directions.
+final class CarPlanner {
+    static let shared = CarPlanner()
+
+    enum Failure: Error { case noLocation, offline }
+
+    /// A row asks for its drive time at most this often.
+    static let driveTimeTTL: TimeInterval = 5 * 60
+
+    private let directions: DirectionsService
+    private let search: SearchService
+    private let location: LocationService
+    private var driveTimes: [String: (seconds: Double?, at: Date)] = [:]
+
+    init(directions: DirectionsService = .shared, search: SearchService = .shared, location: LocationService = .shared) {
+        self.directions = directions
+        self.search = search
+        self.location = location
+    }
+
+    var here: Coordinates? { location.coordinates }
+
+    /// Driving trips from here to `place`, as the planner returns them.
+    func plan(to place: CarPlace) async throws -> [TripOption] {
+        guard let here else { throw Failure.noLocation }
+        guard !ConnectivityService.shared.status.isOffline else { throw Failure.offline }
+        let body = TripRequest.body(
+            [TripStop(point: here, motion: location.startMotion), TripStop(point: place.coordinates, label: place.title, address: place.subtitle)],
+            TripRequestInputs(selectedMode: SelectedMode.driving, routingPreferences: NavigationPreferencesStore.shared.routing.forMode(SelectedMode.driving))
+        )
+        let data = try await directions.plan(body)
+        let response = TripResponse.tripsResponse(data, waypoints: [Waypoint(point: here), Waypoint(point: place.coordinates)])
+        return response.trips.map { Self.labelled($0, place.title) }
+    }
+
+    /// Names the destination after the place, for guidance's arrival and the lock screen.
+    private static func labelled(_ trip: TripOption, _ title: String) -> TripOption {
+        guard var last = trip.segments.last, last.end?["label"]?.stringValue == nil else { return trip }
+        var end = last.end?.objectValue ?? [:]
+        end["label"] = .string(title)
+        last.end = .object(end)
+        var labelled = trip
+        labelled.segments[labelled.segments.count - 1] = last
+        return labelled
+    }
+
+    /// The fastest drive to `place`, from a 5 min cache.
+    func driveTime(to place: CarPlace) async -> Double? {
+        if let cached = driveTimes[place.id], Date.now.timeIntervalSince(cached.at) < Self.driveTimeTTL { return cached.seconds }
+        driveTimes[place.id] = (nil, .now)
+        let seconds = (try? await plan(to: place))?.map(\.totalDuration).min()
+        driveTimes[place.id] = (seconds, .now)
+        return seconds
+    }
+
+    /// Places for the typed text, biased to `center`; offline, the saved areas' places.
+    func places(matching query: String, near center: Coordinates) async -> (places: [CarPlace], offline: Bool) {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return ([], false) }
+        if ConnectivityService.shared.status.isOffline {
+            let found = await search.searchLocally(trimmed, near: center, saved: [], recents: RecentsStore.shared.places.entries)
+            return (found.compactMap(Self.place), true)
+        }
+        let found = (try? await search.autocomplete(trimmed, near: center).results) ?? []
+        return (found.compactMap(Self.place), false)
+    }
+
+    private static func place(_ result: AutocompleteResult) -> CarPlace? {
+        guard result.transitLine == nil, let lat = result.lat, let lng = result.lng else { return nil }
+        return CarPlace(id: result.id, title: result.title, subtitle: result.description?.nilIfEmpty, coordinates: Coordinates(lat: lat, lng: lng))
+    }
+}

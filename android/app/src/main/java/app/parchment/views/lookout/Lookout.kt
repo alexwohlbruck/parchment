@@ -21,7 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -60,7 +60,11 @@ import app.parchment.components.sheet.SheetHeader
 import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.rememberSharedAxisX
 import app.parchment.components.ui.t
+import app.parchment.components.devices.DeviceList
+import app.parchment.components.devices.DeviceOfferCard
+import app.parchment.components.friends.NotifyOnLookSection
 import app.parchment.components.vehicles.TrackerList
+import app.parchment.lib.devices.Devices
 import app.parchment.router.LocalAppNavigator
 import app.parchment.router.LocalLaunchOptions
 import app.parchment.router.Route
@@ -69,7 +73,7 @@ import app.parchment.types.Friendship
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-enum class LookoutTab(val id: String) { Friends("friends"), Trackers("trackers"), Invitations("invitations") }
+enum class LookoutTab(val id: String) { Friends("friends"), Devices("devices"), Trackers("trackers"), Invitations("invitations") }
 
 /** `Lookout.vue`: friends who share their location, the user's trackers, and the invitations between friends. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,7 +107,7 @@ fun Lookout(route: Route) {
                 }
             }
         }
-        PrimaryTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent) {
+        PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent, edgePadding = 8.dp) {
             LookoutTab.entries.forEach { entry ->
                 Tab(
                     selected = entry == tab,
@@ -122,6 +126,7 @@ fun Lookout(route: Route) {
             when {
                 shown == LookoutTab.Trackers -> TrackerList()
                 !canRead -> UpgradeMessage()
+                shown == LookoutTab.Devices -> DeviceList()
                 shown == LookoutTab.Friends -> FriendsTab(ready, identity.status == IdentityStatus.NeedsRestore, openIdentity) { adding = true }
                 else -> InvitationsTab(ready, identity.domain.orEmpty())
             }
@@ -178,6 +183,8 @@ private fun FriendsTab(ready: Boolean, needsRestore: Boolean, openIdentity: () -
     val actions = rememberShareActions(flow)
     var removing by remember { mutableStateOf<Friendship?>(null) }
     val activeCount = remember(configs, tick) { container.locationSharingStore.active().size }
+    val devices by container.devicesStore.devices.collectAsStateWithLifecycle()
+    val offer = Devices.offer(devices, activeCount > 0, tick)
     val syncing = t("friends.detail.syncingKeys")
     val synced = t("friends.detail.keysSynced")
     val syncFailed = t("friends.detail.syncFailed")
@@ -197,6 +204,7 @@ private fun FriendsTab(ready: Boolean, needsRestore: Boolean, openIdentity: () -
         else -> Refreshable {
             if (unreadable) item(key = "pins") { Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { PinsUnreadableNotice() } }
             if (denied) item(key = "denied") { Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { LocationDeniedNotice() } }
+            if (offer != null) item(key = "offer") { DeviceOfferCard(offer, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) }
             items(list, key = { it.id }) { friend ->
                 SettingsSection(
                     listOf(
@@ -215,6 +223,7 @@ private fun FriendsTab(ready: Boolean, needsRestore: Boolean, openIdentity: () -
                 item(key = "sharing") {
                     Column(Modifier.animateItem()) {
                         SharingFooter(activeCount) { scope.launch { container.locationSharingStore.stopAll() } }
+                        Box(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) { NotifyOnLookSection() }
                         Box(Modifier.padding(horizontal = 16.dp).padding(top = 12.dp)) { EncryptedNotice() }
                     }
                 }

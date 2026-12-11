@@ -82,11 +82,15 @@ class AuthStore(
     }
 
     /** Ends the session here even when the server can't be told, so signing out always works offline. */
+    /** Runs before the session ends, while it can still call the server (20h: `DELETE /devices/current`). */
+    var beforeSignOut: suspend (server: String) -> Unit = {}
+
     fun signOut() {
         val server = servers.selected.value
         val userId = _me.value?.id ?: sessionCache.user(server)?.id
         sessionJob?.cancel()
         storage.scope.launch {
+            runCatching { beforeSignOut(server) }
             userCache.signOut(server, userId, notifyServer = true)
             if (server == adopted) clearState()
         }

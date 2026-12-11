@@ -48,6 +48,7 @@ struct MapCanvas: UIViewRepresentable {
         view.toleranceForSnappingToNorth = 0
         view.isolatedCollisionLayerIdentifiers = context.coordinator.styles.isolatedCollisionLayers()
         context.coordinator.mapView = view
+        context.coordinator.scenePause.install(on: view)
         context.coordinator.deckRoute.mapView = view
         context.coordinator.pointerGestures = MapPointerGestures(mapView: view)
         context.coordinator.addTapRecognizer(to: view)
@@ -137,6 +138,7 @@ struct MapCanvas: UIViewRepresentable {
         private var locatesOnFix = false
         private lazy var griddedCities = styles.griddedCities()
         let selectedPlace = SelectedPlaceLayers()
+        let scenePause = MapScenePause()
         let searchResults = SearchResultsLayers()
         let savedPlaces = SavedPlacesLayers()
         let recentPlaces = RecentPlacesLayers()
@@ -172,6 +174,8 @@ struct MapCanvas: UIViewRepresentable {
                                                    name: .NSProcessInfoPowerStateDidChange, object: nil)
             NotificationCenter.default.addObserver(self, selector: #selector(powerStateDidChange),
                                                    name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(powerStateDidChange),
+                                                   name: CarStore.connectionChanged, object: nil)
         }
 
         deinit {
@@ -346,9 +350,10 @@ struct MapCanvas: UIViewRepresentable {
             let lowEnd = RenderTier.isOlderDevice(memory: memory, model: Self.deviceModel)
             let fps = MLNMapViewPreferredFramesPerSecond(rawValue: FrameCap.fps(
                 moving: isCameraMoving, gesture: isGesturing, guiding: isGuiding, lowPower: lowPower,
-                thermal: thermal, lowEnd: lowEnd, heavy3d: terrainOn))
+                thermal: thermal, lowEnd: lowEnd, heavy3d: terrainOn, carConnected: CarStore.shared.isConnected))
             if mapView.preferredFramesPerSecond != fps { mapView.preferredFramesPerSecond = fps }
-            let tier = RenderTier.tier(lowPower: lowPower, memory: memory, model: Self.deviceModel, thermal: thermal)
+            let phoneTier = RenderTier.tier(lowPower: lowPower, memory: memory, model: Self.deviceModel, thermal: thermal)
+            let tier = CarStore.shared.isConnected ? phoneTier.lowered : phoneTier
             let quality: MLNRenderQuality = switch tier {
             case .high: .high
             case .balanced: .balanced
@@ -1383,7 +1388,7 @@ private extension VehicleModel {
     }
 }
 
-private extension MLNMapCamera {
+extension MLNMapCamera {
     /// Tilted about the centre at the same zoom: a camera's pitch alone keeps its altitude, which zooms out as it tilts.
     func pitched(to pitch: CGFloat) -> MLNMapCamera {
         let camera = copy() as! MLNMapCamera

@@ -1,5 +1,12 @@
 package app.parchment
 
+import androidx.core.app.NotificationManagerCompat
+import app.parchment.lib.identity.Handle
+import app.parchment.services.devices.DevicesService
+import app.parchment.services.devices.LocationRequestAnswerer
+import app.parchment.services.devices.LookNotifications
+import app.parchment.services.devices.PushRegistration
+import app.parchment.stores.devices.DevicesStore
 import app.parchment.lib.platform.shareCollections
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -233,6 +240,7 @@ import app.parchment.stores.guidance.DockWatchSession
 import app.parchment.stores.guidance.GuidanceSnapshot
 import app.parchment.stores.guidance.GuidancePermissionStore
 import app.parchment.stores.guidance.GuidanceStore
+import app.parchment.services.car.CarPlanner
 import app.parchment.stores.guidance.RoutePreviewStore
 import app.parchment.stores.preferences.NavigationPreferencesStore
 
@@ -404,6 +412,14 @@ class AppContainer(context: Context) {
         context.applicationContext, scope, accountScope, locationShareService, friendsStore, identityStore, friendKeyPinsStore, canReadSocial,
         onError = { historyStore.error(errorMessage(it, context.resources)) },
     )
+    private val devicesService = DevicesService(api)
+    val devicesStore = DevicesStore(context.applicationContext, scope, devicesService, identityStore, deviceIdStore)
+    val locationRequestAnswerer = LocationRequestAnswerer(context.applicationContext, devicesService, devicesStore, locationSharingStore) {
+        accountScope.current.value?.server
+    }
+    private val devicesContext = context.applicationContext
+    private val pushRegistration = PushRegistration(devicesContext, devicesService)
+    private val lookNotifications = LookNotifications(context.applicationContext, strings)
     private val revocationsStore = RevocationsStore(scope, identityStore, RevocationsService(api))
     private val collectionKeysStore = CollectionKeysStore(friendsStore, friendKeyPinsStore, identityStore::encryptionPrivateKey)
     private val collectionsService = CollectionsService(api, identityStore::seedForReading, identityStore::seedForWriting, collectionKeysStore)
@@ -564,9 +580,20 @@ class AppContainer(context: Context) {
 
     val dockWatch = DockWatchSession(scope, guidanceStore, source = { dockSource }, premium = premiumNavigation)
 
+    /** A car screen shows Parchment (14h): the phone's map holds 30 fps and drops a render tier. */
+    val carConnected = MutableStateFlow(false)
+
+    /** Driving plans for the car screen, apart from the phone's Directions (14h). */
+    val carPlanner by lazy { CarPlanner(context.applicationContext, this) }
+
     /** Debug builds: guidance drives its route at [speedMps] instead of following the device. */
     fun simulateGuidance(speedMps: Double, script: SimulationScript? = null) {
         guidanceDevice.simulation = SimulatedLocation(scope, speedMps, script) { guidanceStore.state.value.route?.points }
+    }
+
+    /** Ends a car test drive's simulation when its car session goes. */
+    fun stopSimulatingGuidance() {
+        guidanceDevice.simulation = null
     }
 
     /** Debug builds: stages [kind]'s transit state on the next guided trip, as `--es transit-scenario` asks. */
@@ -644,7 +671,7 @@ class AppContainer(context: Context) {
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)
-        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, vehiclesStore, askHistoryStore)
+        accountScope.register(historyStore, integrationsStore, mangroveStore, layersStore, timelineStore, placeVisitsStore, placeService, portolanStore, transitAlertsStore, mutationQueue, identityStore, friendsStore, friendKeyPinsStore, collectionKeysStore, privatePointsStore, collectionsStore, bookmarksStore, recentsStore, routesStore, savedTripsStore, canvasesStore, locationRecordingStore, revocationsStore, friendLocationsStore, locationSharingStore, devicesStore, vehiclesStore, askHistoryStore)
         mutationRegistry.register(LocationRecordingStore.UPLOAD_TYPE, locationRecordingStore.uploadHandler)
         registerLibraryMutations(mutationRegistry, bookmarksStore, canvasesStore, routesStore)
         RealtimeBootstrap.register(realtimeEvents, listOf(
@@ -657,7 +684,9 @@ class AppContainer(context: Context) {
             friendsStore,
             friendLocationsStore,
             locationSharingStore,
+            devicesStore,
         ))
+        wireDevices()
         scope.launch {
             // The bootstrap ran with cached permissions; a fresh grant of library:read loads what it skipped.
             authStore.permissions.map { LIBRARY_READ in it }.distinctUntilChanged().drop(1).collect { granted ->
@@ -718,6 +747,42 @@ class AppContainer(context: Context) {
         authBootstrap.onForeground { scope.launch { if (widgetSurfaces.any()) WidgetRefreshWorker.refreshNow(context) } }
         authBootstrap.onBackground(locationSharingStore::backgrounded)
         authBootstrap.onBackground { scope.launch { recentsStore.flush() } }
+    }
+
+    /** 20h: the primary gates sharing, requests are answered, and every launch registers this device and its push token. */
+    private fun wireDevices() {
+        locationSharingStore.isPrimary = { devicesStore.isThisPrimary }
+        locationSharingStore.requestNotifications = { NotificationManagerCompat.from(devicesContext).areNotificationsEnabled() }
+        locationSharingStore.broadcaster.onNotPrimary = devicesStore::refusedNotPrimary
+        locationSharingStore.broadcaster.onSent = { location, still -> devicesStore.report(location, still) }
+        locationSharingStore.broadcaster.pushRoute = { devicesStore.pushRoute.value }
+        devicesStore.onPrimaryChanged = locationSharingStore::primaryChanged
+        devicesStore.onBecamePrimary = { locationSharingStore.becamePrimary() }
+        devicesStore.onRequested = { id -> scope.launch { locationRequestAnswerer.answer(id) } }
+        friendsStore.onOnRequest = friendLocationsStore::remove
+        authStore.beforeSignOut = devicesStore::signOut
+        scope.launch {
+            accountScope.current.map { it?.server }.distinctUntilChanged().collect { if (it != null) refreshPush() }
+        }
+        authBootstrap.onForeground { scope.launch { devicesStore.reportNow() } }
+        authBootstrap.onForeground { scope.launch { refreshPush() } }
+        authBootstrap.onBackground { scope.launch { devicesStore.reportNow() } }
+    }
+
+    fun showError(error: Throwable) = historyStore.error(errorMessage(error, devicesContext.resources))
+
+    /** Re-sends the FCM token and its `locate` capability; the relaxed cadence follows it. */
+    suspend fun refreshPush() {
+        val server = accountScope.current.value?.server ?: return
+        devicesStore.setPushRoute(pushRegistration.refresh(server) && devicesStore.push.value.android)
+    }
+
+    /** A `look` message: names the friend who checked, when the request still resolves. */
+    suspend fun showLook(requestId: String) {
+        val account = accountScope.current.value ?: return
+        val viewer = runCatching { devicesService.resolveRequest(account.server, requestId) }.getOrNull()?.viewers?.firstOrNull()
+        val name = viewer?.let { handle -> friendsStore.friends.value.firstOrNull { Handle.same(it.friendHandle, handle) }?.friendName }
+        lookNotifications.show(viewer ?: return, name, account.account.userId)
     }
 
     /** 13a's foreground refetch for the lists the server sends no events for. Trips only once they've been shown. */

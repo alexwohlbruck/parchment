@@ -36,6 +36,7 @@ struct MapRouteView: View {
         case .routeDetail: RouteDetailView(route: route)
         case .lookout: LookoutView(route: route)
         case .friendDetail: FriendDetailView(route: route)
+        case .deviceDetail: DeviceDetailView(route: route)
         case .trackerDetail: VehicleDetailView(route: route)
         case .timeline: TimelineView(route: route)
         case .offlineMaps: OfflineMapsView(route: route)

@@ -2,6 +2,7 @@ package app.parchment.stores.friends
 
 import app.parchment.lib.friends.FriendLocation
 import app.parchment.lib.friends.LocationData
+import app.parchment.lib.friends.LocationRequest
 import app.parchment.lib.identity.Base64Text
 import app.parchment.lib.identity.FriendShare
 import app.parchment.lib.identity.FriendShareBinding
@@ -23,6 +24,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -64,6 +68,27 @@ class FriendLocationsStore(
 
     private val _positions = MutableStateFlow<Map<String, FriendPosition>>(emptyMap())
     val positions: StateFlow<Map<String, FriendPosition>> = _positions.asStateFlow()
+
+    /** The friend whose page is open, the only on-request friend drawn on the map. */
+    private val _revealed = MutableStateFlow<String?>(null)
+
+    /** Positions the map and the People layer may draw: on-request friends only while their page is open (20h-d). */
+    val mapPositions: StateFlow<Map<String, FriendPosition>> = combine(_positions, friends.friends, _revealed) { positions, list, revealed ->
+        positions.filter { (_, p) ->
+            LocationRequest.isOnMap(p.friendHandle, list.firstOrNull { Handle.same(it.friendHandle, p.friendHandle) }?.locationOnRequest == true, revealed)
+        }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
+
+    fun reveal(handle: String) {
+        _revealed.value = handle
+    }
+
+    /** The page closed: an on-request friend's fix is dropped from memory. */
+    fun conceal(handle: String) {
+        if (_revealed.value?.let { Handle.same(it, handle) } != true) return
+        _revealed.value = null
+        if (fixture == null && friends.friends.value.any { Handle.same(it.friendHandle, handle) && it.locationOnRequest }) remove(handle)
+    }
 
     private val _hydrated = MutableStateFlow(false)
     val hydrated: StateFlow<Boolean> = _hydrated.asStateFlow()

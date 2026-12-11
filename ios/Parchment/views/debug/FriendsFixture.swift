@@ -12,6 +12,7 @@ enum FriendsFixture {
         FriendLocationsStore.shared.installFixture()
         LocationSharingStore.shared.installFixture()
         VehiclesStore.shared.installFixture()
+        DevicesStore.shared.installFixture()
     }
 
     static let friends: [Friendship] = [
@@ -20,7 +21,7 @@ enum FriendsFixture {
         Friendship(id: "f2", friendHandle: "jonah@trailhead.social", friendSigningKey: "fixture-signing-jonah",
                    friendEncryptionKey: "fixture-encryption-jonah", friendName: "Jonah Reyes"),
         Friendship(id: "f3", friendHandle: "priya@parchment.example", friendSigningKey: "fixture-signing-priya",
-                   friendEncryptionKey: "fixture-encryption-priya", friendName: "Priya Patel"),
+                   friendEncryptionKey: "fixture-encryption-priya", friendName: "Priya Patel", locationOnRequest: true),
     ]
 
     static let incoming = [FriendInvitation(id: "i1", fromHandle: "sam_okafor@parchment.example", toHandle: "me@parchment.example",
@@ -36,7 +37,11 @@ enum FriendsFixture {
                                 batteryCharging: false)
         let jonah = LocationData(lat: 39.9656, lng: -75.1810, accuracy: 35,
                                  timestamp: (now.addingTimeInterval(-42 * 60).timeIntervalSince1970 * 1000).rounded(), battery: 0.18)
+        let priya = LocationData(lat: 39.9440, lng: -75.1500, accuracy: 15, speed: 0,
+                                 timestamp: (now.addingTimeInterval(-20).timeIntervalSince1970 * 1000).rounded(), battery: 0.64)
         return [
+            "priya@parchment.example": .init(friendHandle: "priya@parchment.example", friendName: "Priya Patel", location: priya,
+                                             updatedAt: now.addingTimeInterval(-20)),
             "maya@parchment.example": .init(friendHandle: "maya@parchment.example", friendName: "Maya Chen", location: maya,
                                             updatedAt: now.addingTimeInterval(-90)),
             "jonah@trailhead.social": .init(friendHandle: "jonah@trailhead.social", friendName: "Jonah Reyes", location: jonah,

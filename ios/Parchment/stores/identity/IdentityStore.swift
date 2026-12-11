@@ -50,7 +50,9 @@ final class IdentityStore: AccountScoped {
     private(set) var recoveryWordsRemindAfter: Date?
     var restoreNotice: RestoreNotice?
 
-    @ObservationIgnored private var seed: Data?
+    @ObservationIgnored private var seed: Data? {
+        didSet { if seed != nil, oldValue == nil { DevicesStore.shared.identityReady() } }
+    }
     @ObservationIgnored private var pendingSeed: Data?
     @ObservationIgnored private var pendingKeys: IdentityKeys?
     @ObservationIgnored private var account: AccountSession?

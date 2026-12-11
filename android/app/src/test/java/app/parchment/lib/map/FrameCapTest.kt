@@ -25,6 +25,40 @@ class FrameCapTest {
         assertEquals(60, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Hot))
     }
 
+    @Test fun phoneMapHolds30WithCarConnectedUnlessTouched() {
+        assertEquals(30, mapFrameCap(moving = true, gesture = false, guiding = true, powerSave = false, carConnected = true))
+        assertEquals(30, mapFrameCap(moving = false, gesture = false, guiding = false, powerSave = false, carConnected = true))
+        assertEquals(DISPLAY_RATE, mapFrameCap(moving = true, gesture = true, guiding = false, powerSave = false, carConnected = true))
+    }
+
+    @Test fun carMapNeverTakesTheDisplayRate() {
+        assertEquals(60, carFrameCap(gesture = true, guiding = false, powerSave = false))
+        assertEquals(60, carFrameCap(gesture = false, guiding = true, powerSave = false))
+        assertEquals(60, carFrameCap(gesture = false, guiding = false, powerSave = false))
+    }
+
+    @Test fun carMapFollowingDropsTo30WhenWarmButPanningKeeps60() {
+        assertEquals(30, carFrameCap(gesture = false, guiding = true, powerSave = false, thermal = ThermalTier.Warm))
+        assertEquals(60, carFrameCap(gesture = true, guiding = true, powerSave = false, thermal = ThermalTier.Warm))
+        assertEquals(60, carFrameCap(gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Warm))
+        assertEquals(30, carFrameCap(gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Warm, heavy3d = true))
+    }
+
+    @Test fun carMapHolds30WhenHotOrUnderBatterySaver() {
+        assertEquals(30, carFrameCap(gesture = true, guiding = false, powerSave = false, thermal = ThermalTier.Hot))
+        assertEquals(30, carFrameCap(gesture = false, guiding = true, powerSave = true))
+    }
+
+    @Test fun carMapIsBalancedAtMostAndThePhoneDropsOneTier() {
+        assertEquals(RenderQuality.Balanced, carRenderQuality(powerSave = false))
+        assertEquals(RenderQuality.Balanced, carRenderQuality(powerSave = false, thermal = ThermalTier.Warm))
+        assertEquals(RenderQuality.Battery, carRenderQuality(powerSave = false, thermal = ThermalTier.Hot))
+        assertEquals(RenderQuality.Battery, carRenderQuality(powerSave = true))
+        assertEquals(RenderQuality.Balanced, RenderQuality.High.lowered())
+        assertEquals(RenderQuality.Battery, RenderQuality.Balanced.lowered())
+        assertEquals(RenderQuality.Battery, RenderQuality.Battery.lowered())
+    }
+
     @Test fun qualityAndPlacementStepDownWithPowerSaveLowEndAndThermals() {
         assertEquals(RenderQuality.Battery, mapRenderQuality(powerSave = true, lowEnd = true))
         assertEquals(RenderQuality.Balanced, mapRenderQuality(powerSave = false, lowEnd = true))

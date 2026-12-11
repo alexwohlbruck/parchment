@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.R
+import app.parchment.components.friends.NotifyOnLookSection
 import app.parchment.components.settings.LocationRecordingSection
 import app.parchment.components.settings.SettingsPage
 import app.parchment.components.settings.SettingsSection
@@ -115,6 +116,7 @@ fun BehaviorPage(route: Route.Behavior, onBack: () -> Unit, onIntegrations: () -
             )
         }
         item { LocationRecordingSection(flash = target == "location-history", onConnect = onIntegrations) }
+        item { NotifyOnLookSection(title = stringResource(R.string.settings__behavior__locationSharing__title)) }
         item {
             SettingsSection(
                 title = stringResource(R.string.settings__behavior__units__title),

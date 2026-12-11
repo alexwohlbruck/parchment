@@ -3102,6 +3102,37 @@
         "name": "Get-off alerts",
         "description": "When to get off while you ride transit"
       }
+    },
+    "car": {
+      "places": "Places",
+      "pan": "Move map",
+      "driveTime": "{duration} drive",
+      "browse": {
+        "empty": "Places you save and open show up here",
+        "signedOut": "Sign in on your phone to see your places",
+        "libraryLocked": "Unlock your library on your phone to see your places"
+      },
+      "offlineResults": "Showing places from your saved areas",
+      "preview": {
+        "fastest": "Fastest",
+        "offline": "Driving directions need a connection"
+      },
+      "permission": {
+        "location": "Allow location on your phone to start",
+        "precise": "Turn on precise location on your phone to start"
+      },
+      "handoff": {
+        "phone": "Keep going on your phone"
+      },
+      "phoneOnly": {
+        "walking": "Walking directions are on your phone",
+        "cycling": "Cycling directions are on your phone",
+        "transit": "Transit directions are on your phone"
+      },
+      "offline": {
+        "reroute": "Can't reroute without a connection"
+      },
+      "stoppedForOther": "Directions stopped when another app started navigating"
     }
   },
   "attribution": {

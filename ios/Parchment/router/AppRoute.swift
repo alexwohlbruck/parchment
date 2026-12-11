@@ -64,6 +64,7 @@ enum AppRoute: Hashable {
     case quickEditElement(type: OsmElementType, id: Int)
     case lookout
     case friendDetail(handle: String)
+    case deviceDetail(id: String)
     case trackerDetail(id: String)
     case transitRoute(feedId: String, routeId: String, query: TransitRouteQuery = TransitRouteQuery())
     case dashboard
@@ -132,6 +133,7 @@ enum AppRoute: Hashable {
         case quickEditElement = "quick-edit-element"
         case lookout
         case friendDetail = "friend-detail"
+        case deviceDetail = "device-detail"
         case trackerDetail = "tracker-detail"
         case transitRoute = "transit-route"
         case dashboard
@@ -197,6 +199,7 @@ enum AppRoute: Hashable {
         case .quickEditElement: .quickEditElement
         case .lookout: .lookout
         case .friendDetail: .friendDetail
+        case .deviceDetail: .deviceDetail
         case .trackerDetail: .trackerDetail
         case .transitRoute: .transitRoute
         case .dashboard: .dashboard

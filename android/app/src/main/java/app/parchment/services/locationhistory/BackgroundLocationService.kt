@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import app.parchment.MainActivity
 import app.parchment.ParchmentApp
 import app.parchment.R
+import app.parchment.lib.friends.FriendLocation
 import app.parchment.services.friends.SharingTier
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -60,6 +61,7 @@ class BackgroundLocationService : Service() {
                 recording = false
             }
             ACTION_STOP_SHARING -> scope.launch { container.locationSharingStore.stopAll() }
+            ACTION_LOCATE -> return locate(intent.getStringExtra(EXTRA_REQUEST_ID))
         }
         val restarted = intent == null && !recording && !sharing
         if (!recording && !sharing && !restarted) return stop()
@@ -72,6 +74,28 @@ class BackgroundLocationService : Service() {
         if (restarted) scope.launch { if (!container.locationSharingStore.resumeInBackground()) stop() }
         else request()
         return if (recording || (sharing && sticky)) START_STICKY else START_NOT_STICKY
+    }
+
+    /**
+     * 20h-c: one fix for a request. With sharing or recording running it just answers; otherwise this is a short
+     * `location` service whose deferred notification a sub-10 s run never shows, stopped once the answer is sent.
+     */
+    private fun locate(requestId: String?): Int {
+        val alone = !recording && !sharing
+        if (alone) {
+            locating = true
+            try {
+                ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            } catch (_: Exception) {
+                locating = false
+                return stop()
+            }
+        }
+        scope.launch {
+            requestId?.let { container.locationRequestAnswerer.answer(it) }
+            if (alone && !recording && !sharing) stop() else locating = false
+        }
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -96,7 +120,9 @@ class BackgroundLocationService : Service() {
                 .setMinUpdateDistanceMeters(FOREGROUND_DISTANCE_M).build()
             tier == SharingTier.Moving -> LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, MOVING_INTERVAL_MS)
                 .setMinUpdateDistanceMeters(MIN_DISTANCE_M).build()
-            else -> LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, STILL_INTERVAL_MS).build()
+            else -> LocationRequest.Builder(
+                Priority.PRIORITY_BALANCED_POWER_ACCURACY, FriendLocation.stillIntervalMs(container.devicesStore.pushRoute.value),
+            ).build()
         }
         try {
             fused.requestLocationUpdates(request, callback, Looper.getMainLooper())
@@ -108,6 +134,7 @@ class BackgroundLocationService : Service() {
     private fun stop(): Int {
         recording = false
         sharing = false
+        locating = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
         return START_NOT_STICKY
@@ -124,6 +151,7 @@ class BackgroundLocationService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val title = when {
+            locating && !recording && !sharing -> strings.t("backgroundLocation.notification.locating")
             recording && sharing -> strings.t("backgroundLocation.notification.both", mapOf("n" to friendCount), count = friendCount)
             showsSharing -> strings.t("backgroundLocation.notification.sharing", mapOf("n" to friendCount), count = friendCount)
             else -> strings.t("backgroundLocation.notification.recording")
@@ -136,6 +164,7 @@ class BackgroundLocationService : Service() {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(open)
+        if (locating && !recording && !sharing) builder.setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_DEFERRED)
         if (recording) builder.addAction(0, strings.t("locationRecording.pause"), action(ACTION_PAUSE, 1))
         if (sharing) builder.addAction(0, strings.t("friends.sharing.stopAll"), action(ACTION_STOP_SHARING, 2))
         return builder.build()
@@ -150,11 +179,12 @@ class BackgroundLocationService : Service() {
         private const val ACTION_UPDATE = "app.parchment.location.UPDATE"
         private const val ACTION_PAUSE = "app.parchment.recording.PAUSE"
         private const val ACTION_STOP_SHARING = "app.parchment.sharing.STOP"
+        private const val ACTION_LOCATE = "app.parchment.location.LOCATE"
+        private const val EXTRA_REQUEST_ID = "requestId"
         private const val FOOT_INTERVAL_MS = 5_000L
         private const val VEHICLE_INTERVAL_MS = 2_000L
         private const val FOREGROUND_INTERVAL_MS = 5_000L
         private const val MOVING_INTERVAL_MS = 10_000L
-        private const val STILL_INTERVAL_MS = 60_000L
         private const val MIN_DISTANCE_M = 10f
         private const val FOREGROUND_DISTANCE_M = 3f
         const val SETTINGS_PATH = "/settings/behavior#location-history"
@@ -168,6 +198,7 @@ class BackgroundLocationService : Service() {
         @Volatile var sharing = false
             private set
 
+        @Volatile private var locating = false
         @Volatile private var vehicle = false
         @Volatile private var sticky = false
         @Volatile private var friendCount = 0
@@ -192,6 +223,23 @@ class BackgroundLocationService : Service() {
             friendCount = friends
             this.sticky = sticky
             if (!update(context)) sharing = false
+        }
+
+        /**
+         * Answers a request from a high-priority push: FCM's exemption allows the start from the background, and
+         * background location lets the service read the location. False when the start was refused.
+         */
+        fun locate(context: Context, requestId: String): Boolean = try {
+            ContextCompat.startForegroundService(
+                context, Intent(context, BackgroundLocationService::class.java).setAction(ACTION_LOCATE).putExtra(EXTRA_REQUEST_ID, requestId),
+            )
+            true
+        } catch (_: ForegroundServiceStartNotAllowedException) {
+            false
+        } catch (_: IllegalStateException) {
+            false
+        } catch (_: SecurityException) {
+            false
         }
 
         fun stopSharing(context: Context) {

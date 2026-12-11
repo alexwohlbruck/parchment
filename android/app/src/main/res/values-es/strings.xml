@@ -4031,6 +4031,9 @@
     <string name="settings__mapSettings__controls__scale">Barra de escala</string>
     <string name="settings__mapSettings__controls__streetView">Vista de calle</string>
     <string name="settings__mapSettings__controls__title">Controles del mapa</string>
+    <string name="settings__mapSettings__controls__trackpadScroll">Desplazamiento en el trackpad</string>
+    <string name="settings__mapSettings__controls__trackpadScrollValues__pan">Mueve el mapa</string>
+    <string name="settings__mapSettings__controls__trackpadScrollValues__zoom">Acerca o aleja el mapa</string>
     <string name="settings__mapSettings__controls__visibility__always">Siempre</string>
     <string name="settings__mapSettings__controls__visibility__never">Nunca</string>
     <string name="settings__mapSettings__controls__visibility__whileActive">Mientras está activo</string>

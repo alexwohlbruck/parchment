@@ -421,7 +421,7 @@ struct MapCanvas: UIViewRepresentable {
 
         func setGuidanceCamera(_ frame: CameraFrame, bottomInset: CGFloat, duration: TimeInterval) {
             guard let mapView, mapView.bounds.height > 0 else { return }
-            let inset = UIEdgeInsets(top: frame.topInset, left: 0, bottom: bottomInset, right: 0)
+            let inset = UIEdgeInsets(top: frame.topInset, left: store.guidanceLeadingInset, bottom: bottomInset, right: 0)
             if mapView.contentInset != inset { mapView.setContentInset(inset, animated: false, completionHandler: nil) }
             liftCenter(frame.lift, at: frame.center)
             let camera = camera(at: frame.center, zoom: frame.zoom)
@@ -453,7 +453,7 @@ struct MapCanvas: UIViewRepresentable {
             mapView.setContentInset(.zero, animated: false, completionHandler: nil)
             let box = MLNCoordinateBounds(sw: CLLocationCoordinate2D(latitude: bounds.south, longitude: bounds.west),
                                           ne: CLLocationCoordinate2D(latitude: bounds.north, longitude: bounds.east))
-            let padding = UIEdgeInsets(top: top + 24, left: 40, bottom: bottom + 24, right: 40)
+            let padding = UIEdgeInsets(top: top + 24, left: store.guidanceLeadingInset + 40, bottom: bottom + 24, right: 40)
             let camera = mapView.cameraThatFitsCoordinateBounds(box, edgePadding: padding)
             camera.pitch = pitch
             camera.heading = bearing

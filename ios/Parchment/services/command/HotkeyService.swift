@@ -49,7 +49,10 @@ enum HotkeyService {
         if map.isLayerSelectorOpen { return map.isLayerSelectorOpen = false }
         if commands.isSearchActive { return commands.requestSearchEscape() }
         if router.street != nil { return router.back() }
-        if router.immersive != nil { return }
+        if router.immersive != nil {
+            commands.immersiveEscape?()
+            return
+        }
         if router.isSettingsOpen || router.isContentOpen {
             router.canGoBack ? router.back() : router.home()
         }

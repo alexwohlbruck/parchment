@@ -46,8 +46,11 @@ final class PushRegistration {
         try? await service.setPushToken(.init(kind: .apns, token: apnsToken, environment: Self.environment, capabilities: []))
     }
 
-    /// Registered only with Always; a downgrade stops monitoring and removes the token.
+    /// Registered only with Always; a downgrade stops monitoring and removes the token. The Mac has no location pushes.
     private func refreshLocationPush() async {
+        #if targetEnvironment(macCatalyst)
+        DevicesStore.shared.setPushRoute(false)
+        #else
         let always = manager.authorizationStatus == .authorizedAlways
         guard Self.locationPushEnabled, always else {
             DevicesStore.shared.setPushRoute(false)
@@ -68,5 +71,6 @@ final class PushRegistration {
         } catch {
             DevicesStore.shared.setPushRoute(false)
         }
+        #endif
     }
 }

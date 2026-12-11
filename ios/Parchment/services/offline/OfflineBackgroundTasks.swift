@@ -3,7 +3,8 @@ import ParchmentKit
 import UIKit
 
 /// Keeps an area's tiles downloading after the user leaves the app: a continued-processing task the system shows
-/// with the area's name and percent, else the usual grace period on backgrounding.
+/// with the area's name and percent, else the usual grace period on backgrounding. A Mac app keeps running, so there
+/// only the grace period applies.
 final class OfflineBackgroundTasks {
     static let shared = OfflineBackgroundTasks()
     static let prefix = "app.parchment.offline.download."
@@ -11,9 +12,16 @@ final class OfflineBackgroundTasks {
     /// Called when the system takes the time back; the area's packs suspend and resume at the next foreground.
     var onExpire: ((String) -> Void)?
 
+    private var grace: UIBackgroundTaskIdentifier = .invalid
+
+    #if targetEnvironment(macCatalyst)
+    private let tasks: [String: Never] = [:]
+    func begin(area: String, name: String, percent: Int) {}
+    func update(area: String, name: String, percent: Int) {}
+    func end(area: String, success: Bool) {}
+    #else
     private var registered: Set<String> = []
     private var tasks: [String: BGContinuedProcessingTask] = [:]
-    private var grace: UIBackgroundTaskIdentifier = .invalid
 
     /// On the tap that starts work. A refusal changes nothing: the download continues while the app is open.
     func begin(area: String, name: String, percent: Int) {
@@ -54,6 +62,7 @@ final class OfflineBackgroundTasks {
         tasks.removeValue(forKey: area)?.setTaskCompleted(success: success)
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.prefix + area)
     }
+    #endif
 
     /// Without a continued-processing task, the usual grace on backgrounding; when it runs out the packs suspend.
     func enterBackground(downloading: [String]) {

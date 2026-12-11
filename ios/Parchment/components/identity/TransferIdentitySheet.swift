@@ -3,7 +3,9 @@ import CoreImage.CIFilterBuiltins
 import LocalAuthentication
 import ParchmentKit
 import SwiftUI
+#if !targetEnvironment(macCatalyst)
 import VisionKit
+#endif
 
 /// `TransferIdentityDialog.vue`: hands the seed to a new device. The new device shows a QR with a one-off key; this one
 /// scans it, confirms it's the owner, and seals the seed to that key. Both show the same 6-digit code to compare.
@@ -88,7 +90,7 @@ struct TransferIdentitySheet: View {
     private var chooser: some View {
         Form {
             Section {
-                if identity.readableSeed != nil {
+                if identity.readableSeed != nil, QRScanner.isSupported {
                     choice("settings.identity.transferDevice.choose.currentDeviceLabel", "settings.identity.transferDevice.choose.currentDeviceHint",
                            systemImage: "camera") { send() }
                 }
@@ -261,7 +263,7 @@ struct TransferIdentitySheet: View {
             default:
                 return fail("settings.identity.transferDevice.errors.cameraAccess")
             }
-            guard DataScannerViewController.isSupported, DataScannerViewController.isAvailable else {
+            guard QRScanner.isReady else {
                 return stage = .failed(t("settings.identity.transferDevice.errors.cameraUnavailable", ["message": "DataScanner"]))
             }
             stage = .scanning
@@ -372,8 +374,20 @@ private struct QRCodeImage: View {
     }
 }
 
+#if targetEnvironment(macCatalyst)
+/// VisionKit's scanner isn't on the Mac, so a Mac only receives a seed.
+private struct QRScanner: View {
+    static let isSupported = false
+    static let isReady = false
+    let onScan: (String) -> Void
+
+    var body: some View { EmptyView() }
+}
+#else
 /// VisionKit's scanner for QR codes, reporting the first payload it reads.
 private struct QRScanner: UIViewControllerRepresentable {
+    static var isSupported: Bool { DataScannerViewController.isSupported }
+    static var isReady: Bool { isSupported && DataScannerViewController.isAvailable }
     let onScan: (String) -> Void
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -407,3 +421,4 @@ private struct QRScanner: UIViewControllerRepresentable {
         }
     }
 }
+#endif

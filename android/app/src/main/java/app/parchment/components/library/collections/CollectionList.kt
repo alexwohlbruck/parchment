@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
@@ -119,9 +121,10 @@ private fun Collection.isMine() = role == null || role == CollectionRole.OWNER
 @Composable
 private fun OwnershipFilter(value: Ownership, onChange: (Ownership) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val label = t("library.collections.filter.label")
     Box {
         IconButton(onClick = { open = true }) {
-            LucideIcon("ListFilter", 20.dp, tint = if (value != Ownership.All) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+            LucideIcon("ListFilter", 20.dp, Modifier.semantics { contentDescription = label }, tint = if (value != Ownership.All) MaterialTheme.colorScheme.primary else LocalContentColor.current)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             Ownership.entries.forEach { option ->

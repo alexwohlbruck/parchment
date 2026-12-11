@@ -71,6 +71,8 @@ import app.parchment.components.library.canvas.editor.CanvasTools
 import app.parchment.lib.canvas.adoptStyle
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import app.parchment.components.library.canvas.editor.CanvasEditorModel
 import app.parchment.components.library.canvas.editor.CanvasLegendCard
@@ -584,7 +586,7 @@ private fun StackPage(
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t("canvases.stack.title"), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = { model.edit(addGroup(model.body, newGroup(strings.t("canvases.groups.untitled")), destination)) }) {
-                    LucideIcon("FolderPlus", 20.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    LucideIcon("FolderPlus", 20.dp, Modifier.semantics { contentDescription = strings.t("canvases.groups.add") }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 AddLayerButton(choose)
             }

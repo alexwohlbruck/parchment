@@ -19,6 +19,7 @@ import { mapEventBus } from '@/lib/event-bus'
 import { useVehiclesStore } from '@/stores/vehicles.store'
 import { useAppStore } from '@/stores/app.store'
 import { AppRoute } from '@/router/app-route'
+import type { LngLat, MapEvents } from '@/types/map.types'
 
 export function useVehicleLocationPicker() {
   const vehiclesStore = useVehiclesStore()
@@ -114,8 +115,14 @@ export function useVehicleLocationPicker() {
     vehiclesStore.pickingLocationForVehicleId = null
   }
 
+  /** Sets the location at a point, as a click there would. */
+  function pickAt(lngLat: LngLat) {
+    void session.handler?.({ lngLat } as MapEvents['click'])
+  }
+
   return {
     startPicking,
     cancel,
+    pickAt,
   }
 }

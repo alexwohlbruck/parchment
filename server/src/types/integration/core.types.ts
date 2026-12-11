@@ -155,6 +155,8 @@ export type IntegrationDefinition = {
   name: string
   description: string
   color: string
+  /** Logo served at `/data/integration-icons/<icon>.svg` and `.png`; none draws the name's initial. */
+  icon?: string
   capabilities: IntegrationCapabilityId[]
   paid: boolean
   cloud: boolean

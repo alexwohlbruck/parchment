@@ -2,62 +2,26 @@
 
 ### Added
 
-* iPad and Android tablets: guidance keeps the next turn and your trip in a column beside the map, with larger turn and speed signs.
-* iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
-* iPhone: count down to a departure on the Lock Screen from any departure row.
-* iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.
-* iPhone: saved places show up in Spotlight, and Control Center gets Directions home and Search buttons.
-* iPhone: Parchment links open in the app, and Apple Maps can hand directions to Parchment.
-* iPhone: share a Google or Apple Maps place to Parchment to save it to a collection.
-* Long-press Parchment's app icon for Search, Directions and directions to your Home and Work.
-* Find your saved places, routes, canvases and recent searches from your phone's system search.
-* Android: guidance shrinks to a picture-in-picture window with the next turn when you leave the app.
-* Android: select text in any app and choose Search in Parchment.
-* Open GPX, KML, KMZ and GeoJSON files from other apps as a new canvas.
-* Get directions to a contact's address from the directions field.
-* iPhone: continue a place, directions or canvas on your Mac or iPad with Handoff.
-* iPhone: Visual Intelligence finds your saved places in what the camera or a screenshot shows.
-* New app icon, with dark and tinted versions on iPhone and a themed icon on Android.
-* See your other phones and tablets on the map with your friends, and tap one to open it.
+* See your phones and tablets on the map with your friends, and tap one to open it.
 * See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
-* iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
-* Leave by widget: when to leave for where you're likely headed next, counting down on its own.
-* Nearby departures widget: what's leaving from the stations closest to you, by line, with alerts marked.
-* Line status widget: stays quiet until a line you ride has delays or changes.
-* Want to go widget: places from your list of places to try that are open now and close by.
-* Friends widget: where friends sharing with you are, how far away, and how recently.
-* Around you widget: a map of your surroundings with friends and saved places on it.
-* Your week widget: how far you moved this week, new places, and how you got around each day.
-* Other apps and automations can open Parchment with Google Maps-style links for directions, search, a place or a map view, on the web and in both apps.
+* Other apps and automations can open Parchment on the web with Google Maps-style links for directions, search, a place or a map view.
 * Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
-* CarPlay and Android Auto: your map, places, search and turn-by-turn directions on the car's screen, with the next turn in the instrument cluster.
-* CarPlay: Home and Work on the Dashboard open their route in one tap.
-* Phones on their side keep the map in view, with the search card at the side instead of a sheet over the map.
-* Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
-* iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
-* Android: canvases get a Select tool, and data sources show their names and descriptions.
-* iPhone and Android: new accounts get a short setup after signing in, for your name and username, look and units, recovery words and a passkey, and OpenStreetMap.
-* iPhone and Android: approve apps that ask to use your Parchment account.
-* iPhone and Android: send feedback with screenshots from the account menu.
-* iPhone and Android: filter guidance voices by region and gender.
+
+### Changed
+
+* Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
+* The old desktop and mobile apps are retired. Use Parchment on the web instead, on any device.
+
+### Fixed
+
+## [0.28.11] - 2026-12-10
 
 ### Changed
 
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
-* Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
-* The old desktop and mobile apps are retired, replaced by the new iPhone and Android apps. On a computer, use Parchment on the web.
-
-### Fixed
-
-* iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
-* Android: pulling up the guidance card no longer shifts the map while you navigate.
-* Android: the compass and map info buttons match the other map buttons in light and dark.
-* iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
-* Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
-* Opening a map file while signed out now says you need to sign in.
 
 ## [0.28.10] - 2026-12-08
 
@@ -119,51 +83,22 @@
 * Plan bike and walking routes that avoid hills, stick to paved paths or suit your bike.
 * Export a route as GPX, or import a GPX or KML track to edit as a new route.
 * Shared route links now open a page with the route on the map, and you can turn a link off.
-* Cycling, transit, street imagery and the other built-in layers are now available to everyone, not just testers.
-* Started from a long-press, Measure, Circle and Travel time place points with a crosshair: move the map under it and tap Add point. Measure also gets an Undo button.
 
 ### Changed
 
-* Once you pick a compass setting, always, never or while rotating, it follows your account to your other devices.
 * Trips with stops are planned one leg at a time. A leg starts once you set a time or a stay at its stop, or when you tap Leaving now, so transit is planned for when you actually go.
 * The mode tabs in Directions now toggle: pick one or more modes, like transit and cycling, to see only those trips, or All for everything.
 * The departure button and every stop share one time picker, with Leave at and Arrive by, and times that can't work are greyed out.
 * A place's opening hours read the same everywhere: "Open now · Closes 5 PM" in the header, the details and on cards.
 * Ask and connected assistants like Claude can now read every place in a collection, all your saved places, collections shared with you, archived routes and canvases, and what's on a canvas.
-* Your sessions list shows sessions from the Parchment app as "iOS · Parchment" or "Android · Parchment".
-* Your name, its edit button and Sign out on the Account page are now in your language.
-* Directions, trip details and departure times are now in Spanish when that's your language.
-* Deleting a route or a saved trip now asks you first.
-* While navigating on the web, places, stations, bike share and pins step back so the roads and place names stand out, and they return when you finish.
-* While navigating on the web, the route shows through buildings and landmarks in front of it at half strength, so you can follow it around corners.
-* While you walk through a station during navigation, entrance and door signs come back on the map to show the way.
 
 ### Fixed
 
-* In Spanish, the measure tool now labels its units and no longer says to click.
-* Navigation reads road numbers the way drivers say them: "I-485" is "I 4 85", not "I four hundred eighty-five".
-* The car under you during navigation keeps a solid shadow instead of a see-through one.
-* Clearing your last name in your profile now saves, instead of keeping the old one.
 * Buttons can no longer be pressed a second time while they are still working, so checkout, reporting a place closed and saving your profile can't run twice.
 * Screen readers now name the icon-only buttons across the app, including map controls, sheet close buttons and "more" menus, and announce each settings switch by its setting.
 * The map no longer keeps empty space for the sidebar after a screen that hides it.
 * Recently viewed places on the map switch to dark mode along with the rest of the map, instead of keeping a white outline on their names.
 * Dragging a mark's points to reshape it, and clicking a polygon's first point to close it, work again.
-* Measuring distances and drawing areas now use your accent colour, instead of an older shade that didn't match the rest of the app.
-* WiFi details, bike share counts and suggesting an edit to a place now appear in Spanish when the app is in Spanish.
-* The satellite and hybrid maps show imagery on shared links when you're signed out, instead of a blank map.
-* Search results, their sort and filter menus, and the hours picker now appear in Spanish when the app is in Spanish.
-* Trips now say "1 stop" and "1 turn" instead of "1 stops" and "All 1 turns".
-* Library routes, canvases, layer groups and recovery messages now appear in Spanish when the app is in Spanish.
-* Signing out now removes your saved places, routes and other account data from the browser, so the next person to sign in never sees them.
-* Signing out warns you first when changes you made offline haven't synced yet.
-* Your routes, canvases, recent searches and unsynced offline changes are now encrypted in your browser, and can't be read once you sign out.
-* A private route that can't be opened on this device now says so, instead of showing empty stats.
-* Text on buttons is easier to read with lighter accent colours such as Teal, Sky and Coral, which now use dark text where white was too faint.
-* Parchment no longer trusts a friend's new keys automatically when it can't read your saved keys. It tells you, and lets you try again or start over.
-* A friend whose handle changes case keeps their verified keys instead of starting over.
-* Removing a friend forgets their keys, so adding them back later doesn't warn that their keys changed.
-* Heading the wrong way at the start of a route, or after a reroute, now gets you a new route within about 50 m instead of a few hundred.
 
 ## [0.28.5] - 2026-12-05
 

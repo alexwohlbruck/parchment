@@ -6043,6 +6043,38 @@
     }
   },
   "watch": {
+    "signIn": {
+      "title": "Sign in to see your places and directions",
+      "onPhone": "Sign in on your phone",
+      "useCode": "Use a code",
+      "codeHint": "Go to map.parchment.app/link and enter this code",
+      "finishOnPhone": "Finish on your phone",
+      "fromPhone": "Signing in as {handle}",
+      "expired": "This code has expired",
+      "denied": "Sign-in was declined",
+      "newCode": "Get a new code"
+    },
+    "companion": {
+      "needed": "Open Parchment on your phone to see your places",
+      "update": "Update Parchment on your phone"
+    },
+    "home": {
+      "saved": "Saved places",
+      "noPlaces": "Save places on your phone to see them here"
+    },
+    "account": {
+      "signedInAs": "Signed in as {handle}"
+    },
+    "route": {
+      "startOnPhone": "Start on your phone"
+    },
+    "guidance": {
+      "phoneAway": "Phone out of reach",
+      "needsPhone": "Open Parchment on your phone to start"
+    },
+    "offline": {
+      "times": "Times need a connection"
+    },
     "link": {
       "title": "Sign in on a watch",
       "codeLabel": "Code from your watch",

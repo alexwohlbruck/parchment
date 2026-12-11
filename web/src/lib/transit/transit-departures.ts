@@ -135,6 +135,25 @@ export interface GroupDeparturesOptions {
   dayLabels?: DayLabelOptions
 }
 
+/** Whether the feed names each train rather than each line, as Metro-North's New Haven line runs as 1404, 1504… */
+function namesTrains(routes: TransitDeparture['route'][]): boolean {
+  const namesById = new Map<string, Set<string | undefined>>()
+  for (const route of routes) {
+    const names = namesById.get(route.id) ?? new Set()
+    names.add(route.shortName)
+    namesById.set(route.id, names)
+  }
+  return [...namesById.values()].some(names => names.size > 1)
+}
+
+function soonestMinutes(byDirection: Map<string, TransitDeparture[]>, now: Date | dayjs.Dayjs): number {
+  const minutes = [...byDirection.values()]
+    .flat()
+    .map(departure => getMinutesUntil(departure, now))
+    .filter((m): m is number => m !== null)
+  return minutes.length ? Math.min(...minutes) : Infinity
+}
+
 /**
  * Tag the first run of each new day, leaving the rest untouched. Runs are
  * shallow-copied so the annotation never leaks back into the widget's data.
@@ -206,11 +225,16 @@ export function groupDepartures(
   // the next train happens to arrive: this is a station's line listing,
   // and it sits under a header drawing the same bullets. Insertion order
   // put Columbus Circle's D ahead of its A whenever a D came first.
-  const routes = orderBullets([...byRoute], ([, entry]) => ({
+  const bulletOrder = orderBullets([...byRoute], ([, entry]) => ({
     label: entry.route.shortName || entry.route.longName || '',
     color: entry.route.color,
     id: entry.route.id,
   }))
+  const routes = namesTrains([...byRoute.values()].map(entry => entry.route))
+    ? [...bulletOrder].sort(
+        (a, b) => soonestMinutes(a[1].byDirection, now) - soonestMinutes(b[1].byDirection, now),
+      )
+    : bulletOrder
 
   return routes.map(([routeKey, entry]) => ({
     routeKey,

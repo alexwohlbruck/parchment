@@ -7,6 +7,7 @@ import app.parchment.lib.directions.LanePlan
 import app.parchment.lib.directions.ManeuverKind
 import app.parchment.lib.directions.RouteInstruction
 import app.parchment.lib.directions.maneuverKind
+import app.parchment.lib.guidance.CameraMode
 import app.parchment.lib.guidance.DistanceUnit
 import app.parchment.lib.i18n.Translate
 import app.parchment.lib.recents.RecentPlaceEntry
@@ -189,5 +190,23 @@ class CarNavigateRequestTest {
         assertEquals("Pin", (carNavigateRequest("geo:35.22,-80.84", "Pin") as CarNavigateRequest.To).place.title)
         assertEquals(CarNavigateRequest.Search("coffee near me"), carNavigateRequest("geo:0,0?q=coffee%20near%20me", "Pin"))
         assertNull(carNavigateRequest("https://example.com", "Pin"))
+    }
+}
+
+class CarClusterTest {
+    @Test fun theClusterStaysFlatInThePhonesOrientation() {
+        assertEquals(CameraMode.NorthUp, clusterCameraMode(CameraMode.NorthUp))
+        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.HeadingUp))
+        assertEquals(CameraMode.HeadingUp, clusterCameraMode(CameraMode.Follow3d))
+    }
+
+    @Test fun aMovingCarReachesTheManeuverAtItsSpeed() {
+        assertEquals(20.0, carStepSeconds(300.0, 15.0, 3_000.0, 600.0), 1e-9)
+    }
+
+    @Test fun aStoppedCarTakesTheTripsOwnPaceToTheManeuver() {
+        assertEquals(60.0, carStepSeconds(300.0, 0.0, 3_000.0, 600.0), 1e-9)
+        assertEquals(600.0, carStepSeconds(5_000.0, 0.0, 3_000.0, 600.0), 1e-9)
+        assertEquals(0.0, carStepSeconds(300.0, 0.0, 0.0, 0.0), 1e-9)
     }
 }

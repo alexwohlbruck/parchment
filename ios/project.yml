@@ -96,6 +96,14 @@ targets:
         # Offline maps' downloads, which the system shows with the area's name and percent (21b).
         BGTaskSchedulerPermittedIdentifiers: [app.parchment.offline.download.*]
         NSSupportsLiveActivities: true
+        # The CarPlay scene beside SwiftUI's window (14h).
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationScene
+                UISceneConfigurationName: CarPlay
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
         CFBundleURLTypes:
@@ -125,6 +133,9 @@ targets:
         CODE_SIGN_STYLE: Automatic
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
         ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # CarPlay's navigation entitlement isn't granted yet, so only Simulator builds claim it. Once it's in the
+        # provisioning profile, move com.apple.developer.carplay-maps into the properties above and drop this file.
+        CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Parchment/CarPlaySimulator.entitlements
 
   ParchmentKit:
     type: framework

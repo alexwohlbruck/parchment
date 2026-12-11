@@ -144,7 +144,7 @@ Ship them in order. 19b, 19d and 19e need only 19; 19c also waits on Directions.
 - **Home composer:** submitting pushes `/ask?q=<text>` (trimmed; empty does nothing), so back returns to Home.
 - **Follow-up composer:** placeholder `ask.followUp`, pinned to the bottom of the sheet. Disabled while a question runs. Submitting asks it as a follow-up in the same conversation.
 - **Tapping a follow-up question** asks it as a follow-up, unless one is running.
-- **Leaving Ask** (closing the page, going back past it, opening another top-level view): cancel the question in flight, clear the cited places and the reach from the map. **Pushing a view over Ask** (a place, a search, a trip) doesn't cancel. The question keeps running and its answer is there on return. See *Open questions* 1.
+- **Leaving Ask** (closing the page, going back past it, opening another top-level view): clear the cited places and the reach from the map. Since [30](30-tile-status.md), a question in flight keeps running and the dashboard's Ask tile reports it; it used to be cancelled here. **Pushing a view over Ask** (a place, a search, a trip) doesn't cancel. The question keeps running and its answer is there on return. See *Open questions* 1.
 
 ## A question (`ask`, `askStore.start`)
 
@@ -739,7 +739,7 @@ The web lets a user connect their own OpenRouter account in one step with OAuth 
 
 ## Open questions
 
-1. **A question cancelled by leaving Ask stays "running" forever on the web.** `Ask.vue`'s `onUnmounted` calls `askService.cancel()`. On mobile, opening a cited place unmounts Ask, and the abort is swallowed (`if (!signal.aborted) askStore.fail(…)`), so the exchange keeps `status: 'running'`. Coming back finds it current (`isCurrent`), so the loader spins forever and the composer stays disabled. The apps keep the question running under pushed views. The web should keep it running too, or mark an aborted exchange as failed.
+1. *(Settled by 30: leaving Ask no longer cancels.)* **A question cancelled by leaving Ask stays "running" forever on the web.** `Ask.vue`'s `onUnmounted` calls `askService.cancel()`. On mobile, opening a cited place unmounts Ask, and the abort is swallowed (`if (!signal.aborted) askStore.fail(…)`), so the exchange keeps `status: 'running'`. Coming back finds it current (`isCurrent`), so the loader spins forever and the composer stays disabled. The apps keep the question running under pushed views. The web should keep it running too, or mark an aborted exchange as failed.
 2. **A seventh follow-up fails on the web.** `askStore.history` sends every finished exchange as two turns, and the server rejects more than 12 (`maxItems: 12`) with a 422, so the 7th follow-up in a thread returns "Couldn't answer that" every time. The apps send the last 12 turns. Trim in `history`, or raise the server limit.
 3. **Questions over 500 characters fail with a validation error.** `AskComposer` has no `maxlength`, and the server's `minLength: 1, maxLength: 500` returns a 422 whose message is a raw validation string. Add `maxlength="500"` on the web.
 4. **Failed and cancelled questions use up the allowance.** The controller records usage after the stream closes whether the run answered, errored or was aborted by the client. On a 5-question trial, two server errors cost two questions. Count only answered questions?

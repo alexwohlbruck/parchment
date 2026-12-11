@@ -2,6 +2,7 @@
 
 ### Added
 
+* Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.
 * iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
 * iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.
 * iPhone and Android: a leaf at the top of the map shows when your phone's battery saver is on.
@@ -52,6 +53,7 @@
 
 ### Changed
 
+* Ask keeps working on a question after you close it, and its dashboard tile tells you when the answer is ready.
 * The web app no longer shares your location with friends; sharing now comes from the Parchment app on your phone. You can still see friends and choose who you share with.
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
 * Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.

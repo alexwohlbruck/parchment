@@ -371,12 +371,12 @@ Text and names are URL-encoded (`%20` or `+` for a space). A link the app can't 
 - **Smart banners: not built.** No App Store app id is configured anywhere in the repo, so there is no `apple-itunes-app` meta to add. Add it to `web/index.html` (`app-id=<id>`, with `app-argument` set to the current URL) once the iOS app has an App Store record. The Android install prompt waits on a Play listing in the same way.
 - **Follow-ups:**
   - **Android:** the *Continue to {place}* offer (`GuidanceResumeOffer`, not the return bar) sat at the same top offset as the compass column and was drawn over it. Its state is now hoisted (`rememberGuidanceResumeOffer`), so `MapScreen` moves the compass, zoom and *Search this area* below it while it shows.
-  - **Map files while signed out:** Android's sign-in screen now shows pending notices, so *Sign in to open map files in Parchment* (`platform.files.signIn`) appears there. On iOS the banner window was already installed above sign-in; banners can now also be tapped away.
+  - **Map files while signed out:** Android's sign-in screen now shows pending notices, so *Sign in to open map files in Parchment* (`platform.files.signIn`) appears there. On iOS the banner already drew over sign-in, warm and cold (checked with a GPX in the app's Inbox); banners can now also be tapped away.
 - **Verified:**
   - **Tests:** web vitest 31 table rows plus guard cases. Android `LinkFormatTest` reads the table and checks each path routes. iOS `LinkFormatTests` does the same, with updated `AppLinksTests` and `QuickActionsTests`.
   - **Android (API 36.1 emulator):** `adb shell am start -d` for every table row: 29 open the app with no crash. The bare origin with no trailing `/` doesn't resolve, as the filter's `path="/"` needs the slash browsers always send.
-  - **iOS:** `xcrun simctl openurl` for every row (below).
-  - **Shots** (`/tmp/parchment-native/23j/`): the unknown-link notice and the map-file notice on sign-in.
+  - **iOS (iOS 26.2 Simulator):** `xcrun simctl openurl` for every row under `parchment://`: all 30 reach the app with no crash. The `https` rows open Safari until the AASA is deployed.
+  - **Shots** (`/tmp/parchment-native/23j/`): the unknown-link notice on sign-in on both apps (iOS warm and cold launch), and *Sign in to open map files in Parchment* on sign-in on both apps.
 - **Not run live:** there was no local API and no session, so signed-in landings weren't seen: the directions, search and place screens a link opens, and the compass with the *Continue* offer showing. A crawler fetching a card from a deployed edge function wasn't run. `pm verify-app-links` and Apple's AASA validator need the files deployed.
 
 ## 23h · More system hooks

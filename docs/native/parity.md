@@ -127,3 +127,60 @@ None left.
 
 **Spot check on the iPhone 17 Pro simulator** (light and dark; dashboard, settings, library, offline maps, Lookout with fixtures, a place, search, directions, the trip page and a transit line, through a throwaway proxy to production): no regressions beyond the timeline labels above. Guidance wasn't shot, since starting it needs a tap the tooling couldn't make; the Library and Canvases showed the upgrade state because the proxy's cached permissions were empty.
 
+
+## Parity review (2026-12-11)
+
+The second pass, done mostly by reading code:
+
+- **Strings:** every web i18n key each platform's code uses, worked out from literal keys, templated prefixes and Android's `R.string` names. Of 4,230 keys, the web uses 3,590 and each app 3,248.
+- **Settings:** the synced settings and their defaults, side by side.
+- **Behaviour:** the web's named thresholds, limits and timeouts, compared with both ports.
+- **Spec drift:** the feature table's "missing on one platform" notes, checked against the code.
+
+**What matched:** every default in `navigation` (routing slices, speech, guidance), `app.map`, `app.theme` and `app.general` is the same on all three. So are the sampled behaviour constants: plan cache TTLs, the 10 s reroute gap, friend location staleness (30 min), live sharing (45 s, 5 min), the departure board's 30 min past window, the 120 s better-itinerary check and the 15 s request timeout.
+
+**Fixed on iOS:**
+
+- The guidance menu has the web's **Speed** choice (`guidance.speed.displaysShort.*`) for driving and cycling.
+- Devices shows a spinner while loading and `friends.devices.empty` when the list is empty, instead of an empty section.
+- The voice picker has its description (`guidance.settings.voice.pickerDescription`).
+- The canvas data sources page has its description (`canvases.sources.description`).
+
+**Fixed on Android:**
+
+- The canvas tool bar has the **Select** tool (`canvases.toolbar.select`, MousePointer2). Before this, the only ways to disarm a tool were tapping it again or going back.
+- The canvas data sources list names each source and describes it from `canvases.sources.catalogue.*`, as the web and iOS do. It used to show only the provider. Layers added from the list are named in the user's language; the catalogue's hard-coded English names are gone.
+- The guidance menu has the web's **Speed** choice, as on iOS.
+- Identity settings show `friends.identity.configuredDescription` under the section.
+- Sign-in's email placeholder comes from `auth.signIn.emailPlaceholder`; the hand-written `signin_email_placeholder` resource is deleted.
+- Accessibility labels on the canvas stack's new-group button (`canvases.groups.add`) and the collections ownership filter (`library.collections.filter.label`).
+- Devices shows `friends.devices.empty` when the list is empty.
+
+**Spec drift fixed:** the table said iOS canvas delete had no Redo and Android read lanes only from planner plans. Both are built: `CanvasActions.delete` records a Redo, and `RoadGlyphs.kt` with `LaneGuidance.kt` reads painted arrows. The table and 18c now say so.
+
+**Open gaps, by priority:**
+
+1. **Web features with no spec, missing on both apps.** Each needs a spec before agents build it. The apps' placeholder files are listed after each.
+   - My location page: `views/my-location/MyLocation.vue` (accuracy, free-roam split button; 14f waits for it). `MyLocationView.swift`, `MyLocation.kt`.
+   - Weather control and details: `components/weather/WeatherControl.vue`, `WeatherDetailsDialog.vue`, `weather.*`. 02 reserves the top-left slot for it.
+   - Battery saver indicator: `stores/power.store.ts`, `powerSaver.*`.
+   - OSM notes (`notes.*`, `views/notes/`): `CreateNoteView.swift`, `NoteDetailView.swift`, `CreateNote.kt`, `NoteDetail.kt`.
+   - Quick edit (`quickEdit.*`, `services/quick-edit.service.ts`): `QuickEdit*View.swift`, `QuickEdit*.kt`.
+   - Route builder: draw, import and edit routes (`library.routeBuilder.*`, `library.routeImport.*`). `RouteBuilderView.swift`, `RouteBuilder.kt`; 13e waits for it.
+   - Layer editor (`layers.editor.*`, `LayerEditor.vue`): `LayerEditorView.swift`, `LayerEditor.kt`.
+   - Library import from Google and Apple (`libraryImport.*`), data export (`dataExport.*`), feedback (`feedback.*`, `services/feedback.service.ts`) and onboarding (`components/onboarding/`). 13 covers onboarding's identity steps from Settings for now.
+   - OAuth consent: `views/auth/OAuthConsent.vue`. Both apps have a placeholder (`OAuthConsentView.swift`, `OAuthConsent.kt`).
+   - Offline "view unavailable" page: `views/ViewUnavailable.vue`. Both apps have a placeholder.
+2. **Voice picker filters (both).** The web filters voices by region and gender and says when nothing matches (`components/speech/VoicePicker.vue`; `guidance.settings.voice.allRegions`, `.anyGender`, `.noMatches`). `ios/Parchment/components/speech/VoicePage.swift` and `android/.../components/speech/VoicePickerSheet.kt` list every voice with no filter.
+3. **Which device shares your location, in the friend list (both).** The web's `FriendList.vue` puts `friends.devices.usingOther` / `friends.devices.noPrimary` under the encryption notice (`composables/devices/usePrimaryNotice.ts`). The apps say this only on the Devices page.
+4. **Offline creatable lists (both).** The web's empty Canvases list offline says creations will sync (`offline.emptyState.descriptionCreatable`, `views/library/canvas/Canvases.vue` with `offline-actions`). Neither app uses that copy. Check what each app's canvases list shows offline, and match it.
+5. **Network and timeout errors (both).** The web adds a description to its network and timeout errors (`messages.error.network.description`, `messages.error.timeout.description`, `lib/api.ts`). The apps show only the title.
+6. **Android guidance panel titles.** The web titles the menu `guidance.menu.title` and the routes panel `guidance.alternatives.title` (`components/guidance/panels/GuidancePanel.vue`). Android shows no menu title and titles routes `guidance.menu.routes` (`components/guidance/GuidanceControls.kt`, `RoutesPanel.kt`). iOS uses `guidance.menu.title`.
+7. **Transit transfer estimate (both).** The web marks an estimated station transfer with `directions.station.estimated` (`components/transit/trip/TransferChip.vue`). Neither app says so.
+8. **Owned by other agents; recorded only.** The attribution button's label `map.controls.mapInfo`, used on Android and the web, isn't on iOS (`AttributionControl`). The two apps' widget keys (`platform.widget.*`) differ because their widget sets differ.
+
+**Not gaps:**
+
+- iOS shows walking to the stop as a chip, not the web's "in 4m, 9m, 14m" header (`guidance.transit.inDuration`). 14g records this.
+- Navigation-stack back buttons stand in for `guidance.menu.back` and `layers.store.back`, and swipe actions use `general.remove` in place of `recents.remove`. These are platform idiom.
+- iOS uses `palette.commands.goto.pages.*` for the library tiles on the dashboard. The text matches the web's capitalised `library.entities.*.title.plural`.

@@ -120,6 +120,7 @@ fun CanvasToolbar(tools: CanvasTools, model: CanvasEditorModel, destination: Des
             expanded = true,
             modifier = if (narrow) Modifier.horizontalScroll(rememberScrollState()) else Modifier,
         ) {
+            SelectButton(selected = armed == null, onSelect = tools::disarm)
             TOOL_SLOTS.forEachIndexed { index, slot ->
                 val tool = if (armed != null && armed in slot) armed else tools.slotTool(index)
                 ToolButton(tools, slot, tool, selected = armed == tool)
@@ -266,6 +267,22 @@ private fun StyleSheet(tool: String, model: CanvasEditorModel, onDismiss: () -> 
             }
             CanvasStyleRows(tool, { style[it] }, ::update)
         }
+    }
+}
+
+@Composable
+private fun SelectButton(selected: Boolean, onSelect: () -> Unit) {
+    val name = t("canvases.toolbar.select")
+    IconToggleButton(
+        checked = selected,
+        onCheckedChange = { onSelect() },
+        colors = IconButtonDefaults.iconToggleButtonColors(
+            checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        modifier = Modifier.semantics { contentDescription = name },
+    ) {
+        LucideIcon("MousePointer2", 20.dp, tint = LocalContentColor.current)
     }
 }
 

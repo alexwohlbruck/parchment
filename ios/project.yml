@@ -86,7 +86,10 @@ targets:
         ParchmentLocationPush: $(PARCHMENT_LOCATION_PUSH)
         # Written by scripts/export-native-strings.ts from the web's locales.
         CFBundleLocalizations: [en, es]
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
         UIAppFonts:
           - lucide.ttf
         UISupportedInterfaceOrientations:

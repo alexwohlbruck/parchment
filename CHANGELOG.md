@@ -12,6 +12,8 @@
 * See your signed-in phones and tablets under Devices in Lookout, with their last location and battery, and ask any of them for a fresh location.
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
+* Phones on their side keep the map in view, with the search card at the side instead of a sheet over the map.
+* Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
 
 ### Changed
 

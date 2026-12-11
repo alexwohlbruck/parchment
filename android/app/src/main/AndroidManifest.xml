@@ -66,7 +66,9 @@
                 <data android:pathPrefix="/shared/" />
                 <data android:pathPrefix="/r/" />
                 <data android:pathPrefix="/c/" />
-                <data android:pathPrefix="/place/" />
+                <data android:pathPrefix="/place" />
+                <data android:pathPrefix="/dir" />
+                <data android:pathPrefix="/@" />
                 <data android:pathPrefix="/directions" />
                 <data android:pathPrefix="/search" />
                 <data android:pathPrefix="/ask" />
@@ -94,6 +96,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="geo" />
+            </intent-filter>
+            <!-- parchment:// links (23j): any web path or the documented link format, from other apps and automation. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="parchment" />
             </intent-filter>
             <!-- Map files open as a new canvas (MapFileOpener): by type, and by extension when sent as a generic type. -->
             <intent-filter>

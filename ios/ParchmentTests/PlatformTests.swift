@@ -18,22 +18,16 @@ private func collection(_ id: String, _ fields: [String: JSONValue] = [:]) -> Pa
 }
 
 struct AppLinksTests {
-    @Test func directionsLinkRoundTripsItsDestination() {
-        let destination = AppLinks.Destination(coordinates: Coordinates(lat: 35.2271, lng: -80.8431), name: "Home, sweet home", mode: "transit")
+    @Test func directionsLinkIsTheDocumentedFormat() {
+        let destination = AppLinks.Destination(coordinates: Coordinates(lat: 35.2271, lng: -80.8431), name: "Home + away", mode: "transit")
         let url = AppLinks.directions(to: destination)
-        #expect(url.absoluteString.hasPrefix("parchment:///directions?to=35.227100,-80.843100,Home"))
-        #expect(AppLinks.destination(url) == destination)
+        #expect(url.absoluteString == "parchment:///dir/?api=1&destination=35.227100,-80.843100,Home%20%2B%20away&travelmode=transit")
+        #expect(LinkFormat.path(url.absoluteString) == "/directions?wp=here&wp=35.227100,-80.843100,Home%20%2B%20away&mode=transit")
     }
 
     @Test func directionsLinkWithoutANameOrMode() {
         let url = AppLinks.directions(to: .init(coordinates: Coordinates(lat: 1, lng: 2)))
-        #expect(AppLinks.destination(url) == .init(coordinates: Coordinates(lat: 1, lng: 2)))
-    }
-
-    @Test func otherLinksAreNotDirectionsTo() {
-        #expect(AppLinks.destination(URL(string: "parchment:///directions?wp=1,2")!) == nil)
-        #expect(AppLinks.destination(URL(string: "parchment:///directions?to=91,2")!) == nil)
-        #expect(AppLinks.destination(URL(string: "https://map.parchment.app/directions?to=1,2")!) == nil)
+        #expect(LinkFormat.path(url.absoluteString) == "/directions?wp=here&wp=1.000000,2.000000")
     }
 
     @Test func webPathKeepsTheQueryAndEncoding() {

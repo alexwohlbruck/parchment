@@ -1,5 +1,7 @@
 import type { LocationQuery, LocationQueryValue } from 'vue-router'
 
+import { HERE_WAYPOINT } from '@/lib/links/link-format'
+
 /**
  * Directions state ⇄ URL query.
  *
@@ -17,6 +19,8 @@ import type { LocationQuery, LocationQueryValue } from 'vue-router'
  * without it a reloaded link knows a stop is called "Target" but nothing
  * else about it. Empty entries are placeholders keeping the two lists in
  * step, and the whole param is omitted when no waypoint has an id.
+ *
+ * A first `wp` of `here` (`HERE_WAYPOINT`) starts from the person's location.
  *
  * Shareable: pasting the URL reproduces the same directions request.
  */
@@ -113,6 +117,11 @@ export function parseDirectionsQuery(
     sort: asString(query.sort),
     depart: asString(query.depart),
   }
+}
+
+/** True when the link asks to start from the person's location. */
+export function startsHere(query: LocationQuery): boolean {
+  return asArray(query.wp)[0]?.trim().toLowerCase() === HERE_WAYPOINT
 }
 
 /** Stable equality for deciding whether the URL needs updating. */

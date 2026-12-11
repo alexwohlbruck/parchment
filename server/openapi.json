@@ -35650,6 +35650,193 @@
         }
       }
     },
+    "/link-preview/": {
+      "get": {
+        "parameters": [
+          {
+            "description": "The shared link, on the web app’s origin",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "url",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "description": "The same card as escaped `<head>` tags: title, description, Open Graph and Twitter",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "url",
+                    "image",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "multipart/form-data": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "description": "A stable machine-readable reason, where the route has one.",
+                      "type": "string"
+                    },
+                    "error": {
+                      "description": "Deprecated: the same text as `message`. Read `message`.",
+                      "deprecated": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLink-preview",
+        "tags": [
+          "Public"
+        ],
+        "summary": "Link preview card for a shared web link",
+        "description": "The Open Graph and Twitter card for a place, directions, public route, canvas or collection link, read by the web host when a link-preview crawler asks for the page. Private or unknown items get a generic card that names nothing. Answers in the `Accept-Language` language. No session; rate-limited per IP."
+      }
+    },
     "/location/e2ee/config": {
       "get": {
         "operationId": "getLocationE2eeConfig",
@@ -35801,7 +35988,7 @@
           "Location"
         ],
         "summary": "Broadcast encrypted location to friends",
-        "description": "Only the user's primary device may send friends its location. Every other session's items are refused with `not-primary`. Items for a friend whose share has expired are refused with `expired`. While the sender has \"Let me know when friends check my location\" on, an item is stored only when its `requestId` names an open request from that friend; others are refused with `on-request`, and an answered location is held 5 min after the friend's last request.",
+        "description": "Once the user has a primary device, only it may send friends its location; every other session's items are refused with `not-primary`. A user with no devices yet can share from any session, as clients did before devices existed. Items for a friend whose share has expired are refused with `expired`. While the sender has \"Let me know when friends check my location\" on, an item is stored only when its `requestId` names an open request from that friend; others are refused with `on-request`, and an answered location is held 5 min after the friend's last request.",
         "requestBody": {
           "required": true,
           "content": {

@@ -79,3 +79,24 @@
 [[edge_functions]]
   path = "/embed*"
   function = "embed-frame"
+
+# Link-preview cards for crawlers on shared pages (see the function).
+[[edge_functions]]
+  path = "/place/*"
+  function = "link-preview"
+
+[[edge_functions]]
+  path = "/directions"
+  function = "link-preview"
+
+[[edge_functions]]
+  path = "/shared/*"
+  function = "link-preview"
+
+[[edge_functions]]
+  path = "/r/*"
+  function = "link-preview"
+
+[[edge_functions]]
+  path = "/c/*"
+  function = "link-preview"

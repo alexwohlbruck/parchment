@@ -5786,7 +5786,8 @@
       "signIn": "Inicia sesión en Parchment para guardar lugares"
     },
     "links": {
-      "unsupported": "Parchment no puede abrir este enlace"
+      "unsupported": "Parchment no puede abrir este enlace",
+      "notFound": "No se pudo abrir este enlace"
     },
     "processText": "Buscar en Parchment",
     "files": {

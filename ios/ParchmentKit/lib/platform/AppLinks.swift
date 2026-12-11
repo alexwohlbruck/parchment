@@ -1,7 +1,7 @@
 import Foundation
 
-/// The `parchment://` links widgets, intents, controls and Spotlight open. A web path opens as the router reads it;
-/// directions to one place carry `to`, which the app fills in from the current location.
+/// The `parchment://` links widgets, intents, controls and Spotlight open: web paths, and directions from here in the
+/// documented link format (`/dir/?api=1&destination=`), so each one also works on the web.
 public nonisolated enum AppLinks {
     public static let scheme = "parchment"
 
@@ -30,10 +30,14 @@ public nonisolated enum AppLinks {
         var components = URLComponents()
         components.scheme = scheme
         components.host = ""
-        components.path = "/directions"
+        components.path = "/dir/"
         let point = "\(format(destination.coordinates.lat)),\(format(destination.coordinates.lng))"
-        components.queryItems = [URLQueryItem(name: "to", value: [point, destination.name].compactMap { $0 }.joined(separator: ","))]
-            + (destination.mode.map { [URLQueryItem(name: "mode", value: $0)] } ?? [])
+        components.queryItems = [
+            URLQueryItem(name: "api", value: "1"),
+            URLQueryItem(name: "destination", value: [point, destination.name].compactMap { $0 }.joined(separator: ",")),
+        ] + (destination.mode.map { [URLQueryItem(name: "travelmode", value: $0)] } ?? [])
+        // A literal `+` in a name would read back as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return components.url!
     }
 
@@ -41,18 +45,6 @@ public nonisolated enum AppLinks {
     public static func directionsHome(_ snapshot: PlatformSnapshot?) -> URL {
         guard let home = snapshot?.home else { return path("/") }
         return directions(to: Destination(coordinates: home.coordinates, name: home.name, mode: snapshot?.mode))
-    }
-
-    /// The destination of a `directions(to:)` link; nil for any other link.
-    public static func destination(_ url: URL) -> Destination? {
-        guard url.scheme == scheme, url.path == "/directions",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              let to = items.first(where: { $0.name == "to" })?.value
-        else { return nil }
-        let parts = to.split(separator: ",", maxSplits: 2, omittingEmptySubsequences: false).map(String.init)
-        guard parts.count >= 2, let lat = Double(parts[0]), let lng = Double(parts[1]), abs(lat) <= 90, abs(lng) <= 180 else { return nil }
-        let name = parts.count > 2 ? parts[2].trimmingCharacters(in: .whitespaces).nilIfEmpty : nil
-        return Destination(coordinates: Coordinates(lat: lat, lng: lng), name: name, mode: items.first { $0.name == "mode" }?.value?.nilIfEmpty)
     }
 
     /// The web path and query an app link opens, percent-encoding kept.

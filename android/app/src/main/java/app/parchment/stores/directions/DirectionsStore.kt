@@ -29,6 +29,7 @@ import app.parchment.lib.directions.signatureSegments
 import app.parchment.lib.directions.snapshotRequest
 import app.parchment.lib.directions.toJson
 import app.parchment.lib.directions.sharedLinkWaypoints
+import app.parchment.lib.links.LinkFormat
 import app.parchment.lib.directions.startMotion
 import app.parchment.lib.directions.travelTimeFor
 import app.parchment.lib.directions.travelTimesKey
@@ -223,10 +224,11 @@ class DirectionsStore(
 
     // Opening
 
-    /** Restores the inputs a link carries; false when it carries no valid stop. */
+    /** Restores the inputs a link carries; false when it carries no valid stop. A first stop of `here` is the current location. */
     fun applyQuery(query: DirectionsQuery): Boolean {
         val parsed = parseDirectionsQuery(query) ?: return false
         val stops = sharedLinkWaypoints(parsed.waypoints).toMutableList()
+        if (query.wp.firstOrNull()?.trim().equals(LinkFormat.HERE_WAYPOINT, ignoreCase = true)) stops.add(0, currentLocationStop() ?: Waypoint())
         while (stops.size < 2) stops += Waypoint()
         _state.update { s ->
             val mode = parsed.mode?.takeIf { it in SelectedMode.SELECTABLE } ?: if (parsed.mode != null) SelectedMode.MULTI else s.selectedMode

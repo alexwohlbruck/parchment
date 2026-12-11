@@ -6,7 +6,8 @@ import ParchmentKit
 nonisolated enum UniversalLinks {
     static let sections: Set<String> = [
         "place", "directions", "navigate", "search", "transit", "library", "routes", "canvases", "timeline", "trackers",
-        "friends", "lookout", "layers", "ask", "street", "offline-maps", "dashboard", "location", "note",
+        "friends", "lookout", "layers", "ask", "street", "offline-maps", "dashboard", "location", "note", "dir", "settings",
+        "edit",
     ]
 
     /// The path and query a link on a known web origin opens; nil for another domain or a path the browser keeps.
@@ -15,7 +16,7 @@ nonisolated enum UniversalLinks {
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
         let section = url.path().split(separator: "/").first.map(String.init)
-        guard section == nil || sections.contains(section!) else { return nil }
+        guard section == nil || sections.contains(section!) || section!.hasPrefix("@") else { return nil }
         let path = components.percentEncodedPath.isEmpty ? "/" : components.percentEncodedPath
         return components.percentEncodedQuery.map { "\(path)?\($0)" } ?? path
     }

@@ -74,7 +74,7 @@ struct QuickActionsTests {
         let items = QuickActions.items(snapshot)
         #expect(items.map(\.localizedTitle) == ["Directions to Home", "Directions to Work"])
         let link = items.first.flatMap(QuickActions.link)
-        #expect(link.flatMap(AppLinks.destination) == .init(coordinates: Coordinates(lat: 1, lng: 2), name: "Home", mode: "walking"))
+        #expect(link.map { LinkFormat.path($0.absoluteString) } == "/directions?wp=here&wp=1.000000,2.000000,Home&mode=walking")
     }
 
     @Test func signedOutHasNoDynamicActions() {

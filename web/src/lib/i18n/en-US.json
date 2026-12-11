@@ -5843,7 +5843,8 @@
       "signIn": "Sign in to Parchment to save places"
     },
     "links": {
-      "unsupported": "Parchment can't open this link"
+      "unsupported": "Parchment can't open this link",
+      "notFound": "This link couldn't be opened"
     },
     "processText": "Search in Parchment",
     "files": {

@@ -3168,6 +3168,7 @@
     <string name="platform__departure__stop">Stop</string>
     <string name="platform__departure__track">Count down on Lock Screen</string>
     <string name="platform__files__signIn">Sign in to open map files in Parchment</string>
+    <string name="platform__links__notFound">This link couldn\'t be opened</string>
     <string name="platform__links__unsupported">Parchment can\'t open this link</string>
     <string name="platform__processText">Search in Parchment</string>
     <string name="platform__search__canvas">Canvas</string>

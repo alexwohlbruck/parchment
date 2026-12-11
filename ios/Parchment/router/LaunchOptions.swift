@@ -10,7 +10,7 @@ enum LaunchOptions {
     static var dynamicType: String? { UserDefaults.standard.string(forKey: "dynamic-type") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
-    /// Opens About on a page: `home`, `contributors` or `open-source`.
+    /// Opens About on a page: `home`, `end` (scrolled to the bottom), `contributors` or `open-source`.
     static var about: String? { UserDefaults.standard.string(forKey: "about") }
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }

@@ -4,6 +4,7 @@ import SwiftUI
 /// The About sheet (`AboutDialog.vue`): the brand, the map's credits, contributors, open source, and where to follow along.
 struct AboutView: View {
     enum Page: Hashable { case contributors, openSource }
+    private static let endID = "end"
 
     @Environment(\.dismiss) private var dismiss
     @State private var mapData: [MapAttribution] = []
@@ -13,6 +14,7 @@ struct AboutView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
+            ScrollViewReader { scroll in
             List {
                 Section { AboutHeader() }
                     .listRowBackground(Color.clear)
@@ -51,7 +53,7 @@ struct AboutView: View {
 
                 Section {
                     Link(destination: links.contribute) {
-                        Label { Text("attribution.contribute") } icon: { Image("brand-openstreetmap") }
+                        Label { Text("attribution.contribute") } icon: { Image("brand-openstreetmap").foregroundStyle(.primary) }
                     }
                     .tint(.primary)
                 }
@@ -63,6 +65,11 @@ struct AboutView: View {
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+                .id(Self.endID)
+            }
+            #if DEBUG
+            .task { if LaunchOptions.about == "end" { try? await Task.sleep(for: .seconds(1)); scroll.scrollTo(Self.endID, anchor: .bottom) } }
+            #endif
             }
             .scrollContentBackground(.hidden)
             .background { AboutBackdrop() }
@@ -137,21 +144,24 @@ private struct AboutHeader: View {
 
 /// The antique world map behind the header, fading into the sheet's background.
 private struct AboutBackdrop: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
-        Color(.systemGroupedBackground)
-            .overlay(alignment: .top) {
-                Image("AboutWorldMap")
-                    .resizable()
-                    .scaledToFit()
-                    .containerRelativeFrame(.horizontal) { width, _ in width * 1.4 }
-                    .foregroundStyle(.primary)
-                    .opacity(0.35)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.5), location: 0.45), .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .accessibilityHidden(true)
-            }
-            .clipped()
-            .ignoresSafeArea()
+        GeometryReader { geometry in
+            Image("AboutWorldMap")
+                .resizable()
+                .scaledToFit()
+                .frame(width: geometry.size.width * 1.4)
+                .frame(width: geometry.size.width, alignment: .top)
+                .foregroundStyle(.primary)
+                .opacity(colorScheme == .dark ? 0.35 : 0.22)
+                .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.5), location: 0.45), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
+                .accessibilityHidden(true)
+        }
+        .background(Color(.systemGroupedBackground))
+        .clipped()
+        .ignoresSafeArea()
     }
 }
 

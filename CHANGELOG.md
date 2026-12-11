@@ -14,6 +14,9 @@
 * iPhone and Android: your own map layers now show on the map, switch on and off from the Layers sheet, and can be designed straight into a canvas.
 * iPhone and Android: routes show an elevation chart you can scrub, coloured by incline or surface, plus how much is paved and arrows for the way to go.
 * iPhone and Android: routes you save or edit offline are kept and sync when you're back online.
+* iPhone and Android: routes list their climbs, each picked out on the chart and the map, and every turn along the way.
+* iPhone and Android: add your own satellite imagery source from the Satellite imagery settings.
+* iPhone and Android: when drawing a route with touch, aim with the centre crosshair and tap Add point, as in Measure; a mouse or trackpad still clicks to place.
 * iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
 * iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.
 * iPhone and Android: a leaf at the top of the map shows when your phone's battery saver is on.

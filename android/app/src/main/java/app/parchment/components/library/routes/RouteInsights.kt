@@ -57,7 +57,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
 import app.parchment.components.directions.cssColor
 import app.parchment.components.ui.LucideIcon
+import app.parchment.lib.directions.Climb
+import app.parchment.lib.directions.ClimbCategory
 import app.parchment.lib.directions.PROFILE_TABS
+import app.parchment.lib.directions.detectClimbs
 import app.parchment.lib.directions.ProfilePoint
 import app.parchment.lib.directions.RouteEdgeSegment
 import app.parchment.lib.directions.RouteProfileType
@@ -91,8 +94,9 @@ import kotlin.math.roundToInt
 private val CHART_HEIGHT = 120.dp
 
 /**
- * `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile,
- * scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface bar.
+ * `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile
+ * with the climbs shaded, scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface
+ * bar. The climbs and turns are list sections of their own (`RouteClimbList`, `RouteTurnList`).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -115,13 +119,16 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
     val profileEdges = remember(profile, edges, data) { edgesForProfile(profile, edges, data) }
     var scrub by remember { mutableStateOf<Double?>(null) }
     val color = getTravelModeColor(mode)
+    val climbs = remember(data) { detectClimbs(data) }
+    val selectedClimb by store.selectedClimb.collectAsStateWithLifecycle()
+    val pinned by store.pinned.collectAsStateWithLifecycle()
 
     LaunchedEffect(geometry, profileEdges, profile, color) {
         store.show(owner, if (profile in profiles && profileEdges.isNotEmpty() && total > 0 && geometry.size > 1) {
             RouteInsightsProfile(geometry, routeGradientStops(profileEdges, total, profile, color, false), color)
         } else null)
     }
-    LaunchedEffect(scrub) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } }
+    LaunchedEffect(scrub, pinned) { store.hover.value = scrub?.let { pointAlong(geometry, distances, it) } ?: pinned }
     DisposableEffect(Unit) { onDispose { store.clear(owner) } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -137,9 +144,16 @@ fun RouteInsights(geometry: List<List<Double>>, elevation: List<Double>?, segmen
                 if (profiles.size > 1) ProfileMenu(profile, profiles, t) { chosen = it }
             }
         }
-        if (data.size > 1) ElevationChart(data, mode, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t)
+        if (data.size > 1) ElevationChart(data, mode, profile, profileEdges, edges, profiles, metric, scrub, { scrub = it }, t, climbs, selectedClimb)
         Figures(data, surfaceBreakdown(edges, total), metric, t)
     }
+}
+
+/** A climb's category as the chart and the list label it: `Cat 3`, `HC`, or nothing for a small one. */
+internal fun categoryLabel(climb: Climb, t: app.parchment.lib.i18n.Translate) = when (val category = climb.category) {
+    null -> null
+    ClimbCategory.HC -> t("library.routeInsights.categoryHC")
+    else -> t("library.routeInsights.category", mapOf("category" to category.id))
 }
 
 @Composable
@@ -172,8 +186,12 @@ private fun ElevationChart(
     scrub: Double?,
     onScrub: (Double?) -> Unit,
     t: app.parchment.lib.i18n.Translate,
+    climbs: List<Climb>,
+    selectedClimb: Int?,
 ) {
     val accent = MaterialTheme.colorScheme.primary
+    val bandColor = MaterialTheme.colorScheme.onSurface
+    val bandLabelStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", fontWeight = FontWeight.Medium)
     val rule = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f)
     val length = data.last().distance
     val (low, high) = remember(data) { elevationDomain(data) }
@@ -227,6 +245,16 @@ private fun ElevationChart(
                         drawLine(grid, Offset(0f, y(e)), Offset(plotPx, y(e)), 0.5.dp.toPx(), pathEffect = dash)
                         drawText(label, topLeft = Offset(plotPx + 6.dp.toPx(), (y(e) - label.size.height / 2f).coerceIn(0f, size.height - label.size.height)))
                     }
+                }
+                climbs.forEachIndexed { index, climb ->
+                    val picked = index == selectedClimb
+                    val left = x(climb.startDistance)
+                    val width = maxOf(1f, x(climb.endDistance) - left)
+                    drawRect(bandColor.copy(alpha = if (picked) 0.12f else 0.04f), Offset(left, 0f), androidx.compose.ui.geometry.Size(width, size.height))
+                    val label = categoryLabel(climb, t) ?: return@forEachIndexed
+                    if (width < 18.dp.toPx()) return@forEachIndexed
+                    val text = measurer.measure(label, bandLabelStyle.copy(color = if (picked) bandColor else bandColor.copy(alpha = 0.6f)))
+                    drawText(text, topLeft = Offset(left + (width - text.size.width) / 2f, 4.dp.toPx()))
                 }
                 for ((color, points) in runs) {
                     val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.distance), y(p.elevation)) else lineTo(x(p.distance), y(p.elevation)) } }

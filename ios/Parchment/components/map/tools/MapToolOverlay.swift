@@ -6,14 +6,12 @@ final class MapToolOverlay: UIView {
     static let hitSize: CGFloat = 44
     private static let dotSize: CGFloat = 16
     private static let innerSize: CGFloat = 8
-    private static let arm: CGFloat = 12
 
     var onLayout: (() -> Void)?
 
     private let guide = CAShapeLayer()
     private let preview = CAShapeLayer()
-    private let crosshairHalo = CAShapeLayer()
-    private let crosshair = CAShapeLayer()
+    private let crosshair = PlacementCrosshairView()
     private var dots: [MapToolsStore.Dot] = []
     private var dotLayers: [CALayer] = []
     private var elements: [UIAccessibilityElement] = []
@@ -31,23 +29,10 @@ final class MapToolOverlay: UIView {
         guide.fillColor = nil
         preview.lineWidth = 3
         preview.lineJoin = .round
-        crosshairHalo.lineWidth = 4
-        crosshairHalo.lineCap = .round
-        crosshair.lineWidth = 2
-        crosshair.lineCap = .round
-        crosshair.shadowColor = UIColor.black.cgColor
-        crosshair.shadowOpacity = 0.35
-        crosshair.shadowRadius = 1.5
-        crosshair.shadowOffset = CGSize(width: 0, height: 1)
-        let plus = UIBezierPath()
-        plus.move(to: CGPoint(x: -Self.arm, y: 0))
-        plus.addLine(to: CGPoint(x: Self.arm, y: 0))
-        plus.move(to: CGPoint(x: 0, y: -Self.arm))
-        plus.addLine(to: CGPoint(x: 0, y: Self.arm))
-        crosshairHalo.path = plus.cgPath
-        crosshair.path = plus.cgPath
-        for sublayer in [preview, guide, crosshairHalo, crosshair] { layer.addSublayer(sublayer) }
-        updateCrosshairColors()
+        for sublayer in [preview, guide] { layer.addSublayer(sublayer) }
+        crosshair.frame = bounds
+        crosshair.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(crosshair)
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -57,16 +42,6 @@ final class MapToolOverlay: UIView {
         guard bounds.size != lastSize else { return }
         lastSize = bounds.size
         onLayout?()
-    }
-
-    override func traitCollectionDidChange(_ previous: UITraitCollection?) {
-        super.traitCollectionDidChange(previous)
-        updateCrosshairColors()
-    }
-
-    private func updateCrosshairColors() {
-        crosshairHalo.strokeColor = UIColor.systemBackground.resolvedColor(with: traitCollection).cgColor
-        crosshair.strokeColor = UIColor.label.resolvedColor(with: traitCollection).cgColor
     }
 
     /// The accent's `primary-*` steps: the first dot is solid with a light centre, the others the reverse.
@@ -87,7 +62,7 @@ final class MapToolOverlay: UIView {
             while dotLayers.count > dots.count { dotLayers.removeLast().removeFromSuperlayer() }
             while dotLayers.count < dots.count {
                 let dot = Self.makeDot()
-                layer.insertSublayer(dot, below: crosshairHalo)
+                layer.insertSublayer(dot, below: crosshair.layer)
                 dotLayers.append(dot)
             }
             for (index, dot) in dotLayers.enumerated() { style(dot, first: index == 0 && dots[index] != .radiusEdge) }
@@ -116,12 +91,7 @@ final class MapToolOverlay: UIView {
                 element(index).accessibilityFrameInContainerSpace = CGRect(x: p.x - size / 2, y: p.y - size / 2, width: size, height: size)
             }
         }
-        crosshair.isHidden = at == nil
-        crosshairHalo.isHidden = at == nil
-        if let at {
-            crosshair.position = at
-            crosshairHalo.position = at
-        }
+        crosshair.show(at: at)
         if let from = guideFrom, let to = at {
             let path = UIBezierPath()
             path.move(to: from)

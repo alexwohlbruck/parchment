@@ -1773,7 +1773,13 @@
         "unpaved": "Unpaved",
         "unknown": "Unknown"
       },
-      "share": "{percent} {surface}"
+      "share": "{percent} {surface}",
+      "climbs": "Climbs",
+      "climb": "{distance} at {grade}",
+      "climbDetail": "+{gain} · up to {grade} · at {distance}",
+      "category": "Cat {category}",
+      "categoryHC": "HC",
+      "turns": "Turns"
     },
     "routeImport": {
       "draw": "Draw a route",

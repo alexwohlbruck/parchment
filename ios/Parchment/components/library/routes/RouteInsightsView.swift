@@ -2,8 +2,9 @@ import Charts
 import ParchmentKit
 import SwiftUI
 
-/// `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile,
-/// scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface bar.
+/// `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile
+/// with the climbs shaded, scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface
+/// bar. The climbs and turns are list sections of their own (`RouteClimbSection`, `RouteTurnSection`).
 struct RouteInsightsView: View {
     let geometry: [[Double]]
     let elevation: [Double]?
@@ -34,17 +35,23 @@ struct RouteInsightsView: View {
     var body: some View {
         let data = data
         let profileEdges = profileEdges
+        let climbs = Climbs.detect(data)
         VStack(alignment: .leading, spacing: 12) {
             if !profileEdges.isEmpty { header(profileEdges).opacity(scrub == nil ? 1 : 0) }
-            if data.count > 1 { chart(data, edges: profileEdges) }
+            if data.count > 1 { chart(data, edges: profileEdges, climbs: climbs) }
             figures(data)
         }
         .onAppear(perform: syncProfile)
         .onChange(of: InputKey(geometry: geometry, profile: profile, mode: mode)) { syncProfile() }
-        .onChange(of: scrub) { _, distance in
-            store.owner = id
-            store.hover = distance.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } }
+        .onChange(of: scrub) { syncHover() }
+        .onChange(of: store.pinned) { syncHover() }
         .onDisappear { store.clear(id) }
+    }
+
+    /// The finger on the chart, else the turn last tapped.
+    private func syncHover() {
+        store.owner = id
+        store.hover = scrub.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } ?? store.pinned
     }
 
     private struct InputKey: Equatable {
@@ -92,6 +99,7 @@ struct RouteInsightsView: View {
                     Text("directions.colorBy.label")
                 }
                 .pickerStyle(.menu)
+                .labelsHidden()
                 .controlSize(.small)
                 .fixedSize()
             }
@@ -100,11 +108,14 @@ struct RouteInsightsView: View {
 
     // MARK: Chart
 
-    private func chart(_ data: [ElevationProfile.Point], edges: [RouteEdgeSegment]) -> some View {
+    private func chart(_ data: [ElevationProfile.Point], edges: [RouteEdgeSegment], climbs: [Climbs.Climb]) -> some View {
         let domain = ElevationProfile.domain(data)
         let length = data.last?.distance ?? 0
         let range = ElevationProfile.range(data)
-        return Chart { marks(merged(ElevationProfile.runs(data, edges: edges), edges: edges), floor: domain.min, data: data) }
+        return Chart {
+            bands(climbs, domain: domain)
+            marks(merged(ElevationProfile.runs(data, edges: edges), edges: edges), floor: domain.min, data: data)
+        }
             .chartXScale(domain: 0...max(length, 1))
             .chartYScale(domain: domain.min...domain.max)
             .chartXAxis {
@@ -143,6 +154,27 @@ struct RouteInsightsView: View {
             }
         }
         if let scrub { scrubMarks(scrub, data: data) }
+    }
+
+    /// Each climb shaded across the chart, the picked one stronger, labelled with its category where it fits.
+    @ChartContentBuilder
+    private func bands(_ climbs: [Climbs.Climb], domain: (min: Double, max: Double)) -> some ChartContent {
+        let length = max(climbs.last?.endDistance ?? 1, total)
+        ForEach(Array(climbs.enumerated()), id: \.offset) { index, climb in
+            let picked = index == store.selectedClimb
+            RectangleMark(xStart: .value("d", climb.startDistance), xEnd: .value("d", climb.endDistance),
+                          yStart: .value("e", domain.min), yEnd: .value("e", domain.max))
+                .foregroundStyle(Color.primary.opacity(picked ? 0.12 : 0.04))
+                .annotation(position: .overlay, alignment: .top, spacing: 4) {
+                    if let label = climb.categoryLabel, (climb.endDistance - climb.startDistance) / length > 0.06 {
+                        Text(verbatim: label)
+                            .font(.caption2.weight(.medium))
+                            .monospacedDigit()
+                            .foregroundStyle(picked ? .primary : .secondary)
+                            .padding(.top, 4)
+                    }
+                }
+        }
     }
 
     @ChartContentBuilder

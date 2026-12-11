@@ -15,3 +15,7 @@ fun placementModeFor(byMouse: Boolean?, mouseAttached: Boolean = false): Placeme
     false -> PlacementMode.Crosshair
     null -> if (mouseAttached) PlacementMode.Tap else PlacementMode.Crosshair
 }
+
+/** Where the crosshair sits: the centre of the map left visible between [visibleTop] and [visibleBottom]. */
+fun crosshairPoint(width: Float, visibleTop: Float, visibleBottom: Float): Pair<Float, Float> =
+    width / 2 to (visibleTop + visibleBottom) / 2

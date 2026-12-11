@@ -41,3 +41,13 @@ struct InlineNotice: View {
             .accessibilityElement(children: .combine)
     }
 }
+
+extension View {
+    /// A list row that draws its own content, with no cell background or separator, so page content can sit above
+    /// stock sections in one plain list.
+    func bareListRow() -> some View {
+        listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}

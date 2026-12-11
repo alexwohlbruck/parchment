@@ -60,6 +60,7 @@ class RoutePathTest {
         "/layers/new" to Route.LayerEditorNew(),
         "/layers/l1/edit" to Route.LayerEditor("l1"),
         "/layers/new?canvas=c1" to Route.LayerEditorNew("c1"),
+        "/layers/new?imagery=1" to Route.LayerEditorNew(imagery = true),
         "/layers/cl1/edit?canvas=c1" to Route.LayerEditor("cl1", "c1"),
         "/canvases/cv1" to Route.CanvasEditor("cv1"),
         "/c/tok" to Route.CanvasPublic("tok"),

@@ -2241,7 +2241,12 @@
     <string name="library__routeImport__open">Abrir en el editor de rutas</string>
     <string name="library__routeImport__title">Importar {name}</string>
     <string name="library__routeImport__unreadable">No se pudo leer ese archivo</string>
+    <string name="library__routeInsights__category">Cat. {category}</string>
+    <string name="library__routeInsights__categoryHC">HC</string>
     <string name="library__routeInsights__chart">Altitud a lo largo de la ruta</string>
+    <string name="library__routeInsights__climb">{distance} al {grade}</string>
+    <string name="library__routeInsights__climbDetail">+{gain} · hasta {grade} · a {distance}</string>
+    <string name="library__routeInsights__climbs">Subidas</string>
     <string name="library__routeInsights__highest">Más alto</string>
     <string name="library__routeInsights__lowest">Más bajo</string>
     <string name="library__routeInsights__share">{percent} {surface}</string>
@@ -2249,6 +2254,7 @@
     <string name="library__routeInsights__surfaces__paved">Asfaltado</string>
     <string name="library__routeInsights__surfaces__unknown">Desconocido</string>
     <string name="library__routeInsights__surfaces__unpaved">Sin asfaltar</string>
+    <string name="library__routeInsights__turns">Giros</string>
     <string name="library__search__bookmarks">Buscar marcadores...</string>
     <string name="library__search__collections">Buscar colecciones...</string>
     <string name="library__search__routes">Buscar rutas…</string>

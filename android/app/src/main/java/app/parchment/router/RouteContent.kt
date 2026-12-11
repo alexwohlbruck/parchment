@@ -96,7 +96,7 @@ fun RouteContent(route: Route) {
         Route.Passkeys -> PasskeysPage(back)
         is Route.Behavior -> BehaviorPage(route, back) { navigator.navigate(Route.Integrations(capability = "locationHistory")) }
         is Route.Appearance -> AppearancePage(route, navigator::navigate, back)
-        Route.SatelliteImagery -> ImageryStackPage(back)
+        Route.SatelliteImagery -> ImageryStackPage(navigator::navigate, back)
         Route.Users -> UsersPage(navigator::navigate, back)
         is Route.UserDetail -> UserDetail(route.id, navigator::navigate, back)
         Route.Roles -> RolesPage(navigator::navigate, back)

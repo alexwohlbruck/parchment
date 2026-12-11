@@ -1,6 +1,9 @@
 package app.parchment.views.library.routes
 
+import app.parchment.lib.map.interaction.placementModeFor
+import app.parchment.components.library.routes.RouteClimbList
 import app.parchment.components.library.routes.RouteInsights
+import app.parchment.components.library.routes.RouteTurnList
 import kotlinx.serialization.json.JsonObject
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -119,9 +122,11 @@ fun RouteBuilder(route: Route) {
     }
     DisposableEffect(Unit) {
         map.onToolTap = { at, _ -> store.add(at) }
+        map.onGestureStart = { byMouse -> store.setPlacement(placementModeFor(byMouse)) }
         val release = container.historyStore.claim(HistoryScope(undo = store::undo, redo = store::redo))
         onDispose {
             map.onToolTap = null
+            map.onGestureStart = null
             release()
             if (route !in navigator.backStack) store.reset()
         }
@@ -162,6 +167,10 @@ fun RouteBuilder(route: Route) {
             Button(onClick = { saving = true }, enabled = state.canRoute, modifier = Modifier.weight(1f)) {
                 Text(t(if (state.editingRouteId != null) "library.routeBuilder.save.changes" else "library.routeBuilder.save.route"))
             }
+        }
+        state.path?.takeIf { it.geometry.size > 1 }?.let { path ->
+            RouteClimbList(path.geometry, path.elevation)
+            RouteTurnList(path.geometry, path.segments.mapNotNull { it as? JsonObject })
         }
     }
     }

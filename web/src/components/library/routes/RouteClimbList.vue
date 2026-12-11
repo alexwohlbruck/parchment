@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useUnits } from '@/composables/useUnits'
 import { SectionHeader } from '@/components/ui/section-header'
 import type { Climb } from '@/lib/directions/climbs'
@@ -10,14 +11,20 @@ defineProps<{
 
 const emit = defineEmits<{ select: [index: number] }>()
 
+const { t } = useI18n()
 const { formatDistance, formatElevation } = useUnits()
 
-const categoryLabel = (climb: Climb) => (climb.category === 'HC' ? 'HC' : climb.category ? `Cat ${climb.category}` : null)
+const categoryLabel = (climb: Climb) =>
+  climb.category === 'HC'
+    ? t('library.routeInsights.categoryHC')
+    : climb.category
+      ? t('library.routeInsights.category', { category: climb.category })
+      : null
 </script>
 
 <template>
   <section class="space-y-1">
-    <SectionHeader title="Climbs" :count="climbs.length" />
+    <SectionHeader :title="t('library.routeInsights.climbs')" :count="climbs.length" />
     <ul class="-mx-1.5">
       <li v-for="(climb, index) in climbs" :key="climb.startDistance">
         <button
@@ -29,14 +36,16 @@ const categoryLabel = (climb: Climb) => (climb.category === 'HC' ? 'HC' : climb.
         >
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium tabular-nums truncate">
-              {{ formatDistance(climb.length) }} at {{ climb.averageGrade.toFixed(1) }}%
+              {{ t('library.routeInsights.climb', { distance: formatDistance(climb.length), grade: `${climb.averageGrade.toFixed(1)}%` }) }}
             </div>
             <div class="text-xs text-muted-foreground tabular-nums truncate">
-              +{{ formatElevation(climb.gain) }}
-              <span class="mx-0.5">·</span>
-              up to {{ Math.round(climb.maxGrade) }}%
-              <span class="mx-0.5">·</span>
-              at {{ formatDistance(climb.startDistance) }}
+              {{
+                t('library.routeInsights.climbDetail', {
+                  gain: formatElevation(climb.gain),
+                  grade: `${Math.round(climb.maxGrade)}%`,
+                  distance: formatDistance(climb.startDistance),
+                })
+              }}
             </div>
           </div>
           <span

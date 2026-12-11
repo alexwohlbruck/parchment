@@ -30,6 +30,8 @@ final class RouteBuilderMapLayers: NSObject {
     private weak var style: MLNStyle?
     private var anchor: String?
     private let overlay = RouteBuilderOverlay()
+    private let crosshair = PlacementCrosshairView()
+    private let inputs = PlacementInputRecognizer()
     private let pan = UIPanGestureRecognizer()
     private lazy var menu = UIEditMenuInteraction(delegate: self)
     private var menuIndex: Int?
@@ -56,6 +58,15 @@ final class RouteBuilderMapLayers: NSObject {
         overlay.frame = mapView.bounds
         overlay.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         mapView.addSubview(overlay)
+        crosshair.frame = mapView.bounds
+        crosshair.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        mapView.addSubview(crosshair)
+        inputs.onInput = { [weak self] input in
+            guard let self, store.isActive else { return }
+            let mode = PlacementMode.for(input, media: .init(anyFine: true, primaryCoarse: false))
+            if store.placementMode != mode { store.placementMode = mode }
+        }
+        mapView.addGestureRecognizer(inputs)
         pan.addTarget(self, action: #selector(dragged(_:)))
         pan.maximumNumberOfTouches = 1
         pan.delegate = self
@@ -85,6 +96,8 @@ final class RouteBuilderMapLayers: NSObject {
         _ = store.waypoints
         _ = store.path
         _ = store.mode
+        _ = store.placementMode
+        _ = MapStore.shared.visibleArea
         overlay.isHidden = !active
         pan.isEnabled = active
         drawLine(active ? lineDrawing : nil)
@@ -159,6 +172,7 @@ final class RouteBuilderMapLayers: NSObject {
     // MARK: Overlay
 
     func cameraDidChange() {
+        aim()
         guard store.isActive else { return }
         var handles = handlePoints()
         if case .point(let index)? = drag, let at = dragAt, let projected = project(at) {
@@ -166,6 +180,17 @@ final class RouteBuilderMapLayers: NSObject {
         }
         let ghost: CGPoint? = if case .line? = drag, let at = dragAt { project(at) } else { nil }
         overlay.render(handles, ghost: ghost)
+    }
+
+    /// Points the crosshair at the middle of the map the sheet leaves, while touch is placing and enough map shows to aim at.
+    private func aim() {
+        guard mapView != nil, store.isActive, store.placementMode == .crosshair, !MapStore.shared.isMapMostlyHidden else {
+            store.crosshair = nil
+            return crosshair.show(at: nil)
+        }
+        let target = PlacementMode.crosshairPoint(in: MapStore.shared.visibleArea)
+        store.crosshair = position(target)
+        crosshair.show(at: target)
     }
 
     /// The handles to draw: a closed loop shows only its start; turnarounds show a U-turn.
@@ -212,7 +237,8 @@ final class RouteBuilderMapLayers: NSObject {
 
     // MARK: Taps
 
-    /// Takes every single tap while the builder is open: a handle opens its menu, anywhere else adds a point.
+    /// Takes every single tap while the builder is open: a handle opens its menu, anywhere else adds a point, as the map
+    /// tools take a tap under touch too.
     func tap(at point: CGPoint) -> Bool {
         guard store.isActive else { return false }
         if let index = handle(at: point), let anchor = handlePoints().first(where: { $0.index == index })?.point {

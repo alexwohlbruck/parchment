@@ -86,6 +86,8 @@ fun LayerEditor(route: Route) {
     val id = (route as? Route.LayerEditor)?.id
     // The canvas the layer is designed for, instead of the library.
     val canvasId = (route as? Route.LayerEditor)?.canvas ?: (route as? Route.LayerEditorNew)?.canvas
+    // Opened from the satellite imagery page to add a source to the stack.
+    val startsAsImagery = (route as? Route.LayerEditorNew)?.imagery == true
     val userLayers by container.layersStore.userLayersFlow.collectAsStateWithLifecycle()
     val canvases by container.canvasesStore.canvases.collectAsStateWithLifecycle()
     val existing: UserLayer? = if (canvasId == null) id?.let { i -> userLayers.firstOrNull { it.id == i } } else null
@@ -108,7 +110,8 @@ fun LayerEditor(route: Route) {
         if (loaded == loadKey) return@LaunchedEffect
         loaded = loadKey
         draft = existing?.let { LayerDraft.fromLayer(rowJson.encodeToJsonElement(UserLayer.serializer(), it).jsonObject) }
-            ?: canvasLayer?.let(LayerDraft::fromLayer) ?: LayerDraft.new()
+            ?: canvasLayer?.let(LayerDraft::fromLayer)
+            ?: LayerDraft.new().let { if (startsAsImagery) it.copy(type = LAYER_TYPE_IMAGERY) else it }
         pristine = draft
     }
     LaunchedEffect(draft, previewing) {
@@ -141,6 +144,7 @@ fun LayerEditor(route: Route) {
             val key = if (editing) "layers.editor.saved" else if (canvasId != null) "layers.editor.addedToCanvas" else "layers.editor.created"
             container.historyStore.show(container.strings.t(key, mapOf("name" to name)))
             navigator.back()
+            if (startsAsImagery) navigator.navigate(Route.SatelliteImagery)
         }
     }
 

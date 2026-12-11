@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ChevronDownIcon } from 'lucide-vue-next'
 import { useUnits } from '@/composables/useUnits'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -11,6 +12,7 @@ import type { RouteCue } from '@/types/routes.types'
 const props = defineProps<{ cues: RouteCue[] }>()
 const emit = defineEmits<{ select: [cue: RouteCue] }>()
 
+const { t } = useI18n()
 const { formatDistance } = useUnits()
 const open = ref(false)
 
@@ -26,7 +28,7 @@ const rows = computed(() =>
 <template>
   <Collapsible v-model:open="open">
     <CollapsibleTrigger as-child>
-      <SectionHeader title="Turns" :count="cues.length" clickable>
+      <SectionHeader :title="t('library.routeInsights.turns')" :count="cues.length" clickable>
         <template #trailing>
           <ChevronDownIcon
             class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground"

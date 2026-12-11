@@ -24,14 +24,7 @@ This feature clones:
 4. The layer editor: new and edit for library layers, the Source, Style and Options tabs, Import from a style, the live preview and Save.
 5. The Layers tab's **New layer** item and a custom layer's **Edit layer** action and row tap.
 
-**Deferred:**
-
-| What | Waits for | Why |
-|---|---|---|
-| The insights' climb list and cue sheet (`RouteClimbList`, `RouteCueSheet`, `detectClimbs`) and the climb highlight on the line | Route insights follow-up | 27b ships the chart, its profiles, the figures and the surface bar |
-| The layer editor as a new imagery source (`?imagery=1`) | Satellite imagery follow-up | 27b adds the canvas mode only |
-
-Built in 27b (below): insights, direction arrows, offline route saves, flying to a new layer's data, the editor on a canvas, and custom layers on the map.
+Built in 27b (below): insights, direction arrows, offline route saves, flying to a new layer's data, the editor on a canvas, and custom layers on the map. Built in 27c: the climb list, the turn list and the climb highlight (`RouteClimbList`, `RouteCueSheet`, `detectClimbs`), and the layer editor as a new imagery source (`?imagery=1`). Nothing in this spec is deferred.
 
 ## Route builder
 
@@ -218,7 +211,37 @@ The editor binds to a `LayerDraft`, not the stored configuration: library fields
 - **Header** (when the profile has edges): the summary (`profileSummary`), up to four dots of `NN% category`, and the profile menu (`directions.colorBy.label`) when more than one fits the mode: incline, plus surface, comfort and infrastructure for cycling, surface for walking and driving. Without edges only incline. Opens on incline.
 - **Chart:** 120 pt, the profile cut into runs by the covering edge, each a 2.5 pt line over a 20 % fill in the category's colour (unknown takes the accent); the domain padded 12 %. Chips: the highest elevation top left, `0` and the length along the bottom. A drag scrubs: a rule, a callout with distance, elevation and each profile's category (incline with its grade), and a point on the map.
 - **Figures:** Highest, Lowest, Steepest (`library.routeInsights.*`, steepest over 100 m of the 150 m-smoothed profile), then the surface bar and legend: paved, unpaved, unknown (`library.routeInsights.surfaces.*`, `.share`). The web's card now reads these keys too.
-- **Map:** `route-insights-profile` (line 5, `line-gradient` from `routeGradientStops`, under the line's arrows) whenever a profile is active, and `route-insights-hover` (white circle 6, stroke 3 in the mode colour). The climb highlight waits with the climb list.
+- **Map:** `route-insights-profile` (line 5, `line-gradient` from `routeGradientStops`, under the line's arrows) whenever a profile is active, and `route-insights-hover` (white circle 6, stroke 3 in the mode colour).
+
+## 27c · Climbs, turns and imagery sources
+
+### Climbs (`lib/directions/climbs.ts`, `RouteClimbList.vue`)
+
+- **Detection** (`detectClimbs`, ported as `Climbs.detect` / `detectClimbs` with the web's tests): the profile resampled every `clamp(total / 3000, 10, 50)` m and averaged over 150 m. A climb starts where the road rises and runs to the highest point before it falls below its start, drops more than `clamp(gain × 0.15, 10, 40)` m from the top, or goes `max(500, length × 0.25)` m without a new high. It counts at 300 m, 15 m gain and 3 % average or more. Max grade is the steepest 100 m within it.
+- **Category** (Strava's score floors, length in m × average grade in %): HC 80 000, 1 64 000, 2 32 000, 3 16 000, 4 8 000; below that, none.
+- **Chart:** each climb is a band across the chart (4 % of the foreground, 12 % when picked), labelled at the top with its category when the band is 18 pt / dp wide or more.
+- **List:** a section of its own below the stats card (and, in the builder, below Directions and Save), titled `library.routeInsights.climbs`, in stock rows: `.climb` (`{distance} at {grade}`, grade to 1 decimal) as the title, `.climbDetail` (`+{gain} · up to {grade} · at {distance}`) as the subtitle, and the category (`.category`, `.categoryHC`) trailing. iOS: a `Section` of `LabeledContent` rows in the page's plain `List`, picked through the list's own selection (a second tap keeps it; a new line clears it). Android: M3 Expressive `SegmentedListItem`s under a subheader, `selected` on the pick (a second tap clears it).
+- **Picking** a climb fits the map to it with no max zoom, shades its chart band, and draws `route-insights-highlight`: line 16, opacity 0.3, blur 1, in the mode colour, under the route line's casing.
+
+### Turns (`route-track.ts` `routeCues`, `RouteCueSheet.vue`)
+
+- **Cues** are the legs' `cues` placed on the whole line as edges are (offset by where the leg starts, scaled by measured over engine length), without a leg's `destination` before the last leg or a `start` after the first.
+- **List:** a collapsed section after the climbs: a `Turns` row with the count (iOS a `DisclosureGroup`, Android a `SegmentedListItem` with an expand chevron). Each turn is a stock row: the maneuver glyph (`maneuverKind`, with the roundabout exit) leading, the cue text, and the distance since the previous turn trailing. The web's second figure, the distance from the start, is left out of the native rows.
+- **Tapping** a turn centres the map on it at zoom 17 and pins the hover point there until the chart is scrubbed again or the line changes.
+
+### Placing points with touch (`placement-mode.ts`, `useMapCrosshair.ts`)
+
+The builder places its points as the map tools do, through the same shared components (iOS `components/map/placement/`: `PlacementCrosshairView`, `PlacementInputRecognizer`, `PlacementButton`, and `PlacementMode.crosshairPoint`; Android `components/map/placement/`: `drawPlacementCrosshair` / `PlacementCrosshair`, `PlacementButton`, and `crosshairPoint`). The measure tool uses the same components with its behaviour unchanged.
+
+- **Touch or pencil** (`PlacementMode.Crosshair`, the default): a fixed crosshair at the centre of the map left visible, and *Add point* (`measure.addPoint`, a plus) above the sheet, which adds a point under the crosshair. Both hide while less than a quarter of the screen's map shows (a sheet at full height). A tap on the map still adds a point there, as the tools take one.
+- **Mouse or trackpad** (`Tap`): a click adds the point; no crosshair or button. The mode follows the input that last touched the map.
+- Dragging a point, a leg's handle and the point menu are unchanged.
+- iOS debug builds take `-placement-input pointer` to report touches as a pointer, for screenshots on a simulator.
+
+### New imagery source (`?imagery=1`)
+
+- The Satellite imagery page's Add menu ends with *New source…* (`settings.mapSettings.style.imagery.create`), always enabled, after a divider when there are templates to add.
+- It opens the layer editor on a new raster draft of type `imagery` (title `layers.editor.newImageryTitle`, the Options tab's imagery switch on). Saving puts the new layer first in the stack and returns to the Satellite imagery page.
 
 ### Direction arrows (`route-builder-layer.ts`)
 

@@ -43,7 +43,9 @@ import app.parchment.components.sheet.SheetDetent
 import app.parchment.components.sheet.rememberBottomSheetState
 import app.parchment.lib.geo.haversineMeters
 import app.parchment.lib.map.interaction.PlacementMode
+import app.parchment.lib.map.interaction.crosshairPoint
 import app.parchment.lib.map.interaction.placementModeFor
+import app.parchment.components.map.placement.PlacementButton
 import app.parchment.lib.measure.CrosshairActionKind
 import app.parchment.lib.measure.MeasureClick
 import app.parchment.lib.measure.ScreenPoint
@@ -75,8 +77,7 @@ class MapToolsUi(val controller: MapToolController, val sheet: BottomSheetState,
     /** The centre of the visible map and the coordinate under it. */
     fun crosshair(): MeasureClick? {
         val (width, _) = canvas.size ?: return null
-        val x = (width / 2).toFloat()
-        val y = (visibleTop() + visibleBottom()) / 2
+        val (x, y) = crosshairPoint(width.toFloat(), visibleTop(), visibleBottom())
         val at = canvas.coordinatesAt(x, y) ?: return null
         return MeasureClick(at, ScreenPoint(x.toDouble(), y.toDouble()))
     }
@@ -192,23 +193,14 @@ fun BoxScope.MapToolPlaceButton(ui: MapToolsUi, canvas: MapCanvasState, containe
             measureCrosshairAction(state.measurePoints, target, ui.controller::project, TOUCH_THRESHOLDS.scaled(canvas.density)).kind != CrosshairActionKind.None
         }
     }
-    AnimatedVisibility(
+    PlacementButton(
         visible = shown,
-        modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .offset { IntOffset(0, (ui.visibleBottom() - containerHeight).roundToInt()) }
-            .padding(end = 16.dp, bottom = 16.dp),
-        enter = fadeIn(),
-        exit = fadeOut(),
-    ) {
-        ExtendedFloatingActionButton(
-            onClick = { if (enabled) ui.crosshair()?.let(ui.controller::placeAt) },
-            icon = { Icon(painterResource(if (state.active == MapTool.Measure) R.drawable.ic_add else R.drawable.ic_my_location), contentDescription = null) },
-            text = { Text(label) },
-            modifier = Modifier.semantics { contentDescription = label },
-            containerColor = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        )
-    }
+        label = label,
+        icon = if (state.active == MapTool.Measure) R.drawable.ic_add else R.drawable.ic_my_location,
+        visibleBottom = ui.visibleBottom,
+        containerHeight = containerHeight,
+        enabled = enabled,
+    ) { ui.crosshair()?.let(ui.controller::placeAt) }
 }
 
 @Composable

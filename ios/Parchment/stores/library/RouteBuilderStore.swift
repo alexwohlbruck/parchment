@@ -26,6 +26,10 @@ final class RouteBuilderStore {
     private(set) var preferences = RoutePreferences()
     /// How new legs are drawn: a drawing setting, kept out of history.
     var followRoads = true
+    /// How a new point goes down: under the crosshair with Add point for touch, where the pointer clicks otherwise.
+    var placementMode: PlacementMode = .crosshair
+    /// The map point under the crosshair, `[lng, lat]`.
+    @ObservationIgnored var crosshair: [Double]?
     /// The name a saved or imported route brings, offered when saving.
     var draftName = ""
     /// The page the session belongs to, so returning to it keeps the drawing.
@@ -147,6 +151,13 @@ final class RouteBuilderStore {
     }
 
     // MARK: Edits
+
+    /// Add point: a new point under the crosshair.
+    func addAtCrosshair() {
+        guard let crosshair else { return }
+        add(crosshair)
+        Haptics.play(.selection)
+    }
 
     func add(_ point: [Double]) {
         let straight = !followRoads && !waypoints.isEmpty

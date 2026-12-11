@@ -29,10 +29,12 @@ struct LayerEditorView: View {
     /// The canvas the layer is designed for, instead of the library.
     private var canvasId: String? {
         switch route {
-        case .layerEditorNew(let canvas), .layerEditor(_, let canvas): canvas
+        case .layerEditorNew(let canvas, _), .layerEditor(_, let canvas): canvas
         default: nil
         }
     }
+    /// Opened from the satellite imagery page to add a source to the stack.
+    private var startsAsImagery: Bool { if case .layerEditorNew(_, true) = route { true } else { false } }
     private var existing: UserLayer? { canvasId == nil ? id.flatMap { id in layers.userLayers.first { $0.id == id } } : nil }
     private var canvasLayer: [String: JSONValue]? {
         guard let canvasId, let id, let canvas = CanvasesStore.shared.canvas(canvasId) else { return nil }
@@ -140,6 +142,7 @@ struct LayerEditorView: View {
         guard loadedId != key else { return }
         loadedId = key
         draft = (existing?.row ?? canvasLayer).map { LayerDraft(layer: $0) } ?? LayerDraft.new()
+        if !isEditing && startsAsImagery { draft.type = LayerDraft.imagery }
         pristine = draft
     }
 
@@ -232,6 +235,7 @@ struct LayerEditorView: View {
                 BannerStore.shared.show(t(key, ["name": name]))
                 preview.clear()
                 router.back()
+                if startsAsImagery { router.push(.satelliteImagery) }
             } else {
                 message = String(localized: "layers.editor.saveFailed")
             }

@@ -62,7 +62,9 @@ import app.parchment.lib.library.routeBody
 import app.parchment.lib.library.routeDirectionsMode
 import app.parchment.lib.library.routeGpx
 import app.parchment.lib.library.routeModeIcon
+import app.parchment.components.library.routes.RouteClimbList
 import app.parchment.components.library.routes.RouteInsights
+import app.parchment.components.library.routes.RouteTurnList
 import app.parchment.lib.library.routeArrowPieces
 import app.parchment.lib.library.routeStats
 import app.parchment.lib.library.segmentGeometry
@@ -152,6 +154,10 @@ private fun RouteContent(saved: SavedRoute, body: RouteBody?) {
                     Actions(saved, body)
                     StatsCard(saved, body)
                 }
+            }
+            body?.geometry?.takeIf { !unreadable && it.size > 1 }?.let { line ->
+                item { RouteClimbList(line, body.elevation, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) }
+                item { RouteTurnList(line, body.segments, Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) }
             }
         }
     }

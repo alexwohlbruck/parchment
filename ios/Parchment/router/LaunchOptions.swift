@@ -11,6 +11,10 @@ enum LaunchOptions {
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
     /// Web paths, `|`-separated, each opened in a window of its own beside the first.
     static var windows: [String] { UserDefaults.standard.string(forKey: "windows")?.split(separator: "|").map(String.init) ?? [] }
+    /// `-placement-input pointer` reports every touch as a mouse or trackpad, so tap placement can be seen on a simulator.
+    static var placementInput: PlacementMode.Input? {
+        UserDefaults.standard.string(forKey: "placement-input") == "pointer" ? .pointer : nil
+    }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
     /// Opens About on a page: `home`, `end` (scrolled to the bottom), `contributors` or `open-source`.
     static var about: String? { UserDefaults.standard.string(forKey: "about") }

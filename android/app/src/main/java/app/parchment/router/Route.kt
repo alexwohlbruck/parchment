@@ -121,8 +121,8 @@ sealed interface Route {
     /** `/library` itself redirects to its first tab, so every library route is a tab. */
     data class Library(val tab: LibraryKind) : Route { override val name = tab.tab }
     data class LibraryArchive(val kind: LibraryKind) : Route { override val name = AppRoute.LIBRARY_ARCHIVE }
-    /** [canvas] writes the layer into that canvas instead of the library (`?canvas=`). */
-    data class LayerEditorNew(val canvas: String? = null) : Route { override val name = AppRoute.LAYER_EDITOR_NEW }
+    /** [canvas] writes the layer into that canvas instead of the library (`?canvas=`); [imagery] starts a satellite imagery source (`?imagery=1`). */
+    data class LayerEditorNew(val canvas: String? = null, val imagery: Boolean = false) : Route { override val name = AppRoute.LAYER_EDITOR_NEW }
     data class LayerEditor(val id: String, val canvas: String? = null) : Route { override val name = AppRoute.LAYER_EDITOR }
     data class CanvasEditor(val id: String) : Route { override val name = AppRoute.CANVAS_EDITOR }
     data class CanvasPublic(val token: String) : Route { override val name = AppRoute.CANVAS_PUBLIC }

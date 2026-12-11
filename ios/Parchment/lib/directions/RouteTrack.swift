@@ -1,8 +1,18 @@
 import Foundation
 
 /// The web's `lib/directions/route-track.ts`: distances along a saved route's line, points and stretches on it, and its
-/// legs' edges placed on the whole line.
+/// legs' edges and turns placed on the whole line.
 nonisolated enum RouteTrack {
+    /// A turn on a saved route, `startDistance` metres along the whole line.
+    struct Cue: Equatable, Sendable {
+        var type: String
+        var text: String
+        var coordinate: [Double]
+        var startDistance: Double
+        var modifier: String?
+        var exitNumber: Int?
+    }
+
     /// `turf.distance`'s earth radius, so distances match the web's to the metre.
     private static let earthRadius = 6_371_008.8
 
@@ -73,6 +83,22 @@ nonisolated enum RouteTrack {
                 edge.startDistance = spans[i].offset + edge.startDistance * spans[i].scale
                 edge.endDistance = spans[i].offset + edge.endDistance * spans[i].scale
                 return edge
+            }
+        }
+    }
+
+    /// The whole route's turns, without the arrive and start cues where one leg hands over to the next.
+    static func routeCues(_ segments: [JSONValue], _ distances: [Double]) -> [Cue] {
+        let spans = legSpans(segments, distances)
+        let last = segments.count - 1
+        return segments.indices.flatMap { i in
+            (segments[i]["cues"]?.arrayValue ?? []).compactMap { raw -> Cue? in
+                guard let type = raw["type"]?.stringValue, let coordinate = raw["coordinate"]?.arrayValue?.compactMap(\.numberValue),
+                      coordinate.count >= 2 else { return nil }
+                if (type == "destination" && i < last) || (type == "start" && i > 0) { return nil }
+                return Cue(type: type, text: raw["text"]?.stringValue ?? "", coordinate: coordinate,
+                           startDistance: spans[i].offset + (raw["startDistance"]?.numberValue ?? 0) * spans[i].scale,
+                           modifier: raw["modifier"]?.stringValue, exitNumber: raw["exitNumber"]?.numberValue.map { Int($0) })
             }
         }
     }

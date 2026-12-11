@@ -1,5 +1,6 @@
 package app.parchment.components.transit.departures
 
+import app.parchment.components.ui.TickingText
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import app.parchment.components.ui.PositiveColor
@@ -9,17 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,21 +137,6 @@ fun DepartureRow(
             }
         }
     }
-}
-
-/** A time that slides up to its next value, as a departure board's digits turn over. Still with Reduce Motion. */
-@Composable
-internal fun TickingText(text: String, style: TextStyle, color: Color = Color.Unspecified, modifier: Modifier = Modifier) {
-    if (rememberReduceMotion()) {
-        Text(text, style = style, color = color, maxLines = 1, modifier = modifier)
-        return
-    }
-    AnimatedContent(
-        text,
-        modifier,
-        transitionSpec = { (slideInVertically { it / 2 } + fadeIn()) togetherWith (slideOutVertically { -it / 2 } + fadeOut()) },
-        label = "time",
-    ) { Text(it, style = style, color = color, maxLines = 1) }
 }
 
 /** "This time is a live prediction": the broadcast mark, pulsing gently unless motion is reduced. */

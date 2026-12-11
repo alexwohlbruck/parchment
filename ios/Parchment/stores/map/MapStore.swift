@@ -86,8 +86,10 @@ final class MapStore {
     var floatingCardTrailing: CGFloat = 0 {
         didSet { if floatingCardTrailing != oldValue { engine?.updateAttribution() } }
     }
-    /// The wide layout's card floats beside or below the map rather than over half of it.
-    var isWide = false
+    /// The shell's layout, as the root last chose it.
+    var layout = LayoutMode.phone
+    /// The floating card (wide, or a phone on its side) sits beside or below the map rather than over half of it.
+    var isWide: Bool { layout.usesCard }
     var selectedPlace: SelectedPlace? {
         didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
     }

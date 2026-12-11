@@ -108,7 +108,7 @@ enum CommandCatalog {
         ("poiLabels", \.poiLabels), ("roadLabels", \.roadLabels), ("transitLabels", \.transitLabels), ("placeLabels", \.placeLabels),
     ]
 
-    private static var layout: LayoutMode { LayoutMode(regularWidth: MapStore.shared.isWide) }
+    private static var layout: LayoutMode { MapStore.shared.layout }
 
     private static func shownState(_ shown: Bool) -> String {
         t("palette.toggleState.\(shown ? "shown" : "hidden")")

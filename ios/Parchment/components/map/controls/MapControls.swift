@@ -3,6 +3,7 @@ import SwiftUI
 /// The floating controls over the map, in the web's mobile corners, or its desktop ones on the wide layout.
 struct MapControls: View {
     @Environment(\.layoutMode) private var layout
+    @Environment(\.isNarrowWindow) private var narrow
     private let settings = MapSettingsStore.shared
 
     /// The safe area's bottom edge in screen points.
@@ -13,7 +14,7 @@ struct MapControls: View {
     private let map = MapStore.shared
 
     var body: some View {
-        if layout == .wide { wide } else { phone }
+        if layout.usesCard { wide } else { phone }
     }
 
     /// The web's desktop corners: zoom and compass at the top trailing corner, street view, layers and locate at the
@@ -21,9 +22,9 @@ struct MapControls: View {
     private var wide: some View {
         GlassEffectContainer {
             VStack(alignment: .trailing, spacing: 8) {
-                if settings.showsZoomControl(layout) { ZoomControl() }
+                if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                 CompassControl()
-                Spacer()
+                Spacer(minLength: 0)
                 StreetViewControl()
                 LayerControl()
                 LocateControl()
@@ -42,7 +43,7 @@ struct MapControls: View {
                 HStack {}
                 Spacer()
                 VStack(alignment: .trailing) {
-                    if settings.showsZoomControl(layout) { ZoomControl() }
+                    if settings.showsZoomControl(layout, narrow: narrow) { ZoomControl() }
                     CompassControl()
                     Spacer()
                     VStack(spacing: 8) {

@@ -114,8 +114,8 @@ final class MapSettingsStore {
         zoomControl = defaults.string(forKey: Key.zoomControl).flatMap(ControlVisibility.init)
     }
 
-    func showsZoomControl(_ layout: LayoutMode) -> Bool {
-        layout.zoomControlShown(chosen: zoomControl.map { $0 == .always })
+    func showsZoomControl(_ layout: LayoutMode, narrow: Bool = false) -> Bool {
+        layout.zoomControlShown(chosen: zoomControl.map { $0 == .always }, narrow: narrow)
     }
 
     func chooseCompass(_ visibility: CompassVisibility) {

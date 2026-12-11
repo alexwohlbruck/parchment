@@ -5,9 +5,15 @@ struct AppView: View {
     @State private var cardDetent = FloatingSheetMetrics.Detent.peek
     @State private var cardHeight: CGFloat = 0
     @State private var window = CGSize.zero
+    /// How far the keyboard rises into the window: the card stands on it, which leaves a phone on its side little room.
+    @State private var keyboardCover: CGFloat = 0
+    /// The card's container in global coordinates, to measure the keyboard against.
+    @State private var cardArea = CGRect.zero
+    @State private var keyboardTop: CGFloat?
     @State private var safeArea = EdgeInsets()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
@@ -21,7 +27,17 @@ struct AppView: View {
                 galleryRoute
             } else if auth.isSignedIn {
                 StreetViewLayout { MapView(controlsVisible: controlsVisible) }
-                    .overlay(alignment: .bottomLeading) { card }
+                    .overlay {
+                        Color.clear.allowsHitTesting(false)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardArea = $0 }
+                            .ignoresSafeArea(.keyboard)
+                    }
+                    .overlay(alignment: .bottomLeading) { card.ignoresSafeArea(.keyboard) }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+                        keyboardTop = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardTop = nil }
+                    .onChange(of: KeyboardCover(top: keyboardTop, area: cardArea), initial: true) { _, cover in keyboardCover = cover.height }
                     .overlay { fullScreenRoute }
                     .overlay(alignment: .top) { RestoreNoticeBanner() }
                     .overlay(alignment: .top) {
@@ -31,7 +47,7 @@ struct AppView: View {
                     .onChange(of: commands.isPaletteOpen || commands.confirmingSignOut) { _, visible in
                         CommandPaletteWindow.update(visible: visible)
                     }
-                    .sheet(isPresented: .constant(showsSheets && layout == .phone)) {
+                    .sheet(isPresented: .constant(showsSheets && !layout.usesCard)) {
                         MobileNavigation(detent: $sheetDetent)
                     }
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
@@ -52,6 +68,7 @@ struct AppView: View {
         }
         .tint(Theme.primary)
         .environment(\.layoutMode, layout)
+        .environment(\.isNarrowWindow, CompactWidth.isNarrow(window.width))
         .onAppear {
             #if DEBUG
             launchPalette()
@@ -78,6 +95,14 @@ struct AppView: View {
         }
     }
 
+    /// How much of the card's container the keyboard covers; none when the container already stops above it.
+    private struct KeyboardCover: Equatable {
+        var top: CGFloat?
+        var area: CGRect
+
+        var height: CGFloat { top.map { max(0, area.maxY - $0) } ?? 0 }
+    }
+
     private struct AccountKey: Equatable {
         var server: URL
         var signedIn: Bool
@@ -93,16 +118,21 @@ struct AppView: View {
         }
     }
 
-    private var layout: LayoutMode { LayoutMode(regularWidth: sizeClass == .regular) }
+    private var layout: LayoutMode {
+        LayoutMode(regularWidth: sizeClass == .regular, compactHeight: verticalSizeClass == .compact || LayoutMode.isCompactHeight(window))
+    }
+
+    private var cardWidth: CGFloat { FloatingSheetMetrics.width(window: window, layout: layout) }
 
     /// The wide layout's floating card at the bottom-leading corner; hidden with the sheets on immersive routes.
     @ViewBuilder
     private var card: some View {
-        if layout == .wide, showsSheets {
+        if layout.usesCard, showsSheets {
             let margin = FloatingSheetMetrics.margin
-            FloatingSheet(detent: $cardDetent, width: FloatingSheetMetrics.width(window: window.width),
-                          available: max(0, window.height - margin * 2), onHeight: { cardHeight = $0 })
+            FloatingSheet(detent: $cardDetent, width: cardWidth,
+                          available: max(0, (cardArea.height > 0 ? cardArea.height : window.height) - keyboardCover - margin * 2), onHeight: { cardHeight = $0 })
                 .padding(margin)
+                .padding(.bottom, keyboardCover)
                 // On the card rather than the root, whose phone sheet would block a second presentation there.
                 .sheet(isPresented: wideSettingsPresented) {
                     SettingsView()
@@ -117,28 +147,30 @@ struct AppView: View {
     }
 
     private var cardPadding: FloatingSheetMetrics.MapPadding {
-        guard layout == .wide, showsSheets else { return .init(leading: 0, bottom: 0) }
-        return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: FloatingSheetMetrics.width(window: window.width),
+        guard layout.usesCard, showsSheets else { return .init(leading: 0, bottom: 0) }
+        return FloatingSheetMetrics.mapPadding(cardDetent, height: cardHeight, width: cardWidth,
                                                safeLeading: safeArea.leading, safeBottom: safeArea.bottom)
     }
 
     /// The card's trailing edge from the window's leading edge, where the map's bottom-leading attribution sits.
     private var cardTrailing: CGFloat {
-        guard layout == .wide, showsSheets else { return 0 }
-        return safeArea.leading + FloatingSheetMetrics.margin + FloatingSheetMetrics.width(window: window.width)
+        guard layout.usesCard, showsSheets else { return 0 }
+        return safeArea.leading + FloatingSheetMetrics.margin + cardWidth
     }
 
     private var wideSettingsPresented: Binding<Bool> {
-        Binding(get: { layout == .wide && router.isSettingsOpen }, set: { if !$0 { router.home() } })
+        Binding(get: { layout.usesCard && router.isSettingsOpen }, set: { if !$0 { router.home() } })
     }
 
     /// The route, the content stack and the search query live in the router and stores, so only the height maps
     /// across: peek, half and full to the same on the other side.
     private func switchLayout(from old: LayoutMode, to new: LayoutMode) {
-        MapStore.shared.isWide = new == .wide
-        if new == .wide {
+        MapStore.shared.layout = new
+        // Between the landscape card and the wide one the card itself carries over.
+        if new.usesCard, old.usesCard, old != new { return }
+        if new.usesCard {
             cardDetent = sheetDetent == .large ? .full : sheetDetent == .half ? .half : .peek
-        } else if old != new {
+        } else if old.usesCard {
             sheetDetent = switch cardDetent {
             case .peek: .peek
             case .half: .half
@@ -147,12 +179,12 @@ struct AppView: View {
         }
     }
 
-    private var isCardRaised: Bool { layout == .wide ? cardDetent != .peek : sheetDetent != .peek }
+    private var isCardRaised: Bool { layout.usesCard ? cardDetent != .peek : sheetDetent != .peek }
 
     /// ⌥⌘S: between peek and half, as the web's `s` shows and hides its panel.
     private func toggleCard() {
         withAnimation(.smooth) {
-            if layout == .wide {
+            if layout.usesCard {
                 cardDetent = cardDetent == .peek ? .half : .peek
             } else {
                 sheetDetent = sheetDetent == .peek ? .half : .peek
@@ -162,7 +194,7 @@ struct AppView: View {
 
     private var controlsVisible: Bool {
         switch container {
-        case .dashboard, .contentSheet: layout == .wide || sheetDetent == .peek
+        case .dashboard, .contentSheet: layout.usesCard || sheetDetent == .peek
         case .settingsDialog, .immersive, .hiddenUI, .page: false
         }
     }

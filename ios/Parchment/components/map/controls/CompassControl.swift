@@ -19,6 +19,7 @@ struct CompassControl: View {
 
     private let map = MapStore.shared
     private let settings = MapSettingsStore.shared
+    @Environment(\.isNarrowWindow) private var narrow
     @State private var shown = MapStore.shared.isRotatedOrPitched
     @State private var dragStart: (bearing: Double, pitch: Double)?
 
@@ -80,7 +81,7 @@ struct CompassControl: View {
     }
 
     private var visible: Bool {
-        switch settings.compass {
+        switch CompactWidth.compassVisibility(settings.compass, narrow: narrow) {
         case .always: true
         case .whileRotating: shown
         case .never: false

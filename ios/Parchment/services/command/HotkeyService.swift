@@ -6,7 +6,7 @@ enum HotkeyService {
         let immersive = [.immersive, .hiddenUI].contains(router.route.container)
         guard shortcut.isAllowed(immersive: immersive) else { return false }
         switch shortcut {
-        case .palette: return commands.hasKeyboard || MapStore.shared.isWide
+        case .palette: return commands.hasKeyboard || MapStore.shared.layout == .wide
         case .back: return router.street != nil || router.canGoBack || !router.settingsPath.isEmpty
         case .resetNorth: return MapStore.shared.isRotatedOrPitched
         default: return true

@@ -469,6 +469,10 @@ class AppContainer(context: Context) {
     )
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
+    /** Feedback's last board, kept for the session as the web's shared composable keeps it. */
+    var lastFeedbackBoard: String? = null
+    var feedbackPortal = false
+    val feedbackSubmitted = MutableStateFlow<app.parchment.components.feedback.FeedbackSubmitted?>(null)
     val osmConnect = app.parchment.services.integrations.OsmConnectService(api, integrationsStore)
     val onboardingStore = app.parchment.stores.OnboardingStore(scope, storage, authStore, serverStore, identityStore, integrationsStore, userService)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)

@@ -32,6 +32,8 @@ import app.parchment.LocalAppContainer
 import app.parchment.R
 import app.parchment.components.auth.AccountSummary
 import app.parchment.components.auth.SignOutDialog
+import app.parchment.components.feedback.FeedbackDialog
+import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.components.ui.Avatar
 
 /** The account button and its menu: who is signed in, Settings, and Sign out. */
@@ -46,6 +48,8 @@ fun AccountDropdown(
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(initiallyOpen) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var feedback by remember { mutableStateOf(false) }
+    val records by LocalAppContainer.current.integrationsStore.records.collectAsStateWithLifecycle()
     val description = stringResource(R.string.profileMenu__accountAndSettings)
 
     Box(modifier) {
@@ -75,6 +79,17 @@ fun AccountDropdown(
                     shape = MenuDefaults.standaloneItemShape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null) },
                 )
+                if (IntegrationsStore.isFeedbackActive(records)) {
+                    DropdownMenuItem(
+                        onClick = {
+                            expanded = false
+                            feedback = true
+                        },
+                        text = { Text(stringResource(R.string.feedback__title)) },
+                        shape = MenuDefaults.standaloneItemShape,
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_feedback), contentDescription = null) },
+                    )
+                }
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(first + 1, groups)) {
@@ -94,4 +109,5 @@ fun AccountDropdown(
     }
 
     if (confirmSignOut) SignOutDialog { confirmSignOut = false }
+    if (feedback) FeedbackDialog(onDismiss = { feedback = false })
 }

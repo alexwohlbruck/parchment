@@ -93,6 +93,9 @@ class IntegrationsStore(private val seed: () -> ByteArray?) : AccountScoped {
 
         fun dawarich(records: List<ConfiguredIntegration>) = records.firstOrNull { it.integrationId == DawarichConfig.INTEGRATION_ID }
 
+        /** Some integration takes feedback (`isFeedbackActive`). */
+        fun isFeedbackActive(records: List<ConfiguredIntegration>) = records.any { it.isActive("feedback") }
+
         const val OSM_ACCOUNT = "openstreetmap-account"
 
         /** The connected OpenStreetMap account's name, empty when it has none; null while none is connected (`osmProfile`). */

@@ -7,7 +7,7 @@ struct LibraryView: View {
     let tab: LibraryKind
     let route: AppRoute
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let auth = AuthStore.shared
     private let collections = CollectionsStore.shared
     private let routes = RoutesStore.shared

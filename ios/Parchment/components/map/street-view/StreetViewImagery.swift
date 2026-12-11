@@ -7,7 +7,7 @@ struct StreetViewImagery: View {
     var large: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let store = StreetViewStore.shared
+    @Environment(StreetViewStore.self) private var store
 
     var body: some View {
         ZStack {

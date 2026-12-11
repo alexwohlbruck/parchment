@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `CreateNote.vue`: a note for mappers at the point under the centre pin, sent as the user's OpenStreetMap account.
 struct CreateNoteView: View {
+    @Environment(Router.self) private var router
     let query: NoteCreateQuery
 
     @State private var text: String
@@ -10,7 +11,7 @@ struct CreateNoteView: View {
     @FocusState private var focused: Bool
 
     private let account = OsmAccountService.shared
-    private let pin = CentrePinStore.shared
+    @Environment(CentrePinStore.self) private var pin
 
     init(query: NoteCreateQuery) {
         self.query = query
@@ -81,7 +82,7 @@ struct CreateNoteView: View {
         do {
             let note = try await NotesService.shared.create(.init(lat: point.lat, lng: point.lng, text: trimmed, webPlaceId: query.place))
             BannerStore.shared.show(t("notes.noteCreated"))
-            Router.shared.replace(with: .note(id: String(note.id)))
+            router.replace(with: .note(id: String(note.id)))
         } catch {
             BannerStore.shared.error(t("notes.createError"))
         }

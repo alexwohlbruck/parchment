@@ -4,6 +4,7 @@ import SwiftUI
 /// `TransitRouteDetail.vue` and its panel, as Maps shows a transit line: the bullet and name pinned with the direction
 /// and the followed run, then alerts on the line and its stops in order. The map draws the line while the page shows.
 struct TransitRouteDetailView: View {
+    @Environment(MapStore.self) private var map
     let route: AppRoute
 
     @State private var model: TransitRouteModel
@@ -14,8 +15,8 @@ struct TransitRouteDetailView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.locale) private var locale
 
-    private let overlays = TransitRouteStore.shared
-    private let router = Router.shared
+    @Environment(TransitRouteStore.self) private var overlays
+    @Environment(Router.self) private var router
 
     init(route: AppRoute) {
         self.route = route
@@ -183,7 +184,7 @@ struct TransitRouteDetailView: View {
     /// Each vehicle by the stop it's nearest and how far it is from you, the closest first.
     private func vehicleRows(_ onRoute: [VehicleOnRoute], now: Date) -> [VehicleRow] {
         let stops = model.servedStops(now)
-        let you = MapStore.shared.engine?.userLocation
+        let you = map.engine?.userLocation
         let rows = onRoute.map { placed -> VehicleRow in
             let index = placed.fractionBetweenStops < 0.5 ? max(0, placed.nearestStopIndex - 1) : placed.nearestStopIndex
             let meters: Double? = you.map { Geodesy.distanceMeters($0, placed.vehicle.point) }
@@ -265,7 +266,7 @@ struct TransitRouteDetailView: View {
     private func frame() {
         guard let line = model.route else { return }
         let shape = (line.coordinates ?? []).compactMap { $0.count >= 2 ? Coordinates(lat: $0[1], lng: $0[0]) : nil }
-        MapStore.shared.fit(shape + line.stops.map(\.point), maxZoom: 15, duration: 0.8)
+        map.fit(shape + line.stops.map(\.point), maxZoom: 15, duration: 0.8)
         overlays.show(overlay(.now))
         StopServiceStore.shared.publish(.route(overlayKey), model.runningAtStops(.now))
     }

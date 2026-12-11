@@ -12,7 +12,7 @@ struct AccountMenu: View {
 
     private let auth = AuthStore.shared
     private let identity = IdentityStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Menu {

@@ -8,7 +8,7 @@ struct SettingsWindow: View {
     static private(set) var isOpen = false
 
     @Environment(\.dismissWindow) private var dismissWindow
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let auth = AuthStore.shared
 
     var body: some View {

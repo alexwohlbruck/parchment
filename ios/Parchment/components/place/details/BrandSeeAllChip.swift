@@ -4,6 +4,7 @@ import SwiftUI
 /// "See all <brand>", opening Search on the brand around this place, as `BrandSeeAllChip.vue`: a grouped row led
 /// by the brand's logo.
 struct BrandSeeAllChip: View {
+    @Environment(Router.self) private var router
     let place: Place
 
     var body: some View {
@@ -11,7 +12,7 @@ struct BrandSeeAllChip: View {
             PlaceSection {
                 Button {
                     let center = place.geometry?.value.center
-                    Router.shared.push(.searchResults(SearchQuery(
+                    router.push(.searchResults(SearchQuery(
                         brandKey: brand.brandKey, brandName: brand.name,
                         lat: center.map { String($0.lat) }, lng: center.map { String($0.lng) }
                     )))

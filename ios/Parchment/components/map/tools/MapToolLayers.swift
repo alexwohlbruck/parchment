@@ -34,7 +34,7 @@ final class MapToolLayers: NSObject {
         var bands: [IsochroneBand] = []
     }
 
-    init(store: MapToolsStore = .shared) {
+    init(store: MapToolsStore) {
         self.store = store
         super.init()
     }

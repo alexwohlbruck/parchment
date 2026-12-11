@@ -10,6 +10,8 @@ struct TripResults: View {
     /// Each trip's advice line, by id (14c).
     var advice: [String: TripAdviceStatus.Status] = [:]
     let onOpen: (TripOption) -> Void
+    /// Opens a trip in a window of its own, to compare it beside this one.
+    var onOpenInWindow: ((TripOption) -> Void)?
 
     @State private var viewport: CGFloat = 0
     @State private var scrollX: CGFloat = 0
@@ -60,6 +62,7 @@ struct TripResults: View {
                         TripListRow(trip: trip, showsType: section.key.isEmpty, advice: advice[trip.id])
                     }
                     .buttonStyle(PressedRowStyle())
+                    .modifier(TripWindowMenu(trip: trip, open: onOpenInWindow))
                     .tripEntrance(index: index)
                     Divider().padding(.leading, Self.inset)
                 }
@@ -88,6 +91,7 @@ struct TripResults: View {
                             scheduleRow(trip, scale: scale, barWidth: barWidth, content: content, showsType: section.key.isEmpty)
                         }
                         .buttonStyle(PressedRowStyle())
+                        .modifier(TripWindowMenu(trip: trip, open: onOpenInWindow))
                         .tripEntrance(index: index)
                         Divider().frame(width: viewport - Self.inset).offset(x: scrollX + Self.inset)
                     }
@@ -237,5 +241,23 @@ extension View {
     /// Rows fade and lift in one after another, as `TripSections.vue` staggers them; Reduce Motion fades only.
     func tripEntrance(index: Int) -> some View {
         modifier(TripEntrance(index: index))
+    }
+}
+
+/// A trip row's "Open in new window" and ⌘-click, where the device has windows.
+private struct TripWindowMenu: ViewModifier {
+    let trip: TripOption
+    let open: ((TripOption) -> Void)?
+
+    func body(content: Content) -> some View {
+        if WindowOpener.isAvailable, let open {
+            content
+                .gesture(CommandClick { open(trip) })
+                .contextMenu {
+                    Button("general.openInNewWindow", systemImage: "macwindow.badge.plus") { open(trip) }
+                }
+        } else {
+            content
+        }
     }
 }

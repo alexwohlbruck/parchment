@@ -4,7 +4,7 @@ import SwiftUI
 /// The open map tool's sheet (`MeasureToolPanel.vue`): its title, the panel's own unit switch, Undo for Measure and
 /// Close, over the panel. It sits over the content sheet with the map usable behind it.
 struct MapToolSheet: View {
-    private let store = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var store
     @State private var height: CGFloat = 160
     @AccessibilityFocusState private var titleFocused: Bool
 
@@ -106,7 +106,7 @@ extension View {
 
 private struct MapToolSheetPresenter: ViewModifier {
     let presenting: Bool
-    private let store = MapToolsStore.shared
+    @Environment(MapToolsStore.self) private var store
 
     func body(content: Content) -> some View {
         content.sheet(isPresented: Binding(
@@ -120,8 +120,8 @@ private struct MapToolSheetPresenter: ViewModifier {
 
 /// The placing button at the bottom trailing corner of the map left above the tool's sheet (Google Maps' Add point).
 struct MapToolPlacingButton: View {
-    private let store = MapToolsStore.shared
-    private let map = MapStore.shared
+    @Environment(MapToolsStore.self) private var store
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         content

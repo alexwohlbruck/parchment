@@ -4,6 +4,7 @@ import SwiftUI
 /// `Directions.vue`, presented as Maps' directions card: the stops pinned at the top, then the modes, the toolbar and
 /// the trips. While a stop is being typed, its suggestions replace the trips.
 struct DirectionsView: View {
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var texts = ["", ""]
@@ -25,10 +26,10 @@ struct DirectionsView: View {
     @Environment(\.locale) private var locale
     @Environment(\.scenePhase) private var scenePhase
 
-    private let store = DirectionsStore.shared
+    @Environment(DirectionsStore.self) private var store
     private let location = LocationService.shared
-    private let map = MapStore.shared
-    private let sheets = SheetStore.shared
+    @Environment(MapStore.self) private var map
+    @Environment(SheetStore.self) private var sheets
 
     private static let inset: CGFloat = 16
 
@@ -86,7 +87,7 @@ struct DirectionsView: View {
             for part in (LaunchOptions.expand ?? "").split(separator: ",") {
                 if part == "preferences" { showsPreferences = true }
                 if part == "here" || part == "roam", let here = store.currentLocationStop() { store.setStop(0, here) }
-                if part == "roam", let mode = freeRoamMode, await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) }
+                if part == "roam", let mode = freeRoamMode, await GuidanceStarter.shared.roam(mode) { router.push(.guidance) }
                 if part.hasPrefix("time:"), let i = Int(part.dropFirst(5)) { timeStop = StopRef(id: i) }
                 if part.hasPrefix("focus:"), let i = Int(part.dropFirst(6)) { focus = i }
                 if part == "trip" {
@@ -100,7 +101,7 @@ struct DirectionsView: View {
         .onChange(of: store.query) { _, query in
             var next = route.directionsQuery ?? DirectionsQuery()
             next.url = query
-            Router.shared.setQuery(next, for: route)
+            router.setQuery(next, for: route)
         }
         .onChange(of: labels, initial: true) { _, labels in
             if texts.count != labels.count {
@@ -212,7 +213,8 @@ struct DirectionsView: View {
                             .padding(.horizontal, Self.inset)
                     }
                     TripResults(response: response, view: store.tripView, grouped: store.groupTrips,
-                                advice: TripListAdvice.statuses(raw, now: context.date), onOpen: open)
+                                advice: TripListAdvice.statuses(raw, now: context.date), onOpen: open,
+                                onOpenInWindow: openInWindow)
                         .id(response.trips.map(\.id))
                 }
                 .onChange(of: context.date) { _, now in keepFresh(response.trips, raw: raw, now: now) }
@@ -222,7 +224,7 @@ struct DirectionsView: View {
         } else if let mode = freeRoamMode {
             VStack(spacing: 8) {
             Button {
-                Task { if await GuidanceStarter.shared.roam(mode) { Router.shared.push(.guidance) } }
+                Task { if await GuidanceStarter.shared.roam(mode) { router.push(.guidance) } }
             } label: {
                 Label(t("guidance.free.withoutDestination.\(mode.rawValue)"), systemImage: mode.symbol)
                     .font(.headline)
@@ -246,7 +248,7 @@ struct DirectionsView: View {
     /// A leave-now list on top and in the foreground drops missed trips at once and re-plans quietly: every 20 s while a
     /// row asks to act, else every 60 s, and straight after a miss at most every 10 s.
     private func keepFresh(_ trips: [TripOption], raw: [String: TripAdvice.Advice], now: Date) {
-        guard store.departureTime == nil, scenePhase == .active, Router.shared.contentStack.last == route else { return }
+        guard store.departureTime == nil, scenePhase == .active, router.contentStack.last == route else { return }
         let missed = TripListAdvice.missed(raw, count: trips.count)
         if !missed.isEmpty {
             store.removeTrips(missed)
@@ -354,9 +356,19 @@ struct DirectionsView: View {
     private func leave() {
         map.onMapTap = nil
         map.onStopDrag = nil
-        guard !Router.shared.contentStack.contains(route) else { return }
+        guard !router.contentStack.contains(route) else { return }
         store.clearTrip()
         hasOpened = false
+    }
+
+    /// A stored copy of the trip, so the new window opens it as planned here rather than planning again.
+    private func openInWindow(_ trip: TripOption) {
+        let url = store.query
+        Task {
+            var query = DirectionsQuery(url: url, sig: trip.signature)
+            query.pt = await store.snapshot(trip, query: url)
+            WindowOpener.open(.trip(id: trip.id, query: query))
+        }
     }
 
     private func open(_ trip: TripOption) {

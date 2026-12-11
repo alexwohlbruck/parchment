@@ -18633,6 +18633,23 @@
         }
       }
     },
+    "general.openInNewWindow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in new window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir en una ventana nueva"
+          }
+        }
+      }
+    },
     "general.optional": {
       "extractionState": "manual",
       "localizations": {
@@ -22607,6 +22624,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opciones"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.moveHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigate here instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navegar aquí"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show that window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar esa ventana"
+          }
+        }
+      }
+    },
+    "guidance.otherWindow.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already navigating in another window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya estás navegando en otra ventana"
           }
         }
       }

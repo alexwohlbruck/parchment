@@ -80,14 +80,16 @@ final class RouteActions {
 /// The route menu's items (`RouteCard`): Copy share link for a shareable route, Archive or Unarchive, then Delete.
 /// Edit waits for the Route builder. The page adds Turn off link while a link exists.
 struct RouteMenuItems: View {
+    @Environment(Router.self) private var router
     let route: SavedRoute
     let actions: RouteActions
     var deleteTitle: LocalizedStringKey = "general.delete"
     var onPage = false
 
     var body: some View {
+        if !onPage { OpenInNewWindowButton(route: .routeDetail(id: route.id)) }
         if !route.isUnreadable {
-            Button("general.edit", systemImage: "pencil") { Router.shared.push(.routeBuilderEdit(id: route.id)) }
+            Button("general.edit", systemImage: "pencil") { router.push(.routeBuilderEdit(id: route.id)) }
         }
         if !route.isPrivate {
             if !onPage {

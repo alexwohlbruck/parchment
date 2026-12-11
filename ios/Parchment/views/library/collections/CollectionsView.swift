@@ -11,7 +11,7 @@ struct CollectionsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = CollectionsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -25,6 +25,7 @@ struct CollectionsView: View {
                     CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)
                 }
                 .buttonStyle(.plain)
+                .opensInNewWindow(.collection(id: collection.id))
             }
         }
         .listStyle(.plain)

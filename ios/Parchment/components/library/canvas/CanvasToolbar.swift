@@ -4,7 +4,7 @@ import SwiftUI
 /// `CanvasToolbar.vue`: the floating tool bar over the map while a canvas is open, with its options row and hint
 /// above it. Line, Shape and Text hold groups of tools behind one button that remembers the last one used.
 struct CanvasToolbarOverlay: View {
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let canvases = CanvasMapStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

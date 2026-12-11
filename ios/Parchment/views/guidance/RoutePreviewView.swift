@@ -7,8 +7,8 @@ struct RoutePreviewView: View {
     let route: AppRoute
 
     private let preview = RoutePreviewStore.shared
-    private let map = MapStore.shared
-    private let router = Router.shared
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     private let app = AppStore.shared
 
     var body: some View {

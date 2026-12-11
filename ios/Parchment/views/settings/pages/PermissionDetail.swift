@@ -3,6 +3,7 @@ import SwiftUI
 
 /// One permission, as `PermissionDetail.vue`: every role, checked where it grants the permission, toggleable on custom roles.
 struct PermissionDetail: View {
+    @Environment(Router.self) private var router
     let id: String
 
     @State private var permission: PermissionRecord?
@@ -46,7 +47,7 @@ struct PermissionDetail: View {
                     Task { await toggle(role.id, on: !granting.contains(role.id)) }
                 }
                 .contextMenu {
-                    Button("general.view", systemImage: "arrow.right") { Router.shared.push(.roleDetail(id: role.id)) }
+                    Button("general.view", systemImage: "arrow.right") { router.push(.roleDetail(id: role.id)) }
                 }
             }
         } header: {

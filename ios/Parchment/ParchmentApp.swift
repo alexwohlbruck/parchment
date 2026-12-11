@@ -1,4 +1,3 @@
-import CoreSpotlight
 import ParchmentKit
 import SwiftUI
 import UserNotifications
@@ -28,16 +27,7 @@ struct ParchmentApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppView()
-                .modifier(LaunchDynamicType())
-                .modifier(PageHandoff())
-                .onOpenURL(perform: PlatformLinks.open)
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    if let url = activity.webpageURL { PlatformLinks.open(url) }
-                }
-                .onContinueUserActivity(CSSearchableItemActionType) { activity in
-                    if let path = SpotlightIndex.path(activity) { Router.shared.open(path) }
-                }
+            WindowRoot().modifier(LaunchDynamicType())
         }
         .handlesExternalEvents(matching: ["*"])
         .commands {
@@ -46,7 +36,7 @@ struct ParchmentApp: App {
         }
 
         #if targetEnvironment(macCatalyst)
-        WindowGroup(id: SettingsWindow.id) { SettingsWindow() }
+        WindowGroup(id: SettingsWindow.id) { SettingsWindow().windowScope(WindowRegistry.shared.settingsScope) }
             .handlesExternalEvents(matching: [])
         #endif
     }
@@ -91,9 +81,11 @@ final class ParchmentAppDelegate: NSObject, UIApplicationDelegate, @preconcurren
 }
 
 /// The open place, directions or canvas page, for a Mac or iPad to continue in the browser.
-private struct PageHandoff: ViewModifier {
+struct PageHandoff: ViewModifier {
+    @Environment(Router.self) private var router
+
     func body(content: Content) -> some View {
-        let url = HandoffLinks.webpageURL(for: Router.shared.route, server: ServerStore.shared.selected)
+        let url = HandoffLinks.webpageURL(for: router.route, server: ServerStore.shared.selected)
         content.userActivity(HandoffLinks.activityType, isActive: url != nil) { activity in
             activity.webpageURL = url
             activity.isEligibleForHandoff = true

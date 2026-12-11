@@ -4,6 +4,8 @@ import SwiftUI
 /// `PublicCollection.vue`: a collection someone shared by link, read-only and open without an account. The map draws
 /// its places and fits them once.
 struct PublicCollectionView: View {
+    @Environment(MapStore.self) private var map
+    @Environment(WindowScope.self) private var scope
     let route: AppRoute
 
     private enum Phase { case loading, loaded(PublicLinksService.SharedCollection), gone }
@@ -70,7 +72,7 @@ struct PublicCollectionView: View {
 
     private func open(_ bookmark: Bookmark) {
         guard let (place, route) = BookmarkSeed.place(bookmark) else { return }
-        PlaceService.shared.open(place, route: route)
+        scope.places.open(place, route: route)
     }
 
     private func load() async {
@@ -83,7 +85,7 @@ struct PublicCollectionView: View {
             let markers = places(shared).filter { $0.coordinates != nil }
             links.collectionMarkers = markers
             let coordinates = markers.compactMap(\.coordinates)
-            if !coordinates.isEmpty { MapStore.shared.fit(coordinates, maxZoom: 15) }
+            if !coordinates.isEmpty { map.fit(coordinates, maxZoom: 15) }
         case .gone, .failed:
             phase = .gone
         }

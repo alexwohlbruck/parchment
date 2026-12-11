@@ -1,6 +1,9 @@
 import SwiftUI
 
 struct AppView: View {
+    @Environment(WindowScope.self) private var scope
+    @Environment(MapStore.self) private var map
+    @Environment(MapToolsStore.self) private var mapTools
     @State private var sheetDetent = AppView.initialDetent
     @State private var cardDetent = FloatingSheetMetrics.Detent.peek
     @State private var cardHeight: CGFloat = 0
@@ -14,16 +17,15 @@ struct AppView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
-    /// The Mac window's card width and page, brought back when the window is (24g).
+    /// The Mac window's card width and height, brought back when the window is (24g).
     @SceneStorage("cardWidth") private var macCardWidth = Double(FloatingSheetMetrics.regularWidth)
-    @SceneStorage("cardPath") private var restoredPath = ""
     @SceneStorage("cardDetent") private var restoredDetent = FloatingSheetMetrics.Detent.peek.rawValue
 
     private let auth = AuthStore.shared
     private let servers = ServerStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let bootstrap = AuthBootstrap.shared
-    private let commands = CommandStore.shared
+    @Environment(CommandStore.self) private var commands
 
     var body: some View {
         Group {
@@ -51,7 +53,7 @@ struct AppView: View {
                     }
                     .background { SlashShortcut() }
                     .onChange(of: commands.isPaletteOpen || commands.confirmingSignOut) { _, visible in
-                        CommandPaletteWindow.update(visible: visible)
+                        CommandPaletteWindow.update(visible: visible, in: scope)
                     }
                     .aboutSheet(when: !showsSheets)
                     .sheet(isPresented: .constant(showsSheets && !layout.usesCard)) {
@@ -61,13 +63,14 @@ struct AppView: View {
                     .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
                     .onChange(of: layout, initial: true) { old, new in switchLayout(from: old, to: new) }
                     .onChange(of: cardPadding, initial: true) { _, padding in
-                        MapStore.shared.leadingCover = padding.leading
-                        MapStore.shared.floatingBottomCover = padding.bottom
+                        map.leadingCover = padding.leading
+                        map.floatingBottomCover = padding.bottom
                     }
-                    .onChange(of: cardTrailing, initial: true) { _, trailing in MapStore.shared.floatingCardTrailing = trailing }
+                    .onChange(of: cardTrailing, initial: true) { _, trailing in map.floatingCardTrailing = trailing }
                     .onChange(of: commands.cardToggleRequest) { toggleCard() }
                     .onChange(of: isCardRaised, initial: true) { _, raised in commands.isCardRaised = raised }
-                    .modifier(MacMapWindow(path: $restoredPath, detent: $restoredDetent, cardDetent: $cardDetent))
+                    .modifier(MacMapWindow(detent: $restoredDetent, cardDetent: $cardDetent))
+                    .modifier(GuidanceElsewhereDialog())
             } else if router.route.isPublicLink {
                 PublicLinkShell()
             } else {
@@ -93,6 +96,7 @@ struct AppView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             bootstrap.scenePhaseChanged(to: phase)
+            guard WindowRegistry.shared.guidanceScope === scope else { return }
             GuidanceStore.shared.setForeground(phase == .active)
             AlternativeRoutesStore.shared.setForeground(phase == .active)
             BetterItineraryStore.shared.setForeground(phase == .active)
@@ -162,7 +166,7 @@ struct AppView: View {
                         .syncQueueSheet()
                         .aboutSheet()
                 }
-                .droppedPinCard(when: !router.isSettingsInline && MapToolsStore.shared.activeTool == .none)
+                .droppedPinCard(when: !router.isSettingsInline && mapTools.activeTool == .none)
                 .mapToolSheet(when: !router.isSettingsInline)
                 .syncQueueSheet(when: !router.isSettingsInline)
                 .aboutSheet(when: !router.isSettingsInline)
@@ -188,7 +192,7 @@ struct AppView: View {
     /// The route, the content stack and the search query live in the router and stores, so only the height maps
     /// across: peek, half and full to the same on the other side.
     private func switchLayout(from old: LayoutMode, to new: LayoutMode) {
-        MapStore.shared.layout = new
+        map.layout = new
         // Between the landscape card and the wide one the card itself carries over.
         if new.usesCard, old.usesCard, old != new { return }
         if new.usesCard {
@@ -278,7 +282,7 @@ struct AppView: View {
         }
         #endif
         // A launch that opens a routed view keeps the sheet down, as the web's `startIndex`.
-        return AppStore.shared.homeSheetStart == .library && Router.shared.route == .map ? .half : .peek
+        return AppStore.shared.homeSheetStart == .library && WindowRegistry.shared.active.router.route == .map ? .half : .peek
     }
 }
 
@@ -317,25 +321,24 @@ private struct CardResizeHandle: View {
     }
 }
 
-/// The Mac's map window (24g): its minimum size and toolbar, Settings opening in its own window, and the page and card
-/// height saved as they change and reopened when the window comes back.
+/// The Mac's map window (24g): its minimum size and toolbar, Settings opening in its own window, and the card height
+/// saved as it changes and reopened when the window comes back.
 private struct MacMapWindow: ViewModifier {
-    @Binding var path: String
     @Binding var detent: Int
     @Binding var cardDetent: FloatingSheetMetrics.Detent
     @State private var restored = false
     @Environment(\.openWindow) private var openWindow
-    private let router = Router.shared
+    @Environment(WindowScope.self) private var scope
+    private let settings = Router.settingsWindow
 
     func body(content: Content) -> some View {
         if AppPlatform.isMac {
             content
                 .macWindow(minimum: CGSize(width: 800, height: 600), toolbar: true)
-                .onChange(of: router.isSettingsOpen, initial: true) { _, open in
-                    if open, router.settingsHasOwnWindow, !SettingsWindow.isOpen { openWindow(id: SettingsWindow.id) }
+                .onChange(of: settings.isSettingsOpen, initial: true) { _, open in
+                    if open, !SettingsWindow.isOpen, WindowRegistry.shared.active === scope { openWindow(id: SettingsWindow.id) }
                 }
                 .onAppear(perform: restore)
-                .onChange(of: WindowRestore.path(for: router.route)) { _, next in if restored { path = next ?? "" } }
                 .onChange(of: cardDetent) { _, next in if restored { detent = next.rawValue } }
         } else {
             content
@@ -346,7 +349,22 @@ private struct MacMapWindow: ViewModifier {
         defer { restored = true }
         guard !restored else { return }
         if let saved = FloatingSheetMetrics.Detent(rawValue: detent) { cardDetent = saved }
-        // A launch that opens a link or a debug route keeps that page.
-        if !path.isEmpty, router.route == .map { router.open(path) }
+    }
+}
+
+/// Start in a window while guidance runs in another: move guidance here, or go to the window running it.
+private struct GuidanceElsewhereDialog: ViewModifier {
+    @Environment(WindowScope.self) private var scope
+    private let starter = GuidanceStarter.shared
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog("guidance.otherWindow.title", isPresented: presented, titleVisibility: .visible) {
+            Button("guidance.otherWindow.moveHere") { starter.moveHandoff() }
+            Button("guidance.otherWindow.show") { starter.showRunning() }
+        }
+    }
+
+    private var presented: Binding<Bool> {
+        Binding(get: { starter.handoff?.requester === scope }, set: { if !$0, starter.handoff?.requester === scope { starter.dismissHandoff() } })
     }
 }

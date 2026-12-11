@@ -3,6 +3,9 @@ import SwiftUI
 
 /// `VehicleDetail.vue`, as Find My's item card: where the vehicle was left, how long ago, and the way there.
 struct VehicleDetailView: View {
+    @Environment(DirectionsStore.self) private var directions
+    @Environment(MapStore.self) private var map
+    @Environment(Router.self) private var router
     let route: AppRoute
 
     @State private var flown = false
@@ -29,8 +32,8 @@ struct VehicleDetailView: View {
         .toolbar { SheetCloseRoom() }
         .task(id: id) {
             if !store.hasLoaded { await store.refresh() }
-            guard let vehicle else { return Router.shared.replace(with: .lookout) }
-            if !flown, let point = vehicle.lastKnownLocation { MapStore.shared.frame(.fly(point, zoom: 15)) }
+            guard let vehicle else { return router.replace(with: .lookout) }
+            if !flown, let point = vehicle.lastKnownLocation { map.frame(.fly(point, zoom: 15)) }
             flown = true
         }
         .onDisappear { if store.picking?.id == id { store.cancelPick() } }
@@ -78,7 +81,7 @@ struct VehicleDetailView: View {
                 }
             }
             Section {
-                Button { Router.shared.push(.navigationSettings(section: "vehicles")) } label: {
+                Button { router.push(.navigationSettings(section: "vehicles")) } label: {
                     Label("lookout.trackers.manage", systemImage: "gearshape")
                 }
                 .tint(.primary)
@@ -113,8 +116,7 @@ struct VehicleDetailView: View {
         var place = Place(id: "vehicle:\(vehicle.id)")
         place.name = AttributedValue(value: Vehicles.displayName(vehicle), sourceId: "vehicle")
         place.placeType = AttributedValue(value: "vehicle", sourceId: "vehicle")
-        let directions = DirectionsStore.shared
         directions.directionsTo(place, at: point)
-        Router.shared.push(.directions(DirectionsQuery(url: directions.query)))
+        router.push(.directions(DirectionsQuery(url: directions.query)))
     }
 }

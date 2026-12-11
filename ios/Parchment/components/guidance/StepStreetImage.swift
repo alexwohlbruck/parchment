@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `PreviewStepCard.vue`'s street photo: the nearest image to a Route preview step, opening street view on it.
 struct StepStreetImage: View {
+    @Environment(StreetViewStore.self) private var streetView
     let point: Coordinates
 
     @State private var preview: StreetImageryPreview?
@@ -12,7 +13,7 @@ struct StepStreetImage: View {
         ZStack {
             if let preview, !failed, let url = URL(string: preview.thumbUrl) {
                 Button {
-                    StreetViewStore.shared.open(StreetViewRequest(imageId: preview.imageId, position: preview.point))
+                    streetView.open(StreetViewRequest(imageId: preview.imageId, position: preview.point))
                 } label: {
                     AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.3))) { phase in
                         switch phase {

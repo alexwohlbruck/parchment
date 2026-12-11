@@ -308,7 +308,7 @@ final class CarApp: NSObject {
         Task { [weak self] in
             guard let self else { return }
             if await GuidanceStarter.shared.start(trip: choice.trip, legIndex: 0) {
-                Router.shared.push(.guidance)
+                WindowRegistry.shared.guidanceScope.router.push(.guidance)
                 return
             }
             let key = GuidanceStarter.shared.blocker == .precise ? "guidance.car.permission.precise" : "guidance.car.permission.location"

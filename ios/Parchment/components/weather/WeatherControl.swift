@@ -74,7 +74,7 @@ struct WeatherControl: View {
 /// Keeps the reading current as the camera comes to rest, on a view that's always there (the chip often isn't).
 struct WeatherRefreshing: ViewModifier {
     private let store = WeatherStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     func body(content: Content) -> some View {
         content.task(id: map.restCount) {

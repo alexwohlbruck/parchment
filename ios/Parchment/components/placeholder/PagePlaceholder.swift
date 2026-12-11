@@ -5,7 +5,7 @@ struct PagePlaceholder: View {
     let title: String
     let route: AppRoute
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {

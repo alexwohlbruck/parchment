@@ -4,6 +4,8 @@ import ParchmentKit
 /// A place as a list row, the native form of `PlaceCard.vue`'s `row` variant at size `sm`: its icon, name, rating
 /// and detail lines. Tapping opens the place, seeded with the record in hand. Lists group the rows themselves.
 struct PlaceRow: View {
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     let place: Place
     var density: Density = .rich
     /// Where tapping goes; a related place's own route by default.
@@ -19,8 +21,8 @@ struct PlaceRow: View {
         let lines = Lines(display, density: density)
         let destination = route ?? RelatedPlaces.route(place.id)
         Button {
-            SheetZoom.shared.push(destination, from: Self.zoomID(place))
-            PlaceService.shared.open(place, route: destination)
+            zoom.push(destination, from: Self.zoomID(place))
+            scope.places.open(place, route: destination)
         } label: {
             HStack(alignment: lines.count > 1 ? .top : .center, spacing: 12) {
                 icon(display)

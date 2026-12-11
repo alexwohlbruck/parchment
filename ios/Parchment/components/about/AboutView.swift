@@ -3,6 +3,7 @@ import SwiftUI
 
 /// The About sheet (`AboutDialog.vue`): the brand, the map's credits, contributors, open source, and where to follow along.
 struct AboutView: View {
+    @Environment(MapStore.self) private var map
     enum Page: Hashable { case contributors, openSource }
     private static let endID = "end"
 
@@ -88,7 +89,7 @@ struct AboutView: View {
             }
         }
         .onAppear {
-            mapData = Credits.mapData(MapStore.shared.engine?.attributions ?? [], excluding: links.poweredBy)
+            mapData = Credits.mapData(map.engine?.attributions ?? [], excluding: links.poweredBy)
         }
     }
 

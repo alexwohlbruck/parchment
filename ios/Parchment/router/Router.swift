@@ -4,7 +4,9 @@ import Observation
 /// The navigation state: which route is open, and in which container.
 @Observable
 final class Router {
-    static let shared = Router()
+    static var shared: Router { WindowRegistry.shared.active.router }
+    /// The Mac's Settings window's router: map windows hand it their settings pages, and it hands them everything else.
+    static let settingsWindow = Router(isSettingsWindow: true)
 
     /// What sits under the sheets: the map, or a full-screen route.
     private(set) var base: AppRoute = .map
@@ -34,8 +36,13 @@ final class Router {
     /// Whether going back lands on another content view, rather than closing the sheet.
     var canGoBack: Bool { contentStack.count > 1 }
 
-    init() {
+    let isSettingsWindow: Bool
+
+    init(isSettingsWindow: Bool = false) {
+        self.isSettingsWindow = isSettingsWindow
         #if DEBUG
+        guard !isSettingsWindow, !Self.launchRouteOpened else { return }
+        Self.launchRouteOpened = true
         if let url = LaunchOptions.url {
             open(url)
         } else if let path = LaunchOptions.route.flatMap({ Self.debugRoutes[$0] }) {
@@ -50,6 +57,7 @@ final class Router {
 
     /// Like the web's `router.push`: a content view opened from another stacks on it.
     func push(_ next: AppRoute) {
+        if let other = forwardee(for: next) { return other.push(next) }
         if case .street = next {
             closeInlineSettings()
             street = next
@@ -138,6 +146,14 @@ final class Router {
         push(.map)
     }
 
+    private func forwardee(for next: AppRoute) -> Router? {
+        guard settingsHasOwnWindow else { return nil }
+        let isSettings = next.container == .settingsDialog
+        if isSettings, !isSettingsWindow { return Self.settingsWindow }
+        if !isSettings, isSettingsWindow { return Self.shared }
+        return nil
+    }
+
     /// Closing the Mac's Settings window.
     func dismissSettings() { closeSettings() }
 
@@ -153,6 +169,8 @@ final class Router {
 
 #if DEBUG
 private extension Router {
+    static var launchRouteOpened = false
+
     /// `--route` names from the shell and auth specs.
     static let debugRoutes = [
         "settings": "/settings",

@@ -200,7 +200,7 @@ targets:
               public.filename-extension: [geojson]
               public.mime-type: [application/geo+json]
         # Handoff of place, directions and canvas pages (HandoffActivity).
-        NSUserActivityTypes: [app.parchment.page]
+        NSUserActivityTypes: [app.parchment.page, app.parchment.window]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:

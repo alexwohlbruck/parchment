@@ -15,7 +15,7 @@ struct RoutesView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = RoutesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -24,6 +24,7 @@ struct RoutesView: View {
                     RouteRow(route: route, actions: actions)
                 }
                 .buttonStyle(.plain)
+                .opensInNewWindow(.routeDetail(id: route.id))
             }
         }
         .listStyle(.plain)

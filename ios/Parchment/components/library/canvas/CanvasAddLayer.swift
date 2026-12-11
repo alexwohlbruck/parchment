@@ -10,6 +10,7 @@ enum CanvasAddStep: String, Identifiable {
 
 /// `addMenuItems`: From your library and Bring in data.
 struct CanvasAddMenu: View {
+    @Environment(Router.self) private var router
     @Binding var step: CanvasAddStep?
     let canvasId: String
     let addPeople: () -> Void
@@ -23,7 +24,7 @@ struct CanvasAddMenu: View {
         }
         Section("canvases.add.groups.data") {
             Button("canvases.add.options.sources.title", systemImage: "cylinder.split.1x2") { step = .sources }
-            Button("canvases.add.options.style.title", systemImage: "pencil.line") { Router.shared.push(.layerEditorNew(canvas: canvasId)) }
+            Button("canvases.add.options.style.title", systemImage: "pencil.line") { router.push(.layerEditorNew(canvas: canvasId)) }
         }
     }
 }

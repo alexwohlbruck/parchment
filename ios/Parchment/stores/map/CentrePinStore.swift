@@ -7,17 +7,23 @@ import ParchmentKit
 @MainActor
 @Observable
 final class CentrePinStore {
-    static let shared = CentrePinStore()
+    static var shared: CentrePinStore { WindowRegistry.shared.active.centrePin }
 
     /// The view showing the pin; only it hides it again.
     private(set) var owner: AppRoute?
     /// The coordinate under the pin's tip, kept current through every camera move.
     var point: Coordinates?
 
+    @ObservationIgnored private let map: MapStore
+
+    init(map: MapStore) {
+        self.map = map
+    }
+
     func show(for owner: AppRoute, at point: Coordinates) {
         self.owner = owner
         self.point = point
-        MapStore.shared.frame(.fly(point, zoom: 18))
+        map.frame(.fly(point, zoom: 18))
     }
 
     func hide(for owner: AppRoute) {

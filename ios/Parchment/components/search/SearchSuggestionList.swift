@@ -4,6 +4,8 @@ import SwiftUI
 /// What the search field suggests, as the palette's Search command lists it: category chips for an empty query, then
 /// Browse, Brands, Categories and Places as the user types. A plain list, as Apple Maps' suggestions are.
 struct SearchSuggestionList: View {
+    @Environment(SheetZoom.self) private var zoom
+    @Environment(WindowScope.self) private var scope
     let model: SearchSuggestionsModel
     /// Opening anything ends search.
     var onOpen: () -> Void
@@ -13,7 +15,7 @@ struct SearchSuggestionList: View {
 
     private let palette = CategoryPaletteStore.shared
     private let categories = CategoryStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
     private let bookmarks = BookmarksStore.shared
     private let collections = CollectionsStore.shared
 
@@ -56,9 +58,9 @@ struct SearchSuggestionList: View {
                     } else if group.kind == .recents {
                         ForEach(group.items.compactMap(\.recent)) { item in
                             RecentRow(item: item, showsTime: false, badges: recentBadges(item), onOpen: {
-                                SheetZoom.shared.sourceID = RecentRow.zoomID(item)
+                                zoom.sourceID = RecentRow.zoomID(item)
                                 onOpen()
-                                RecentOpener.open(item, router: router)
+                                RecentOpener.open(item, in: scope)
                             }, onRemove: { RecentsStore.shared.forget(item.identity) })
                             .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                             .alignmentGuide(.listRowSeparatorLeading) { _ in 60 }
@@ -121,7 +123,7 @@ struct SearchSuggestionList: View {
                    themeColor: look?.color, badges: bookmark.map(badges) ?? [], zoomID: "suggestion:\(result.id)") {
             onOpen()
             if let bookmark, let (place, route) = BookmarkSeed.place(bookmark) {
-                PlaceService.shared.open(place, route: route, router: router)
+                scope.places.open(place, route: route)
             } else {
                 router.push(PlaceRoute.route(for: result.id))
             }
@@ -164,7 +166,7 @@ struct SearchSuggestionList: View {
                      bullet: (line: TransitLineRef, at: Coordinates?)? = nil, zoomID: String? = nil,
                      action: @escaping () -> Void) -> some View {
         Button {
-            SheetZoom.shared.sourceID = zoomID
+            zoom.sourceID = zoomID
             action()
         } label: {
             HStack(spacing: 12) {
@@ -214,7 +216,7 @@ struct SearchSuggestionList: View {
                     let meta = Frequents.chipMeta(bookmark)
                     Button {
                         onOpen()
-                        if let (place, route) = BookmarkSeed.place(bookmark) { PlaceService.shared.open(place, route: route, router: router) }
+                        if let (place, route) = BookmarkSeed.place(bookmark) { scope.places.open(place, route: route) }
                     } label: {
                         HStack(spacing: 8) {
                             ItemIcon(look: meta.look, size: .xs, variant: .ghost)
@@ -315,7 +317,7 @@ struct SearchSuggestionList: View {
         case .transitStop:
             Task { await openStop(result) }
         case .place:
-            PlaceService.shared.open(SearchResults.place(from: result), route: PlaceRoute.route(for: result.id), router: router)
+            scope.places.open(SearchResults.place(from: result), route: PlaceRoute.route(for: result.id))
         default:
             router.push(PlaceRoute.route(for: result.id))
         }

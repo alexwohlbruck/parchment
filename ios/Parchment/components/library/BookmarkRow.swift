@@ -31,9 +31,15 @@ struct BookmarkRow<Menu: View>: View {
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
-        .contextMenu { menu() }
+        .opensInNewWindow(route)
+        .contextMenu {
+            OpenInNewWindowButton(route: route)
+            menu()
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) { menu() }
     }
+
+    private var route: AppRoute? { BookmarkSeed.place(bookmark)?.1 }
 
     @ViewBuilder
     private var secondLine: some View {

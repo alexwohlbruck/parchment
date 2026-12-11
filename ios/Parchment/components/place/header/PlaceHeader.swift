@@ -5,13 +5,14 @@ import SwiftUI
 /// Under the name in the sheet's title: category · distance, the open status and the description, as
 /// `PlaceHeader.vue` holds them and a Maps place card lays them out.
 struct PlaceHeader: View {
+    @Environment(Router.self) private var router
     let place: Place
 
     @Environment(\.locale) private var locale
     @State private var isDescriptionExpanded = false
     @State private var descriptionHeight: CGFloat = 0
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     private static let geometryTypes: Set = ["Point", "LineString", "Polygon", "MultiPolygon", "Line", "Area", "poi"]
     private static let descriptionClampHeight: CGFloat = 128
@@ -56,7 +57,7 @@ struct PlaceHeader: View {
     private func categoryButton(_ type: String) -> some View {
         if let presetId = place.icon?.presetId {
             Button {
-                Router.shared.push(.searchResults(SearchQuery(
+                router.push(.searchResults(SearchQuery(
                     categoryId: presetId, categoryName: type, categoryIconCategory: place.icon?.category
                 )))
             } label: { Text(type) }
@@ -141,7 +142,7 @@ struct PlaceTitleRow<Leading: View>: View {
     @ViewBuilder var leading: Leading
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {

@@ -6,7 +6,7 @@ import UIKit
 /// for it, and its actions.
 @Observable
 final class MapContextMenuStore {
-    static let shared = MapContextMenuStore()
+    static var shared: MapContextMenuStore { WindowRegistry.shared.active.contextMenu }
 
     enum Presentation: Equatable { case card, pointer }
 
@@ -27,8 +27,7 @@ final class MapContextMenuStore {
     private let map: MapStore
     private let tools: MapToolsStore
 
-    init(router: Router = .shared, directions: DirectionsStore = .shared, places: PlaceService = .shared, map: MapStore = .shared,
-         tools: MapToolsStore = .shared) {
+    init(router: Router, directions: DirectionsStore, places: PlaceService, map: MapStore, tools: MapToolsStore) {
         self.router = router
         self.directions = directions
         self.places = places

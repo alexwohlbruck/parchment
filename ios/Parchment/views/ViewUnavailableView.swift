@@ -5,7 +5,7 @@ struct ViewUnavailableView: View {
     let route: AppRoute
 
     private let connectivity = ConnectivityStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         Group {

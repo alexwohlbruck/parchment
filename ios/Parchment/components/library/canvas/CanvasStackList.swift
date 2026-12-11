@@ -115,6 +115,7 @@ private struct MoveToGroupMenu: View {
 }
 
 struct CanvasLayerRow: View {
+    @Environment(Router.self) private var router
     let layer: CanvasLayer
     let editor: CanvasEditorStore
     @Binding var renaming: CanvasRename?
@@ -133,7 +134,7 @@ struct CanvasLayerRow: View {
             }
             if layer.kind == .style {
                 Button("canvases.layers.edit", systemImage: "slider.horizontal.3") {
-                    Router.shared.push(.layerEditor(id: layer.id, canvas: editor.id))
+                    router.push(.layerEditor(id: layer.id, canvas: editor.id))
                 }
             }
             if layer.kind == .data {

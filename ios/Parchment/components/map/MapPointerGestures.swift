@@ -11,6 +11,7 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     private weak var mapView: MLNMapView?
     private weak var enginePan: UIPanGestureRecognizer?
     private var dragStart: (bearing: Double, pitch: Double)?
+    private let map: MapStore
 
     /// Degrees per point dragged, as the compass's drag.
     private static let dragGain = 0.5
@@ -18,8 +19,9 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
     private static let levelsPerNotch = 1.0 / 3
 
     /// Call before adding the app's own recognizers: the engine's pan is the only one-finger pan there then.
-    init(mapView: MLNMapView) {
+    init(mapView: MLNMapView, map: MapStore) {
         self.mapView = mapView
+        self.map = map
         enginePan = mapView.gestureRecognizers?.lazy.compactMap { $0 as? UIPanGestureRecognizer }.first { $0.minimumNumberOfTouches == 1 }
         super.init()
         enginePan?.allowedScrollTypesMask = .continuous
@@ -49,7 +51,7 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
         let levels = (dy > 0 ? 1 : -1) * Self.levelsPerNotch
         let zoom = min(max(mapView.zoomLevel + levels, mapView.minimumZoomLevel), mapView.maximumZoomLevel)
         guard zoom != mapView.zoomLevel else { return }
-        MapStore.shared.isFollowingUser = false
+        map.isFollowingUser = false
         let anchor = recognizer.location(in: mapView)
         let target = mapView.convert(anchor, toCoordinateFrom: mapView)
         mapView.setZoomLevel(zoom, animated: false)
@@ -74,13 +76,13 @@ final class MapPointerGestures: NSObject, UIGestureRecognizerDelegate {
             guard let start = dragStart else { return }
             let translation = recognizer.translation(in: mapView)
             if recognizer.modifierFlags.contains(.alternate) {
-                MapStore.shared.orient(bearing: start.bearing + translation.x * Self.dragGain, pitch: start.pitch)
+                map.orient(bearing: start.bearing + translation.x * Self.dragGain, pitch: start.pitch)
             } else {
-                MapStore.shared.orient(bearing: start.bearing, pitch: start.pitch - translation.y * Self.dragGain)
+                map.orient(bearing: start.bearing, pitch: start.pitch - translation.y * Self.dragGain)
             }
         default:
             dragStart = nil
-            MapStore.shared.snapRotation()
+            map.snapRotation()
         }
     }
 }

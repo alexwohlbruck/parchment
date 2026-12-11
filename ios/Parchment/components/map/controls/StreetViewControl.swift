@@ -4,7 +4,7 @@ import SwiftUI
 struct StreetViewControl: View {
     private let layers = LayersStore.shared
     private let settings = MapSettingsStore.shared
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
 
     var body: some View {
         let on = StreetViewStore.coverageVisible(layers)

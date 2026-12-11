@@ -41,6 +41,7 @@ final class LayerActions {
 
 /// `LayerItem.vue` / `LayerGroupItem.vue`'s menu: edit a custom group, move it, ungroup, archive, delete.
 struct LayerMenuItems: View {
+    @Environment(Router.self) private var router
     let item: LayerItem
     let parentId: String?
     let actions: LayerActions
@@ -49,7 +50,7 @@ struct LayerMenuItems: View {
 
     var body: some View {
         if item.isLayer, item.isCustom {
-            Button("layers.actions.editLayer", systemImage: "pencil") { Router.shared.push(.layerEditor(id: item.id)) }
+            Button("layers.actions.editLayer", systemImage: "pencil") { router.push(.layerEditor(id: item.id)) }
         }
         if case .group(let group) = item, group.isCustom {
             Button("layers.actions.editGroup", systemImage: "pencil") { actions.groupForm = .edit(group) }

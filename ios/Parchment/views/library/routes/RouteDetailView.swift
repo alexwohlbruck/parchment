@@ -4,6 +4,7 @@ import SwiftUI
 /// `RouteDetail.vue`, read-only: the header, the stats, GPX and Directions, and the More menu. The map draws the line
 /// while the page is open and fits it once.
 struct RouteDetailView: View {
+    @Environment(MapStore.self) private var map
     let route: AppRoute
 
     @State private var actions = RouteActions()
@@ -20,7 +21,7 @@ struct RouteDetailView: View {
     private enum LoadState { case loading, loaded, notFound }
 
     private let store = RoutesStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         ScrollView {
@@ -179,7 +180,7 @@ struct RouteDetailView: View {
         }
         if !fitted {
             fitted = true
-            MapStore.shared.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
+            map.fit(body.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 17)
         }
         let name = RouteEnvelope.title(saved)
         let file = FileManager.default.temporaryDirectory.appending(path: GeoWrite.filename(name, extension: "gpx"))

@@ -6,13 +6,13 @@ struct TransitVehicleTargets: View {
     private static let size: CGFloat = 32
     var rotors: Namespace.ID
 
-    static var vehicles: [TransitVehiclePosition] {
-        (TransitRouteStore.shared.vehicles ?? TripVehiclesStore.shared.drawing)?.vehicles ?? []
+    static func vehicles(_ route: TransitRouteStore) -> [TransitVehiclePosition] {
+        (route.vehicles ?? TripVehiclesStore.shared.drawing)?.vehicles ?? []
     }
 
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-    private let map = MapStore.shared
-    private let route = TransitRouteStore.shared
+    @Environment(MapStore.self) private var map
+    @Environment(TransitRouteStore.self) private var route
 
     var body: some View {
         if voiceOver, let drawing = route.vehicles ?? TripVehiclesStore.shared.drawing {

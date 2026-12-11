@@ -13,6 +13,12 @@ enum BannerWindow {
     /// The banner's frame in the window, the only part that takes touches.
     fileprivate static var bannerFrame: CGRect = .null
 
+    /// Moves the banners over `scene`, the frontmost window.
+    static func follow(_ scene: UIWindowScene?) {
+        guard let scene, let window, window.windowScene !== scene else { return }
+        window.windowScene = scene
+    }
+
     static func install() {
         guard window == nil,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first

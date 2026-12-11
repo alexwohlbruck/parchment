@@ -10,7 +10,7 @@ struct StationTransfers: View {
     var at: Coordinates?
     var feedId: String?
 
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         let lines = StationLines.transfers(routes)

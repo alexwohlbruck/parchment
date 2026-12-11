@@ -7,7 +7,7 @@ struct TripsView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = SavedTripsStore.shared
-    private let router = Router.shared
+    @Environment(Router.self) private var router
 
     var body: some View {
         List {
@@ -15,6 +15,7 @@ struct TripsView: View {
                 if let page = trip.page {
                     Button { router.push(page) } label: { SavedTripRow(trip: trip, actions: actions) }
                         .buttonStyle(.plain)
+                        .opensInNewWindow(page)
                 } else {
                     SavedTripRow(trip: trip, actions: actions)
                 }

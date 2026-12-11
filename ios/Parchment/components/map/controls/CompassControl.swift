@@ -17,10 +17,10 @@ struct CompassControl: View {
     /// A specular highlight along the face's far lip, so it reads as a raised disc.
     private static let lip = LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0)], startPoint: .top, endPoint: .center)
 
-    private let map = MapStore.shared
+    @Environment(MapStore.self) private var map
     private let settings = MapSettingsStore.shared
     @Environment(\.isNarrowWindow) private var narrow
-    @State private var shown = MapStore.shared.isRotatedOrPitched
+    @State private var shown = false
     @State private var dragStart: (bearing: Double, pitch: Double)?
 
     var body: some View {

@@ -12,9 +12,11 @@ final class CentrePin {
     private weak var mapView: MLNMapView?
     private let pin = UIImageView()
     private let store: CentrePinStore
+    private let map: MapStore
 
-    init(store: CentrePinStore = .shared) {
+    init(store: CentrePinStore, map: MapStore) {
         self.store = store
+        self.map = map
         pin.isUserInteractionEnabled = false
         pin.isHidden = true
         pin.layer.shadowColor = UIColor.black.cgColor
@@ -38,8 +40,8 @@ final class CentrePin {
 
     private func observe() {
         let shown = withObservationTracking {
-            _ = MapStore.shared.screenHeight
-            _ = MapStore.shared.floatingBottomCover
+            _ = map.screenHeight
+            _ = map.floatingBottomCover
             return store.owner != nil
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
@@ -63,7 +65,6 @@ final class CentrePin {
 
     /// Where `MapStore.frame(.fly)` puts a point: the middle of the map above the framing cover.
     private func tipPoint(in mapView: MLNMapView) -> CGPoint {
-        let map = MapStore.shared
         let size = mapView.bounds.size
         let top = mapView.safeAreaInsets.top
         let leading = map.leadingCover

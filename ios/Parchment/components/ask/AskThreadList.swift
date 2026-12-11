@@ -3,6 +3,7 @@ import SwiftUI
 
 /// `AskThreadList.vue` as Messages lists conversations: grouped by when each was last used, swipe to remove.
 struct AskThreadList: View {
+    @Environment(Router.self) private var router
     private let history = AskHistoryStore.shared
     private let preferences = AskPreferencesStore.shared
 
@@ -33,7 +34,7 @@ struct AskThreadList: View {
             ContentUnavailableView {
                 Label("ask.history.off.title", systemImage: "clock.arrow.circlepath")
             } actions: {
-                Button("ask.history.off.action") { Router.shared.push(.askSettings()) }
+                Button("ask.history.off.action") { router.push(.askSettings()) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }
@@ -42,7 +43,7 @@ struct AskThreadList: View {
 
     private func row(_ thread: AskThread, group: AskThreads.Group) -> some View {
         Button {
-            Router.shared.push(.ask(AskQuery(thread: thread.id)))
+            router.push(.ask(AskQuery(thread: thread.id)))
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {

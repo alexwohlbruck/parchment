@@ -57,6 +57,30 @@ struct DevicesTests {
         #expect(!Devices.isReportDue(last: now.addingTimeInterval(-6 * 60), now: now, still: true, pushRoute: true))
         #expect(Devices.isReportDue(last: now.addingTimeInterval(-6 * 60), now: now, still: true, pushRoute: false))
     }
+
+    @Test func theMapDrawsOtherDevicesWithALocationNeverTheOneInHand() {
+        var located = view("pad")
+        located.location = LocationData(lat: 1, lng: 2, timestamp: 0)
+        var here = view("this", current: true)
+        here.location = located.location
+        let devices = [here, located, view("silent", reported: nil)]
+        #expect(Devices.markers(devices, showAll: true, openDeviceId: nil).map(\.id) == ["pad"])
+        #expect(Devices.markers(devices, showAll: true, openDeviceId: nil).first?.coordinates == Coordinates(lat: 1, lng: 2))
+    }
+
+    @Test func withTheLayerOffOnlyTheOpenDeviceIsDrawn() {
+        var pad = view("pad")
+        pad.location = LocationData(lat: 1, lng: 2, timestamp: 0)
+        var phone = view("phone")
+        phone.location = pad.location
+        #expect(Devices.markers([pad, phone], showAll: false, openDeviceId: nil).isEmpty)
+        #expect(Devices.markers([pad, phone], showAll: false, openDeviceId: "phone").map(\.id) == ["phone"])
+    }
+
+    @Test func aMarkerGoesStaleWithItsReport() {
+        #expect(Devices.isFresh(reportedAt: now.addingTimeInterval(-599), now: now))
+        #expect(!Devices.isFresh(reportedAt: now.addingTimeInterval(-600), now: now))
+    }
 }
 
 struct RelaxedCadenceTests {

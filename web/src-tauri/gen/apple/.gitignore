@@ -1,8 +1,0 @@
-build/
-*.xcarchive
-*.ipa
-*.dSYM.zip
-DerivedData/
-vendor/
-.bundle/
-Gemfile.lock

@@ -69,7 +69,7 @@ struct BehaviorPage: View {
                 }
             }
 
-            LocationRecordingSection()
+            if AppPlatform.recordsLocationInBackground { LocationRecordingSection() }
 
             LocationSharingSection()
 

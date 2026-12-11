@@ -28815,10 +28815,9 @@
           "Layers"
         ],
         "summary": "Get default layer templates",
-        "description": "Public. Signed in, every default template; signed out, only the keyless satellite imagery sources and their group, so a signed-out map can draw Hybrid and Aerial.",
         "responses": {
           "200": {
-            "description": "The default layer and group templates, with tile URLs resolved for this server",
+            "description": "Every default layer and group template",
             "content": {
               "application/json": {
                 "schema": {

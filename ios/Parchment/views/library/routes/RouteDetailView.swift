@@ -34,9 +34,10 @@ struct RouteDetailView: View {
                 ProgressView().padding(.top, 40)
             }
         }
-        .navigationTitle(saved.map(RouteEnvelope.title) ?? String(localized: "library.entities.routes.title.singular").capitalizedFirst)
-        .navigationSubtitle(saved.map(subtitle) ?? "")
+        .navigationTitle(title)
+        .toolbarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .title) { titleView }
             if let saved {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -65,6 +66,27 @@ struct RouteDetailView: View {
     }
 
     private var saved: SavedRoute? { store.route(id) }
+
+    /// The name gives up its middle rather than its end, so routes that share a start stay apart; VoiceOver and the
+    /// pointer get it whole.
+    private var titleView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: title)
+                .font(.headline)
+                .truncationMode(.middle)
+                .help(title)
+                .accessibilityAddTraits(.isHeader)
+            if let saved {
+                Text(verbatim: subtitle(saved)).font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var title: String {
+        saved.map(RouteEnvelope.title) ?? String(localized: "library.entities.routes.title.singular").capitalizedFirst
+    }
 
     private func content(_ saved: SavedRoute) -> some View {
         VStack(alignment: .leading, spacing: 16) {

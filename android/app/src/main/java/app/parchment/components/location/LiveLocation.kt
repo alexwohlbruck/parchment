@@ -24,11 +24,12 @@ fun rememberLiveLocation(): Location? {
     var fix by remember { mutableStateOf(lastKnownLocation(context)) }
     DisposableEffect(context) {
         val manager = context.getSystemService(LocationManager::class.java)
-        val provider = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { runCatching { manager?.isProviderEnabled(it) == true }.getOrDefault(false) }
-        val listener = LocationListener { fix = it }
-        if (manager != null && provider != null && hasLocationPermission(context)) {
-            runCatching { manager.requestLocationUpdates(provider, INTERVAL_MS, 0f, listener, context.mainLooper) }
+        val providers = listOf(LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { manager?.isProviderEnabled(it) == true }.getOrDefault(false) }
+        // Every provider, newest fix wins: which one answers first differs by device.
+        val listener = LocationListener { next -> if (fix.let { it == null || next.time >= it.time }) fix = next }
+        if (manager != null && hasLocationPermission(context)) {
+            providers.forEach { runCatching { manager.requestLocationUpdates(it, INTERVAL_MS, 0f, listener, context.mainLooper) } }
         }
         onDispose { manager?.removeUpdates(listener) }
     }

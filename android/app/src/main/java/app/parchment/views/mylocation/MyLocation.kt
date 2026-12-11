@@ -131,7 +131,8 @@ fun MyLocation(route: Route) {
     val starter = rememberGuidanceStarter()
 
     PlacePanel(
-        place = position?.let { resolved ?: pointPlace(it) },
+        // Without a fix there's still a page: the waiting line and the actions, over the loading placeholder.
+        place = position?.let { resolved ?: pointPlace(it) } ?: Place(id = ""),
         loading = resolving || position == null,
         failure = null,
         distanceMetres = null,

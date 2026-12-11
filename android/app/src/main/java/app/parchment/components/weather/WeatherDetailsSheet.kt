@@ -95,7 +95,7 @@ private fun AirQualityRow(quality: AirQuality, modifier: Modifier) {
     val t = rememberTranslate()
     val resources = LocalResources.current
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Icon(painterResource(R.drawable.ic_aq), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(painterResource(R.drawable.ic_airwave), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(t("weather.airQuality"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(t(aqiCategoryKey(quality) { resources.stringId(it) != null }), style = MaterialTheme.typography.titleMedium)

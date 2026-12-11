@@ -2,6 +2,9 @@
 
 ### Added
 
+* iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
+* iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.
+* iPhone and Android: a leaf at the top of the map shows when your phone's battery saver is on.
 * iPad and Android tablets: guidance keeps the next turn and your trip in a column beside the map, with larger turn and speed signs.
 * iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
 * iPhone: count down to a departure on the Lock Screen from any departure row.

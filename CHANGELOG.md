@@ -2,6 +2,7 @@
 
 ### Added
 
+* iPhone and Android: bring your saved places over from Google Takeout or an Apple Maps guide, and export a copy of your data, private items included.
 * Dashboard tiles show what's still going on: an offline map saving, an answer Ask is still working on or has ready, friend invitations and changes waiting to sync.
 * iPhone and Android: see the temperature and air quality at the top of the map, and tap it for today's conditions.
 * iPhone and Android: tap your location dot to see where you are and how precise it is, then drive, ride or walk without a destination, get directions or share it.

@@ -72,8 +72,22 @@ nonisolated enum Devices {
     }
 
     static func isFresh(_ device: DeviceView, now: Date) -> Bool {
-        guard let at = device.locationUpdatedAt else { return false }
-        return now.timeIntervalSince(at) < freshFor
+        device.locationUpdatedAt.map { isFresh(reportedAt: $0, now: now) } ?? false
+    }
+
+    static func isFresh(reportedAt: Date, now: Date) -> Bool {
+        now.timeIntervalSince(reportedAt) < freshFor
+    }
+
+    /// The user's other devices with a location; the one in hand is the location puck. With the Friends layer off and
+    /// the Devices tab closed, only the device whose page is open.
+    static func markers(_ devices: [DeviceView], showAll: Bool, openDeviceId: String?) -> [DeviceMarker] {
+        devices.compactMap { device in
+            guard !device.isCurrent, let location = device.location, let updatedAt = device.locationUpdatedAt,
+                  showAll || device.id == openDeviceId else { return nil }
+            return DeviceMarker(id: device.id, formFactor: device.formFactor, name: device.displayName,
+                                coordinates: location.coordinates, updatedAt: updatedAt)
+        }
     }
 
     static func isPrimaryQuiet(_ primary: DeviceView, now: Date) -> Bool {
@@ -107,4 +121,13 @@ nonisolated enum Devices {
         guard let primary = devices.first(where: \.isPrimary) else { return .noPrimary }
         return isPrimaryQuiet(primary, now: now) ? .quiet(name: primary.displayName) : nil
     }
+}
+
+/// One of the user's devices on the map.
+nonisolated struct DeviceMarker: Equatable, Sendable {
+    var id: String
+    var formFactor: DeviceWire.FormFactor
+    var name: String
+    var coordinates: Coordinates
+    var updatedAt: Date
 }

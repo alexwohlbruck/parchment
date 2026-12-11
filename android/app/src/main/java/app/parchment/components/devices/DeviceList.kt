@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import app.parchment.lib.devices.Devices
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.time.formatTimeAgo
 import app.parchment.router.LocalAppNavigator
+import app.parchment.router.LocalMapCanvasState
 import app.parchment.router.Route
 import java.time.Instant
 import kotlinx.coroutines.launch
@@ -60,6 +62,7 @@ fun DeviceList() {
     val container = LocalAppContainer.current
     val navigator = LocalAppNavigator.current
     val scope = rememberCoroutineScope()
+    val map = LocalMapCanvasState.current
     val store = container.devicesStore
     val devices by store.devices.collectAsStateWithLifecycle()
     val loaded by store.loaded.collectAsStateWithLifecycle()
@@ -69,6 +72,10 @@ fun DeviceList() {
     var removing by remember { mutableStateOf<DeviceView?>(null) }
 
     LaunchedEffect(Unit) { if (!loaded) store.load() }
+    DisposableEffect(Unit) {
+        store.listOpen.value = true
+        onDispose { store.listOpen.value = false }
+    }
     if (!loaded && devices.isEmpty()) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
@@ -86,6 +93,7 @@ fun DeviceList() {
                     deviceRow(
                         device, tick,
                         onOpen = { navigator.navigate(Route.DeviceDetail(device.id)) },
+                        onShowOnMap = device.location?.let { location -> { map.flyTo(location.coordinates, SHOW_ON_MAP_ZOOM) } },
                         onUpdate = { scope.launch { store.locate(device.id) } },
                         onRemove = { removing = device },
                     )
@@ -99,7 +107,14 @@ fun DeviceList() {
 }
 
 @Composable
-fun deviceRow(device: DeviceView, now: Long, onOpen: () -> Unit, onUpdate: () -> Unit, onRemove: () -> Unit): SettingsRow {
+fun deviceRow(
+    device: DeviceView,
+    now: Long,
+    onOpen: () -> Unit,
+    onUpdate: () -> Unit,
+    onRemove: () -> Unit,
+    onShowOnMap: (() -> Unit)? = null,
+): SettingsRow {
     val translate = rememberTranslate()
     val name = deviceName(device)
     val whenText = device.locationUpdatedAt?.let { formatTimeAgo(Instant.ofEpochMilli(it), translate, Instant.ofEpochMilli(now)) } ?: t("friends.devices.noLocation")
@@ -114,7 +129,7 @@ fun deviceRow(device: DeviceView, now: Long, onOpen: () -> Unit, onUpdate: () ->
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 device.location?.battery?.let { BatteryText(it, device.location.batteryCharging == true) }
-                if (!device.isCurrent) DeviceMenu(onUpdate, onRemove)
+                if (!device.isCurrent) DeviceMenu(onUpdate, onRemove, onShowOnMap)
             }
         },
         onClick = onOpen,
@@ -165,11 +180,21 @@ fun DeviceDisc(device: DeviceView, size: Dp, fresh: Boolean) {
 }
 
 @Composable
-private fun DeviceMenu(onUpdate: () -> Unit, onRemove: () -> Unit) {
+private fun DeviceMenu(onUpdate: () -> Unit, onRemove: () -> Unit, onShowOnMap: (() -> Unit)?) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            onShowOnMap?.let { show ->
+                DropdownMenuItem(
+                    text = { Text(t("friends.devices.showOnMap")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_location_on), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        show()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(t("friends.devices.update")) },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_refresh), contentDescription = null) },
@@ -239,3 +264,5 @@ fun RemoveDeviceDialog(device: DeviceView, onDone: (removed: Boolean) -> Unit) {
 }
 
 private const val LOW_BATTERY = 0.2
+
+private const val SHOW_ON_MAP_ZOOM = 15.0

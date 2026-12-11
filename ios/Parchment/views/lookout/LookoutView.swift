@@ -44,6 +44,9 @@ struct LookoutView: View {
         .overlay {
             if tab != .trackers, !friends.canReadSocial { upgrade }
         }
+        .onChange(of: tab, initial: true) { devices.listOpen = tab == .devices }
+        .onAppear { devices.listOpen = tab == .devices }
+        .onDisappear { devices.listOpen = false }
         .task(id: identityReady) {
             guard identityReady, friends.canReadSocial else { return }
             await friends.loadAll()

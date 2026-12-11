@@ -56,8 +56,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.ui.platform.LocalLayoutDirection
 import app.parchment.components.shell.LocalLayoutMode
-import app.parchment.lib.layout.floatingSheetWidth
+import app.parchment.components.shell.LocalScreenLayout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
@@ -80,6 +85,19 @@ private val MAX_WIDTH = 640.dp
 
 /** The floating sheet's inset from the window's bottom, start and top edges. */
 val FLOATING_MARGIN = 12.dp
+
+/** The floating card's start edge and width, clear of a display cutout and any hinge; [mapStart] is where the map's clear area begins beside it. */
+data class FloatingCard(val start: Dp, val width: Dp, val mapStart: Dp) {
+    val end: Dp get() = start + width
+}
+
+@Composable
+fun rememberFloatingCard(): FloatingCard {
+    val screen = LocalScreenLayout.current
+    val inset = WindowInsets.safeDrawing.only(WindowInsetsSides.Start).asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    val margin = FLOATING_MARGIN.value
+    return FloatingCard(inset + FLOATING_MARGIN, screen.cardWidth(margin, inset.value).dp, screen.cardEnd(margin, inset.value).dp)
+}
 
 @Stable
 class BottomSheetState(initial: SheetDetent) {
@@ -142,10 +160,13 @@ fun BottomSheet(
     /** What TalkBack announces as the sheet appears: its view's title. */
     paneTitle: String? = null,
     /** A card of fixed width at the bottom-start corner, inset on every side, as Maps' sheet on iPad: wide layouts. */
-    floating: Boolean = LocalLayoutMode.current.wide,
+    floating: Boolean = LocalLayoutMode.current.floating,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
+    val card = rememberFloatingCard()
+    // Tabletop: the sheet fills the half below the hinge at one height; the hinge is its boundary, so it doesn't drag.
+    val tabletopTop = LocalScreenLayout.current.sheetTop?.let { with(density) { it.dp.toPx() } }
     val scope = rememberCoroutineScope()
     val margin = if (floating) with(density) { FLOATING_MARGIN.roundToPx() } else 0
     val topInset = WindowInsets.safeDrawing.getTop(density) + with(density) { LocalTopBarInset.current.roundToPx() } + margin
@@ -154,14 +175,13 @@ fun BottomSheet(
     val collapseLabel = stringResource(R.string.general__collapse)
 
     // The sheet shrinks toward its bottom edge as the back gesture tracks the finger, then settles at its peek.
-    val back = rememberPredictiveBack(enabled = collapseOnBack && state.detent != SheetDetent.Peek) {
+    val back = rememberPredictiveBack(enabled = collapseOnBack && tabletopTop == null && state.detent != SheetDetent.Peek) {
         scope.launch { state.animateTo(SheetDetent.Peek) }
     }
 
     BoxWithConstraints(modifier, contentAlignment = if (floating) Alignment.TopStart else Alignment.TopCenter) {
         val containerHeight = constraints.maxHeight.toFloat()
-        val cardWidth = floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp
-        val offsets = with(density) {
+        val offsets = tabletopTop?.let { DetentOffsets(peek = it, half = it, full = it, hidden = containerHeight) } ?: with(density) {
             resolveDetentOffsets(
                 containerHeight = containerHeight,
                 topInset = maxOf(topInset.toFloat(), fullRatio?.let { containerHeight * (1 - it) } ?: 0f),
@@ -177,7 +197,7 @@ fun BottomSheet(
                 DraggableAnchors {
                     if (hideable) SheetDetent.Hidden at offsets.hidden
                     SheetDetent.Peek at offsets.peek
-                    if (halfRatio != null) SheetDetent.Half at offsets.half
+                    if (halfRatio != null || tabletopTop != null) SheetDetent.Half at offsets.half
                     SheetDetent.Full at offsets.full
                 },
             )
@@ -191,9 +211,9 @@ fun BottomSheet(
         val placement = if (floating) {
             // The card's foot stays above the margin, so it grows upward from its peek rather than sliding off the screen.
             Modifier
-                .padding(start = FLOATING_MARGIN)
+                .padding(start = card.start)
                 .offset { IntOffset(0, state.top.roundToInt()) }
-                .width(cardWidth)
+                .width(card.width)
                 .layout { measurable, constraints ->
                     val height = (containerHeight - state.top - bottomInset).roundToInt().coerceAtLeast(0)
                     val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, height))
@@ -202,7 +222,7 @@ fun BottomSheet(
         } else {
             Modifier
                 .offset { IntOffset(0, state.top.roundToInt()) }
-                .widthIn(max = MAX_WIDTH)
+                .widthIn(max = if (tabletopTop != null) Dp.Infinity else MAX_WIDTH)
                 .fillMaxWidth()
                 .height(with(density) { (containerHeight - offsets.full).toDp() })
         }
@@ -211,19 +231,19 @@ fun BottomSheet(
                 .semantics {
                     paneTitle?.let { paneTitleProperty = it }
                     isTraversalGroup = true
-                    if (state.detent != SheetDetent.Full) expand(expandLabel) {
+                    if (tabletopTop == null && state.detent != SheetDetent.Full) expand(expandLabel) {
                         scope.launch { state.animateTo(SheetDetent.Full) }
                         true
                     }
-                    if (state.detent != SheetDetent.Peek) collapse(collapseLabel) {
+                    if (tabletopTop == null && state.detent != SheetDetent.Peek) collapse(collapseLabel) {
                         scope.launch { state.animateTo(SheetDetent.Peek) }
                         true
                     }
                 }
                 .predictiveBackSheet(back)
                 .then(wheel.modifier)
-                .nestedScroll(nestedScroll)
-                .anchoredDraggable(state.draggable, Orientation.Vertical, flingBehavior = flingBehavior),
+                .then(if (tabletopTop == null) Modifier.nestedScroll(nestedScroll) else Modifier)
+                .anchoredDraggable(state.draggable, Orientation.Vertical, enabled = tabletopTop == null, flingBehavior = flingBehavior),
             shape = if (floating) MaterialTheme.shapes.extraLarge else BottomSheetDefaults.ExpandedShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shadowElevation = 6.dp,

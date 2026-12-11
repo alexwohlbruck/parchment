@@ -28,8 +28,12 @@ import app.parchment.components.map.controls.ZoomControl
 import app.parchment.components.sheet.ContentNavDisplay
 import app.parchment.components.sheet.contentEntryKey
 import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.components.shell.LocalScreenLayout
+import app.parchment.components.shell.CoverLayout
 import app.parchment.components.sheet.FLOATING_MARGIN
-import app.parchment.lib.layout.floatingSheetWidth
+import app.parchment.components.sheet.rememberFloatingCard
+import app.parchment.lib.layout.LayoutMode
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.navigationBars
 import app.parchment.lib.map.ZoomVisibility
 import androidx.compose.foundation.layout.Box
@@ -159,7 +163,11 @@ fun MapScreen(
     CompositionLocalProvider(LocalPhotoViewer provides photoViewer, LocalPhotoTransitionScope provides this) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val containerHeight = constraints.maxHeight.toFloat()
-        val wide = LocalLayoutMode.current.wide
+        val mode = LocalLayoutMode.current
+        val screen = LocalScreenLayout.current
+        val card = rememberFloatingCard()
+        val wide = mode.floating
+        val tabletopMapBottom = screen.mapBottom?.let { with(LocalDensity.current) { it.dp.toPx() } }
         LaunchedEffect(dashboardState, containerHeight) {
             snapshotFlow { (containerHeight - dashboardState.offsets.peek).roundToInt() }.collect { mapCanvasState.bottomInset = it }
         }
@@ -169,9 +177,15 @@ fun MapScreen(
         }
         val contentCovers by rememberUpdatedState(contentShown)
         val floating by rememberUpdatedState(wide && !uiHidden)
-        val cardEnd = with(LocalDensity.current) { (FLOATING_MARGIN * 2 + floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp).toPx() }
+        val cardEnd = with(LocalDensity.current) { card.mapStart.toPx() }
         // A floating sheet raised past its peek covers the start column, so the camera centres beside it; at its peek it covers the foot.
-        LaunchedEffect(containerHeight, cardEnd) {
+        // In tabletop the map has the half above the hinge to itself.
+        LaunchedEffect(containerHeight, cardEnd, tabletopMapBottom) {
+            if (tabletopMapBottom != null) {
+                mapCanvasState.startPadding = 0
+                mapCanvasState.bottomPadding = (containerHeight - tabletopMapBottom).roundToInt()
+                return@LaunchedEffect
+            }
             snapshotFlow {
                 val sheet = if (contentCovers) contentState else dashboardState
                 val raised = floating && sheet.top < sheet.offsets.peek - 1f
@@ -183,6 +197,16 @@ fun MapScreen(
             }
         }
         if (uiHidden) return@BoxWithConstraints
+        var coverOpen by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(mode) { if (mode != LayoutMode.Cover) coverOpen = false }
+        if (mode == LayoutMode.Cover && !coverOpen && !publicOnly) {
+            val openScope = rememberCoroutineScope()
+            CoverLayout(mapCanvasState, onOpen = {
+                coverOpen = true
+                openScope.launch { dashboardState.animateTo(SheetDetent.Full) }
+            })
+            return@BoxWithConstraints
+        }
         if (publicOnly) {
             mapCanvasState.mapOverlay?.invoke { contentState.top }
             StatusBarScrim()
@@ -231,7 +255,7 @@ fun MapScreen(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(top = 8.dp, start = CONTROL_MARGIN),
         ) {}
-        val zoomShown = LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(wide) == ZoomVisibility.Always
+        val zoomShown = !screen.narrow && LocalAppContainer.current.mapStore.settings.collectAsStateWithLifecycle().value.zoomVisibility(mode.wide) == ZoomVisibility.Always
         if (chromeVisible) Column(
             chrome
                 .align(Alignment.TopEnd)
@@ -253,7 +277,17 @@ fun MapScreen(
         ) {
             MapControls(mapCanvasState) { layersOpen = true }
         }
-        if (chromeVisible && !wide) Column(
+        // Tabletop: a row along the top of the sheet, on the map's side of the hinge.
+        if (chromeVisible && tabletopMapBottom != null) Row(
+            Modifier
+                .align(Alignment.BottomEnd)
+                .offset { IntOffset(0, (tabletopMapBottom - containerHeight).roundToInt()) }
+                .padding(end = CONTROL_MARGIN, bottom = CONTROL_MARGIN),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            MapControls(mapCanvasState) { layersOpen = true }
+        }
+        if (chromeVisible && !wide && tabletopMapBottom == null) Column(
             chrome
                 .align(Alignment.BottomEnd)
                 .offset { IntOffset(0, (sheetTop() - containerHeight).roundToInt()) }
@@ -263,7 +297,7 @@ fun MapScreen(
             MapControls(mapCanvasState) { layersOpen = true }
         }
 
-        val floatingCardTrailing = FLOATING_MARGIN + floatingSheetWidth(maxWidth.value, FLOATING_MARGIN.value).dp
+        val floatingCardTrailing = card.end
         val placeCenter = (content.lastOrNull() as? PlaceRoute)?.let { mapCanvasState.selection?.center }
         StreetImageryPeek(
             placeCenter,

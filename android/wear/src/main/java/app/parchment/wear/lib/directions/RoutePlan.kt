@@ -1,0 +1,94 @@
+package app.parchment.wear.lib.directions
+
+import app.parchment.lib.directions.ManeuverKind
+import app.parchment.lib.directions.maneuverKind
+import java.time.Instant
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/** The modes the watch offers, as the planner and the estimates call name them. */
+enum class TravelMode(val id: String, val labelKey: String) {
+    Walking("walking", "directions.modes.walking"),
+    Biking("biking", "directions.modes.cycling"),
+    Transit("transit", "directions.modes.transit"),
+    Driving("driving", "directions.modes.driving");
+
+    companion object {
+        fun of(id: String?): TravelMode? = entries.firstOrNull { it.id == id || (id == "cycling" && it == Biking) }
+    }
+}
+
+data class RouteLine(val name: String, val colour: String?, val textColour: String?, val routeType: String?)
+
+data class FirstRide(val line: RouteLine, val departAt: Instant, val stop: String?)
+
+data class RouteStep(val kind: ManeuverKind, val text: String, val distanceMeters: Double?, val exit: Int? = null)
+
+/** The fastest trip in one mode, reduced to what the route overview and its steps show (31b). */
+data class RoutePlan(
+    val durationSeconds: Double,
+    val arriveAt: Instant?,
+    val leaveBy: Instant?,
+    val lines: List<RouteLine>,
+    val firstRide: FirstRide?,
+    val steps: List<RouteStep>,
+)
+
+/** The first trip of a `POST /directions/` answer, or null when it found none. */
+fun parseRoutePlan(response: JsonObject): RoutePlan? {
+    val trip = (response["trips"] as? JsonArray)?.firstOrNull()?.jsonObject?.get("trip") as? JsonObject ?: return null
+    val segments = (trip["segments"] as? JsonArray).orEmpty().map { it.jsonObject }
+    val rides = segments.filter { it.string("mode") == "transit" }.mapNotNull { segment -> transitLine(segment)?.let { segment to it } }
+    val stats = trip["tripStats"] as? JsonObject
+    val profile = trip["departureProfile"] as? JsonObject
+    val plannedRun = profile?.let { p ->
+        (p["runs"] as? JsonArray)?.getOrNull(p["plannedRunIndex"]?.jsonPrimitive?.intOrNull ?: 0)?.jsonObject
+    }
+    return RoutePlan(
+        durationSeconds = stats?.get("totalDuration")?.jsonPrimitive?.doubleOrNull ?: return null,
+        arriveAt = trip.instant("latestEndTime"),
+        leaveBy = plannedRun?.instant("leaveBy"),
+        lines = rides.map { it.second },
+        firstRide = rides.firstOrNull()?.let { (segment, line) ->
+            segment.instant("startTime")?.let { FirstRide(line, it, segment.details()?.get("departureStop")?.jsonObject?.string("name")) }
+        },
+        steps = segments.flatMap(::segmentSteps),
+    )
+}
+
+private fun segmentSteps(segment: JsonObject): List<RouteStep> {
+    transitLine(segment)?.let { line ->
+        val headsign = segment.details()?.string("headsign")
+        return listOf(RouteStep(ManeuverKind.Board, listOfNotNull(line.name, headsign).joinToString(" · "), segment["distance"]?.jsonPrimitive?.doubleOrNull))
+    }
+    return (segment["instructions"] as? JsonArray).orEmpty().map { it.jsonObject }.map { instruction ->
+        RouteStep(
+            maneuverKind(instruction.string("type").orEmpty(), instruction.string("modifier")),
+            instruction.string("text").orEmpty(),
+            instruction["distance"]?.jsonPrimitive?.doubleOrNull,
+            instruction["exitNumber"]?.jsonPrimitive?.intOrNull,
+        )
+    }
+}
+
+private fun transitLine(segment: JsonObject): RouteLine? {
+    if (segment.string("mode") != "transit") return null
+    val details = segment.details() ?: return null
+    val route = details["route"] as? JsonObject
+    val name = details.string("shortName") ?: route?.string("shortName") ?: route?.string("longName") ?: return null
+    return RouteLine(name, details.string("color") ?: route?.string("color"), details.string("textColor") ?: route?.string("textColor"), route?.get("type")?.jsonPrimitive?.contentOrNull)
+}
+
+private fun JsonObject.details(): JsonObject? = (this["details"] as? JsonObject)?.let { it["transitDetails"] as? JsonObject ?: it }
+
+private fun JsonObject.string(key: String): String? = this[key]?.takeIf { it is kotlinx.serialization.json.JsonPrimitive }?.jsonPrimitive?.contentOrNull
+
+private fun JsonObject.instant(key: String): Instant? = string(key)?.let { runCatching { Instant.parse(it) }.getOrNull() }
+
+private fun JsonArray?.orEmpty(): JsonArray = this ?: JsonArray(emptyList())

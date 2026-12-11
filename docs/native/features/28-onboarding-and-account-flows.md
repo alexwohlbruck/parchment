@@ -19,7 +19,7 @@ Clones `web/src/components/onboarding/` (`OnboardingDialog.vue`, `WelcomeStep`, 
 ### When it shows
 
 - The session user's `onboardingCompletedAt` (on `GET auth/sessions/current` and the sign-in responses, `sessionUserSchema`) is `null`. Any timestamp means done.
-- Only a user the server sent counts. A cached user from before this field existed decodes without it, and that must never open onboarding for an existing account: the apps decide from the server's answer this launch, never from the cache alone. Offline launches don't show it.
+- Only a user the server sent counts. Android's session cache has always written the field (as `null`), so a cached user can't tell an unfinished account from an old cache: both apps decide from the server's answer this launch (`GET auth/sessions/current` or a sign-in response), never from the cache alone. Offline launches don't show it.
 - It covers the whole shell, the map loading behind it. It can't be dismissed: no swipe down, no Esc, no back at the first step. Sign-out from elsewhere (a 401) ends it with the session.
 - Seeds and the server's own users (`seed.ts`) are already done.
 
@@ -152,6 +152,24 @@ Clones `components/library/import/LibraryImportSection.vue`, `ImportNotesPicker.
 - **Offline canvases list:** empty and offline, the Canvases list says `offline.emptyState.title` with `descriptionCreatable` (canvases can be made offline and sync later).
 - **Network and timeout errors:** where an error shows a title for a lost connection or a timeout, add `messages.error.network.description` or `messages.error.timeout.description` under it.
 
+## As built
+
+| Phase | iOS | Android |
+|---|---|---|
+| 28a Onboarding | Built: `OnboardingView` in place of the shell (a centred card on regular width), steps pushed on a navigation stack, `OnboardingStore` with per-account resume, 13's setup words and passkey offer with onboarding headers, the shared `OsmConnectService`. Shot on the iPhone 17 Pro simulator, light and dark, every step, with `--onboarding` and a preview session | Built: `OnboardingScreen` in place of the shell, shared-axis steps, progress bar, `OnboardingStore`, 13's words and passkey steps with onboarding headers, `OsmConnectService` with the `/oauth/osm.html` App Link. Compiled and unit-tested; not run on an emulator (free disk was at the 6 GB floor) |
+| 28b OAuth consent | Built: form with scope toggles, Allow in a bottom bar, Cancel in the toolbar | Built: scope checkboxes, Cancel and Allow side by side |
+| 28c View unavailable | Built | Built; `/offline` now carries `from` |
+| 28d Feedback | Built: sheet from the account menu, segmented boards, screenshots from Photos, confirmation banner with View | Built: full-screen dialog from the account menu, board chips, photo picker, confirmation snackbar with View |
+| 28e Data export | Not built | Not built |
+| 28f Library import | Not built | Not built |
+| 28g Audit gaps | Built: voice region and gender menus with No matches, offline canvases copy with New canvas, network and timeout descriptions | Built: the same, with filter chips; offline canvases in the layers sheet's Canvases tab |
+
+**Not run live:** every server call (no local API; production can't be used for accounts, passkeys or OSM sign-in). Profile save, alias checks, key registration, the passkey offer, OSM sign-in, completion, consent, and feedback submission are covered by unit tests of their logic only. No Android screenshots.
+
+**Left for later:** 28e and 28f. Export needs each module's collector ported, with on-device decryption of collections, canvases, routes and integrations, plus `export-archive.ts`'s package format; import needs Takeout zip reading, the resolve batches, private collections and the notes picker. Each is about as large as 28a–28d together.
+
+**For 26 (OSM editing):** `OsmConnectService` exists on both apps (iOS `services/integrations/OsmConnectService.swift`, Android `services/integrations/OsmConnectService.kt` with `OsmCallback` in `lib/onboarding/`), with `IntegrationsStore.osmDisplayName`. 26 should use these instead of building its own.
+
 ## Platform differences
 
 - **Onboarding presentation.** iOS: a full-screen cover with a navigation stack, each step pushed (back button and swipe back), the primary action pinned in a bottom bar as Apple's setup screens do (large prominent button, quiet secondary under it). Android: a full-screen surface over the shell with a top app bar (back arrow), a slim linear progress indicator under it in place of the web's dots, and the actions in a bottom bar (filled primary trailing, text button for the quiet action), as Google's setup flows do. iOS shows no progress dots: Apple's setup screens don't.
@@ -160,5 +178,9 @@ Clones `components/library/import/LibraryImportSection.vue`, `ImportNotesPicker.
 - **Profile photo.** Picked, cropped and uploaded at once by 11's avatar picker, not on Continue as the web defers it. With no photo, the generated avatar is saved on Continue, as on the web.
 - **Language.** iOS opens the system's per-app language page (as 11 does); Android uses the per-app language picker (`AppCompatDelegate.setApplicationLocales`), as 11 does.
 - **Passkey step** only on servers the app can make passkeys for (01); the web always shows it.
-- **Finishing.** No paper unfold: iOS dismisses the cover; Android slides the surface away.
+- **Finishing.** No paper unfold: onboarding gives way to the map (iOS swaps the root view; Android through the shell's sign-in transition).
+- **Recovery words and passkey steps** keep 13's own buttons inside the step on Android (inline, as in 13's dialog), not in onboarding's bottom bar. iOS uses 13's bottom bar, which matches onboarding's.
+- **Feedback.** iOS: a sheet with Cancel and Submit in the toolbar, boards as a segmented control. Android: Material's full-screen dialog for forms, with close and Submit in the top bar, boards as filter chips. The confirmation is one line on iOS (`submitted`); Android adds `submittedDescription` under it in the snackbar.
+- **OAuth consent.** iOS: an inset form with a toggle per scope, Allow pinned at the bottom and Cancel in the toolbar. Android: checkboxes, then Cancel and Allow side by side as on the web.
+- **Voice filters.** iOS: two menu pickers in a row above the list. Android: filter chips that open menus, as Google Maps' filters do. Device voices carry no gender on either platform, so a gender filter shows only the voices that have one.
 - **Integrations step** not shown (deferred above).

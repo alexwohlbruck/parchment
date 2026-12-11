@@ -37,6 +37,10 @@
 * Foldables: the card stays clear of the hinge when half open, tabletop shows the map above the fold, and a flip phone's cover screen shows the map with a search button.
 * iPhone and Android: switch the speed display from the guidance menu while driving or cycling.
 * Android: canvases get a Select tool, and data sources show their names and descriptions.
+* iPhone and Android: new accounts get a short setup after signing in, for your name and username, look and units, recovery words and a passkey, and OpenStreetMap.
+* iPhone and Android: approve apps that ask to use your Parchment account.
+* iPhone and Android: send feedback with screenshots from the account menu.
+* iPhone and Android: filter guidance voices by region and gender.
 
 ### Changed
 
@@ -46,6 +50,7 @@
 
 ### Fixed
 
+* iPhone and Android: connection and timeout errors now say what went wrong, and an empty canvas list offline says new canvases sync later.
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
 * Android: the compass and map info buttons match the other map buttons in light and dark.
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.

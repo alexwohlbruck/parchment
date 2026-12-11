@@ -69,6 +69,7 @@
 * iPhone and Android: suggest edits to a place's details on OpenStreetMap, mark a closed business, or add a missing place from a long press.
 * Android with a mouse or trackpad: choose whether two-finger trackpad scrolling moves or zooms the map, and the scroll wheel now zooms in smaller, smoother steps.
 * Sign a watch in by entering its code at map.parchment.app/link. Watches show up in Settings under Sessions, and signing out the device that approved them signs them out too.
+* iPhone and Android: links to map.parchment.app/link open in the app, so you can sign a watch in with its code without a browser.
 
 ### Changed
 
@@ -87,6 +88,7 @@
 * Mac: Parchment is laid out like Apple Maps, with a sidebar beside a full-window map. Pages open in the sidebar with Back and Close.
 * Mac: the map's own controls are your account, map modes, location, zoom and the compass, with nothing repeated in the toolbar.
 * Mac and iPad: choose whether trackpad scrolling moves or zooms the map, in Settings under Behavior.
+* Android: your trackpad scrolling choice now syncs with your other devices.
 
 ### Fixed
 
@@ -112,6 +114,8 @@
 * Mac: rows that scroll sideways no longer show a scroll bar when a mouse is connected.
 * Mac and iPad: About and new windows follow the app's light or dark setting.
 * Mac and iPad: the app no longer crashes when it opens with the layer picker showing.
+* Apple Watch: the Start button no longer covers the transit line on a route's overview.
+* Signing a watch in on the web shows its Sign in button and a clear message when there have been too many tries.
 
 ## [0.28.13] - 2026-12-11
 

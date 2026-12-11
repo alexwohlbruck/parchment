@@ -71,3 +71,21 @@ func ephemeralDefaults() -> UserDefaults {
     defaults.removePersistentDomain(forName: name)
     return defaults
 }
+
+extension URLRequest {
+    /// URLProtocol hands over uploads as a stream.
+    var bodyData: Data {
+        if let httpBody { return httpBody }
+        guard let stream = httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count <= 0 { break }
+            data.append(buffer, count: count)
+        }
+        return data
+    }
+}

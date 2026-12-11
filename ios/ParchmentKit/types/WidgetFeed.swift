@@ -18,6 +18,9 @@ public nonisolated struct WidgetFeed: Codable, Equatable, Sendable {
     /// Friends sharing their location, as of `friendsAt`.
     public var friends: [WidgetFriend] = []
     public var friendsAt: Date?
+    /// Your week, from the timeline; nil without location history.
+    public var week: WeekSummary?
+    public var weekAt: Date?
     /// Around you's maps, by `MapSnapshot.key`.
     public var maps: [String: MapSnapshot] = [:]
 

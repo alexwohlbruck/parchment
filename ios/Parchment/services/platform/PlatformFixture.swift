@@ -104,6 +104,27 @@ enum PlatformFixture {
         }
     }
 
+    /// A week of commuting by train, walking at lunch and a weekend drive.
+    private static func week(now: Date) -> WeekSummary {
+        let start = YourWeek.weekStart(now)
+        let at = { (day: Int, hour: Double) in start.addingTimeInterval(Double(day) * 86_400 + hour * 3600) }
+        var entries: [WeekEntry] = []
+        for day in 0..<7 {
+            if day < 5 {
+                entries += [.segment(mode: "walking", start: at(day, 8), meters: 900), .segment(mode: "transit", start: at(day, 8.2), meters: 9_500),
+                            .segment(mode: "walking", start: at(day, 12.5), meters: 1_800), .segment(mode: "transit", start: at(day, 17.5), meters: 9_500),
+                            .stop(Coordinates(lat: 40.7484 + Double(day) * 0.002, lng: -73.9857), start: at(day, 12.6))]
+            } else {
+                entries += [.segment(mode: "driving", start: at(day, 11), meters: 32_000), .segment(mode: "cycling", start: at(day, 15), meters: 6_000)]
+            }
+            entries.append(.segment(mode: "walking", start: at(day - 7, 9), meters: 22_000))
+        }
+        var week = YourWeek.summary(entries, now: now)
+        week.colors = [.walking: TravelModeColors.color("walking"), .cycling: TravelModeColors.color("cycling"),
+                       .transit: TravelModeColors.color("transit"), .driving: TravelModeColors.color("driving")]
+        return week
+    }
+
     static func install() {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
@@ -121,6 +142,7 @@ enum PlatformFixture {
                 ("lee", "Lee Chen", "LC", "#7C3AED", 40.6782, -73.9442, 90.0, "Crown Heights"),
             ].map { WidgetFriend(handle: $0.0, name: $0.1, initials: $0.2, color: $0.3, coordinates: Coordinates(lat: $0.4, lng: $0.5),
                                  updatedAt: .now.addingTimeInterval(-$0.6 * 60), place: $0.7) }
+            feed.week = week(now: .now)
             try? WidgetFeedFile.write(feed)
             Task {
                 var drawn = WidgetFeedFile.read()

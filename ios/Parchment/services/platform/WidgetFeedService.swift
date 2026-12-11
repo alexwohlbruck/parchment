@@ -36,6 +36,7 @@ final class WidgetFeedService {
             await refreshLines(&feed)
             await refreshWantToGo(&feed)
             await refreshFriends(&feed)
+            await refreshWeek(&feed)
             if let here = LocationService.shared.coordinates { await AroundYouSnapshots.draw(at: here, into: &feed) }
             guard feed != before, AccountScope.shared.current != nil else { return }
             try? WidgetFeedFile.write(feed)
@@ -139,6 +140,30 @@ final class WidgetFeedService {
         }
         feed.friends = friends.sorted { $0.name < $1.name }
         feed.friendsAt = now
+    }
+
+    /// The week so far against the last, from two weeks of timeline; at most hourly.
+    private func refreshWeek(_ feed: inout WidgetFeed, now: Date = .now) async {
+        if let at = feed.weekAt, now.timeIntervalSince(at) < 3600 { return }
+        guard let credentials = IntegrationsStore.shared.dawarichCredentials() else {
+            feed.week = nil
+            return
+        }
+        let start = Calendar.current.date(byAdding: .day, value: -7, to: YourWeek.weekStart(now)) ?? now
+        let range = TimelineRange(start: start, end: now)
+        guard let history = try? await TimelineService.shared.history(range: range, stats: range, timezone: TimeZone.current.identifier,
+                                                                      credentials: credentials) else { return }
+        let entries = history.entries.compactMap { entry -> WeekEntry? in
+            switch entry {
+            case .segment(let s): ISODate.parse(s.startTime).map { .segment(mode: s.mode, start: $0, meters: s.distance) }
+            case .stop(let s): ISODate.parse(s.startTime).map { .stop(s.coordinate, start: $0) }
+            }
+        }
+        var week = YourWeek.summary(entries, now: now)
+        week.colors = [.walking: TravelModeColors.color("walking"), .cycling: TravelModeColors.color("cycling"),
+                       .transit: TravelModeColors.color("transit"), .driving: TravelModeColors.color("driving")]
+        feed.week = week
+        feed.weekAt = now
     }
 
     private func saveAvatar(_ url: URL?, handle: String) async -> String? {

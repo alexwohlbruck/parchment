@@ -22,6 +22,8 @@
 * Opening a friend's page asks their phone for a fresh location and keeps it current while you watch.
 * New setting: Let me know when friends check my location. Friends won't see you on their map, and you get a notification when they open your page.
 * iPhone and Android: pull up the guidance card to see your whole trip, every turn and stop, with where you are on it.
+* Other apps and automations can open Parchment with Google Maps-style links for directions, search, a place or a map view, on the web and in both apps.
+* Shared places, routes, canvases and collections show a title and summary when pasted into Messages, Slack and social apps.
 
 ### Changed
 
@@ -33,6 +35,9 @@
 
 * Android: pulling up the guidance card no longer shifts the map while you navigate.
 * Android: the compass and map info buttons match the other map buttons in light and dark.
+* iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
+* Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
+* Opening a map file while signed out now says you need to sign in.
 
 ## [0.28.10] - 2026-12-08
 

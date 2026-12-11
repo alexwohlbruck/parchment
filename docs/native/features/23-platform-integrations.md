@@ -337,6 +337,48 @@ Leave by: reload when the chosen plan's departure passes or every 15 min, whiche
 
 **Acceptance:** each link form in the shared table opens the same screen on web, iOS (`xcrun simctl openurl`) and Android (`adb shell am start -d`); a shared place link pasted into Messages shows its card; `pm verify-app-links` reports `verified`.
 
+### Opening Parchment from other apps (for the docs)
+
+Any app, website, shortcut or NFC tag can open Parchment with a link. Links work on the web at `https://map.parchment.app` and open the app when it's installed; under `parchment://` they always open the app. The parameters follow Google's Maps URLs, so a link built for Google Maps usually needs only its host changed.
+
+| To open | Link | Parameters |
+|---|---|---|
+| Directions | `https://map.parchment.app/dir/?api=1&destination=35.2271,-80.8431` | `destination` (required): `lat,lng`, optionally `,Name`; text searches for it instead. `origin`: `lat,lng`; left out, the trip starts from your location. `waypoints`: stops separated by `\|`. `travelmode`: `driving`, `walking`, `bicycling` or `transit` |
+| Search | `https://map.parchment.app/search/?api=1&query=coffee` | `query`: what to search for |
+| A place | `https://map.parchment.app/place/?api=1&query=Romare%20Bearden%20Park&ll=35.2246,-80.8459` | `ll`: `lat,lng` of the place; `query`: its name, or `lat,lng`. A name without `ll` searches for it |
+| A spot on the map | `https://map.parchment.app/@35.2271,-80.8431,14z` | `lat,lng` and an optional zoom; opens a pin at that spot |
+| Anything in the app | `parchment://dir/?api=1&destination=…`, `parchment://place/coords/35.1/-80.9` | Every link above, and any page's own web path, under `parchment://` |
+
+Text and names are URL-encoded (`%20` or `+` for a space). A link the app can't open lands on the map with *This link couldn't be opened*.
+
+### As built (23j)
+
+- **One parser per client**, `web/src/lib/links/link-format.ts`, `ios/Parchment/lib/links/LinkFormat.swift`, `android/.../lib/links/LinkFormat.kt`, each tested against the same table, `web/src/test/fixtures/links/links.json` (30 rows: input link → web path). iOS and Android read the file from the checkout rather than a copy. The parser rewrites the format into an existing route and passes every other path through unchanged. Coordinates keep the link's own digits so all three produce identical paths.
+  - **`wp=here`:** a first directions stop of `here` is the person's location, filled from the last fix on every client. On the web it fills in when the first fix arrives after a cold load. `/dir` with no `origin` writes it.
+  - **Text stops:** a `destination` in words opens search for it (the place page's Directions finishes the job). An `origin` or `waypoints` in words is dropped, since no client geocodes from a link.
+  - **`/@lat,lng,zoomz`** opens a dropped pin at the point, because no client has a camera-only route. The zoom is read but not applied.
+  - **Web:** a global `beforeEach` guard (`router/guards.ts`) redirects any format link before auth runs, so `/dir`, `/@…`, `/search?api=1` and `/place?api=1` need no routes of their own.
+- **Association files:** the AASA now also claims `/dir`, `/dir/*`, `/@*`, `/settings`, `/settings/*` and `/edit/*` (`UniversalLinks.sections` mirrors them). Android's App Link filter adds `/dir` and `/@` and widens `/place/` to `/place`, so `/place?api=1` matches.
+  - **`assetlinks.json` is unchanged.** Its debug fingerprint `FA:CA:9A:…:71:42` matches the local debug keystore and is listed for both `app.parchment` and `app.parchment.debug`. The release fingerprint can't be determined from the repo: `release.yml` builds only the Tauri app, the native release build type has no signing config, and Play App Signing re-signs uploads. Add the Play app-signing SHA-256 from the Play Console before the native app ships. The AASA isn't deployed yet, and `pm verify-app-links` wasn't run against production.
+- **`parchment://` on Android:** a `VIEW`/`BROWSABLE` filter on the scheme. `PlatformIntents.openLink` reads it, and Parchment web links, through `parchmentLinkRoute` (`LinkFormat.path` then `RoutePath.parse`). The section can be the host (`parchment://dir/…`) or the path (`parchment:///dir/…`).
+- **Unknown links (both apps):** a universal link, App Link or `parchment://` link that matches no route opens the map with *This link couldn't be opened* (`platform.links.notFound`), a dismissible notice, as Apple Maps and Google Maps do. Signed out, the notice shows over sign-in. `AppRoute.notFound` / `Route.NotFound` and the not-found view stay only for tests, debugging and in-app navigation.
+- **One path for every internal link:** share links, Handoff, Spotlight, AppSearch, notifications, Live Activities and widgets already built web paths through `RouteParser`/`RoutePath`. The exception was iOS `AppLinks.directions(to:)`, used by widgets, App Shortcuts, quick actions and the Directions home control. It built `parchment:///directions?to=lat,lng,Name`, a shape only iOS understood. It now builds `parchment:///dir/?api=1&destination=lat,lng,Name&travelmode=…`, so the same link works on the web and Android. `AppLinks.destination` and `PlatformLinks.directions(to:)` are gone: Apple Maps routing requests take the same path. Android widgets and shortcuts use explicit intents with extras rather than links, which aren't shareable, so they were left as they are.
+- **Link previews:** the web is a static SPA on Netlify, so `index.html` is the same file for every path. The `link-preview` edge function (`web/netlify/edge-functions/link-preview.ts`, routed in `netlify.toml` for `/place/*`, `/directions`, `/shared/*`, `/r/*`, `/c/*`) passes people through untouched. For link-preview crawlers (`isPreviewCrawler`) it asks the API's new `GET /link-preview?url=` (Swagger-documented, public, IP-rate-limited, cached 5 min) and splices the returned tags into `<head>` (`withPreviewMeta`). If the call fails or takes over 2.5 s, the page goes out unchanged.
+  - **Server:** `lib/links/link-preview.ts` holds the pure parsing, formatting and escaping. `services/link-preview/link-preview.service.ts` does the reads: public collection, route and canvas by token; OSM places through our own engine only, so crawlers spend no paid quota. Strings are under `linkPreview.*` in the server locales, and answers follow `Accept-Language`. Tested in `lib/links/link-preview.test.ts` and `controllers/link-preview/link-preview.controller.test.ts`.
+  - **Cards:** a place gets its name and address. A dropped pin gets *Dropped pin* and its coordinates. Directions get *Directions to {place}* and *From A to B*. A public route gets its name (or *A route on Parchment*) and distance · time. A collection or canvas gets its name and description. A private, revoked or e2ee item gets *Shared on Parchment* with no name.
+  - **No static map:** the server has no static-map renderer, so every card uses the app icon (`/icons/pwa-512.png`) with `twitter:card` `summary`.
+  - **Self-hosted:** the Docker web image (`http-server --spa`) has no edge function, so self-hosted instances serve no cards.
+- **Smart banners: not built.** No App Store app id is configured anywhere in the repo, so there is no `apple-itunes-app` meta to add. Add it to `web/index.html` (`app-id=<id>`, with `app-argument` set to the current URL) once the iOS app has an App Store record. The Android install prompt waits on a Play listing in the same way.
+- **Follow-ups:**
+  - **Android:** the *Continue to {place}* offer (`GuidanceResumeOffer`, not the return bar) sat at the same top offset as the compass column and was drawn over it. Its state is now hoisted (`rememberGuidanceResumeOffer`), so `MapScreen` moves the compass, zoom and *Search this area* below it while it shows.
+  - **Map files while signed out:** Android's sign-in screen now shows pending notices, so *Sign in to open map files in Parchment* (`platform.files.signIn`) appears there. On iOS the banner window was already installed above sign-in; banners can now also be tapped away.
+- **Verified:**
+  - **Tests:** web vitest 31 table rows plus guard cases. Android `LinkFormatTest` reads the table and checks each path routes. iOS `LinkFormatTests` does the same, with updated `AppLinksTests` and `QuickActionsTests`.
+  - **Android (API 36.1 emulator):** `adb shell am start -d` for every table row: 29 open the app with no crash. The bare origin with no trailing `/` doesn't resolve, as the filter's `path="/"` needs the slash browsers always send.
+  - **iOS:** `xcrun simctl openurl` for every row (below).
+  - **Shots** (`/tmp/parchment-native/23j/`): the unknown-link notice and the map-file notice on sign-in.
+- **Not run live:** there was no local API and no session, so signed-in landings weren't seen: the directions, search and place screens a link opens, and the compass with the *Continue* offer showing. A crawler fetching a card from a deployed edge function wasn't run. `pm verify-app-links` and Apple's AASA validator need the files deployed.
+
 ## 23h · More system hooks
 
 Built after 23a–23f land, on both platforms together where there are two halves. Strings under `platform.*` as before.
@@ -375,6 +417,8 @@ Built after 23a–23f land, on both platforms together where there are two halve
 - **Activity right column (iOS):** in the expanded island and on the Lock Screen the right column shows the arrival time. The countdown sits in the headline, and stops left in the detail line and bar, because the right column is too narrow for them.
 - **Departure times:** iOS widgets count down ("4 min", one timeline entry a minute); Android shows clock times so a row never goes stale between fetches.
 - **System hooks (23h):** picture-in-picture and *Search in Parchment* are Android-only; Handoff and Visual Intelligence are iOS-only. iOS quick actions mirror Android's launcher shortcuts (Search, Directions, two frequents).
+- **Unknown links (23j):** both apps open the map with a short notice. The web keeps its 404 page, because a browser address the person typed is theirs to fix.
+- **Link previews and smart banners (23j)** are web-only by nature: crawlers and Safari read the web pages.
 - **Opening the app from a share:** the iOS share extension has no *Open in Parchment*, as iOS gives extensions no supported way to open their app. A shared address with no point says *Couldn't find a place in this*; Android offers it as a search.
 
 ## Android as built

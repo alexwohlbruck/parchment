@@ -10,7 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="8dp"
-        android:text="@string/platform__widget__departures__title"
+        android:text="@string/platform__widget__nearby__title"
         android:textColor="@android:color/system_neutral1_900"
         android:textSize="16sp" />
 

@@ -17,6 +17,7 @@ import app.parchment.ParchmentApp
 import app.parchment.lib.widgets.StopBoard
 import app.parchment.lib.widgets.departuresReloadDelayMs
 import app.parchment.lib.widgets.leaveByChanges
+import app.parchment.lib.widgets.nearbyReloadDelayMs
 import app.parchment.lib.widgets.upcomingPlans
 import app.parchment.lib.widgets.widgetDepartures
 import app.parchment.types.Coordinates
@@ -98,9 +99,12 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
                 val departures = fetch { departures(container, Coordinates(place.lat, place.lng)) } ?: return@forEach
                 container.widgetStore.update { it.copy(boards = it.boards + (place.id to StopBoard(now, departures))) }
             }
+            if (surfaces.nearby()) NearbyRefresh.refresh(context, container, now)
             val leaveByAt = if (surfaces.leaveBy()) LeaveByRefresh.refresh(context, container, now) else null
             surfaces.redraw()
-            val boardsIn = container.widgetStore.cache().boards.values.mapNotNull { departuresReloadDelayMs(it.departures, now) }
+            val cache = container.widgetStore.cache()
+            val boardsIn = cache.boards.values.mapNotNull { departuresReloadDelayMs(it.departures, now) } +
+                listOfNotNull(cache.nearby?.let { nearbyReloadDelayMs(it.stations, now) })
             (boardsIn + listOfNotNull(leaveByAt?.minus(now)?.coerceAtLeast(MIN_RELOAD_MS))).minOrNull()?.let { soon(context, it) }
             container.widgetStore.cache().leaveBy?.let { leaveBy ->
                 upcomingPlans(leaveBy.plans, null, now).firstOrNull()?.let { leaveByChanges(it.leaveMs, now).firstOrNull() }

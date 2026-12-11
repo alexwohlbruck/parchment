@@ -34,11 +34,16 @@ data class LeaveByCache(
     val located: Boolean = true,
 )
 
+/** Nearby departures' last answer; [fallback] when it shows the saved stops, as the fix was old or far from any. */
+@Serializable
+data class NearbyCache(val fetchedAtMs: Long, val stations: List<NearbyStation>, val fallback: Boolean = false, val located: Boolean = true)
+
 /** What the widgets last fetched, by saved place id. */
 @Serializable
 data class WidgetCache(
     val boards: Map<String, StopBoard> = emptyMap(),
     val leaveBy: LeaveByCache? = null,
+    val nearby: NearbyCache? = null,
     /** Arrivals at saved places by weekday and hour, for Leave by; read from the timeline once a day. */
     val patterns: Map<String, List<Int>> = emptyMap(),
     val patternsAtMs: Long? = null,

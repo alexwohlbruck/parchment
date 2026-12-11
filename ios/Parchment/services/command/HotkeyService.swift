@@ -7,7 +7,7 @@ enum HotkeyService {
         guard shortcut.isAllowed(immersive: immersive) else { return false }
         switch shortcut {
         case .palette: return commands.hasKeyboard || MapStore.shared.layout == .wide
-        case .back: return router.street != nil || router.canGoBack || !router.settingsPath.isEmpty
+        case .back: return router.street != nil || router.canGoBack || (router.isSettingsInline && !router.settingsPath.isEmpty)
         case .resetNorth: return MapStore.shared.isRotatedOrPitched
         default: return true
         }
@@ -19,7 +19,7 @@ enum HotkeyService {
         case .palette: commands.isPaletteOpen ? commands.closePalette() : commands.openPalette()
         case .search:
             commands.closePalette()
-            if router.isContentOpen || router.isSettingsOpen || router.route != .map { router.home() }
+            if router.isContentOpen || router.isSettingsInline || router.route != .map { router.home() }
             commands.requestSearchFocus()
         case .settings: router.push(.settings)
         case .directions:
@@ -31,7 +31,7 @@ enum HotkeyService {
         case .gotoTimeline: router.push(.timeline())
         case .gotoOfflineMaps: router.push(.offlineMaps)
         case .back:
-            if !router.settingsPath.isEmpty, router.isSettingsOpen { router.settingsPath.removeLast() } else { router.back() }
+            if !router.settingsPath.isEmpty, router.isSettingsInline { router.settingsPath.removeLast() } else { router.back() }
         case .close: escape(router: router, commands: commands, map: map)
         case .zoomIn: map.zoom(by: 1)
         case .zoomOut: map.zoom(by: -1)
@@ -53,7 +53,7 @@ enum HotkeyService {
             commands.immersiveEscape?()
             return
         }
-        if router.isSettingsOpen || router.isContentOpen {
+        if router.isSettingsInline || router.isContentOpen {
             router.canGoBack ? router.back() : router.home()
         }
     }

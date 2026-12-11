@@ -15,13 +15,17 @@ final class Router {
     /// The signed-in user's permissions, which gate the admin settings pages.
     var permissions: () -> Set<String> = { AuthStore.shared.permissions }
     private(set) var isSettingsOpen = false
+    /// The Mac opens Settings in its own window (24g), so the main window keeps its page under it.
+    var settingsHasOwnWindow = AppPlatform.isMac
+    /// Settings shown in the main window, over the map.
+    var isSettingsInline: Bool { isSettingsOpen && !settingsHasOwnWindow }
     /// Guidance or the route preview, over whatever was open, which going back returns to.
     private(set) var immersive: AppRoute?
     /// Street view, over everything else, which closing returns to.
     private(set) var street: AppRoute?
 
     var route: AppRoute {
-        if isSettingsOpen { return settingsPath.last ?? .settings }
+        if isSettingsInline { return settingsPath.last ?? .settings }
         return street ?? immersive ?? contentStack.last ?? base
     }
 
@@ -47,33 +51,35 @@ final class Router {
     /// Like the web's `router.push`: a content view opened from another stacks on it.
     func push(_ next: AppRoute) {
         if case .street = next {
-            closeSettings()
+            closeInlineSettings()
             street = next
             return
         }
         street = nil
         if next.container == .immersive {
-            closeSettings()
+            closeInlineSettings()
             immersive = next
             return
         }
         immersive = nil
         switch next.container {
         case .contentSheet:
-            closeSettings()
+            closeInlineSettings()
             base = .map
             if contentStack.last != next { contentStack.append(next) }
         case .settingsDialog:
             guard AdminAccess.allows(next, granted: permissions()) else {
                 return push(.notFound(path: RouteParser.path(for: next)))
             }
-            contentStack = []
-            base = .map
+            if !settingsHasOwnWindow {
+                contentStack = []
+                base = .map
+            }
             settingsPath = next.settingsPath
             isSettingsOpen = true
         case .dashboard, .hiddenUI, .page, .immersive:
             contentStack = []
-            closeSettings()
+            closeInlineSettings()
             base = next == .signin ? .map : next
         }
     }
@@ -130,6 +136,13 @@ final class Router {
 
     func home() {
         push(.map)
+    }
+
+    /// Closing the Mac's Settings window.
+    func dismissSettings() { closeSettings() }
+
+    private func closeInlineSettings() {
+        if !settingsHasOwnWindow { closeSettings() }
     }
 
     private func closeSettings() {

@@ -114,7 +114,7 @@ Leaving the builder (Close, back, a saved route) resets it, which removes its li
 ### Map
 
 - **Line** (`route-builder-layer.ts`): the source `route-builder-line`, one feature per leg when segments are known (`straight` set from the arriving point's path mode), else the whole geometry. `route-builder-line-case` (case colour, 8) under `route-builder-line-main` (mode colour, 5, snapped legs) and `route-builder-line-straight` (mode colour, 5, dash `[1.2, 0.8]`), all round, in the `route` slot. Before the first path lands, the straight line through the points.
-- **Handles:** each waypoint is a 20 pt white disc ringed in cobalt 500; the start has a dot, the finish is filled, inner points show their number. A closed loop shows only the start. Turnaround points show a U-turn glyph in place of their number.
+- **Handles** (`RouteBuilderWaypointMarker.vue`): the start a 20 pt cobalt 500 disc with a white ring and a white dot; the finish a 20 pt white disc with a 3 pt cobalt ring and a cobalt dot; inner points 18 pt cobalt discs with a white ring and their number. A closed loop shows only the start. Turnarounds (`RouteBuilderTurnaroundMarker.vue`) are a 24 pt white disc ringed in cobalt with a U-turn glyph.
 - **Gestures:**
   - A tap on empty map adds a point.
   - A tap on a handle opens the point menu: the point's label (`library.routeBuilder.point.start`, `.finish` or `.numbered` when unnamed), *Start here* (loop, inner points), *Straight line to here* or *Follow roads to here* (not the start), *Remove point* (destructive).

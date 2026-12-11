@@ -15,23 +15,24 @@ enum AroundYouSnapshots {
                 let key = MapSnapshot.key(size.family, dark: dark)
                 guard AroundYou.needsRedraw(feed.maps[key], here: center, now: now), let style = styleFile(dark: dark) else { continue }
                 let frame = MapFrame(center: center, zoom: size.zoom, width: size.width, height: size.height)
-                guard let image = await snapshot(style: style, frame: frame, scale: size.family == "large" ? 2 : 3),
+                guard let image = await snapshot(style: style.url, frame: frame, scale: size.family == "large" ? 2 : 3),
                       let data = image.jpegData(compressionQuality: 0.85) else { continue }
                 let file = "around-you-\(key).jpg"
                 try? AppGroup.write(data, to: file)
-                feed.maps[key] = MapSnapshot(file: file, frame: frame, drawnAt: now)
+                feed.maps[key] = MapSnapshot(file: file, frame: frame, drawnAt: now, attribution: style.attribution)
             }
         }
     }
 
-    /// The user's basemap in one appearance, written where the snapshotter can read it.
-    private static func styleFile(dark: Bool) -> URL? {
+    /// The user's basemap in one appearance, written where the snapshotter can read it, with its credit line.
+    private static func styleFile(dark: Bool) -> (url: URL, attribution: String)? {
         var variant = MapSettingsStore.shared.variant(dark ? .dark : .light)
         variant.basemap = .standard
         let selection = BasemapSelection(variant: variant, server: ServerStore.shared.selected, projection: .mercator)
         guard let json = BasemapStyleService.shared.style(for: selection, decks: false) else { return nil }
         let url = FileManager.default.temporaryDirectory.appending(path: "around-you-\(dark ? "dark" : "light").json")
-        return (try? json.write(to: url, atomically: true, encoding: .utf8)) == nil ? nil : url
+        guard (try? json.write(to: url, atomically: true, encoding: .utf8)) != nil else { return nil }
+        return (url, MapAttribution.short(styleJSON: json))
     }
 
     private static func snapshot(style: URL, frame: MapFrame, scale: CGFloat) async -> UIImage? {
@@ -41,6 +42,7 @@ enum AroundYouSnapshots {
         options.zoomLevel = frame.zoom
         options.scale = scale
         options.showsLogo = false
+        options.showsAttribution = false
         let snapshotter = MLNMapSnapshotter(options: options)
         return await withCheckedContinuation { continuation in
             snapshotter.start { snapshot, _ in

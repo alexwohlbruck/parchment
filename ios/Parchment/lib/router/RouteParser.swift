@@ -50,7 +50,7 @@ enum RouteParser {
         case .connectOpenrouter: build("connect", "openrouter")
         case .library(let tab): build("library", tab.rawValue)
         case .libraryArchive(let kind): build("library", "archive", kind.rawValue)
-        case .layerEditorNew(let canvas): build("layers", "new", query: ["canvas": canvas])
+        case .layerEditorNew(let canvas, let imagery): build("layers", "new", query: ["canvas": canvas, "imagery": imagery ? "1" : nil])
         case .layerEditor(let id, let canvas): build("layers", id, "edit", query: ["canvas": canvas])
         case .canvasEditor(let id): build("canvases", id)
         case .canvasPublic(let token): build("c", token)
@@ -167,7 +167,7 @@ enum RouteParser {
             return .libraryArchive(kind: kind)
         }
         if let m = p.match("library", "collections", ":") { return .collection(id: m[0]) }
-        if p.match("layers", "new") != nil { return .layerEditorNew(canvas: p.query["canvas"]) }
+        if p.match("layers", "new") != nil { return .layerEditorNew(canvas: p.query["canvas"], imagery: p.query["imagery"] != nil) }
         if let m = p.match("layers", ":", "edit") { return .layerEditor(id: m[0], canvas: p.query["canvas"]) }
         if let m = p.match("canvases", ":") { return .canvasEditor(id: m[0]) }
         if let m = p.match("c", ":") { return .canvasPublic(token: m[0]) }

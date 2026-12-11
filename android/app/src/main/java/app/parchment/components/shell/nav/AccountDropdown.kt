@@ -33,8 +33,9 @@ import app.parchment.R
 import app.parchment.components.auth.AccountSummary
 import app.parchment.components.auth.SignOutDialog
 import app.parchment.components.ui.Avatar
+import app.parchment.lib.AppInfo
 
-/** The account button and its menu: who is signed in, Settings, and Sign out. */
+/** The account button and its menu: who is signed in, Settings, About, and Sign out. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AccountDropdown(
@@ -44,6 +45,7 @@ fun AccountDropdown(
     initiallyOpen: Boolean = false,
 ) {
     val me by LocalAppContainer.current.authStore.me.collectAsStateWithLifecycle()
+    val about = LocalAppContainer.current.aboutStore
     var expanded by rememberSaveable { mutableStateOf(initiallyOpen) }
     var confirmSignOut by remember { mutableStateOf(false) }
     val description = stringResource(R.string.profileMenu__accountAndSettings)
@@ -57,8 +59,8 @@ fun AccountDropdown(
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
             val user = me
-            val groups = if (user != null) 3 else 2
-            val first = groups - 2
+            val groups = if (user != null) 4 else 3
+            val first = groups - 3
             if (user != null) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, groups)) {
                     AccountSummary(user, Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
@@ -78,6 +80,19 @@ fun AccountDropdown(
             }
             Spacer(Modifier.height(MenuDefaults.GroupSpacing))
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(first + 1, groups)) {
+                DropdownMenuItem(
+                    onClick = {
+                        expanded = false
+                        about.open.value = true
+                    },
+                    text = { Text(stringResource(R.string.about__title)) },
+                    shape = MenuDefaults.standaloneItemShape,
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_info), contentDescription = null) },
+                    supportingText = { Text("v${AppInfo.VERSION}") },
+                )
+            }
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(first + 2, groups)) {
                 val error = MaterialTheme.colorScheme.error
                 DropdownMenuItem(
                     onClick = {

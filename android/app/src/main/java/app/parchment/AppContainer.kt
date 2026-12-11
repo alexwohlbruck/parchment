@@ -111,6 +111,7 @@ import app.parchment.services.place.PlaceService
 import app.parchment.services.place.WhatFreeWordsService
 import app.parchment.services.system.HealthService
 import app.parchment.services.user.UserService
+import app.parchment.stores.AboutStore
 import app.parchment.stores.AppStore
 import app.parchment.stores.AuthStore
 import app.parchment.stores.DeviceIdStore
@@ -364,6 +365,7 @@ class AppContainer(context: Context) {
     val themeStore = ThemeStore(storage)
     val mapStore = MapStore(storage)
     val appStore = AppStore(storage)
+    val aboutStore = AboutStore(context.assets)
     val deviceIdStore = DeviceIdStore(storage)
     val serverStore = ServerStore(storage, api, healthService, AppInfo.defaultServer.url, AppInfo.presetServers.map { it.url })
     private val sessionCache = StoredSessionCache(storage)

@@ -10,39 +10,38 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.parchment.LocalAppContainer
 import app.parchment.R
-import org.maplibre.android.maps.AttributionDialogManager
+import app.parchment.components.map.mapAttributions
 import org.maplibre.android.maps.MapLibreMap
 
 /**
  * The map's attribution ("i") as one of the map controls: a small `surfaceContainer` disc at the controls' elevation with
- * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens MapLibre's attributions dialog.
+ * an "i" drawn in the theme, replacing MapLibre's bitmap. A tap opens About, which lists them.
  */
 @Composable
 fun AttributionControl(map: MapLibreMap, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val dialog = remember(map) { AttributionDialogManager(context, map) }
-    DisposableEffect(dialog) { onDispose { dialog.onStop() } }
+    val about = LocalAppContainer.current.aboutStore
+    DisposableEffect(map, about) {
+        about.mapAttributions.value = { mapAttributions(map) }
+        onDispose { about.mapAttributions.value = { emptyList() } }
+    }
     val label = stringResource(R.string.map__controls__mapInfo)
     Box(
         modifier
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .clickable(onClickLabel = label, role = Role.Button) { dialog.onClick(view) }
+            .clickable(onClickLabel = label, role = Role.Button) { about.open.value = true }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {

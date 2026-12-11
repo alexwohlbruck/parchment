@@ -113,6 +113,8 @@ data class LaunchOptions(
     val sheet: SheetDetent? = null,
     val signin: SigninPreview? = null,
     val accountMenu: Boolean = false,
+    /** `--es about home|contributors|open-source` opens About on that page. */
+    val about: String? = null,
     val itemIconGallery: Boolean = false,
     val routeBulletGallery: Boolean = false,
     val sessionToken: String? = null,
@@ -211,6 +213,7 @@ data class LaunchOptions(
                 },
                 itemIconGallery = routeName == "item-icons",
                 routeBulletGallery = routeName == "route-bullets",
+                about = intent.getStringExtra("about"),
                 sessionToken = intent.getStringExtra("session-token"),
                 server = intent.getStringExtra("server"),
                 camera = intent.getStringExtra("camera")?.let(MapCamera::parse),

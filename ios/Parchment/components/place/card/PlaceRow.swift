@@ -1,4 +1,5 @@
 import SwiftUI
+import ParchmentKit
 
 /// A place as a list row, the native form of `PlaceCard.vue`'s `row` variant at size `sm`: its icon, name, rating
 /// and detail lines. Tapping opens the place, seeded with the record in hand. Lists group the rows themselves.

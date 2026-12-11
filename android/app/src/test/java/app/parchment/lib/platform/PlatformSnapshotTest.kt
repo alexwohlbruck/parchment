@@ -13,6 +13,12 @@ class PlatformSnapshotTest {
         Bookmark(id = id, name = name, lat = 35.0, lng = -80.0, frequentType = frequent, externalIds = ids)
 
     @Test
+    fun `saved stations and stops are the places with a transit icon`() {
+        val snapshot = platformSnapshot(true, listOf(bookmark("1", "Cafe"), bookmark("2", "7th St").copy(icon = "rail-light")), label)
+        assertEquals(listOf("2"), snapshot.stops.map { it.id })
+    }
+
+    @Test
     fun `signed out, the snapshot is empty`() {
         val snapshot = platformSnapshot(false, listOf(bookmark("1", "Cafe")), label)
         assertFalse(snapshot.signedIn)

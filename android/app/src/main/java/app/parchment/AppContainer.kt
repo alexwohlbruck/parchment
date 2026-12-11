@@ -470,7 +470,7 @@ class AppContainer(context: Context) {
     private val layersService = LayersService(api)
     val integrationsStore = IntegrationsStore(identityStore::seedForReading)
     val layersStore: LayersStore = LayersStore(storage, layersService, serverDocuments, authStore.signedIn, serverStore, integrationsStore::update)
-    private val timelineService = TimelineService(api)
+    val timelineService = TimelineService(api)
     val timelineStore = TimelineStore(
         scope, timelineService, integrationsStore::dawarichCredentials,
         onTrackerDown = { integrationsStore.markDegraded(DawarichConfig.INTEGRATION_ID) },
@@ -652,7 +652,7 @@ class AppContainer(context: Context) {
     private val systemSearch = SystemSearchIndex(context.applicationContext, strings)
     val mapLinks = MapLinkService(api)
     val sharedPlaces = SharedPlaceService(mapLinks, placeService) { serverStore.selected.value }
-    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext, widgetStore) { platformSnapshot.snapshot.value }
+    val widgetSurfaces: WidgetSurfaces = GlanceWidgetSurfaces(context.applicationContext)
 
     private val preferencesService = PreferencesService(api)
     val askStore = AskStore()

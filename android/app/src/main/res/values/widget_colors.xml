@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget text drawn as RemoteViews (chronometers), in the wallpaper's Material You colours. -->
+<resources>
+    <color name="widget_on_surface">@android:color/system_neutral1_900</color>
+    <color name="widget_primary">@android:color/system_accent1_600</color>
+</resources>

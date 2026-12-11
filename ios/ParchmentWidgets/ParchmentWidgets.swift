@@ -6,9 +6,13 @@ struct ParchmentWidgets: WidgetBundle {
     var body: some Widget {
         GuidanceLiveActivityWidget()
         DepartureLiveActivityWidget()
-        DeparturesWidget()
-        TripTimeWidget()
-        DirectionsHomeWidget()
+        LeaveByWidget()
+        NearbyDeparturesWidget()
+        LineStatusWidget()
+        WantToGoWidget()
+        FriendsWidget()
+        AroundYouWidget()
+        YourWeekWidget()
         DirectionsHomeControl()
         SearchControl()
     }

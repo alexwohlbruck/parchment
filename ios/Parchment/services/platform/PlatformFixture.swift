@@ -3,6 +3,7 @@ import ActivityKit
 import AppIntents
 import Foundation
 import ParchmentKit
+import UIKit
 import WidgetKit
 
 /// Sample data for the platform screenshots: a snapshot around Grand Central on production's public endpoints, and
@@ -40,9 +41,121 @@ enum PlatformFixture {
         .init(path: "/search?q=ramen", title: "ramen", kind: .recent),
     ]
 
+    /// The widgets' side: a fix at Grand Central, and what each widget would have fetched there.
+    static func widgets(now: Date) -> WidgetFixture {
+        let at = { (minutes: Double) in now.addingTimeInterval(minutes * 60) }
+        let four = LineBullet(label: "4", color: "00933C"), five = LineBullet(label: "5", color: "00933C")
+        let a = LineBullet(label: "A", color: "0062CF"), s = LineBullet(label: "S", color: "808183")
+        return WidgetFixture(writtenAt: now, here: Coordinates(lat: 40.7527, lng: -73.9772), plans: [
+            "home": [
+                LeavePlan(leave: at(6), arrive: at(38), mode: "transit", rides: [.init(bullet: four, departs: at(9), from: "Grand Central – 42 St")]),
+                LeavePlan(leave: at(11), arrive: at(44), mode: "transit", rides: [.init(bullet: five, departs: at(14), from: "Grand Central – 42 St")]),
+                LeavePlan(leave: at(15), arrive: at(51), mode: "transit",
+                          rides: [.init(bullet: s, departs: at(18), from: "Grand Central"), .init(bullet: a, departs: at(26), from: "Times Sq")]),
+            ],
+            "work": [LeavePlan(leave: at(0), arrive: at(16), mode: "walking")],
+        ], stations: stations(at), problems: [
+            LineProblem(line: WatchedLine(feedId: "mnr", routeId: "2", name: "Hudson", bullet: LineBullet(label: "Hudson", color: "009B3A")),
+                        label: t("place.transit.alerts.effect.SIGNIFICANT_DELAYS"),
+                        header: "Trains are running up to 15 minutes late after an earlier signal problem near Croton-Harmon.", severe: false),
+            LineProblem(line: WatchedLine(feedId: "nyct", routeId: "7", name: "7 Flushing Local", bullet: LineBullet(label: "7", color: "B933AD")),
+                        label: t("place.transit.alerts.effect.DETOUR"), header: "No 7 trains between Queensboro Plaza and 74 St.", severe: false),
+        ])
+    }
+
+    private static func stations(_ at: @escaping (Double) -> Date) -> [NearbyStation] {
+        let line = { (label: String, color: String, headsign: String, minutes: [Double], live: Bool, alert: Bool) in
+            NearbyStation.Line(routeKey: label, routeId: label, bullet: LineBullet(label: label, color: color), headsign: headsign,
+                               departures: minutes.map(at), realtime: live, alert: alert)
+        }
+        return [
+            NearbyStation(name: "Grand Central – 42 St", coordinates: Coordinates(lat: 40.7518, lng: -73.9765), distance: 80, lines: [
+                line("S", "808183", "Times Sq – 42 St", [1, 6, 11], true, false),
+                line("6", "00933C", "Pelham Bay Park", [3, 8, 14], true, false),
+                line("7", "B933AD", "Flushing – Main St", [4, 10, 17], true, true),
+                line("4", "00933C", "Woodlawn", [6, 13, 21], false, false),
+                line("5", "00933C", "Flatbush Av", [9, 18], true, false),
+            ]),
+            NearbyStation(name: "Grand Central", coordinates: Coordinates(lat: 40.7527, lng: -73.9772), distance: 150, lines: [
+                line("Hudson", "009B3A", "Poughkeepsie", [7, 37], false, false),
+                line("Harlem", "0039A6", "Southeast", [12, 42], true, false),
+                line("New Haven", "EE0034", "Stamford", [18, 33], false, true),
+            ]),
+        ]
+    }
+
+    /// Places near Grand Central, open now, with drawn stand-in photos.
+    private static func wantToGo(now: Date) -> [WantToGoPlace] {
+        let places: [(String, String, Double, Double, Double, [UIColor], String)] = [
+            ("cafe", "Joe Coffee", 40.7547, -73.9780, 5, [.brown, .orange], "cup.and.saucer.fill"),
+            ("ramen", "Totto Ramen", 40.7563, -73.9855, 3, [.systemRed, .systemOrange], "fork.knife"),
+            ("books", "Kinokuniya", 40.7540, -73.9840, 2.5, [.systemTeal, .systemBlue], "books.vertical.fill"),
+            ("park", "Bryant Park", 40.7536, -73.9832, 6, [.systemGreen, .systemMint], "leaf.fill"),
+        ]
+        return places.map { id, name, lat, lng, hours, colors, symbol in
+            let file = "want-to-go-\(id).jpg"
+            let size = CGSize(width: 600, height: 600)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let jpeg = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.85) { context in
+                let gradient = CGGradient(colorsSpace: nil, colors: colors.map(\.cgColor) as CFArray, locations: nil)!
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+                let glyph = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 160))?
+                    .withTintColor(.white.withAlphaComponent(0.35), renderingMode: .alwaysOriginal)
+                glyph?.draw(at: CGPoint(x: 300 - (glyph?.size.width ?? 0) / 2, y: 260 - (glyph?.size.height ?? 0) / 2))
+            }
+            try? AppGroup.write(jpeg, to: file)
+            return WantToGoPlace(id: id, name: name, path: "/place/coords/\(lat)/\(lng)", coordinates: Coordinates(lat: lat, lng: lng), photo: file,
+                                 open: [.init(start: now.addingTimeInterval(-3600), end: now.addingTimeInterval(hours * 3600))])
+        }
+    }
+
+    /// A week of commuting by train, walking at lunch and a weekend drive.
+    private static func week(now: Date) -> WeekSummary {
+        let start = YourWeek.weekStart(now)
+        let at = { (day: Int, hour: Double) in start.addingTimeInterval(Double(day) * 86_400 + hour * 3600) }
+        var entries: [WeekEntry] = []
+        for day in 0..<7 {
+            if day < 5 {
+                entries += [.segment(mode: "walking", start: at(day, 8), meters: 900), .segment(mode: "transit", start: at(day, 8.2), meters: 9_500),
+                            .segment(mode: "walking", start: at(day, 12.5), meters: 1_800), .segment(mode: "transit", start: at(day, 17.5), meters: 9_500),
+                            .stop(Coordinates(lat: 40.7484 + Double(day) * 0.002, lng: -73.9857), start: at(day, 12.6))]
+            } else {
+                entries += [.segment(mode: "driving", start: at(day, 11), meters: 32_000), .segment(mode: "cycling", start: at(day, 15), meters: 6_000)]
+            }
+            entries.append(.segment(mode: "walking", start: at(day - 7, 9), meters: 22_000))
+        }
+        var week = YourWeek.summary(entries, now: now)
+        week.colors = [.walking: TravelModeColors.color("walking"), .cycling: TravelModeColors.color("cycling"),
+                       .transit: TravelModeColors.color("transit"), .driving: TravelModeColors.color("driving")]
+        return week
+    }
+
     static func install() {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
+            WidgetFixtureFile.write(widgets(now: .now))
+            var feed = WidgetFeedFile.read()
+            feed.lines = [("4", "00933C"), ("5", "00933C"), ("6", "00933C"), ("7", "B933AD"), ("S", "808183")].map {
+                WatchedLine(feedId: "nyct", routeId: $0.0, name: $0.0, bullet: LineBullet(label: $0.0, color: $0.1))
+            }
+            feed.wantToGoList = "Want to go"
+            feed.wantToGo = wantToGo(now: .now)
+            feed.friends = [
+                ("sam", "Sam Rivera", "SR", "#2563EB", 40.7520, -73.9800, 4.0, "Midtown"),
+                ("jo", "Jo Park", "JP", "#E11D48", 40.7503, -73.9722, 12.0, "Murray Hill"),
+                ("ada", "Ada Okafor", "AO", "#059669", 40.7061, -73.9969, 35.0, "Financial District"),
+                ("lee", "Lee Chen", "LC", "#7C3AED", 40.6782, -73.9442, 90.0, "Crown Heights"),
+            ].map { WidgetFriend(handle: $0.0, name: $0.1, initials: $0.2, color: $0.3, coordinates: Coordinates(lat: $0.4, lng: $0.5),
+                                 updatedAt: .now.addingTimeInterval(-$0.6 * 60), place: $0.7) }
+            feed.week = week(now: .now)
+            try? WidgetFeedFile.write(feed)
+            Task {
+                var drawn = WidgetFeedFile.read()
+                await AroundYouSnapshots.draw(at: Coordinates(lat: 40.7527, lng: -73.9772), into: &drawn)
+                try? WidgetFeedFile.write(drawn)
+                WidgetCenter.shared.reloadAllTimelines()
+            }
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()
             Task {

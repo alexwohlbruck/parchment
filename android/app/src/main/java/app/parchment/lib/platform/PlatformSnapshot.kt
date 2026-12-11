@@ -19,6 +19,8 @@ data class SnapshotPlace(
     val frequentType: String? = null,
     /** The place page's path, or null for a place without one. */
     val path: String? = null,
+    /** A saved station or stop, by the icon its category stamps. */
+    val stop: Boolean = false,
 )
 
 /**
@@ -35,9 +37,14 @@ data class PlatformSnapshot(val signedIn: Boolean = false, val places: List<Snap
     val home: SnapshotPlace? get() = frequents.firstOrNull()
 
     fun place(id: String?): SnapshotPlace? = places.firstOrNull { it.id == id }
+
+    val stops: List<SnapshotPlace> get() = places.filter { it.stop }
 }
 
 private val FREQUENT_ORDER = FREQUENT_TYPES + FrequentType.CUSTOM
+
+/** The icons a saved station or stop wears, stamped from its category (`place-icon.ts`). */
+private val STOP_ICONS = setOf("bus", "rail", "rail-light", "rail-metro", "ferry", "Bus", "TrainFront", "TramFront", "Ship")
 
 /** The snapshot of [bookmarks]; [label] translates a frequent type's label key. */
 fun platformSnapshot(signedIn: Boolean, bookmarks: List<Bookmark>, label: (String) -> String): PlatformSnapshot {
@@ -52,6 +59,7 @@ fun platformSnapshot(signedIn: Boolean, bookmarks: List<Bookmark>, label: (Strin
             lng = bookmark.lng,
             frequentType = bookmark.frequentType?.ifEmpty { null },
             path = getPlaceRouteFromExternalIds(bookmark.externalIds)?.let(RoutePath::format),
+            stop = bookmark.icon in STOP_ICONS,
         )
     }
     return PlatformSnapshot(true, places)

@@ -320,6 +320,8 @@ Leave by: reload when the chosen plan's departure passes or every 15 min, whiche
 4. No widget appears in `dumpsys location` or iOS location usage as requesting updates.
 5. Shots for every widget and size, light and dark, Android with two wallpapers: `23i-<widget>-<size>-<light|dark>`.
 
+**Built** on both platforms; see the *as built* sections.
+
 ## 23j · Deep links
 
 23f made every web path open the same screen in the apps (iOS universal links and `parchment://`, Android App Links, `geo:` and Maps links). This phase closes the gaps so any link, from anywhere, lands in the right place on whichever client the person has.
@@ -417,6 +419,9 @@ Built after 23a–23f land, on both platforms together where there are two halve
 - **Activity right column (iOS):** in the expanded island and on the Lock Screen the right column shows the arrival time. The countdown sits in the headline, and stops left in the detail line and bar, because the right column is too narrow for them.
 - **Departure times:** iOS widgets count down ("4 min", one timeline entry a minute); Android shows clock times so a row never goes stale between fetches.
 - **System hooks (23h):** picture-in-picture and *Search in Parchment* are Android-only; Handoff and Visual Intelligence are iOS-only. iOS quick actions mirror Android's launcher shortcuts (Search, Directions, two frequents).
+- **Widget countdowns (23i):** iOS ticks *Leave in 6 minutes* in words; Android's chronometer ticks `05:59`, and its departure rows show clock times rather than minutes.
+- **Around you's overlays (23i):** iOS lays friends and places out as views over the snapshot. Glance can't place views freely, so Android draws them into the bitmap when the widget renders.
+- **Widget sizes (23i):** Line status is iOS small and lock-screen accessories, and Android 2×1 and 4×1. Leave by and Friends have lock-screen accessories only on iOS.
 - **Unknown links (23j):** both apps open the map with a short notice. The web keeps its 404 page, because a browser address the person typed is theirs to fix.
 - **Link previews and smart banners (23j)** are web-only by nature: crawlers and Safari read the web pages.
 - **Opening the app from a share:** the iOS share extension has no *Open in Parchment*, as iOS gives extensions no supported way to open their app. A shared address with no point says *Couldn't find a place in this*; Android offers it as a search.
@@ -448,6 +453,17 @@ Built after 23a–23f land, on both platforms together where there are two halve
   - **Icon:** the adaptive icon is now the web's brand mark (three strips, gradient) on `#1B1B1B`, with a solid `ic_launcher_monochrome` for themed icons.
   - **Shots** (`/tmp/parchment-native/23h/`, API 36.1): PiP light and dark, the selection menu, the themed icon, the splash icon, a map file opened signed out.
   - **Not run live:** PiP's action row (the PiP menu doesn't appear in `screencap` or `uiautomator`; actions checked in code only), arriving or ending while in PiP with a real route, the Pixel Launcher showing indexed items (documents confirmed in `dumpsys app_search`, three for the fixture, gone after sign-out), a map file importing signed in, directions to a contact (needs a session).
+- **23i.** Seven Glance widgets in `components/widgets/`, all on the one `WidgetRefreshWorker`, which now fetches per kind of widget on the home screen (`WidgetSurfaces`) and keeps each answer in `WidgetCache`. Trip time, Directions home and Departures are gone, with their setup screen and per-widget place.
+  - **Pure logic** in `lib/widgets/` with tests: `LeaveBy.kt` (destination ranking, visit patterns, status, reload), `NearbyDepartures.kt`, `LineStatus.kt`, `WantToGo.kt` (list choice, weekly hours to spans, picks), `FriendsNearby.kt`, `MapFrame.kt` (Web Mercator, redraw rule) and `YourWeek.kt`.
+  - **Leave by:** ranks a saved trip leaving within 4 hours, then places the timeline shows the user arriving at around this hour on this weekday (28 days, read daily), then frequents by time of day. Plans with `POST /directions/` in the last selected mode, bullets lettered as the stop page letters them. The countdown is a `Chronometer` in `AndroidRemoteViews` (`mm:ss`), in the accent inside 5 minutes; a redraw-only job flips it to *Leave now* and drops the plan. Next moves to the next destination.
+  - **Nearby departures:** `GET /transit/departures` 400 m around a fix under 30 minutes old, else the saved stops (snapshot places with a transit icon). Platforms merge by name; one row per line and direction from the stop page's `groupDepartures`; the warning glyph on a line with an alert in effect. Rows show clock times; the small size counts its next run down with a chronometer.
+  - **Line status:** the lines at the saved stops and on saved trips, read daily; alerts every 30 minutes, one query per feed. Silent with *Your lines are running normally* and their bullets.
+  - **Want to go:** the list named or iconned as places to try, else the largest; its 12 places nearest the fix with hours and a photo (720 px, app files), daily. Open now, not closing within 30 minutes, within 5 km, nearest first.
+  - **Friends:** decrypted positions from `FriendLocationsStore`, neighbourhood by reverse geocoding only after a friend moves 300 m, pictures saved at 180 px.
+  - **Around you:** `MapSnapshotter` draws the user's basemap at the three sizes, light and dark, when the fix moves 250 m or after 6 hours. Glance can't place views, so the widget draws saved places, the position dot and friends onto the bitmap from `MapFrame`.
+  - **Your week:** two weeks of timeline, hourly; a ring of this week against the same span of last week, and a bar a day stacked by mode colour.
+  - **Bullets:** every transit widget letters lines with the Portolan bullet, as the stop page does, so a numbered Metro-North train shows its line.
+  - **Design pass:** `views/debug/WidgetGalleryActivity` (debug only) hosts the real widgets at launcher sizes on a chosen wallpaper (`--es widgets … --ei wallpaper 1|2`). Every size was shot light and dark on two wallpapers.
 - **Design pass** (`/tmp/parchment-native/23-android/`, API 36.1 and 35, light and dark):
   - **Shot:** the four notifications and their chips (`notification-fixture`), the API 35 fallback, widgets filled (`widget-fixture`) and signed out, the widget picker, launcher shortcuts, the tile, the signed-out share sheet, and back mid-swipe on the share sheet and at the root.
   - **Fixed after shooting:** widget messages had no surface, the picker had no previews, the share sheet's text button was indented, and the fallback showed its glyph twice.
@@ -476,6 +492,15 @@ Built after 23a–23f land, on both platforms together where there are two halve
   - **Icon:** `Parchment/AppIcon.icon` (Icon Composer format) from the web's brand mark: one glass layer of `strips.svg` on a near-black fill, black in dark. The app had no icon before. Dark, tinted and clear are the system's renderings of that one layer; a designer may want a light-appearance fill and separate strip layers for depth.
   - **Shots** (`/tmp/parchment-native/23h/`): quick actions and Spotlight finding a canvas, light and dark.
   - **Not run live:** Handoff (needs a second device), Visual Intelligence (device only), a map file importing signed in and directions to a contact (both need a session; signed out the app shows sign-in, where the error banner isn't drawn), dark, tinted and clear icon variants on the Home Screen.
+- **23i.** Seven widgets in `ParchmentWidgets`: Leave by (small, medium and the three accessories), Nearby departures (small, medium, large), Line status (small, accessory rectangular and inline), Want to go (small, medium, large), Friends (small, medium, accessory rectangular), Around you (small, medium, large) and Your week (small, medium). Trip time, Directions home and Departures are gone, with their configuration intents.
+  - **Pure logic** in `ParchmentKit/lib/widgets/` with tests: `LeaveBy`, `NearbyDepartures`, `LineStatus`, `WantToGo`, `FriendsNearby`, `MapFrame` and `YourWeek`.
+  - **What the app works out** goes to `widget-feed.json` in the App Group (`WidgetFeedService`, on foreground and after the snapshot is published). It holds visit patterns and upcoming saved trips, the lines ridden, Want to go's places and photos, friends with pictures and neighbourhoods, Your week, and Around you's maps. Each part has its own age, and sign-out wipes it with its pictures.
+  - **What widgets fetch themselves:** plans, nearby boards and alerts, through `ParchmentKit`. `BulletIndexService` keeps Portolan's indexes a day in the App Group, and `RouteType`, `PortolanBullets`, `LineBullet` and the service-alert model moved into the kit for it.
+  - **Countdowns:** Leave by's *6 minutes* is `Text(.currentDate, format: .offset(to:))`, which ticks on its own; the circular accessory is `ProgressView(timerInterval:)`. Its timeline has entries only where the status changes (accent, leave now, gone). Nearby's rows keep one entry a minute, as a self-updating timer can't sit in a row.
+  - **Around you:** the app draws the user's basemap with `MLNMapSnapshotter` at 170×170, 364×170 and 364×382 pt, light and dark. The widget lays out saved places, the position dot and friends with `MapFrame`. The engine's attribution stays on the image, so the caption sits at the top.
+  - **Tinted and clear home screens:** bullets become outlines with their label, and the badges are bare symbols. Photos and maps are desaturated, and the map moves out of the container background, which the system drops when tinted.
+  - **Bullets:** departure rows, including the *Departures at* snippet, wear the stop page's bullet, not the train number.
+  - **Fixtures:** `-platform-fixture YES` also writes a widget fixture (plans, stations, line problems, places, friends, a week) and draws Around you's maps at Grand Central. `PlatformScreenshots` takes gallery pages from `TEST_RUNNER_WIDGET_PAGES` and sets the home screen style with `TEST_RUNNER_HOME_STYLE`.
 - **Shots** (`/tmp/parchment-native/23-ios/`): activities in both appearances, the widgets on the home screen in light and dark and signed out, the Shortcuts app page, and the departures snippet.
 - **Not run live:**
   - **Live Activities:** the minimal island presentation (the Simulator has no Clock app, and two of one app's activities share one island slot), StandBy, Watch, CarPlay, and a real get-off alert.
@@ -483,6 +508,12 @@ Built after 23a–23f land, on both platforms together where there are two halve
   - **Shortcuts and Spotlight:** Spotlight results in the system UI (the index is checked with `CSSearchQuery`), and Control Center buttons.
   - **Links and sharing:** universal links (the AASA isn't deployed), the routing-app list in Maps, and the share extension resolving a place (`resolve-link` isn't on production, and there was no local server).
   - **Signed-in flows:** none, as there was no session.
+
+### 23i not run live
+- **No server or session:** real plans, boards, alerts, place hours and photos, friends' positions and timeline weeks. Every widget was shot on fixtures, Around you on production's public tiles.
+- **Lock-screen accessories** on iOS, and Leave by's *Leave now* and *late* states, are not shot. The status logic is covered by tests.
+- **Not built:** Nearby departures' large mini map (large shows two stations instead), live vehicles on Around you, and the *last 2 weeks of transit trips* source for Line status (it watches saved stops and saved trips).
+- **Mode per destination:** Leave by plans in the last mode directions used, not the last used for that destination.
 
 ## Decisions for the user
 

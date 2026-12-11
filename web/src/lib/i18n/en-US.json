@@ -5751,23 +5751,62 @@
     },
     "widget": {
       "departures": {
-        "title": "Departures",
-        "description": "Next departures at a saved stop"
-      },
-      "tripTime": {
-        "title": "Trip time",
-        "description": "How long to get to a saved place"
-      },
-      "directionsHome": {
-        "title": "Directions home",
-        "description": "Start directions home in one tap"
+        "title": "Departures"
       },
       "refresh": "Refresh",
       "signIn": "Sign in to Parchment",
       "noPlaces": "Save a stop or place to see it here",
       "noDepartures": "No departures soon",
       "chooseStop": "Stop",
-      "choosePlace": "Place"
+      "choosePlace": "Place",
+      "leaveBy": {
+        "title": "Leave by",
+        "description": "When to leave for where you're headed next",
+        "leaveIn": "Leave in {duration}",
+        "leaveNow": "Leave now",
+        "late": "You're late by {duration}",
+        "or": "or {depart} → {arrive}",
+        "arrive": "arrive {time}"
+      },
+      "nearby": {
+        "title": "Nearby departures",
+        "description": "What's leaving from stops near you",
+        "none": "No stops nearby"
+      },
+      "around": {
+        "title": "Around you",
+        "description": "Friends, saved places and vehicles near you",
+        "friendAway": "{name} is {duration} away",
+        "noMap": "Open Parchment to draw your map"
+      },
+      "friends": {
+        "title": "Friends",
+        "description": "Where your friends are",
+        "fresh": "{place} · {distance} · {ago}",
+        "none": "No friends are sharing with you"
+      },
+      "lines": {
+        "title": "Line status",
+        "description": "Delays on the lines you ride",
+        "normal": "Your lines are running normally",
+        "none": "Save a stop to watch its lines"
+      },
+      "wantToGo": {
+        "title": "Want to go",
+        "description": "Places you saved that are open nearby",
+        "openUntil": "Open until {time}",
+        "none": "Nothing saved is open nearby",
+        "walk": "{duration} walk"
+      },
+      "week": {
+        "title": "Your week",
+        "description": "How you got around this week",
+        "places": "{count} place | {count} places",
+        "newPlaces": "{count} new | {count} new",
+        "needsHistory": "Turn on location history to see your week"
+      },
+      "noLocation": "Open Parchment to find where you are",
+      "next": "Next"
     },
     "shortcuts": {
       "directionsTo": "Directions to {place}",

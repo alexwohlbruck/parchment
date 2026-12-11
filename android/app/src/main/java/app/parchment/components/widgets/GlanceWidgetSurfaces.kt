@@ -1,36 +1,38 @@
 package app.parchment.components.widgets
 
 import android.content.Context
-import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
-import app.parchment.lib.platform.PlatformSnapshot
-import app.parchment.lib.platform.SnapshotPlace
-import app.parchment.services.widgets.WidgetStore
 import app.parchment.services.widgets.WidgetSurfaces
 
-/** The Glance widgets behind [WidgetSurfaces]: which places they show and how to redraw them. */
-class GlanceWidgetSurfaces(
-    private val context: Context,
-    private val store: WidgetStore,
-    private val snapshot: () -> PlatformSnapshot,
-) : WidgetSurfaces {
+/** The Glance widgets behind [WidgetSurfaces]: which kinds are on the home screen, and how to redraw them. */
+class GlanceWidgetSurfaces(private val context: Context) : WidgetSurfaces {
     private val manager get() = GlanceAppWidgetManager(context)
 
-    override suspend fun any() = manager.getGlanceIds(DeparturesWidget::class.java).isNotEmpty() || manager.getGlanceIds(TripTimeWidget::class.java).isNotEmpty()
+    override suspend fun any() = listOf(LeaveByWidget::class.java, NearbyDeparturesWidget::class.java, LineStatusWidget::class.java, WantToGoWidget::class.java, FriendsWidget::class.java, AroundYouWidget::class.java, YourWeekWidget::class.java)
+        .any { manager.getGlanceIds(it).isNotEmpty() }
 
-    override suspend fun stops() = shown(DeparturesWidget::class.java) { DeparturesWidget.defaultPlace(it.places) }
+    override suspend fun nearby() = manager.getGlanceIds(NearbyDeparturesWidget::class.java).isNotEmpty()
 
-    override suspend fun trips() = shown(TripTimeWidget::class.java) { TripTimeWidget.defaultPlace(it.frequents) }
+    override suspend fun lineStatus() = manager.getGlanceIds(LineStatusWidget::class.java).isNotEmpty()
+
+    override suspend fun wantToGo() = manager.getGlanceIds(WantToGoWidget::class.java).isNotEmpty()
+
+    override suspend fun friends() = manager.getGlanceIds(FriendsWidget::class.java).isNotEmpty()
+
+    override suspend fun aroundYou() = manager.getGlanceIds(AroundYouWidget::class.java).isNotEmpty()
+
+    override suspend fun yourWeek() = manager.getGlanceIds(YourWeekWidget::class.java).isNotEmpty()
+
+    override suspend fun leaveBy() = manager.getGlanceIds(LeaveByWidget::class.java).isNotEmpty()
 
     override suspend fun redraw() {
-        DeparturesWidget().updateAll(context)
-        TripTimeWidget().updateAll(context)
-        DirectionsHomeWidget().updateAll(context)
-    }
-
-    private suspend fun shown(widget: Class<out GlanceAppWidget>, default: (PlatformSnapshot) -> SnapshotPlace?): Set<SnapshotPlace> {
-        val snapshot = snapshot()
-        return manager.getGlanceIds(widget).mapNotNull { id -> snapshot.place(store.placeFor(manager.getAppWidgetId(id))) ?: default(snapshot) }.toSet()
+        LeaveByWidget().updateAll(context)
+        NearbyDeparturesWidget().updateAll(context)
+        LineStatusWidget().updateAll(context)
+        WantToGoWidget().updateAll(context)
+        FriendsWidget().updateAll(context)
+        AroundYouWidget().updateAll(context)
+        YourWeekWidget().updateAll(context)
     }
 }

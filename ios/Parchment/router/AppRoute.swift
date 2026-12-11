@@ -3,6 +3,7 @@ enum AppRoute: Hashable {
     case offline(from: String? = nil)
     case signin
     case oauthConsent(query: [String: String] = [:])
+    case linkWatch(code: String? = nil)
     case map
     case place(type: String, id: String, query: PlaceQuery = PlaceQuery())
     case placeProvider(provider: String, placeId: String, query: PlaceQuery = PlaceQuery())
@@ -86,6 +87,7 @@ enum AppRoute: Hashable {
         case offline
         case signin
         case oauthConsent = "oauth-consent"
+        case linkWatch = "link-watch"
         case map
         case place
         case placeProvider = "place-provider"
@@ -157,6 +159,7 @@ enum AppRoute: Hashable {
         case .offline: .offline
         case .signin: .signin
         case .oauthConsent: .oauthConsent
+        case .linkWatch: .linkWatch
         case .map: .map
         case .place: .place
         case .placeProvider: .placeProvider

@@ -102,6 +102,8 @@ struct RouteParserTests {
          .searchResults(SearchQuery(categoryId: "amenity/cafe", categoryName: "Cafe", categoryIconCategory: "food_and_drink"))),
         ("/ask?q=Where%3F&place=p1&lat=1&lng=2", .ask(AskQuery(question: "Where?", placeId: "p1", lat: "1", lng: "2"))),
         ("/offline?from=/directions", .offline(from: "/directions")),
+        ("/link", .linkWatch()),
+        ("/link?code=abc-def", .linkWatch(code: "abc-def")),
         ("/settings/users/5", .userDetail(id: "5")),
         ("/settings/account#passkeys", .passkeys),
         ("/settings/account#sessions", .sessions),
@@ -129,7 +131,7 @@ struct RouteParserTests {
     }
 
     @Test(arguments: [
-        AppRoute.map, .signin, .oauthConsent(query: ["client_id": "app"]), .offline(from: "/timeline"),
+        AppRoute.map, .signin, .oauthConsent(query: ["client_id": "app"]), .linkWatch(), .linkWatch(code: "ABCDEF"), .offline(from: "/timeline"),
         .place(type: "node", id: "1"), .placeProvider(provider: "google", placeId: "a b"), .placeProvider(provider: "pelias", placeId: "oa:address:us/ny:1"),
         .placeLocation(name: "Café / Bar", lat: 35.5, lng: -80), .placeCoords(lat: 1.25, lng: 2),
         .myLocation, .street(id: "s1"), .directions(), .trip(id: "t1"), .guidance, .routePreview,

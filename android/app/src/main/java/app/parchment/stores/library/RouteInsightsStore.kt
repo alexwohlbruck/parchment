@@ -18,6 +18,10 @@ class RouteInsightsStore {
     val profile: StateFlow<RouteInsightsProfile?> = _profile.asStateFlow()
     val hover = MutableStateFlow<List<Double>?>(null)
     val highlight = MutableStateFlow<List<List<Double>>?>(null)
+    /** The climb picked in the list, shaded on the chart. */
+    val selectedClimb = MutableStateFlow<Int?>(null)
+    /** The turn last tapped, marked on the map while the chart is idle. */
+    val pinned = MutableStateFlow<List<Double>?>(null)
 
     fun show(owner: Any, profile: RouteInsightsProfile?) {
         charts.remove(owner)
@@ -32,5 +36,7 @@ class RouteInsightsStore {
         _profile.value = charts.values.lastOrNull()
         hover.value = null
         highlight.value = null
+        selectedClimb.value = null
+        pinned.value = null
     }
 }

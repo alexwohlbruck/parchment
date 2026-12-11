@@ -19,20 +19,23 @@ struct RouteBuilderView: View {
     private let router = Router.shared
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 4) {
-                    modePicker
-                    history
-                }
-                RouteBuilderOptions(store: store)
-                shapingRow
-                stats
-                actions
+        List(selection: RouteInsightsStore.shared.climbSelection) {
+            HStack(spacing: 4) {
+                modePicker
+                history
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .bareListRow()
+            RouteBuilderOptions(store: store).bareListRow()
+            shapingRow.bareListRow()
+            stats.bareListRow()
+            actions.bareListRow()
+            if let path = store.path, path.geometry.count > 1 {
+                RouteClimbSection(geometry: path.geometry, elevation: path.elevation)
+                RouteTurnSection(geometry: path.geometry, segments: path.segments)
+            }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .navigationTitle(Text(store.editingRouteId == nil ? "library.routeBuilder.title.create" : "library.routeBuilder.title.edit"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { SheetCloseRoom() }
@@ -99,13 +102,13 @@ struct RouteBuilderView: View {
             shapingTiles(labelled: true)
             shapingTiles(labelled: false)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func shapingTiles(labelled: Bool) -> some View {
         let loop = store.isClosedLoop
-        return HStack(spacing: 8) {
+        return GlassEffectContainer(spacing: 8) { HStack(spacing: 8) {
             shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", labelled: labelled, enabled: store.canRoute) { store.reverse() }
             shaping("library.routeBuilder.outAndBack", "arrow.uturn.down", labelled: labelled, enabled: store.canRoute && !loop,
                     hint: loop ? "library.routeBuilder.alreadyLoop" : nil) { store.outAndBack() }
@@ -120,7 +123,7 @@ struct RouteBuilderView: View {
                 tile("general.more", "ellipsis", labelled: labelled)
             }
             .accessibilityLabel(Text("general.more"))
-        }
+        } }
     }
 
     private func shaping(_ key: LocalizedStringKey, _ symbol: String, labelled: Bool, enabled: Bool, hint: LocalizedStringKey? = nil,

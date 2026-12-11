@@ -2,9 +2,9 @@ import Charts
 import ParchmentKit
 import SwiftUI
 
-/// `RouteInsights.vue` with `ElevationChart.vue`, `RouteProfileStats.vue`, `RouteClimbList.vue` and `RouteCueSheet.vue`:
-/// the elevation chart coloured by a profile, scrubbed to a point on the map, the highest, lowest and steepest figures and
-/// the surface bar, then the climbs and the turns.
+/// `RouteInsights.vue` with `ElevationChart.vue` and `RouteProfileStats.vue`: the elevation chart coloured by a profile
+/// with the climbs shaded, scrubbed to a point on the map, then the highest, lowest and steepest figures and the surface
+/// bar. The climbs and turns are list sections of their own (`RouteClimbSection`, `RouteTurnSection`).
 struct RouteInsightsView: View {
     let geometry: [[Double]]
     let elevation: [Double]?
@@ -13,9 +13,6 @@ struct RouteInsightsView: View {
 
     @State private var profile: RouteProfile = .incline
     @State private var scrub: Double?
-    @State private var selectedClimb: Int?
-    @State private var pinned: [Double]?
-    @State private var showsTurns = false
     @State private var id = UUID()
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -39,30 +36,22 @@ struct RouteInsightsView: View {
         let data = data
         let profileEdges = profileEdges
         let climbs = Climbs.detect(data)
-        let cues = RouteTrack.routeCues(segments, distances)
         VStack(alignment: .leading, spacing: 12) {
             if !profileEdges.isEmpty { header(profileEdges).opacity(scrub == nil ? 1 : 0) }
             if data.count > 1 { chart(data, edges: profileEdges, climbs: climbs) }
             figures(data)
-            if !climbs.isEmpty { climbList(climbs) }
-            if !cues.isEmpty { turnList(cues) }
         }
         .onAppear(perform: syncProfile)
         .onChange(of: InputKey(geometry: geometry, profile: profile, mode: mode)) { syncProfile() }
-        .onChange(of: geometry) {
-            selectedClimb = nil
-            pinned = nil
-            store.highlight = nil
-        }
         .onChange(of: scrub) { syncHover() }
-        .onChange(of: pinned) { syncHover() }
+        .onChange(of: store.pinned) { syncHover() }
         .onDisappear { store.clear(id) }
     }
 
     /// The finger on the chart, else the turn last tapped.
     private func syncHover() {
         store.owner = id
-        store.hover = scrub.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } ?? pinned
+        store.hover = scrub.flatMap { RouteTrack.pointAlong(geometry, distances, $0) } ?? store.pinned
     }
 
     private struct InputKey: Equatable {
@@ -110,6 +99,7 @@ struct RouteInsightsView: View {
                     Text("directions.colorBy.label")
                 }
                 .pickerStyle(.menu)
+                .labelsHidden()
                 .controlSize(.small)
                 .fixedSize()
             }
@@ -171,12 +161,12 @@ struct RouteInsightsView: View {
     private func bands(_ climbs: [Climbs.Climb], domain: (min: Double, max: Double)) -> some ChartContent {
         let length = max(climbs.last?.endDistance ?? 1, total)
         ForEach(Array(climbs.enumerated()), id: \.offset) { index, climb in
-            let picked = index == selectedClimb
+            let picked = index == store.selectedClimb
             RectangleMark(xStart: .value("d", climb.startDistance), xEnd: .value("d", climb.endDistance),
                           yStart: .value("e", domain.min), yEnd: .value("e", domain.max))
                 .foregroundStyle(Color.primary.opacity(picked ? 0.12 : 0.04))
                 .annotation(position: .overlay, alignment: .top, spacing: 4) {
-                    if let label = categoryLabel(climb), (climb.endDistance - climb.startDistance) / length > 0.06 {
+                    if let label = climb.categoryLabel, (climb.endDistance - climb.startDistance) / length > 0.06 {
                         Text(verbatim: label)
                             .font(.caption2.weight(.medium))
                             .monospacedDigit()
@@ -272,133 +262,6 @@ struct RouteInsightsView: View {
     private func grade(_ tab: RouteProfile, _ edge: RouteEdgeSegment) -> String {
         guard tab == .incline, let slope = edge.averageSlope else { return "" }
         return " · " + (slope > 0 ? "+" : "") + String(format: "%.1f%%", slope)
-    }
-
-    // MARK: Climbs and turns
-
-    private func sectionTitle(_ key: String, count: Int) -> some View {
-        HStack(spacing: 6) {
-            Text(verbatim: t(key)).font(.subheadline.weight(.semibold))
-            Text(verbatim: "\(count)").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-        }
-    }
-
-    private func climbList(_ climbs: [Climbs.Climb]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            sectionTitle("library.routeInsights.climbs", count: climbs.count)
-            ForEach(Array(climbs.enumerated()), id: \.offset) { index, climb in
-                climbRow(climb, picked: index == selectedClimb) { pick(index, climbs: climbs) }
-            }
-            .padding(.horizontal, -8)
-        }
-        .padding(.top, 4)
-    }
-
-    private func climbRow(_ climb: Climbs.Climb, picked: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: t("library.routeInsights.climb", ["distance": distanceText(climb.length),
-                                                                     "grade": String(format: "%.1f%%", climb.averageGrade)]))
-                        .font(.subheadline.weight(.medium))
-                    Text(verbatim: t("library.routeInsights.climbDetail", ["gain": elevationText(climb.gain),
-                                                                           "grade": "\(Int(climb.maxGrade.rounded()))%",
-                                                                           "distance": distanceText(climb.startDistance)]))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-                .monospacedDigit()
-                Spacer(minLength: 0)
-                if let label = categoryLabel(climb) {
-                    Text(verbatim: label)
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(picked ? Color.accentColor : .secondary)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(picked ? Color.accentColor.opacity(0.15) : Color.primary.opacity(0.06), in: .capsule)
-                }
-            }
-            .padding(.horizontal, 8)
-            .frame(minHeight: 44)
-            .background(picked ? Color.primary.opacity(0.06) : .clear, in: .rect(cornerRadius: 10, style: .continuous))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(picked ? .isSelected : [])
-    }
-
-    private func categoryLabel(_ climb: Climbs.Climb) -> String? {
-        switch climb.category {
-        case .hc: t("library.routeInsights.categoryHC")
-        case let category?: t("library.routeInsights.category", ["category": category.rawValue])
-        case nil: nil
-        }
-    }
-
-    /// A second tap lets the climb go; a new pick glows on the map and frames it.
-    private func pick(_ index: Int, climbs: [Climbs.Climb]) {
-        selectedClimb = selectedClimb == index ? nil : index
-        store.owner = id
-        guard let index = selectedClimb else { return store.highlight = nil }
-        let stretch = RouteTrack.sliceAlong(geometry, distances, from: climbs[index].startDistance, to: climbs[index].endDistance)
-        store.highlight = stretch
-        MapStore.shared.fit(stretch.map { Coordinates(lat: $0[1], lng: $0[0]) }, maxZoom: 22)
-    }
-
-    private func turnList(_ cues: [RouteTrack.Cue]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button {
-                withAnimation(.snappy) { showsTurns.toggle() }
-            } label: {
-                HStack {
-                    sectionTitle("library.routeInsights.turns", count: cues.count)
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(showsTurns ? 180 : 0))
-                }
-                .frame(minHeight: 32)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityHint(Text(showsTurns ? "general.collapse" : "general.expand"))
-            if showsTurns {
-                LazyVStack(spacing: 0) {
-                    ForEach(Array(cues.enumerated()), id: \.offset) { index, cue in
-                        turnRow(cue, since: index > 0 ? cue.startDistance - cues[index - 1].startDistance : nil)
-                    }
-                }
-                .padding(.horizontal, -8)
-            }
-        }
-    }
-
-    private func turnRow(_ cue: RouteTrack.Cue, since: Double?) -> some View {
-        Button {
-            pinned = cue.coordinate
-            MapStore.shared.fit([Coordinates(lat: cue.coordinate[1], lng: cue.coordinate[0])], maxZoom: 17)
-        } label: {
-            HStack(spacing: 12) {
-                ManeuverIconView(kind: ManeuverKind(type: cue.type, modifier: cue.modifier), exit: cue.exitNumber, size: 20)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 24)
-                Text(verbatim: cue.text).font(.subheadline).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 0) {
-                    if let since { Text(verbatim: distanceText(since)).font(.caption) }
-                    Text(verbatim: distanceText(cue.startDistance)).font(.caption2).foregroundStyle(.secondary)
-                }
-                .monospacedDigit()
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .frame(minHeight: 44)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: Figures

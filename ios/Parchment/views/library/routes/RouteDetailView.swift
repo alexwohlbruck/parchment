@@ -23,17 +23,24 @@ struct RouteDetailView: View {
     private let router = Router.shared
 
     var body: some View {
-        ScrollView {
-            if let saved {
-                content(saved)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-            } else if state == .notFound {
-                ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-            } else {
-                ProgressView().padding(.top, 40)
+        List(selection: RouteInsightsStore.shared.climbSelection) {
+            Group {
+                if let saved {
+                    content(saved)
+                } else if state == .notFound {
+                    ContentUnavailableView(String(localized: "library.routeDetail.notFound"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                }
+            }
+            .bareListRow()
+            if let saved, !saved.isUnreadable, let body = RouteEnvelope.body(saved), body.geometry.count > 1 {
+                RouteClimbSection(geometry: body.geometry, elevation: body.elevation)
+                RouteTurnSection(geometry: body.geometry, segments: body.segments)
             }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -126,7 +133,7 @@ struct RouteDetailView: View {
                 ActionLabel(title: "library.routeDetail.gpx", systemImage: "arrow.down.doc").disabled(true)
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.borderless)
     }
 
     /// Share makes the link and opens the share sheet; once a link exists it reads Copy link (`useShareLink`).

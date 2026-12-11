@@ -9,6 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,7 +27,8 @@ import app.parchment.components.ui.EmptyState
 import app.parchment.components.ui.openInAppBrowser
 import app.parchment.lib.i18n.rememberTranslate
 import app.parchment.lib.i18n.t
-import app.parchment.services.osm.OsmAccountService
+import app.parchment.lib.onboarding.OsmCallback
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Whether the user's OpenStreetMap account is connected, recomposing when the configured integrations change. */
@@ -38,8 +40,7 @@ fun rememberOsmConnected(): Boolean {
 }
 
 /**
- * `ConnectPrompt.vue`, connecting in place: OpenStreetMap's sign-in in a Custom Tab; the App Link back finishes it in
- * `AppContainer.completeOsmConnect`, and the view asking re-renders connected.
+ * `ConnectPrompt.vue`, connecting in place through [OsmConnectButton]; the view asking re-renders connected.
  */
 @Composable
 fun OsmConnectPrompt(modifier: Modifier = Modifier) {
@@ -53,23 +54,42 @@ fun OsmConnectPrompt(modifier: Modifier = Modifier) {
     }
 }
 
-/** The Connect account button: asks the server for OpenStreetMap's sign-in page and opens it. */
+/**
+ * The Connect account button: opens OpenStreetMap's sign-in from the shared `OsmConnectService`, then finishes when the
+ * `/oauth/osm.html` App Link comes back to the view showing it.
+ */
 @Composable
 fun OsmConnectButton(prominent: Boolean, modifier: Modifier = Modifier) {
     val container = LocalAppContainer.current
+    val service = container.osmConnect
     val context = LocalContext.current
     val translate = rememberTranslate()
     val scope = rememberCoroutineScope()
+    val server by container.serverStore.selected.collectAsStateWithLifecycle()
+    val callback by service.callbacks.collectAsStateWithLifecycle()
     var opening by remember { mutableStateOf(false) }
+    val authError = translate("settings.integrations.osm.authError")
+    LaunchedEffect(callback) {
+        val result = callback ?: return@LaunchedEffect
+        service.callbacks.value = null
+        when (result) {
+            OsmCallback.Connected -> {
+                service.refresh(server)
+                container.notesStore.clear()
+                container.historyStore.show(translate("settings.integrations.osm.connected"))
+            }
+            is OsmCallback.Failed -> container.historyStore.error(result.message ?: authError)
+        }
+    }
     val connect: () -> Unit = {
         opening = true
         scope.launch {
             try {
-                openInAppBrowser(context, container.osmAccount.authorizationUrl())
-            } catch (e: OsmAccountService.Failure) {
-                container.historyStore.error(translate("settings.integrations.osm.authError"))
-            } catch (e: java.io.IOException) {
-                container.historyStore.error(translate("settings.integrations.osm.authError"))
+                service.authorizeUrl(server)?.let { openInAppBrowser(context, it) } ?: container.historyStore.error(authError)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                container.historyStore.error(authError)
             } finally {
                 opening = false
             }

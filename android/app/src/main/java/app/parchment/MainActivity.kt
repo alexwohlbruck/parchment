@@ -20,7 +20,7 @@ import app.parchment.router.LaunchOptions
 import app.parchment.lib.router.publicLinkTarget
 import app.parchment.lib.router.RoutePath
 import app.parchment.lib.ask.OpenRouterPkce
-import app.parchment.services.osm.OsmAccountService
+import android.net.Uri
 import app.parchment.router.Route
 import app.parchment.services.platform.PlatformIntents
 import app.parchment.services.library.MapFileOpener
@@ -179,11 +179,6 @@ class MainActivity : ComponentActivity() {
         if (Uri.parse(url).path == OpenRouterPkce.CALLBACK_PATH) {
             val uri = Uri.parse(url)
             container.incomingRoute.value = Route.ConnectOpenRouter(uri.getQueryParameter("code"), uri.getQueryParameter("state"))
-            return
-        }
-        if (Uri.parse(url).path == OsmAccountService.CALLBACK_PATH) {
-            val uri = Uri.parse(url)
-            container.completeOsmConnect(uri.getQueryParameter("status"), uri.getQueryParameter("message"))
             return
         }
         publicLinkTarget(url, container.serverStore.selected.value)?.let {

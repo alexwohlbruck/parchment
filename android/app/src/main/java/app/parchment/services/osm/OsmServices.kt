@@ -3,9 +3,9 @@ package app.parchment.services.osm
 import app.parchment.lib.api.ApiClient
 import app.parchment.lib.api.ServerPreset
 import app.parchment.lib.api.queryString
+import app.parchment.lib.layers.ConfiguredIntegration
 import app.parchment.lib.notes.NoteTiles
 import app.parchment.services.place.PlaceService
-import app.parchment.stores.LayersStore
 import app.parchment.stores.integrations.IntegrationsStore
 import app.parchment.stores.notes.NotesStore
 import app.parchment.types.DuplicateCandidate
@@ -21,9 +21,6 @@ import app.parchment.types.SubmitEditResult
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
@@ -41,40 +38,21 @@ interface OsmWriteFixture {
 }
 
 /**
- * The user's OpenStreetMap account (`integrations.store.ts`'s `openstreetmap-account`): whether it's connected, its
- * profile, and the server half of connecting it. The Custom Tab round trip belongs to `OsmConnectButton`.
+ * What OSM editing needs to know about the user's OpenStreetMap account: whether it's connected, its name and avatar, and
+ * the OSM server edits go to. Connecting is `OsmConnectService`'s.
  */
-class OsmAccountService(
-    private val api: ApiClient,
-    private val integrations: IntegrationsStore,
-    private val layers: LayersStore,
-    private val notes: NotesStore,
-    private val selectedServer: () -> String,
-) {
-    @Serializable
-    data class Authorization(val url: String, val manualCallback: Boolean? = null)
-
-    @Serializable
-    data class Profile(val osmDisplayName: String? = null, val osmProfileImageUrl: String? = null)
-
-    class Failure(val serverMessage: String?) : Exception()
-
+class OsmAccountService(private val api: ApiClient, private val selectedServer: () -> String) {
     @Volatile var fixture: OsmWriteFixture? = null
-
-    private val _profile = MutableStateFlow<Profile?>(null)
-    val profile: StateFlow<Profile?> = _profile.asStateFlow()
 
     private var serverConfig: OsmServerConfig? = null
 
-    fun isConnected(records: List<app.parchment.lib.layers.ConfiguredIntegration>) =
-        fixture != null || records.any { it.integrationId == INTEGRATION_ID }
+    fun isConnected(records: List<ConfiguredIntegration>) = fixture != null || IntegrationsStore.osmDisplayName(records) != null
 
-    fun displayName(records: List<app.parchment.lib.layers.ConfiguredIntegration>): String? =
-        fixture?.displayName ?: _profile.value?.osmDisplayName
-            ?: records.firstOrNull { it.integrationId == INTEGRATION_ID }?.config?.get("osmDisplayName")?.jsonPrimitive?.contentOrNull
+    fun displayName(records: List<ConfiguredIntegration>): String? =
+        fixture?.displayName ?: IntegrationsStore.osmDisplayName(records)?.takeIf { it.isNotEmpty() }
 
-    fun avatarUrl(records: List<app.parchment.lib.layers.ConfiguredIntegration>): String? = _profile.value?.osmProfileImageUrl
-        ?: records.firstOrNull { it.integrationId == INTEGRATION_ID }?.config?.get("osmProfileImageUrl")?.jsonPrimitive?.contentOrNull
+    fun avatarUrl(records: List<ConfiguredIntegration>): String? = records.firstOrNull { it.integrationId == IntegrationsStore.OSM_ACCOUNT }
+        ?.config?.get("osmProfileImageUrl")?.jsonPrimitive?.contentOrNull
 
     /** Only the hosted server's callback lands on a web origin the app claims. */
     val isConnectOffered: Boolean get() = selectedServer().trimEnd('/') == ServerPreset.Production.url
@@ -84,28 +62,6 @@ class OsmAccountService(
         serverConfig ?: runCatching { api.get<OsmServerConfig>("osm/config") }.getOrNull()?.also { serverConfig = it }
 
     val osmWebUrl: String get() = serverConfig?.serverUrl ?: "https://www.openstreetmap.org"
-
-    /** OpenStreetMap's sign-in page; throws [Failure] when this server's callback can't come back to the app. */
-    suspend fun authorizationUrl(): String {
-        val authorization = api.get<Authorization>("integrations/osm/authorize")
-        if (authorization.manualCallback == true) throw Failure(null)
-        return authorization.url
-    }
-
-    /** The callback's verdict: refreshes the integrations and the profile when connected, else throws its message. */
-    suspend fun complete(status: String?, message: String?) {
-        if (status != "connected") throw Failure(message)
-        layers.refreshConfiguredIntegrations()
-        _profile.value = runCatching { api.get<Profile>("integrations/osm/profile") }.getOrNull()
-        notes.clear()
-    }
-
-    val records get() = integrations.records
-
-    companion object {
-        const val INTEGRATION_ID = "openstreetmap-account"
-        const val CALLBACK_PATH = "/oauth/osm.html"
-    }
 }
 
 /** `notes.service.ts`: notes by tile, one note, and the writes on them, each landing in [NotesStore]. */

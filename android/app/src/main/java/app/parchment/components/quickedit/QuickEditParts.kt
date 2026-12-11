@@ -64,6 +64,7 @@ import app.parchment.lib.i18n.t
 import app.parchment.lib.quickedit.FieldGroups
 import app.parchment.lib.quickedit.FieldWidget
 import app.parchment.lib.quickedit.TagEdits
+import app.parchment.stores.place.colorFor
 import app.parchment.styles.LocalDarkTheme
 import app.parchment.types.BrandChoice
 import app.parchment.types.DuplicateCandidate

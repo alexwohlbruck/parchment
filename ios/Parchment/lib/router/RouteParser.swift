@@ -85,6 +85,7 @@ enum RouteParser {
         case .quickEditElement(let type, let id): build("edit", type.rawValue, String(id))
         case .lookout: build("lookout")
         case .friendDetail(let handle): build("lookout", "friend", handle)
+        case .deviceDetail(let id): build("lookout", "device", id)
         case .trackerDetail(let id): build("lookout", "tracker", id)
         case .transitRoute(let feedId, let routeId, let q):
             build("transit", "route", feedId, routeId, query: ["direction": q.direction, "vehicle": q.vehicle, "trip": q.vehicle == nil ? q.trip : nil])
@@ -165,6 +166,7 @@ enum RouteParser {
         if let m = p.match("routes", ":") { return .routeDetail(id: m[0]) }
         if p.match("lookout") != nil || p.match("friends") != nil || p.match("trackers") != nil { return .lookout }
         if let m = p.match("lookout", "friend", ":") ?? p.match("friends", ":") { return .friendDetail(handle: m[0]) }
+        if let m = p.match("lookout", "device", ":") { return .deviceDetail(id: m[0]) }
         if let m = p.match("lookout", "tracker", ":") ?? p.match("trackers", ":") { return .trackerDetail(id: m[0]) }
         if p.match("timeline") != nil { return .timeline(day: p.query["day"]) }
         if p.match("offline-maps") != nil { return .offlineMaps }

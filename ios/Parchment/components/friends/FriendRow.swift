@@ -16,13 +16,31 @@ struct FriendRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if let location {
+                if friend.isOnRequest {
+                    Label("friends.looks.tapToSee", systemImage: "eye")
+                        .labelStyle(.compactIcon)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let location {
                     FreshnessLine(stale: location.isStale(now: now), text: TimeAgo.format(location.updatedAt, now: now))
                 }
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension LabelStyle where Self == CompactIconLabelStyle {
+    static var compactIcon: CompactIconLabelStyle { CompactIconLabelStyle() }
+}
+
+struct CompactIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) {
+            configuration.icon
+            configuration.title
+        }
     }
 }
 

@@ -10,6 +10,8 @@ struct FriendDetailView: View {
     @State private var removing: Friendship?
     @State private var loaded = false
     @State private var trusting = false
+    @State private var request: FriendLocationRequest?
+    @Environment(\.scenePhase) private var scenePhase
 
     private let friends = FriendsStore.shared
     private let locations = FriendLocationsStore.shared
@@ -42,6 +44,36 @@ struct FriendDetailView: View {
         .onChange(of: location?.location.coordinates) { old, new in
             if old == nil, let new { MapStore.shared.frame(.fly(new, zoom: 15)) }
         }
+        .onAppear { locations.reveal(handle) }
+        .onDisappear {
+            request?.stop()
+            locations.conceal(handle)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { request?.open() } else { request?.stop() }
+        }
+    }
+
+    /// Requests go only to friends on this server, and only from this page (20h-c *What the viewer sees*).
+    private var canRequest: Bool {
+        !Handle.isRemote(handle, ourDomain: Handle.domain(of: identity.handle ?? ""))
+    }
+
+    private var isUpdating: Bool { request?.isUpdating(now: sharing.tick) ?? false }
+
+    private func startRequests() {
+        guard canRequest, request == nil else { return request?.open() ?? () }
+        let model = FriendLocationRequest(handle: handle) { [locations, handle] in
+            locations.location(for: handle).map { Date(timeIntervalSince1970: $0.location.timestamp / 1000) }
+        }
+        request = model
+        #if DEBUG
+        if LaunchOptions.friendsFixture {
+            if LaunchOptions.requestFixture { model.installFixture() }
+            return
+        }
+        #endif
+        model.open()
     }
 
     private func content(_ friend: Friendship) -> some View {
@@ -51,7 +83,11 @@ struct FriendDetailView: View {
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
             if pins.record(for: friend.friendHandle)?.status == .mismatch { keysChanged(friend) }
             if pins.isStoreUnreadable { PinsUnreadableSection() }
-            if let location { locationSection(location) }
+            if let location, !(friend.isOnRequest && isUpdating) {
+                locationSection(location, friend: friend)
+            } else if friend.isOnRequest {
+                onRequestSection(friend)
+            }
             Section { ShareLocationRow(friend: friend, detailed: true) }
             if sharing.locationDenied {
                 Section {
@@ -78,7 +114,12 @@ struct FriendDetailView: View {
         .listStyle(.insetGrouped)
         .environment(\.defaultMinListRowHeight, 44)
         .contentMargins(.top, 0, for: .scrollContent)
-        .refreshable { await load() }
+        .refreshable {
+            request?.open()
+            await load()
+        }
+        .simultaneousGesture(TapGesture().onEnded { request?.interact() })
+        .onScrollPhaseChange { _, phase in if phase == .interacting { request?.interact() } }
     }
 
     // MARK: Hero
@@ -102,7 +143,12 @@ struct FriendDetailView: View {
                 .font(.footnote)
                 .buttonStyle(.borderless)
             }
-            if let location { statusPill(location) }
+            if isUpdating {
+                updatingPill
+            } else if let location {
+                Button { request?.open() } label: { statusPill(location) }
+                    .buttonStyle(.plain)
+            }
             HStack(spacing: 10) {
                 Button {
                     directions(friend)
@@ -128,6 +174,17 @@ struct FriendDetailView: View {
             .padding(.top, 10)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var updatingPill: some View {
+        HStack(spacing: 6) {
+            ProgressView().controlSize(.mini)
+            Text("friends.detail.updating")
+        }
+        .font(.footnote.weight(.medium))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(.fill.tertiary, in: Capsule())
     }
 
     private func statusPill(_ entry: FriendLocationsStore.Entry) -> some View {
@@ -170,7 +227,28 @@ struct FriendDetailView: View {
         }
     }
 
-    private func locationSection(_ entry: FriendLocationsStore.Entry) -> some View {
+    /// An on-request friend before their fix arrives: "Updating…", or that it isn't available.
+    private func onRequestSection(_ friend: Friendship) -> some View {
+        Section {
+            if isUpdating || !(request?.answered ?? !canRequest) {
+                Label {
+                    Text("friends.detail.updating").foregroundStyle(.secondary)
+                } icon: {
+                    ProgressView().controlSize(.small)
+                }
+            } else {
+                Label {
+                    Text(verbatim: t("friends.looks.unavailable", ["name": friend.displayName])).foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: "eye.slash").foregroundStyle(.secondary)
+                }
+            }
+        } footer: {
+            Text(verbatim: t("friends.looks.theyllKnow", ["name": friend.displayName]))
+        }
+    }
+
+    private func locationSection(_ entry: FriendLocationsStore.Entry, friend: Friendship) -> some View {
         let data = entry.location
         return Section {
             Label {
@@ -196,6 +274,8 @@ struct FriendDetailView: View {
                 }
             }
             .padding(.vertical, 4)
+        } footer: {
+            if friend.isOnRequest { Text(verbatim: t("friends.looks.theyllKnow", ["name": friend.displayName])) }
         }
     }
 
@@ -209,6 +289,7 @@ struct FriendDetailView: View {
         async let positions: Void = locations.fetch()
         _ = await (shares, positions)
         if !loaded, let point = location?.location.coordinates { MapStore.shared.frame(.fly(point, zoom: 15)) }
+        if !loaded { startRequests() }
         loaded = true
     }
 

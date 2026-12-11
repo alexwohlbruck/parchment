@@ -21,6 +21,8 @@ final class FriendLocationsStore: AccountScoped {
 
     private(set) var locations: [String: Entry] = [:]
     private(set) var hasHydrated = false
+    /// The friend whose page is open, the only on-request friend drawn on the map.
+    private(set) var revealed: String?
 
     @ObservationIgnored private var appliedAt: [String: Date] = [:]
     @ObservationIgnored private var fetching: Task<Void, Never>?
@@ -61,6 +63,7 @@ final class FriendLocationsStore: AccountScoped {
         fetching = nil
         locations = [:]
         appliedAt = [:]
+        revealed = nil
         hasHydrated = false
         hydrateRequested = false
         #if DEBUG
@@ -70,6 +73,26 @@ final class FriendLocationsStore: AccountScoped {
 
     func location(for handle: String) -> Entry? {
         locations[Handle.canonical(handle)]
+    }
+
+    /// Positions the map and People layer may draw: on-request friends only while their page is open.
+    var mapEntries: [Entry] {
+        locations.values.filter { entry in
+            LocationRequest.isOnMap(handle: entry.friendHandle, onRequest: friends.friend(handle: entry.friendHandle)?.isOnRequest == true,
+                                    revealed: revealed)
+        }
+    }
+
+    func reveal(_ handle: String) { revealed = handle }
+
+    /// The page closed: an on-request friend's fix is dropped from memory.
+    func conceal(_ handle: String) {
+        guard revealed.map({ Handle.canonical($0) == Handle.canonical(handle) }) == true else { return }
+        revealed = nil
+        #if DEBUG
+        if LaunchOptions.friendsFixture { return }
+        #endif
+        if friends.friend(handle: handle)?.isOnRequest == true { remove(handle) }
     }
 
     /// `hydrate`: fresh keys first, then everyone's latest position.
@@ -129,7 +152,7 @@ final class FriendLocationsStore: AccountScoped {
             hydrateRequested = true
             Task { await hydrate() }
         }
-        return locations.values.map { CanvasPerson(handle: $0.friendHandle, name: $0.displayName, position: $0.location.coordinates) }
+        return mapEntries.map { CanvasPerson(handle: $0.friendHandle, name: $0.displayName, position: $0.location.coordinates) }
             .sorted { $0.handle < $1.handle }
     }
 

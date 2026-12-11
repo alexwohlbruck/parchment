@@ -58,7 +58,7 @@ final class FriendMarkers {
 
     private static func markers(now: Date) -> [FriendMarker] {
         guard LayersStore.shared.isFriendsLayerVisible, FriendsStore.shared.canReadSocial else { return [] }
-        return FriendLocationsStore.shared.locations.values.map { entry in
+        return FriendLocationsStore.shared.mapEntries.map { entry in
             let friend = FriendsStore.shared.friend(handle: entry.friendHandle)
             return FriendMarker(handle: entry.friendHandle, name: entry.displayName,
                                 initials: Friendship.initials(entry.displayName),

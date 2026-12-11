@@ -5673,8 +5673,7 @@
         "leaveNow": "Leave now",
         "late": "You're late by {duration}",
         "or": "or {depart} → {arrive}",
-        "arrive": "arrive {time}",
-        "takes": "{duration} to {place}"
+        "arrive": "arrive {time}"
       },
       "nearby": {
         "title": "Nearby departures",
@@ -5704,16 +5703,14 @@
         "description": "Places you saved that are open nearby",
         "openUntil": "Open until {time}",
         "none": "Nothing saved is open nearby",
-        "walk": "{duration} walk",
-        "chooseCollection": "Collection"
+        "walk": "{duration} walk"
       },
       "week": {
         "title": "Your week",
         "description": "How you got around this week",
         "places": "{count} place | {count} places",
         "newPlaces": "{count} new | {count} new",
-        "needsHistory": "Turn on location history to see your week",
-        "lastWeek": "Last week {distance}"
+        "needsHistory": "Turn on location history to see your week"
       },
       "noLocation": "Open Parchment to find where you are",
       "next": "Next"

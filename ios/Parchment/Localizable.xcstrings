@@ -53216,23 +53216,6 @@
         }
       }
     },
-    "platform.widget.leaveBy.takes": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{duration} to {place}"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "{duration} hasta {place}"
-          }
-        }
-      }
-    },
     "platform.widget.leaveBy.title": {
       "extractionState": "manual",
       "localizations": {
@@ -53471,23 +53454,6 @@
         }
       }
     },
-    "platform.widget.wantToGo.chooseCollection": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collection"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colección"
-          }
-        }
-      }
-    },
     "platform.widget.wantToGo.description": {
       "extractionState": "manual",
       "localizations": {
@@ -53586,23 +53552,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cómo te moviste esta semana"
-          }
-        }
-      }
-    },
-    "platform.widget.week.lastWeek": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last week {distance}"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La semana pasada {distance}"
           }
         }
       }

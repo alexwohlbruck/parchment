@@ -3118,7 +3118,6 @@
     <string name="platform__widget__leaveBy__leaveIn">Sal en {duration}</string>
     <string name="platform__widget__leaveBy__leaveNow">Sal ahora</string>
     <string name="platform__widget__leaveBy__or">o {depart} → {arrive}</string>
-    <string name="platform__widget__leaveBy__takes">{duration} hasta {place}</string>
     <string name="platform__widget__leaveBy__title">Hora de salir</string>
     <string name="platform__widget__lines__description">Retrasos en las líneas que usas</string>
     <string name="platform__widget__lines__none">Guarda una parada para seguir sus líneas</string>
@@ -3133,14 +3132,12 @@
     <string name="platform__widget__noPlaces">Guarda una parada o un lugar para verlo aquí</string>
     <string name="platform__widget__refresh">Actualizar</string>
     <string name="platform__widget__signIn">Inicia sesión en Parchment</string>
-    <string name="platform__widget__wantToGo__chooseCollection">Colección</string>
     <string name="platform__widget__wantToGo__description">Lugares guardados abiertos cerca de ti</string>
     <string name="platform__widget__wantToGo__none">Nada guardado está abierto cerca</string>
     <string name="platform__widget__wantToGo__openUntil">Abierto hasta las {time}</string>
     <string name="platform__widget__wantToGo__title">Quiero ir</string>
     <string name="platform__widget__wantToGo__walk">{duration} a pie</string>
     <string name="platform__widget__week__description">Cómo te moviste esta semana</string>
-    <string name="platform__widget__week__lastWeek">La semana pasada {distance}</string>
     <string name="platform__widget__week__needsHistory">Activa el historial de ubicaciones para ver tu semana</string>
     <string name="platform__widget__week__newPlaces">{count} nuevo | {count} nuevos</string>
     <string name="platform__widget__week__places">{count} lugar | {count} lugares</string>

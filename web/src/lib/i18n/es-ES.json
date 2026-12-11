@@ -5616,8 +5616,7 @@
         "leaveNow": "Sal ahora",
         "late": "Llegas {duration} tarde",
         "or": "o {depart} → {arrive}",
-        "arrive": "llegas {time}",
-        "takes": "{duration} hasta {place}"
+        "arrive": "llegas {time}"
       },
       "nearby": {
         "title": "Salidas cercanas",
@@ -5647,16 +5646,14 @@
         "description": "Lugares guardados abiertos cerca de ti",
         "openUntil": "Abierto hasta las {time}",
         "none": "Nada guardado está abierto cerca",
-        "walk": "{duration} a pie",
-        "chooseCollection": "Colección"
+        "walk": "{duration} a pie"
       },
       "week": {
         "title": "Tu semana",
         "description": "Cómo te moviste esta semana",
         "places": "{count} lugar | {count} lugares",
         "newPlaces": "{count} nuevo | {count} nuevos",
-        "needsHistory": "Activa el historial de ubicaciones para ver tu semana",
-        "lastWeek": "La semana pasada {distance}"
+        "needsHistory": "Activa el historial de ubicaciones para ver tu semana"
       },
       "noLocation": "Abre Parchment para saber dónde estás",
       "next": "Siguiente"

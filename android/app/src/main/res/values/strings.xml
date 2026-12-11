@@ -3137,7 +3137,6 @@
     <string name="platform__widget__leaveBy__leaveIn">Leave in {duration}</string>
     <string name="platform__widget__leaveBy__leaveNow">Leave now</string>
     <string name="platform__widget__leaveBy__or">or {depart} → {arrive}</string>
-    <string name="platform__widget__leaveBy__takes">{duration} to {place}</string>
     <string name="platform__widget__leaveBy__title">Leave by</string>
     <string name="platform__widget__lines__description">Delays on the lines you ride</string>
     <string name="platform__widget__lines__none">Save a stop to watch its lines</string>
@@ -3152,14 +3151,12 @@
     <string name="platform__widget__noPlaces">Save a stop or place to see it here</string>
     <string name="platform__widget__refresh">Refresh</string>
     <string name="platform__widget__signIn">Sign in to Parchment</string>
-    <string name="platform__widget__wantToGo__chooseCollection">Collection</string>
     <string name="platform__widget__wantToGo__description">Places you saved that are open nearby</string>
     <string name="platform__widget__wantToGo__none">Nothing saved is open nearby</string>
     <string name="platform__widget__wantToGo__openUntil">Open until {time}</string>
     <string name="platform__widget__wantToGo__title">Want to go</string>
     <string name="platform__widget__wantToGo__walk">{duration} walk</string>
     <string name="platform__widget__week__description">How you got around this week</string>
-    <string name="platform__widget__week__lastWeek">Last week {distance}</string>
     <string name="platform__widget__week__needsHistory">Turn on location history to see your week</string>
     <string name="platform__widget__week__newPlaces">{count} new | {count} new</string>
     <string name="platform__widget__week__places">{count} place | {count} places</string>

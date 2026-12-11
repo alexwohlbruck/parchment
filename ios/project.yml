@@ -106,14 +106,24 @@ targets:
         # Offline maps' downloads, which the system shows with the area's name and percent (21b).
         BGTaskSchedulerPermittedIdentifiers: [app.parchment.offline.download.*]
         NSSupportsLiveActivities: true
-        # The CarPlay scene beside SwiftUI's window (14h).
+        # The CarPlay scenes beside SwiftUI's window (14h): the car screen, the instrument cluster and the Dashboard.
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
+          CPSupportsInstrumentClusterNavigationScene: true
+          CPSupportsDashboardNavigationScene: true
           UISceneConfigurations:
             CPTemplateApplicationSceneSessionRoleApplication:
               - UISceneClassName: CPTemplateApplicationScene
                 UISceneConfigurationName: CarPlay
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarSceneDelegate
+            CPTemplateApplicationInstrumentClusterSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationInstrumentClusterScene
+                UISceneConfigurationName: CarPlayCluster
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).ClusterSceneDelegate
+            CPTemplateApplicationDashboardSceneSessionRoleApplication:
+              - UISceneClassName: CPTemplateApplicationDashboardScene
+                UISceneConfigurationName: CarPlayDashboard
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).DashboardSceneDelegate
         # Lets the map and animations run at 120 Hz on ProMotion iPhones instead of 60.
         CADisableMinimumFrameDurationOnPhone: true
         # Titles are keys in InfoPlist.xcstrings; the frequents are added at runtime (QuickActions).

@@ -8,6 +8,8 @@ nonisolated struct CarPlace: Equatable, Sendable {
     var subtitle: String?
     var coordinates: Coordinates
     var look: IconLook?
+    /// Home, work, school or custom, for a frequent.
+    var frequent: FrequentType?
 }
 
 /// The car's Places list (14h-a): Frequents, Recents, then Saved places, each left out when empty.
@@ -55,7 +57,8 @@ nonisolated enum CarPlaces {
         guard let coordinates = bookmark.coordinates else { return nil }
         let chip = Frequents.chipMeta(bookmark)
         let title = chip.labelKey.map { t($0) } ?? chip.title ?? bookmark.name
-        return CarPlace(id: bookmark.id, title: title, subtitle: bookmark.address?.nilIfEmpty, coordinates: coordinates, look: chip.look)
+        return CarPlace(id: bookmark.id, title: title, subtitle: bookmark.address?.nilIfEmpty, coordinates: coordinates, look: chip.look,
+                        frequent: bookmark.frequentType)
     }
 
     /// Places only, newest first; transit lines and searches aren't places to drive to.

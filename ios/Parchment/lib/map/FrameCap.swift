@@ -49,6 +49,10 @@ enum FrameCap {
         return 60
     }
 
+    /// The instrument cluster's and the Dashboard's small maps (14h-c): 30 while following, drawing only on change when
+    /// still, whatever the heat.
+    static let carSecondaryFps = 30
+
     static func placementInterval(quality: RenderTier, thermal: ThermalTier = .nominal) -> TimeInterval {
         if quality == .battery || thermal == .hot { return 0.25 }
         if thermal == .warm { return 0.20 }
@@ -75,6 +79,9 @@ enum RenderTier: Equatable {
     static func car(lowPower: Bool, thermal: ThermalTier = .nominal) -> RenderTier {
         lowPower || thermal == .hot ? .battery : .balanced
     }
+
+    /// The cluster's and the Dashboard's maps always draw at the battery tier.
+    static let carSecondary = RenderTier.battery
 
     /// One tier down, for the phone's map while a car screen draws too.
     var lowered: RenderTier { self == .high ? .balanced : .battery }

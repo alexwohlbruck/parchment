@@ -269,7 +269,7 @@ All optional. Push is on for a platform only when all of its variables are set, 
 | `APNS_KEY_ID` | The `.p8` key's id (10 characters) |
 | `APNS_TEAM_ID` | The Apple developer team id |
 | `APNS_PRIVATE_KEY` | The `.p8` file's PEM text, newlines as `\n` |
-| `APNS_BUNDLE_ID` | `app.parchment.ios` (the topic base; the location topic adds `.location-query`) |
+| `APNS_BUNDLE_ID` | `app.parchment` (the topic base; the location topic adds `.location-query`) |
 | `FCM_PROJECT_ID` | The Firebase project id |
 | `FCM_SERVICE_ACCOUNT` | The service account JSON, base64-encoded |
 

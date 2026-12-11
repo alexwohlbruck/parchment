@@ -64,6 +64,7 @@ struct MapCanvas: UIViewRepresentable {
         context.coordinator.mapTools.install(on: view)
         context.coordinator.photorealisticMark.install(on: view)
         context.coordinator.canvasDraw.install(on: view)
+        context.coordinator.routeBuilder.install(on: view)
         context.coordinator.observeRotation(of: view)
         context.coordinator.selectedPlace.setAccent(accent)
         context.coordinator.store.engine = context.coordinator
@@ -168,6 +169,7 @@ struct MapCanvas: UIViewRepresentable {
         let friendMarkers = FriendMarkers()
         let areaOverlays = AreaOverlays()
         lazy var canvasDraw = CanvasDrawLayers(canvases: canvases)
+        let routeBuilder = RouteBuilderMapLayers()
         private var draggedStop: Int?
         /// Whether the centre rode the ground before a deck lifted it.
         private var centerLifted: Bool?
@@ -813,6 +815,7 @@ struct MapCanvas: UIViewRepresentable {
             guard recognizer.state == .ended, let mapView, let style = mapView.style else { return }
             if MapContextMenuStore.shared.spot != nil { return MapContextMenuStore.shared.close() }
             if mapTools.tap(at: recognizer.location(in: mapView)) { return }
+            if routeBuilder.tap(at: recognizer.location(in: mapView)) { return }
             if friendMarkers.tap(at: recognizer.location(in: mapView)) { return }
             if canvasDraw.tap(at: recognizer.location(in: mapView), shift: recognizer.modifierFlags.contains(.shift)) { return }
             if canvases.tap(at: recognizer.location(in: mapView), hitSize: PoiTap.hitSize) { return }
@@ -1005,6 +1008,7 @@ struct MapCanvas: UIViewRepresentable {
             }
             transitVehicles.attach(to: style)
             mapTools.attach(to: style, styleJSON: styleJSON)
+            routeBuilder.attach(to: style, styleJSON: styleJSON)
             streetView.attach(to: mapView)
             friendMarkers.attach(to: mapView)
             canvases.attach(to: mapView)
@@ -1161,11 +1165,13 @@ struct MapCanvas: UIViewRepresentable {
             streetView.cameraChanged()
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
+            routeBuilder.cameraDidChange()
         }
 
         func mapView(_ mapView: MLNMapView, regionDidChangeWith reason: MLNCameraChangeReason, animated: Bool) {
             mapTools.cameraDidChange()
             canvasDraw.cameraDidChange()
+            routeBuilder.cameraDidChange()
             let wait = guidedMove.restsIn(at: CACurrentMediaTime())
             guard wait <= 0 else {
                 publishOrientation(mapView)

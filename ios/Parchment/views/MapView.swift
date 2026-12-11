@@ -121,7 +121,7 @@ struct MapView: View {
     }
 
     private var routeLine: RouteLineDrawing? {
-        guard let route = RoutesStore.shared.openRoute, let body = RouteEnvelope.body(route) else { return nil }
+        guard !RouteBuilderStore.shared.isActive, let route = RoutesStore.shared.openRoute, let body = RouteEnvelope.body(route) else { return nil }
         return RouteLineDrawing(geometry: body.geometry, mode: route.mode)
     }
 

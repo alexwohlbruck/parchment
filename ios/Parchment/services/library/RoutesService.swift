@@ -24,6 +24,43 @@ struct RoutesService {
         try await api.delete("library/routes/\(id)", server: server)
     }
 
+    /// `replayCreate`: mints the row for its id, then fills it with the sealed metadata and the content.
+    func create(mode: String, scheme: CollectionScheme, metadata: CollectionMetadata, body: JSONValue, seed: Data, userId: String,
+                server: URL) async throws -> SavedRoute {
+        let minted: JSONValue = try await api.post("library/routes", body: JSONValue.object([
+            "mode": .string(mode), "scheme": .string(scheme.rawValue), "isPublic": .bool(false),
+        ]), server: server)
+        guard let route = SavedRoute(json: minted) else { throw ApiError.emptyResponse }
+        return try await update(route.id, mode: mode, scheme: scheme, metadata: metadata, body: body, seed: seed, userId: userId, server: server)
+    }
+
+    /// `replayUpdate` with every field: the metadata re-sealed and the content in the route's scheme.
+    func update(_ id: String, mode: String, scheme: CollectionScheme, metadata: CollectionMetadata, body: JSONValue, seed: Data,
+                userId: String, server: URL) async throws -> SavedRoute {
+        var fields = try Self.content(body, scheme: scheme, seed: seed, userId: userId, id: id)
+        fields["mode"] = .string(mode)
+        fields["metadataEncrypted"] = .string(try LibraryCrypto.sealRecord(.routeMetadata, plaintext: metadata.plaintext, seed: seed,
+                                                                           userId: userId, id: id))
+        let json: JSONValue = try await api.put("library/routes/\(id)", body: JSONValue.object(fields), server: server)
+        guard var route = SavedRoute(json: json) else { throw ApiError.emptyResponse }
+        route.metadata = metadata
+        if scheme == .userE2ee { route.openedBody = body.objectValue }
+        return route
+    }
+
+    /// `buildContentPayload`: a shareable route's body and stat columns in the clear, a private one's sealed with the
+    /// columns nulled.
+    static func content(_ body: JSONValue, scheme: CollectionScheme, seed: Data, userId: String, id: String) throws -> [String: JSONValue] {
+        if scheme == .userE2ee {
+            let sealed = try LibraryCrypto.sealRecord(.routeBody, plaintext: JSONText.string(body), seed: seed, userId: userId, id: id)
+            return ["bodyEncrypted": .string(sealed), "body": .null, "distance": .null, "duration": .null,
+                    "elevationGain": .null, "elevationLoss": .null]
+        }
+        let stats = body["stats"]
+        return ["body": body, "distance": stats?["distance"] ?? .null, "duration": stats?["duration"] ?? .null,
+                "elevationGain": stats?["elevationGain"] ?? .null, "elevationLoss": stats?["elevationLoss"] ?? .null]
+    }
+
     func setArchived(_ id: String, _ archived: Bool, server: URL) async throws -> String? {
         try await LibraryArchive.set("library/routes/\(id)/archive", archived, api: api, server: server)
     }

@@ -1,10 +1,17 @@
 import SwiftUI
 
-/// `RouteList.vue`: the unarchived routes with search and sort. Drawing and importing wait for the Route builder.
+/// `RouteList.vue`: the unarchived routes with search and sort, and the add menu: draw a route or import a GPX or KML file.
 struct RoutesView: View {
     @State private var query = ""
     @State private var sort = LibrarySort.State()
     @State private var actions = RouteActions()
+    @State private var picking = false
+    @State private var imported: ImportedTrack?
+
+    private struct ImportedTrack: Identifiable {
+        let track: RouteImport.Track
+        let id = UUID()
+    }
     @Environment(\.scenePhase) private var scenePhase
 
     private let store = RoutesStore.shared
@@ -26,10 +33,28 @@ struct RoutesView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 LibrarySortMenu(sort: $sort, fields: [.name, .updatedAt, .distance])
+                Menu {
+                    Button("library.routeImport.draw", systemImage: "pencil.and.scribble") { router.push(.routeBuilder) }
+                    Button("library.routeImport.action", systemImage: "square.and.arrow.down") { picking = true }
+                } label: {
+                    Label("library.actions.newRoute", systemImage: "plus")
+                }
             }
             SheetCloseRoom()
         }
         .routeActions(actions)
+        .fileImporter(isPresented: $picking, allowedContentTypes: RouteImportSheet.types) { result in
+            guard case .success(let url) = result else { return }
+            Task {
+                switch await RouteImportSheet.read(url) {
+                case .success(let track): imported = ImportedTrack(track: track)
+                case .failure(let failure): BannerStore.shared.error(String(localized: failure.key))
+                }
+            }
+        }
+        .sheet(item: $imported) { item in
+            RouteImportSheet(track: item.track) { router.push(.routeBuilder) }
+        }
         .task { await store.refresh() }
         .refreshable { await store.refresh() }
         .onChange(of: scenePhase) { _, phase in
@@ -50,7 +75,12 @@ struct RoutesView: View {
                 } else if store.isOffline {
                     OfflineListState(retry: { Task { await store.refresh() } })
                 } else {
-                    ContentUnavailableView(String(localized: "library.empty.noRoutes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    ContentUnavailableView {
+                        Label(String(localized: "library.empty.noRoutes"), systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    } actions: {
+                        Button("library.routeImport.draw") { router.push(.routeBuilder) }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             } else if !query.isEmpty {
                 LibraryEmptyState(kind: .noMatch { query = "" }, singular: String(localized: "library.entities.routes.title.singular"),

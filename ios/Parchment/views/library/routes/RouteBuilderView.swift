@@ -1,10 +1,238 @@
+import ParchmentKit
 import SwiftUI
 
+/// `RouteBuilder.vue`: the route being drawn, in the sheet while the map takes the taps. New at `/routes/new` (or a
+/// file waiting in `pendingImport`), an edit at `/routes/:id/edit`.
 struct RouteBuilderView: View {
     let route: AppRoute
 
+    @State private var saving = false
+    @State private var sharing: SharedFile?
+    @State private var releaseUndo: (() -> Void)?
+
+    private struct SharedFile: Identifiable {
+        let url: URL
+        var id: String { url.absoluteString }
+    }
+
+    private let store = RouteBuilderStore.shared
+    private let router = Router.shared
+
     var body: some View {
-        PlaceholderPage(route: route)
-            .navigationTitle(route == .routeBuilder ? "library.actions.newRoute" : "general.edit")
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                modePicker
+                RouteBuilderOptions(store: store)
+                shapingRow
+                stats
+                actions
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+        }
+        .navigationTitle(Text(store.editingRouteId == nil ? "library.routeBuilder.title.create" : "library.routeBuilder.title.edit"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { SheetCloseRoom() }
+        .sheet(isPresented: $saving) {
+            RouteSaveSheet(store: store) { saved in
+                saving = false
+                if store.editingRouteId != nil { router.back() } else { router.replace(with: .routeDetail(id: saved.id)) }
+            }
+        }
+        .sheet(item: $sharing) { file in
+            ActivityView(url: file.url, title: name).presentationDetents([.medium, .large])
+        }
+        .task(id: route) { await load() }
+        .onAppear { releaseUndo = HistoryStore.shared.claim(.init(undo: store.undo, redo: store.redo)) }
+        .onDisappear {
+            releaseUndo?()
+            if !router.contentStack.contains(route) { store.reset() }
+        }
+    }
+
+    private var name: String { store.suggestedName.nilIfEmpty ?? String(localized: "library.routeBuilder.defaultName") }
+
+    private var modePicker: some View {
+        Picker(selection: Binding(get: { store.mode }, set: store.setMode)) {
+            ForEach([RouteModes.walking, RouteModes.cycling, RouteModes.driving], id: \.self) { mode in
+                Label(RouteModes.label(mode), systemImage: Self.symbol(mode)).labelStyle(.iconOnly).tag(mode)
+            }
+        } label: {
+            Text("directions.title")
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private static func symbol(_ mode: String) -> String {
+        switch mode {
+        case RouteModes.cycling: "bicycle"
+        case RouteModes.driving: "car.fill"
+        default: "figure.walk"
+        }
+    }
+
+    private var shapingRow: some View {
+        HStack(spacing: 4) {
+            shaping("general.undo", "arrow.uturn.backward", enabled: store.canUndo, store.undo)
+            shaping("general.redo", "arrow.uturn.forward", enabled: store.canRedo, store.redo)
+            shaping("library.routeBuilder.reverse", "arrow.left.arrow.right", enabled: store.canRoute, store.reverse)
+            shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.outAndBack", "repeat",
+                    enabled: store.canRoute && !store.isClosedLoop, store.outAndBack)
+            shaping(store.isClosedLoop ? "library.routeBuilder.alreadyLoop" : "library.routeBuilder.closeLoop", "arrow.trianglehead.counterclockwise",
+                    enabled: store.canRoute && !store.isClosedLoop, store.closeLoop)
+            Spacer()
+            Menu {
+                Button("library.routeBuilder.exportGpx", systemImage: "square.and.arrow.down", action: exportGpx).disabled(!store.canRoute)
+                Divider()
+                Button("library.routeBuilder.removeLastPoint", systemImage: "arrow.uturn.left", action: store.removeLast).disabled(!store.hasWaypoints)
+                Button("library.routeBuilder.clearAll", systemImage: "trash", role: .destructive, action: store.clear).disabled(!store.hasWaypoints)
+            } label: {
+                Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .accessibilityLabel(Text("general.more"))
+        }
+        .font(.body)
+        .buttonStyle(.borderless)
+    }
+
+    private func shaping(_ key: LocalizedStringKey, _ symbol: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .disabled(!enabled)
+        .accessibilityLabel(Text(key))
+        .help(Text(key))
+    }
+
+    @ViewBuilder
+    private var stats: some View {
+        if !store.canRoute {
+            Text("library.routeBuilder.hint")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                ZStack(alignment: .topTrailing) {
+                    if let path = store.path {
+                        RouteStatsCard(stats: RouteBody.Stats(distance: path.stats.distance, duration: path.stats.duration,
+                                                              elevationGain: path.stats.elevationGain, elevationLoss: path.stats.elevationLoss))
+                    } else {
+                        Text(verbatim: "—").font(.title2.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                            .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
+                    }
+                    if store.isRouting { ProgressView().padding(16) }
+                }
+                if let error = store.routeError {
+                    Text(verbatim: error).font(.footnote).foregroundStyle(.red)
+                }
+            }
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 8) {
+            Button {
+                if let directions = store.directions { router.push(directions) }
+            } label: {
+                Text("directions.title").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            Button { saving = true } label: {
+                Text(store.editingRouteId == nil ? "library.routeBuilder.save.route" : "library.routeBuilder.save.changes").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+        }
+        .controlSize(.large)
+        .disabled(!store.canRoute)
+    }
+
+    private func exportGpx() {
+        let body = RouteBody(json: store.body.objectValue ?? [:])
+        let file = FileManager.default.temporaryDirectory.appending(path: GeoWrite.filename(name, extension: "gpx"))
+        guard (try? RouteGpx.gpx(name: name, description: nil, mode: store.mode, body: body).write(to: file, atomically: true, encoding: .utf8)) != nil
+        else { return }
+        sharing = SharedFile(url: file)
+    }
+
+    /// Keeps a drawing in progress when the page comes back; otherwise opens what the route names.
+    private func load() async {
+        guard store.session != route || !store.isActive else { return }
+        switch route {
+        case .routeBuilderEdit(let id):
+            store.start(route)
+            guard case .found(let saved) = await RoutesStore.shared.fetch(id), let body = saved.body else { return }
+            store.startEditing(route, routeId: saved.id, mode: saved.mode, scheme: saved.scheme, body: body, name: saved.name ?? "")
+            fit()
+        default:
+            if let imported = store.pendingImport {
+                store.pendingImport = nil
+                store.startEditing(route, routeId: nil, mode: RouteModes.walking, scheme: .serverKey,
+                                   body: ["waypoints": .array(imported.waypoints.map(\.json))], name: imported.name)
+                fit()
+            } else {
+                store.start(route)
+            }
+        }
+    }
+
+    private func fit() {
+        let points = store.geometry.map { Coordinates(lat: $0[1], lng: $0[0]) }
+        if points.count > 1 { MapStore.shared.fit(points, maxZoom: 17) }
+    }
+}
+
+/// Follow roads, Avoid hills, and for cycling Paved only and the bike: drawing options as toggle buttons.
+private struct RouteBuilderOptions: View {
+    let store: RouteBuilderStore
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                toggle("library.routeBuilder.followRoads", "point.topleft.down.to.point.bottomright.curvepath",
+                       Binding(get: { store.followRoads }, set: { store.followRoads = $0 }))
+                if store.mode != RouteModes.driving {
+                    toggle("library.routeBuilder.avoidHills", "mountain.2",
+                           Binding(get: { store.preferences.avoidHills }, set: { on in store.setPreferences { $0.avoidHills = on } }))
+                }
+                if store.mode == RouteModes.cycling {
+                    toggle("library.routeBuilder.pavedOnly", "square",
+                           Binding(get: { store.preferences.preferPaved }, set: { on in store.setPreferences { $0.preferPaved = on } }))
+                    Menu {
+                        Picker(selection: Binding(get: { store.preferences.bicycleType ?? "" },
+                                                  set: { type in store.setPreferences { $0.bicycleType = type.nilIfEmpty } })) {
+                            Text("library.routeBuilder.bikes.hybrid").tag("")
+                            Text("library.routeBuilder.bikes.road").tag("Road")
+                            Text("library.routeBuilder.bikes.gravel").tag("Mountain")
+                        } label: {
+                            EmptyView()
+                        }
+                    } label: {
+                        Label(bikeLabel, systemImage: "bicycle")
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .controlSize(.small)
+            .font(.subheadline)
+        }
+        .scrollClipDisabled()
+    }
+
+    private var bikeLabel: LocalizedStringKey {
+        switch store.preferences.bicycleType {
+        case "Road": "library.routeBuilder.bikes.road"
+        case "Mountain": "library.routeBuilder.bikes.gravel"
+        default: "library.routeBuilder.bike"
+        }
+    }
+
+    private func toggle(_ key: LocalizedStringKey, _ symbol: String, _ isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) { Label(key, systemImage: symbol) }
+            .toggleStyle(.button)
+            .buttonStyle(.bordered)
     }
 }

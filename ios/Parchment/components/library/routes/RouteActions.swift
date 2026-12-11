@@ -86,6 +86,9 @@ struct RouteMenuItems: View {
     var onPage = false
 
     var body: some View {
+        if !route.isUnreadable {
+            Button("general.edit", systemImage: "pencil") { Router.shared.push(.routeBuilderEdit(id: route.id)) }
+        }
         if !route.isPrivate {
             if !onPage {
                 Button("library.routeDetail.copyShareLink", systemImage: "link") { actions.copyShareLink(route) }

@@ -120,6 +120,39 @@ final class RoutesStore: AccountScoped {
         }
     }
 
+    /// Saves a drawn route (`createRoute`); the answer is in the list.
+    func create(mode: String, scheme: CollectionScheme, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard let seed = identity.readableSeed else { throw IdentityStore.Failure.noSeed }
+        let route = try await service.create(mode: mode, scheme: scheme, metadata: metadata, body: body, seed: seed, userId: account.userId,
+                                             server: account.server)
+        if scope.isCurrent(account) { apply(upsert: route) }
+        return route
+    }
+
+    /// Saves an edited route in place (`updateRoute`), with Undo and Redo back to what it was.
+    func update(_ route: SavedRoute, mode: String, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        let previous = (mode: route.mode, metadata: route.metadata, body: route.body.map(JSONValue.object) ?? .object([:]))
+        let saved = try await write(route.id, scheme: route.scheme, mode: mode, metadata: metadata, body: body)
+        let name = saved.name ?? String(localized: "library.entities.routes.untitled")
+        BannerStore.shared.undoable(t("history.updated", ["name": name]), undone: t("history.changedBack", ["name": name]),
+                                    undo: { [weak self] in _ = try await self?.write(route.id, scheme: route.scheme, mode: previous.mode,
+                                                                                     metadata: previous.metadata, body: previous.body) },
+                                    redo: { [weak self] in _ = try await self?.write(route.id, scheme: route.scheme, mode: mode,
+                                                                                     metadata: metadata, body: body) })
+        return saved
+    }
+
+    private func write(_ id: String, scheme: CollectionScheme, mode: String, metadata: CollectionMetadata, body: JSONValue) async throws -> SavedRoute {
+        guard let account else { throw IdentityStore.Failure.noAccount }
+        guard let seed = identity.readableSeed else { throw IdentityStore.Failure.noSeed }
+        var saved = try await service.update(id, mode: mode, scheme: scheme, metadata: metadata, body: body, seed: seed, userId: account.userId,
+                                             server: account.server)
+        if let current = route(id) { saved.row["archivedAt"] = current.row["archivedAt"] }
+        if scope.isCurrent(account) { apply(upsert: saved) }
+        return saved
+    }
+
     func replayDelete(_ payload: JSONValue, resolveId: (String) -> String) async throws {
         guard let account, let id = payload["id"]?.stringValue else { return }
         try await service.delete(resolveId(id), server: account.server)

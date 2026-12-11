@@ -40,6 +40,8 @@ import app.parchment.lib.watch.WatchContext
 import app.parchment.lib.watch.WatchGuidanceState
 import app.parchment.lib.watch.WatchPlace
 import app.parchment.wear.R
+import app.parchment.wear.components.CenteredItems
+import app.parchment.wear.components.TopItems
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.maneuverKindOf
 import app.parchment.wear.components.placeIcon
@@ -66,8 +68,13 @@ fun HomeScreen(
     }
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
+    val short = context == null || (context.frequents.isEmpty() && context.favourites.isEmpty())
     ScreenScaffold(scrollState = state) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
+        TransformingLazyColumn(
+            state = state,
+            contentPadding = padding,
+            verticalArrangement = if (short) CenteredItems else TopItems,
+        ) {
             if (guidance != null) {
                 item {
                     TitleCard(
@@ -160,6 +167,7 @@ fun SavedPlacesScreen(context: WatchContext?, model: HomeViewModel, openPlace: (
     val times by model.times.collectAsStateWithLifecycle()
     val offline by model.offline.collectAsStateWithLifecycle()
     val favourites = context?.favourites.orEmpty()
+    LaunchedEffect(context?.favourites) { if (times.isEmpty()) model.refresh(context) }
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->

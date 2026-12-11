@@ -14,12 +14,14 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.wear.R
+import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.t
 
 /** *Signed in as …* and Sign out, which ends this watch's session only (31a *Sign-out*). */
@@ -30,9 +32,9 @@ fun AccountScreen(handle: String?, signOut: () -> Unit) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(
         scrollState = state,
-        edgeButton = { EdgeButton(onClick = { confirming = true }) { Text(stringResource(R.string.settings__auth__sessions__signOutAction)) } },
+        edgeButton = { EdgeButton(onClick = { confirming = true }, buttonSize = EdgeButtonSize.Medium) { Text(stringResource(R.string.settings__auth__sessions__signOutAction)) } },
     ) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
+        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             handle?.let {
                 item {
                     Text(

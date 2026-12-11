@@ -1,5 +1,6 @@
 package app.parchment.wear.views.guidance
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -36,6 +37,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -57,11 +59,11 @@ import kotlinx.coroutines.delay
 private const val TICK_MS = 5_000L
 
 /**
- * 31c: the phone's guidance mirrored on two vertical pages, the turn and then the trip. Page 1 asks the scaffold for the
- * scheme's primary container behind it (exception E6) through [onTurnPage].
+ * 31c: the phone's guidance mirrored on two vertical pages, the turn and then the trip. Page 1 sits on the scheme's
+ * primary container (exception E6).
  */
 @Composable
-fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, onTurnPage: (Boolean) -> Unit, done: () -> Unit) {
+fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, done: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -75,8 +77,6 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, onT
         return
     }
     val pager = rememberPagerState(pageCount = { 2 })
-    LaunchedEffect(pager.currentPage, state.arrived) { onTurnPage(pager.currentPage == 0 && !state.arrived) }
-    DisposableEffect(Unit) { onDispose { onTurnPage(false) } }
     val away = isPhoneAway(received, now)
     VerticalPagerScaffold(pagerState = pager) {
         VerticalPager(state = pager) { page ->
@@ -92,48 +92,53 @@ fun GuidanceScreen(received: WatchStore.Received?, model: GuidanceViewModel, onT
 
 @Composable
 private fun TurnPage(state: WatchGuidanceState, away: Boolean, nowMs: Long) {
-    ScreenScaffold { padding ->
-        Column(
-            Modifier.fillMaxSize().padding(padding).alpha(if (away) 0.5f else 1f),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val transit = state.transit
-            if (transit != null) {
-                transit.line?.let { LineBullet(it.name, it.colour, it.textColour) }
-                Text(state.headline, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                transit.departureAt?.let { at ->
-                    val minutes = ((at - nowMs) / 60_000).coerceAtLeast(0)
-                    Text(
-                        formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes)),
-                        style = MaterialTheme.typography.displayMedium,
-                    )
-                }
-                state.road?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-            } else {
-                maneuverKindOf(state.maneuverIcon)?.let { ManeuverGlyph(it, null, Modifier.size(48.dp)) }
-                state.distanceText?.let { Text(it, style = MaterialTheme.typography.displayMedium, maxLines = 1) }
+    ScreenScaffold(Modifier.background(MaterialTheme.colorScheme.primaryContainer)) { padding ->
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) { TurnContent(state, away, nowMs, padding) }
+    }
+}
+
+@Composable
+private fun TurnContent(state: WatchGuidanceState, away: Boolean, nowMs: Long, padding: androidx.compose.foundation.layout.PaddingValues) {
+    Column(
+        Modifier.fillMaxSize().padding(padding).alpha(if (away) 0.5f else 1f),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val transit = state.transit
+        if (transit != null) {
+            transit.line?.let { LineBullet(it.name, it.colour, it.textColour) }
+            Text(state.headline, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            transit.departureAt?.let { at ->
+                val minutes = ((at - nowMs) / 60_000).coerceAtLeast(0)
                 Text(
-                    if (state.rerouting) stringResource(R.string.guidance__banner__rerouting) else state.road ?: state.headline,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes)),
+                    style = MaterialTheme.typography.displayMedium,
                 )
-                if (state.nextHeadline != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.guidance__banner__then), style = MaterialTheme.typography.labelSmall)
-                        maneuverKindOf(state.nextManeuverIcon)?.let { ManeuverGlyph(it, null, Modifier.size(16.dp)) }
-                        Text(state.nextHeadline.orEmpty(), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+            }
+            state.road?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        } else {
+            maneuverKindOf(state.maneuverIcon)?.let { ManeuverGlyph(it, null, Modifier.size(48.dp)) }
+            state.distanceText?.let { Text(it, style = MaterialTheme.typography.displayMedium, maxLines = 1) }
+            Text(
+                if (state.rerouting) stringResource(R.string.guidance__banner__rerouting) else state.road ?: state.headline,
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (state.nextHeadline != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.guidance__banner__then), style = MaterialTheme.typography.labelSmall)
+                    maneuverKindOf(state.nextManeuverIcon)?.let { ManeuverGlyph(it, null, Modifier.size(16.dp)) }
+                    Text(state.nextHeadline.orEmpty(), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            state.progress?.let { progress ->
-                LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-            }
-            if (away) Text(stringResource(R.string.watch__guidance__phoneAway), style = MaterialTheme.typography.labelMedium)
         }
+        state.progress?.let { progress ->
+            LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        if (away) Text(stringResource(R.string.watch__guidance__phoneAway), style = MaterialTheme.typography.labelMedium)
     }
 }
 

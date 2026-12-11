@@ -14,7 +14,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
@@ -72,7 +71,6 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?) {
     val received by container.store.guidance.collectAsStateWithLifecycle()
     val phone by container.phone.phone.collectAsStateWithLifecycle()
     var signingInAs by remember { mutableStateOf(fixture?.signingInAs) }
-    var turnPage by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         container.sessions.session.drop(1).collect { next ->
             if (next != null) {
@@ -82,8 +80,7 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?) {
             }
         }
     }
-    val tint = if (turnPage) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.background
-    AppScaffold(containerColor = tint) {
+    AppScaffold {
         when {
             signingInAs != null -> SigningInScreen(signingInAs?.ifEmpty { null })
             session == null -> {
@@ -100,13 +97,13 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?) {
                 }
                 SignInScreen(signIn)
             }
-            else -> SignedIn(container, deps, fixture?.start ?: "home", phoneInReach = deps.phoneInReach ?: (phone != null), onTurnPage = { turnPage = it })
+            else -> SignedIn(container, deps, fixture?.start ?: "home", phoneInReach = deps.phoneInReach ?: (phone != null))
         }
     }
 }
 
 @Composable
-private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, phoneInReach: Boolean, onTurnPage: (Boolean) -> Unit) {
+private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, phoneInReach: Boolean) {
     val scope = rememberCoroutineScope()
     val nav = rememberSwipeDismissableNavController()
     val context by container.store.context.collectAsStateWithLifecycle()
@@ -146,8 +143,7 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, p
         }
         composable(STEPS) { route?.let { StepsScreen(it, context?.settings?.metric ?: true) } }
         composable(GUIDANCE) {
-            GuidanceScreen(received, guidance, onTurnPage) {
-                onTurnPage(false)
+            GuidanceScreen(received, guidance) {
                 nav.popBackStack(HOME, inclusive = false)
             }
         }

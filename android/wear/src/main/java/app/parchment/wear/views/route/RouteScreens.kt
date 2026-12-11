@@ -30,6 +30,7 @@ import androidx.wear.compose.material3.ButtonGroup
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconToggleButton
 import androidx.wear.compose.material3.ListHeader
@@ -79,6 +80,7 @@ fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps:
                     }
                 },
                 enabled = canStart,
+                buttonSize = if (phoneInReach) EdgeButtonSize.Medium else EdgeButtonSize.Large,
             ) {
                 Text(stringResource(if (phoneInReach) R.string.guidance__start else R.string.watch__route__startOnPhone), textAlign = TextAlign.Center)
             }
@@ -116,21 +118,18 @@ fun RouteOverviewScreen(model: RouteViewModel, phoneInReach: Boolean, openSteps:
                     plan.arriveAt?.let { at -> item { Caption(t(R.string.guidance__background__eta, "time" to clock(at)), spec) } }
                     plan.firstRide?.let { ride ->
                         item {
-                            FlowRow(
-                                Modifier.fillMaxWidth().transformedHeight(this, spec),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
-                            }
-                        }
-                        item { Caption(t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)), spec) }
-                    }
-                    plan.leaveBy?.let { leave ->
-                        val minutes = Duration.between(Instant.now(), leave).toMinutes()
-                        if (minutes in 1..60) {
-                            item {
-                                Caption(t(R.string.platform__widget__leaveBy__leaveIn, "duration" to formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))), spec)
+                            Card(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    plan.lines.forEach { LineBullet(it.name, it.colour, it.textColour) }
+                                }
+                                Text(t(R.string.guidance__recovery__fromAt, "stop" to ride.stop.orEmpty(), "time" to clock(ride.departAt)), style = MaterialTheme.typography.bodySmall)
+                                plan.leaveBy?.let { leave ->
+                                    val minutes = Duration.between(Instant.now(), leave).toMinutes()
+                                    if (minutes in 1..60) {
+                                        val duration = formatDurationLong(minutes * 60.0, stringResource(R.string.directions__duration__hoursLong), stringResource(R.string.directions__duration__minutes))
+                                        Text(t(R.string.platform__widget__leaveBy__leaveIn, "duration" to duration), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
                             }
                         }
                     }

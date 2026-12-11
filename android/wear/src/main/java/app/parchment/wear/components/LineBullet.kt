@@ -23,7 +23,7 @@ import app.parchment.lib.transit.isCompactBullet
 /** Exception E2: a transit line's bullet in its own colours, which are data; sized to the label text style. */
 @Composable
 fun LineBullet(name: String, colour: String?, textColour: String?, modifier: Modifier = Modifier, description: String = name) {
-    val fill = Color(bulletHex(colour).toColorInt())
+    val fill = Color("#${bulletHex(colour)}".toColorInt())
     val ink = Color(bulletTextColor(colour, textColour).toColorInt())
     val compact = isCompactBullet(name)
     Box(

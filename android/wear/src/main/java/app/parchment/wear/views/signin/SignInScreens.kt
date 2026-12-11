@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -20,7 +19,9 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
@@ -29,6 +30,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.wear.R
+import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.t
 import app.parchment.wear.services.auth.spacedUserCode
 
@@ -56,18 +58,17 @@ private fun SignedOut(failed: Boolean, onPhone: () -> Unit, useCode: () -> Unit)
     ScreenScaffold(
         scrollState = state,
         edgeButton = {
-            EdgeButton(onClick = onPhone) {
+            EdgeButton(onClick = onPhone, buttonSize = EdgeButtonSize.Medium) {
                 Text(stringResource(R.string.watch__signIn__onPhone), textAlign = TextAlign.Center)
             }
         },
     ) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
-            item {
-                Icon(painterResource(R.drawable.ic_launcher_monochrome), contentDescription = null, Modifier.size(48.dp).transformedHeight(this, spec))
-            }
+        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             item { Line(stringResource(R.string.app_name), spec, MaterialTheme.typography.titleMedium) }
             item {
-                Line(stringResource(if (failed) R.string.watch__link__failed else R.string.watch__signIn__title), spec, MaterialTheme.typography.bodyMedium)
+                ListSubHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(stringResource(if (failed) R.string.watch__link__failed else R.string.watch__signIn__title), textAlign = TextAlign.Center)
+                }
             }
             item {
                 Button(
@@ -92,7 +93,7 @@ private fun Waiting(text: String?) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
+        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             item { CircularProgressIndicator(Modifier.size(40.dp).transformedHeight(this, spec)) }
             if (text != null) {
                 item {
@@ -109,7 +110,7 @@ private fun CodeShown(code: String) {
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = state) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
+        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             item { Line(code, spec, MaterialTheme.typography.displayMedium) }
             item { Line(stringResource(R.string.watch__signIn__codeHint), spec, MaterialTheme.typography.bodyMedium) }
         }
@@ -122,9 +123,9 @@ private fun CodeEnded(message: String, newCode: () -> Unit) {
     val spec = rememberTransformationSpec()
     ScreenScaffold(
         scrollState = state,
-        edgeButton = { EdgeButton(onClick = newCode) { Text(stringResource(R.string.watch__signIn__newCode), textAlign = TextAlign.Center) } },
+        edgeButton = { EdgeButton(onClick = newCode, buttonSize = EdgeButtonSize.Large) { Text(stringResource(R.string.watch__signIn__newCode), textAlign = TextAlign.Center) } },
     ) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding) {
+        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
             item { Line(message, spec, MaterialTheme.typography.titleMedium) }
         }
     }

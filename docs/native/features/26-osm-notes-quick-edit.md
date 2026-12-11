@@ -35,8 +35,7 @@ This feature clones:
   1. `GET /integrations/osm/authorize` → `{ url, manualCallback }`. With `manualCallback: true` the registered redirect isn't this server, so the app can't finish: say `settings.integrations.osm.authError`.
   2. Open `url` in the system auth browser. OpenStreetMap returns to the server's `/integrations/osm/callback`, which redirects to `<web origin>/oauth/osm.html?status=connected|error&message=…`.
   3. On that callback: `status=connected` → refresh the configured integrations, then `GET /integrations/osm/profile`, toast `settings.integrations.osm.connected`, and the view re-renders as connected with whatever the user had typed intact. `status=error` → toast `message`, else `settings.integrations.osm.authError`. Cancelled → nothing.
-- **iOS:** SwiftUI's `webAuthenticationSession` with `callback: .https(host: "map.parchment.app", path: "/oauth/osm.html")` and the shared browser session (the associated domains already list `webcredentials:map.parchment.app`).
-- **Android:** a Custom Tab; `/oauth/osm.html` joins 13h's verified App Link filter and `MainActivity` turns it into an `OsmConnected(status, message)` event the open view consumes. Nothing needs to survive process death: the server holds the state token and the result lives in the account.
+- **Both apps** go through 28a's shared `OsmConnectService` (see 28 *OpenStreetMap sign-in*): iOS's system web authentication session returning on `https://map.parchment.app/oauth/osm.html`; Android's Custom Tab with that path in 13h's App Link filter, handed to `OsmConnectService.callbacks` and consumed by the open Connect button. Nothing needs to survive process death: the server holds the state token and the result lives in the account.
 - **Off the hosted server** the button isn't offered and the description is the web's `quickEdit.connectDescription` (connect on the web).
 
 ## Notes on the map (`notes-layer.service.ts`, `notes.store.ts`, `note-tiles.ts`)
@@ -184,14 +183,34 @@ Under `/tmp/parchment-native/26/<platform>/`, light and dark:
 | `quick-edit-new-form` | new place form with duplicates |
 | `context-menu` | the long-press card with Add note and Edit → Add a place |
 
-## As built (2026-12-10)
+## As built (2026-12-11)
 
-Written on both apps from this spec. The run stopped early: free disk on the shared Mac fell under 6 GB while other agents were building, so nothing was run, tested or shot.
+Built on both apps from this spec, merged with `feature/native-apps`, and checked on the iPhone 17 Pro simulator (iOS 26.2) and a Pixel 7 AVD (API 35) against production's public reads through a screenshot proxy that fakes the session and refuses every write. Writes ran on `osm-fixture`, so nothing reached OpenStreetMap.
 
-- **iOS:** all of *Scope* is written. Three builds got through the whole app except one error each, fixed in turn; the last fix (`FeatureChip` split out for the type checker) hasn't been compiled. `OsmEditingTests`, the new route cases and the context menu test haven't been run.
-- **Android:** all of *Scope* is written but never compiled, so expect compile errors on the first build. `OsmEditingTest`, `UnmappedPlaceTest`, `RoutePathTest` and `ContextMenuItemsTest` haven't been run.
-- **Both:** the OSM Notes row is now offered in the layer selector (it was hidden as undrawable). `osm-fixture` (iOS `-osm-fixture YES`, Android `--ez osm-fixture true`) makes the account read as connected, seeds three Charlotte notes and answers every write locally.
-- **Still to do:** build and fix both apps, run the unit tests, the acceptance checks against production reads with the fixture for writes, and the screenshot pass into `/tmp/parchment-native/26/`.
+- **Shared sign-in:** both apps connect through 28a's `OsmConnectService` (iOS `services/integrations/OsmConnectService.swift`; Android `services/integrations/OsmConnectService.kt` with `OsmCallback` and the one `/oauth/osm.html` App Link branch in `MainActivity`). 26's own authorize, callback and profile code is gone; `OsmAccountService` keeps only what editing needs: connected (`IntegrationsStore.osmDisplayName`), name, avatar and `GET /osm/config`. Connecting clears the notes cache.
+- **Layer selector:** OSM Notes is now offered on both apps (it was hidden as undrawable).
+- **Fixture and hooks:** `osm-fixture` (iOS `-osm-fixture YES`, Android `--ez osm-fixture true`) makes the account read as connected, seeds three Charlotte notes and two duplicates, and answers every write locally. Screenshot states open from iOS `-expand` / Android `--es osm-expand`: section ids (`features`, `contact`, `all`), `closed`, `changes`, `query:<text>` and `preset:<id>`.
+- **Tests:**
+  - iOS: `OsmEditingTests` (tiles, cache, comments, field groups, widgets, tag edits) and `RouteParserTests` pass, 32 tests together, as do `ContextMenuItemsTests`.
+  - iOS `ParchmentUITests/OsmEditingTests` runs the acceptance flows: comment, resolve and reopen; Add note from the long-press card and submit; a feature chip cycling and Save; Mark as closed; a new place found by type, with duplicates.
+  - Android `OsmEditingTest`, `OsmServicesTest` (request paths against MockWebServer), `UnmappedPlaceTest`, `RoutePathTest` and `ContextMenuItemsTest` pass, with the whole Android unit suite (2,506 tests).
+  - The same acceptance flows were driven on the AVD through uiautomator and passed.
+- **Fixed in the design pass:**
+  - iOS: the status pill moved out of the toolbar, where it was truncated, into the note header.
+  - iOS: the wordless resolve caption no longer wraps into a column, and multi-select labels read in the primary colour.
+  - iOS: the collapsed form sections share one grouped list, as Settings does, instead of a card each.
+  - iOS: the type picker's search task had been attached to an `EmptyView` and never ran.
+  - Android: every query (`notes?bbox`, preset search, duplicates, pending edits) lacked its `?`, so notes came only from the fixture and searches found nothing.
+  - Android: the note composer is pinned to what shows of the sheet (`LocalSheetHiddenBottom`), and focusing any field raises the sheet above the keyboard (`LocalSheetRaise`).
+  - Android: the camera now waits for the style before flying to a note or point, and the centre pin falls back to a symbol until the style's pin image loads.
+- **Screenshots:** `/tmp/parchment-native/26/ios/` and `/tmp/parchment-native/26/android/`, light and dark: `notes-layer`, `note-detail-open`, `note-detail-closed`, `note-create`, `context-menu`, `connect-prompt`, and `quick-edit-element`, `-sections`, `-all-tags`, `-closed`, `-new-picker` and `-new-form`. The connect prompt shows the off-hosted-server wording, because the proxy isn't the hosted server.
+- **Not run live:**
+  - the OpenStreetMap sign-in round trip (no OSM account, and the proxy isn't the hosted server)
+  - real writes
+  - a 409 conflict
+  - the place's "Not on the map yet" buttons (no web-found place to open)
+  - TalkBack and VoiceOver passes
+- **Server note:** `GET /osm/duplicates` returned no results anywhere tried in Charlotte, even next to existing cafés, so the duplicates list was shot from the fixture.
 
 ## Platform differences
 

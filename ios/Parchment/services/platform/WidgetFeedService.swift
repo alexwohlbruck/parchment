@@ -49,6 +49,7 @@ final class WidgetFeedService {
         let feed = WidgetFeedFile.read()
         (feed.wantToGo.compactMap(\.photo) + feed.friends.compactMap(\.avatar) + feed.maps.values.map(\.file)).forEach(AppGroup.remove)
         WidgetFeedFile.clear()
+        TripMemoryFile.clear()
         BulletIndexService.clear()
     }
 
@@ -76,13 +77,7 @@ final class WidgetFeedService {
     /// The lines saved trips ride, in the colours the trip card draws them.
     private func tripLines() -> [WatchedLine] {
         SavedTripsStore.shared.trips.filter { !$0.isArchived }.compactMap(\.body).compactMap { TripResponse.stored($0.trip) }
-            .flatMap(\.segments).compactMap { segment -> WatchedLine? in
-                guard let id = segment.transitDetails?["route"]?["id"]?.stringValue else { return nil }
-                let (feedId, routeId) = TransitAlerts.splitFeedId(id)
-                return WatchedLine(feedId: feedId.nilIfEmpty, routeId: routeId, name: segment.lineLongName?.nilIfEmpty ?? "",
-                                   bullet: LineBullet(label: segment.lineName ?? "", color: segment.lineColor, textColor: segment.lineTextColor,
-                                                      shape: segment.lineShape))
-            }
+            .flatMap(\.segments).compactMap(TripMemoryService.watchedLine)
     }
 
     /// Hours change rarely: the places are read again once a day, or when the app is far from where it last read them.

@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         val typing = getSystemService(InputMethodManager::class.java)?.isAcceptingText == true
         val container = (application as ParchmentApp).container
         if (container.keyShortcuts.dispatch(event, typing)) return true
-        if (undoShortcut(event, container.historyStore, typing)) return true
+        if (!container.keyShortcuts.held && undoShortcut(event, container.historyStore, typing)) return true
         return super.dispatchKeyEvent(event)
     }
 

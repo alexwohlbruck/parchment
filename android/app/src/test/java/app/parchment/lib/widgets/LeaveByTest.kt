@@ -96,4 +96,31 @@ class LeaveByTest {
         assertEquals("7th St", plans[0].rides.first().from)
         assertEquals(thursday(8, 57), plans[1].leaveMs)
     }
+
+    @Test
+    fun `the countdown rounds down to whole minutes and changes as the next minute starts`() {
+        val leave = thursday(8, 30)
+        val now = leave - (5 * 60_000L + 46_000L)
+        assertEquals(LeaveCountdown(5, leave - 5 * 60_000L + 1), leaveCountdown(leave, now))
+        assertEquals(4, leaveCountdown(leave, leave - 5 * 60_000L + 1).minutes)
+    }
+
+    @Test
+    fun `past an hour the countdown keeps to quarter hours`() {
+        val leave = thursday(10)
+        val countdown = leaveCountdown(leave, leave - 83 * 60_000L)
+        assertEquals(75, countdown.minutes)
+        assertEquals(leave - 75 * 60_000L + 1, countdown.nextChangeMs)
+        assertEquals(59, leaveCountdown(leave, leave - 60 * 60_000L + 1).minutes)
+    }
+
+    @Test
+    fun `leave by redraws at the next minute or status change, and not once the plans are gone`() {
+        val leave = thursday(8, 30)
+        val plan = LeavePlan(leave, leave + 30 * 60_000L, "transit")
+        assertEquals(leave - 9 * 60_000L + 1, leaveByRedrawAtMs(listOf(plan), null, leave - 9 * 60_000L - 20_000L))
+        assertEquals(leave - 60_000L, leaveByRedrawAtMs(listOf(plan), null, leave - 90_000L))
+        assertEquals(leave + LEAVE_GRACE_MS, leaveByRedrawAtMs(listOf(plan), null, leave))
+        assertNull(leaveByRedrawAtMs(listOf(plan), null, leave + LEAVE_GRACE_MS + 1))
+    }
 }

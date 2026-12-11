@@ -27,15 +27,16 @@ struct TripStripView: View {
                     if !model.profiles.isEmpty {
                         silhouette(model, px: px).frame(height: Self.profileHeight)
                     }
-                    TripBar(trip: trip, start: Self.inset, end: width - Self.inset)
+                    let markerX = progress.map { px(TripStrip.x(model, strip, index: $0.segment, offset: $0.offset)) }
+                    TripBar(trip: trip, start: Self.inset, end: width - Self.inset, marker: markerX.map { $0 - Self.inset })
                         .offset(y: barTop(model))
                     ForEach(Array(stops.filter { $0.role != .via }.enumerated()), id: \.offset) { _, stop in
                         WaypointNode(place: stop.place, size: 20)
                             .scaleEffect(0.8)
                             .position(x: stop.role == .origin ? Self.inset / 2 : width - Self.inset / 2, y: barTop(model) + TripBar.height / 2)
                     }
-                    if let progress {
-                        marker(at: px(TripStrip.x(model, strip, index: progress.segment, offset: progress.offset)), width: width, model: model)
+                    if let markerX {
+                        marker(at: markerX, width: width, model: model)
                     }
                 }
             }

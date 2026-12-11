@@ -180,6 +180,7 @@ final class GuidanceStore {
                            richGuidance: AuthStore.shared.hasPermission(.only(.premiumNavigation)),
                            headingHome: GuidanceDisplay.endsAtHome(route.points.last, home: Self.home))
         session = next
+        TripMemoryService.record(trip, segments: segments)
         setLanes(from: route)
         placeRides(next)
         engine = GuidanceEngine(route)

@@ -41,7 +41,7 @@ struct LeaveByProvider: TimelineProvider {
                                             places: snapshot.places.map(LeaveByDestination.init), patterns: feed.patterns, trips: feed.trips)
         guard let destination = WidgetCycle.pick(ranked, widget: Self.kind, now: now) else { return once(.noPlaces) }
         guard let here else { return once(.noLocation(destination)) }
-        let mode = snapshot.mode ?? "driving"
+        let mode = TripMemoryFile.read().mode(to: destination.coordinates) ?? snapshot.mode ?? "driving"
         let plans = await WidgetSources.plans(from: here, to: destination, mode: mode, api: api, now: now)
         let more = ranked.count > 1
         let first = plans.first { LeaveByStatus.of(leave: $0.leave, arrive: $0.arrive, arriveBy: destination.arriveBy, now: now) != nil }

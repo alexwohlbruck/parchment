@@ -21,6 +21,7 @@ import app.parchment.services.platform.SystemSearchIndex
 import app.parchment.lib.platform.systemSearchEntries
 import app.parchment.services.platform.DirectionsHomeTile
 import app.parchment.services.platform.PlatformSnapshotStore
+import app.parchment.services.widgets.TripMemoryRecorder
 import app.parchment.services.widgets.WidgetStore
 import app.parchment.services.widgets.WidgetSurfaces
 import app.parchment.services.widgets.WidgetRefreshWorker
@@ -559,6 +560,7 @@ class AppContainer(context: Context) {
         premium = premiumNavigation,
         home = { bookmarksStore.bookmarks.value.firstOrNull { it.frequentType == "home" }?.let { Coordinates(it.lat, it.lng) } },
         rememberFreeMode = { storage.set(FREE_ROAM_MODE, it.id) },
+        tripStarted = { trip, segments -> TripMemoryRecorder.record(context, scope, widgetStore, trip, segments) },
     )
     /** The free-roam mode last started, which My location offers first. */
     val freeRoamMode: StateFlow<FreeMode> = storage.state(FREE_ROAM_MODE) { id -> FreeMode.entries.find { it.id == id } ?: FreeMode.Driving }

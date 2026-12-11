@@ -45,6 +45,7 @@ struct MapCanvas: UIViewRepresentable {
         view.compassView.compassVisibility = .hidden
         view.logoView.isHidden = true
         view.attributionButtonPosition = .bottomLeft
+        AttributionButton.style(view.attributionButton)
         view.attributionButtonMargins = MapCanvas.phoneAttributionMargins
         view.maximumPitch = MapCamera.maxPitch
         // Rotation snapping is the settings' to decide (`RotationSnap`).

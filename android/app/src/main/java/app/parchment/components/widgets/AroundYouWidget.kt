@@ -103,30 +103,23 @@ class AroundYouWidget : GlanceAppWidget() {
         return strings.t("platform.widget.around.friendAway", mapOf("name" to nearest.friend.name.substringBefore(' '), "duration" to away))
     }
 
-    /** The snapshot with saved places, the user and friends drawn where they fall on it. */
+    /** The snapshot with saved places, the user and friends drawn where they fall on it, above the credit line. */
     private fun draw(context: Context, map: MapSnapshotInfo, friends: List<WidgetFriend>, places: List<Coordinates>, here: Coordinates?, now: Long): Bitmap? {
-        val base = context.container.widgetStore.picture(map.file).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path) } ?: return null
-        val bitmap = base.copy(Bitmap.Config.ARGB_8888, true)
-        val canvas = Canvas(bitmap)
-        val unit = bitmap.width / map.frame.width.toFloat()
-        val at = { point: Coordinates -> map.frame.position(point).let { (x, y) -> x.toFloat() * bitmap.width to y.toFloat() * bitmap.height } }
+        val drawing = WidgetMapDrawing.open(context, map) ?: return null
+        val unit = drawing.unit
+        places.filter { drawing.contains(it) && drawing.at(it).second < drawing.creditTop - 6 * unit }
+            .forEach { drawing.dot(it, 4f, context.getColor(android.R.color.system_accent1_600)) }
+        here?.takeIf { drawing.contains(it, 0.0) }?.let { drawing.dot(it, 6f, 0xFF1A73E8.toInt()) }
         val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-        val dot = { point: Coordinates, radius: Float, color: Int ->
-            val (x, y) = at(point)
-            canvas.drawCircle(x, y, radius * unit + 2 * unit, white)
-            canvas.drawCircle(x, y, radius * unit, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
-        }
-        places.filter { map.frame.contains(it) }.forEach { dot(it, 4f, context.getColor(android.R.color.system_accent1_600)) }
-        here?.takeIf { map.frame.contains(it, 0.0) }?.let { dot(it, 6f, 0xFF1A73E8.toInt()) }
-        friendRows(friends, here ?: map.frame.center, now).map { it.friend }.filter { map.frame.contains(it.coordinates, 0.0) }.take(5).forEach { friend ->
-            val (rawX, rawY) = at(friend.coordinates)
+        friendRows(friends, here ?: map.frame.center, now).map { it.friend }.filter { drawing.contains(it.coordinates, 0.0) }.take(5).forEach { friend ->
+            val (rawX, rawY) = drawing.at(friend.coordinates)
             val radius = 15 * unit
-            val x = rawX.coerceIn(radius + 2 * unit, bitmap.width - radius - 2 * unit)
-            val y = rawY.coerceIn(radius + 2 * unit, bitmap.height - radius - 2 * unit)
-            canvas.drawCircle(x, y, radius + 2 * unit, white)
-            avatar(context, friend, (2 * radius).toInt())?.let { canvas.drawBitmap(it, x - radius, y - radius, null) }
+            val x = rawX.coerceIn(radius + 2 * unit, drawing.bitmap.width - radius - 2 * unit)
+            val y = rawY.coerceIn(radius + 2 * unit, drawing.creditTop - radius - 2 * unit)
+            drawing.canvas.drawCircle(x, y, radius + 2 * unit, white)
+            avatar(context, friend, (2 * radius).toInt())?.let { drawing.canvas.drawBitmap(it, x - radius, y - radius, null) }
         }
-        return bitmap
+        return drawing.bitmap
     }
 
     /** The friend's picture in a circle, else their initials on their colour. */

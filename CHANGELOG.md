@@ -52,6 +52,10 @@
 * Faster, smoother 3D map rendering in dense areas with trees, landmarks, terrain, and bridges.
 * Frequent places on the dashboard are easier to read and match the Library tiles; long press or right-click a place for its menu.
 * The old desktop and mobile apps are retired, replaced by the new iPhone and Android apps. On a computer, use Parchment on the web.
+* Android: the Leave by widget says "Leave in 5 min" instead of a ticking timer.
+* Leave by plans each trip the way you last travelled to that place.
+* Line status also watches the lines you've ridden in the last two weeks.
+* The large Nearby departures widget shows a map of the stations around you.
 
 ### Fixed
 
@@ -61,6 +65,11 @@
 * iPhone and Android: a link to a page the app doesn't have opens the map with a short notice instead of an error page.
 * Android: the compass and map buttons move below the Continue guidance banner instead of hiding behind it.
 * Opening a map file while signed out now says you need to sign in.
+* iPhone: the map credit on the Around you widget sits small in a corner instead of running across your friends.
+* iPhone: a line's bullet on the live trip strip no longer hides under your position.
+* iPhone: the map info button matches the other map buttons.
+* Android: the command palette no longer drops the first key you type after Ctrl+K.
+* Android: the Around you widget no longer stays blank when the app closes while drawing its map.
 
 ## [0.28.10] - 2026-12-08
 

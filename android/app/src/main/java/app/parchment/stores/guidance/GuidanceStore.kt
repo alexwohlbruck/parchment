@@ -193,6 +193,7 @@ class GuidanceStore(
     private val home: () -> Coordinates? = { null },
     private val now: () -> Long = System::currentTimeMillis,
     rememberFreeMode: (FreeMode) -> Unit = {},
+    private val tripStarted: (TripOption, List<TimelineSegment>) -> Unit = { _, _ -> },
 ) {
     private val _state = MutableStateFlow(GuidanceState())
     val state: StateFlow<GuidanceState> = _state.asStateFlow()
@@ -293,7 +294,9 @@ class GuidanceStore(
             )
         }
         batterySaverShown = false
-        follow(transit.staged(segments ?: legSegments(trip, leg)))
+        val guided = segments ?: legSegments(trip, leg)
+        tripStarted(trip, guided)
+        follow(transit.staged(guided))
         startSensors()
         startTicker()
         saveSnapshot()

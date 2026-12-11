@@ -503,7 +503,7 @@ private fun Editor(id: String) {
             }
             shown == EditorPage.Sources -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 CanvasSourcesPage(reading, back = { page = EditorPage.Stack }, SourcesActions(
-                    addSource = { source -> addLayerJson(librarySourceLayer(source, source.name)) },
+                    addSource = { source -> addLayerJson(librarySourceLayer(source, strings.t(source.nameKey))) },
                     openFile = { openFile.launch(arrayOf("application/geo+json", "application/vnd.google-earth.kml+xml", "application/vnd.google-earth.kmz", "application/gpx+xml", "text/csv", "text/comma-separated-values", "application/json", "application/octet-stream", "text/plain", "text/xml", "application/xml")) },
                     importUrl = { url ->
                         reading = "url"

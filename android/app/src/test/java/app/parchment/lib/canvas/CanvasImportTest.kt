@@ -94,6 +94,6 @@ class CanvasImportTest {
         val zones = librarySourceLayer(GLOBAL_LIBRARY.first { it.id == "timezones" }, "Time zones")
         assertEquals(JsonPrimitive("data"), zones["kind"])
         assertEquals(JsonPrimitive("shapes"), zones["render"])
-        assertEquals(listOf("osm-raster"), searchLibrary("openstreet").map { it.id })
+        assertEquals(listOf("osm-raster"), searchLibrary("openstreet") { "" }.map { it.id })
     }
 }

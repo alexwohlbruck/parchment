@@ -24,6 +24,10 @@ enum class SettingsPreview(val routeName: String) {
     SessionsConfirm("sessions-confirm"),
     GridMenu("behavior-grid-menu"),
     SyncScopeMenu("sync-scope-menu"),
+    ExportPrivate("export-private"),
+    ImportReading("import-reading"),
+    ImportReview("import-review"),
+    ImportDone("import-done"),
 }
 
 /** How a debug launch overrides 3D terrain: off, or off and on every 4 seconds. */

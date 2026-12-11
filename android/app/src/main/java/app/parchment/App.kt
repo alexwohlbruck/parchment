@@ -24,6 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Alignment
+import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.components.map.DayNightState
 import app.parchment.components.map.MapCanvas
@@ -110,6 +118,7 @@ fun App(launch: LaunchOptions) {
             if (mode == ShellMode.SignIn || mode == ShellMode.Onboarding) LaunchSplash.release()
         }
         val inPip = rememberInPictureInPicture()
+        KeepFullSizeInPip(inPip) {
         Crossfade(mode, label = "auth") { shown ->
             when (shown) {
                 ShellMode.SignedIn -> Shell(launch.copy(route = afterSignIn), dark)
@@ -121,6 +130,7 @@ fun App(launch: LaunchOptions) {
                 ShellMode.Onboarding -> OnboardingScreen()
             }
         }
+        }
         if (signedIn) SyncQueueSheet()
         AboutSheet(launch.about)
         if (inPip) GuidancePip()
@@ -128,6 +138,31 @@ fun App(launch: LaunchOptions) {
 }
 
 private enum class ShellMode { SignedIn, Public, SignIn, Onboarding }
+
+/**
+ * In picture-in-picture the app beneath [GuidancePip] keeps its last full-window size, hidden, so sheets and the map are
+ * never measured at the tiny window's size and come back as they were.
+ */
+@Composable
+private fun KeepFullSizeInPip(inPip: Boolean, content: @Composable () -> Unit) {
+    val activity = LocalActivity.current
+    val density = LocalDensity.current
+    var fullSize by remember { mutableStateOf(IntSize.Zero) }
+    val keep = inPip && fullSize != IntSize.Zero
+    Box(
+        Modifier.fillMaxSize().onSizeChanged { if (activity?.isInPictureInPictureMode != true) fullSize = it },
+        contentAlignment = Alignment.TopStart,
+    ) {
+        Box(
+            if (keep) {
+                with(density) { Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).requiredSize(fullSize.width.toDp(), fullSize.height.toDp()) }
+                    .graphicsLayer { alpha = 0f }
+            } else {
+                Modifier.fillMaxSize()
+            },
+        ) { content() }
+    }
+}
 
 /** [onLeavePublic] set: the signed-out shell around a public link, left for sign-in with the route to open after. */
 @Composable

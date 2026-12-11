@@ -20,7 +20,7 @@ nonisolated enum GeoRead {
     static func format(_ filename: String) -> Format? {
         switch (filename as NSString).pathExtension.lowercased() {
         case "json", "geojson": .geojson
-        case "kml": .kml
+        case "kml", "kmz": .kml
         case "gpx": .gpx
         case "csv", "tsv": .csv
         default: nil
@@ -35,6 +35,10 @@ nonisolated enum GeoRead {
     /// The size ceiling applies before and after converting, since a GPX track grows as GeoJSON.
     static func importData(_ data: Data, filename: String) throws -> Result {
         guard data.count <= maxBytes else { throw ImportError(key: "tooLarge") }
+        if (filename as NSString).pathExtension.lowercased() == "kmz" {
+            guard let kml = ZipRead.firstEntry(data, withExtension: "kml") else { throw ImportError(key: "badKml") }
+            return try importData(kml, filename: baseName(filename) + ".kml")
+        }
         let result = try parse(String(decoding: data, as: UTF8.self), filename: filename)
         if JSONText.string(result.collection).utf8.count > maxBytes { throw ImportError(key: "tooLarge") }
         return result

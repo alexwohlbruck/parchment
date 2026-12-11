@@ -125,6 +125,37 @@ targets:
         CFBundleDocumentTypes:
           - CFBundleTypeName: MKDirectionsRequest
             LSItemContentTypes: [com.apple.maps.directionsrequest]
+          # Map files open as a new canvas (MapFileOpener).
+          - CFBundleTypeName: Map file
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.topografix.gpx, com.google.earth.kml, com.google.earth.kmz, public.geojson]
+        LSSupportsOpeningDocumentsInPlace: false
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPS Exchange Format
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
+          - UTTypeIdentifier: com.google.earth.kml
+            UTTypeDescription: Keyhole Markup Language
+            UTTypeConformsTo: [public.xml, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kml]
+              public.mime-type: [application/vnd.google-earth.kml+xml]
+          - UTTypeIdentifier: com.google.earth.kmz
+            UTTypeDescription: Keyhole Markup Language archive
+            UTTypeConformsTo: [com.pkware.zip-archive, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [kmz]
+              public.mime-type: [application/vnd.google-earth.kmz]
+          - UTTypeIdentifier: public.geojson
+            UTTypeDescription: GeoJSON
+            UTTypeConformsTo: [public.json, public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [geojson]
+              public.mime-type: [application/geo+json]
         NSAppTransportSecurity:
           NSExceptionDomains:
             localhost:

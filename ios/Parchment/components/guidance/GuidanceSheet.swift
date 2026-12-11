@@ -132,6 +132,13 @@ struct GuidanceSheet: View {
                         } label: {
                             Label("guidance.sound.title", systemImage: "speaker.wave.2")
                         }
+                        if ModeProfile.of(mode).speedometer {
+                            Picker(selection: $settings.guidance.speedDisplay) {
+                                ForEach(SpeedDisplay.allCases, id: \.self) { Text(t("guidance.speed.displaysShort.\($0.rawValue)")).tag($0) }
+                            } label: {
+                                Label("guidance.settings.speedDisplay", systemImage: "gauge.with.needle")
+                            }
+                        }
                     }
                 }
                 .pickerStyle(.menu)

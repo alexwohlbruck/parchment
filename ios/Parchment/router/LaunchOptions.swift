@@ -13,6 +13,9 @@ enum LaunchOptions {
     /// Focuses the dashboard's search field and types this, for the suggestion screenshots.
     static var search: String? { UserDefaults.standard.string(forKey: "search") }
     static var sessionToken: String? { UserDefaults.standard.string(forKey: "session-token") }
+    /// Opens onboarding on this step (`welcome`, `profile`, `theme`, `recovery-key`, `passkey`, `openstreetmap`), whatever
+    /// the server says (28a screenshots).
+    static var onboarding: String? { UserDefaults.standard.string(forKey: "onboarding") }
     /// An image file to open in the avatar cropper, as if just picked.
     static var avatarCrop: String? { UserDefaults.standard.string(forKey: "avatar-crop") }
     /// Opens the command palette: `open`, or a command's id to start on its arguments (24f screenshots).

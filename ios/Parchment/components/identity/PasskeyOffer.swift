@@ -2,7 +2,10 @@ import SwiftUI
 
 /// `PasskeyOfferContent`: after setup, offer a passkey for everyday recovery. An existing passkey without
 /// a slot is offered first.
-struct PasskeyOffer: View {
+struct PasskeyOffer<Header: View>: View {
+    @ViewBuilder var header: Header
+    /// Onboarding keeps its back button and its own skip.
+    var standalone = true
     let done: () -> Void
 
     @State private var existing: Passkey?
@@ -16,10 +19,7 @@ struct PasskeyOffer: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("settings.identity.recoveryKey.passkeyOffer.title").font(.title2.bold())
-                    Text("settings.identity.recoveryKey.passkeyOffer.description").foregroundStyle(.secondary)
-                }
+                header
                 Label("settings.identity.recoveryKey.passkeyOffer.alertDescription", systemImage: "info.circle")
                     .font(.footnote)
                     .padding(12)
@@ -58,7 +58,7 @@ struct PasskeyOffer: View {
             .padding(.vertical, 12)
             .background(.bar)
         }
-        .navigationBarBackButtonHidden()
+        .navigationBarBackButtonHidden(standalone)
         .transientBanner($banner)
         .task { await loadExisting() }
     }
@@ -118,5 +118,13 @@ struct PasskeyOffer: View {
         } catch {
             self.error = "settings.identity.recoveryKey.passkeyOffer.enableFailedError"
         }
+    }
+}
+
+extension PasskeyOffer where Header == StepTitle {
+    init(done: @escaping () -> Void) {
+        self.init(header: {
+            StepTitle(title: "settings.identity.recoveryKey.passkeyOffer.title", description: "settings.identity.recoveryKey.passkeyOffer.description")
+        }, done: done)
     }
 }

@@ -32,6 +32,17 @@ final class IntegrationsStore: AccountScoped {
         records.contains { $0.isActive("routing") }
     }
 
+    /// Some integration takes feedback (`isFeedbackActive`).
+    var isFeedbackActive: Bool {
+        records.contains { $0.isActive("feedback") }
+    }
+
+    /// The connected OpenStreetMap account's name; nil while none is connected (`osmProfile`).
+    var osmDisplayName: String? {
+        guard let record = records.first(where: { $0.integrationId == OsmConnectService.integrationId }) else { return nil }
+        return record.config?["osmDisplayName"]?.stringValue ?? ""
+    }
+
     private var dawarichRecord: ConfiguredIntegration? {
         records.first { $0.integrationId == DawarichConfig.integrationId }
     }

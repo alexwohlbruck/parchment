@@ -8,7 +8,7 @@
 #                      [--terrain off|cycle] [--objects off|cycle] [--daynight]
 #                      [--layers map|collections|canvases] [--expand <groupId>] [--all-layers]
 #                      [--map-time <day>,<minutes>] [--accent <accent>] [--settings-search <query>]
-#                      [--avatar-crop <image path>]
+#                      [--avatar-crop <image path>] [--onboarding <step id>]
 #                      [--realtime-log] [--realtime-throwing-handler] [--debug-mutations] [--debug-enqueue <n>]
 #                      [--language <code>] [--device <name>] [--wait <seconds>]
 #
@@ -22,7 +22,7 @@
 # layer selector on a tab, --expand opens one of its rows, and --all-layers shows the rows the app
 # can't draw yet. --map-time fixes the layers' time (day 0 is Monday). --accent launches with that
 # accent colour (e.g. cobalt) without storing it. --settings-search types into Settings' search.
-# --avatar-crop opens Account's photo cropper on that image. --realtime-log prints the socket's state
+# --avatar-crop opens Account's photo cropper on that image. --onboarding opens onboarding on that step. --realtime-log prints the socket's state
 # and frames, --realtime-throwing-handler registers a realtime owner that throws, --debug-mutations
 # registers the debug:echo queued write and --debug-enqueue queues that many of them when the account
 # opens. --timeline-fixture answers Timeline and place visits from fixture data. --friends-fixture does the same for
@@ -66,6 +66,7 @@ while [[ $# -gt 0 ]]; do
     --accent) LAUNCH_ARGS+=(-app.theme.accentColor "$2"); shift 2 ;;
     --settings-search) LAUNCH_ARGS+=(-settings-search "$2"); shift 2 ;;
     --avatar-crop) LAUNCH_ARGS+=(-avatar-crop "$2"); shift 2 ;;
+    --onboarding) LAUNCH_ARGS+=(-onboarding "$2"); shift 2 ;;
     --realtime-log) LAUNCH_ARGS+=(-realtime-log YES); shift ;;
     --realtime-throwing-handler) LAUNCH_ARGS+=(-realtime-throwing-handler YES); shift ;;
     --debug-mutations) LAUNCH_ARGS+=(-debug-mutations YES); shift ;;

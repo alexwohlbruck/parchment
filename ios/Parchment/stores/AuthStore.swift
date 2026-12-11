@@ -50,12 +50,16 @@ final class AuthStore {
             permissions = cachedPermissions
             if let me { loadPicture(of: me) }
         }
+        if isSignedIn, me == nil, LaunchOptions.onboarding != nil {
+            me = User(id: "preview", email: "magellan@parchment.app", firstName: nil, lastName: nil, alias: nil, picture: nil)
+        }
         #endif
     }
 
     func restore(for server: URL) {
         if server != self.server { onUser?(nil) }
         self.server = server
+        confirmedByServer = false
         let token = storage.token(for: server)
         api.setSessionToken(token, for: server)
         isSignedIn = token != nil
@@ -73,6 +77,7 @@ final class AuthStore {
             guard let user = try await service.currentUser() else { return end() }
             guard server == self.server, isSignedIn else { return }
             setUser(user)
+            confirmedByServer = true
             onUser?(user)
             setPermissions(try await service.permissions())
         } catch {
@@ -116,16 +121,35 @@ final class AuthStore {
     /// The profile after an edit, so every view showing it changes at once.
     func updateName(firstName: String?, lastName: String?) {
         guard let me else { return }
-        setUser(User(id: me.id, email: me.email, firstName: firstName, lastName: lastName, alias: me.alias, picture: me.picture))
+        setUser(me.with(firstName: .some(firstName), lastName: .some(lastName)))
     }
 
     /// The new photo, shown at once rather than fetched back; nil removes it.
     func updatePicture(_ url: String?, image: UIImage?) {
         guard let me else { return }
-        let user = User(id: me.id, email: me.email, firstName: me.firstName, lastName: me.lastName, alias: me.alias, picture: url)
+        let user = me.with(picture: .some(url))
         self.me = user
         cachedUser = user
         picture = image
+    }
+
+    private var onboardingFinishedHere = false
+
+    var needsOnboarding: Bool {
+        #if DEBUG
+        if LaunchOptions.onboarding != nil, me != nil { return !onboardingFinishedHere }
+        #endif
+        return confirmedByServer && (me?.needsOnboarding ?? false)
+    }
+
+    /// Whether `me` came from the server this launch; a cached user never opens onboarding.
+    private var confirmedByServer = false
+
+    /// The server's timestamp, or the device's when the post failed, so onboarding still gives way to the map.
+    func completeOnboarding(at timestamp: String) {
+        onboardingFinishedHere = true
+        guard let me else { return }
+        setUser(me.with(onboardingCompletedAt: .some(.some(timestamp))))
     }
 
     private func begin(_ session: SignedIn) {
@@ -133,6 +157,7 @@ final class AuthStore {
         api.setSessionToken(session.token, for: server)
         isSignedIn = true
         setUser(session.user)
+        confirmedByServer = true
         onUser?(session.user)
         Task { if let ids = try? await service.permissions() { setPermissions(ids) } }
     }
@@ -144,6 +169,7 @@ final class AuthStore {
     }
 
     private func forget() {
+        confirmedByServer = false
         permissions = []
         me = nil
         picture = nil

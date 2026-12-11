@@ -65,7 +65,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 10e | Map tools: Measure, Circle, Travel time | [10e-map-tools](features/10e-map-tools.md) | built: Measure, Circle, Travel time (Clipper2 bands), crosshair and placing button, Measure submenu, Save to canvas and Export | built: Measure, Circle, Travel time (JTS bands), crosshair and placing button, Measure submenu, live drags on an overlay, Save to canvas and Export |
 | 11 | Settings | [11-settings](features/11-settings.md) | done | done |
 | 11b | Settings sync | [11b-settings-sync](features/11b-settings-sync.md) | done | done |
-| 11c | Settings: remaining pages (Integrations, Connections, System integrations, Users, Roles and Permissions, Developer) and a section-by-section check of the built pages against the web | (spec to write) | planned: placeholders today | planned: placeholders today |
+| 11c | Settings: remaining pages (Connections, Integrations, System integrations, Users & Roles, Developer) and a section check of the built pages | [11c-settings-pages](features/11c-settings-pages.md) | in progress | in progress |
 | 12 | Search | [12-search](features/12-search.md) | done | done |
 | 12b | Search filters | [12b-search-filters](features/12b-search-filters.md) | done | done |
 | 13 | Library: identity and encryption | [13-library](features/13-library.md) | done | done |

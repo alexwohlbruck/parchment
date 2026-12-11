@@ -39,7 +39,6 @@ struct CompassControl: View {
         }
     }
 
-    /// Glass inside the controls' container ignores opacity, so the hidden compass leaves the tree.
     private var dial: some View {
         let tilt = min(map.pitch, Self.maxTilt) * .pi / 180
         let squash = cos(tilt)

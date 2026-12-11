@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.components.map.placement.drawPlacementCrosshair
 import app.parchment.R
 import app.parchment.components.map.MapCanvasState
 import app.parchment.lib.color.adjustLightness
@@ -58,7 +59,6 @@ import kotlin.math.roundToInt
 private val DOT_SIZE = 16.dp
 private val DOT_INNER = 8.dp
 private val DOT_HIT = 44.dp
-private val CROSSHAIR_ARM = 12.dp
 private const val HELD_SCALE = 1.25f
 private val GUIDE = Color(0xFF6B7280)
 private const val FILL_ALPHA = 0.18f
@@ -103,7 +103,7 @@ fun MapToolOverlay(canvas: MapCanvasState, ui: MapToolsUi) {
                     drawLine(GUIDE, from, tip, 2.dp.toPx(), StrokeCap.Round, PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
                 }
             }
-            drawCrosshair(tip, ink, halo)
+            drawPlacementCrosshair(tip, ink, halo)
         }
     }
 
@@ -191,14 +191,6 @@ private fun DrawScope.drawPath(points: List<Coordinates>, project: (Coordinates)
     if (isClosedPath(points)) drawPath(path, color.copy(alpha = FILL_ALPHA))
     case?.let { drawPath(path, it, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)) }
     drawPath(path, color, style = Stroke(outline.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-}
-
-private fun DrawScope.drawCrosshair(at: Offset, ink: Color, halo: Color) {
-    val arm = CROSSHAIR_ARM.toPx()
-    listOf(halo to 4.dp.toPx(), ink to 2.dp.toPx()).forEach { (color, width) ->
-        drawLine(color, at.copy(x = at.x - arm), at.copy(x = at.x + arm), width, StrokeCap.Round)
-        drawLine(color, at.copy(y = at.y - arm), at.copy(y = at.y + arm), width, StrokeCap.Round)
-    }
 }
 
 /**

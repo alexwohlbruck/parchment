@@ -9,6 +9,10 @@ enum LaunchOptions {
     /// `ax5` runs the app at the largest accessibility text size, for the audit and screenshots.
     static var dynamicType: String? { UserDefaults.standard.string(forKey: "dynamic-type") }
     static var route: String? { UserDefaults.standard.string(forKey: "route") }
+    /// `-placement-input pointer` reports every touch as a mouse or trackpad, so tap placement can be seen on a simulator.
+    static var placementInput: PlacementMode.Input? {
+        UserDefaults.standard.string(forKey: "placement-input") == "pointer" ? .pointer : nil
+    }
     static var sheet: String? { UserDefaults.standard.string(forKey: "sheet") }
     /// Opens About on a page: `home`, `end` (scrolled to the bottom), `contributors` or `open-source`.
     static var about: String? { UserDefaults.standard.string(forKey: "about") }

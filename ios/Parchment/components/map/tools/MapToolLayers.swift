@@ -20,7 +20,7 @@ final class MapToolLayers: NSObject {
     private var anchor: String?
     private let overlay = MapToolOverlay()
     private let pan = UIPanGestureRecognizer()
-    private let inputs = InputKindRecognizer()
+    private let inputs = PlacementInputRecognizer()
     private var pressStart: CGPoint?
     private var grabOffset: CGVector = .zero
     private var drawn: Drawn?
@@ -102,7 +102,7 @@ final class MapToolLayers: NSObject {
     private func crosshairPoint(in mapView: MLNMapView) -> CGPoint {
         let top = mapView.safeAreaInsets.top
         let bottom = min(store.sheetTop ?? mapView.bounds.height, mapView.bounds.height)
-        return CGPoint(x: mapView.bounds.midX, y: (top + max(bottom, top)) / 2)
+        return PlacementMode.crosshairPoint(in: CGRect(x: 0, y: top, width: mapView.bounds.width, height: bottom - top))
     }
 
     private var guideStart: CGPoint? {
@@ -364,30 +364,4 @@ extension MapToolLayers: UIPointerInteractionDelegate {
 
 private extension CGPath {
     var asBezierPath: UIBezierPath { UIBezierPath(cgPath: self) }
-}
-
-/// Reports what kind of input touched the map, and never recognizes.
-private final class InputKindRecognizer: UIGestureRecognizer {
-    var onInput: ((PlacementMode.Input) -> Void)?
-
-    override init(target: Any?, action: Selector?) {
-        super.init(target: target, action: action)
-        cancelsTouchesInView = false
-        delaysTouchesBegan = false
-        delaysTouchesEnded = false
-    }
-
-    convenience init() { self.init(target: nil, action: nil) }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let touch = touches.first {
-            switch touch.type {
-            case .direct: onInput?(.touch)
-            case .pencil: onInput?(.pencil)
-            case .indirectPointer: onInput?(.pointer)
-            default: break
-            }
-        }
-        state = .failed
-    }
 }

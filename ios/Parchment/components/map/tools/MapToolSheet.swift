@@ -134,18 +134,10 @@ struct MapToolPlacingButton: View {
     @ViewBuilder
     private var content: some View {
         if store.isShown, store.placementMode == .crosshair, let placing = store.placing, let top = store.sheetTop {
-            Button { store.placeAtCrosshair() } label: {
-                Label(label(placing), systemImage: store.activeTool == .measure ? "plus" : "scope")
-                    .font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 4)
-                    .frame(minHeight: 32)
+            PlacementButton(title: label(placing), systemImage: store.activeTool == .measure ? "plus" : "scope",
+                            enabled: placing != .addPoint(enabled: false), bottomCover: map.screenHeight - top) {
+                store.placeAtCrosshair()
             }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.capsule)
-            .disabled(placing == .addPoint(enabled: false))
-            .padding(.bottom, max(map.screenHeight - top, 0) + 12)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .transition(.opacity)
         }
     }
 

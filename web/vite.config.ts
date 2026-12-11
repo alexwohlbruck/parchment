@@ -10,8 +10,6 @@ import { SPLASH_BG, appleSplashLinks } from './scripts/splash-screens.mjs'
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8'))
 
-const host = process.env.TAURI_DEV_HOST
-
 /**
  * Ship the chunk MapLibre's worker imports, under a content-hashed name.
  *
@@ -183,7 +181,7 @@ export default defineConfig({
     // Offline-capable PWA. Custom worker (src/service-worker.ts) precaches only the app
     // shell — the full dist is ~24MB across 1600+ files, mostly lazy chunks
     // that runtime caching picks up as they're used. Registration happens in
-    // src/lib/platform/pwa.ts (production web only, not Tauri).
+    // src/lib/platform/pwa.ts (production builds only).
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src',
@@ -263,8 +261,6 @@ export default defineConfig({
   },
   server: {
     port: parseInt(process.env.VITE_PORT || '5173'),
-    // host: host || false,
-    // strictPort: true,
     // Branch previews (scripts/preview.sh) are reached through `tailscale
     // serve`, which terminates TLS on a tailnet hostname and proxies here.
     // Vite rejects Host headers it wasn't told about, so the preview passes
@@ -289,9 +285,6 @@ export default defineConfig({
           clientPort: parseInt(process.env.VITE_PUBLIC_PORT || '443'),
         }
       : undefined,
-    watch: {
-      ignored: ['**/src-tauri/target/**'],
-    },
   },
   // `vite preview` of a build, for the landing page's embed frames on
   // localhost: the API's CORS answers map.parchment.app, not a local port, so

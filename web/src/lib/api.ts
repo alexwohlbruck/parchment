@@ -1,7 +1,6 @@
 import axios, { AxiosError } from 'axios'
 import { toast } from '@/lib/toast'
 import { useStorage } from '@vueuse/core'
-import { isTauri } from '@/lib/platform/tauri'
 import { watchEffect } from 'vue'
 import { DEFAULT_SERVER_URL, APP_NAME_SHORT } from '@/lib/app-info'
 import { storedLocale, translate } from '@/lib/i18n'
@@ -51,7 +50,7 @@ if (defaultServerUrl.value !== DEFAULT_SERVER_URL) {
 const REQUEST_TIMEOUT_MS = 15000
 
 export const api = axios.create({
-  withCredentials: !isTauri, // Only use credentials for web
+  withCredentials: true,
   baseURL: serverUrl.value,
   timeout: REQUEST_TIMEOUT_MS,
 })

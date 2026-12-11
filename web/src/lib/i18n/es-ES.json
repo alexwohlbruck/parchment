@@ -3173,13 +3173,6 @@
     "apiDocs": "API Docs",
     "whatsNew": "Novedades",
     "fullChangelog": "Changelog completo",
-    "checkForUpdates": "Buscar actualizaciones",
-    "updateAvailable": "Actualización disponible",
-    "updateInstalling": "Instalando actualización…",
-    "updateBanner": "Nueva versión disponible",
-    "versionAvailable": "Versión",
-    "restartToUpdate": "Reiniciar para actualizar",
-    "later": "Más tarde",
     "osmContributions": "{count} contribuciones",
     "accountAndSettings": "Cuenta y configuración"
   },
@@ -4683,8 +4676,7 @@
       "restoringDescription": "Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.",
       "restoredSuccess": "Tus datos están listos.",
       "restoreFailed": "No se pudieron restaurar tus datos — inténtalo de nuevo desde Configuración → Claves de cifrado.",
-      "signInFailed": "No se pudo iniciar sesión con tu clave de acceso",
-      "unsupported": "Las claves de acceso aún no funcionan aquí"
+      "signInFailed": "No se pudo iniciar sesión con tu clave de acceso"
     }
   },
   "subscription": {

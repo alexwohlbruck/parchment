@@ -52,7 +52,7 @@ Server endpoints are in `server/src/controllers/auth/auth.controller.ts`.
 
 **Session:**
 
-- The response's `token` is the session id. Send it as `Authorization: Bearer <token>`, as Tauri does.
+- The response's `token` is the session id. Send it as `Authorization: Bearer <token>`.
 - Store it in the Keychain on iOS and Keystore-encrypted storage on Android.
 - Keep a separate session for each server URL, so switching server never sends one server's token to another.
 - Any 401 from our API clears the session and returns to sign-in (`setUnauthorizedHandler`).

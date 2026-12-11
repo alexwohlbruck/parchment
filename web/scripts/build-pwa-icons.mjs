@@ -1,6 +1,6 @@
 /**
- * Generate the PWA icon set into public/icons/ from the Tauri app icon
- * (the only full-bleed raster of the mark in the repo).
+ * Generate the PWA icon set into public/icons/ from scripts/assets/app-icon.png
+ * (the only full-bleed raster of the mark in the web app).
  *
  * Outputs are committed, like the sprite and glyph builds — run again only
  * when the app icon changes:  bun run build:pwa-icons
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'url'
 import { APPLE_SCREENS, SPLASH_BG, SPLASH_MARK, appleSplashFile } from './splash-screens.mjs'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const SOURCE = path.join(root, 'src-tauri/icons/icon.png')
+const SOURCE = path.join(root, 'scripts/assets/app-icon.png')
 const OUT_DIR = path.join(root, 'public/icons')
 const MARK = path.join(root, 'public/parchment.svg')
 

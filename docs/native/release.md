@@ -17,7 +17,7 @@ Actions → Variables). Before turning it on:
    warning, and the release jobs fail.
 2. Add the secrets below.
 3. Make sure the App Store Connect app `app.parchment` and the Play app `app.parchment` both exist. They do already,
-   from the Tauri apps.
+   from the retired Tauri apps.
 
 `NATIVE_PLAY_TRACK` (a variable) overrides the Play track, `internal` by default.
 
@@ -32,10 +32,9 @@ Actions → Variables). Before turning it on:
 | `android/app/build.gradle.kts` | `versionName` | `0.28.11-1` |
 | `android/app/build.gradle.kts` | `versionCode` | `10028111` |
 
-The build number is the Tauri `versionCode` formula (`major·100000 + minor·1000 + patch·10 + hotfix`) plus
-10,000,000, and always at least one above the number already stamped. The offset exists because the native and Tauri
-apps share `app.parchment` on both stores: one release uploads a build of each, and they can't share a number. It also
-means a native build always outranks a Tauri one, which is what should happen as the native apps replace Tauri.
+The build number is `major·100000 + minor·1000 + patch·10 + hotfix` plus 10,000,000, and always at least one above
+the number already stamped. The offset keeps every native build above the builds the retired Tauri apps uploaded to
+`app.parchment` on both stores, which used the formula without it.
 
 ## The map engine
 
@@ -82,7 +81,7 @@ Add these under Settings → Secrets and variables → Actions → Secrets.
 
 | Secret | What it is |
 |---|---|
-| `ASC_KEY_ID` | The App Store Connect API key's ID. Falls back to `APPLE_API_KEY`, which the Tauri jobs already use |
+| `ASC_KEY_ID` | The App Store Connect API key's ID. Falls back to `APPLE_API_KEY` |
 | `ASC_ISSUER_ID` | The key's issuer ID. Falls back to `APPLE_API_ISSUER` |
 | `ASC_KEY_P8` | The key file's contents, `-----BEGIN PRIVATE KEY-----` and all. Falls back to `APPLE_API_KEY_CONTENT` |
 | `IOS_SIGNING_P12_BASE64` | Optional. A `.p12` of the team's Apple Development and Apple Distribution identities, base64 |
@@ -112,7 +111,7 @@ location push, has to be granted first.
 | `ANDROID_UPLOAD_KEY_ALIAS` | The upload key's alias in it |
 | `ANDROID_UPLOAD_KEY_PASSWORD` | The upload key's password |
 | `ANDROID_GOOGLE_SERVICES_JSON` | Optional. `google-services.json` for push (FCM). Without it the build ships with push off |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | The Play service account's JSON key, shared with the Tauri job |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | The Play service account's JSON key |
 
 **The upload key.** Play App Signing holds the key users' devices see; CI signs with the upload key Play has on record
 for `app.parchment`. Use the existing one (Play Console → the app → Test and release → App integrity → App signing

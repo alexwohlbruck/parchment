@@ -3,10 +3,6 @@
 
 import type { Fix } from '@/lib/guidance/guidance-engine'
 import type { MotionSample } from '@/lib/guidance/motion'
-import { isTauri } from '@/lib/platform/tauri'
-
-const simulatorActive = () =>
-  import.meta.env.DEV && !!(navigator.geolocation as { simulated?: boolean }).simulated
 
 export interface PositionSourceHandlers {
   onFix: (fix: Fix) => void
@@ -58,61 +54,14 @@ const WATCH_OPTIONS = { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 
 
 export interface PositionSource {
   stop: () => void
-  /** How often to ask for a fix. The browser decides for itself, so only the apps honour it. */
-  setFixInterval: (ms: number) => void
 }
 
-/**
- * The apps read the OS location service, which keeps delivering with the screen off.
- * The Android plugin uses `timeout` as the update interval; iOS ignores it.
- */
-function watchNative(onFix: (fix: Fix) => void, intervalMs: number): PositionSource {
-  let stopped = false
-  let id: number | null = null
-  let pending = Promise.resolve()
-  const geolocation = import('@tauri-apps/plugin-geolocation')
-
-  const rewatch = (ms: number) => {
-    pending = pending.then(async () => {
-      const plugin = await geolocation
-      if (id != null) await plugin.clearWatch(id)
-      id = null
-      if (stopped) return
-      id = await plugin.watchPosition({ enableHighAccuracy: true, maximumAge: 0, timeout: ms }, position => {
-        if (position && !stopped) onFix(toFix(position))
-      })
-    }).catch(() => {})
-  }
-
-  pending = geolocation.then(async plugin => {
-    const { location } = await plugin.checkPermissions()
-    if (location !== 'granted') await plugin.requestPermissions(['location'])
-  }).catch(() => {})
-  rewatch(intervalMs)
-
-  return {
-    stop: () => {
-      stopped = true
-      rewatch(intervalMs)
-    },
-    setFixInterval: ms => {
-      if (ms !== intervalMs) rewatch((intervalMs = ms))
-    },
-  }
-}
-
-function watchBrowser(handlers: PositionSourceHandlers): PositionSource {
+export function startPositionSource(handlers: PositionSourceHandlers): PositionSource {
   const watchId = navigator.geolocation.watchPosition(
     position => handlers.onFix(toFix(position)),
     error => handlers.onError?.(error),
     WATCH_OPTIONS,
   )
-  return { stop: () => navigator.geolocation.clearWatch(watchId), setFixInterval: () => {} }
-}
-
-export function startPositionSource(handlers: PositionSourceHandlers, intervalMs: number): PositionSource {
-  // The dev simulator stands in for navigator.geolocation, so it always takes that path.
-  const watch = isTauri && !simulatorActive() ? watchNative(handlers.onFix, intervalMs) : watchBrowser(handlers)
 
   const onDeviceMotion = (event: DeviceMotionEvent) => {
     const sample = toMotion(event)
@@ -122,9 +71,8 @@ export function startPositionSource(handlers: PositionSourceHandlers, intervalMs
 
   return {
     stop: () => {
-      watch.stop()
+      navigator.geolocation.clearWatch(watchId)
       window.removeEventListener('devicemotion', onDeviceMotion)
     },
-    setFixInterval: watch.setFixInterval,
   }
 }

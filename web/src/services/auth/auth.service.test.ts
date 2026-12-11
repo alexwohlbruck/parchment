@@ -17,8 +17,7 @@ const authStore = vi.hoisted(() => ({
 }))
 const userService = vi.hoisted(() => ({ impersonateUser: vi.fn() }))
 
-vi.mock('@/lib/platform/tauri', () => ({ isTauri: false, getIsTauri: async () => false }))
-vi.mock('@/lib/api', () => ({ api: { get: state.get, post: state.post, defaults: { baseURL: 'https://home.test', headers: { common: {} } } }, isTauri: false }))
+vi.mock('@/lib/api', () => ({ api: { get: state.get, post: state.post, defaults: { baseURL: 'https://home.test', headers: { common: {} } } } }))
 vi.mock('@/router', () => ({ default: {} }))
 vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => authStore }))
 vi.mock('@/stores/identity/identity.store', () => ({ useIdentityStore: () => ({}) }))
@@ -28,7 +27,6 @@ vi.mock('@/services/app.service', () => ({ useAppService: () => ({}) }))
 vi.mock('@/services/integrations/integrations.service', () => ({ useIntegrationService: () => ({}) }))
 vi.mock('@/services/auth/user-cache.service', () => ({ clearAllUserCaches: vi.fn() }))
 vi.mock('@/services/preferences.service', () => ({ fetchPreferences: vi.fn() }))
-vi.mock('@/lib/platform/device-store', () => ({ auth: {} }))
 vi.mock('@/services/auth/user.service', () => ({ useUserService: () => userService }))
 
 import { api } from '@/lib/api'

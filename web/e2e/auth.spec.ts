@@ -82,11 +82,7 @@ test.describe('Authentication', () => {
       // Look for passkey signin button (i18n: "Sign in with passkey" in en-US)
       const passkeyButton = page.getByRole('button', { name: /sign in with passkey/i })
       
-      // In web environment, passkey button should be present (unless we're in Tauri)
-      const isVisible = await passkeyButton.isVisible().catch(() => false)
-      if (isVisible) {
-        await expect(passkeyButton).toBeVisible()
-      }
+      await expect(passkeyButton).toBeVisible()
     })
 
     test('can register and authenticate with passkey', async ({ page, browserName }) => {

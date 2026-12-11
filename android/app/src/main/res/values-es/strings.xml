@@ -76,7 +76,6 @@
     <string name="auth__passkey__restoringDescription">Toca tu clave de acceso una vez más para desbloquear tus datos cifrados.</string>
     <string name="auth__passkey__restoringTitle">Restaurando tus datos…</string>
     <string name="auth__passkey__signInFailed">No se pudo iniciar sesión con tu clave de acceso</string>
-    <string name="auth__passkey__unsupported">Las claves de acceso aún no funcionan aquí</string>
     <string name="auth__server__addCustom">Añadir servidor personalizado...</string>
     <string name="auth__server__addDescription">Introduce la dirección de tu servidor de Parchment</string>
     <string name="auth__server__addTitle">Añadir un servidor</string>
@@ -3226,17 +3225,10 @@
     <string name="powerSaver__indicator">El ahorro de batería está activado</string>
     <string name="profileMenu__accountAndSettings">Cuenta y configuración</string>
     <string name="profileMenu__apiDocs">API Docs</string>
-    <string name="profileMenu__checkForUpdates">Buscar actualizaciones</string>
     <string name="profileMenu__docs">Documentación</string>
     <string name="profileMenu__fullChangelog">Changelog completo</string>
-    <string name="profileMenu__later">Más tarde</string>
     <string name="profileMenu__osmContributions">{count} contribuciones</string>
-    <string name="profileMenu__restartToUpdate">Reiniciar para actualizar</string>
     <string name="profileMenu__shortcuts">Atajos</string>
-    <string name="profileMenu__updateAvailable">Actualización disponible</string>
-    <string name="profileMenu__updateBanner">Nueva versión disponible</string>
-    <string name="profileMenu__updateInstalling">Instalando actualización…</string>
-    <string name="profileMenu__versionAvailable">Versión</string>
     <string name="profileMenu__whatsNew">Novedades</string>
     <string name="profilePhoto__add">Añadir una foto</string>
     <string name="profilePhoto__change">Cambiar foto</string>

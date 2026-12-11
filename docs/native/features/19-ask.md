@@ -693,7 +693,7 @@ The web lets a user connect their own OpenRouter account in one step with OAuth 
 
 - **iOS:** `ASWebAuthenticationSession` with `callback: .https(host: <web host>, path: "/connect/openrouter")` (iOS 17.4+) and `prefersEphemeralWebBrowserSession = false`, so a user already signed in to OpenRouter in Safari isn't asked again. The session hands the callback URL back directly; no universal link needed. Needs `webcredentials:<web host>` in the associated domains, next to 13h's `applinks:`.
 - **Android:** a Custom Tab, with `/connect/openrouter` added to 13h's verified App Link `intent-filter` for the web host, routed by `RoutePath` to `ConnectOpenRouter`. The pending `{ verifier, state, returnTo }` lives in `SharedPreferences` (or DataStore) because the process may die while the tab is open.
-- **Only on the hosted server.** The callback must be a web origin the app claims. On a self-hosted server, hide Connect and leave Paste a key, as the web does on the desktop app (`isTauri`). See *Platform differences*.
+- **Only on the hosted server.** The callback must be a web origin the app claims. On a self-hosted server, hide Connect and leave Paste a key. See *Platform differences*.
 
 ## Copy
 
@@ -732,7 +732,7 @@ The web lets a user connect their own OpenRouter account in one step with OAuth 
 - **History is trimmed to 12 turns** before sending; the web sends them all (*Open questions* 2).
 - **Composer input is capped at 500 characters,** the server's limit (*Open questions* 3).
 - **Try again keeps the place** a first about-a-place question was asked with (*Open questions* 7).
-- **Connect OpenRouter is offered only on the hosted server,** where the app can claim the callback origin; elsewhere only Paste a key shows, as on the web's desktop app.
+- **Connect OpenRouter is offered only on the hosted server,** where the app can claim the callback origin; elsewhere only Paste a key shows.
 - **No hover highlighting, no Tab to Ask, no palette command.** Touch only.
 - **Android streams without `okhttp-sse`.** The spec's *Android* section names it; the app reads the body through the ported `SseParser` instead, so the shipped parser is the tested one. Behaviour (timeouts, cancel, error bodies) is as specced.
 - **Android's places card is `surfaceContainer`,** one step above the sheet's `surfaceContainerLow`; the specced `surfaceContainerLow` disappears into the sheet.

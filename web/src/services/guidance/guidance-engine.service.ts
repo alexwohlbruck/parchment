@@ -34,7 +34,7 @@ export const guidanceEngine = {
     source = startPositionSource({
       onFix: fix => instance.pushFix(fix, nowSec()),
       onMotion: sample => instance.pushMotion(sample),
-    }, fixInterval.value)
+    })
     active.value = true
   },
 
@@ -98,7 +98,6 @@ export const guidanceEngine = {
     if (ms === fixInterval.value) return
     fixInterval.value = ms
     engine?.setFixInterval(ms)
-    source?.setFixInterval(ms)
   },
 
   /** Consumers in the same frame share one sample, so they never disagree. */

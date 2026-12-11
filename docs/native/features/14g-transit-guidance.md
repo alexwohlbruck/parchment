@@ -121,5 +121,4 @@ Using the simulator's transit scenarios (the web's `dev/guidance/miss-scenarios.
 ## Open questions
 
 1. **`AT_STOP_METERS`** is 60 in `TransitStageCard.vue` and 40 in `transit-progress.ts`. Which is right? The apps use the lib's 40 until decided.
-2. **Barometer dead on web** (above): should `position-source.ts` read pressure in the Tauri shell?
-3. **Station steps without indoor maps** draw no floor context on the map; they wait for Indoor maps for that.
+2. **Station steps without indoor maps** draw no floor context on the map; they wait for Indoor maps for that.

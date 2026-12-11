@@ -3,16 +3,13 @@ import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { AppRoute } from '@/router/app-route'
 import { useI18n } from 'vue-i18n'
-import { toast } from '@/lib/toast'
 import { useCommandStore } from '@/stores/command/command.store'
 import { useAppStore, type ManualBounds } from '@/stores/app.store'
 import { useObstructingComponent } from '@/composables/sheet/useObstructingComponent'
 import { rectToBounds } from '@/lib/sheet/rect-to-bounds'
 import { capitalize } from '@/lib/string'
-import { isTauri, getIsTauri } from '@/lib/platform/tauri'
 import { useEventListener, useWindowSize } from '@vueuse/core'
 import { useMapService } from '@/services/map/map.service'
-import { useUpdater } from '@/composables/useUpdater'
 import { appEventBus } from '@/lib/event-bus'
 
 import { Button } from '@/components/ui/button'
@@ -37,18 +34,15 @@ import {
   LibraryIcon,
   MessageSquareQuoteIcon,
   SearchIcon,
-  MegaphoneIcon,
   HistoryIcon,
   LayoutDashboardIcon,
   TelescopeIcon,
   MessageCircleQuestionIcon,
   CloudDownloadIcon,
 } from 'lucide-vue-next'
-import UpdateBanner from '@/components/shell/nav/UpdateBanner.vue'
 import SyncStatus from '@/components/sync/SyncStatus.vue'
 import RecoveryWordsHint from '@/components/identity/RecoveryWordsHint.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
-import { useFullscreen } from '@/components/shell/nav/useFullscreen'
 import { CommandName } from '@/lib/command/command-name'
 import { HotkeyId } from '@/stores/command/hotkey.store'
 import { Icon } from '@/types/app.types'
@@ -56,7 +50,6 @@ import { Hotkey } from '@/types/command.types'
 import CommandPalette from '@/components/command/CommandPalette.vue'
 import { CommandDialog } from '@/components/ui/command'
 import { useCommandService } from '@/services/command/command.service'
-import ResponsiveHoverCard from '@/components/responsive/ResponsiveHoverCard.vue'
 import FeedbackDialog from '@/components/feedback/FeedbackDialog.vue'
 import IntegrationHealthDot from '@/components/integrations/IntegrationHealthDot.vue'
 import { useFeedback } from '@/composables/feedback/useFeedback'
@@ -69,7 +62,6 @@ const router = useRouter()
 const route = useRoute()
 const { t } = useI18n()
 const mapService = useMapService()
-const { isFullscreen } = useFullscreen()
 const commandService = useCommandService()
 const commandStore = useCommandStore()
 const appStore = useAppStore()
@@ -89,13 +81,6 @@ const isDashboard = computed(() => route.name === AppRoute.DASHBOARD)
 // literal combo rather than a hotkey id because ids resolve from a registry
 // that is only populated once the owning component has mounted.
 const SETTINGS_HOTKEY: Hotkey = ['mod', ',']
-
-const isTauriDesktop = ref(false)
-const updateDismissed = ref(false)
-// Set to true to force-show the update banner for debugging
-const forceShowUpdateBanner = ref(false)
-const { updateAvailable, checkForUpdates, installUpdate, installInProgress } =
-  useUpdater()
 
 useHotkeys([
   {
@@ -155,27 +140,7 @@ useEventListener(() => sidebarRef.value?.$el as HTMLElement | undefined, 'transi
 onMounted(async () => {
   await nextTick()
   publishBounds()
-
-  isTauriDesktop.value = await getIsTauri()
-  if (isTauriDesktop.value) {
-    void checkForUpdates()
-  }
-  if (import.meta.env.DEV && typeof window !== 'undefined') {
-    ;(
-      window as unknown as {
-        __parchmentForceShowUpdateBanner?: typeof forceShowUpdateBanner
-      }
-    ).__parchmentForceShowUpdateBanner = forceShowUpdateBanner
-  }
 })
-
-async function handleRestartToUpdate() {
-  await toast.promise(installUpdate, {
-    loading: t('profileMenu.updateInstalling'),
-    success: t('profileMenu.updateAvailable'),
-    error: e => (e instanceof Error ? e.message : String(e)),
-  }, { id: 'updater' }).catch(() => {})
-}
 
 interface NavItem {
   label: string
@@ -247,11 +212,6 @@ onMounted(() => {
 onUnmounted(() => {
   appEventBus.off('palette:open', handlePaletteOpen)
 })
-
-defineExpose({
-  /** Set to true to force-show the update banner (e.g. in console: $refs.desktopNav.forceShowUpdateBanner = true). */
-  forceShowUpdateBanner,
-})
 </script>
 
 <template>
@@ -260,21 +220,12 @@ defineExpose({
     v-model:collapsed="collapsed"
     v-model:width="width"
     :label="t('navigation.title')"
-    :class="isTauri ? 'tauri-translucent' : 'bg-muted/50'"
-    data-tauri-drag-region
+    class="bg-muted/50"
     @resize="handleSidebarResize"
   >
-    <!-- Spacer for the macOS traffic lights, which are hidden in fullscreen -->
-    <div
-      v-if="isTauri && !isFullscreen"
-      class="h-6 shrink-0"
-      data-tauri-drag-region
-    ></div>
-
-    <SidebarHeader data-tauri-drag-region>
+    <SidebarHeader>
       <div class="flex items-center gap-1 h-10">
         <router-link
-          v-if="!isTauri"
           to="/"
           class="flex-1 min-w-0 h-10 flex items-center gap-2.5 rounded-md no-underline hover:bg-foreground/5 transition-all duration-200"
           :class="collapsed ? 'px-1' : 'px-2'"
@@ -290,7 +241,6 @@ defineExpose({
             Parchment
           </span>
         </router-link>
-        <div v-else class="flex-1" data-tauri-drag-region></div>
 
         <Button
           v-if="!collapsed"
@@ -333,62 +283,9 @@ defineExpose({
       <SidebarRecents />
     </SidebarContent>
 
-    <!-- Slot for custom banner alerts. Default: the Tauri update banner. -->
     <div class="flex flex-col gap-1.5 px-2">
       <RecoveryWordsHint :collapsed="collapsed" />
       <SyncStatus :collapsed="collapsed" />
-      <slot name="banner">
-        <template
-          v-if="
-            forceShowUpdateBanner ||
-            (isTauriDesktop && updateAvailable && !updateDismissed)
-          "
-        >
-          <UpdateBanner
-            v-if="!collapsed"
-            :update-available="updateAvailable"
-            :force-show-update-banner="forceShowUpdateBanner"
-            :install-in-progress="installInProgress"
-            :embedded="false"
-            @restart="handleRestartToUpdate"
-            @dismiss="updateDismissed = true"
-          />
-          <ResponsiveHoverCard
-            v-else
-            side="right"
-            :side-offset="10"
-            align="start"
-            :open-delay="200"
-            desktop-content-class="p-0 w-fit overflow-hidden rounded-md"
-          >
-            <template #trigger>
-              <button
-                type="button"
-                class="w-full h-10 px-2 flex items-center rounded-md cursor-pointer text-foreground hover:bg-foreground/5 transition-colors"
-                :aria-label="t('profileMenu.updateBanner')"
-              >
-                <span class="relative inline-flex">
-                  <MegaphoneIcon class="size-5" />
-                  <span
-                    class="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-2 ring-muted"
-                    aria-hidden
-                  />
-                </span>
-              </button>
-            </template>
-            <template #content>
-              <UpdateBanner
-                :update-available="updateAvailable"
-                :force-show-update-banner="forceShowUpdateBanner"
-                :install-in-progress="installInProgress"
-                :embedded="true"
-                @restart="handleRestartToUpdate"
-                @dismiss="updateDismissed = true"
-              />
-            </template>
-          </ResponsiveHoverCard>
-        </template>
-      </slot>
     </div>
 
     <SidebarFooter>

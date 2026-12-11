@@ -157,13 +157,13 @@ public final class ApiClient {
 
     /// One file as `multipart/form-data`.
     public func upload<Response: Decodable>(_ path: String, file: Data, field: String, filename: String, mimeType: String) async throws -> Response {
+        try await upload(path, fields: [], files: [MultipartFile(field: field, filename: filename, mimeType: mimeType, data: file)])
+    }
+
+    /// Text fields and files as one `multipart/form-data` body.
+    public func upload<Response: Decodable>(_ path: String, fields: [(String, String)], files: [MultipartFile]) async throws -> Response {
         let boundary = "parchment-\(UUID().uuidString)"
-        var body = Data()
-        body.append(Data("--\(boundary)\r\n".utf8))
-        body.append(Data("Content-Disposition: form-data; name=\"\(field)\"; filename=\"\(filename)\"\r\n".utf8))
-        body.append(Data("Content-Type: \(mimeType)\r\n\r\n".utf8))
-        body.append(file)
-        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+        let body = MultipartFile.body(boundary: boundary, fields: fields, files: files)
         return try decode(await send("POST", path, body: body, contentType: "multipart/form-data; boundary=\(boundary)").data)
     }
 
@@ -294,4 +294,33 @@ extension ApiClient {
         configuration.httpCookieStorage = nil
         return URLSession(configuration: configuration)
     }()
+}
+
+public nonisolated struct MultipartFile: Sendable {
+    public let field: String
+    public let filename: String
+    public let mimeType: String
+    public let data: Data
+
+    public init(field: String, filename: String, mimeType: String, data: Data) {
+        self.field = field
+        self.filename = filename
+        self.mimeType = mimeType
+        self.data = data
+    }
+
+    static func body(boundary: String, fields: [(String, String)], files: [MultipartFile]) -> Data {
+        var body = Data()
+        for (name, value) in fields {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
+        }
+        for file in files {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(file.field)\"; filename=\"\(file.filename)\"\r\n".utf8))
+            body.append(Data("Content-Type: \(file.mimeType)\r\n\r\n".utf8))
+            body.append(file.data)
+            body.append(Data("\r\n".utf8))
+        }
+        body.append(Data("--\(boundary)--\r\n".utf8))
+        return body
+    }
 }

@@ -63,7 +63,7 @@ fun RouteContent(route: Route) {
     val back = navigator::back
     when (route) {
         Route.Map, Route.Signin, is Route.Street -> Unit
-        Route.Offline -> ViewUnavailable(route)
+        is Route.Offline -> ViewUnavailable(route)
         is Route.OAuthConsent -> OAuthConsent(route)
         is PlaceRoute -> Place(route)
         Route.MyLocation -> MyLocation(route)

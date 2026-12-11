@@ -25,6 +25,8 @@ struct AppView: View {
         Group {
             if isGallery {
                 galleryRoute
+            } else if auth.isSignedIn, auth.needsOnboarding {
+                OnboardingScreen()
             } else if auth.isSignedIn {
                 StreetViewLayout { MapView(controlsVisible: controlsVisible) }
                     .overlay {

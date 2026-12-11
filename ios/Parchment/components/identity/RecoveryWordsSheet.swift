@@ -38,7 +38,7 @@ struct RecoveryWordsSheet: View {
             root
                 .navigationDestination(for: Step.self) { step in
                     switch step {
-                    case .passkeyOffer: PasskeyOffer { finish() }
+                    case .passkeyOffer: PasskeyOffer(done: { finish() })
                     case .words: RestoreWordsStep(canUsePasskey: identity.hasRecoverySlots) { finish() } usePasskey: { path.removeLast() } reset: {
                         path.append(.resetVerify)
                     }
@@ -69,7 +69,9 @@ struct RecoveryWordsSheet: View {
     @ViewBuilder
     private var root: some View {
         switch wasReset ? .setup : mode {
-        case .setup: SetupWordsStep(banner: $banner) { path.append(.passkeyOffer) }
+        case .setup: SetupWordsStep(banner: $banner) {
+            StepTitle(title: "settings.identity.recoveryKey.setup.title", description: "settings.identity.recoveryKey.setup.description")
+        } next: { path.append(.passkeyOffer) }
         case .restore: RestoreChooseStep { path.append(.words) } unlocked: { finish() } pair: { pairing = true } reset: { path.append(.resetVerify) }
         case .view: ViewWordsStep(banner: $banner)
         }
@@ -136,8 +138,10 @@ struct PrimaryButton: View {
 
 // MARK: setup
 
-private struct SetupWordsStep: View {
+/// The setup words, their optional check and Continue; onboarding gives it its own header.
+struct SetupWordsStep<Header: View>: View {
     @Binding var banner: BannerMessage?
+    @ViewBuilder var header: Header
     let next: () -> Void
 
     @State private var checking = false
@@ -149,7 +153,7 @@ private struct SetupWordsStep: View {
 
     var body: some View {
         StepLayout {
-            StepTitle(title: "settings.identity.recoveryKey.setup.title", description: "settings.identity.recoveryKey.setup.description")
+            header
             if let words = identity.pendingWords {
                 if checking {
                     RecoveryWordCheck(words: words, passed: $passed)

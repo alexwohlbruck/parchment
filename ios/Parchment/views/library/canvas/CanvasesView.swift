@@ -50,7 +50,11 @@ struct CanvasesView: View {
                 if store.isFetching && !store.hasFetched {
                     ProgressView()
                 } else if store.isOffline {
-                    OfflineListState { Task { await store.refresh() } }
+                    OfflineListState(retry: { Task { await store.refresh() } }) {
+                        Button("canvases.actions.new", systemImage: "plus") { actions.create() }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                    }
                 } else {
                     ContentUnavailableView {
                         Label("canvases.empty.title", systemImage: "map")

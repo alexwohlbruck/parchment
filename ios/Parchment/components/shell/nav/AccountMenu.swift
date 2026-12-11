@@ -7,6 +7,7 @@ struct AccountMenu: View {
 
     @State private var confirmingSignOut = false
     @State private var showingWords = false
+    @State private var showingFeedback = false
 
     private let auth = AuthStore.shared
     private let identity = IdentityStore.shared
@@ -33,6 +34,9 @@ struct AccountMenu: View {
             }
 
             Button("settings.title", systemImage: "gear") { router.push(.settings) }
+            if IntegrationsStore.shared.isFeedbackActive {
+                Button("feedback.title", systemImage: "exclamationmark.bubble") { showingFeedback = true }
+            }
 
             Section {
                 Button("palette.commands.signOut.name", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) {
@@ -50,6 +54,7 @@ struct AccountMenu: View {
         .accessibilityValue(identity.isReminderDue ? Text("settings.identity.recoveryKey.hint.title") : Text(verbatim: ""))
         .signOutConfirmation(isPresented: $confirmingSignOut)
         .sheet(isPresented: $showingWords) { RecoveryWordsSheet(mode: .view) }
+        .sheet(isPresented: $showingFeedback) { FeedbackSheet() }
     }
 
     /// Sits on the circle's edge at 45°, ringed in the sheet's background so it reads as a badge, not a stray dot.

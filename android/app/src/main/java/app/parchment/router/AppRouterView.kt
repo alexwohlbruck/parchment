@@ -182,6 +182,7 @@ fun AppRouterView(
         Box(Modifier.fillMaxSize().navigationBarsPadding(), contentAlignment = Alignment.BottomCenter) {
             RestoreNoticeHost(onManageIdentity = { navigator.navigate(Route.Account("identity")) })
             HistoryNoticeHost()
+            app.parchment.components.feedback.FeedbackNoticeHost()
         }
         launch.identityDialog?.let { mode -> LaunchIdentityDialog(mode) }
     }

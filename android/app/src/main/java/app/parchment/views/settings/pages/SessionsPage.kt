@@ -1,5 +1,6 @@
 package app.parchment.views.settings.pages
 
+import app.parchment.components.ui.networkErrorMessage
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -117,7 +118,7 @@ fun SessionsPage(onBack: () -> Unit) {
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
-                        snackbar.showSnackbar(resources.getString(R.string.messages__error__network__title))
+                        snackbar.showSnackbar(networkErrorMessage(resources))
                     }
                 }
             },

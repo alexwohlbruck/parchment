@@ -102,12 +102,15 @@ class ApiClient(
     ): String = request(method, path, body, server, timeoutMs, allowOffline).body
 
     /** Posts one file as `multipart/form-data` under [field]. */
-    suspend fun upload(path: String, field: String, fileName: String, bytes: ByteArray, mediaType: String): String {
-        val body = MultipartBody.Builder()
-            .setType(MultipartBody.FORM)
-            .addFormDataPart(field, fileName, bytes.toRequestBody(mediaType.toMediaType()))
-            .build()
-        return sendBody("POST", path, body).body
+    suspend fun upload(path: String, field: String, fileName: String, bytes: ByteArray, mediaType: String): String =
+        upload(path, emptyList(), listOf(MultipartFile(field, fileName, bytes, mediaType)))
+
+    /** Text fields and files as one `multipart/form-data` body. */
+    suspend fun upload(path: String, fields: List<Pair<String, String>>, files: List<MultipartFile>): String {
+        val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
+        fields.forEach { (name, value) -> builder.addFormDataPart(name, value) }
+        files.forEach { builder.addFormDataPart(it.field, it.fileName, it.bytes.toRequestBody(it.mediaType.toMediaType())) }
+        return sendBody("POST", path, builder.build()).body
     }
 
     /**
@@ -357,3 +360,5 @@ private class ChallengeCookieJar : CookieJar {
         const val SESSION_COOKIE = "auth_session"
     }
 }
+
+class MultipartFile(val field: String, val fileName: String, val bytes: ByteArray, val mediaType: String)

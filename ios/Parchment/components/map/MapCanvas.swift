@@ -983,6 +983,9 @@ struct MapCanvas: UIViewRepresentable {
             applyGuidanceDeclutter()
             if !hasLoadedStyle {
                 hasLoadedStyle = true
+                #if DEBUG
+                LaunchTiming.mark("style loaded")
+                #endif
                 if settings.startupLocation.locatesAtLaunch && store.launchCamera == nil { locate() }
             }
             dayNight.attach(to: style, globe: isGlobe)
@@ -1136,11 +1139,15 @@ struct MapCanvas: UIViewRepresentable {
 
         #if DEBUG
         private lazy var frameStats = LaunchOptions.frameStats ? FrameStatsLog() : nil
+        #endif
 
         func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool, renderingStats: MLNRenderingStats) {
+            #if DEBUG
             frameStats?.add(renderingStats)
+            LaunchTiming.mark("first map frame")
+            if fullyRendered { LaunchTiming.mark("map fully rendered") }
+            #endif
         }
-        #endif
 
         func mapView(_ mapView: MLNMapView, didChangeMeshCredits credits: [String]) {
             photorealisticMark.show(credits: credits)

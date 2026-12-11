@@ -74,6 +74,7 @@ struct AppView: View {
         .environment(\.isNarrowWindow, CompactWidth.isNarrow(window.width))
         .onAppear {
             #if DEBUG
+            LaunchTiming.mark("app appeared")
             launchPalette()
             if LaunchOptions.about != nil { AboutStore.shared.isOpen = true }
             #endif

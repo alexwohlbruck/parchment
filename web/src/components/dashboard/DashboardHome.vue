@@ -264,7 +264,7 @@ function navigateToRoute(routeName: AppRoute) {
         </div>
 
         <!-- Home / Work / School quick places -->
-        <FrequentPlacesRow class="mt-2" />
+        <FrequentPlacesRow class="mt-2" :inset="isMobileScreen ? 8 : 12" />
       </div>
 
       <!-- Navigation Section (mobile only) -->

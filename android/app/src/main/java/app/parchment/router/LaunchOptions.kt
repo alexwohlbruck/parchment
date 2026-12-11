@@ -173,6 +173,8 @@ data class LaunchOptions(
     val notificationFixture: String? = null,
     /** `--ez widget-fixture true`: widgets, shortcuts and the tile show fixture places, departures and a trip time. */
     val widgetFixture: Boolean = false,
+    /** `--ei frequents-fixture <n>`: the dashboard's frequents row shows the first n of [app.parchment.views.debug.FrequentsFixture]. */
+    val frequentsFixture: Int? = null,
 ) {
     companion object {
         fun from(intent: Intent): LaunchOptions {
@@ -241,6 +243,7 @@ data class LaunchOptions(
                 askFixture = intent.getStringExtra("ask-fixture"),
                 notificationFixture = intent.getStringExtra("notification-fixture"),
                 widgetFixture = intent.getBooleanExtra("widget-fixture", false),
+                frequentsFixture = intent.getIntExtra("frequents-fixture", -1).takeIf { it >= 0 },
                 lookoutTab = intent.getStringExtra("lookout-tab"),
                 offlineFixtureAreas = intent.getBooleanExtra("offline-fixture-areas", false),
                 offlineClearAmbient = intent.getBooleanExtra("offline-clear-ambient", false),

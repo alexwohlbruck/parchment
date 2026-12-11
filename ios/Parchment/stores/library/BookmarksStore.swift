@@ -21,7 +21,16 @@ final class BookmarksStore: AccountScoped {
     init(service: BookmarksService = BookmarksService(), scope: AccountScope = .shared) {
         self.service = service
         self.scope = scope
+        #if DEBUG
+        if let count = LaunchOptions.frequentsFixture {
+            bookmarks = FrequentsFixture.bookmarks(count)
+            hasLoaded = true
+            isFixture = true
+        }
+        #endif
     }
+
+    @ObservationIgnored private var isFixture = false
 
     func bookmark(_ id: String) -> Bookmark? { bookmarks.first { $0.id == id } }
 
@@ -38,6 +47,7 @@ final class BookmarksStore: AccountScoped {
     var frequents: [Bookmark] { bookmarks.filter { $0.frequentType != nil } }
 
     func open(_ account: AccountSession) async {
+        if isFixture { return }
         self.account = account
         let repository = BookmarkRepository(account: account)
         self.repository = repository
@@ -49,6 +59,7 @@ final class BookmarksStore: AccountScoped {
     }
 
     func close() {
+        if isFixture { return }
         fetching?.cancel()
         fetching = nil
         account = nil
@@ -59,7 +70,7 @@ final class BookmarksStore: AccountScoped {
 
     func refresh() async {
         if let fetching { return await fetching.value }
-        guard let account else { return }
+        guard !isFixture, let account else { return }
         let task = Task {
             do {
                 let fresh = try await service.list(server: account.server)

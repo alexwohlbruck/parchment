@@ -200,7 +200,7 @@ struct DashboardHome: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: dynamicTypeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
                 ForEach(tiles) { tile in
                     Button { router.push(tile.route) } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             ItemIcon(systemImage: tile.systemImage, color: tile.color)
                             // One word never breaks mid-word in the iPad card's narrower columns.
                             Text(tile.title)
@@ -210,7 +210,7 @@ struct DashboardHome: View {
                                 .minimumScaleFactor(0.75)
                             Spacer(minLength: 0)
                         }
-                        .padding(11)
+                        .padding(12)
                         .background(.fill.quaternary, in: .rect(cornerRadius: 16, style: .continuous))
                         .contentShape(.rect(cornerRadius: 16, style: .continuous))
                     }

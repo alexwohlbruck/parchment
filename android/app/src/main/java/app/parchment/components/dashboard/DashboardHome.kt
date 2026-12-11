@@ -75,6 +75,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.focus.onFocusChanged
@@ -168,14 +169,16 @@ fun DashboardHome(
                 .padding(top = SECTIONS_TOP, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            TileSection(
-                stringResource(R.string.library__title), libraryTiles, onNavigate,
+            Column(
                 Modifier
                     .graphicsLayer { alpha = libraryAlpha() }
                     .onSizeChanged { onLibraryBottom(searchHeight + DASHBOARD_INSET * 2 + SECTIONS_TOP + with(density) { it.height.toDp() }) },
-            )
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TileSection(stringResource(R.string.library__title), libraryTiles, onNavigate)
+                FrequentPlacesRow(Modifier.bleed(DASHBOARD_INSET), contentPadding = PaddingValues(horizontal = DASHBOARD_INSET))
+            }
             Column(Modifier.graphicsLayer { alpha = restAlpha() }, verticalArrangement = Arrangement.spacedBy(24.dp)) {
-                FrequentPlacesRow(contentPadding = PaddingValues(0.dp))
                 TileSection(stringResource(R.string.navigation__title), navigationTiles(askOffered), onNavigate)
                 RecentsSection(scrollState, onOpen = onSearchOpen)
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -309,6 +312,13 @@ private fun TileCard(tile: DashboardTile, onClick: () -> Unit, modifier: Modifie
             Text(capitalize(stringResource(tile.title)), style = MaterialTheme.typography.titleSmall)
         }
     }
+}
+
+/** Widens a child past the column's side padding, so a sideways row scrolls to the sheet's edges. */
+private fun Modifier.bleed(inset: Dp) = layout { measurable, constraints ->
+    val extra = inset.roundToPx() * 2
+    val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 /** Whether Ask's entry points show; loads access quietly once a session, while signed in (19). */

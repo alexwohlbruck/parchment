@@ -47,7 +47,7 @@ private val SIGN_RING = Color(0xFFDC2626)
  * the speedometer, which warns over the limit. Driving shows both, cycling the speedometer only, walking nothing.
  */
 @Composable
-fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier) {
+fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display: SpeedDisplay, metric: Boolean, modifier: Modifier = Modifier, dash: Boolean = false) {
     val t = rememberTranslate()
     val colors = MaterialTheme.colorScheme
     val profile = modeProfile(travelMode)
@@ -57,20 +57,20 @@ fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display:
     if (limit == null && !speedometer) return
     val level = speeding(current.toDouble(), limit?.toDouble())
 
-    Surface(modifier.width(64.dp), shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerHigh, shadowElevation = 4.dp) {
+    Surface(modifier.width(if (dash) 80.dp else 64.dp), shape = RoundedCornerShape(20.dp), color = colors.surfaceContainerHigh, shadowElevation = 4.dp) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (limit != null && !metric) {
                 Column(
-                    Modifier.fillMaxWidth().height(60.dp).background(SIGN_FACE, RoundedCornerShape(14.dp)).border(BorderStroke(2.dp, SIGN_INK), RoundedCornerShape(14.dp)),
+                    Modifier.fillMaxWidth().height(if (dash) 76.dp else 60.dp).background(SIGN_FACE, RoundedCornerShape(14.dp)).border(BorderStroke(2.dp, SIGN_INK), RoundedCornerShape(14.dp)),
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(t("guidance.speed.limitSign"), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = SIGN_INK)
-                    Text("$limit", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = SIGN_INK, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+                    Text(t("guidance.speed.limitSign"), fontSize = if (dash) 11.sp else 9.sp, fontWeight = FontWeight.Bold, color = SIGN_INK)
+                    Text("$limit", fontSize = if (dash) 32.sp else 26.sp, fontWeight = FontWeight.Bold, color = SIGN_INK, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
                 }
             } else if (limit != null) {
                 Box(Modifier.fillMaxWidth().aspectRatio(1f).background(SIGN_FACE, CircleShape).border(5.dp, SIGN_RING, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("$limit", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = SIGN_INK, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+                    Text("$limit", fontSize = if (dash) 28.sp else 22.sp, fontWeight = FontWeight.Bold, color = SIGN_INK, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
                 }
             }
             if (speedometer) {
@@ -79,10 +79,10 @@ fun SpeedPanel(speedMps: Double, limitKmh: Double?, travelMode: String, display:
                     Speeding.Over -> colors.errorContainer to colors.onErrorContainer
                     Speeding.Under -> Color.Transparent to colors.onSurface
                 }
-                Surface(Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(14.dp), color = container, contentColor = content) {
+                Surface(Modifier.fillMaxWidth().height(if (dash) 72.dp else 56.dp), shape = RoundedCornerShape(14.dp), color = container, contentColor = content) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$current", fontSize = 26.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
-                        Text(t(if (metric) "guidance.units.kmh" else "guidance.units.mph"), fontSize = 10.sp, color = if (level == Speeding.Under) colors.onSurfaceVariant else content)
+                        Text("$current", fontSize = if (dash) 32.sp else 26.sp, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+                        Text(t(if (metric) "guidance.units.kmh" else "guidance.units.mph"), fontSize = if (dash) 11.sp else 10.sp, color = if (level == Speeding.Under) colors.onSurfaceVariant else content)
                     }
                 }
             }

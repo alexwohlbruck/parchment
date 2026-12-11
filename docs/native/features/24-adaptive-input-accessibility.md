@@ -865,6 +865,22 @@ None. Every string comes from 14e and 14g.
 
 24b, 14e and 14g.
 
+## 24e as built (2026-12-10)
+
+Branch `feature/native-guidance-dash`. Both apps clone `GuidanceDashLayout.vue` in a new `components/guidance/layouts/GuidanceDashLayout` (Swift and Kotlin), fed the existing guidance pieces; nothing was forked.
+
+- **When:** the wide layout (`LayoutMode.wide` on iOS, `LocalLayoutMode.current.wide` on Android), in either orientation. The phone layout is unchanged.
+- **Pure metrics** (`lib/guidance/GuidanceDash`, tested on both: `GuidanceDashTests`, 6; `GuidanceDashTest`, 6): `columnWidth` = min(416, 44 % of the window), the content width inside the leading safe area plus 16, `isRoomy` at 600 tall, and the open card's height (`expandedHeight`): from 16 above the bottom safe area up to 20 under the banner and its chips, at least 160, and at most 60 % of the window for Search, Parking and Docks, as `GuidanceSheet.vue`'s `MAP_PANEL_SHARE`.
+- **Column:** the phone's whole banner stack (banner or transit stage card, station steps, run picker, approach panel, hazard and signal chips, offers, dock card) at the top; the card at the foot with the speed panel above it, hidden while open. The open card's ceiling is the bottom of that whole stack, so it never covers the chips.
+- **Card:** the phone's guidance sheet content (`GuidanceSheet` on iOS, the shared sheet body on Android), so the summary, menu, live timeline and panels are the same. iOS: 24b's glass card (26 pt corners, opaque under Reduce Transparency) with a grabber that opens and closes the menu, a drag from its top 56 pt, Expand/Collapse for VoiceOver and Escape. Android: `surfaceContainerLow`, `shapes.extraLarge`, tonal elevation 1, opened by tapping the summary, a vertical fling or the expand/collapse semantics actions; predictive back closes it.
+- **Sizes when roomy:** new default-off parameters, the web's values: the banner (`dash`: 64 icon, 52 distance, 26 road, larger Then row and lanes), `SpeedPanel` (`dash`) and `GuidanceMapButtons` (`large`: 64 pt on iOS, 56 dp on Android).
+- **Framing:** `MapStore.guidanceLeadingInset` (iOS) and `MapCanvasState.guidanceStartPadding` (Android) carry the column's end edge; the guidance camera, Overview, arrival and the panels' result fits frame beside it, top at the safe area and bottom clear of the road-name pill. The road-name pill is centred in the map beside the column; the attribution sits just past it.
+- **Esc (iOS):** `CommandStore.immersiveEscape` lets guidance close its menu from the Esc hotkey on either layout. Android's Esc already arrives as back.
+- **Switching:** iOS keeps the session, camera and open menu across a rotation and size-class change (the menu state lives in `GuidancePanels`). Android checked by narrowing the window to 550 dp mid-guidance and back: phone layout with the menu still open, then the dash again, same activity.
+- **Checked** on an iPad Pro 13-inch (M5) simulator, iOS 26.2 (1032 × 1376 pt) and a Pixel Tablet-size emulator, API 36.1 (1280 × 800 dp), with real plans through a no-auth proxy and the debug simulators (`-simulate` / `--es simulate`): drive, walk and park-and-ride transit, portrait and landscape, light and dark, menu open. The puck and pill land at the centre of the map beside the column (iPad landscape 894 pt against 896 expected; Android 845 dp against 848; Android portrait, medium, 575 against 576). Screenshots in `/tmp/parchment-native/24e/`.
+- **Fixed in the design pass:** the open card covered the hazard chip until the ceiling took the whole banner stack.
+- **Not checked:** transit waiting and riding stage cards in the dash on iOS (the replay didn't reach them; Android's waiting stage was shot), a short Stage Manager or desktop window (not roomy), foldable postures (24d's), and a side-by-side against the web's dash (no web dev server was run). On the iPad simulator about half the launches died within 5 s in `MapCanvas.Coordinator.mapView(_:regionIsChangingWith:)` called off the main thread from MapLibre's wake queue; it predates this phase (another session's report at 19:58) and needs its own fix.
+
 ---
 
 ## Native design

@@ -5,6 +5,7 @@ import SwiftUI
 struct LaneStrip: View {
     let plan: LanePlan
     let kind: ManeuverKind
+    var dash = false
 
     var body: some View {
         HStack(spacing: 2) {
@@ -20,11 +21,11 @@ struct LaneStrip: View {
                                        with: .color(.white.opacity(stroke.lit ? 1 : 0.3)), style: style)
                     }
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: dash ? 48 : 40, height: dash ? 48 : 40)
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 6)
+        .padding(.vertical, dash ? 8 : 6)
         .accessibilityElement()
         .accessibilityLabel(Text("guidance.lanes.label"))
     }

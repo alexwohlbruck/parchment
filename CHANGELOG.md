@@ -2,6 +2,7 @@
 
 ### Added
 
+* iPad and Android tablets: guidance keeps the next turn and your trip in a column beside the map, with larger turn and speed signs.
 * iPhone: transit guidance on the Lock Screen and in the Dynamic Island shows the line, a countdown to your ride and the stops left.
 * iPhone: count down to a departure on the Lock Screen from any departure row.
 * iPhone: ask Siri or Shortcuts for directions to a saved place, directions home or the next departures at a saved stop.

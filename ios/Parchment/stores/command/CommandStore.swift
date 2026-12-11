@@ -88,6 +88,9 @@ final class CommandStore {
     }
 
     /// Esc: clears the query, then leaves the argument step, then closes. False when the palette is closed.
+    /// Esc on an immersive route, which keeps it for its own panels (guidance's menu).
+    var immersiveEscape: (() -> Void)?
+
     func escape() -> Bool {
         guard isPaletteOpen else { return false }
         if !query.isEmpty {

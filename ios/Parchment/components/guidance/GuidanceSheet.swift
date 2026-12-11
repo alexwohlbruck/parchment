@@ -142,8 +142,10 @@ struct GuidanceSheet: View {
         guard let bounds = GuidanceResultsStore.shared.bounds(around: store.puck?.position) else { return }
         camera.release()
         let screen = UIScreen.main.bounds.size
-        let top = 250.0, bottom = screen.height * 0.55
-        MapStore.shared.engine?.setGuidanceCamera(PreviewCamera.fitting(bounds, width: screen.width, height: screen.height - top - bottom, top: top),
+        // Beside the dash's column the whole height is clear; under the phone's banner and open sheet only a band is.
+        let leading = MapStore.shared.guidanceLeadingInset
+        let top = leading > 0 ? 60.0 : 250.0, bottom = leading > 0 ? 60.0 : screen.height * 0.55
+        MapStore.shared.engine?.setGuidanceCamera(PreviewCamera.fitting(bounds, width: screen.width - leading, height: screen.height - top - bottom, top: top),
                                                   bottomInset: bottom, duration: 0.6)
     }
 

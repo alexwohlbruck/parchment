@@ -88,6 +88,8 @@ final class MapStore {
     }
     /// The wide layout's card floats beside or below the map rather than over half of it.
     var isWide = false
+    /// How far the guidance dash's column covers the map from its leading edge (24e); guidance cameras frame beside it.
+    var guidanceLeadingInset: CGFloat = 0
     var selectedPlace: SelectedPlace? {
         didSet { if selectedPlace != oldValue { engine?.showSelectedPlace(selectedPlace) } }
     }

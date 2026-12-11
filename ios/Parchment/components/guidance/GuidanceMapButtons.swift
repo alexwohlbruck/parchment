@@ -7,12 +7,14 @@ import SwiftUI
 struct GuidanceMapButtons: View {
     let camera: GuidanceCamera
     let mode: String
+    /// The dash's larger buttons, for a roomy window.
+    var large = false
 
     @Bindable private var settings = GuidanceSettingsStore.shared
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            VStack(spacing: 8) {
+        GlassEffectContainer(spacing: large ? 12 : 8) {
+            VStack(spacing: large ? 12 : 8) {
                 button(soundIcon, label: t("guidance.sound.\(settings.soundMode(mode).rawValue)")) {
                     settings.cycleSound(mode)
                 }
@@ -50,9 +52,9 @@ struct GuidanceMapButtons: View {
     private func button(_ systemImage: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.title3.weight(.medium))
+                .font((large ? Font.title2 : .title3).weight(.medium))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 48, height: 48)
+                .frame(width: large ? 64 : 48, height: large ? 64 : 48)
         }
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)

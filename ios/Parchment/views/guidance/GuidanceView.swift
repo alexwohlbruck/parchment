@@ -1,9 +1,10 @@
 import ParchmentKit
 import SwiftUI
 
-/// `/navigate`, as `Guidance.vue` with the phone layout, presented like Maps' guidance: the next turn in a card at the
-/// top, the map following underneath with the road-name pill and the map buttons, and the summary sheet at the bottom.
-/// Leaving the view leaves guidance running; End stops it.
+/// `/navigate`, as `Guidance.vue`, presented like Maps' guidance. On phones the next turn sits in a card at the top,
+/// the map follows underneath with the road-name pill and the map buttons, and the summary sheet is at the bottom; on
+/// the wide layout the same pieces form the dash (`GuidanceDashLayout`). Leaving the view leaves guidance running; End
+/// stops it.
 struct GuidanceView: View {
     let route: AppRoute
 
@@ -12,7 +13,9 @@ struct GuidanceView: View {
     @State private var size: CGSize = .zero
     @State private var panels = GuidancePanels()
     @State private var stationLevelNames: [Double: String] = [:]
+    @State private var safeArea = EdgeInsets()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.layoutMode) private var layout
 
     private let store = GuidanceStore.shared
     private let settings = GuidanceSettingsStore.shared
@@ -27,114 +30,17 @@ struct GuidanceView: View {
     private let router = Router.shared
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Color.clear
-            VStack(spacing: 8) {
-                if let shown = store.stationGuide.shown, let text = store.stationGuide.text {
-                    StationStepCard(shown: shown, text: text, levelNames: stationLevelNames, onNext: store.nextStationStep, below: stageCard.map { AnyView(stageView($0, compact: true)) })
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                }
-                if let stage = stageCard {
-                    if store.stationGuide.shown == nil {
-                        stageView(stage, compact: false)
-                            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                    }
-                    if case .wait = stage, runs.picking { runPicker(toStopSec: 0) }
-                    if let view = recovery.view {
-                        MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    } else if let question = vehicles.question {
-                        VehicleQuestionCard(question: question, onAnswer: vehicles.answer)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                } else if store.stationGuide.shown != nil {
-                    EmptyView()
-                } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
-                    ManeuverBanner(store: store, onPreviewRoute: previewRoute)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                    if case .toStop(let boarding) = store.transit, let route = store.session?.route, let puck = store.puck {
-                        let toStopSec = TransitProgress.secondsToStop(route, stage: .toStop(boarding), s: puck.s)
-                        ApproachRace(boarding: boarding, toStopSec: toStopSec,
-                                     runFactor: TransitProgress.walksToStop(route, segmentIndex: boarding.segmentIndex)
-                                         ? NavigationPreferencesStore.shared.runPace : nil,
-                                     lineName: store.transitInputs.indices.contains(boarding.segmentIndex)
-                                         ? store.transitInputs[boarding.segmentIndex].lineName : nil,
-                                     later: RunChoices.following(runs.choices(nowMs: Date.now.timeIntervalSince1970 * 1000, toStopSec: toStopSec),
-                                                                 bookedMs: boarding.departureMs),
-                                     picking: runs.picking, onToggle: { runs.picking.toggle() })
-                        if runs.picking { runPicker(toStopSec: toStopSec) }
-                        if let view = recovery.view {
-                            MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
-                        }
-                    }
-                } else {
-                    Color.clear.frame(height: 1)
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
-                }
-                if store.isSignalLost {
-                    chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash")
-                } else if let ahead = store.hazardAhead {
-                    HazardChip(hazard: ahead.hazard, distance: ahead.distance)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                if let offer = itinerary.offer {
-                    OfferCard(offer, onAccept: itinerary.accept, onDismiss: itinerary.dismiss)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                } else if let offer = alternatives.offer {
-                    OfferCard(offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                } else if parking.isOffered, let destination = parking.destination, panels.path.isEmpty {
-                    ParkingOfferCard(destination: destination, onFind: { panels.open(.parking) }, onDismiss: parking.dismiss)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-                if let watched = docks.watched, store.status != .arrived, panels.path != [.docks] {
-                    DockWatchCard(docks: docks, need: watched.need)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.smooth, value: runs.picking)
-            .animation(.smooth, value: store.stationGuide.shown?.target.key)
-            .animation(.smooth, value: alternatives.offer)
-            .animation(.smooth, value: itinerary.offer)
-            .animation(.smooth, value: docks.watched)
-            .animation(.smooth, value: parking.isOffered)
-            .padding(.horizontal, 12)
-            .animation(.smooth, value: store.isSignalLost)
-            .animation(.smooth, value: store.hazardAhead?.hazard)
-        }
-        .overlay(alignment: .bottomLeading) {
-            SpeedPanel(store: store)
-                .padding(.leading, 16)
-                .padding(.bottom, GuidanceSheet.peek + 16)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if let mode = store.travelMode {
-                GuidanceMapButtons(camera: camera, mode: mode)
-                    .padding(.trailing, 16)
-                    .padding(.bottom, GuidanceSheet.peek + 16)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: 10) {
-                if let handoff = store.handoff {
-                    HandoffCard(handoff: handoff) { }
-                        .padding(.horizontal, 12)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-                if let road = roadName, camera.state == .following, store.transit?.ride == nil {
-                    Text(verbatim: road)
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
-                        .glassEffect(.regular, in: .capsule)
-                }
-            }
-            .padding(.bottom, GuidanceSheet.peek + 24)
-            .animation(.smooth, value: store.handoff)
+        Group {
+            if isDash { dash } else { phone }
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .sheet(isPresented: .constant(store.isActive && router.route == .guidance)) {
+        .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
+        .sheet(isPresented: .constant(store.isActive && router.route == .guidance && !isDash)) {
             GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+        }
+        .onChange(of: dashLeadingInset, initial: true) { _, inset in
+            map.guidanceLeadingInset = inset
+            if camera.state == .overview { showOverview() }
         }
         .onAppear(perform: appear)
         .onDisappear(perform: disappear)
@@ -156,6 +62,149 @@ struct GuidanceView: View {
         .task { await watchLanes() }
         .task(id: store.stationGuide.shown?.target.key) { await readStationLevels() }
         .onChange(of: store.stationGuide.shown != nil, initial: true) { _, step in map.engine?.showStationSigns(step) }
+    }
+
+    /// The banner, or the transit stage card in its place, with the chips and offers under it.
+    private var bannerStack: some View {
+        VStack(spacing: 8) {
+            if let shown = store.stationGuide.shown, let text = store.stationGuide.text {
+                StationStepCard(shown: shown, text: text, levelNames: stationLevelNames, onNext: store.nextStationStep, below: stageCard.map { AnyView(stageView($0, compact: true)) })
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+            }
+            if let stage = stageCard {
+                if store.stationGuide.shown == nil {
+                    stageView(stage, compact: false)
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                }
+                if case .wait = stage, runs.picking { runPicker(toStopSec: 0) }
+                if let view = recovery.view {
+                    MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                } else if let question = vehicles.question {
+                    VehicleQuestionCard(question: question, onAnswer: vehicles.answer)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            } else if store.stationGuide.shown != nil {
+                EmptyView()
+            } else if store.roam == nil || store.isWaitingForLocation || store.isLocationOff {
+                ManeuverBanner(store: store, onPreviewRoute: previewRoute, dash: isRoomyDash)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+                if case .toStop(let boarding) = store.transit, let route = store.session?.route, let puck = store.puck {
+                    let toStopSec = TransitProgress.secondsToStop(route, stage: .toStop(boarding), s: puck.s)
+                    ApproachRace(boarding: boarding, toStopSec: toStopSec,
+                                 runFactor: TransitProgress.walksToStop(route, segmentIndex: boarding.segmentIndex)
+                                     ? NavigationPreferencesStore.shared.runPace : nil,
+                                 lineName: store.transitInputs.indices.contains(boarding.segmentIndex)
+                                     ? store.transitInputs[boarding.segmentIndex].lineName : nil,
+                                 later: RunChoices.following(runs.choices(nowMs: Date.now.timeIntervalSince1970 * 1000, toStopSec: toStopSec),
+                                                             bookedMs: boarding.departureMs),
+                                 picking: runs.picking, onToggle: { runs.picking.toggle() })
+                    if runs.picking { runPicker(toStopSec: toStopSec) }
+                    if let view = recovery.view {
+                        MissedRecoveryCard(view: view, onTake: recovery.take, onOtherRoutes: findAnotherWay)
+                    }
+                }
+            } else {
+                Color.clear.frame(height: 1)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bannerBottom = $0 }
+            }
+            if store.isSignalLost {
+                chip("guidance.signalLost", systemImage: "antenna.radiowaves.left.and.right.slash")
+            } else if let ahead = store.hazardAhead {
+                HazardChip(hazard: ahead.hazard, distance: ahead.distance)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            if let offer = itinerary.offer {
+                OfferCard(offer, onAccept: itinerary.accept, onDismiss: itinerary.dismiss)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if let offer = alternatives.offer {
+                OfferCard(offer, onAccept: alternatives.accept, onDismiss: alternatives.dismiss)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            } else if parking.isOffered, let destination = parking.destination, panels.path.isEmpty {
+                ParkingOfferCard(destination: destination, onFind: { panels.open(.parking) }, onDismiss: parking.dismiss)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            if let watched = docks.watched, store.status != .arrived, panels.path != [.docks] {
+                DockWatchCard(docks: docks, need: watched.need)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.smooth, value: runs.picking)
+        .animation(.smooth, value: store.stationGuide.shown?.target.key)
+        .animation(.smooth, value: alternatives.offer)
+        .animation(.smooth, value: itinerary.offer)
+        .animation(.smooth, value: docks.watched)
+        .animation(.smooth, value: parking.isOffered)
+        .padding(.horizontal, 12)
+        .animation(.smooth, value: store.isSignalLost)
+        .animation(.smooth, value: store.hazardAhead?.hazard)
+    }
+
+    private var phone: some View {
+        ZStack(alignment: .top) {
+            Color.clear
+            bannerStack.padding(.horizontal, 12)
+        }
+        .overlay(alignment: .bottomLeading) {
+            SpeedPanel(store: store)
+                .padding(.leading, 16)
+                .padding(.bottom, GuidanceSheet.peek + 16)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if let mode = store.travelMode {
+                GuidanceMapButtons(camera: camera, mode: mode)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, GuidanceSheet.peek + 16)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            roadStack.padding(.bottom, GuidanceSheet.peek + 24)
+        }
+    }
+
+    /// The wide layout's dash: the banner and the sheet in a leading column, the map beside it.
+    private var dash: some View {
+        GuidanceDashLayout(panels: panels) {
+            bannerStack
+        } speed: { roomy in
+            SpeedPanel(store: store, dash: roomy)
+        } buttons: { roomy in
+            if let mode = store.travelMode { GuidanceMapButtons(camera: camera, mode: mode, large: roomy) }
+        } road: {
+            roadStack
+        } sheet: {
+            GuidanceSheet(store: store, camera: camera, panels: panels, onEnd: end)
+        }
+    }
+
+    private var isDash: Bool { layout == .wide }
+
+    /// The window, safe area included: roomy windows get the dash's larger sizes.
+    private var isRoomyDash: Bool {
+        isDash && GuidanceDash.isRoomy(height: size.height + safeArea.top + safeArea.bottom)
+    }
+
+    /// The dash column's trailing edge from the window's leading edge, which guidance cameras frame beside.
+    private var dashLeadingInset: CGFloat {
+        isDash ? GuidanceDash.columnWidth(window: size.width + safeArea.leading + safeArea.trailing) : 0
+    }
+
+    private var roadStack: some View {
+        VStack(spacing: 10) {
+            if let handoff = store.handoff {
+                HandoffCard(handoff: handoff) { }
+                    .padding(.horizontal, 12)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            if let road = roadName, camera.state == .following, store.transit?.ride == nil {
+                Text(verbatim: road)
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .glassEffect(.regular, in: .capsule)
+            }
+        }
+        .animation(.smooth, value: store.handoff)
     }
 
     /// The sheet's peek and the road-name pill above it, which the puck stays clear of.
@@ -244,12 +293,15 @@ struct GuidanceView: View {
         while !Task.isCancelled {
             var wait = 0.25
             if let route = store.followed, let puck = store.puck, scenePhase == .active {
-                let visible = VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
+                let dash = map.guidanceLeadingInset > 0
+                let bottom = dash ? safeArea.bottom : Self.bottomObstruction
+                let visible = dash ? VisibleMap(top: Double(safeArea.top), height: Double(max(size.height, 1)))
+                    : VisibleMap(top: Double(bannerBottom), height: Double(max(size.height - bannerBottom - Self.bottomObstruction, 1)))
                 let now = Date().timeIntervalSince1970
                 if let frame = camera.frame(route: route, puck: puck, bearingMode: settings.guidance.bearingMode, visible: visible,
                                             current: map.engine?.cameraState, lift: map.engine?.deckLift(at: puck.s) ?? 0,
                                             facing: store.facing(at: now), t: now) {
-                    map.engine?.setGuidanceCamera(frame, bottomInset: Self.bottomObstruction, duration: 0)
+                    map.engine?.setGuidanceCamera(frame, bottomInset: bottom, duration: 0)
                     wait = max(frame.nextFrameSec, 1.0 / 60)
                 }
             }
@@ -303,17 +355,21 @@ struct GuidanceView: View {
         }
     }
 
+    /// What covers the map's top and bottom: the phone's banner and sheet, or in the dash only the safe area.
+    private var frameTop: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.top : bannerBottom }
+    private var frameBottom: CGFloat { map.guidanceLeadingInset > 0 ? safeArea.bottom : GuidanceSheet.peek }
+
     private func showOverview() {
         guard let route = store.followed, let bounds = PreviewCamera.overview(route) else { return }
-        map.engine?.fitGuidance(bounds, top: bannerBottom, bottom: GuidanceSheet.peek, pitch: 0, bearing: 0, duration: 0.9)
+        map.engine?.fitGuidance(bounds, top: frameTop, bottom: frameBottom, pitch: 0, bearing: 0, duration: 0.9)
     }
 
     private func flyToDestination() {
         camera.release()
         guard let end = store.session?.route.points.last else { return }
         map.engine?.setGuidanceCamera(CameraFrame(center: end, zoom: 17, pitch: map.engine?.cameraState?.pitch ?? 0,
-                                                  bearing: map.engine?.cameraState?.bearing ?? 0, topInset: bannerBottom, nextFrameSec: 1),
-                                      bottomInset: GuidanceSheet.peek, duration: 1.2)
+                                                  bearing: map.engine?.cameraState?.bearing ?? 0, topInset: frameTop, nextFrameSec: 1),
+                                      bottomInset: frameBottom, duration: 1.2)
     }
 
     // MARK: Lifecycle
@@ -328,6 +384,7 @@ struct GuidanceView: View {
         recovery.start()
         vehicles.start()
         map.onUserCameraGesture = { [camera] in camera.userMoved(at: Date().timeIntervalSince1970) }
+        CommandStore.shared.immersiveEscape = { [panels] in panels.close() }
         camera.resume()
         #if DEBUG
         if (LaunchOptions.expand ?? "").contains("north") { camera.mode = .northUp }
@@ -385,6 +442,8 @@ struct GuidanceView: View {
     private func disappear() {
         UIApplication.shared.isIdleTimerDisabled = false
         map.onUserCameraGesture = nil
+        map.guidanceLeadingInset = 0
+        CommandStore.shared.immersiveEscape = nil
         map.engine?.showStationSigns(false)
         map.engine?.showGuidancePuck(false)
     }

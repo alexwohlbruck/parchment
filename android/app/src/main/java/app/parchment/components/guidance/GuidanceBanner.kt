@@ -99,10 +99,11 @@ fun bannerContent(state: GuidanceState, metric: Boolean, t: Translate): BannerCo
 
 /**
  * The next turn as a floating card at the top, the Google Maps way: a filled primary card with the arrow, the distance
- * large and the road under it, and a "Then" strip for a close following turn.
+ * large and the road under it, and a "Then" strip for a close following turn. [dash] takes the wide layout's larger,
+ * arm's-length sizes.
  */
 @Composable
-fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, dash: Boolean = false, action: (@Composable () -> Unit)? = null) {
     val t = rememberTranslate()
     val (container, onContainer) = guidanceBannerColors()
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = container, contentColor = onContainer, shadowElevation = 6.dp) {
@@ -119,24 +120,24 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                     content.hint?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     action?.let { Row(Modifier.padding(top = 12.dp)) { it() } }
                 }
-                is BannerContent.TurnAround -> ManeuverRow(ManeuverKind.UTurn, null) {
+                is BannerContent.TurnAround -> ManeuverRow(ManeuverKind.UTurn, null, dash) {
                     Text(t("guidance.banner.turnAround"), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold))
                     Text(content.then, style = MaterialTheme.typography.bodyLarge, color = LocalMuted(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 is BannerContent.Maneuver -> {
-                    ManeuverRow(content.kind, content.exit) {
+                    ManeuverRow(content.kind, content.exit, dash) {
                         Text(
                             buildAnnotatedString {
                                 append(content.value)
-                                withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Normal, color = LocalMuted())) { append(" " + content.unit) }
+                                withStyle(SpanStyle(fontSize = if (dash) 24.sp else 20.sp, fontWeight = FontWeight.Normal, color = LocalMuted())) { append(" " + content.unit) }
                             },
-                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 44.sp, fontFeatureSettings = "tnum"),
+                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, fontSize = if (dash) 52.sp else 40.sp, lineHeight = if (dash) 56.sp else 44.sp, fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         )
                         Text(
                             content.road,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontSize = if (dash) 26.sp else 22.sp, lineHeight = if (dash) 32.sp else 28.sp),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -144,7 +145,7 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                     }
                     content.lanes?.let { lanes ->
                         HorizontalDivider(color = onContainer.copy(alpha = 0.16f))
-                        LaneStrip(lanes, content.kind)
+                        LaneStrip(lanes, content.kind, dash = dash)
                     }
                     content.then?.let { then ->
                         HorizontalDivider(color = onContainer.copy(alpha = 0.16f))
@@ -154,7 +155,7 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(t("guidance.banner.then"), style = MaterialTheme.typography.bodyLarge, color = LocalMuted())
-                            ManeuverIcon(then, Modifier.size(24.dp))
+                            ManeuverIcon(then, Modifier.size(if (dash) 28.dp else 24.dp))
                         }
                     }
                 }
@@ -165,9 +166,9 @@ fun GuidanceBanner(content: BannerContent, modifier: Modifier = Modifier, action
 }
 
 @Composable
-private fun ManeuverRow(kind: ManeuverKind, exit: Int?, text: @Composable () -> Unit) {
-    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        ManeuverIcon(kind, Modifier.size(48.dp), exit = exit)
+private fun ManeuverRow(kind: ManeuverKind, exit: Int?, dash: Boolean, text: @Composable () -> Unit) {
+    Row(Modifier.padding(if (dash) 20.dp else 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (dash) 20.dp else 16.dp)) {
+        ManeuverIcon(kind, Modifier.size(if (dash) 64.dp else 48.dp), exit = exit)
         Column(Modifier.weight(1f)) { text() }
     }
 }

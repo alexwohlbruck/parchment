@@ -40,7 +40,7 @@ private const val DIMMED_ALPHA = 0.25f
 
 /** `LaneStrip`: one arrow per approach lane, the lanes to use in the content colour and the rest dimmed. */
 @Composable
-fun LaneStrip(plan: LanePlan, kind: ManeuverKind, modifier: Modifier = Modifier) {
+fun LaneStrip(plan: LanePlan, kind: ManeuverKind, modifier: Modifier = Modifier, dash: Boolean = false) {
     val label = rememberTranslate()("guidance.lanes.label")
     val tint = LocalContentColor.current
     val lanes = remember(plan, kind) {
@@ -51,7 +51,7 @@ fun LaneStrip(plan: LanePlan, kind: ManeuverKind, modifier: Modifier = Modifier)
         horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
     ) {
         lanes.forEach { strokes ->
-            Canvas(Modifier.size(44.dp)) {
+            Canvas(Modifier.size(if (dash) 48.dp else 44.dp)) {
                 val unit = size.minDimension / GLYPH_BOX
                 val stroke = Stroke(GLYPH_STROKE, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 strokes.forEach { (path, mirrored, lit) ->

@@ -228,14 +228,17 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
     /** Pixels the wide layout's rail and side panel cover at the start edge, which the camera centres beside. */
     var startPadding by mutableIntStateOf(0)
 
+    /** Pixels the guidance dash's column covers at the start edge (24e), which guidance cameras and fits frame beside. */
+    var guidanceStartPadding by mutableIntStateOf(0)
+
     /** Whether the open view's sheet or panel has settled and the map's padding beneath it is final, for framing. */
     val framingReady: Boolean get() = contentSheetAtRest && (bottomPadding > 0 || startPadding > 0)
 
     /** The start padding as a left edge, in pixels. */
-    private val leftPadding: Int get() = if (isRtl) 0 else startPadding
+    private val leftPadding: Int get() = if (isRtl) 0 else maxOf(startPadding, guidanceStartPadding)
 
     /** The start padding as a right edge, in pixels. */
-    private val rightPadding: Int get() = if (isRtl) startPadding else 0
+    private val rightPadding: Int get() = if (isRtl) maxOf(startPadding, guidanceStartPadding) else 0
 
     internal var isRtl = false
 
@@ -387,7 +390,7 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         val top = maxOf(0.0, 2 * focalY - height)
         val bottom = maxOf(0.0, height - 2 * focalY)
         return CameraPosition.Builder().target(LatLng(center.lat, center.lng)).zoom(zoom).tilt(pitch).bearing(bearing)
-            .padding(0.0, top, 0.0, bottom).build()
+            .padding(leftPadding.toDouble(), top, rightPadding.toDouble(), bottom).build()
     }
 
     /** Flies to [center] with the given framing over [durationMs]. */
@@ -1117,7 +1120,8 @@ fun MapCanvas(
         state.map?.let { map ->
             val density = LocalDensity.current
             // Beside the wide layout's card, else just above the sheet's peek; the 48 dp target overhangs the 32 dp disc.
-            val start = if (wide) FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp else ATTRIBUTION_MARGIN
+            val card = if (wide) FLOATING_MARGIN + floatingSheetWidth(windowWidth, FLOATING_MARGIN.value).dp else ATTRIBUTION_MARGIN
+            val start = maxOf(card, with(density) { state.guidanceStartPadding.toDp() } + ATTRIBUTION_MARGIN)
             val bottom = if (wide) ATTRIBUTION_MARGIN else ATTRIBUTION_MARGIN + with(density) { state.bottomInset.toDp() }
             AttributionControl(map, Modifier.align(Alignment.BottomStart).padding(start = start, bottom = bottom))
         }

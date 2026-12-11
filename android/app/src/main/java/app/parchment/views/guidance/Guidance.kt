@@ -50,6 +50,10 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.parchment.LocalAppContainer
+import app.parchment.components.guidance.layouts.GuidanceDashLayout
+import app.parchment.components.shell.LocalLayoutMode
+import app.parchment.lib.guidance.GuidanceDash
+import androidx.compose.foundation.layout.safeDrawing
 import app.parchment.components.guidance.LaneGuidanceEffect
 import app.parchment.components.transit.vehicles.TripVehicles
 import app.parchment.components.guidance.ArrivalPanel
@@ -115,12 +119,16 @@ import kotlinx.coroutines.launch
 
 private enum class Panel(val depth: Int) { None(0), Menu(0), Steps(1), Search(1), Parking(1), Routes(1), Docks(1), Destination(1) }
 
+/** The panels that mark places on the map, which leave it most of the window. */
+private val MAP_PANELS = setOf(Panel.Search, Panel.Parking, Panel.Docks)
+
 /** Room under the puck for the road-name pill above the sheet. */
 private val ROAD_PILL_ROOM = 56.dp
 
 /**
- * The web's `Guidance.vue` in its phone layout: the next turn at the top, the map with the road name and the map
- * buttons, and a sheet whose peek is the summary and which expands into the menu. Leaving doesn't stop guidance.
+ * The web's `Guidance.vue`. On phones the next turn is at the top, the map with the road name and the map buttons, and
+ * a sheet whose peek is the summary and which expands into the menu; on medium and expanded windows the same pieces
+ * form the dash (`GuidanceDashLayout`). Leaving doesn't stop guidance.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +156,7 @@ fun Guidance(route: Route) {
     var overviewKey by remember { mutableIntStateOf(0) }
     var panel by remember { mutableStateOf(Panel.None) }
     var bannerBottom by remember { mutableFloatStateOf(0f) }
+    val dash = LocalLayoutMode.current.wide
 
     LaunchedEffect(state.isActive) { if (!state.isActive && navigator.current == Route.Guidance) navigator.back() }
     DisposableEffect(view, canvas) {
@@ -173,9 +182,10 @@ fun Guidance(route: Route) {
     val peekTop = (canvas.size?.second?.toFloat() ?: 0f) - peekPx
     var sheetHead by remember { mutableIntStateOf(0) }
     // Deeper panels go back to the menu through PanelSwitch's own gesture.
-    val sheetBack = rememberPredictiveBack(panel.depth == 0 && (panel != Panel.None || sheet.bottomSheetState.currentValue == SheetValue.Expanded)) {
+    val sheetOpen = if (dash) panel != Panel.None else sheet.bottomSheetState.targetValue == SheetValue.Expanded
+    val sheetBack = rememberPredictiveBack(panel.depth == 0 && (panel != Panel.None || (!dash && sheet.bottomSheetState.currentValue == SheetValue.Expanded))) {
         panel = Panel.None
-        scope.launch { sheet.bottomSheetState.partialExpand() }
+        if (!dash) scope.launch { sheet.bottomSheetState.partialExpand() }
     }
     var pickingMarker by remember { mutableStateOf(false) }
     if (pickingMarker) VehiclePickerSheet(
@@ -186,7 +196,10 @@ fun Guidance(route: Route) {
     )
     fun openPanel(next: Panel) {
         panel = next
-        scope.launch { sheet.bottomSheetState.expand() }
+        if (!dash) scope.launch { sheet.bottomSheetState.expand() }
+    }
+    fun expandSheet() {
+        if (dash) panel = Panel.Menu else openPanel(Panel.Menu)
     }
     val docks by container.dockWatch.state.collectAsStateWithLifecycle()
     LaunchedEffect(docks.pickRequested) { if (docks.pickRequested && panel != Panel.Docks) openPanel(Panel.Docks) }
@@ -201,191 +214,239 @@ fun Guidance(route: Route) {
     val alternatives = rememberAlternativeRoutes(store, canvas, container.rerouteService)
     val sound = prefs.soundMode(travelMode)
     val banner = bannerContent(state, metric, t)
-    val extras = rememberGuidanceExtras(store, canvas, camera) { bannerBottom..(sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) }
+    val insets = WindowInsets.safeDrawing
+    val canvasHeight = canvas.size?.second?.toFloat() ?: 0f
+    val extras = rememberGuidanceExtras(store, canvas, camera) {
+        if (dash) insets.getTop(density).toFloat()..canvasHeight
+        else bannerBottom..(sheetTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f)
+    }
     fun closePanel() {
         panel = Panel.None
-        scope.launch { sheet.bottomSheetState.partialExpand() }
+        if (!dash) scope.launch { sheet.bottomSheetState.partialExpand() }
+    }
+    // The open panel carries across the switch between the phone sheet and the dash.
+    LaunchedEffect(dash) { if (!dash && panel != Panel.None) runCatching { sheet.bottomSheetState.expand() } }
+    DisposableEffect(dash) {
+        if (!dash) canvas.guidanceStartPadding = 0
+        onDispose { canvas.guidanceStartPadding = 0 }
     }
 
     if (state.isActive) GuidanceCameraDriver(
         store, canvas, camera, prefs.cameraMode, prefs.bearingMode, budget,
-        GuidanceViewport(bannerBottom, (peekTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
+        if (dash) GuidanceViewport(insets.getTop(density).toFloat(), canvasHeight - insets.getBottom(density) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density)
+        else GuidanceViewport(bannerBottom, (peekTop.takeIf { it > bannerBottom } ?: canvas.size?.second?.toFloat() ?: 0f) - with(density) { ROAD_PILL_ROOM.toPx() }, density.density),
         overviewKey, arrived = state.status == GuidanceStatus.Arrived,
         vehicle = { container.navigationPreferencesStore.guidance.value.vehicle },
     )
 
-    BottomSheetScaffold(
-        scaffoldState = sheet,
-        sheetPeekHeight = peek,
-        containerColor = Color.Transparent,
-        sheetContainerColor = Color.Transparent,
-        sheetShadowElevation = 0.dp,
-        sheetDragHandle = null,
-        sheetContent = {
-            Surface(
-                Modifier.predictiveBackSheet(sheetBack),
-                shape = BottomSheetDefaults.ExpandedShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = BottomSheetDefaults.Elevation,
-            ) {
-            Column(Modifier.fillMaxWidth().coversMapBottom(canvas, cap = peekPx)) {
-                val progress = state.progress
-                val roam = state.roam
-                Column(Modifier.fillMaxWidth().onSizeChanged { sheetHead = it.height }) {
-                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
-                when {
-                    state.status == GuidanceStatus.Arrived -> ArrivalPanel(
-                        destination = state.destinationLabel,
-                        arrivedAt = formatClock(Instant.now(), use24Hour),
-                        hasNext = state.nextLeg != null,
-                        onContinue = store::startNextLeg,
-                        onDone = ::end,
-                        keepGoing = state.keepGoing?.let { t("guidance.free.keepGoing.${it.id}") },
-                        onKeepGoing = { state.keepGoing?.let(store::startRoam) },
-                    )
-                    roam != null -> FreeRoamSummary(
-                        roam = roam,
-                        waiting = progress == null,
-                        metric = metric,
-                        onWhereTo = { openPanel(Panel.Destination) },
-                        onEnd = ::end,
-                        onExpand = { scope.launch { sheet.bottomSheetState.expand() } },
-                    )
-                    progress != null -> GuidanceSummary(
-                        remainingSeconds = progress.summary.remainingSeconds,
-                        arrival = formatClock(Instant.now().plusSeconds(progress.summary.remainingSeconds.toLong()), use24Hour),
-                        distance = formatDistance(progress.summary.remainingMeters, metric),
-                        onEnd = ::end,
-                        onExpand = { scope.launch { sheet.bottomSheetState.expand() } },
-                    )
-                    else -> Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.CenterEnd) {
-                        FilledTonalButton(onClick = ::end) { Text(t("guidance.exitShort")) }
-                    }
+    val sheetBody: @Composable () -> Unit = {
+        Column(Modifier.fillMaxWidth().then(if (dash) Modifier else Modifier.coversMapBottom(canvas, cap = peekPx))) {
+            val progress = state.progress
+            val roam = state.roam
+            Column(Modifier.fillMaxWidth().onSizeChanged { sheetHead = it.height }) {
+            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            when {
+                state.status == GuidanceStatus.Arrived -> ArrivalPanel(
+                    destination = state.destinationLabel,
+                    arrivedAt = formatClock(Instant.now(), use24Hour),
+                    hasNext = state.nextLeg != null,
+                    onContinue = store::startNextLeg,
+                    onDone = ::end,
+                    keepGoing = state.keepGoing?.let { t("guidance.free.keepGoing.${it.id}") },
+                    onKeepGoing = { state.keepGoing?.let(store::startRoam) },
+                )
+                roam != null -> FreeRoamSummary(
+                    roam = roam,
+                    waiting = progress == null,
+                    metric = metric,
+                    onWhereTo = { openPanel(Panel.Destination) },
+                    onEnd = ::end,
+                    onExpand = ::expandSheet,
+                )
+                progress != null -> GuidanceSummary(
+                    remainingSeconds = progress.summary.remainingSeconds,
+                    arrival = formatClock(Instant.now().plusSeconds(progress.summary.remainingSeconds.toLong()), use24Hour),
+                    distance = formatDistance(progress.summary.remainingMeters, metric),
+                    onEnd = ::end,
+                    onExpand = ::expandSheet,
+                )
+                else -> Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    FilledTonalButton(onClick = ::end) { Text(t("guidance.exitShort")) }
                 }
-                }
-                // The open sheet stops short of the banner, as on the web; past that its panel scrolls.
-                val roomPx = (canvas.size?.second ?: 0).toFloat() - bannerBottom - sheetHead
-                val room = with(density) { roomPx.toDp() } - SHEET_TOP_GAP - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                if (panel != Panel.None || sheet.bottomSheetState.targetValue == SheetValue.Expanded) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
-                    Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
-                    Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
-                    Panel.Destination -> DestinationSearch(store, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
-                    Panel.Docks -> DockPanel(container.dockWatch, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
-                    Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
-                    Panel.Steps -> GuidanceSteps(
-                        steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
-                        distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
-                        text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
-                        onBack = { panel = Panel.Menu },
-                    )
-                    else -> Column(Modifier.heightIn(max = room.coerceAtLeast(160.dp)).verticalScroll(rememberScrollState())) {
-                        if (shown == Panel.Menu || shown == Panel.None) LiveTripTimeline(store, state, metric, Modifier.padding(top = 8.dp, bottom = 16.dp))
-                        GuidanceMenu(
-                        cameraMode = prefs.cameraMode,
-                        bearingMode = prefs.bearingMode,
-                        sound = sound,
-                        marker = vehicleChoice(prefs.vehicle, travelMode),
-                        onRoutes = { panel = Panel.Routes }.takeIf { canReroute(travelMode) },
-                        onSteps = { panel = Panel.Steps },
-                        showSteps = state.roam == null,
-                        onMarker = { pickingMarker = true },
-                        onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
-                        onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
-                        onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
-                        extraRows = {
-                            if (roam != null) FreeRoamMenuRows(
-                                mode = roam.mode,
-                                onDestination = { panel = Panel.Destination },
-                                onAlongTheWay = { panel = Panel.Search },
-                                onMode = store.roaming::setMode,
-                            ) else {
-                                if (docks.watched != null) GuidanceMenuRow("Bike", t("guidance.menu.docks")) { panel = Panel.Docks }
-                                GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking })
-                            }
-                        },
-                    )
-                    }
-                } }
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
             }
+            // The open sheet stops short of the banner, as on the web; past that its panel scrolls.
+            val roomPx = (canvas.size?.second ?: 0).toFloat() - bannerBottom - sheetHead
+            val room = with(density) { roomPx.toDp() } - SHEET_TOP_GAP - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() -
+                (if (dash) GuidanceDash.INSET.dp else 0.dp)
+            if (sheetOpen || panel != Panel.None) PanelSwitch(panel, Panel::depth, onBack = { panel = Panel.Menu }.takeIf { panel.depth > 0 }) { shown -> when (shown) {
+                Panel.Search -> AheadSearch(store, travelMode, metric, extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                Panel.Parking -> ParkingPanel(extras.parking, rideParkingDestination(state), extras::frame, extras::release, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                Panel.Destination -> DestinationSearch(store, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                Panel.Docks -> DockPanel(container.dockWatch, onBack = { panel = Panel.Menu }, onDone = ::closePanel)
+                Panel.Routes -> RoutesPanel(alternatives, onBack = { panel = Panel.Menu })
+                Panel.Steps -> GuidanceSteps(
+                    steps = state.route?.steps?.drop((progress?.summary?.stepIndex ?: -1) + 1).orEmpty(),
+                    distance = { step -> formatDistance((step.startDistance - (progress?.puck?.s ?: 0.0)).coerceAtLeast(0.0), metric) },
+                    text = { step -> state.route?.let { listedStepText(it, step, state.richGuidance, t) } ?: stepText(step.instruction, t) },
+                    onBack = { panel = Panel.Menu },
+                )
+                else -> Column(Modifier.heightIn(max = room.coerceAtLeast(160.dp)).verticalScroll(rememberScrollState())) {
+                    if (shown == Panel.Menu || shown == Panel.None) LiveTripTimeline(store, state, metric, Modifier.padding(top = 8.dp, bottom = 16.dp))
+                    GuidanceMenu(
+                    cameraMode = prefs.cameraMode,
+                    bearingMode = prefs.bearingMode,
+                    sound = sound,
+                    marker = vehicleChoice(prefs.vehicle, travelMode),
+                    onRoutes = { panel = Panel.Routes }.takeIf { canReroute(travelMode) },
+                    onSteps = { panel = Panel.Steps },
+                    showSteps = state.roam == null,
+                    onMarker = { pickingMarker = true },
+                    onCameraMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = mode) } },
+                    onBearingMode = { mode -> container.navigationPreferencesStore.updateGuidance { it.copy(bearingMode = mode) } },
+                    onSound = { mode -> container.navigationPreferencesStore.updateGuidance { it.withSoundMode(travelMode, mode) } },
+                    extraRows = {
+                        if (roam != null) FreeRoamMenuRows(
+                            mode = roam.mode,
+                            onDestination = { panel = Panel.Destination },
+                            onAlongTheWay = { panel = Panel.Search },
+                            onMode = store.roaming::setMode,
+                        ) else {
+                            if (docks.watched != null) GuidanceMenuRow("Bike", t("guidance.menu.docks")) { panel = Panel.Docks }
+                            GuidanceExtrasMenu(state, onSearch = { panel = Panel.Search }, onParking = { panel = Panel.Parking })
+                        }
+                    },
+                )
+                }
+            } }
+            if (!dash) Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+    }
+
+    val bannerStack: @Composable () -> Unit = {
+            val stage = state.transit
+            val roaming = state.roam != null && state.progress != null && !state.locationOff
+            if (transitLeads(state, transit)) TransitLead()
+            else if (!roaming) GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
+                {
+                    FilledTonalButton(onClick = {
+                        val trip = state.trip ?: return@FilledTonalButton
+                        val leg = state.legIndex
+                        store.stop()
+                        container.routePreviewStore.open(trip, leg)
+                        navigator.replace(Route.RoutePreview)
+                    }) { Text(t("guidance.preview.previewRoute")) }
+                }
+            } else null)
+            state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
+            if (docks.watched != null && state.status != GuidanceStatus.Arrived && panel != Panel.Docks) DockWatchCard(
+                docks,
+                onAccept = { scope.launch { container.dockWatch.accept() } },
+                onDismiss = container.dockWatch::dismiss,
+            )
+            if (stage is TransitStage.ToStop) TransitApproachPanel()
+            val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
+            if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
+            else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
+            TransitOffers(alternatives)
+            ParkingOfferSlot(extras, state, hidden = alternatives.offer != null || transit.itinerary != null || panel == Panel.Parking) {
+                openPanel(Panel.Parking)
+            }
+            if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
+            if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
+    }
+
+    val speedPanel: @Composable (Modifier, Boolean) -> Unit = { modifier, large -> state.progress?.let { progress ->
+        SpeedPanel(
+            speedMps = progress.puck.speed,
+            limitKmh = progress.summary.speedLimitKmh,
+            travelMode = travelMode,
+            display = prefs.speedDisplay,
+            metric = metric,
+            modifier = modifier,
+            dash = large,
+        )
+        } }
+
+    val mapButtons: @Composable (Modifier, Boolean) -> Unit = { modifier, large -> GuidanceMapButtons(
+        sound = sound,
+        following = following,
+        cameraMode = prefs.cameraMode,
+        onSound = store::cycleSound,
+        onOverview = {
+            camera.overview()
+            following = false
+            overviewKey++
         },
-    ) {
+        onCamera = {
+            camera.pressCameraButton(prefs.cameraMode, budget)?.let { next ->
+                container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = next) }
+            }
+            following = camera.following
+        },
+        modifier = modifier,
+        large = large,
+        ) }
+
+    if (dash) {
+        val puck = state.progress?.puck?.takeIf { it.snapped }
+        val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { roadText(it, t) }
         Box(Modifier.fillMaxSize()) {
             StatusBarScrim()
             GuidanceAnnouncer()
-            Column(
-                Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val stage = state.transit
-                val roaming = state.roam != null && state.progress != null && !state.locationOff
-                if (transitLeads(state, transit)) TransitLead()
-                else if (!roaming) GuidanceBanner(banner, action = if (state.status == GuidanceStatus.Away) {
-                    {
-                        FilledTonalButton(onClick = {
-                            val trip = state.trip ?: return@FilledTonalButton
-                            val leg = state.legIndex
-                            store.stop()
-                            container.routePreviewStore.open(trip, leg)
-                            navigator.replace(Route.RoutePreview)
-                        }) { Text(t("guidance.preview.previewRoute")) }
+            GuidanceDashLayout(
+                expanded = sheetOpen,
+                mapPanel = panel in MAP_PANELS,
+                onExpandedChange = { open -> if (open) expandSheet() else closePanel() },
+                onColumnEnd = { canvas.guidanceStartPadding = it },
+                banner = {
+                    Column(Modifier.onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        bannerStack()
                     }
-                } else null)
-                state.handoff?.let { HandoffCard(it, onGo = store::settleHandoff) }
-                if (docks.watched != null && state.status != GuidanceStatus.Arrived && panel != Panel.Docks) DockWatchCard(
-                    docks,
-                    onAccept = { scope.launch { container.dockWatch.accept() } },
-                    onDismiss = container.dockWatch::dismiss,
-                )
-                if (stage is TransitStage.ToStop) TransitApproachPanel()
-                val hazard = state.route?.let { r -> state.progress?.puck?.takeIf { it.snapped }?.let { upcomingHazard(r, it.s, it.speed) } }
-                if (state.signalLost) GuidanceNoticeChip(t("guidance.signalLost"), "SatelliteDish")
-                else if (hazard != null && state.status == GuidanceStatus.Navigating) HazardChip(hazard, metric)
-                TransitOffers(alternatives)
-                ParkingOfferSlot(extras, state, hidden = alternatives.offer != null || transit.itinerary != null || panel == Panel.Parking) {
-                    panel = Panel.Parking
-                    scope.launch { sheet.bottomSheetState.expand() }
+                },
+                speed = { roomy -> speedPanel(Modifier, roomy) },
+                buttons = { roomy -> mapButtons(Modifier, roomy) },
+                road = { if (road != null && following && state.transit !is TransitStage.Riding) RoadNamePill(road) },
+                cardModifier = Modifier.predictiveBackSheet(sheetBack),
+                sheet = sheetBody,
+            )
+        }
+    } else {
+        BottomSheetScaffold(
+            scaffoldState = sheet,
+            sheetPeekHeight = peek,
+            containerColor = Color.Transparent,
+            sheetContainerColor = Color.Transparent,
+            sheetShadowElevation = 0.dp,
+            sheetDragHandle = null,
+            sheetContent = {
+                Surface(
+                    Modifier.predictiveBackSheet(sheetBack),
+                    shape = BottomSheetDefaults.ExpandedShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shadowElevation = BottomSheetDefaults.Elevation,
+                ) {
+                    sheetBody()
                 }
-                if (state.backgroundUnavailable) GuidanceNoticeChip(t("guidance.background.unavailable"), "Info")
-                if (state.batterySaverNotice) GuidanceNoticeChip(t("guidance.background.batterySaver"), "BatteryLow")
-            }
-            val puck = state.progress?.puck?.takeIf { it.snapped }
-            val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { roadText(it, t) }
-            val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
-            val sheetOpen = sheet.bottomSheetState.targetValue == SheetValue.Expanded
-            if (road != null && following && !sheetOpen && state.transit !is TransitStage.Riding) RoadNamePill(
-                road,
-                Modifier.align(Alignment.BottomCenter).padding(start = 88.dp, end = 88.dp, bottom = sheetGap + 12.dp),
-            )
-            if (!sheetOpen) state.progress?.let { progress ->
-                SpeedPanel(
-                    speedMps = progress.puck.speed,
-                    limitKmh = progress.summary.speedLimitKmh,
-                    travelMode = travelMode,
-                    display = prefs.speedDisplay,
-                    metric = metric,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = sheetGap + 16.dp),
+            },
+        ) {
+            Box(Modifier.fillMaxSize()) {
+                StatusBarScrim()
+                GuidanceAnnouncer()
+                Column(
+                    Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).onGloballyPositioned { bannerBottom = it.boundsInRoot().bottom },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { bannerStack() }
+                val puck = state.progress?.puck?.takeIf { it.snapped }
+                val road = state.route?.let { r -> puck?.let { roadLabel(r, it.s) } }?.let { roadText(it, t) }
+                val sheetGap = with(density) { ((canvas.size?.second?.toFloat() ?: 0f) - sheetTop).coerceAtLeast(0f).toDp() }
+                if (road != null && following && !sheetOpen && state.transit !is TransitStage.Riding) RoadNamePill(
+                    road,
+                    Modifier.align(Alignment.BottomCenter).padding(start = 88.dp, end = 88.dp, bottom = sheetGap + 12.dp),
                 )
+                if (!sheetOpen) speedPanel(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = sheetGap + 16.dp), false)
+                if (!sheetOpen) mapButtons(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = sheetGap + 16.dp), false)
             }
-            if (!sheetOpen) GuidanceMapButtons(
-                sound = sound,
-                following = following,
-                cameraMode = prefs.cameraMode,
-                onSound = store::cycleSound,
-                onOverview = {
-                    camera.overview()
-                    following = false
-                    overviewKey++
-                },
-                onCamera = {
-                    camera.pressCameraButton(prefs.cameraMode, budget)?.let { next ->
-                        container.navigationPreferencesStore.updateGuidance { it.copy(cameraMode = next) }
-                    }
-                    following = camera.following
-                },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = sheetGap + 16.dp),
-            )
         }
     }
 }

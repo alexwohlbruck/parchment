@@ -7,7 +7,10 @@ import app.parchment.types.LocationHistory
 import app.parchment.types.LocationHistoryDailyStats
 import app.parchment.types.LocationHistoryEntry
 import app.parchment.types.LocationHistorySegment
+import app.parchment.types.LocationHistoryStation
 import app.parchment.types.LocationHistoryStop
+import app.parchment.types.LocationHistoryTransitLeg
+import app.parchment.types.LocationHistoryTransitLine
 import app.parchment.types.PlaceVisitHistory
 import app.parchment.types.PlaceVisitSummary
 import java.time.DayOfWeek
@@ -23,6 +26,13 @@ object TimelineFixture {
     private val museum = Coordinates(39.9656, -75.1810)
     private val market = Coordinates(39.9533, -75.1590)
     private val hall = Coordinates(39.9489, -75.1500)
+    private val fourthAvenue = listOf(
+        Coordinates(40.6840, -73.9776),
+        Coordinates(40.6773, -73.9831),
+        Coordinates(40.6707, -73.9889),
+        Coordinates(40.6655, -73.9929),
+        Coordinates(40.6604, -73.9980),
+    )
 
     fun history(range: TimelineRange): LocationHistory {
         val entries = mutableListOf<LocationHistoryEntry>()
@@ -63,6 +73,24 @@ object TimelineFixture {
             stop("market", "Reading Terminal Market", at(11, 48), at(12, 35), market),
             move("walk", "walking", at(12, 35), at(12, 50), 1100.0, listOf(market, Coordinates(39.9510, -75.1545), hall)),
             stop("hall", "Independence Hall", at(12, 50), at(13, 40), hall),
+            rideOnTheR(key, at(16, 33), at(17, 1)),
+        )
+    }
+
+    private fun rideOnTheR(key: String, from: Instant, to: Instant): LocationHistoryEntry {
+        val leg = LocationHistoryTransitLeg(
+            LocationHistoryTransitLine("R", "FCCC0A", "000000", "subway"),
+            LocationHistoryStation("Atlantic Av–Barclays Ctr", fourthAvenue.first()),
+            LocationHistoryStation("25 St", fourthAvenue.last()),
+            from.toString(),
+            to.toString(),
+            fourthAvenue,
+        )
+        return LocationHistoryEntry.Segment(
+            LocationHistorySegment(
+                "$key-subway", "transit", from.toString(), to.toString(), Duration.between(from, to).seconds.toDouble(), 11265.0, fourthAvenue,
+                transitLegs = listOf(leg),
+            ),
         )
     }
 

@@ -21,7 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -107,7 +107,7 @@ fun Lookout(route: Route) {
                 }
             }
         }
-        PrimaryTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent) {
+        PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent, edgePadding = 8.dp) {
             LookoutTab.entries.forEach { entry ->
                 Tab(
                     selected = entry == tab,

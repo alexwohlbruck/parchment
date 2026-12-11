@@ -99,11 +99,12 @@ fun deviceRow(device: DeviceView, now: Long, onOpen: () -> Unit, onUpdate: () ->
     val whenText = device.locationUpdatedAt?.let { formatTimeAgo(Instant.ofEpochMilli(it), translate, Instant.ofEpochMilli(now)) } ?: t("friends.devices.noLocation")
     return SettingsRow(
         headline = name,
-        supporting = if (device.isPrimary) "${t("friends.devices.primary")} · $whenText" else whenText,
+        supporting = listOfNotNull(
+            t("friends.devices.thisDevice").takeIf { device.isCurrent },
+            t("friends.devices.primary").takeIf { device.isPrimary },
+            whenText,
+        ).joinToString(" · "),
         leading = { DeviceDisc(device, 40.dp, Devices.isFresh(device, now)) },
-        headlineAccessory = if (device.isCurrent) {
-            { Text(t("friends.devices.thisDevice"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp)) }
-        } else null,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 device.location?.battery?.let { BatteryText(it, device.location.batteryCharging == true) }

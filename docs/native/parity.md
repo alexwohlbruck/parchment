@@ -34,6 +34,7 @@ A feature may exist only in the apps when the web platform can't do it at all, n
 |---|---|---|
 | Location recording | [18d](features/18d-location-recording.md) | Browsers give a page location only while it's open and visible; there is no background location on the web |
 | CarPlay and Android Auto | [14h](features/14h-carplay-android-auto.md) | A web page can't run on a car's head unit; CarPlay and Android Auto take only native template apps |
+| Apple Watch and Wear OS | [31](features/31-watch.md) | A web page can't run on a watch; watchOS and Wear OS take only native apps, complications, tiles and widgets |
 | Platform integrations: 23a predictive back, 23b Live Activities, 23c live notifications, 23d and 23i widgets, 23e shortcuts and intents, 23f opening locations and share targets, 23h more system hooks, 23j deep links (all specced) | [23](features/23-platform-integrations.md) | A page can't post lock-screen activities or notifications, add widgets, register intents, shortcuts or tiles, or receive `geo:` links and share-sheet items; predictive back has no web counterpart |
 
 Native-only *capabilities* inside a shared feature (guidance in the background and the on-device guidance voice, 14e; sharing after the app is closed, 20e) aren't listed here. Their specs record them under *Platform differences*.
@@ -108,6 +109,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 29 | About | [29-about](features/29-about.md) | built: sheet from the attribution button and account menu, Contributors and Open source pages, map credits from the style's sources, shared credits JSON | built: full-height sheet from the attribution button and account menu, Contributors and Open source pages, map credits parsed from source HTML, shared credits JSON |
 | 30 | Dashboard tile status | [30-tile-status](features/30-tile-status.md) | built: offline saving bar, Ask thinking and answer ready, Lookout invitations and sharing, Timeline recording, library pending changes; Ask keeps running after leaving | built: same, with M3's wavy bar |
 | 26 | OpenStreetMap notes and quick edit | [26-osm-notes-quick-edit](features/26-osm-notes-quick-edit.md) | built: notes on the map, note detail with comment, resolve and reopen, new note under a centre pin, quick edit of an element (form, Change type, Mark as closed, All tags) and a new place (types, chains, duplicates), connect through 28a's `OsmConnectService`, context menu and Unmapped card buttons; unit and UI acceptance tests pass, design pass shot light and dark (sign-in round trip and real writes not run) | built: same scope; unit tests and uiautomator acceptance flows pass, design pass shot light and dark (sign-in round trip and real writes not run) |
+| 31 | Apple Watch and Wear OS (native only; phases 31a–31h, 31i later) | [31-watch](features/31-watch.md) | specced | specced |
 | P | Map performance: profile build, frame-rate cap, measurements | [perf](features/perf.md) | frame cap and camera trims done; engine blockers open | profile build, frame cap and camera trims done; engine blockers open |
 
 ## Parity review (2026-12-08)

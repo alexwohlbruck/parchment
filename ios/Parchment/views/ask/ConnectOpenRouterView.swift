@@ -15,7 +15,7 @@ struct ConnectOpenRouterView: View {
                 ContentUnavailableView {
                     Label("ask.connect.failed", systemImage: "exclamationmark.triangle")
                 } actions: {
-                    Button("ask.locked.addKey") { Router.shared.replace(with: .integrations) }
+                    Button("ask.locked.addKey") { Router.shared.replace(with: .integrations(focus: "openrouter")) }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }

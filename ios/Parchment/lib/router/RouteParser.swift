@@ -74,11 +74,14 @@ enum RouteParser {
         case .permissionsPage: build("settings", "permissions")
         case .permissionDetail(let id): build("settings", "permissions", id)
         case .navigationSettings(let section): build("settings", "navigation", fragment: section)
-        case .askSettings: build("settings", "ask")
-        case .connections: build("settings", "connections")
-        case .integrations: build("settings", "integrations")
+        case .askSettings(let section): build("settings", "ask", fragment: section)
+        case .connections(let section): build("settings", "connections", fragment: section)
+        case .integrations(let capability, let focus):
+            build("settings", "integrations", query: ["capability": capability, "integration": focus])
         case .systemIntegrations: build("settings", "system-integrations")
+        #if DEBUG
         case .developer: build("settings", "developer")
+        #endif
         case .note(let id): build("note", id)
         case .noteCreate: build("note", "create")
         case .quickEditNew: build("edit", "new")
@@ -192,15 +195,23 @@ enum RouteParser {
         }
         if p.match("settings", "navigation") != nil { return .navigationSettings(section: p.fragment) }
         if p.match("settings", "vehicles") != nil { return .navigationSettings(section: "vehicles") }
-        if p.match("settings", "ask") != nil { return .askSettings }
-        if p.match("settings", "connections") != nil { return .connections }
-        if p.match("settings", "users") != nil { return .users }
+        if p.match("settings", "ask") != nil { return .askSettings(section: p.fragment) }
+        if p.match("settings", "connections") != nil { return .connections(section: p.fragment) }
+        if p.match("settings", "users") != nil {
+            switch p.fragment {
+            case "roles": return .roles
+            case "permissions": return .permissionsPage
+            default: return .users
+            }
+        }
         if let m = p.match("settings", "users", ":") { return .userDetail(id: m[0]) }
         if p.match("settings", "roles") != nil { return .roles }
         if let m = p.match("settings", "roles", ":") { return .roleDetail(id: m[0]) }
         if p.match("settings", "permissions") != nil { return .permissionsPage }
         if let m = p.match("settings", "permissions", ":") { return .permissionDetail(id: m[0]) }
-        if p.match("settings", "integrations") != nil { return .integrations }
+        if p.match("settings", "integrations") != nil {
+            return .integrations(capability: p.query["capability"], focus: p.query["integration"])
+        }
         if p.match("settings", "system-integrations") != nil { return .systemIntegrations }
         #if DEBUG
         if p.match("settings", "developer") != nil { return .developer }

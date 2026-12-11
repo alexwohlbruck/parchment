@@ -27,7 +27,7 @@ struct LocationRecordingSection: View {
             .disabled(!store.hasTracker || store.isTurningOn)
 
             if !store.hasTracker {
-                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations) }
+                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations(capability: "locationHistory")) }
             } else if needsSettings {
                 Button("backgroundLocation.settings.open") { store.openSettings() }
             }

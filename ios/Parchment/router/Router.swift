@@ -62,6 +62,9 @@ final class Router {
             base = .map
             if contentStack.last != next { contentStack.append(next) }
         case .settingsDialog:
+            guard AdminAccess.allows(next, granted: AuthStore.shared.permissions) else {
+                return push(.notFound(path: RouteParser.path(for: next)))
+            }
             contentStack = []
             base = .map
             settingsPath = next.settingsPath

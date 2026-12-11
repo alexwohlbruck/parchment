@@ -43,8 +43,12 @@ extension AppRoute {
             .page
         case .settings, .account, .passkeys, .sessions, .behavior, .appearance, .satelliteImagery, .users, .userDetail, .roles, .roleDetail,
              .permissionsPage, .permissionDetail, .navigationSettings, .askSettings, .connections, .integrations,
-             .systemIntegrations, .developer:
+             .systemIntegrations:
             .settingsDialog
+        #if DEBUG
+        case .developer:
+            .settingsDialog
+        #endif
         default:
             .contentSheet
         }

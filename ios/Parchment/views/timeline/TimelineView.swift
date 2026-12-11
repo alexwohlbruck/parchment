@@ -45,7 +45,7 @@ struct TimelineView: View {
             } description: {
                 Text("timeline.noIntegration.description") + Text(verbatim: "\n\n") + Text("timeline.noIntegration.details").foregroundStyle(.tertiary)
             } actions: {
-                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations) }
+                Button("timeline.noIntegration.configure") { Router.shared.push(.integrations(capability: "locationHistory")) }
                     .buttonStyle(.borderedProminent)
             }
         } else {
@@ -128,7 +128,7 @@ struct TimelineView: View {
                     Label("timeline.loadFailed", systemImage: "clock.arrow.circlepath")
                 } actions: {
                     if failure == .trackerDown || integrations.isDegraded(DawarichConfig.integrationId) {
-                        Button("timeline.checkIntegration") { Router.shared.push(.integrations) }
+                        Button("timeline.checkIntegration") { Router.shared.push(.integrations(focus: "dawarich")) }
                     }
                 }
             }

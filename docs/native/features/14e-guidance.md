@@ -42,7 +42,7 @@ It clones:
 
 ## Beyond the web: platform capabilities
 
-The web runs guidance in a browser tab (and its Tauri shell). The apps go further, on purpose:
+The web runs guidance in a browser tab. The apps go further, on purpose:
 
 | Capability | Web | Apps (this phase) |
 |---|---|---|
@@ -200,7 +200,7 @@ The engine and the guidance store live at app scope (the iOS app's store graph, 
 ### Location (`position-source.ts`)
 
 - **Source:** the platform's best-accuracy updates (Core Location `kCLLocationAccuracyBestForNavigation` with `activityType` by mode; Fused Location `PRIORITY_HIGH_ACCURACY`), every fix delivered, no cached fixes. The web asks `watchPosition` for `{ enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }`.
-- **Cadence** (`gps-cadence.ts`): 1 s by default; 3 s when driving ≥ 18 m/s for 20 s with the next maneuver more than max(1,500 m, 45 s) away (500 m hysteresis). The web's browser path ignores this (it can't set an interval); its Tauri path and the apps apply it.
+- **Cadence** (`gps-cadence.ts`): 1 s by default; 3 s when driving ≥ 18 m/s for 20 s with the next maneuver more than max(1,500 m, 45 s) away (500 m hysteresis). The web ignores this (the browser can't set an interval); the apps apply it.
 - **Motion:** accelerometer and gyro (for the heading filter and still detection), the pedometer when walking, and the compass. The barometer is read for station climbs (14g) where present.
 
 ### Progress
@@ -622,7 +622,7 @@ From the simulator at fixed points of the recorded fixtures (record the fix inde
 - **iOS: the route through buildings** draws at half strength, as on the web: `lineOcclusionOpacity` 0.5 on `guidance-route` and `guidance-route-case`, set before the layers are added (engine terrain.30).
 - **iOS: the camera rides the deck with the puck,** as the web's `liftCenter` does: `FollowCamera` springs the deck lift (0.5 s, zero under 0.5 m) into `CameraFrame.lift`, and each frame turns off `centerClampedToGround` and calls `setCenterAltitudeKeepingView(terrain + lift)` before setting the camera; the clamp comes back when the lift drops to zero or the route clears. The engine ignores altitude changes under 1 m, so the centre climbs in 1 m steps where the web's is continuous; at street zoom that is about a point on screen.
 - **iOS: nothing in the style changes per frame.** The arrow is an annotation view, the route's travelled grey moves with the 4 Hz tick, and your transit vehicles glide at 15 Hz while guiding (30 Hz otherwise), skipping ticks that moved nothing. As on Android, the camera's per-frame jumps count as one move that rests 250 ms after the last (`GuidedMove`), so shading, transit sweeps, the search refresh and camera saving don't run every frame. The camera writes its gesture state only when following resumes, so the guidance screen and sheet re-render at the tick, not the frame rate. `GuidanceTapTests` checks that sheet taps answer within 3 s during a simulated drive.
-- **iOS: driving GPS cadence** relaxes to 3 s while cruising (`GpsCadence`, the same rule as the web's Tauri path). Core Location has no interval, so it is a `distanceFilter` of speed × 3 s (at least 10 m), back to none near a maneuver; the web's browser path stays at 1 s because it can't set an interval. Accepted as parity.
+- **iOS: driving GPS cadence** relaxes to 3 s while cruising (`GpsCadence`, the same rule as Android). Core Location has no interval, so it is a `distanceFilter` of speed × 3 s (at least 10 m), back to none near a maneuver; the web stays at 1 s because it can't set an interval. Accepted as parity.
 - **iOS: no explainer.** Start asks the system directly. When location is off or approximate, a 44 pt row under Start (and under Directions' free roam button) says so with an Open Settings button; it clears itself once Settings fixes it.
 - **iOS: background session** is `CLServiceSession(authorization: .whenInUse, fullAccuracyPurposeKey: "Guidance")` plus `CLBackgroundActivitySession`, with `allowsBackgroundLocationUpdates` on only while guidance runs; `UIBackgroundModes` `location` and `audio`; no Always request anywhere in 14e.
 - **iOS: usage strings** come from the web's `systemPermissions.*` keys, exported to a generated `InfoPlist.xcstrings`; `project.yml` keeps the English text as the base value.

@@ -50,7 +50,7 @@ is what each building block actually does. Detail lives in the linked
 | Primitive | What it actually does |
 |---|---|
 | **v2 ciphertext envelope + AAD** | A standard "encrypted package" format with a version stamp (so we can upgrade later without breaking old data), a fresh random value each time (same plaintext produces different ciphertext), and a label the encryption is bound to. If anyone flips a bit in the ciphertext OR messes with the label, decryption refuses to open the package. |
-| **Tauri OS-keychain seed storage** | Your master recovery key gets stored in your OS's native password vault — Apple Keychain, Windows Credential Manager, Linux libsecret — instead of a plain file. Hardware-protected on modern Macs. |
+| **OS-keychain seed storage** | In the iOS and Android apps, your master recovery key is stored in the phone's own secure vault (iOS Keychain, Android Keystore) instead of a plain file. |
 | **ECIES forward-secret friend shares** | For each message sent to a friend, generate a brand-new throwaway key, use it once, then destroy it. If your long-term key leaks later, messages you sent before the leak stay secret. |
 | **Metadata encryption key + wrapper** | A separate key — derived from your master seed — available for encrypting any user-owned metadata that we decide is sensitive enough to protect (e.g. device names when that ships). Domain-separated so a bug in one system can't accidentally decrypt data from another. |
 | **Personal-blob sync channel** | Generic "here's a client-encrypted blob, hold onto it for me" service. The server stores opaque bytes with no idea what's inside. Used for search history, will be used for friend pins and direct-integration creds. |
@@ -69,9 +69,8 @@ lives depends on where you are:
 
 | Platform | Backing store | Security |
 |----------|---------------|----------|
-| Desktop Tauri (macOS / Windows / Linux) | Native OS keychain (Apple Keychain, Credential Manager, libsecret) via the `keyring` crate | ✓ Protected by OS login; hardware-backed on modern Macs |
 | Browser / regular web | `localStorage`, wrapped under a server-held device secret | ✓ Ciphertext at rest; passive filesystem read yields no usable seed. Server-side revocation via sign-out-all. XSS still a concern (see below). |
-| Tauri on iOS / Android | Webview `localStorage`, same wrap as browser | ✓ Same ciphertext-at-rest protection. Future native Keystore/Keychain plugin (tracked in Reserved below) would add biometric gating on top. |
+| Native iOS / Android | The same wrapped envelope, kept in the iOS Keychain / behind an Android Keystore key | ✓ Ciphertext at rest inside the OS secure store; same sign-out-all revocation. |
 
 **How the wrap works** (shipped — see `web/src/lib/identity/key-storage.ts`,
 `server/src/services/identity/device-wrap-secrets.service.ts`):
@@ -93,8 +92,6 @@ lives depends on where you are:
   session row for the user and rotates every `device_wrap_secrets` row
   they own. Every cached envelope on every device then fails AEAD on
   next open, clears itself, and routes the user back through unlock.
-- Desktop Tauri stays on OS keychain (hardware-backed, OS-login
-  protected). Already secure, unchanged.
 
 **What this doesn't protect against:** active XSS in the page. A script
 running in the Parchment origin can fetch the device secret and unwrap
@@ -135,8 +132,8 @@ and what's still plaintext.
 | Live location sharing (feature 1a) | ECIES v2, v2 envelope, federation protocol | Per-message forward secrecy; AAD binding blocks replay |
 | Third-party integration credentials at rest (feature 1b, 4-bridge) | Server master encryption key | Server must hold API keys to call scheduled third-party fetches; encryption protects DB-dump leaks |
 | Cross-server federation | Server identity signing, TOFU pinning, replay protection, canonical v2 envelope | Anti-MITM; anti-replay; hostile-peer defense |
-| Identity seed on desktop | Tauri OS-keychain | Hardware-backed, OS-login protected |
-| Identity seed on browser / mobile webview | v2 envelope wrapped under server-held per-device secret (`parchment-seed-wrap-v1`) | Ciphertext at rest; sign-out-all rotates secrets → every cached seed unreadable |
+| Identity seed on iOS / Android | v2 envelope in the iOS Keychain / Android Keystore-backed storage | OS-protected at rest; sign-out-all revocation |
+| Identity seed on browser | v2 envelope wrapped under server-held per-device secret (`parchment-seed-wrap-v1`) | Ciphertext at rest; sign-out-all rotates secrets → every cached seed unreadable |
 
 ### Encrypted, live, but UI-wiring still thin
 These have working crypto + working flows, but the front-door UI that
@@ -181,7 +178,6 @@ Crypto + orchestration + user-facing UI all in place.
 - Per-relationship encrypted config blob
 - Key Transparency log — field reserved, not yet populated
 - Cross-device friend-pin sync via personal-blob channel
-- Mobile Tauri OS-keystore (Android Keystore / iOS Keychain)
 - Anonymous trip-data contribution path (design pending — see §navigational-trip-data)
 - Production secrets-manager wiring for server keys (optional hardening)
 
@@ -243,10 +239,9 @@ An attacker gains physical access to an unlocked Parchment device.
 
 - What they see: everything that device would show its owner. Seed is
   accessible because the device is already authenticated.
-- Gates: on desktop Tauri, the seed is stored in the OS keychain (Apple
-  Keychain / Windows Credential Manager / libsecret) — protected by the
-  OS login, hardware-backed on modern Macs. Lock-screen bypass remains the
-  only gate for that window.
+- Gates: in the native apps, the seed is stored in the iOS Keychain or
+  behind an Android Keystore key, protected by the device lock. Lock-screen
+  bypass remains the only gate for that window.
 - Recovery: the legitimate user rotates their keys (K_m rotation, Part C.7)
   and removes the passkey slot for that device; see
   [docs/crypto/recovery.md](docs/crypto/recovery.md).
@@ -540,8 +535,8 @@ user's current `kmVersion` only for cross-device staleness detection.
 ## Recovery
 
 Five tiers, in order of fallback:
-1. **OS keychain** on desktop Tauri (primary on desktop).
-2. **Wrapped localStorage seed** on browser / mobile webview — cold-open
+1. **OS keychain** in the native iOS and Android apps.
+2. **Wrapped localStorage seed** in the browser — cold-open
    unwraps automatically via the server-held device-wrap secret. Only
    the legitimate signed-in user can fetch the secret; "sign out of all
    devices" rotates every secret and atomically revokes every cached

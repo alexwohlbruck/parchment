@@ -368,7 +368,7 @@ Every piece of user data the web keeps locally, and where it goes in the apps. "
 | Data | Web | Apps | At rest | Retention | Cleared by |
 |---|---|---|---|---|---|
 | Selected server, saved servers, last build default | `parchment-selected-server`, `parchment-servers`, `parchment-default-server` | Device (today's) | OS | forever | never; removing a server |
-| Session token | cookie (Tauri: device store) | Secure, per server (today's) | Keychain / Keystore | until sign-out | sign-out, 401 |
+| Session token | cookie | Secure, per server (today's) | Keychain / Keystore | until sign-out | sign-out, 401 |
 | Cached user, permissions, subscription, roles | `parchment-user`, `-permissions`, `-subscription`, `-roles` | Device, keyed `<key>:<server>`. Android gains the cache, so the shell paints offline. | OS | until sign-out | sign-out, 401 |
 | Device id | `parchment-device-id` | Device (11) | OS | forever | never |
 | Seed envelope and wrap secret | `parchment-identity-seed` | Secure, keyed by account (13) | v2 envelope, then Keychain / Keystore | until sign-out or revocation | sign-out, 401, revocation |

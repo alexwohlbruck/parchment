@@ -87,6 +87,7 @@ struct RouteMenuItems: View {
     var onPage = false
 
     var body: some View {
+        if !onPage { OpenInNewWindowButton(route: .routeDetail(id: route.id)) }
         if !route.isUnreadable {
             Button("general.edit", systemImage: "pencil") { router.push(.routeBuilderEdit(id: route.id)) }
         }

@@ -213,7 +213,8 @@ struct DirectionsView: View {
                             .padding(.horizontal, Self.inset)
                     }
                     TripResults(response: response, view: store.tripView, grouped: store.groupTrips,
-                                advice: TripListAdvice.statuses(raw, now: context.date), onOpen: open)
+                                advice: TripListAdvice.statuses(raw, now: context.date), onOpen: open,
+                                onOpenInWindow: openInWindow)
                         .id(response.trips.map(\.id))
                 }
                 .onChange(of: context.date) { _, now in keepFresh(response.trips, raw: raw, now: now) }
@@ -358,6 +359,16 @@ struct DirectionsView: View {
         guard !router.contentStack.contains(route) else { return }
         store.clearTrip()
         hasOpened = false
+    }
+
+    /// A stored copy of the trip, so the new window opens it as planned here rather than planning again.
+    private func openInWindow(_ trip: TripOption) {
+        let url = store.query
+        Task {
+            var query = DirectionsQuery(url: url, sig: trip.signature)
+            query.pt = await store.snapshot(trip, query: url)
+            WindowOpener.open(.trip(id: trip.id, query: query))
+        }
     }
 
     private func open(_ trip: TripOption) {

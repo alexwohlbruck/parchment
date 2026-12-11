@@ -84,6 +84,7 @@ struct PlaceActions: View {
             }
 
             Menu {
+                OpenInNewWindowButton(route: route)
                 if call == nil, let phoneURL {
                     Button { openURL(phoneURL) } label: { Label("palette.commands.place.call.name", systemImage: "phone") }
                 }

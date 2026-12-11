@@ -88,6 +88,7 @@ struct CollectionMenuItems: View {
     let actions: CollectionActions
 
     var body: some View {
+        OpenInNewWindowButton(route: .collection(id: collection.id))
         if !collection.locked && collection.canWrite {
             Button("general.edit", systemImage: "pencil") { actions.edit(collection) }
         }

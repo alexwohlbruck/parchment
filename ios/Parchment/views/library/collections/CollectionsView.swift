@@ -25,6 +25,7 @@ struct CollectionsView: View {
                     CollectionRow(collection: collection, isLastSaved: collection.id == store.lastSavedId, actions: actions)
                 }
                 .buttonStyle(.plain)
+                .opensInNewWindow(.collection(id: collection.id))
             }
         }
         .listStyle(.plain)

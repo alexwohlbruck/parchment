@@ -5,8 +5,6 @@ import SwiftUI
 struct AppCommands: Commands {
     var body: some Commands {
         #if targetEnvironment(macCatalyst)
-        // One map window: the router and the map are app-wide, so a second window would only mirror the first.
-        CommandGroup(replacing: .newItem) {}
         CommandGroup(replacing: .appSettings) { buttons(Hotkey.items(inMac: .app)) }
         CommandGroup(after: .pasteboard) {
             Divider()

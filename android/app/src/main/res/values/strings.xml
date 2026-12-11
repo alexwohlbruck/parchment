@@ -1096,6 +1096,7 @@
     <string name="general__no">No</string>
     <string name="general__none">None</string>
     <string name="general__open">Open</string>
+    <string name="general__openInNewWindow">Open in new window</string>
     <string name="general__optional">Optional</string>
     <string name="general__pagination__first">First page</string>
     <string name="general__pagination__last">Last page</string>
@@ -1330,6 +1331,9 @@
     <string name="guidance__menu__show">Show trip options</string>
     <string name="guidance__menu__steps">Steps</string>
     <string name="guidance__menu__title">Options</string>
+    <string name="guidance__otherWindow__moveHere">Navigate here instead</string>
+    <string name="guidance__otherWindow__show">Show that window</string>
+    <string name="guidance__otherWindow__title">Already navigating in another window</string>
     <string name="guidance__parking__bike__empty">No bike parking nearby</string>
     <string name="guidance__parking__bike__near">Bike parking near {place}</string>
     <string name="guidance__parking__bike__nearby">Bike parking near your destination</string>

@@ -38,8 +38,10 @@ struct RecentRow: View {
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)
+        .opensInNewWindow(route)
         .contextMenu {
             Button("general.open", systemImage: "arrow.up.right", action: onOpen)
+            OpenInNewWindowButton(route: route)
             Button("general.remove", systemImage: "trash", role: .destructive, action: onRemove)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -48,6 +50,13 @@ struct RecentRow: View {
     }
 
     static func zoomID(_ item: RecentItem) -> String { "recent:\(item.id)" }
+
+    private var route: AppRoute {
+        switch item {
+        case .place(let entry): PlaceRoute.route(for: entry.id)
+        case .search(let entry): RecentOpener.route(entry)
+        }
+    }
 
     private var subtitle: String? {
         let relative = { (date: Date) in date.formatted(Date.RelativeFormatStyle(presentation: .named, unitsStyle: .wide).locale(locale)) }

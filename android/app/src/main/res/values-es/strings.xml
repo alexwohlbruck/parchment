@@ -1090,6 +1090,7 @@
     <string name="general__no">No</string>
     <string name="general__none">Ninguno</string>
     <string name="general__open">Abrir</string>
+    <string name="general__openInNewWindow">Abrir en una ventana nueva</string>
     <string name="general__optional">Opcional</string>
     <string name="general__pagination__first">Primera página</string>
     <string name="general__pagination__last">Última página</string>
@@ -1321,6 +1322,9 @@
     <string name="guidance__menu__show">Mostrar opciones del viaje</string>
     <string name="guidance__menu__steps">Pasos</string>
     <string name="guidance__menu__title">Opciones</string>
+    <string name="guidance__otherWindow__moveHere">Navegar aquí</string>
+    <string name="guidance__otherWindow__show">Mostrar esa ventana</string>
+    <string name="guidance__otherWindow__title">Ya estás navegando en otra ventana</string>
     <string name="guidance__parking__bike__empty">No hay aparcabicis cerca</string>
     <string name="guidance__parking__bike__near">Aparcabicis cerca de {place}</string>
     <string name="guidance__parking__bike__nearby">Aparcabicis cerca de tu destino</string>

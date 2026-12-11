@@ -22,6 +22,9 @@ struct WindowRoot: View {
             .onAppear {
                 scope.map.onCameraRest = { camera = WindowCamera.encode($0) }
                 restore(scope)
+                #if DEBUG
+                if !LaunchOptions.consumed("windows") { LaunchOptions.windows.forEach { WindowOpener.open(RouteParser.route(from: $0)) } }
+                #endif
             }
             .onChange(of: WindowRestore.path(for: scope.router.route)) { _, next in
                 if holder.restored { path = next ?? "" }

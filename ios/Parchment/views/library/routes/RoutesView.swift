@@ -24,6 +24,7 @@ struct RoutesView: View {
                     RouteRow(route: route, actions: actions)
                 }
                 .buttonStyle(.plain)
+                .opensInNewWindow(.routeDetail(id: route.id))
             }
         }
         .listStyle(.plain)

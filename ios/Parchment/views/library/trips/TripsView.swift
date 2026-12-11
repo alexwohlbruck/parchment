@@ -15,6 +15,7 @@ struct TripsView: View {
                 if let page = trip.page {
                     Button { router.push(page) } label: { SavedTripRow(trip: trip, actions: actions) }
                         .buttonStyle(.plain)
+                        .opensInNewWindow(page)
                 } else {
                     SavedTripRow(trip: trip, actions: actions)
                 }

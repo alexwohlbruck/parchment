@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -54,6 +55,7 @@ import app.parchment.R
 import app.parchment.components.identity.PasskeyOfferStep
 import app.parchment.components.identity.RecoveryWordsMode
 import app.parchment.components.identity.SecureWindow
+import app.parchment.components.identity.StepFrame
 import app.parchment.components.identity.WordsStep
 import app.parchment.components.ui.rememberSharedAxisX
 import app.parchment.lib.i18n.t
@@ -113,7 +115,7 @@ fun OnboardingScreen() {
                 OnboardingStep.Welcome -> WelcomeStep()
                 OnboardingStep.Profile -> ProfileSetupStep()
                 OnboardingStep.Theme -> ThemeStep()
-                OnboardingStep.RecoveryKey -> EmbeddedStep {
+                OnboardingStep.RecoveryKey -> {
                     SecureWindow()
                     var checking by remember { mutableStateOf(false) }
                     val scope = rememberCoroutineScope()
@@ -125,13 +127,15 @@ fun OnboardingScreen() {
                         onContinue = { scope.launch { store.advance() } },
                         snackbar = snackbar,
                         header = { OnboardingHeader(t("onboarding.recoveryKey.title"), t("onboarding.recoveryKey.description"), R.drawable.ic_key) },
+                        frame = OnboardingStepFrame,
                     )
                 }
-                OnboardingStep.Passkey -> EmbeddedStep {
+                OnboardingStep.Passkey -> {
                     val scope = rememberCoroutineScope()
                     PasskeyOfferStep(
                         onFinish = { scope.launch { store.advance() } },
                         header = { OnboardingHeader(t("onboarding.passkey.title"), t("onboarding.passkey.description"), R.drawable.ic_passkey) },
+                        frame = OnboardingStepFrame,
                     )
                 }
                 OnboardingStep.OpenStreetMap -> OpenStreetMapStep(snackbar)
@@ -140,15 +144,16 @@ fun OnboardingScreen() {
     }
 }
 
-/** A step that brings its own buttons (13's words and passkey offer), in the same readable column. */
-@Composable
-private fun EmbeddedStep(content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        Column(
-            Modifier.widthIn(max = MAX_WIDTH).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
-        )
+/** 13's words and passkey offer as an onboarding page: an alternative stays in the body, the rest go in the bottom bar. */
+private val OnboardingStepFrame: StepFrame = { actions, body ->
+    OnboardingPage(
+        actions = {
+            actions.dismiss?.let { TextButton(onClick = it.onClick, enabled = it.enabled) { Text(it.label) } }
+            actions.primary?.let { Button(onClick = it.onClick, enabled = it.enabled) { Text(it.label) } }
+        },
+    ) {
+        body()
+        actions.secondary?.let { OutlinedButton(onClick = it.onClick, enabled = it.enabled, modifier = Modifier.fillMaxWidth()) { Text(it.label) } }
     }
 }
 

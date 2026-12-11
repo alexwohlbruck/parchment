@@ -210,7 +210,7 @@ val Route.sheet: SheetMeta
         is PlaceRoute, is Route.SearchResults, is Route.TransitRoute, Route.MyLocation,
         is Route.Library, is Route.LibraryArchive, Route.Lookout, is Route.Timeline, is Route.Ask, is Route.ConnectOpenRouter,
         Route.OfflineMaps, Route.OfflineMapsNew, is Route.OfflineMapsEdit, is Route.Note, is Route.NoteCreate,
-        is Route.QuickEditNew, is Route.QuickEditElement,
+        is Route.QuickEditNew, is Route.QuickEditElement, is Route.Trip,
         -> SheetMeta(headerControls = true)
         else -> SheetMeta()
     }

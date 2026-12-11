@@ -1124,6 +1124,8 @@ fun MapCanvas(
     SearchResultsEffect(state)
     TripLayerEffect(state, mapView)
     RouteLineEffect(state)
+    RouteBuilderLineEffect(state)
+    LayerPreviewEffect(state)
     TimelineLayerEffect(state)
     GuidanceRouteEffect(state, mapView)
     UserLocationDotEffect(state)

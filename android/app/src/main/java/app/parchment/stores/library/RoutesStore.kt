@@ -40,6 +40,7 @@ class RoutesStore(
     private val history: HistoryStore,
     private val strings: AppStrings,
     private val sync: SyncStore? = null,
+    private val seedForWriting: () -> ByteArray = { error("No identity seed") },
 ) : AccountScoped {
     private var session: AccountSession? = null
     private var repository: RouteRepository? = null
@@ -127,6 +128,42 @@ class RoutesStore(
             history.error(strings.t("library.routeDetail.deleteFailed"))
             false
         }
+    }
+
+    /** Saves a drawn route (`createRoute`); throws when it can't, so the builder can say so. */
+    suspend fun create(mode: String, scheme: String, metadata: JsonObject, body: JsonObject): SavedRoute {
+        val session = session ?: error("Signed out")
+        val route = service.create(session.server, session.account.userId, seedForWriting(), mode, scheme, metadata, body)
+        if (session === this.session) upsert(route)
+        return route
+    }
+
+    /** Saves an edited route in place (`updateRoute`), with Undo and Redo back to what it was. */
+    suspend fun update(route: SavedRoute, mode: String, metadata: JsonObject, body: JsonObject): SavedRoute {
+        val previousMetadata = buildJsonObject {
+            route.name?.let { put("name", it) }
+            route.description?.let { put("description", it) }
+            route.icon?.let { put("icon", it) }
+            route.iconColor?.let { put("iconColor", it) }
+        }
+        val previous = Triple(route.mode, previousMetadata, route.body ?: JsonObject(emptyMap()))
+        val saved = write(route, mode, metadata, body)
+        val name = displayName(saved)
+        history.record(
+            strings.t("history.updated", mapOf("name" to name)),
+            strings.t("history.changedBack", mapOf("name" to name)),
+            undo = { write(route, previous.first, previous.second, previous.third) },
+            redo = { write(route, mode, metadata, body) },
+        )
+        return saved
+    }
+
+    private suspend fun write(route: SavedRoute, mode: String, metadata: JsonObject, body: JsonObject): SavedRoute {
+        val session = session ?: error("Signed out")
+        val saved = service.update(session.server, session.account.userId, seedForWriting(), route.id, mode, route.scheme, metadata, body)
+            .copy(archivedAt = get(route.id)?.archivedAt ?: route.archivedAt)
+        if (session === this.session) upsert(saved)
+        return saved
     }
 
     /** Optimistic, through `/archive`, with undo (`archive.service.ts`). */

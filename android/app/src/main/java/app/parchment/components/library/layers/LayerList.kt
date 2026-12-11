@@ -159,13 +159,22 @@ fun LayerList() {
     if (newGroup) LayerGroupForm(null) { newGroup = false }
 }
 
-/** `layers.actions.new`: New group (New layer waits for the Layer editor). */
+/** `layers.actions.new`: New layer, New group. */
 @Composable
 private fun NewMenu(onNewGroup: () -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val navigator = app.parchment.router.LocalAppNavigator.current
     Box {
         IconButton(onClick = { open = true }) { Icon(painterResource(R.drawable.ic_add), contentDescription = t("layers.actions.new")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(t("layers.actions.newLayer")) },
+                leadingIcon = { LucideIcon("Layers", 20.dp, tint = LocalContentColor.current) },
+                onClick = {
+                    open = false
+                    navigator.navigate(app.parchment.router.Route.LayerEditorNew)
+                },
+            )
             DropdownMenuItem(
                 text = { Text(t("layers.actions.newGroup")) },
                 leadingIcon = { LucideIcon("FolderPlus", 20.dp, tint = LocalContentColor.current) },

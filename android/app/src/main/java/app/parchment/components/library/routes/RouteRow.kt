@@ -80,11 +80,22 @@ fun RouteMenu(route: SavedRoute, onDeleted: () -> Unit, deleteLabel: String = t(
     var confirmDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val copied = t("library.routeDetail.linkCopied")
+    val navigator = app.parchment.router.LocalAppNavigator.current
     Box(Modifier.rowMenuAnchor(menu)) {
         IconButton(onClick = menu::show) {
             if (icon != null) LucideIcon(icon, 20.dp, tint = LocalContentColor.current) else Icon(painterResource(R.drawable.ic_more_vert), contentDescription = t("general.more"))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = menu.offset) {
+            if (!(route.isPrivate && route.body == null)) {
+                DropdownMenuItem(
+                    text = { Text(t("general.edit")) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                    onClick = {
+                        open = false
+                        navigator.navigate(app.parchment.router.Route.RouteBuilderEdit(route.id))
+                    },
+                )
+            }
             if (!route.isPrivate) {
                 DropdownMenuItem(
                     text = { Text(t("library.routeDetail.copyShareLink")) },

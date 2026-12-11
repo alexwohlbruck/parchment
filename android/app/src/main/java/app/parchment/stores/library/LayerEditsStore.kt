@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import app.parchment.lib.layers.LayerType
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -44,6 +45,7 @@ class LayerEditsStore(
     private val service: LayersService,
     private val history: HistoryStore,
     private val strings: AppStrings,
+    private val onImageryCreated: (String) -> Unit = {},
 ) {
     private val adding = mutableSetOf<String>()
 
@@ -134,6 +136,14 @@ class LayerEditsStore(
     }
 
     /** `POST /library/layers/groups`, after the last top-level item. */
+    /** The layer editor's Save: a new layer goes last in the library, and new imagery first in the imagery stack. */
+    suspend fun save(fields: JsonObject, existing: UserLayer?): Boolean = write("save layer ${existing?.id ?: "new"}") { server ->
+        if (existing != null) return@write replaceLayer(service.updateLayer(server, existing.id, fields))
+        val created = service.createLayer(server, JsonObject(fields + mapOf("order" to JsonPrimitive(layers.library.value.layers.size), "groupId" to JsonNull)))
+        layers.setUserLayers(layers.userLayers + created)
+        if (created.type == LayerType.IMAGERY) onImageryCreated(created.id)
+    }
+
     suspend fun createGroup(draft: LayerGroupDraft): Boolean = write("create group") { server ->
         val order = layers.library.value.mainItems.size
         val created = service.createGroup(server, buildJsonObject {

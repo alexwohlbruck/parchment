@@ -2,10 +2,13 @@ package app.parchment.lib.library
 
 import app.parchment.lib.identity.LibraryCrypto
 import app.parchment.lib.identity.SealedRecordKind
+import app.parchment.types.CollectionScheme
 import app.parchment.types.RouteBody
 import app.parchment.types.RouteStats
 import app.parchment.types.SavedRoute
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -58,3 +61,16 @@ fun routeStats(route: SavedRoute, body: RouteBody? = routeBody(route)) = body?.s
     ?: RouteStats(route.distance ?: 0.0, route.duration ?: 0.0, route.elevationGain, route.elevationLoss)
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+/**
+ * `buildContentPayload`: a shareable route's body and stat columns in the clear; a private one's body sealed by
+ * [seal] with the columns nulled, in case the scheme flipped.
+ */
+fun routeContent(body: JsonObject, scheme: String, seal: () -> String): Map<String, JsonElement> {
+    if (scheme == CollectionScheme.USER_E2EE) {
+        return mapOf("bodyEncrypted" to JsonPrimitive(seal()), "body" to JsonNull, "distance" to JsonNull, "duration" to JsonNull,
+            "elevationGain" to JsonNull, "elevationLoss" to JsonNull)
+    }
+    val stats = body["stats"] as? JsonObject
+    return mapOf("body" to body) + listOf("distance", "duration", "elevationGain", "elevationLoss").associateWith { stats?.get(it) ?: JsonNull }
+}

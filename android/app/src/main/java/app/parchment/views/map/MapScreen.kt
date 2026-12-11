@@ -240,6 +240,7 @@ fun MapScreen(
         FriendMarkers(mapCanvasState)
         OffscreenMarkerHint(mapCanvasState)
         MapToolOverlay(mapCanvasState, toolsUi)
+        app.parchment.components.map.RouteBuilderOverlay(mapCanvasState)
         val mapStart = with(LocalDensity.current) { if (wide) mapCanvasState.startPadding.toDp() else 0.dp }
         Box(Modifier.fillMaxSize().padding(start = mapStart)) {
             SearchThisArea(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 8.dp + topBar + offerInset))

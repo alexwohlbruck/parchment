@@ -480,7 +480,7 @@ class AppContainer(context: Context) {
 
     val bookmarksStore = BookmarksStore(BookmarksService(api), historyStore, strings, collectionName = { id -> collectionsStore.displayName(collectionsStore.get(id)) }, sync = syncStore)
     val savedPlaces = SavedPlaces(accountScope, collectionsService, collectionsStore, bookmarksStore, privatePointsStore, historyStore, strings) { categoryPaletteStore.palette.value }
-    val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings, syncStore)
+    val routesStore = RoutesStore(RoutesService(api, identityStore::seedForReading), historyStore, strings, syncStore, identityStore::seedForWriting)
     val canvasesStore = CanvasesStore(CanvasesService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings, mutationQueue, connectivity, syncStore)
     val savedTripsStore = SavedTripsStore(SavedTripsService(api, identityStore::seedForReading, identityStore::seedForWriting), historyStore, strings)
     val recentsStore = RecentsStore(scope, personalBlobService, identityStore::seedForReading) { strings.t("recents.untitledPlace") }
@@ -515,7 +515,9 @@ class AppContainer(context: Context) {
     val streetImageryService = StreetImageryService(api)
     /** Mapillary's Graph API, with the client token the server publishes for it. */
     val mapillaryGraph = MapillaryGraph(imageHttpClient) { layersStore.integrationConfigValue(MAPILLARY, "accessToken") }
-    val layerEditsStore = LayerEditsStore(layersStore, layersService, historyStore, strings)
+    val layerEditsStore = LayerEditsStore(layersStore, layersService, historyStore, strings) { id ->
+        mapStore.update { it.copy(satelliteImagery = listOf(id) + it.satelliteImagery) }
+    }
     val layerAppearanceStore = LayerAppearanceStore(storage, layersStore)
     val mapTimeStore = MapTimeStore(scope, layersStore, layerAppearanceStore)
     val placeStore = PlaceStore(scope, placeService)
@@ -655,6 +657,9 @@ class AppContainer(context: Context) {
 
     val directionsService = DirectionsService(api, offlineEngine)
     val routeSnapping = app.parchment.services.directions.RouteSnappingService(directionsService)
+    val routeBuilderStore = app.parchment.stores.library.RouteBuilderStore(scope, routeSnapping, placeService::reverseGeocode,
+        { app.parchment.lib.search.getSearchResultName(it) }, routesStore)
+    val layerPreviewStore = app.parchment.stores.library.LayerPreviewStore()
     val directionsStore = DirectionsStore(
         scope,
         directionsService,
@@ -704,6 +709,8 @@ class AppContainer(context: Context) {
     ) { askPreferencesStore.adopt(it["ask"]) }
 
     init {
+        app.parchment.lib.layers.StyleCatalogue.shared = app.parchment.lib.layers.StyleCatalogue.load(
+            context.assets.open("style-spec-catalogue.json").bufferedReader().readText())
         storage.update(::removeLegacyCaches)
         api.reachability = connectivity
         connectivity.register(context)

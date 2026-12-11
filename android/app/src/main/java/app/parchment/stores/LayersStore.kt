@@ -118,6 +118,7 @@ class LayersStore(
 
     val stateRows: List<DefaultStateRow> get() = defaultState.value
     val userLayers: List<UserLayer> get() = _userLayers.value
+    val userLayersFlow: StateFlow<List<UserLayer>> = _userLayers.asStateFlow()
     val userGroups: List<UserLayerGroup> get() = _userGroups.value
 
     /** The open account's server, for the edits; null signed out. */

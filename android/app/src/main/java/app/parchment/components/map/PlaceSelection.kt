@@ -103,7 +103,7 @@ internal fun Style.addInSlot(layer: Layer, slot: String) {
     if (anchor != null) addLayerBelow(layer, anchor) else addLayer(layer)
 }
 
-private fun Style.slotAnchors(): Map<String, String> = runCatching {
+internal fun Style.slotAnchors(): Map<String, String> = runCatching {
     val metadata = Json.parseToJsonElement(json).let { (it as JsonObject)["metadata"] as? JsonObject }
     (metadata?.get(SLOTS_METADATA) as? JsonObject).orEmpty()
         .mapNotNull { (slot, anchor) -> (anchor as? JsonPrimitive)?.takeIf { it.isString }?.let { slot to it.content } }

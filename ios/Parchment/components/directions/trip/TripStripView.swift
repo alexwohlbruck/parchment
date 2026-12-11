@@ -8,6 +8,9 @@ struct TripStripView: View {
     let strip: [StripSegment]
     let stops: [TimelineStop]
     @Binding var colorBy: RouteProfile?
+    var showsColorBy = true
+    /// Live: the traveller's segment and metres into it, marked on the bar with what's ahead veiled.
+    var progress: StripProgress?
 
     private static let inset: CGFloat = 22
     private static let profileHeight: CGFloat = 44
@@ -31,13 +34,16 @@ struct TripStripView: View {
                             .scaleEffect(0.8)
                             .position(x: stop.role == .origin ? Self.inset / 2 : width - Self.inset / 2, y: barTop(model) + TripBar.height / 2)
                     }
+                    if let progress {
+                        marker(at: px(TripStrip.x(model, strip, index: progress.segment, offset: progress.offset)), width: width, model: model)
+                    }
                 }
             }
             .frame(height: barTop(model) + TripBar.height)
             HStack {
                 Text(verbatim: TripDisplay.clock(TripStrip.span(strip).start))
                 Spacer(minLength: 8)
-                if !profiles.isEmpty { colorByMenu(profiles) }
+                if showsColorBy, !profiles.isEmpty { colorByMenu(profiles) }
                 Spacer(minLength: 8)
                 Text(verbatim: TripDisplay.clock(TripStrip.span(strip).end))
             }
@@ -48,6 +54,29 @@ struct TripStripView: View {
         .padding(12)
         .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .contain)
+    }
+
+    /// Where the traveller is: the rest of the strip veiled, a dot on the bar and a dashed line down the silhouette.
+    @ViewBuilder
+    private func marker(at x: CGFloat, width: CGFloat, model: TripStripModel) -> some View {
+        let height = barTop(model) + TripBar.height
+        Rectangle()
+            .fill(Color(.secondarySystemBackground).opacity(0.55))
+            .frame(width: max(width + 12 - x, 0), height: height)
+            .offset(x: x)
+        if !model.profiles.isEmpty {
+            Path { path in
+                path.move(to: CGPoint(x: x, y: 2))
+                path.addLine(to: CGPoint(x: x, y: Self.profileHeight))
+            }
+            .stroke(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [2, 2]))
+        }
+        Circle()
+            .fill(.tint)
+            .overlay(Circle().strokeBorder(Color(.secondarySystemBackground), lineWidth: 2))
+            .shadow(color: .black.opacity(0.15), radius: 1, y: 0.5)
+            .frame(width: 14, height: 14)
+            .position(x: x, y: barTop(model) + TripBar.height / 2)
     }
 
     /// The bar's top: under the silhouette when there is one, its centre on the profile's baseline.
@@ -157,4 +186,10 @@ struct TripColorLegend: View {
             }
         }
     }
+}
+
+/// The traveller's place on the strip: the segment they're on and metres into it.
+struct StripProgress: Equatable {
+    var segment: Int
+    var offset: Double
 }

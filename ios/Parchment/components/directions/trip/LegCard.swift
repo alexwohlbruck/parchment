@@ -33,10 +33,15 @@ struct LegCard: View {
     private var stretches: [Stretch] {
         LegStretches.stretches(mode: segment.mode, instructions: detail.instructions, edges: detail.edges)
     }
+    /// Live: metres into this leg, when the traveller is on it.
+    private var progress: Double? {
+        context.progress.flatMap { $0.current == index ? $0.offset : nil }
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             SegmentIcon(segment: segment)
+                .timelineNodes([.at(segment: index, offset: 0)])
                 .padding(.top, 2)
                 .frame(width: TripRail.width)
             VStack(alignment: .leading, spacing: 8) {
@@ -131,6 +136,12 @@ struct LegCard: View {
         segment.distance >= 150 && (stretches.count > 1 || detail.instructions.count > 2)
     }
 
+    /// The fold's label: what's left while on it, the leg's length when open, else the streets it takes.
+    private var foldLabel: String {
+        if let progress { return t("directions.leg.left", ["distance": distance(max(0, segment.distance - progress))]) }
+        return via ?? distance(segment.distance)
+    }
+
     /// The two longest named stretches, in route order.
     private var via: String? {
         let named = stretches.filter { $0.name != nil }.sorted { ($0.to - $0.from) > ($1.to - $1.from) }.prefix(2)
@@ -146,7 +157,7 @@ struct LegCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Button { withAnimation(.smooth) { context.onToggleLeg(index) } } label: {
                     HStack {
-                        Text(verbatim: via ?? distance(segment.distance))
+                        Text(verbatim: foldLabel)
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -177,9 +188,14 @@ struct LegCard: View {
     }
 
     private var stretchList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(stretches.enumerated()), id: \.offset) { _, stretch in
-                StretchRow(stretch: stretch, mode: segment.mode, length: distance(stretch.to - stretch.from))
+        let all = stretches
+        let current = progress.map { LegStretches.at(all, offset: $0) } ?? -1
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(all.enumerated()), id: \.offset) { si, stretch in
+                StretchRow(stretch: stretch, mode: segment.mode, length: distance(stretch.to - stretch.from),
+                           node: .at(segment: index, offset: stretch.from), rail: TripRail.color(of: segment),
+                           share: si == current ? progress.map { min(1, ($0 - stretch.from) / max(stretch.to - stretch.from, 1)) } : nil)
+                    .opacity(si < current ? 0.4 : 1)
                 Divider()
             }
         }
@@ -235,22 +251,37 @@ private struct StretchRow: View {
     let stretch: Stretch
     let mode: String
     let length: String
+    let node: TimelineNode
+    let rail: Color
+    /// Live: how far along this stretch the traveller is, 0–1, when they're on it.
+    let share: Double?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Circle()
                 .fill(stretch.quality.map { Color(css: $0.color) } ?? Color.secondary.opacity(0.5))
                 .frame(width: 8, height: 8)
+                .timelineNodes([node])
                 .padding(.top, 6)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(verbatim: stretch.name ?? t("directions.leg.unnamed.\(stretch.surface.rawValue)"))
-                        .font(.subheadline.weight(.medium))
+                        .font(.subheadline.weight(share != nil ? .semibold : .medium))
                         .lineLimit(2)
                     Spacer(minLength: 8)
                     Text(verbatim: length).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
                 }
                 if let tags = tags { Text(verbatim: tags).font(.footnote).foregroundStyle(.secondary) }
+                if let share {
+                    Capsule()
+                        .fill(Color.primary.opacity(0.1))
+                        .frame(height: 3)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { proxy in Capsule().fill(rail).frame(width: proxy.size.width * share) }
+                        }
+                        .padding(.top, 4)
+                        .accessibilityHidden(true)
+                }
                 ForEach(Array(stretch.exits.prefix(2).enumerated()), id: \.offset) { _, exit in
                     HStack(spacing: 6) {
                         ManeuverIconView(kind: ManeuverKind(type: exit.type, modifier: exit.modifier), exit: exit.exitNumber, size: 14)
@@ -261,6 +292,9 @@ private struct StretchRow: View {
             }
         }
         .padding(.vertical, 10)
+        .padding(.horizontal, share != nil ? 8 : 0)
+        .background(share != nil ? Color(.tertiarySystemFill) : .clear, in: .rect(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, share != nil ? -8 : 0)
     }
 
     private var tags: String? {

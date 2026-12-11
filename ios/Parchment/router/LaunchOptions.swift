@@ -54,7 +54,7 @@ enum LaunchOptions {
     /// Opens the layer selector on this tab: `map`, `collections` or `canvases`.
     static var layers: String? { UserDefaults.standard.string(forKey: "layers") }
     /// A row to open expanded: a layer selector group id, `address` and `hours` on a place, or `leg:<index>` and `turns` on
-    /// a trip; `time:<stop>`, `preferences` or `focus:<stop>` in Directions (comma-separated).
+    /// a trip, `completed` on a live timeline; `time:<stop>`, `preferences` or `focus:<stop>` in Directions (comma-separated).
     static var expand: String? { UserDefaults.standard.string(forKey: "expand") }
     /// Colours an open trip by this profile: `stress`, `infrastructure`, `surface` or `incline`.
     static var colorBy: String? { UserDefaults.standard.string(forKey: "color-by") }

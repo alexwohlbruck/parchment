@@ -80,7 +80,7 @@ struct GuidanceSheet: View {
                         .pickerStyle(.menu)
                     }
                 } else {
-                if let session = store.session, session.segments.count > 1 {
+                if let session = store.session, session.passedSegments.count + session.segments.count > 1 {
                     Section {
                         LiveTripTimeline(store: store, session: session)
                             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))

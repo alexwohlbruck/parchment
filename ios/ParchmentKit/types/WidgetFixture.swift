@@ -8,12 +8,14 @@ public nonisolated struct WidgetFixture: Codable, Sendable {
     public var here: Coordinates
     public var plans: [String: [LeavePlan]] = [:]
     public var stations: [NearbyStation] = []
+    public var problems: [LineProblem] = []
 
-    public init(writtenAt: Date, here: Coordinates, plans: [String: [LeavePlan]] = [:], stations: [NearbyStation] = []) {
+    public init(writtenAt: Date, here: Coordinates, plans: [String: [LeavePlan]] = [:], stations: [NearbyStation] = [], problems: [LineProblem] = []) {
         self.writtenAt = writtenAt
         self.here = here
         self.plans = plans
         self.stations = stations
+        self.problems = problems
     }
 
     /// How far to move the written times to read as now.

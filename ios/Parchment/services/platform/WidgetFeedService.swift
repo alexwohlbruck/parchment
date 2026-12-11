@@ -12,6 +12,9 @@ final class WidgetFeedService {
     private static let patternsMaxAge: TimeInterval = 24 * 3600
     private static let patternsDays = 28
 
+    /// The lines ridden change rarely: read again once a day.
+    private static let linesMaxAge: TimeInterval = 24 * 3600
+
     private var running: Task<Void, Never>?
 
     func refresh() {
@@ -22,6 +25,7 @@ final class WidgetFeedService {
             let before = feed
             feed.trips = upcomingTrips()
             await refreshPatterns(&feed)
+            await refreshLines(&feed)
             guard feed != before, AccountScope.shared.current != nil else { return }
             try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
@@ -43,6 +47,28 @@ final class WidgetFeedService {
                                       coordinates: Coordinates(lat: end.lat, lng: end.lng), path: RouteParser.path(for: page),
                                       departAt: start)
         }
+    }
+
+    private func refreshLines(_ feed: inout WidgetFeed, now: Date = .now) async {
+        if let at = feed.linesAt, now.timeIntervalSince(at) < Self.linesMaxAge { return }
+        guard let snapshot = PlatformSnapshotFile.read(), let api = SharedApi.client(snapshot) else { return }
+        let atStops = await LineStatusService.lines(at: snapshot.stops, api: api, now: now)
+        var seen = Set(atStops.map(\.id))
+        let onTrips = tripLines().filter { seen.insert($0.id).inserted }
+        feed.lines = LineStatus.named(atStops + onTrips)
+        feed.linesAt = now
+    }
+
+    /// The lines saved trips ride, in the colours the trip card draws them.
+    private func tripLines() -> [WatchedLine] {
+        SavedTripsStore.shared.trips.filter { !$0.isArchived }.compactMap(\.body).compactMap { TripResponse.stored($0.trip) }
+            .flatMap(\.segments).compactMap { segment -> WatchedLine? in
+                guard let id = segment.transitDetails?["route"]?["id"]?.stringValue else { return nil }
+                let (feedId, routeId) = TransitAlerts.splitFeedId(id)
+                return WatchedLine(feedId: feedId.nilIfEmpty, routeId: routeId, name: segment.lineLongName?.nilIfEmpty ?? "",
+                                   bullet: LineBullet(label: segment.lineName ?? "", color: segment.lineColor, textColor: segment.lineTextColor,
+                                                      shape: segment.lineShape))
+            }
     }
 
     private func refreshPatterns(_ feed: inout WidgetFeed, now: Date = .now) async {

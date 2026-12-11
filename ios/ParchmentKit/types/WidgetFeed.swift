@@ -8,6 +8,9 @@ public nonisolated struct WidgetFeed: Codable, Equatable, Sendable {
     public var patternsAt: Date?
     /// Saved trips still to leave.
     public var trips: [LeaveByDestination] = []
+    /// The lines on the saved stops and saved trips, for Line status.
+    public var lines: [WatchedLine] = []
+    public var linesAt: Date?
 
     public init() {}
 }

@@ -47,7 +47,13 @@ enum PlatformFixture {
                           rides: [.init(bullet: s, departs: at(18), from: "Grand Central"), .init(bullet: a, departs: at(26), from: "Times Sq")]),
             ],
             "work": [LeavePlan(leave: at(0), arrive: at(16), mode: "walking")],
-        ], stations: stations(at))
+        ], stations: stations(at), problems: [
+            LineProblem(line: WatchedLine(feedId: "mnr", routeId: "2", name: "Hudson", bullet: LineBullet(label: "Hudson", color: "009B3A")),
+                        label: t("place.transit.alerts.effect.SIGNIFICANT_DELAYS"),
+                        header: "Trains are running up to 15 minutes late after an earlier signal problem near Croton-Harmon.", severe: false),
+            LineProblem(line: WatchedLine(feedId: "nyct", routeId: "7", name: "7 Flushing Local", bullet: LineBullet(label: "7", color: "B933AD")),
+                        label: t("place.transit.alerts.effect.DETOUR"), header: "No 7 trains between Queensboro Plaza and 74 St.", severe: false),
+        ])
     }
 
     private static func stations(_ at: @escaping (Double) -> Date) -> [NearbyStation] {
@@ -75,6 +81,11 @@ enum PlatformFixture {
         if LaunchOptions.platformFixture {
             try? PlatformSnapshotFile.write(snapshot)
             WidgetFixtureFile.write(widgets(now: .now))
+            var feed = WidgetFeedFile.read()
+            feed.lines = [("4", "00933C"), ("5", "00933C"), ("6", "00933C"), ("7", "B933AD"), ("S", "808183")].map {
+                WatchedLine(feedId: "nyct", routeId: $0.0, name: $0.0, bullet: LineBullet(label: $0.0, color: $0.1))
+            }
+            try? WidgetFeedFile.write(feed)
             WidgetCenter.shared.reloadAllTimelines()
             ParchmentAppShortcuts.updateAppShortcutParameters()
             Task { await SpotlightIndex.replace(places: snapshot.places, collections: []) }

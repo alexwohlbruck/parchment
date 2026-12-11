@@ -30,4 +30,11 @@ enum WidgetSources {
         #endif
         return (try? await NearbyDeparturesService.stations(near: point, api: api, now: now, maxStations: maxStations)) ?? []
     }
+
+    static func problems(_ lines: [WatchedLine], api: ApiClient, now: Date) async -> [LineProblem] {
+        #if DEBUG
+        if let fixture = WidgetFixtureFile.read() { return fixture.problems }
+        #endif
+        return await LineStatusService.problems(lines, api: api, now: now)
+    }
 }

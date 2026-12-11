@@ -45,16 +45,6 @@ struct NoteDetailView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if let note {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Text(note.status == .open ? "notes.open" : "notes.closed")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(note.status == .open ? Color.green : .secondary)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
-                                        in: Capsule())
-                    }
-                    .sharedBackgroundVisibility(.hidden)
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("notes.viewOnOsm", systemImage: "arrow.up.forward.square") {
                             openURL(account.osmWebURL.appending(path: "note/\(note.id)"))
@@ -81,6 +71,14 @@ struct NoteDetailView: View {
                     HStack(spacing: 10) {
                         NoteBadgeIcon(closed: note.status == .closed)
                         Text(verbatim: t("notes.noteTitle", ["id": String(note.id)])).font(.title3.bold())
+                        Spacer(minLength: 8)
+                        Text(note.status == .open ? "notes.open" : "notes.closed")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(note.status == .open ? Color.green : .secondary)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(note.status == .open ? AnyShapeStyle(Color.green.opacity(0.15)) : AnyShapeStyle(.fill.tertiary),
+                                        in: Capsule())
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))

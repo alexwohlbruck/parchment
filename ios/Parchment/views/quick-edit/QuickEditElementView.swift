@@ -139,6 +139,9 @@ struct QuickEditElementView: View {
                 tags.merge(edit.tags) { _, pending in pending }
             }
             if let place { await takeOver(place) }
+            #if DEBUG
+            if LaunchOptions.expand?.split(separator: ",").contains("closed") == true { mode = .closed }
+            #endif
             if let origin { pin.show(for: route, at: origin) }
         } catch let error as ApiError where (error.statusCode == 404 || error.statusCode == 410) && place != nil {
             await addInstead(place!)

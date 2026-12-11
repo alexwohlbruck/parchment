@@ -22,8 +22,8 @@ struct NoteCommentRow: View {
                 Text(verbatim: "\(name) \(t(comment.action == "closed" ? "notes.actionClosed" : "notes.actionReopened"))")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                     .multilineTextAlignment(.center)
+                    .layoutPriority(1)
                 line
             }
             .padding(.vertical, 2)
@@ -48,7 +48,7 @@ struct NoteCommentRow: View {
         }
     }
 
-    private var line: some View { Rectangle().fill(.separator).frame(height: 1 / UIScreen.main.scale) }
+    private var line: some View { Rectangle().fill(.separator).frame(minWidth: 16, maxHeight: 1 / UIScreen.main.scale) }
 
     @ViewBuilder private var author: some View {
         if let profileURL {

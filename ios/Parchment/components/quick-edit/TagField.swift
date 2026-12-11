@@ -91,6 +91,7 @@ struct TagField: View {
             }
         }
         .menuActionDismissBehavior(.disabled)
+        .tint(.primary)
     }
 }
 

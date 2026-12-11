@@ -25,6 +25,13 @@ struct PresetPicker: View {
                     .submitLabel(.search)
                 if searching { ProgressView().controlSize(.small) }
             }
+            .onAppear {
+                focused = true
+                #if DEBUG
+                if query.isEmpty, let launch = LaunchOptions.expandValue("query") { query = launch }
+                #endif
+            }
+            .task(id: query) { await search() }
             if searchable {
                 ForEach(results.results) { preset in
                     Button { onSelect(preset) } label: {
@@ -43,6 +50,7 @@ struct PresetPicker: View {
                 }
             }
         }
+        .tint(.primary)
         if searchable, !results.brands.isEmpty {
             Section("quickEdit.brand.chainsHeading") {
                 ForEach(results.brands, id: \.brand.id) { choice in
@@ -58,9 +66,6 @@ struct PresetPicker: View {
                 }
             }
         }
-        EmptyView()
-            .onAppear { focused = true }
-            .task(id: query) { await search() }
     }
 
     private func search() async {

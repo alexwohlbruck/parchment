@@ -81,6 +81,9 @@ struct QuickEditNewView: View {
         duplicates = []
         if let start { pin.show(for: route, at: start) }
         _ = await account.loadServerConfig()
+        #if DEBUG
+        if let launch = LaunchOptions.expandValue("preset") { choose(PresetSummary(id: launch, name: "", tags: [:]), brand: nil) }
+        #endif
         guard let placeId = query.place, let unmapped = await service.webPlace(placeId)?.unmapped else { return }
         draft = unmapped["tags"]?.objectValue?.compactMapValues(\.stringValue) ?? [:]
         if let presetId = unmapped["presetId"]?.stringValue {

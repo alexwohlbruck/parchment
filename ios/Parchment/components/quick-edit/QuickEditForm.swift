@@ -13,7 +13,16 @@ struct QuickEditForm: View {
     let submit: (String) -> Void
 
     @State private var comment = ""
-    @State private var open: Set<String> = []
+    @State private var open: Set<String> = Self.launchOpen
+
+    /// Sections a screenshot launch opens (`expand`: `features`, `contact`, `all`, …).
+    private static var launchOpen: Set<String> {
+        #if DEBUG
+        Set((LaunchOptions.expand ?? "").split(separator: ",").map(String.init))
+        #else
+        []
+        #endif
+    }
 
     private static let symbols: [FieldGroups.SectionId: String] = [
         .features: "checklist", .hours: "clock", .address: "mappin.and.ellipse", .contact: "phone", .more: "ellipsis.circle",
@@ -26,8 +35,8 @@ struct QuickEditForm: View {
                 ForEach(basics.fields, id: \.id) { TagField(field: $0, tags: tags, set: set) }
             }
         }
-        ForEach(sections.filter { $0.id != .basics }, id: \.id) { section in
-            Section {
+        Section {
+            ForEach(sections.filter { $0.id != .basics }, id: \.id) { section in
                 DisclosureGroup(isExpanded: expanded(section.id.rawValue)) {
                     if section.id == .features {
                         FeatureChips(fields: section.fields, tags: tags, set: set)
@@ -40,8 +49,6 @@ struct QuickEditForm: View {
                                  filled: section.filled)
                 }
             }
-        }
-        Section {
             DisclosureGroup(isExpanded: expanded("all")) {
                 RawTagEditor(tags: tags, set: set)
             } label: {

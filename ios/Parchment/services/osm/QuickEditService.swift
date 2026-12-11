@@ -27,6 +27,9 @@ final class QuickEditService {
     }
 
     func duplicates(lat: Double, lng: Double, presetId: String) async -> [DuplicateCandidate] {
+        #if DEBUG
+        if LaunchOptions.osmFixture { return OsmFixture.duplicates }
+        #endif
         struct Results: Decodable { var results: [DuplicateCandidate] }
         let results: Results? = try? await api.get("osm/duplicates", query: ["lat": String(lat), "lng": String(lng), "presetId": presetId])
         return results?.results ?? []

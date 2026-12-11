@@ -22,6 +22,11 @@ enum OsmFixture {
         ], createdAt: "2026-04-16 00:56:36 UTC"),
     ]
 
+    static let duplicates = [
+        DuplicateCandidate(osm: "node/11050048012", name: "Dyad Coffee", placeType: "Coffeehouse", lat: 35.2347412, lng: -80.8215861, distanceM: 4),
+        DuplicateCandidate(osm: "node/13735258392", name: nil, placeType: "Cafe", lat: 35.2349, lng: -80.8219, distanceM: 38),
+    ]
+
     static func created(lat: Double, lng: Double, text: String) -> OsmNote {
         OsmNote(id: 9_000_001, lat: lat, lng: lng, status: .open,
                 comments: [OsmNoteComment(date: now, uid: 1, user: displayName, action: "opened", text: text)], createdAt: now)

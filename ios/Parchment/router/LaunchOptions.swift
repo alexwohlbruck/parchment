@@ -53,6 +53,10 @@ enum LaunchOptions {
     static var devicesFixture: String? { UserDefaults.standard.string(forKey: "devices-fixture") }
     /// With the friends fixture, a friend detail shows "Updating…" as if a request were in flight.
     static var requestFixture: Bool { UserDefaults.standard.bool(forKey: "request-fixture") }
+    /// The value after `<name>:` in `expand`, such as `preset:amenity/cafe` (26 screenshots).
+    static func expandValue(_ name: String) -> String? {
+        expand?.split(separator: ",").first { $0.hasPrefix("\(name):") }.map { String($0.dropFirst(name.count + 1)) }
+    }
     /// Shows the battery saver leaf as if Low Power Mode were on, which the simulator can't switch (25).
     static var powerSaver: Bool { UserDefaults.standard.bool(forKey: "power-saver") }
     /// Opens the weather details once the first reading arrives (25).

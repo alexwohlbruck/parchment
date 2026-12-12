@@ -20,6 +20,14 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavHostState
+import androidx.wear.compose.foundation.SwipeToDismissBoxState
+import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPreview
+import app.parchment.wear.components.map.MapSlot
+import app.parchment.wear.views.map.MapScreen
+import kotlinx.coroutines.flow.emptyFlow
 import app.parchment.lib.watch.WatchCommand
 import app.parchment.lib.watch.WatchFriend
 import app.parchment.lib.watch.WatchPlace
@@ -70,6 +78,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_TILE_SERVER)?.let { container.tileServer = it }
         val fixture = if (BuildConfig.FIXTURES) intent.getStringExtra(EXTRA_FIXTURE)?.let { WatchFixtures.apply(it, container) } else null
         opened.value = intent.getStringExtra(EXTRA_OPEN)
         setContent {
@@ -95,6 +104,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_FIXTURE = "watch-fixture"
+        const val EXTRA_TILE_SERVER = "tile-server"
         const val EXTRA_OPEN = "open"
         const val OPEN_GUIDANCE = "guidance"
         const val OPEN_NEARBY = "nearby"
@@ -112,6 +122,7 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?, opened: Mutabl
     val session by container.sessions.session.collectAsStateWithLifecycle()
     val phone by container.phone.phone.collectAsStateWithLifecycle()
     var signingInAs by remember { mutableStateOf(fixture?.signingInAs) }
+    val swipe = rememberSwipeToDismissBoxState()
     LaunchedEffect(Unit) {
         container.sessions.session.drop(1).collect { next ->
             if (next != null) {
@@ -138,13 +149,21 @@ private fun WatchApp(container: WearContainer, fixture: Fixture?, opened: Mutabl
                 }
                 SignInScreen(signIn)
             }
-            else -> SignedIn(container, deps, fixture?.start ?: HOME, opened, phoneInReach = deps.phoneInReach ?: (phone != null))
+            else -> SignedIn(container, deps, fixture?.start ?: HOME, fixture?.map, opened, swipe, phoneInReach = deps.phoneInReach ?: (phone != null))
         }
     }
 }
 
 @Composable
-private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, opened: MutableStateFlow<String?>, phoneInReach: Boolean) {
+private fun SignedIn(
+    container: WearContainer,
+    deps: WatchDeps,
+    start: String,
+    startMap: MapContent?,
+    opened: MutableStateFlow<String?>,
+    swipe: SwipeToDismissBoxState,
+    phoneInReach: Boolean,
+) {
     val scope = rememberCoroutineScope()
     val androidContext = LocalContext.current
     val translate = remember(androidContext) { androidContext.translate() }
@@ -166,6 +185,16 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
     var friend by remember { mutableStateOf<WatchFriend?>(null) }
     var fix by remember { mutableStateOf<Coordinates?>(null) }
     LaunchedEffect(Unit) { fix = here() }
+    val metric = context?.settings?.metric ?: true
+    var mapContent by remember { mutableStateOf(startMap ?: MapContent()) }
+    fun openMap(content: MapContent) {
+        mapContent = content
+        nav.navigate(MAP)
+    }
+    val mapSlot: MapSlot = { content, modifier ->
+        val live by remember(content.follow) { if (content.follow && deps.mapLocationGranted()) deps.fixes() else emptyFlow() }.collectAsStateWithLifecycle(null)
+        MapPreview(content, container.tiles, live, container.images, metric, open = { openMap(content) }, modifier)
+    }
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     fun routeTo(place: WatchPlace, mode: TravelMode = modeFor(container.store.context.value, place)) =
         RouteViewModel(scope, place, mode, deps::here, deps::plan, deps::start)
@@ -197,7 +226,9 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
             opened.value = null
         }
     }
-    SwipeDismissableNavHost(nav, startDestination = startRoute) {
+    // The map sits above home, so a swipe from its edge goes back rather than closing the app.
+    LaunchedEffect(Unit) { if (startRoute == MAP) nav.navigate(MAP) }
+    SwipeDismissableNavHost(nav, startDestination = if (startRoute == MAP) HOME else startRoute, state = rememberSwipeDismissableNavHostState(swipe)) {
         composable(HOME) {
             val now = System.currentTimeMillis()
             val leaveBy = glance.leaveBy?.let { cache ->
@@ -214,6 +245,7 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
             ) { destination ->
                 when (destination) {
                     HomeDestination.Search -> nav.navigate(SEARCH)
+                    HomeDestination.Map -> openMap(MapContent())
                     HomeDestination.Guidance -> nav.navigate(GUIDANCE)
                     HomeDestination.Nearby -> nav.navigate(NEARBY)
                     HomeDestination.Saved -> nav.navigate(SAVED)
@@ -227,12 +259,20 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
                 }
             }
         }
+        composable(MAP) {
+            MapScreen(
+                mapContent, container.tiles, deps::fixes, deps::mapLocationGranted, fix, container.images, metric, swipe,
+                search = { nav.navigate(SEARCH) },
+            ) { pin ->
+                val friend = pin.avatarKey != null
+                openRoute(WatchPlace(pin.id, pin.name, pin.lat, pin.lng, kind = pin.kind, colour = pin.colour), if (friend) TravelMode.Walking else null)
+            }
+        }
         composable(SAVED) { SavedPlacesScreen(context, home) { openRoute(it) } }
         composable(ROUTE) {
             route?.let { model ->
                 RouteOverviewScreen(
-                    model, phoneInReach, container.images,
-                    requestSnapshot = { request -> scope.launch { container.phone.send(WatchCommand.RequestSnapshot(request)) } },
+                    model, phoneInReach, mapSlot,
                     openSteps = { nav.navigate(STEPS) },
                     started = { nav.navigate(GUIDANCE) },
                 )
@@ -245,7 +285,7 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
             }
         }
         composable(GUIDANCE) {
-            GuidanceScreen(received, guidance, container.images, hasSteps = !routeSteps?.steps.isNullOrEmpty(), openSteps = { nav.navigate(GUIDANCE_STEPS) }) {
+            GuidanceScreen(received, guidance, routeSteps?.route.orEmpty(), mapSlot, hasSteps = !routeSteps?.steps.isNullOrEmpty(), openSteps = { nav.navigate(GUIDANCE_STEPS) }) {
                 nav.popBackStack(HOME, inclusive = false)
             }
         }
@@ -282,8 +322,7 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
         composable(FRIEND) {
             friend?.let { f ->
                 FriendScreen(
-                    f, fix, context?.settings?.metric ?: true, container.images,
-                    requestSnapshot = { request -> scope.launch { container.phone.send(WatchCommand.RequestSnapshot(request)) } },
+                    f, fix, metric, container.images, mapSlot,
                 ) {
                     openRoute(WatchPlace("friend-${f.handle}", f.name, f.lat, f.lng), TravelMode.Walking)
                 }
@@ -294,6 +333,7 @@ private fun SignedIn(container: WearContainer, deps: WatchDeps, start: String, o
 
 private const val HOME = "home"
 private const val SAVED = "saved"
+private const val MAP = "map"
 private const val ROUTE = MainActivity.OPEN_ROUTE
 private const val STEPS = "steps"
 private const val GUIDANCE = MainActivity.OPEN_GUIDANCE

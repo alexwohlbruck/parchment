@@ -11,6 +11,7 @@
 * Android: choose whether your watch taps your wrist before turns, in Settings → Navigation.
 * Apple Watch: route overviews and directions now show a map, and the turn list is a tap away during directions.
 * iPhone: choose whether your Apple Watch taps your wrist before turns and reminds you when to leave, in Navigation settings.
+* Wear OS: a map you can drag around and zoom with the crown, showing where you are, your route and your places.
 
 ### Changed
 

@@ -4296,6 +4296,7 @@
     <string name="watch__guidance__needsPhone">Abre Parchment en tu teléfono para empezar</string>
     <string name="watch__guidance__phoneAway">Teléfono fuera de alcance</string>
     <string name="watch__guidance__then">Luego {road}</string>
+    <string name="watch__home__map">Mapa</string>
     <string name="watch__home__noPlaces">Guarda lugares en tu teléfono para verlos aquí</string>
     <string name="watch__home__saved">Lugares guardados</string>
     <string name="watch__leaveBy__notify">Sal ya hacia {place} · {plan}</string>
@@ -4307,6 +4308,14 @@
     <string name="watch__link__signIn">Iniciar sesión</string>
     <string name="watch__link__title">Iniciar sesión en un reloj</string>
     <string name="watch__link__tooMany">Demasiados intentos. Espera un minuto e inténtalo de nuevo</string>
+    <string name="watch__map__a11y__centredOn">Mapa, centrado en {place}</string>
+    <string name="watch__map__a11y__zoom__city">Ciudad</string>
+    <string name="watch__map__a11y__zoom__neighbourhood">Barrio</string>
+    <string name="watch__map__a11y__zoom__region">Región</string>
+    <string name="watch__map__a11y__zoom__street">Calle</string>
+    <string name="watch__map__recentre">Mostrar mi ubicación</string>
+    <string name="watch__map__zoomIn">Acercar</string>
+    <string name="watch__map__zoomOut">Alejar</string>
     <string name="watch__nearby__savedStops">Paradas guardadas</string>
     <string name="watch__nearby__walk">{duration} a pie</string>
     <string name="watch__offline__search">La búsqueda necesita conexión</string>

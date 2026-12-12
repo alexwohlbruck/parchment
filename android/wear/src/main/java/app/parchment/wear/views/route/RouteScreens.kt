@@ -44,15 +44,12 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.time.formatDurationLong
 import app.parchment.lib.units.formatDistance
 import app.parchment.wear.R
-import app.parchment.lib.watch.WatchSnapshotKeys
-import app.parchment.lib.watch.WatchSnapshotRequest
 import app.parchment.lib.watch.thinLine
 import app.parchment.wear.components.LineBullet
 import app.parchment.wear.components.ListText
-import app.parchment.wear.components.MapSnapshot
-import app.parchment.wear.components.RequestSnapshot
-import app.parchment.wear.components.snapshotSize
-import app.parchment.wear.stores.ImageStore
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPin
+import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.ManeuverGlyph
 import app.parchment.wear.components.modeIcon
 import app.parchment.wear.components.t
@@ -71,15 +68,11 @@ private fun clock(instant: Instant): String = DateFormat.getTimeInstance(DateFor
 fun RouteOverviewScreen(
     model: RouteViewModel,
     phoneInReach: Boolean,
-    images: ImageStore,
-    requestSnapshot: (WatchSnapshotRequest) -> Unit,
+    map: MapSlot,
     openSteps: () -> Unit,
     started: () -> Unit,
 ) {
     val ui by model.ui.collectAsStateWithLifecycle()
-    val (width, height, round) = snapshotSize()
-    val snapshotKey = WatchSnapshotKeys.route(model.place.id, ui.mode.id)
-    RequestSnapshot(ui.plan?.takeIf { phoneInReach && it.geometry.size > 1 }?.let { WatchSnapshotRequest(snapshotKey, width, height, round, route = thinLine(it.geometry)) }, requestSnapshot)
     val scope = rememberCoroutineScope()
     var needsPhone by remember { mutableStateOf(false) }
     val canStart = phoneInReach && ui.plan != null && !needsPhone
@@ -167,7 +160,10 @@ fun RouteOverviewScreen(
                             }
                         }
                     }
-                    item { MapSnapshot(images, snapshotKey, null, Modifier.transformedHeight(this, spec)) }
+                    item {
+                        val place = model.place
+                        map(MapContent(listOf(MapPin(place.id, place.name, place.lat, place.lng, place.kind, place.colour)), thinLine(plan.geometry), focus = place.id.takeIf { plan.geometry.size < 2 }), Modifier.transformedHeight(this, spec))
+                    }
                     item {
                         Button(
                             onClick = openSteps,

@@ -12,6 +12,9 @@ import app.parchment.wear.services.directions.WatchDirectionsService
 import app.parchment.wear.services.guidance.HapticPlayer
 import app.parchment.wear.services.link.PhoneLink
 import app.parchment.wear.services.location.WatchLocation
+import app.parchment.wear.services.map.TileDiskCache
+import app.parchment.wear.services.map.TileLoader
+import app.parchment.wear.services.map.TileSource
 import app.parchment.wear.stores.SessionStore
 import app.parchment.wear.stores.WatchStore
 import app.parchment.wear.lib.i18n.translate
@@ -47,12 +50,17 @@ class WearContainer(context: Context) {
     val location = WatchLocation(context)
     val haptics = HapticPlayer(context)
     val images = ImageStore(File(context.filesDir, "images"))
+
+    /** Where map tiles come from: the API, unless a debug launch points at a test tile server (`--es tile-server`). */
+    @Volatile var tileServer: String? = null
+    val tiles = TileLoader(TileSource({ tileServer ?: api.baseUrl }, sessions::token), TileDiskCache(File(context.cacheDir, "tiles")), scope)
     val glance = GlanceStore(sealed)
     val ongoing = OngoingSurfaces(context)
     val translate = context.translate()
     val glanceRefresh = GlanceRefresh(context, store, glance, location, transit, directions, translate)
     val auth = WatchAuthService(api, sessions, store, phone, defaultServer, BuildConfig.VERSION_NAME) {
         images.clear()
+        tiles.wipe()
         glance.clear()
         ongoing.guidance(null)
         ongoing.stopCountdown()

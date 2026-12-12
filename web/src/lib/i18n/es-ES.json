@@ -6082,7 +6082,8 @@
     },
     "home": {
       "noPlaces": "Guarda lugares en tu teléfono para verlos aquí",
-      "saved": "Lugares guardados"
+      "saved": "Lugares guardados",
+      "map": "Mapa"
     },
     "account": {
       "signedInAs": "Sesión iniciada como {handle}"
@@ -6120,6 +6121,20 @@
     },
     "store": {
       "name": "Parchment"
+    },
+    "map": {
+      "recentre": "Mostrar mi ubicación",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "a11y": {
+        "centredOn": "Mapa, centrado en {place}",
+        "zoom": {
+          "street": "Calle",
+          "neighbourhood": "Barrio",
+          "city": "Ciudad",
+          "region": "Región"
+        }
+      }
     }
   },
   "errors": {

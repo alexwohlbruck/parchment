@@ -38,7 +38,7 @@ It clones no web screens. It reuses the apps' ports of:
 
 **v1 was 31a–31h.** 31a and 31b shipped together; the rest followed, both platforms in step. **v2 is 31i–31o**, built in the order above, both platforms in step; 31i and 31j are the bar for calling the watch apps standalone.
 
-**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. iOS 31a–31h built (2026-12-11; see *iOS as built*). 31i in progress on both; 31j–31o specified, not started.
+**Status:** Android 31a–31h built (2026-12-11; see *Android as built*); Wear OS 7 widgets not built. Android 31i built against a local test tile server (2026-12-11); the server renderer and endpoints aren't built yet. iOS 31a–31h built (2026-12-11; see *iOS as built*); iOS 31i in progress. 31j–31o specified, not started.
 
 ### Not on the watch, and why
 
@@ -1320,6 +1320,20 @@ Two agents again, one per platform, plus a server agent for the renderer and end
 - **Accessibility.** Rows wrap to two lines then truncate at font scale 2.0; line bullets grow with their text and read once.
 - **Checked:** unit tests for the codec (new commands, route steps, thinned routes), the phone's friends and recents for the context, the wrist-tap preference, runs text, Leave by, search rows, friend rows, the ongoing text, and the Nearby and Search view models. Every new screen, both tiles and the complications shot on Wear OS 5 large and small round emulators from `--es watch-fixture`, plus the light theme and font scale 2.0. **Not run:** a paired phone and watch over the Data Layer (so snapshots, avatars, steps, `addRecent`, `setLocalOnly` and the phone's fixture weren't seen on a watch), the Wear OS 7 Live Update, and anything against a live server.
 - **Not built yet:** Wear OS 7 widgets, the watch's *Leave now* notification, the mode picker's three-plus-*More* on small round, bullets reading the vehicle (*Blue Line train*), the phone's native `/link` screen.
+
+### 31i on Wear OS
+
+On `feature/wearos-31i-map` (2026-12-11).
+
+- **`:core` `lib/map/`**: `MapCamera` (Web Mercator in world units as doubles, pan, zoom about an anchor, antimeridian wrap, `fitCamera`), `TilePyramid` (ideal level, cover, parent and child fill, fetch order, keep set, movement in tiles), `RotaryZoom`, `Inertia` (0.998 a millisecond, the watchOS constant), `RasterManifest`, `SizedLru` and `zoomWord`, with tests for coverage at fractional zooms, fallback, rotary mapping, inertia and coordinate conversion.
+- **Coasting** uses `animateDecay` with `Inertia` as the decay spec rather than `splineBasedDecay()`: one exponential decay along the fling's direction keeps a diagonal fling straight, and matches watchOS.
+- **Tiles**: `TileSource` (OkHttp, four at once, the session only to the server it belongs to), `TileDiskCache` (64 MB LRU under the caches directory, an older version as a stand-in), `TileLoader` (24 decoded tiles, the ring fetched to disk only, cancel after two tiles of movement, one retry after 2 s, `Retry-After`, dropped on a memory warning, wiped on sign-out).
+- **Map screen**: the stock `EdgeButton` sits at the bottom of the map's own `Box` rather than in `ScreenScaffold`'s slot: Compose for Wear M3 1.7 doesn't compose the slot for a screen with no scrolling content. Focus uses `requestFocusOnHierarchyActive()`; `rememberActiveFocusRequester()` never fires inside `SwipeDismissableNavHost` in 1.7. Crown direction follows a list: the turn that scrolls a list down zooms in. The map is always pushed above home, so the activity's own swipe never closes the app from it.
+- **Location**: `WatchLocation.fixes()`, fused high accuracy at 1 Hz plus the rotation vector at 5°, only while the screen collects it (`ACCESS_FINE_LOCATION` added, asked by the system prompt on opening the map).
+- **Previews** replace the phone's snapshots on the route overview, the friend page and guidance's third page (always shown now, following the dot along the route the phone sends with the steps). The phone still renders snapshots; 31j deletes `WatchSnapshotRenderer`.
+- **Debug**: `--es tile-server http://10.0.2.2:8090` points tiles at a test server; fixtures `map`, `map-route`, `map-pins` and `guidance-map`.
+- **Checked** on Wear OS 5 large and small round emulators against a local test tile server drawing each tile's z/x/y and a grid: rotary zoom 16 → 18 requesting only z18 and its parent level; drag, fling and coast; a middle drag pans and a left-edge swipe goes back; overzoom shows the scaled parent until z18 arrives (5 s per tile); route, pins, friend avatar, user dot with halo and heading; previews in the route overview, friend page and guidance. Scripted 10 s pan, `dumpsys gfxinfo`: large round 551 frames, 2.7 % janky, p50 18 ms, p95 26 ms; small round 166 frames, 10 % janky, p95 38 ms (a second, warm run under host load was 15 %, p95 150 ms). The emulator's GPU alone takes 15 ms a frame at p50, so *Targets* need a Pixel Watch 2 to judge.
+- **Not built or not run**: the server (`parchment-render`, the endpoints, watch styles), real map tiles, ambient mode, the 150 ms fade on a real device judged by eye, transit stop bullets on the map (the mirrored state has no stop positions), a direction word in TalkBack's pin labels, a Galaxy bezel, a Pixel Watch, and TalkBack driven by hand.
 
 ## Decisions for the user
 

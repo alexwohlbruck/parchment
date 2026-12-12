@@ -190,7 +190,7 @@ class WatchLinkService(private val context: Context, private val container: AppC
             if (route !== routeSent) {
                 routeSent = route
                 val steps = route.steps.map { WatchStep(it.kind.id, stepText(it.instruction, container.strings), it.instruction.distance) }
-                runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps))).setUrgent()).await() }
+                runCatching { data.putDataItem(PutDataRequest.create(WatchPaths.ROUTE).setData(WatchCodec.steps(WatchRouteSteps("${System.identityHashCode(route)}", steps, thinLine(route.points.map { listOf(it.lng, it.lat) })))).setUrgent()).await() }
             }
             val step = state.progress?.summary?.stepIndex ?: 0
             val now = System.currentTimeMillis()

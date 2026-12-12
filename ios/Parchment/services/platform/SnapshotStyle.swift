@@ -4,7 +4,7 @@ import os
 import ParchmentKit
 import UIKit
 
-/// The basemap the map snapshotter draws for extensions and the watch, which can't run the map engine themselves.
+/// The basemap the map snapshotter draws for extensions, which can't run the map engine themselves.
 @MainActor
 enum SnapshotStyle {
     /// The user's basemap in one appearance, written where the snapshotter can read it, with its credit line.

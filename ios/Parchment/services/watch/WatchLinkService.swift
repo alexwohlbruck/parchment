@@ -36,7 +36,6 @@ final class WatchLinkService: NSObject {
 
     private static let deviceIdKey = "watch.deviceId"
     private static let handedKey = "watch.handedSession"
-    private static let screenKey = "watch.screen"
     private static let avatarsKey = "watch.sentAvatars"
     /// Friends' positions reach the watch this often while its app is in front, and this often otherwise.
     static let friendsActiveGap: TimeInterval = 30
@@ -108,7 +107,7 @@ final class WatchLinkService: NSObject {
                   let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { continue }
             let stamp = String(modified.timeIntervalSince1970)
             guard sent[friend.handle] != stamp else { continue }
-            session.transferFile(url, metadata: WatchImage(key: WatchImage.avatarKey(friend.handle), kind: .avatar).metadata)
+            session.transferFile(url, metadata: WatchImage(key: WatchImage.avatarKey(friend.handle)).metadata)
             sent[friend.handle] = stamp
         }
         defaults.set(sent, forKey: Self.avatarsKey)
@@ -301,8 +300,6 @@ final class WatchLinkService: NSObject {
         case .refreshContext:
             republish()
             return .ok
-        case .requestSnapshot(let request):
-            return await drawSnapshot(request)
         case .addRecent(let recent):
             addRecent(recent)
             return .ok
@@ -311,24 +308,6 @@ final class WatchLinkService: NSObject {
 
     private func remember(_ hello: WatchHello) {
         defaults.set(hello.deviceId, forKey: Self.deviceIdKey)
-        if let screen = hello.screen, let data = try? JSONEncoder().encode(screen) { defaults.set(data, forKey: Self.screenKey) }
-    }
-
-    /// The watch's last known screen, for maps the phone draws on its own.
-    private var screen: WatchScreen {
-        defaults.data(forKey: Self.screenKey).flatMap { try? JSONDecoder().decode(WatchScreen.self, from: $0) } ?? .fallback
-    }
-
-    private func drawSnapshot(_ request: WatchSnapshotRequest) async -> WatchReply {
-        guard let session else { return .error(.failed) }
-        var avatar: UIImage?
-        if let handle = request.friend, let file = WidgetFeedFile.read().friends.first(where: { $0.handle == handle })?.avatar {
-            avatar = AppGroup.read(file).flatMap(UIImage.init(data:))
-        }
-        let here = request.kind == .friend ? nil : LocationService.shared.coordinates
-        guard let url = await WatchSnapshotRenderer.draw(request, here: here, avatar: avatar) else { return .error(.failed) }
-        session.transferFile(url, metadata: WatchImage(key: request.key, kind: .snapshot).metadata)
-        return .ok
     }
 
     /// A search or place opened on the watch joins 13d's recents here, so it syncs everywhere.

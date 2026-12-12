@@ -125,7 +125,7 @@ export const PLACE_GROUPS: PlaceGroup[] = [
     category: 'commercial_services',
     replaces: 'amenity/bicycle_repair_station',
     members: [
-      'amenity/bicycle_repair_station',
+      'amenity/bicycle_repair_station', 'shop/bicycle',
       { 'service:bicycle:repair': 'yes' }, { 'service:bicycle:pump': 'yes' },
     ],
     aliases: ['bike repair', 'bicycle repair', 'bike pump', 'bicycle pump', 'fix my bike'],

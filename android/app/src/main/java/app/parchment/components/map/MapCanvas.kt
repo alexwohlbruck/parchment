@@ -585,32 +585,37 @@ class MapCanvasState(internal val initialCamera: () -> MapCamera) : SearchMap {
         return MapBounds(corners.maxOf { it.latitude }, corners.minOf { it.latitude }, corners.maxOf { it.longitude }, corners.minOf { it.longitude })
     }
 
-    /** Where [bounds] lands on screen and the area the sheet and panel leave visible, both in pixels; null before the map is up. */
+    /** Where [bounds] lands on screen and the area a fit would frame it in, both in pixels; null before the map is up. */
     fun screenFraming(bounds: GeometryBounds): Pair<Rect, Rect>? {
         val map = map ?: return null
         val (width, height) = size ?: return null
         val corners = listOf(bounds.minLat to bounds.minLng, bounds.minLat to bounds.maxLng, bounds.maxLat to bounds.minLng, bounds.maxLat to bounds.maxLng)
             .map { (lat, lng) -> map.projection.toScreenLocation(LatLng(lat, lng)) }
-        val boxLeft = corners.minOf { it.x }.toDouble()
+        val left = corners.minOf { it.x }.toDouble()
         val top = corners.minOf { it.y }.toDouble()
-        val box = Rect(boxLeft, top, corners.maxOf { it.x } - boxLeft, corners.maxOf { it.y } - top)
-        val left = leftPadding + if (isRtl) controlsEnd else 0
-        val right = rightPadding + if (isRtl) 0 else controlsEnd
-        val view = Rect(left.toDouble(), 0.0, (width - left - right).coerceAtLeast(1.0), (height - bottomPadding).coerceAtLeast(1.0))
+        val box = Rect(left, top, corners.maxOf { it.x } - left, corners.maxOf { it.y } - top)
+        val fit = fitPadding() ?: return null
+        val view = Rect(fit.left, fit.top, (width - fit.left - fit.right).coerceAtLeast(1.0), (height - fit.top - fit.bottom).coerceAtLeast(1.0))
         return box to view
     }
 
     /**
-     * Fits [bounds] into the area above the sheet with the place view's padding (`calculateFitPadding`), clear of the map's
-     * buttons. The buttons' inset applies to both sides so the fit stays centred under the map's padding.
+     * The padding, in pixels, that frames a fit in the area above the sheet with the place view's margins
+     * (`calculateFitPadding`), clear of the map's buttons. The buttons' inset applies to both sides so a fit stays
+     * centred under the map's padding.
      */
-    fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
-        val (width, height) = size ?: return
+    private fun fitPadding(): Padding? {
+        val (width, height) = size ?: return null
         val dp = { px: Double -> px / density }
         val left = (leftPadding + controlsEnd).toDouble()
         val visibleWidth = (width - leftPadding - rightPadding - 2 * controlsEnd).coerceAtLeast(1.0)
         val fit = calculateFitPadding(Rect(dp(left), 0.0, dp(visibleWidth), dp(height - bottomPadding)), dp(width), dp(height))
-        fitBounds(bounds, Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density), maxZoom, durationMs, flat, north)
+        return Padding(fit.top * density, fit.right * density, fit.bottom * density, fit.left * density)
+    }
+
+    /** Fits [bounds] inside [fitPadding]. */
+    fun fitVisible(bounds: GeometryBounds, maxZoom: Double, durationMs: Int, flat: Boolean = false, north: Boolean = false) {
+        fitBounds(bounds, fitPadding() ?: return, maxZoom, durationMs, flat, north)
     }
 
     /** Frames search results above the sheet over the default second. */

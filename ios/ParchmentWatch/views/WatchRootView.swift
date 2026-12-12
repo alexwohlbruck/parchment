@@ -9,6 +9,7 @@ enum WatchPage: Hashable {
     case steps([WatchRoute.Step])
     case guidance
     case account
+    case guidanceSettings
     case nearby
     case stop(WatchContext.Stop)
     case line(station: NearbyStation, line: NearbyStation.Line)

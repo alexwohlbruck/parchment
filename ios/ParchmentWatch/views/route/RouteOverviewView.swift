@@ -1,10 +1,9 @@
 import ParchmentKit
 import SwiftUI
 
-/// After choosing a place (31b): how long and how, the mode to go by, and Start, which guides on the phone.
+/// After choosing a place (31b): how long and how, the mode to go by, and Start, which guides here or on the phone (31k).
 struct RouteOverviewView: View {
     @State private var model: RouteOverviewModel
-    @State private var link = PhoneLink.shared
     @State private var mirror = GuidanceMirrorStore.shared
     @State private var starting = false
     private let recent: Bool
@@ -73,9 +72,14 @@ struct RouteOverviewView: View {
         }
     }
 
-    /// The phone guides; without it in reach, the button says so and waits.
+    /// Guides on the watch with no phone in reach or when *Guide on* says so; otherwise the phone guides.
     private var start: some View {
         Button {
+            if WatchGuide.shared.guidesHere(model.mode), let route, !route.guidedSegments.isEmpty {
+                WatchGuide.shared.start(.init(segments: route.guidedSegments, destination: model.destination.name, planId: route.trip?.id,
+                                              startedAt: .now))
+                return WatchRouter.shared.showGuidance()
+            }
             starting = true
             Task {
                 if await mirror.start(model.destination, mode: model.mode, path: model.path) { WatchRouter.shared.showGuidance() }
@@ -85,17 +89,17 @@ struct RouteOverviewView: View {
             if starting {
                 ProgressView()
             } else {
-                Text(link.isReachable ? t("guidance.start") : t("watch.guidance.phoneAway"))
+                Text(t("guidance.start"))
                     .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.glassProminent)
-        .disabled(!link.isReachable || starting || !isPlanned)
+        .disabled(starting || route == nil)
         .handGestureShortcut(.primaryAction)
     }
 
-    private var isPlanned: Bool {
-        if case .route = model.state { true } else { false }
+    private var route: WatchRoute? {
+        if case .route(let route) = model.state { route } else { nil }
     }
 }
 

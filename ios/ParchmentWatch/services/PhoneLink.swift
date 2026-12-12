@@ -27,8 +27,13 @@ final class PhoneLink: NSObject {
 
     /// Sends a command and waits for the phone's answer; nil when the phone isn't in reach or doesn't answer in time.
     func send(_ command: WatchCommand, timeout: Duration = replyTimeout) async -> WatchReply? {
+        await send(.command(command), timeout: timeout)
+    }
+
+    /// Sends a message the phone answers, such as 31k's `handoff` and `ownership`.
+    func send(_ outgoing: WatchMessage, timeout: Duration = replyTimeout) async -> WatchReply? {
         guard let session, session.activationState == .activated, session.isReachable,
-              let message = try? WatchMessage.command(command).encoded() else { return nil }
+              let message = try? outgoing.encoded() else { return nil }
         return await withCheckedContinuation { continuation in
             let once = Once(continuation)
             session.sendMessage(message, replyHandler: once.reply, errorHandler: once.failed)
@@ -40,9 +45,11 @@ final class PhoneLink: NSObject {
     }
 
     private func update(reachable: Bool, hasPhoneApp: Bool) {
+        let changed = reachable != isReachable
         isReachable = reachable
         self.hasPhoneApp = hasPhoneApp
         if reachable { Task { await WatchRecentsStore.shared.flush() } }
+        if changed { WatchGuide.shared.reachabilityChanged(reachable) }
     }
 
     /// Tells the phone this watch is here: a signed-in phone signs it in without a tap, and learns its screen size.
@@ -59,6 +66,7 @@ final class PhoneLink: NSObject {
         case .guidance(let state): GuidanceMirrorStore.shared.receive(state)
         case .steps(let steps): GuidanceMirrorStore.shared.steps = steps
         case .routeLine(let line): GuidanceMirrorStore.shared.phoneLine = line
+        case .route(let route): WatchGuide.shared.received(route)
         default: break
         }
     }
@@ -73,6 +81,7 @@ final class PhoneLink: NSObject {
         if let guidance = (payload["guidance"] as? [String: Any]).flatMap(WatchMessage.init) { receive(guidance) }
         if let steps = (payload["steps"] as? [String: Any]).flatMap(WatchMessage.init) { receive(steps) }
         if let line = (payload["routeLine"] as? [String: Any]).flatMap(WatchMessage.init) { receive(line) }
+        if let route = (payload["route"] as? [String: Any]).flatMap(WatchMessage.init) { receive(route) }
     }
 
     private func receiveFile(_ url: URL, metadata: [String: Any]?) {
@@ -121,6 +130,13 @@ extension PhoneLink: WCSessionDelegate {
         Task { @MainActor in self.receive(message) }
     }
 
+    /// The phone's 31k messages that want an answer: `handoff` and `ownership`.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        let reply = PhoneReply(replyHandler)
+        guard let incoming = WatchMessage(message) else { return reply(.error(.failed)) }
+        Task { @MainActor in reply(WatchGuide.shared.handle(incoming)) }
+    }
+
     /// The file is removed once this returns, so it's copied before leaving the delegate's queue.
     nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
         let copy = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -137,6 +153,17 @@ extension PhoneLink: WCSessionDelegate {
 private nonisolated struct SendablePayload: @unchecked Sendable {
     let value: [String: Any]
     init(_ value: [String: Any]) { self.value = value }
+}
+
+/// Carries WatchConnectivity's reply block, which may be called from any thread, to the main actor.
+private nonisolated struct PhoneReply: @unchecked Sendable {
+    let send: ([String: Any]) -> Void
+
+    init(_ send: @escaping ([String: Any]) -> Void) { self.send = send }
+
+    func callAsFunction(_ reply: WatchReply) {
+        send((try? WatchMessage.reply(reply).encoded()) ?? [:])
+    }
 }
 
 /// Resumes a reply's continuation once, whichever of WatchConnectivity's handlers fires.

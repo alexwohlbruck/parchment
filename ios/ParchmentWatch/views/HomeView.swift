@@ -65,6 +65,7 @@ struct HomeView: View {
                 case .steps(let steps): StepsView(steps: steps)
                 case .guidance: GuidanceView()
                 case .account: AccountView()
+                case .guidanceSettings: GuidanceSettingsView()
                 case .nearby: NearbyView()
                 case .stop(let stop): StopBoardView(stop: stop)
                 case .line(let station, let line): LineDeparturesView(station: station, line: line)

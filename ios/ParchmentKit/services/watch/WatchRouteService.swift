@@ -22,11 +22,20 @@ public nonisolated struct WatchRoute: Equatable, Sendable {
     public var steps: [Step]
     /// The line to draw on the watch's map, thinned.
     public var path: [Coordinates]
+    /// The whole trip as the planner sent it, for guiding on the watch (31k).
+    public var trip: TripOption?
 
-    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = []) {
+    public init(plan: LeavePlan, steps: [Step], path: [Coordinates] = [], trip: TripOption? = nil) {
         self.plan = plan
         self.steps = steps
         self.path = path
+        self.trip = trip
+    }
+
+    /// The first leg guidance can follow.
+    public var guidedSegments: [TimelineSegment] {
+        guard let trip, let leg = LegNavigation.nextNavigableLeg(trip, after: -1) else { return [] }
+        return LegNavigation.segments(trip, legIndex: leg)
     }
 }
 
@@ -34,16 +43,19 @@ public enum WatchRouteService {
     /// Nil when the planner found no way there in that mode.
     public static func route(from origin: Coordinates, to destination: WatchDestination, mode: String, api: ApiClient) async throws -> WatchRoute? {
         let body = LeavePlanService.body(from: origin, to: destination.coordinates, named: destination.name, mode: mode)
-        let response: LeavePlan.Response = try await api.post("/directions/", body: body, timeout: 25)
-        guard let fastest = fastest(response) else { return nil }
+        let data: JSONValue = try await api.post("/directions/", body: body, timeout: 25)
+        guard let response = data.decode(LeavePlan.Response.self), let index = fastest(response) else { return nil }
+        let fastest = response.trips[index]
         let single = LeavePlan.Response(trips: [fastest])
         guard let plan = await LeavePlanService.lettered(single, mode: mode, api: api).first else { return nil }
-        return WatchRoute(plan: plan, steps: steps(fastest.trip), path: path(fastest.trip))
+        let trip = data["trips"]?.arrayValue?[index].objectValue.map { TripResponse.mapCandidate($0, index: index) }
+        return WatchRoute(plan: plan, steps: steps(fastest.trip), path: path(fastest.trip), trip: trip)
     }
 
-    /// The trip that arrives first.
-    static func fastest(_ response: LeavePlan.Response) -> LeavePlan.Response.Candidate? {
-        response.trips.min { (ISODate.parse($0.trip.latestEndTime) ?? .distantFuture) < (ISODate.parse($1.trip.latestEndTime) ?? .distantFuture) }
+    /// The index of the trip that arrives first.
+    static func fastest(_ response: LeavePlan.Response) -> Int? {
+        let arrivals = response.trips.map { ISODate.parse($0.trip.latestEndTime) ?? .distantFuture }
+        return arrivals.indices.min { arrivals[$0] < arrivals[$1] }
     }
 
     static func steps(_ trip: LeavePlan.Response.Trip) -> [WatchRoute.Step] {

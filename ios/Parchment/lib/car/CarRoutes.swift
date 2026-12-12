@@ -16,22 +16,6 @@ nonisolated enum CarRoutes {
     /// CarPlay's trip preview and Android's list both stop at three.
     static let maxChoices = 3
 
-    /// The road the route spends longest on, by distance, from its driving steps' street names.
-    static func viaStreet(_ trip: TripOption) -> String? {
-        var meters: [String: Double] = [:]
-        var order: [String] = []
-        for segment in trip.segments where TravelMode.canonical(segment.mode) == "driving" {
-            for step in segment.raw["instructions"]?.arrayValue ?? [] {
-                guard let object = step.objectValue, let instruction = NavInstruction(json: object),
-                      let name = (instruction.streetName ?? instruction.streetRef)?.trimmingCharacters(in: .whitespaces).nilIfEmpty
-                else { continue }
-                if meters[name] == nil { order.append(name) }
-                meters[name, default: 0] += instruction.distance
-            }
-        }
-        return order.max { meters[$0, default: 0] < meters[$1, default: 0] }
-    }
-
     /// A drive, perhaps with a walk to or from the car; transit and cycling stay on the phone.
     static func isDrive(_ trip: TripOption) -> Bool {
         let modes = trip.segments.map { TravelMode.canonical($0.mode) }
@@ -53,7 +37,7 @@ nonisolated enum CarRoutes {
                 : t("guidance.alternatives.slower", ["duration": DurationFormat.long(slower)])
             return CarRouteChoice(
                 trip: trip,
-                via: viaStreet(trip).map { t("guidance.alternatives.via", ["street": $0]) },
+                via: RouteVia.street(trip).map { t("guidance.alternatives.via", ["street": $0]) },
                 comparison: comparison,
                 summary: "\(DurationFormat.long(trip.totalDuration)) · \(DistanceFormat.format(meters: trip.totalDistance, units: metric ? .metric : .imperial))"
             )

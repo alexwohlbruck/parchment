@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Parchment
+@testable import ParchmentKit
 
 /// The cases of `web/src/lib/place/place-hours.test.ts`, with the clock injected.
 struct PlaceHoursTests {

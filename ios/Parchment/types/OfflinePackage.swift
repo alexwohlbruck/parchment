@@ -1,4 +1,5 @@
 import Foundation
+import ParchmentKit
 
 // Mirrors `server/src/types/offline-package.types.ts`: the per-area packages that answer search, departures and
 // directions with no connection.

@@ -1,52 +1,69 @@
 import Foundation
-import ParchmentKit
 
 // Port of `web/src/lib/place/place-hours.ts`. The clock and the device's zone are parameters so tests can fix them.
 
-nonisolated struct OpeningStatus: Equatable, Sendable {
-    enum State: Sendable {
+public nonisolated struct OpeningStatus: Equatable, Sendable {
+    public enum State: Sendable {
         case open24_7, permanentlyClosed, temporarilyClosed, open, opensLater, closed
     }
 
-    var isOpen: Bool
-    var state: State
+    public var isOpen: Bool
+    public var state: State
     /// "HH:mm" the current span ends, when open.
-    var closesAt: String?
+    public var closesAt: String?
     /// "HH:mm" the next span begins, when closed and one is known.
-    var opensAt: String?
+    public var opensAt: String?
     /// The day of the next opening (0 = Sunday), when it isn't today.
-    var opensDay: Int?
+    public var opensDay: Int?
+
+    public init(isOpen: Bool, state: State, closesAt: String? = nil, opensAt: String? = nil, opensDay: Int? = nil) {
+        self.isOpen = isOpen
+        self.state = state
+        self.closesAt = closesAt
+        self.opensAt = opensAt
+        self.opensDay = opensDay
+    }
 }
 
-nonisolated struct OpeningStatusText: Equatable, Sendable {
-    var text: String
+public nonisolated struct OpeningStatusText: Equatable, Sendable {
+    public var text: String
     /// When an open place closes.
-    var detail: String?
+    public var detail: String?
+
+    public init(text: String, detail: String? = nil) {
+        self.text = text
+        self.detail = detail
+    }
 
     /// Text and detail on one line, for surfaces without room for two.
-    var line: String { detail.map { "\(text) · \($0)" } ?? text }
+    public var line: String { detail.map { "\(text) · \($0)" } ?? text }
 }
 
-nonisolated struct TimezoneDifference: Equatable, Sendable {
+public nonisolated struct TimezoneDifference: Equatable, Sendable {
     /// The place's current wall clock, e.g. "3:24 PM".
-    var localTime: String
+    public var localTime: String
     /// Short zone name for the place, e.g. "GMT+9".
-    var label: String
+    public var label: String
+
+    public init(localTime: String, label: String) {
+        self.localTime = localTime
+        self.label = label
+    }
 }
 
-nonisolated enum PlaceHours {
+public nonisolated enum PlaceHours {
     private static let minutesPerDay = 1440
     private static let minutesPerWeek = minutesPerDay * 7
 
     /// The weekday (0 = Sunday) and "HH:mm" on the place's clock, or the device's without a zone.
-    static func localDayAndTime(timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> (day: Int, time: String) {
+    public static func localDayAndTime(timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> (day: Int, time: String) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timezone.flatMap(TimeZone.init(identifier:)) ?? deviceZone
         let parts = calendar.dateComponents([.weekday, .hour, .minute], from: now)
         return ((parts.weekday ?? 1) - 1, String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0))
     }
 
-    static func resolve(_ hours: OpeningHours?, timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> OpeningStatus? {
+    public static func resolve(_ hours: OpeningHours?, timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> OpeningStatus? {
         guard let hours else { return nil }
         if hours.isPermanentlyClosed { return OpeningStatus(isOpen: false, state: .permanentlyClosed) }
         if hours.isTemporarilyClosed { return OpeningStatus(isOpen: false, state: .temporarilyClosed) }
@@ -75,12 +92,12 @@ nonisolated enum PlaceHours {
     }
 
     /// nil when there is no schedule to check, so filters pass the place through.
-    static func isOpenNow(_ hours: OpeningHours?, timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
+    public static func isOpenNow(_ hours: OpeningHours?, timezone: String?, now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
         resolve(hours, timezone: timezone, now: now, deviceZone: deviceZone)?.isOpen
     }
 
     /// Open when the place's clock reads `time` ("HH:mm") on `day` (0 = Sunday), or next reads it when `day` is nil.
-    static func isOpenAt(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
+    public static func isOpenAt(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
                          now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
         guard let hours else { return nil }
         if let fixed = fixedStatus(hours) { return fixed }
@@ -92,7 +109,7 @@ nonisolated enum PlaceHours {
 
     /// Without a `day`: open now and staying open until `time`. With one: hours starting that day run to `time`
     /// or later, a time before opening counting as past midnight.
-    static func isOpenUntil(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
+    public static func isOpenUntil(_ hours: OpeningHours?, time: String, day: Int?, timezone: String?,
                             now: Date = .now, deviceZone: TimeZone = .current) -> Bool? {
         guard let hours else { return nil }
         if let fixed = fixedStatus(hours) { return fixed }
@@ -129,7 +146,7 @@ nonisolated enum PlaceHours {
         return minutes(time) >= minutes(local.time) ? local.day : (local.day + 1) % 7
     }
 
-    static func describe(_ status: OpeningStatus, locale: Locale = .current) -> OpeningStatusText {
+    public static func describe(_ status: OpeningStatus, locale: Locale = .current) -> OpeningStatusText {
         let time = { (time: String) in TimeFormat.clock(time, omitZeroMinutes: true, locale: locale) }
         switch status.state {
         case .permanentlyClosed:
@@ -154,13 +171,13 @@ nonisolated enum PlaceHours {
         }
     }
 
-    static func dayName(_ day: Int, locale: Locale = .current) -> String {
+    public static func dayName(_ day: Int, locale: Locale = .current) -> String {
         let key = "place.hours.days." + String(day)
         return String(localized: String.LocalizationValue(key), locale: locale)
     }
 
     /// The mapper's own expression on one line, for a value that can't be evaluated.
-    static func formatRaw(_ hours: OpeningHours?) -> String {
+    public static func formatRaw(_ hours: OpeningHours?) -> String {
         var text = (hours?.rawText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if text.count >= 2, text.hasPrefix("\""), text.hasSuffix("\"") { text = String(text.dropFirst().dropLast()) }
         return text.split(separator: ";")
@@ -171,7 +188,7 @@ nonisolated enum PlaceHours {
 
     /// The place's clock, when its offset differs from the device's. Offsets, not zone names, so neighbours
     /// with different identifiers don't produce a notice.
-    static func timezoneDifference(_ timezone: String?, now: Date = .now, deviceZone: TimeZone = .current,
+    public static func timezoneDifference(_ timezone: String?, now: Date = .now, deviceZone: TimeZone = .current,
                                    locale: Locale = .current) -> TimezoneDifference? {
         guard let timezone, let zone = TimeZone(identifier: timezone),
               zone.secondsFromGMT(for: now) != deviceZone.secondsFromGMT(for: now)
@@ -206,9 +223,9 @@ nonisolated enum PlaceHours {
     }
 }
 
-nonisolated enum TimeFormat {
+public nonisolated enum TimeFormat {
     /// An "HH:mm" time in the locale's short style. `omitZeroMinutes` drops ":00" on a 12-hour clock.
-    static func clock(_ time: String, omitZeroMinutes: Bool = false, locale: Locale = .current) -> String {
+    public static func clock(_ time: String, omitZeroMinutes: Bool = false, locale: Locale = .current) -> String {
         let parts = time.split(separator: ":").map { Int($0) ?? 0 }
         let hour = parts.first ?? 0, minute = parts.count > 1 ? parts[1] : 0
         var calendar = Calendar(identifier: .gregorian)

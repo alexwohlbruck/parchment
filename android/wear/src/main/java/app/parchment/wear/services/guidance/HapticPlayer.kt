@@ -24,6 +24,7 @@ class HapticPlayer(context: Context) {
     /** A cue from the watch's own session, already gated by it. */
     fun tap(cue: WatchCue) {
         val pattern = hapticPattern(cue) ?: return
+        Log.d(TAG, "local cue ${cue.kind} ${cue.turn} ${cue.id}")
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
     }
 

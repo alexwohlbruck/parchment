@@ -104,7 +104,8 @@ class WatchGuidanceSession(
     private var chosenVoice = VoiceMode.taps
     private var mutedFrom: VoiceMode? = null
     private var battery = BatteryLevel.Normal
-    private var rerouting = false
+    private var attempting = false
+    private val rerouting get() = attempting && !offline
     private var offline = false
     private var lastRerouteAt = 0L
     private var arrived = false
@@ -199,7 +200,7 @@ class WatchGuidanceSession(
         announcer = null
         shared = null
         cue = null
-        rerouting = false
+        attempting = false
         offline = false
         mutedFrom = null
     }
@@ -248,7 +249,7 @@ class WatchGuidanceSession(
             announcer?.update(puck)?.forEach(::announce)
         }
         if (hasArrived(route, puck, engine.diagnostics.lastFix, nowSec)) return arrive(puck)
-        if (!puck.snapped && !rerouting) scope.launch { reroute(route, puck) }
+        if (!puck.snapped && !attempting) scope.launch { reroute(route, puck) }
         publish(puck)
     }
 
@@ -269,8 +270,7 @@ class WatchGuidanceSession(
         val segment = inputs.getOrNull(index) ?: return
         val destination = segment.geometry.lastOrNull() ?: return
         val fix = engine?.diagnostics?.lastFix ?: return
-        lastRerouteAt = now()
-        rerouting = true
+        attempting = true
         if (!offline) announce(Announcement.Reroute)
         publish(puck)
         try {
@@ -285,7 +285,8 @@ class WatchGuidanceSession(
         } catch (_: IOException) {
             offline = true
         } finally {
-            rerouting = false
+            attempting = false
+            lastRerouteAt = now()
             publish()
         }
     }

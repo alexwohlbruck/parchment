@@ -7,6 +7,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import java.util.Locale
 import java.util.UUID
 
@@ -26,6 +27,7 @@ class WatchSpeech(private val context: Context) {
         get() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.type in HEADPHONES }
 
     fun speak(text: String) {
+        Log.d(TAG, "say $text")
         val engine = tts ?: create()
         if (!ready) {
             pending = text
@@ -70,6 +72,7 @@ class WatchSpeech(private val context: Context) {
     }
 
     private companion object {
+        const val TAG = "WatchSpeech"
         val HEADPHONES = setOf(
             AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
             AudioDeviceInfo.TYPE_BLUETOOTH_SCO,

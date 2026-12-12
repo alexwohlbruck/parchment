@@ -45,7 +45,7 @@ fun VoiceScreen(selected: VoiceMode, select: (VoiceMode) -> Unit) {
         TransformingLazyColumn(state = state, contentPadding = padding) {
             item {
                 ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(stringResource(voiceLabel(selected)))
+                    Text(stringResource(R.string.guidance__sound__title))
                 }
             }
             VoiceMode.entries.forEach { voice ->

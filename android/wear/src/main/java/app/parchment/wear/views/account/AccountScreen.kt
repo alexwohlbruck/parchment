@@ -18,13 +18,13 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.wear.R
-import app.parchment.wear.components.CenteredItems
 import app.parchment.wear.components.t
 
 /** *Signed in as …*, the watch's guidance settings (31k), and Sign out, which ends this watch's session only (31a *Sign-out*). */
@@ -37,15 +37,12 @@ fun AccountScreen(handle: String?, openGuideOn: () -> Unit, openContinueOnWatch:
         scrollState = state,
         edgeButton = { EdgeButton(onClick = { confirming = true }, buttonSize = EdgeButtonSize.Medium) { Text(stringResource(R.string.settings__auth__sessions__signOutAction)) } },
     ) { padding ->
-        TransformingLazyColumn(state = state, contentPadding = padding, verticalArrangement = CenteredItems) {
+        TransformingLazyColumn(state = state, contentPadding = padding) {
             handle?.let {
                 item {
-                    Text(
-                        t(R.string.watch__account__signedInAs, "handle" to it),
-                        Modifier.fillMaxWidth().transformedHeight(this, spec),
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.Center,
-                    )
+                    ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                        Text(t(R.string.watch__account__signedInAs, "handle" to it), textAlign = TextAlign.Center)
+                    }
                 }
             }
             item {

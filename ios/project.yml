@@ -539,6 +539,20 @@ targets:
         BUNDLE_LOADER: $(TEST_HOST)
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Parchment.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Parchment
 
+  # 31i: drives the watch map against a local test tile server.
+  ParchmentWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [ParchmentWatchUITests]
+    dependencies:
+      - target: ParchmentWatch
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.parchment.watchkitapp.uitests
+        TEST_TARGET_NAME: ParchmentWatch
+        EXCLUDED_ARCHS[sdk=watchsimulator*]: x86_64
+
   ParchmentUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -564,5 +578,8 @@ schemes:
     build:
       targets:
         ParchmentWatch: all
+        ParchmentWatchUITests: [test]
+    test:
+      targets: [ParchmentWatchUITests]
     run:
       config: Debug

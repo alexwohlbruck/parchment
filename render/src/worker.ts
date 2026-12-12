@@ -49,7 +49,7 @@ function render(options: object): Promise<Buffer> {
 }
 
 function encode(image: any, format: Format) {
-  return format === 'webp' ? image.webp({ quality: config.webpQuality, smartSubsample: true }).toBuffer() : image.png().toBuffer()
+  return format === 'webp' ? image.webp({ quality: config.webpQuality, smartSubsample: true }).toBuffer() : image.png({ palette: true, quality: 90, effort: 7, compressionLevel: 9 }).toBuffer()
 }
 
 async function renderMetatile(variant: string, meta: Metatile, scale: number, format: Format) {

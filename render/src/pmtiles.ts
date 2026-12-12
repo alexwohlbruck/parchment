@@ -22,13 +22,14 @@ function rotate(n: number, xy: [number, number], rx: number, ry: number) {
 /** The tile's position on the Hilbert curve, after every tile of the lower zooms. */
 export function tileId({ z, x, y }: Tile): number {
   const before = (4 ** z - 1) / 3
+  const n = 2 ** z
   const xy: [number, number] = [x, y]
   let d = 0
-  for (let s = 2 ** z / 2; s >= 1; s /= 2) {
+  for (let s = n / 2; s >= 1; s /= 2) {
     const rx = (xy[0] & s) > 0 ? 1 : 0
     const ry = (xy[1] & s) > 0 ? 1 : 0
     d += s * s * ((3 * rx) ^ ry)
-    rotate(s, xy, rx, ry)
+    rotate(n, xy, rx, ry)
   }
   return before + d
 }

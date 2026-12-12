@@ -163,7 +163,7 @@ A thin vertical rail runs down each day's list, behind the glyphs.
 | Second line | start – end time, then ` · ` and the duration (`formatDurationCompact`) | start time, then ` · ` and the duration |
 | Tap | flies the map to the stop at zoom 16 | nothing |
 
-- **Mode key** (`segmentModeKey`): driving, motorcycle and truck → `driving`; cycling → `cycling`; transit → `transit`; anything else → `walking`. The icon and colour use the trip's own mode.
+- **Mode key** (`segmentModeKey`): driving, motorcycle and truck → `driving`; cycling → `cycling`; transit → `transit`; flight → `flight`; anything else → `walking`. The icon and colour use the trip's own mode (flight: Lucide `Plane`, sky ramp).
 - **Times:** the time alone when the entry started on the day it's listed under; otherwise the short weekday and the time (a stay that began yesterday). The end time is always the time alone. Use the platform's time format (12- or 24-hour by the user's setting).
 - **Distances** use the user's units (11), with one decimal under 10 km (or mi) and whole numbers from there (`distancePrecision`).
 
@@ -205,6 +205,31 @@ Dawarich picks a trip's mode from speed and the phone's motion data, and a subwa
 **Rows:** a trip with `transitLegs` shows the lines' bullets (the app's route bullet, small) before `timeline.ride.stations` ("Atlantic Av–Barclays Ctr → 25 St"), the first leg's boarding stop to the last leg's alighting stop. The second line adds ` · ` and the distance. Its accessibility label is `timeline.ride.label` ("Rode the R from … to …"). A transit trip without legs keeps `timeline.modes.transit`.
 
 **Map:** each leg also draws in its line's colour (layer `timeline-transit`, width 4, above `timeline-paths-line`, colour from the feature's `color`, the transit mode colour when it has none).
+
+## Stay names
+
+The server names every stop when the timeline is read, so old history is fixed without rewriting what Dawarich stores (`server/src/lib/location/stop-name.ts`, pure, tested; `stop-names.service.ts`). In order:
+
+1. **The user's saved place.** Home, Work and School match within 50 m, other bookmarks within 25 m; the closest relative to its radius wins, Home before Work before others on a tie. A bookmark whose OSM footprint holds the stop matches however far its pin is. The stop gets the bookmark's name, or the translated "Home", "Work", "School", and `bookmarkId`. Bookmarks in end-to-end encrypted collections can't be read by the server and never match.
+2. **The place the stop is inside:** the smallest named area (at most 2 km across) whose polygon holds the stop, or a named point place within 15 m that sits in the same building as the stop. A place next door never counts.
+3. **The street address:** the building holding the stop, else the nearest address point within 40 m ("139 Rogers Avenue"), with the city as `address.formatted`.
+4. Dawarich's own name.
+
+Back-to-back stops at the same saved place merge into one. Lookups are one bookmarks query per response and a reverse geocode per stop, cached in server memory by 5-decimal coordinate for 7 days, 6 at a time within a 6 s budget; a stop not settled keeps Dawarich's name.
+
+## Flights
+
+`mode: flight` is a recorded mode only, never a routing mode (`server/src/lib/location/flight-detection.ts`, pure, tested; `flights.service.ts`).
+
+**Which trips are checked:** Dawarich's `flying` trips and any trip of 100 km or more, at most 6 per response. Their timed fixes are loaded from Dawarich.
+
+**Detection:** consecutive fixes are airborne when the ground speed between them is at least **250 km/h**, or both are at **3,000 m** or higher and the speed is at least 100 km/h. Airborne runs within 20 min of each other join; a run counts as a flight when its first and last fixes are **100 km** apart. With airplane mode on, that's the gap from the last fix at the departure airport to the first after landing. Without timed fixes, a whole trip counts when its ends are 100 km apart at 250 km/h or more, or Dawarich said `flying`.
+
+**Split:** the trip becomes the ground before (keeping its mode, dropped under 300 m), the flight, and the ground after. The flight's `geometry` is a great-circle arc (a point every 25 km, a straight line under 75 km), never snapped to roads or rails. Flights are never transit candidates.
+
+**Wire:** `flight: { from, to }`, each `{ name, code }`: the nearest `aeroway/aerodrome` within 8 km (IATA code, else ICAO; one with an IATA code first), else the city from reverse geocoding (`code: null`), else null.
+
+**Rows:** with both ends, the title is `timeline.ride.stations` ("LGA → CLT") and the accessibility label `timeline.flight.label` ("Flew from LGA to CLT"); otherwise `timeline.modes.flight` ("Flight"). The second line adds the distance, as rides do.
 
 ## Data
 

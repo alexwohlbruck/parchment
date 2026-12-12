@@ -50,7 +50,7 @@ Native-only *capabilities* inside a shared feature (guidance in the background a
 | 0c | Motion and dynamic colour | [00c-motion-and-color](features/00c-motion-and-color.md) | done | done |
 | 2 | App layout skeleton | [02-layout](features/02-layout.md) | done | done |
 | 3 | Basemap, phase A | [03-basemap](features/03-basemap.md) | done | done |
-| 4 | Basemap, phase B (engine) | [04-basemap-engine](features/04-basemap-engine.md) | in progress | in progress |
+| 4 | Basemap, phase B (engine) | [04-basemap-engine](features/04-basemap-engine.md) | done (engine `…-terrain.51`) | done (engine `…-terrain.51`) |
 | 5 | Plan view | [05-plan-view](features/05-plan-view.md) | done | done |
 | 6 | Terrain and 3D roads | [06-terrain](features/06-terrain.md) | done | done |
 | 7 | Engine hookups | [07-engine-hookups](features/07-engine-hookups.md) | done | done |

@@ -27,6 +27,7 @@
 * Wear OS: Parchment's own colours on watches without dynamic colour, a light look when your phone uses one, and route maps and steps from your phone.
 * iPhone and Android: a tidier canvas editor, with one tool bar, the style on a single swatch, Undo and Redo in the sheet, and map buttons kept out of the way.
 * Mac: looks like Maps on macOS, with a slimmer glass sidebar, places and directions in floating glass cards beside it, the map controls grouped down the right edge with a 3D button, and the selected place marked with a pin in its category colour.
+* iPhone, iPad, Mac and Android: tunnel walls fall into the shadows of buildings beside them, as on the web.
 
 ### Fixed
 
@@ -43,7 +44,7 @@
 * Android: directions and departure countdowns stay gone once you swipe them away, and say "Rerouting…" or "Finding route…" instead of going blank.
 * Android 16: the status-bar chip during directions shows only text that fits, such as "0.3 mi" or "3 left", rather than cutting it off.
 * Web: when Photorealistic 3D isn't available, the map stops asking for it and shows regular satellite imagery at every zoom.
-* Web: Photorealistic 3D keeps loading new areas after the map has been open for hours, without a reload.
+* Web and apps: Photorealistic 3D keeps loading new areas after the map has been open for hours, without a reload.
 * iPhone and Android: a Timeline link opened while the app is starting shows your Timeline instead of saying no tracker is set up.
 * Watches: Metro-North and LIRR trains show their line, not a train number (on phones too), route times drop the seconds, Start no longer covers the travel modes, and map credits are smaller.
 * iPhone and Android: departure countdowns on the lock screen show the same line badge as the departure board, so a Metro-North train shows "New Haven", not its train number.

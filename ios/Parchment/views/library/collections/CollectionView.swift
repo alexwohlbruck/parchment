@@ -28,8 +28,6 @@ struct CollectionView: View {
     var body: some View {
         List {
             if let collection {
-                Section { header(collection) }
-                    .listSectionSeparator(.hidden)
                 if collection.isArchived { archivedBanner(collection).listRowSeparator(.hidden) }
                 if collection.locked {
                     CollectionLockedNotice(sharerName: sharerName(collection)) { restoring = true }
@@ -60,7 +58,13 @@ struct CollectionView: View {
         .animation(.smooth, value: rows.map(\.id))
         .overlay { emptyState }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("library.search.bookmarks"))
+        .navigationTitle(title)
+        .navigationSubtitle(collection.flatMap { $0.locked ? nil : $0.description?.nilIfEmpty } ?? "")
+        .toolbarTitleDisplayMode(.large)
         .toolbar {
+            if let collection {
+                ToolbarItem(placement: .largeTitle) { largeTitle(collection) }
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let collection, !collection.locked { LibrarySortMenu(sort: $sort) }
                 if let collection {
@@ -94,6 +98,10 @@ struct CollectionView: View {
     }
 
     private var collection: Collection? { store.collection(id) }
+
+    private var title: String {
+        collection.map(CollectionDisplay.title) ?? String(localized: "library.entities.collections.title.singular").capitalizedFirst
+    }
 
     private func sharerName(_ collection: Collection) -> String? {
         guard !collection.isMine, let handle = collection["senderHandle"]?.stringValue else { return nil }
@@ -141,25 +149,19 @@ struct CollectionView: View {
         }
     }
 
-    private func header(_ collection: Collection) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            ItemIcon(look: CollectionDisplay.icon(collection), size: .sm)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
-                    Text(verbatim: CollectionDisplay.title(collection))
-                        .font(.headline)
-                        .lineLimit(1)
-                    if collection.isPrivate && !collection.locked {
-                        Image(systemName: "lock.fill").scaledFont(14, relativeTo: .subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                if let description = collection.description?.nilIfEmpty, !collection.locked {
-                    Text(verbatim: description)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
+    private func largeTitle(_ collection: Collection) -> some View {
+        HStack(spacing: 10) {
+            ItemIcon(look: CollectionDisplay.icon(collection), size: .md)
+            Text(verbatim: title)
+                .font(.largeTitle.bold())
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            if collection.isPrivate && !collection.locked {
+                Image(systemName: "lock.fill").font(.title3).foregroundStyle(.secondary)
+                    .accessibilityLabel(Text("library.privacy.schemes.user-e2ee.title"))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func archivedBanner(_ collection: Collection) -> some View {

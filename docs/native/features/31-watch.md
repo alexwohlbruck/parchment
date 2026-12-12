@@ -269,7 +269,7 @@ The watch holds no identity key, Library key or pin. Everything encrypted is dec
 - **What this costs:** friends and places in encrypted collections update only while the phone is in reach, or from the last context. A watch-only install can't see them. Frequents and places in unencrypted collections aren't affected: they're plaintext on the server, and the watch fetches them itself.
 - **What it buys:** the seed never leaves the phone; there's no new key-transfer flow, no watch in 13i's rotation, and a lost watch exposes only its last context, which sign-out or session revocation wipes on the next connection.
 - **Rotation and reset (13i):** nothing to do on the watch. The phone sends a fresh context after the Library reloads.
-- *Decisions for the user* 4 offers the alternative (send the seed to the watch through 13i's device transfer) for a later standalone friends feature.
+- 31m lays out what happens away from the phone: keep it phone-only, send read keys (no seed, no signing key), or a key per device. *Decisions for the user* 8.
 
 ### Home screen
 
@@ -1028,6 +1028,14 @@ The rest of the gap table: the things Apple Maps and Google Maps show on the wat
 | `GET /places/widgets/transit` | 31d line page | The stop page's board, with line colours, as 23d's widget uses |
 | `POST /auth/device-codes*` | 31a | New |
 | `DELETE /auth/sessions` (01's sign-out) | 31a | Watch sign-out: ends the calling (watch) session only |
+| `GET /tiles/raster/manifest`, `GET /tiles/raster/…` | 31i | New |
+| `POST /auth/authenticate`, `POST /auth/verify` | 31j | 01's email code, with the bearer transport |
+| `POST /devices`, `POST /devices/current/push-tokens` | 31j | Push tokens only |
+| `GET /users/me/preferences`, `GET /library/trips` | 31j | Settings, Leave by's trips |
+| `POST /directions/` with `fields=guidance`, `elevation`, `alternatives` | 31k, 31n, 31o | Reroutes from the watch |
+| `POST /tiles/raster/packs`, `GET …/packs/:id`, `GET …/packs/:id/file` | 31l | New |
+| `POST /device-transfer` (scope `watch-read`), `GET /location/e2ee/friends` | 31m | Only if decision 8 is (b) |
+| `GET /places/details?fields=watch` | 31o | |
 
 ### What the phone sends (the phone link)
 
@@ -1035,7 +1043,7 @@ The rest of the gap table: the things Apple Maps and Google Maps show on the wat
 
 ### Commands the watch sends to the phone
 
-`requestSession`, `startGuidance { destination, mode, planId? }`, `endGuidance`, `setMuted { muted }`, `requestSnapshot { … }`, `addRecent { … }`, `watchActive { active }`, `refreshContext`. Each replies `{ ok }` or `{ error: needsPhone | signedOut | failed }`.
+`requestSession`, `startGuidance { destination, mode, planId? }`, `endGuidance`, `setMuted { muted }`, `addRecent { … }`, `addMarkedLocation { … }` (31n), `watchActive { active }`, `refreshContext`, and in both directions `handoff { … }` and `ownership { … }` (31k). Each replies `{ ok }` or `{ error: needsPhone | signedOut | failed }`. `requestSnapshot` is removed by 31j.
 
 ### New server work
 
@@ -1045,7 +1053,22 @@ The rest of the gap table: the things Apple Maps and Google Maps show on the wat
 | `POST /auth/device-codes`, `POST /auth/device-codes/token`, `GET /auth/device-codes/:userCode`, `POST /auth/device-codes/:userCode/approve`, `…/deny` | Code sign-in | As *Device codes* |
 | `sessions.parent_session_id` (migration) | Cascade sign-out | Sessions list response gains `platform` (`watchos` / `wearos`) so 11 can show a watch glyph |
 
-No new data endpoints: every watch read already exists for the widgets. If the directions plan response is too large for a watch (measure: target ≤ 30 KB gzipped for a 5 km walk), add a `fields=summary,steps` option to the plan endpoint rather than a watch-only endpoint.
+v1 needed no new data endpoints. If the directions plan response is too large for a watch (measure: target ≤ 30 KB gzipped for a 5 km walk), add a `fields=summary,steps` option to the plan endpoint rather than a watch-only endpoint.
+
+**v2 (31i–31o):**
+
+| Work | Phase | Swagger |
+|---|---|---|
+| **`parchment-render`**: a new internal service built from the fork's `platform/node` on Linux (EGL, Mesa `llvmpipe`), its Docker image and compose entries (dev and prod), a disk cache, a pre-render job per version | 31i | Internal, not in the public API |
+| `GET /tiles/raster/manifest`, `GET /tiles/raster/:version/:variant/:scale/:z/:x/:y.webp` | 31i | Tag `Tiles`, as 31i |
+| The `watch` profile in `export-map-styles.ts` (`watch-*`, later `outdoors-*` variants) and the data epoch in the version | 31i, 31n | — |
+| `POST /auth/verify` bearer transport and watch fields | 31j | Header and body documented |
+| `POST /devices` watch values; primary and location refused for watches; `sessionRevoked` push | 31j | Documented on each |
+| `POST /tiles/raster/packs`, `GET …/:packId`, `GET …/:packId/file` | 31l | Tag `Tiles`, with limits |
+| `/device-transfer` `scope` | 31m (if b) | Documented |
+| Contours (Barrelman: `gdal_contour` over the DEM, served by Martin), trail relations and trailheads in the import | 31n | Barrelman's own docs |
+| `elevation: true` on `POST /directions/`, a `trails` search category | 31n | Documented |
+| `fields=watch` on `GET /places/details` | 31o | Documented |
 
 ## Budgets
 
@@ -1060,12 +1083,27 @@ No new data endpoints: every watch read already exists for the widgets. If the d
 | Complications / tiles / widgets | ≤ 4 network refreshes an hour in total; countdowns by the system's timer text |
 | Background | Nothing runs between uses except the WorkManager job (Wear OS, only with a tile or complication active) and WidgetKit timelines (watchOS) |
 | Target | An hour of mirrored guidance with the screen raising at each turn costs ≤ 8 % of the watch battery (Series 10 46 mm, Pixel Watch 3 45 mm) |
+| Map on screen (31i) | GPS and heading only while visible with the wrist raised; ≤ 3 % for 10 minutes of browsing |
+| Guidance on the watch (31k) | An hour: walking ≤ 15 %, cycling and driving ≤ 20 %, transit ≤ 10 % |
+| Pack downloads (31l) | On the charger and on Wi-Fi by default |
+
+### Data on cellular
+
+| Activity | Budget |
+|---|---|
+| A minute of map browsing | ≤ 1.5 MB |
+| Opening home with times | ≤ 60 KB |
+| An hour of standalone guidance on foot | ≤ 100 KB plus the route corridor (≤ 8 MB, once) |
+| Nearby departures on screen | ≤ 10 KB a refresh |
+| Glances | ≤ 200 KB a day |
+| Tile packs | None unless the user allows cellular (decision 9) |
 
 ### Performance
 
 - Cold launch to a usable home list: ≤ 1.5 s on watchOS (Series 9), ≤ 2 s on Wear OS (Pixel Watch 2). The list renders from the stored context before any request.
 - Every scroll at 60 fps; no image decoding on the main thread; snapshots decoded once and cached.
-- Watch app size: ≤ 15 MB (watchOS), ≤ 12 MB (Wear OS APK per ABI). No MapLibre, no on-device ML.
+- Watch app size: ≤ 15 MB (watchOS), ≤ 12 MB (Wear OS APK per ABI). No MapLibre, no on-device ML. 31i's map adds no native code: tiles are images.
+- The map: 31i's *Targets* (60 fps, input in the same frame, tile latencies).
 - Requests: each ≤ 30 KB gzipped; a 10 s timeout (shorter than the phone's 15 s: the user is waiting with a raised wrist) with one retry.
 
 ## Accessibility

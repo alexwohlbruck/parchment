@@ -450,6 +450,8 @@ targets:
       - path: ParchmentWatch
         excludes:
           - Info.plist
+      # The complications' views, for the debug gallery that shoots them.
+      - path: ParchmentWatchWidgets/ComplicationViews.swift
       - path: Parchment/Localizable.xcstrings
     dependencies:
       - target: ParchmentKitWatch

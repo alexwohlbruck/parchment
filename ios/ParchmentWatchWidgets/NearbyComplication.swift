@@ -17,12 +17,6 @@ struct NearbyComplication: Widget {
     }
 }
 
-struct NearbyEntry: TimelineEntry {
-    var date: Date
-    var station: NearbyStation?
-    var countdown: DepartureCountdown?
-}
-
 struct NearbyProvider: TimelineProvider {
     /// Saved stops and stations used within this distance make the widget relevant.
     static let relevantRadius: CLLocationDistance = 300
@@ -62,65 +56,14 @@ struct NearbyProvider: TimelineProvider {
         return WatchGlancesFile.read()
     }
 
-    /// An entry each time the board's first line changes, for the next half hour.
+    /// An entry a minute, so the times count down, for as long as the board has runs or a countdown is going.
     static func entries(_ glances: WatchGlances, now: Date) -> [NearbyEntry] {
-        let moments = [now] + (glances.nearby.first?.lines.flatMap(\.departures) ?? []).filter { $0 > now && $0 < now.addingTimeInterval(1800) }.sorted()
-        return Array(Set(moments)).sorted().map { moment in
+        let last = (glances.nearby.first?.lines.flatMap(\.departures) ?? []).max()
+        let counting = glances.liveCountdowns(now: now).map { $0.departs.addingTimeInterval(DepartureCountdown.lead) }.max()
+        let moments = GlanceTimeline.minutes(from: now, until: [last, counting].compactMap { $0 }.max())
+        return moments.map { moment in
             let station = NearbyDepartures.at(moment, Array(glances.nearby.prefix(1))).first.flatMap { $0.lines.isEmpty ? nil : $0 }
             return NearbyEntry(date: moment, station: station, countdown: glances.liveCountdowns(now: moment).min { $0.departs < $1.departs })
         }
-    }
-}
-
-struct NearbyComplicationView: View {
-    let entry: NearbyEntry
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            if let countdown = entry.countdown {
-                Text(verbatim: countdown.station)
-                    .font(.headline)
-                    .widgetAccentable()
-                    .lineLimit(1)
-                NearbyLine(line: countdown.line, departures: [countdown.departs], now: entry.date)
-            } else if let station = entry.station {
-                Text(verbatim: station.name)
-                    .font(.headline)
-                    .widgetAccentable()
-                    .lineLimit(1)
-                ForEach(station.lines.prefix(2)) { line in
-                    NearbyLine(line: line, departures: Array(line.departures.prefix(1)), now: entry.date)
-                }
-            } else {
-                Label(t("platform.widget.nearby.title"), systemImage: "tram.fill")
-                    .font(.headline)
-                    .widgetAccentable()
-                Text(t("platform.widget.nearby.none"))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// A bullet, where it's headed and its next run counting down.
-private struct NearbyLine: View {
-    let line: NearbyStation.Line
-    let departures: [Date]
-    let now: Date
-
-    var body: some View {
-        HStack {
-            WidgetBullet(bullet: line.bullet)
-            Text(verbatim: line.headsign)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if let next = departures.first {
-                Text(.currentDate, format: .offset(to: next, allowedFields: [.hour, .minute], maxFieldCount: 1, sign: .never))
-                    .monospacedDigit()
-                    .foregroundStyle(line.realtime ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 }

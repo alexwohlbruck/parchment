@@ -62,18 +62,31 @@ struct WatchRootView: View {
 
     var body: some View {
         Group {
-            switch session.state {
-            case .signedOut: SignedOutView()
-            case .waitingForPhone: SignInProgressView(text: t("watch.signIn.finishOnPhone"), cancel: session.cancelWaiting)
-            case .signingIn(let handle): SignInProgressView(text: t("watch.signIn.fromPhone", ["handle": handle]))
-            case .signedIn: HomeView()
+            #if DEBUG
+            if let page = LaunchFixture.screen, ["complications", "complications-small", "smart-stack"].contains(page) {
+                ComplicationGallery(page: page)
+            } else {
+                screen
             }
+            #else
+            screen
+            #endif
         }
         .onOpenURL { url in
             if let link = WatchDeepLink(url) { WatchRouter.shared.open(link) }
         }
         .onContinueUserActivity(NSUserActivityTypeLiveActivity) { _ in
             WatchRouter.shared.openLiveActivity()
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        switch session.state {
+        case .signedOut: SignedOutView()
+        case .waitingForPhone: SignInProgressView(text: t("watch.signIn.finishOnPhone"), cancel: session.cancelWaiting)
+        case .signingIn(let handle): SignInProgressView(text: t("watch.signIn.fromPhone", ["handle": handle]))
+        case .signedIn: HomeView()
         }
     }
 }

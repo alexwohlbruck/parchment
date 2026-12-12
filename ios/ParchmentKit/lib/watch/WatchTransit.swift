@@ -11,9 +11,10 @@ public nonisolated enum WatchNearby {
     /// The watch's own fix, else the phone's last; nil leaves only the saved stops.
     public static func origin(watch: Coordinates?, phone: Coordinates?) -> Coordinates? { watch ?? phone }
 
-    /// "4 min walk" to a station this far away.
+    /// "4 min walk" to a station this far away, in whole minutes.
     public static func walk(_ meters: Double) -> String {
-        t("watch.nearby.walk", ["duration": DurationFormat.short(max(60, meters / walkSpeed))])
+        let minutes = max(1, (meters / walkSpeed / 60).rounded(.up))
+        return t("watch.nearby.walk", ["duration": DurationFormat.short(minutes * 60)])
     }
 
     /// "Updated 5m ago" once the board is no longer fresh.
@@ -54,4 +55,28 @@ public nonisolated struct DepartureCountdown: Codable, Hashable, Sendable, Ident
 
     /// Still worth showing: until two minutes after it leaves.
     public func isLive(now: Date) -> Bool { now < departs.addingTimeInterval(Self.lead) }
+}
+
+/// The moments a complication's minutes change, so its timeline counts down with no reloads.
+public nonisolated enum GlanceTimeline {
+    /// At most this many minutes of entries ahead.
+    public static let horizon = 60
+
+    /// `now`, then each whole minute before `until` (or the horizon), so "5 min" turns to "4 min" on time.
+    public static func minutes(from now: Date, until: Date?) -> [Date] {
+        let end = min(until ?? now, now.addingTimeInterval(Double(horizon) * 60))
+        var moments = [now]
+        var next = until.map { $0.addingTimeInterval(-(($0.timeIntervalSince(now) / 60).rounded(.down)) * 60) } ?? now
+        while next <= now { next.addTimeInterval(60) }
+        while next < end {
+            moments.append(next)
+            next.addTimeInterval(60)
+        }
+        return moments
+    }
+
+    /// Whole minutes from `now` until `date`, rounded up, never below zero.
+    public static func minutesLeft(_ date: Date, now: Date) -> Int {
+        max(0, Int((date.timeIntervalSince(now) / 60).rounded(.up)))
+    }
 }

@@ -1,5 +1,4 @@
 import AppIntents
-import CoreLocation
 import ParchmentKit
 import SwiftUI
 import WidgetKit

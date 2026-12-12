@@ -52,6 +52,10 @@ import app.parchment.wear.lib.directions.RouteStep
 import app.parchment.wear.lib.directions.TravelMode
 import app.parchment.wear.services.auth.DeviceCode
 import app.parchment.wear.services.location.Here
+import app.parchment.wear.services.location.MapFix
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPin
+import kotlinx.coroutines.flow.flowOf
 import app.parchment.wear.views.signin.SignInState
 import java.time.Instant
 
@@ -130,6 +134,9 @@ object WatchFixtures {
     )
     private val times = mapOf("home" to 1_380.0, "work" to 840.0, "gct" to 120.0, "bryant" to 420.0, "moma" to 660.0, "katz" to 1_500.0)
 
+    private val walkLine = listOf(
+        listOf(-73.9772, 40.7527), listOf(-73.9795, 40.7536), listOf(-73.9812, 40.7512), listOf(-73.9839, 40.7476), listOf(-73.9852, 40.7486), listOf(-73.9857, 40.7484),
+    )
     private val walk = RoutePlan(
         durationSeconds = 840.0,
         arriveAt = Instant.now().plusSeconds(840),
@@ -142,6 +149,7 @@ object WatchFixtures {
             RouteStep(ManeuverKind.Right, "Turn right onto W 34th St", 220.0),
             RouteStep(ManeuverKind.Arrive, "Arrive at Work", 0.0),
         ),
+        geometry = walkLine,
     )
     private val six = RouteLine("6", "00933C", "FFFFFF", "1")
     private val transit = RoutePlan(
@@ -161,6 +169,8 @@ object WatchFixtures {
     private class Deps(override val phoneInReach: Boolean = true, private val startReply: WatchReply = WatchReply(true), private val empty: Boolean = false) : WatchDeps {
         override val locationGranted = true
         override suspend fun here() = here
+        override fun fixes() = flowOf(MapFix(here.lat, here.lng, accuracyM = 35f, headingDeg = 300f))
+        override fun mapLocationGranted() = true
         override suspend fun estimate(from: Here, to: Here, mode: TravelMode) =
             times.entries.firstOrNull { (id) -> (listOf(homePlace, workPlace) + favourites).first { it.id == id }.let { it.lat == to.lat && it.lng == to.lng } }?.value
         override suspend fun plan(from: Here, to: Here, name: String, mode: TravelMode) = if (mode == TravelMode.Transit) transit else walk
@@ -278,6 +288,13 @@ object WatchFixtures {
             "nearby-empty" -> Fixture(Deps(empty = true), start = "nearby").also { signedIn(context.copy(savedStops = emptyList())) }
             "search" -> Fixture(Deps(), start = "search").also { signedIn() }
             "friends" -> Fixture(Deps(), start = "friends").also { signedIn() }
+            "map" -> Fixture(Deps(), start = "map").also { signedIn() }
+            "map-route" -> Fixture(Deps(), start = "map", map = MapContent(listOf(MapPin("work", "Work", workPlace.lat, workPlace.lng, "work")), walkLine)).also { signedIn() }
+            "map-pins" -> Fixture(Deps(), start = "map", map = MapContent(favourites.map { MapPin(it.id, it.name, it.lat, it.lng) } + friends.take(1).map { MapPin("friend-${it.handle}", it.name, it.lat, it.lng, avatarKey = it.avatarImage) }, focus = "bryant")).also { signedIn() }
+            "guidance-map" -> Fixture(Deps(), start = "guidance").also {
+                mirror(guidance())
+                container.store.setSteps(WatchRouteSteps("fixture", walk.steps.map { WatchStep(it.kind.id, it.text, it.distanceMeters) }, walkLine))
+            }
             "friends-empty" -> Fixture(Deps(), start = "friends").also { signedIn(context.copy(friends = emptyList())) }
             else -> Fixture(Deps()).also { signedIn() }
         }

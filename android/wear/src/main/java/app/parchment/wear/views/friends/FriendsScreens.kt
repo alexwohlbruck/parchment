@@ -23,16 +23,14 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.parchment.lib.units.formatDistance
 import app.parchment.lib.watch.WatchFriend
-import app.parchment.lib.watch.WatchSnapshotKeys
-import app.parchment.lib.watch.WatchSnapshotRequest
 import app.parchment.types.Coordinates
 import app.parchment.wear.R
 import app.parchment.wear.components.Avatar
 import app.parchment.wear.components.Header
 import app.parchment.wear.components.ListText
-import app.parchment.wear.components.MapSnapshot
-import app.parchment.wear.components.RequestSnapshot
-import app.parchment.wear.components.snapshotSize
+import app.parchment.wear.components.map.MapContent
+import app.parchment.wear.components.map.MapPin
+import app.parchment.wear.components.map.MapSlot
 import app.parchment.wear.components.t
 import app.parchment.wear.lib.friends.friendLine
 import app.parchment.wear.lib.friends.watchFriendRows
@@ -73,16 +71,13 @@ fun FriendsScreen(friends: List<WatchFriend>, here: Coordinates?, metric: Boolea
     }
 }
 
-/** A friend's page: who, where, a phone-drawn map around them when there is one, and Directions to them. */
+/** A friend's page: who, where, a map around them, and Directions to them. */
 @Composable
-fun FriendScreen(friend: WatchFriend, here: Coordinates?, metric: Boolean, images: ImageStore, requestSnapshot: (WatchSnapshotRequest) -> Unit, directions: () -> Unit) {
+fun FriendScreen(friend: WatchFriend, here: Coordinates?, metric: Boolean, images: ImageStore, map: MapSlot, directions: () -> Unit) {
     val now = rememberMinuteClock()
     val context = LocalContext.current
     val translate = remember(context) { context.translate() }
     val meters = remember(friend, here) { watchFriendRows(listOf(friend), here, now).firstOrNull()?.second }
-    val (width, height, round) = snapshotSize()
-    val key = WatchSnapshotKeys.friend(friend.handle)
-    RequestSnapshot(WatchSnapshotRequest(key, width, height, round, centre = listOf(friend.lng, friend.lat), zoom = FRIEND_ZOOM, friend = friend.handle), requestSnapshot)
     val state = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(
@@ -102,7 +97,7 @@ fun FriendScreen(friend: WatchFriend, here: Coordinates?, metric: Boolean, image
                 )
             }
             item { ListText(friendLine(friend, meters, now, { formatDistance(it, metric) }, translate), spec, small = true) }
-            item { MapSnapshot(images, key, null, Modifier.transformedHeight(this, spec)) }
+            item { map(friendMap(friend), Modifier.transformedHeight(this, spec)) }
             friend.battery?.let { level ->
                 item { ListText("${stringResource(R.string.friends__detail__battery)} · ${t(R.string.friends__devices__battery, "n" to level)}", spec, small = true) }
             }
@@ -110,4 +105,4 @@ fun FriendScreen(friend: WatchFriend, here: Coordinates?, metric: Boolean, image
     }
 }
 
-private const val FRIEND_ZOOM = 15.0
+fun friendMap(friend: WatchFriend) = MapContent(listOf(MapPin("friend-${friend.handle}", friend.name, friend.lat, friend.lng, avatarKey = friend.avatarImage)), focus = "friend-${friend.handle}")

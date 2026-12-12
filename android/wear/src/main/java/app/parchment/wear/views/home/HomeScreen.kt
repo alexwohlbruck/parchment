@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.DirectionsTransit
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +93,9 @@ fun HomeScreen(
             item {
                 HomeButton(Icons.Filled.Search, stringResource(R.string.general__search), spec, primary = true) { open(HomeDestination.Search) }
             }
+            item {
+                HomeButton(Icons.Filled.Map, stringResource(R.string.watch__home__map), spec) { open(HomeDestination.Map) }
+            }
             if (guidance != null) {
                 item {
                     TitleCard(
@@ -165,6 +169,7 @@ fun HomeScreen(
 /** Where a home row goes. */
 sealed interface HomeDestination {
     data object Search : HomeDestination
+    data object Map : HomeDestination
     data object Guidance : HomeDestination
     data object Nearby : HomeDestination
     data object Saved : HomeDestination

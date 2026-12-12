@@ -76,6 +76,7 @@ public nonisolated struct LeavePlan: Codable, Hashable, Sendable {
             var startTime: String?
             var details: Details?
             var instructions: [Instruction]?
+            var geometry: [Coordinates]?
         }
         struct Instruction: Decodable {
             var type: String

@@ -142,6 +142,13 @@ class TransitDeparturesTest {
     }
 
     @Test
+    fun `an instant sent as the departure time is taken as is`() {
+        val instant = TransitDeparture(route = TransitRoute("r"), departureTime = "2026-08-03T12:47:00Z")
+        assertEquals(47L, minutesUntil(instant, NOW, UTC))
+        assertEquals("12:47", formatDepartureTime(instant, clock, UTC))
+    }
+
+    @Test
     fun `delay phrases`() {
         assertEquals("4 min late", delayPhrase(240, t))
         assertEquals("2 min early", delayPhrase(-130, t))

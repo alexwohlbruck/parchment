@@ -21,6 +21,10 @@
 * Wear OS: turn-by-turn on the watch itself, with taps and an optional voice, even with your phone left behind, and hand it to your phone or back with one tap.
 * Wear OS: bus and train trips guided on the watch alone, with a live countdown at the stop, stops left and a tap when it's time to get off. With no signal, it shows the timetable.
 * Wear OS: save map areas for no connection, from the watch's map or your phone's offline maps. They download on the charger over Wi-Fi, and the map along your route is kept for the trip.
+* Wear OS: open any place from search, your saved places, a collection or the map to see whether it's open, its hours, address and rating, call it, save it, or get directions.
+* Wear OS: pick from up to 3 routes before you start, each with its time, the street it takes or its lines, and when you'd arrive.
+* Wear OS: browse your collections and the ones friends share with you, as a list and on the map.
+* Wear OS: search has 8 quick categories, adding fast food, parking, pharmacies and hotels.
 
 ### Changed
 

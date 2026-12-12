@@ -26,6 +26,24 @@ seed  7061726368656e742d6e61746976652d746573742d7365727665722d73656564
 
 `-url` takes any web path: `/library`, `/timeline`, `/lookout`, `/ask?q=…`, `/place/way/174231925`, `/directions?wp=35.2516592,-80.8079316,Home&wp=35.229578,-80.840986,Discovery Place Science&mode=transit`. Open a screen with `-url` at launch: the app asks to confirm a `parchment://` link opened into a running app, and the simulator can't tap it.
 
+### Booting an Android emulator
+
+`avdmanager` (cmdline-tools 19.0) can't parse the `36.1` API level and writes `target=android-0` into the AVD's `.ini`. The emulator then sees API 0, prints `hvf is not enabled on this aarch64 host`, and falls back to single-core software emulation that never finishes booting. HVF itself is fine, sandboxed or not. Fix the target before the first boot:
+
+```sh
+SDK=~/Library/Android/sdk; ADB=$SDK/platform-tools/adb
+NAME=<task>-pixel; PORT=5760   # your own AVD; an even port ≥ 5760 that `adb devices` doesn't list
+echo no | $SDK/cmdline-tools/latest/bin/avdmanager create avd -n $NAME -k "system-images;android-36.1;google_apis;arm64-v8a" -d pixel_8
+sed -i '' 's/^target=.*/target=android-36/' ~/.android/avd/$NAME.ini
+(cd ~ && nohup $SDK/emulator/emulator -avd $NAME -port $PORT -no-window -no-snapshot -no-audio -no-boot-anim \
+  -gpu swiftshader_indirect -crash-report-mode never > /tmp/$NAME-emu.log 2>&1 &)
+export ANDROID_SERIAL=emulator-$PORT
+$ADB wait-for-device; $ADB emu avd name | head -1   # must print $NAME before any other adb command
+until [ "$($ADB shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+```
+
+It boots in under a minute, even under heavy load. If the log contains `hvf is not enabled`, kill only your emulator, fix `target=` and boot again; waiting won't help. When done: `$ADB emu kill`, then `avdmanager delete avd -n $NAME`.
+
 ## What it serves
 
 Everything is in Charlotte: home in NoDa, work at Discovery Place Science uptown.

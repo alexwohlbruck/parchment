@@ -45,6 +45,17 @@ final class WatchLinkService: NSObject {
     static let friendsActiveGap: TimeInterval = 30
     static let friendsIdleGap: TimeInterval = 5 * 60
 
+    /// *Save on my watch too* (31l): the phone's offline areas go to the watch, which downloads its own packs.
+    var syncsOfflineAreas: Bool {
+        get { defaults.object(forKey: Self.offlineSyncKey) as? Bool ?? true }
+        set {
+            defaults.set(newValue, forKey: Self.offlineSyncKey)
+            republish()
+        }
+    }
+
+    private static let offlineSyncKey = "watch.offlineSync"
+
     /// Whether a watch with Parchment is there to talk to.
     var hasWatch: Bool {
         guard let session, session.activationState == .activated else { return false }
@@ -79,7 +90,11 @@ final class WatchLinkService: NSObject {
             snapshot: snapshot, handle: IdentityStore.shared.handle ?? AuthStore.shared.me?.email ?? "",
             displayName: AuthStore.shared.me?.name, language: AppLanguage.current.rawValue,
             recents: RecentsStore.shared.places.newestFirst, tripMemory: TripMemoryFile.read(), phoneLocation: LocationService.shared.coordinates,
-            haptics: guidance.watchHaptics, leaveBy: guidance.watchLeaveBy, friends: friends, known: feed.friends, trips: feed.trips
+            haptics: guidance.watchHaptics, leaveBy: guidance.watchLeaveBy, friends: friends, known: feed.friends, trips: feed.trips,
+            offlineAreas: syncsOfflineAreas ? OfflineStore.shared.regions.map { region in
+                WatchOfflineArea(id: region.id, name: region.name,
+                                 bounds: GeoBounds(west: region.bounds.west, south: region.bounds.south, east: region.bounds.east, north: region.bounds.north))
+            } : []
         )
         let previous = context
         context = WatchContextBuilder.make(inputs)

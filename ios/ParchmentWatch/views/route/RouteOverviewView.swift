@@ -46,6 +46,9 @@ struct RouteOverviewView: View {
         .task {
             model.plan()
         }
+        .onChange(of: model.path) { _, path in
+            if !WatchGuidanceSession.shared.isActive { RouteCorridor.shared.prefetch(path, guiding: false) }
+        }
     }
 
     /// The plan in the first glance: how long, or why there's no time.

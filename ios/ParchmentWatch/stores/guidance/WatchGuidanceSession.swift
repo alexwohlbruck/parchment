@@ -103,6 +103,7 @@ final class WatchGuidanceSession {
         poller = nil
         polling = nil
         guard trip != nil else { return }
+        RouteCorridor.shared.clear()
         location.stop()
         speech.stop()
         trip = nil
@@ -167,6 +168,7 @@ final class WatchGuidanceSession {
         route = WatchGuideRoutes.make(segments, route: built, routeId: "watch-\(Int(trip.startedAt.timeIntervalSince1970))-\(routeCount)",
                                       planId: trip.planId)
         line = RouteThinning.thin(built.points)
+        RouteCorridor.shared.prefetch(built.points, guiding: true)
         end = built.points.last
         if !arrived, let start = announcer?.start() { announce(start) }
     }

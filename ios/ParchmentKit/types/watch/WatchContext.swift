@@ -134,11 +134,16 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
     public var upcomingTrips: [LeaveByDestination]
     /// Where the phone last was, for a watch that has no fix of its own.
     public var phoneLocation: Coordinates?
+    /// The phone's offline areas to keep on the watch too (31l), while *Save on my watch too* is on.
+    public var offlineAreas: [WatchOfflineArea]
     public var sentAt: Date
+
+    /// The phone sends at most this many offline areas.
+    public static let maxOfflineAreas = 20
 
     public init(version: Int = WatchContext.version, account: Account, settings: Settings, frequents: [Place] = [], favourites: [Place] = [],
                 savedStops: [Stop] = [], recents: [Recent] = [], friends: [Friend] = [], tripMemory: TripMemory = TripMemory(),
-                upcomingTrips: [LeaveByDestination] = [], phoneLocation: Coordinates? = nil, sentAt: Date) {
+                upcomingTrips: [LeaveByDestination] = [], phoneLocation: Coordinates? = nil, offlineAreas: [WatchOfflineArea] = [], sentAt: Date) {
         self.version = version
         self.account = account
         self.settings = settings
@@ -150,6 +155,7 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         self.tripMemory = tripMemory
         self.upcomingTrips = upcomingTrips
         self.phoneLocation = phoneLocation
+        self.offlineAreas = offlineAreas
         self.sentAt = sentAt
     }
 
@@ -167,6 +173,7 @@ public nonisolated struct WatchContext: Codable, Equatable, Sendable {
         tripMemory = try c.decode(TripMemory.self, forKey: .tripMemory)
         upcomingTrips = try c.decodeIfPresent([LeaveByDestination].self, forKey: .upcomingTrips) ?? []
         phoneLocation = try c.decodeIfPresent(Coordinates.self, forKey: .phoneLocation)
+        offlineAreas = try c.decodeIfPresent([WatchOfflineArea].self, forKey: .offlineAreas) ?? []
         sentAt = try c.decode(Date.self, forKey: .sentAt)
     }
 

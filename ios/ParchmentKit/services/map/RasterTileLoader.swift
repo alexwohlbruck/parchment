@@ -27,20 +27,23 @@ public nonisolated enum RasterTileError: Error, Equatable {
 /// Fetches, caches and decodes the watch map's raster tiles (31i). Decoding happens here, off the main thread, so the
 /// map only ever draws images that are ready.
 public actor RasterTileLoader {
-    public let manifest: RasterTileManifest
-    public let variant: String
-    public let scale: Int
+    public nonisolated let manifest: RasterTileManifest
+    public nonisolated let variant: String
+    public nonisolated let scale: Int
     private let source: RasterTileSource
     private let session: URLSession
     private let disk: TileDiskCache
+    private let offline: OfflineTileSource?
 
-    public init(manifest: RasterTileManifest, variant: String, scale: Int, source: RasterTileSource, session: URLSession, disk: TileDiskCache) {
+    public init(manifest: RasterTileManifest, variant: String, scale: Int, source: RasterTileSource, session: URLSession, disk: TileDiskCache,
+                offline: OfflineTileSource? = nil) {
         self.manifest = manifest
         self.variant = variant
         self.scale = scale
         self.source = source
         self.session = session
         self.disk = disk
+        self.offline = offline
     }
 
     public static func session() -> URLSession {
@@ -58,21 +61,30 @@ public actor RasterTileLoader {
         return try JSONDecoder().decode(RasterTileManifest.self, from: data)
     }
 
-    /// A tile from disk, decoded, and whether it's the current version.
-    public func cached(_ tile: TileID) async -> (image: CGImage, isCurrent: Bool)? {
+    /// A tile from an offline pack or the corridor (31l), else from disk, decoded, and whether it's the current version.
+    public func cached(_ tile: TileID) async -> (image: CGImage, isCurrent: Bool, packId: String?)? {
+        if let hit = offline?.tile(tile, variant: variant, scale: scale), let image = Self.decode(hit.data) {
+            return (image, hit.version == nil || hit.version == manifest.version, hit.packId)
+        }
         guard let hit = await disk.read(slot: slot(tile), version: manifest.version), let image = Self.decode(hit.data) else { return nil }
-        return (image, hit.isCurrent)
+        return (image, hit.isCurrent, nil)
     }
 
     public func fetch(_ tile: TileID) async throws -> CGImage {
+        let data = try await data(tile, session: session)
+        guard let image = Self.decode(data) else { throw RasterTileError.undecodable }
+        await disk.write(data, slot: slot(tile), version: manifest.version)
+        return image
+    }
+
+    /// The tile's encoded bytes from the server, through `session`.
+    public func data(_ tile: TileID, session: URLSession) async throws -> Data {
         guard let url = manifest.url(for: tile, variant: variant, scale: scale, base: source.manifestURL) else { throw RasterTileError.status(400) }
         var request = Self.request(url, source: source)
         request.setValue(Self.accept, forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         try Self.check(response)
-        guard let image = Self.decode(data) else { throw RasterTileError.undecodable }
-        await disk.write(data, slot: slot(tile), version: manifest.version)
-        return image
+        return data
     }
 
     private func slot(_ tile: TileID) -> String {
@@ -100,6 +112,9 @@ public actor RasterTileLoader {
         let types = CGImageSourceCopyTypeIdentifiers() as? [String] ?? []
         return types.contains("org.webmproject.webp") ? "image/webp,image/png" : "image/png"
     }()
+
+    /// What offline packs are asked for in: PNG where WebP can't be decoded.
+    public static var packFormat: String { accept.contains("webp") ? "webp" : "png" }
 
     /// Decodes now rather than on first draw, so drawing never decodes.
     static func decode(_ data: Data) -> CGImage? {

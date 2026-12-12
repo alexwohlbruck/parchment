@@ -80,6 +80,7 @@ public nonisolated enum WatchStandalone {
             tripMemory: phone?.tripMemory ?? TripMemory(),
             upcomingTrips: phone?.upcomingTrips ?? [],
             phoneLocation: phone?.phoneLocation,
+            offlineAreas: phone?.offlineAreas ?? [],
             sentAt: max(server?.fetchedAt ?? .distantPast, phone?.sentAt ?? .distantPast)
         )
     }

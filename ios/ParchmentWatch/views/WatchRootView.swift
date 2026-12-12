@@ -20,6 +20,7 @@ enum WatchPage: Hashable {
     case place(WatchPlaceRef)
     case collections
     case collection(String)
+    case offline
     case friends
     case friend(String)
     case map(WatchMapTarget)

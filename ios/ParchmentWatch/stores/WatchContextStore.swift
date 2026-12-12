@@ -49,6 +49,7 @@ final class WatchContextStore {
     func receive(_ context: WatchContext) {
         needsPhoneUpdate = false
         guard context != phone else { return }
+        if context.offlineAreas != phone?.offlineAreas { OfflineAreasStore.shared.sync(phone: context.offlineAreas) }
         phone = context
         try? AppGroup.write(encoder.encode(context), to: Self.phoneFile)
         rebuild()

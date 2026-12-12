@@ -301,7 +301,7 @@ struct WatchServiceTests {
         """#
         let (api, _) = StubServer.client { _ in .init(json: plan) }
         let routes = try await WatchRouteService.routes(from: here, to: WatchDestination(name: "Work", coordinates: here), mode: "walking", api: api)
-        #expect(routes.map(\.plan.duration) == [14 * 60, 30 * 60])
+        #expect(routes.map(\.plan.duration) == [14 * 60.0, 30 * 60.0])
         let route = try #require(routes.first)
         #expect(route.steps.map(\.maneuver) == ["straight", "right", "arrive"])
         #expect(route.steps[1].text == "Turn right onto Park Ave")

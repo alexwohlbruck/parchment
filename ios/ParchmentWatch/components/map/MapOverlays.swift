@@ -47,6 +47,8 @@ enum MapCanvasRenderer {
     static let coneLength = 34.0
     static let routeWidth = 5.0
     static let casingWidth = 1.5
+    /// Where nothing saved can draw with no connection (31l).
+    static let offlineFill = Color(white: 0.22)
 
     struct Frame {
         var camera: MapCamera
@@ -61,7 +63,7 @@ enum MapCanvasRenderer {
 
     static func draw(_ context: GraphicsContext, frame: Frame, tiles: MapTileStore, overlays: MapOverlays) {
         let bounds = CGRect(origin: .zero, size: frame.size)
-        context.fill(Path(bounds), with: .color(tiles.background))
+        context.fill(Path(bounds), with: .color(tiles.isOffline ? offlineFill : tiles.background))
         drawTiles(context, frame: frame, tiles: tiles)
         drawRoute(context, frame: frame, route: overlays.route, casing: tiles.background)
         for pin in overlays.pins { drawPin(context, frame: frame, pin: pin) }

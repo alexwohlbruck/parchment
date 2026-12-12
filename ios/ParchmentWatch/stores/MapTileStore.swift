@@ -27,12 +27,15 @@ final class MapTileStore {
     private(set) var isFading = false
     private(set) var background = Color.black
     private(set) var attribution: String?
+    /// The last request couldn't reach the server, so places nothing can draw show as not saved for offline (31l).
+    private(set) var isOffline = false
 
     @ObservationIgnored private(set) var pyramid = TilePyramid()
     @ObservationIgnored private(set) var scale = 2
+    /// What the map draws from, for asking for packs and the corridor in the same variant and scale.
+    @ObservationIgnored private(set) var loader: RasterTileLoader?
     @ObservationIgnored private var memory = LRUCache<TileID, CGImage>(capacity: memoryCapacity)
     @ObservationIgnored private var arrivals: [TileID: Date] = [:]
-    @ObservationIgnored private var loader: RasterTileLoader?
     @ObservationIgnored private var queue = TileFetchQueue()
     @ObservationIgnored private var tasks: [TileID: Task<Void, Never>] = [:]
     @ObservationIgnored private var pending: (camera: MapCamera, viewport: CGSize, still: Bool)?
@@ -61,13 +64,25 @@ final class MapTileStore {
             let source = Self.source()
             let session = RasterTileLoader.session()
             do {
-                let manifest = try await RasterTileLoader.manifest(from: source, session: session)
+                let manifest: RasterTileManifest
+                do {
+                    manifest = try await RasterTileLoader.manifest(from: source, session: session)
+                    Self.keep(manifest)
+                } catch {
+                    guard let kept = Self.kept() else { throw error }
+                    manifest = kept
+                    isOffline = Self.isConnectivity(error)
+                }
                 guard let variant = manifest.preferredVariant else { return status = .unavailable }
                 scale = manifest.scale(for: WatchDevice.screenScale)
                 pyramid = TilePyramid(minZoom: manifest.minZoom, maxZoom: manifest.maxZoom)
                 background = manifest.background[variant].map { Color(css: $0) } ?? .black
                 attribution = manifest.attribution
-                loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk)
+                loader = RasterTileLoader(manifest: manifest, variant: variant, scale: scale, source: source, session: session, disk: disk,
+                                          offline: OfflineAreasStore.shared.tiles)
+                OfflineAreasStore.packTarget = (variant, scale)
+                OfflineAreasStore.shared.openPacks()
+                RouteCorridor.shared.loaderReady()
                 status = .ready
                 if let pending { request(pending.camera, viewport: pending.viewport, still: pending.still) }
             } catch {
@@ -111,6 +126,7 @@ final class MapTileStore {
         arrivals = [:]
         loader = nil
         status = .loading
+        try? FileManager.default.removeItem(at: Self.manifestFile)
         Task { await disk.wipe() }
     }
 
@@ -137,11 +153,13 @@ final class MapTileStore {
         if let cached = await loader.cached(tile) {
             guard !Task.isCancelled else { return }
             arrived(tile, image: cached.image, fade: false)
+            if let pack = cached.packId { OfflineAreasStore.shared.touch(pack: pack) }
             if cached.isCurrent { return finished(tile) }
         }
         do {
             let image = try await loader.fetch(tile)
             guard !Task.isCancelled else { return }
+            isOffline = false
             arrived(tile, image: image, fade: true)
             finished(tile)
         } catch is CancellationError {
@@ -149,6 +167,7 @@ final class MapTileStore {
         } catch {
             guard !Task.isCancelled else { return }
             tasks[tile] = nil
+            if Self.isConnectivity(error) { isOffline = true }
             if case .retryAfter(let seconds) = error as? RasterTileError {
                 queue.failed(tile, now: .now, retryAfter: seconds)
             } else if (error as? URLError)?.code == .cancelled {
@@ -195,6 +214,30 @@ final class MapTileStore {
             guard !Task.isCancelled, let pending else { return }
             request(pending.camera, viewport: pending.viewport, still: pending.still)
         }
+    }
+
+    /// Whether anything (a tile, an ancestor or children) can draw the middle of the screen.
+    func canDrawCentre(_ camera: MapCamera, viewport: CGSize) -> Bool {
+        let point = CGSize(width: 1, height: 1)
+        let slots = pyramid.cover(camera, viewport: point, level: pyramid.level(for: camera.zoom))
+        return !pyramid.draws(for: slots, isAvailable: isAvailable).isEmpty
+    }
+
+    nonisolated static func isConnectivity(_ error: Error) -> Bool {
+        guard let code = (error as? URLError)?.code else { return false }
+        return [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost, .timedOut, .dataNotAllowed,
+                .internationalRoamingOff].contains(code)
+    }
+
+    /// The manifest is kept on disk, so the map opens from packs with no connection.
+    private static var manifestFile: URL { TileDiskCache.standard.deletingLastPathComponent().appending(path: "map-manifest.json") }
+
+    private static func keep(_ manifest: RasterTileManifest) {
+        try? JSONEncoder().encode(manifest).write(to: manifestFile, options: .atomic)
+    }
+
+    private static func kept() -> RasterTileManifest? {
+        (try? Data(contentsOf: manifestFile)).flatMap { try? JSONDecoder().decode(RasterTileManifest.self, from: $0) }
     }
 
     private func dropMemory() {

@@ -42,6 +42,9 @@ struct HomeView: View {
                     }
                 }
                 Section {
+                    NavigationLink(value: WatchPage.offline) {
+                        Label(t("watch.offline.title"), systemImage: "arrow.down.circle")
+                    }
                     NavigationLink(value: WatchPage.account) {
                         Text(t("watch.account.signedInAs", ["handle": session.handle ?? contexts.context?.account.handle ?? ""]))
                             .font(.footnote)
@@ -75,6 +78,7 @@ struct HomeView: View {
                 case .place(let place): PlaceView(place: place)
                 case .collections: CollectionsView()
                 case .collection(let id): CollectionView(id: id)
+                case .offline: OfflineMapsView()
                 case .friends: FriendsView()
                 case .friend(let handle): FriendView(handle: handle)
                 case .map(let target): WatchMapView(target: target)

@@ -11,6 +11,8 @@ export const config = {
   workers: number('RENDER_WORKERS', availableParallelism()),
   /** The web origin serving `/styles/v1`, fonts and sprites. */
   assetsOrigin: env.ASSETS_ORIGIN ?? 'https://map.parchment.app',
+  /** Read `manifest.json` and the watch styles from this export rather than the web origin. */
+  stylesDir: env.STYLES_DIR || undefined,
   tilesOrigin: env.TILES_ORIGIN ?? 'http://barrelman:5001/tiles',
   tilesKey: env.BARRELMAN_API_KEY ?? '',
   /** Bump after a Barrelman import so every tile re-renders. */

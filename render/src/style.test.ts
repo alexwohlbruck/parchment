@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { loadWatchStyles, styleVersion, withOrigins } from './style.ts'
 
 const files = { 'watch-light': { style: 'watch-light.aaa.json', background: '#f2f0eb' }, 'watch-dark': { style: 'watch-dark.bbb.json', background: '#202734' } }
@@ -33,6 +36,19 @@ describe('loadWatchStyles', () => {
     const styles = await loadWatchStyles(origins, '1', fetchImpl)
     assert.equal(styles.version, styleVersion(files, '1'))
     assert.deepEqual(styles.variants['watch-light'], { style: { name: 'light', sprite: 'https://map.example/s' }, background: '#f2f0eb' })
+  })
+
+  it('reads an export on disk when given one', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'render-styles-'))
+    try {
+      await writeFile(join(dir, 'manifest.json'), JSON.stringify({ watchStyles: files }))
+      await writeFile(join(dir, 'watch-light.aaa.json'), '{"name":"light"}')
+      await writeFile(join(dir, 'watch-dark.bbb.json'), '{"glyphs":"{{assets}}/fonts"}')
+      const styles = await loadWatchStyles({ ...origins, stylesDir: dir }, '1', (() => assert.fail('fetched')) as typeof fetch)
+      assert.deepEqual(styles.variants['watch-dark'].style, { glyphs: 'https://map.example/fonts' })
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
   })
 
   it('fails when the manifest has no watch styles', async () => {

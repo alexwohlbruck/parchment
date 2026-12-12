@@ -65,3 +65,10 @@ enum class CueTurn {
 
 @Serializable
 data class WatchCue(val kind: CueKind, val turn: CueTurn = CueTurn.Other, val id: String)
+
+/** The route's maneuvers, sent once per route on `/parchment/route` for the trip page's Steps. */
+@Serializable
+data class WatchRouteSteps(val routeId: String, val steps: List<WatchStep>)
+
+@Serializable
+data class WatchStep(val maneuverIcon: String? = null, val text: String, val distanceMeters: Double? = null)

@@ -15,6 +15,11 @@ object WatchPaths {
     const val SIGN_OUT = "/parchment/signOut"
     const val COMMAND = "/parchment/cmd/"
     const val REPLY = "/parchment/reply/"
+    /** Snapshots and avatars, one `DataItem` per key with the PNG as its [IMAGE_ASSET] asset. */
+    const val IMAGES = "/parchment/images/"
+    const val IMAGE_ASSET = "image"
+    /** The guided route's steps, sent once per route. */
+    const val ROUTE = "/parchment/route"
 }
 
 /** A session the phone made for its watch with `POST /auth/sessions/companion`. */
@@ -57,6 +62,17 @@ sealed interface WatchCommand {
     data class WatchActive(val active: Boolean) : WatchCommand {
         override val name get() = "watchActive"
     }
+
+    /** A search or place opened on the watch, for the phone's encrypted recents (13d). */
+    @Serializable
+    data class AddRecent(val recent: WatchRecent) : WatchCommand {
+        override val name get() = "addRecent"
+    }
+
+    @Serializable
+    data class RequestSnapshot(val request: WatchSnapshotRequest) : WatchCommand {
+        override val name get() = "requestSnapshot"
+    }
 }
 
 @Serializable
@@ -85,6 +101,9 @@ object WatchCodec {
     fun session(session: WatchSession) = encode(WatchSession.serializer(), session)
     fun session(bytes: ByteArray) = decode(WatchSession.serializer(), bytes)
 
+    fun steps(steps: WatchRouteSteps) = encode(WatchRouteSteps.serializer(), steps)
+    fun steps(bytes: ByteArray) = decode(WatchRouteSteps.serializer(), bytes)
+
     /** The command at `/parchment/cmd/<name>/<id>`; [id] routes the reply back. */
     fun command(id: String, command: WatchCommand): WatchMessage {
         val bytes = when (command) {
@@ -92,6 +111,8 @@ object WatchCodec {
             is WatchCommand.StartGuidance -> encode(WatchCommand.StartGuidance.serializer(), command)
             is WatchCommand.SetMuted -> encode(WatchCommand.SetMuted.serializer(), command)
             is WatchCommand.WatchActive -> encode(WatchCommand.WatchActive.serializer(), command)
+            is WatchCommand.AddRecent -> encode(WatchCommand.AddRecent.serializer(), command)
+            is WatchCommand.RequestSnapshot -> encode(WatchCommand.RequestSnapshot.serializer(), command)
             WatchCommand.EndGuidance, WatchCommand.RefreshContext -> "{}".toByteArray()
         }
         return WatchMessage("${WatchPaths.COMMAND}${command.name}/$id", bytes)
@@ -108,6 +129,8 @@ object WatchCodec {
             "setMuted" -> decode(WatchCommand.SetMuted.serializer(), bytes)
             "refreshContext" -> WatchCommand.RefreshContext
             "watchActive" -> decode(WatchCommand.WatchActive.serializer(), bytes)
+            "addRecent" -> decode(WatchCommand.AddRecent.serializer(), bytes)
+            "requestSnapshot" -> decode(WatchCommand.RequestSnapshot.serializer(), bytes)
             else -> null
         } ?: return null
         return id to command

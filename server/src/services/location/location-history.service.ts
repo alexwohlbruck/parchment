@@ -10,6 +10,8 @@ import {
   reportIntegrationFailure,
   reportIntegrationSuccess,
 } from '../integrations/core/integration-health.service'
+import { mergeSavedStays } from '../../lib/location/stop-name'
+import { nameStops, type FrequentLabels } from './stop-names.service'
 import { labelTransitTrips } from './transit-trips.service'
 
 /** No provider is registered to answer location history. */
@@ -57,11 +59,17 @@ export function fetchLocationHistory(
   userId: string,
   credentials: IntegrationCredentials,
   request: LocationHistoryRequest,
+  frequentLabels: FrequentLabels = {},
 ) {
   return callProvider(userId, 'location-history fetch failed', async (provider) => {
     const history = await provider.getLocationHistory(credentials, request)
-    if (!provider.getTrace) return history
-    return labelTransitTrips(userId, history, (range) => provider.getTrace!(credentials, range))
+    const loadTrace = provider.getTrace && ((range: { start: Date; end: Date }) => provider.getTrace!(credentials, range))
+    await Promise.all([
+      nameStops(userId, history, frequentLabels),
+      loadTrace && labelTransitTrips(userId, history, loadTrace),
+    ])
+    history.entries = mergeSavedStays(history.entries)
+    return history
   })
 }
 

@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -124,11 +125,9 @@ class WearContainer(context: Context) {
         api.onUnauthorized = { scope.launch { unauthorized() } }
         phone.start()
         guide.start()
+        scope.launch { offline.areas.collect(offlineTiles::use) }
         scope.launch {
-            offline.areas.collect { areas ->
-                offlineTiles.use(areas)
-                PackDownloadWorker.keepFresh(context, areas.isNotEmpty())
-            }
+            offline.areas.map { it.isNotEmpty() }.distinctUntilChanged().dropWhile { !it }.collect { any -> PackDownloadWorker.keepFresh(context, any) }
         }
         scope.launch {
             store.phone.map { it?.offlineAreas }.distinctUntilChanged().collect { areas ->

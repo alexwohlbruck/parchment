@@ -24,17 +24,22 @@ struct HomeView: View {
                     NavigationLink(value: WatchPage.map(.here)) {
                         Label(t("map.title"), systemImage: "map.fill")
                     }
-                }
-                if let state = mirror.state {
-                    Section {
+                    if let state = mirror.state {
                         NavigationLink(value: WatchPage.guidance) { GuidanceRow(state: state) }
                     }
+                    if let context = contexts.context {
+                        places(context)
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
                 }
-                if let context = contexts.context {
-                    places(context)
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
+                if let recents = contexts.context?.recents, !recents.isEmpty {
+                    Section(contexts.hasPhoneRecents ? t("general.recents") : t("watch.recents.onWatch")) {
+                        ForEach(Array(recents.prefix(Self.recentsShown).enumerated()), id: \.offset) { _, recent in
+                            RecentRow(recent: recent)
+                        }
+                    }
                 }
                 Section {
                     NavigationLink(value: WatchPage.account) {
@@ -90,61 +95,49 @@ struct HomeView: View {
         if context.frequents.isEmpty, context.favourites.isEmpty {
             Text(t("watch.home.noPlaces"))
                 .foregroundStyle(.secondary)
-        } else {
-            Section {
-                ForEach(context.frequents) { place in
-                    PlaceRow(place: place, time: times.time(for: place, in: context, now: .now))
-                }
-                if !context.favourites.isEmpty {
-                    NavigationLink(value: WatchPage.saved) {
-                        Label {
-                            Text(t("map.features.saved"))
-                        } icon: {
-                            Image(systemName: "star.fill")
-                                .foregroundStyle(.yellow)
-                        }
-                    }
+        }
+        ForEach(context.frequents) { place in
+            PlaceRow(place: place, time: times.time(for: place, in: context, now: .now))
+        }
+        if !context.favourites.isEmpty {
+            NavigationLink(value: WatchPage.saved) {
+                Label {
+                    Text(t("map.features.saved"))
+                } icon: {
+                    Image(systemName: "star.fill")
+                        .foregroundStyle(.yellow)
                 }
             }
         }
-        Section {
-            NavigationLink(value: WatchPage.nearby) {
+        NavigationLink(value: WatchPage.nearby) {
+            Label {
+                VStack(alignment: .leading) {
+                    Text(t("platform.widget.nearby.title"))
+                    if let station = nearby.stations.first {
+                        Text(verbatim: station.name)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+            } icon: {
+                Image(systemName: "tram.fill")
+                    .foregroundStyle(.green)
+            }
+        }
+        if !context.friends.isEmpty {
+            NavigationLink(value: WatchPage.friends) {
                 Label {
                     VStack(alignment: .leading) {
-                        Text(t("platform.widget.nearby.title"))
-                        if let station = nearby.stations.first {
-                            Text(verbatim: station.name)
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
+                        Text(t("platform.widget.friends.title"))
+                        Text(verbatim: context.friends.prefix(3).map(\.name).formatted(.list(type: .and)))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 } icon: {
-                    Image(systemName: "tram.fill")
-                        .foregroundStyle(.green)
-                }
-            }
-            if !context.friends.isEmpty {
-                NavigationLink(value: WatchPage.friends) {
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(t("platform.widget.friends.title"))
-                            Text(verbatim: context.friends.prefix(3).map(\.name).formatted(.list(type: .and)))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    } icon: {
-                        Image(systemName: "person.2.fill")
-                            .foregroundStyle(.orange)
-                    }
-                }
-            }
-        }
-        if !context.recents.isEmpty {
-            Section(contexts.hasPhoneRecents ? t("general.recents") : t("watch.recents.onWatch")) {
-                ForEach(Array(context.recents.prefix(Self.recentsShown).enumerated()), id: \.offset) { _, recent in
-                    RecentRow(recent: recent)
+                    Image(systemName: "person.2.fill")
+                        .foregroundStyle(.orange)
                 }
             }
         }
